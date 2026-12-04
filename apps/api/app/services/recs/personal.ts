@@ -653,6 +653,8 @@ interface PageState {
     /** Seeds known to this shop (the profile's input). */
     seeds: Seed[];
     gates: Phase2Gates;
+    /** The display currency's minor units per major unit (W7), once read. */
+    baseRatio?: number;
 }
 
 async function dealsForYou(state: PageState, count: number, scope: "band" | "all"): Promise<DealsForYouResult> {
@@ -861,11 +863,12 @@ async function loadListingProducts(
 async function priceBandCard(state: PageState, categoryId: number): Promise<PlannedCard | null> {
     const products = await loadListingProducts(categoryId);
     const settings = (await loadPriceBandSettings([categoryId])).get(categoryId) ?? { threshold: null, enabled: true };
-    const currency = await resolveCurrencyConfig();
+    /** The display currency's ratio, read once per request (a price band may try several categories). */
+    state.baseRatio ??= (await resolveCurrencyConfig()).baseRatio;
     const plan = priceBandPlan(
         products.map((product) => product.price),
         settings,
-        currency.baseRatio,
+        state.baseRatio,
     );
     if (!plan) return null;
     const under = products.filter((product) => product.price <= plan.threshold);
