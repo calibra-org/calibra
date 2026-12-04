@@ -1,11 +1,28 @@
 import { CreditCard, Headphones, RotateCcw, Truck } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { cacheLife } from "next/cache";
 
 import { BrandMark } from "#/components/layout/brand";
 import { getCategories } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
+
+/**
+ * The current year in the shop's calendar (Solar Hijri for Persian), cached for a day. Reading the
+ * clock during render blocked the prerender of every default-template page (Cache Components); the
+ * cached value is prerendered and refreshed daily, which is all a copyright year needs.
+ */
+async function shopYear(locale: string): Promise<string> {
+    "use cache";
+    cacheLife("days");
+    return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-GB", {
+        year: "numeric",
+        timeZone: "Asia/Tehran",
+    })
+        .format(new Date())
+        .replace(/\s.*$/, "");
+}
 
 /** Site footer: the shop's promises, brand + tagline, top categories, account links. */
 export async function Footer({ tenant }: { tenant: StorefrontTenant }) {
@@ -23,13 +40,7 @@ export async function Footer({ tenant }: { tenant: StorefrontTenant }) {
         { icon: RotateCcw, label: th("perkReturns"), body: th("perkReturnsBody") },
         { icon: Headphones, label: th("perkSupport"), body: th("perkSupportBody") },
     ];
-    /** The current year in the shop's calendar (Solar Hijri for Persian). */
-    const year = new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-GB", {
-        year: "numeric",
-        timeZone: "Asia/Tehran",
-    })
-        .format(new Date())
-        .replace(/\s.*$/, "");
+    const year = await shopYear(locale);
     const linkClass = "rounded-sm text-muted-foreground transition-colors hover:text-foreground";
     return (
         <footer className="mt-16 border-t border-border bg-surface pb-24 sm:mt-24 md:pb-0">
