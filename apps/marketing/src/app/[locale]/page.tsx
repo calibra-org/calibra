@@ -1,11 +1,11 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { StartLink } from "#/components/cta/start-link";
+import { Hero } from "#/components/hero/hero";
 import { Container } from "#/components/layout/container";
 import { Keyline } from "#/components/layout/keyline";
 import { Section } from "#/components/layout/section";
-import { TextLink } from "#/components/link/text-link";
-import { anchorHref, anchors } from "#/lib/anchors";
+import { anchors } from "#/lib/anchors";
 import type { MarketingLocale } from "#/lib/i18n/routing";
 
 /**
@@ -27,7 +27,6 @@ interface PageProps {
 export default async function HomePage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    const hero = await getTranslations("hero");
     const build = await getTranslations("ch.build");
     const sell = await getTranslations("ch.sell");
     const manifesto = await getTranslations("manifesto");
@@ -36,24 +35,7 @@ export default async function HomePage({ params }: PageProps) {
 
     return (
         <main id={anchors.main}>
-            <section
-                aria-labelledby="hero-title"
-                className="pt-[calc(var(--mk-header-h)+96px)] max-lg:pt-[calc(var(--mk-header-h)+72px)] max-md:pt-[calc(var(--mk-header-h)+40px)]"
-            >
-                <Container>
-                    <h1 id="hero-title" className="max-w-[15em] font-display text-mk-display-1 text-foreground-heading">
-                        {hero("title")}
-                    </h1>
-                    <p className="mt-6 max-w-[36rem] text-mk-lede text-muted-foreground">{hero("sub")}</p>
-                    <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                        <StartLink from="hero" />
-                        <TextLink href={anchorHref("features")} arrow>
-                            {hero("link")}
-                        </TextLink>
-                        <p className="text-mk-small text-faint max-lg:basis-full">{hero("microLead")}</p>
-                    </div>
-                </Container>
-            </section>
+            <Hero />
 
             <section aria-labelledby="manifesto-title" className="pt-40 pb-(--mk-section-y) max-lg:pt-28 max-md:pt-18">
                 <Container>
