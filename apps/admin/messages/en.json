@@ -7050,7 +7050,7 @@
                     "slice": "Slice",
                     "views": "Views"
                 },
-                "sampled": "Measured on {rate} of visitors (shops above 10,000 page views a day measure one visitor in four).",
+                "sampled": "Measured on {rate} of your visitors, a sample large enough for reliable numbers.",
                 "allSampled": "Measured on every visit.",
                 "method": "Measured in shoppers' own browsers with the open-source web-vitals library; the good and poor lines are Google's.",
                 "approximate": "This period starts more than 30 days ago, so its 75th percentiles are estimated from the daily figures."
