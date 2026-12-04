@@ -2,7 +2,7 @@
 
 Single source of truth for AI coding agents (Codex, Claude Code, Cursor, Aider, …) working anywhere in this repository. Rules here are repo-wide. Rules that are only true inside one package or app live in that scope's own `AGENTS.md` and are loaded automatically when an agent works in that directory.
 
-This is **Raayti**, a multi-tenant commerce platform: the console and API on raayti.ir, each shop's storefront on `<slug>.raayti.com` or its own domain.
+This is **Raayti**, a multi-tenant commerce platform: everything on raayti.com: the console and API on `console.` / `api.`, each shop's admin on `<slug>.admin.raayti.com`, and each shop's storefront on `<slug>.raayti.com` or its own domain.
 
 ## Monorepo map
 

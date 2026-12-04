@@ -1,6 +1,6 @@
 # Raayti
 
-Raayti is a multi-tenant commerce platform: the console and API on raayti.ir, each shop's storefront on `<slug>.raayti.com` or its own domain. pnpm + Turborepo + Next.js 16 + AdonisJS 7 + Postgres + Docker.
+Raayti is a multi-tenant commerce platform: everything on raayti.com: the console and API on `console.` / `api.`, each shop's admin on `<slug>.admin.raayti.com`, and each shop's storefront on `<slug>.raayti.com` or its own domain. pnpm + Turborepo + Next.js 16 + AdonisJS 7 + Postgres + Docker.
 
 ## What's inside
 
