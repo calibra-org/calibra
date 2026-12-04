@@ -1754,7 +1754,7 @@ export interface paths {
         };
         /**
          * Set a category's card headline (admin)
-         * @description Writes the languages sent (null or empty clears one, a missing language is kept); a headline with no language left is removed. A same-value write changes nothing.
+         * @description Writes the languages sent (null or empty clears one, a missing language is kept); a headline with no language left is removed. A same-value write changes nothing. A headline that promises a personal price («مخصوص شما», "just for you", …) is refused (422, rule `recs_headline_personal_price`).
          */
         patch: operations["adminRecommendationsCategoryUpdate"];
         trace?: never;
@@ -14649,7 +14649,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Product id. */
                 id: number;
             };
             cookie?: never;
@@ -14675,7 +14674,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Product id. */
                 id: number;
             };
             cookie?: never;
@@ -14728,7 +14726,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Category id. */
                 id: number;
             };
             cookie?: never;
@@ -14754,7 +14751,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Category id. */
                 id: number;
             };
             cookie?: never;
@@ -14785,7 +14781,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Product id. */
                 id: number;
             };
             cookie?: never;
