@@ -546,6 +546,7 @@ rate(i)   = (k + m · p0) / (n + m)                        CTR or conversion wit
 - **Search ranking.**
   - Meilisearch's tie-break moves from `review_count` to `popularity_rank`, pushed as a partial update only for products whose rank changed.
   - Changing `rankingRules` (`apps/api/app/services/search/meili_engine.ts`) re-indexes every shop's index once, so it ships as a planned one-off, rehearsed on a copy.
+  - **Status: deferred (not built yet).** Phase 0 shipped `popularity_rank` for listings and rails only. The nightly run does not push ranks to Meilisearch, and the ranking rules still break ties by `review_count` ("most reviewed"), so a search with no `sort` can order equal-relevance items differently from the best-seller listing. It ships together with the planned one-off reindex: a `popularity_rank` document field, the rule change, then partial updates from `computeShopStats` for the ids whose rank moved.
 
 ### 4.4 Item-to-item co-occurrence
 
