@@ -15,7 +15,7 @@ import { liveWidget, mergeOfferCards, type OfferCardData, type PersonalCardCopy,
 import { productHref, saleDiscount } from "../lib/product";
 
 import { OfferCards } from "./offer-cards";
-import type { RecsControlsCopy } from "./personal-deals-why";
+import type { RecsControlsCopy } from "./recs-copy";
 import { RecsNote } from "./recs-note";
 
 /** The offer cards' personal copy, translated on the server. */

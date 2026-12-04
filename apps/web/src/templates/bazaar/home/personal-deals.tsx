@@ -13,8 +13,8 @@ import { onlyLiveDeals } from "../lib/product";
 import { DealsRail, type TitleAttrs } from "../product/product-rail";
 import { useToast } from "../ui/toast";
 
-import type { RecsControlsCopy } from "./personal-deals-why";
 import { personalSwap } from "./personal-swap";
+import type { RecsControlsCopy } from "./recs-copy";
 import { RecsNote } from "./recs-note";
 
 /** The band's personal-mode copy, translated on the server (the home ships no `bazaar.home` messages). */

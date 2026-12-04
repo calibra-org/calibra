@@ -7,7 +7,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 import { FOCUS_RING } from "../ui/styles";
 
-import type { RecsControlsCopy } from "./personal-deals-why";
+import type { RecsControlsCopy } from "./recs-copy";
 
 const loadWhy = () => import("./personal-deals-why").then((m) => m.PersonalDealsWhy);
 /** The Why sheet (Base UI drawer) is fetched only when a shopper first opens it. */

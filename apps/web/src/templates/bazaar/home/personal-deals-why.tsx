@@ -7,19 +7,9 @@ import { Button } from "../ui/button";
 import { Switch } from "../ui/controls";
 import { Sheet } from "../ui/sheet";
 
-/** The shopper controls' copy (`docs/recommendations.md` §8.2), translated on the server. */
-export interface RecsControlsCopy {
-    why: string;
-    whyBody: string;
-    /** The deals line ("prices are the same for everyone"), on the deals surfaces only. */
-    whyDeals?: string;
-    close: string;
-    switchLabel: string;
-    switchHint: string;
-    notInterested: string;
-    hidden: string;
-}
+import type { RecsControlsCopy } from "./recs-copy";
 
+/** The shopper controls' copy (`docs/recommendations.md` §8.2), translated on the server. */
 /**
  * "Why am I seeing these?" for every personal section (`docs/recommendations.md` §8.2, PR-4, PR-5,
  * PR-10): what the list is based on, that nothing is shared with other shops, that prices are the

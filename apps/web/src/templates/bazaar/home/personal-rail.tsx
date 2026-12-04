@@ -14,7 +14,7 @@ import { liveWidget } from "../lib/personal";
 import { ProductRail, type TitleAttrs } from "../product/product-rail";
 import { useToast } from "../ui/toast";
 
-import type { RecsControlsCopy } from "./personal-deals-why";
+import type { RecsControlsCopy } from "./recs-copy";
 import { RecsNote } from "./recs-note";
 
 /** The personal rails' copy, translated on the server. */
