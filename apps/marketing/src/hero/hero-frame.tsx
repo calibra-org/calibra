@@ -1,11 +1,10 @@
 import { getTranslations } from "next-intl/server";
 
-import { Pause } from "#/icons";
-
 import { AdminSidebar } from "./admin-sidebar";
 import { AdminTopbar } from "./admin-topbar";
 import { Dashboard } from "./dashboard";
 import { HeroFinalHook } from "./final-hook";
+import { HeroControl } from "./hero-control";
 import { OrderPreview } from "./order-preview";
 import { NewOrderToast } from "./toast";
 
@@ -22,14 +21,12 @@ const HERO_TEST_HOOK = process.env.NODE_ENV !== "production" || process.env.NEXT
  *
  * The frame is decoration: `aria-hidden` and `inert` (nothing inside is focusable or announced), with
  * a one-sentence Persian summary for screen readers beside it. `data-hero` is the state root the
- * director (P3) drives through `data-step`; with no step the server render is the calm "before"
+ * director (`director.ts`) drives through `data-step`; with no step the server render is the calm "before"
  * dashboard, which is also the no-JS view. `data-admin-mock` scopes the admin's 13px type.
  *
- * Under the frame: the caption at the start and the pause / replay control at the end (outside the
- * inert frame). Until P3 hydrates it the control renders disabled; under reduced motion or Save-Data
- * (the final state with no director) it hides. Its accessible name starts with the visible label
- * («توقف انیمیشن پنل نمونه», WCAG 2.5.3) and carries the state itself as the label changes (توقف /
- * ادامه / پخش دوباره), so there is no `aria-pressed`: "توقف, pressed" would announce the opposite.
+ * Under the frame: the caption at the start and the pause / resume / replay control at the end
+ * (`hero-control.tsx`, outside the inert frame), which loads the director at idle time. Under reduced
+ * motion or Save-Data (the final state with no director) the control hides.
  */
 export async function HeroFrame() {
     const t = await getTranslations("hero");
@@ -55,16 +52,14 @@ export async function HeroFrame() {
             </div>
             <figcaption className="mk-hero-caption mt-4 flex items-center justify-between gap-4">
                 <span className="text-mk-caption text-faint">{t("caption")}</span>
-                <button
-                    type="button"
-                    disabled
-                    data-hero-control=""
-                    aria-label={`${t("control.pause")} ${t("control.label")}`}
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-mk-caption text-muted-foreground disabled:opacity-60"
-                >
-                    <Pause className="size-3.5" aria-hidden="true" />
-                    {t("control.pause")}
-                </button>
+                <HeroControl
+                    labels={{
+                        label: t("control.label"),
+                        pause: t("control.pause"),
+                        resume: t("control.resume"),
+                        replay: t("control.replay"),
+                    }}
+                />
             </figcaption>
             <p className="sr-only">{t("srStory")}</p>
             {HERO_TEST_HOOK ? <HeroFinalHook /> : null}

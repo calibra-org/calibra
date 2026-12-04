@@ -15,8 +15,15 @@
  * - `data-step="end"`, `prefers-reduced-motion: reduce`, or Save-Data (`[data-save-data]`): the final
  *   state, every beat on (below 1024px: held at S3 with the toast gone, see the media rule under the
  *   beats).
+ * - `data-step="rewind"`: the director's replay. No beat is on and no transition runs, so the frame
+ *   snaps back to the calm dashboard before the story starts again.
+ * - `data-paused`: the director has stopped the clock and frozen the beat transitions and rolls in
+ *   flight. It needs no rule here: the director pauses those animations itself.
  *
- * P2 ships the states; P3 adds the transitions between them (durations and easings per beat).
+ * Motion lives in two blocks behind `(prefers-reduced-motion: no-preference)`: the entrance (E0–E4,
+ * keyframes from first paint, no JS) and the beat transitions (each `data-beat` element carries its
+ * beat's duration, easing and delay as `--hx-dur` / `--hx-ease` / `--hx-delay`, which the helpers
+ * read). The digit rolls are the director's WAAPI animations, so their columns take no transition.
  */
 
 /* -------------------------------------------------------------------------- */
@@ -272,10 +279,13 @@
     opacity: var(--on, 0);
 }
 
-/** The toast rises 8px into place. */
+/**
+ * The toast rises 8px into place at S1 and leaves rising another 4px at S3b (craft §3.4), so the
+ * waiting toast sits below its place and the gone one above it.
+ */
 .hx-toast {
     opacity: var(--on, 0);
-    translate: 0 calc((1 - var(--on, 0)) * -8px);
+    translate: 0 calc((1 - var(--s1)) * 8px - var(--s3b) * 4px);
 }
 
 /** The bell's unread dot pops in. */
@@ -350,9 +360,27 @@
     background-color: color-mix(in srgb, hsl(var(--border-strong)) calc(var(--on, 0) * 100%), hsl(var(--primary)));
 }
 
-/** The pressed confirm (S5): the primary's hover fill. */
+/** The pressed confirm (S5): the primary's hover fill, and the admin's press scale (.98). */
 .hx-press {
     background-color: color-mix(in srgb, hsl(var(--primary-hover)) calc(var(--on, 0) * 100%), hsl(var(--primary)));
+    scale: calc(1 - var(--on, 0) * 0.02);
+}
+
+/**
+ * The tracking code (S5b) types in: the left-to-right value is uncovered from its left edge, ten
+ * glyphs in ten steps (the transition below). At rest it is either hidden or whole.
+ */
+[data-beat="s5b"] > [data-v="after"] {
+    clip-path: inset(0 calc((1 - var(--on, 0)) * 100%) 0 0);
+}
+
+/** The status pills morph at S5c: the old text leaves 4px up as the new one arrives from 4px below. */
+[data-beat="s5c"] > [data-v="before"] {
+    translate: 0 calc(var(--on, 0) * -4px);
+}
+
+[data-beat="s5c"] > [data-v="after"] {
+    translate: 0 calc((1 - var(--on, 0)) * 4px);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -547,12 +575,18 @@
         var(--mk-shadow-frame);
 }
 
-/** The app inside the bezel: the admin shell at true size, clipped to the inner radius. */
+/**
+ * The app inside the bezel: the admin shell at true size, clipped to the inner radius. `clip`, not
+ * `hidden`: a hidden box is still a scroll container, and in RTL the parked order sheet (past the
+ * inline end, the left) widens its scrollable overflow on the scroll-origin's far side. When S4
+ * slides the sheet in, that overflow shrinks and Chrome reports every child as shifted (CLS 0.05–0.08
+ * measured) though nothing moved. A clipping box has no scroll origin to move.
+ */
 .mk-hero-app {
     position: relative;
     display: flex;
     block-size: 100%;
-    overflow: hidden;
+    overflow: clip;
     border-radius: var(--mk-radius-frame-inner);
     background-color: hsl(var(--background));
     box-shadow: 0 0 0 1px hsl(var(--border-subtle));
@@ -561,18 +595,24 @@
 
 /**
  * The parked shine (craft §3.2 layer 3): a 1px violet-8 edge revealed through a radial mask at the
- * frame's top-start corner (the right in RTL), at 30% strength. P3's E4 sweeps it in from the far
- * corner; at rest it stays here, the other sanctioned non-action violet.
+ * frame's top-start corner (the right in RTL), at 30% strength, the other sanctioned non-action
+ * violet. E4's sweep hands over to it; while the hero scrolls out it slides down the frame's
+ * inline-start edge (`--hx-shine-y`, scroll-driven where supported, see the entrance block).
  */
+@property --hx-shine-y {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 0%;
+}
+
 .mk-hero-shine {
     --mx: calc(50% - var(--mk-dir) * 50%);
-    --my: 0%;
     position: absolute;
     inset: 0;
     border: 1px solid var(--mk-shine);
     border-radius: inherit;
     opacity: 0.3;
-    mask-image: radial-gradient(240px 240px at var(--mx) var(--my), #000, #0009 30%, #0003 50%, transparent 70%);
+    mask-image: radial-gradient(240px 240px at var(--mx) var(--hx-shine-y), #000, #0009 30%, #0003 50%, transparent 70%);
     pointer-events: none;
 }
 
@@ -580,6 +620,292 @@
 .mk-hero-caption {
     max-inline-size: var(--mk-frame-w);
     margin-inline: auto;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Entrance: E0–E4 (CSS from first paint)                                     */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The hero's entrance (PLAN §3.2, craft §3.4), Linear's order: the H1 lines blur-rise, then the sub
+ * and the actions, the empty bezel (E1), the light under it (E2), the frame's contents as one unit
+ * (E3; a per-tile stagger would read as loading), and the shine's one sweep along the top edge (E4),
+ * which hands over to the parked highlight. All of it is keyframes in the first stylesheet, so it
+ * runs at first paint without waiting for hydration, and each element's resting style is its final
+ * one (`backwards` fills only the wait), so nothing depends on an animation finishing.
+ *
+ * The H1 starts at `opacity: .01`, not 0: an invisible element is not an LCP candidate, and the H1 is
+ * the page's LCP. Blur is spent on the two H1 lines only (C9), whose bleed padding keeps the
+ * 8px halo and the dots of پ ی گ from clipping; it costs first paint nothing measurable (a 4×-throttled
+ * phone paints the blurred and the plain first frame within 20ms), and its halo makes an H1 line, not
+ * the longer sub-copy, the phone's LCP element. Under reduced motion none of this runs: everything is
+ * at rest.
+ */
+@property --hx-sweep {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes hx-rise-blur {
+    from {
+        opacity: 0.01;
+        translate: 0 14px;
+        filter: blur(8px);
+    }
+}
+
+@keyframes hx-rise {
+    from {
+        opacity: 0.01;
+        translate: 0 14px;
+    }
+}
+
+@keyframes hx-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/** E2: the light comes up most of the way early, then settles (craft: 0 → .85 at 20% → 1). */
+@keyframes hx-light-rise {
+    from {
+        opacity: 0;
+    }
+    20% {
+        opacity: 0.85;
+    }
+}
+
+/** E4: the beam travels the top edge from the start corner to the end corner, brightest mid-way. */
+@keyframes hx-sweep {
+    from {
+        --hx-sweep: 0;
+        opacity: 0;
+    }
+    15% {
+        opacity: 1;
+    }
+    70% {
+        opacity: 0.8;
+    }
+    to {
+        --hx-sweep: 1;
+        opacity: 0;
+    }
+}
+
+@keyframes hx-shine-scroll {
+    from {
+        --hx-shine-y: 0%;
+    }
+    to {
+        --hx-shine-y: 100%;
+    }
+}
+
+/** S4: the arriving row takes the hover wash, then the press, then settles selected as its sheet opens. */
+@keyframes hx-row-open {
+    from {
+        background-color: hsl(var(--accent));
+    }
+    55% {
+        background-color: hsl(var(--pressed));
+    }
+    to {
+        background-color: hsl(var(--selected));
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /** E0: lines at 80 / 180ms, the sub at 320, the actions at 440 (no blur), 900ms each. */
+    .mk-hero-line {
+        animation: hx-rise-blur 900ms var(--mk-ease-entrance) 80ms backwards;
+    }
+
+    .mk-hero-line + .mk-hero-line {
+        animation-delay: 180ms;
+    }
+
+    .mk-hero-sub {
+        animation: hx-rise 900ms var(--mk-ease-entrance) 320ms backwards;
+    }
+
+    .mk-hero-actions {
+        animation: hx-rise 900ms var(--mk-ease-entrance) 440ms backwards;
+    }
+
+    /** E1: the bezel and its shadow, an empty outline (the contents wait for E3). */
+    .mk-hero-frame {
+        animation: hx-fade-in 500ms var(--ease-out) 250ms backwards;
+    }
+
+    /** E2: the canvas shade and the floor light. */
+    .mk-hero::before,
+    .mk-hero-floor {
+        animation: hx-light-rise 1400ms var(--mk-ease-inout) 900ms backwards;
+    }
+
+    /** E3: the admin, as one unit, with the caption row under it. */
+    .mk-hero-app,
+    .mk-hero-caption {
+        animation: hx-fade-in 1200ms var(--mk-ease-inout) 1000ms backwards;
+    }
+
+    /**
+     * E4: the sweep, a second 1px violet edge under its own 240px beam, start corner → end corner
+     * (right → left in RTL, `--mk-dir`) over 1200ms; the parked highlight fades in as it passes.
+     */
+    .mk-hero-frame::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 1px solid var(--mk-shine);
+        border-radius: inherit;
+        opacity: 0;
+        mask-image: radial-gradient(
+            240px 240px at calc(50% - var(--mk-dir) * 50% + var(--mk-dir) * var(--hx-sweep) * 100%) 0%,
+            #000,
+            #0009 30%,
+            #0003 50%,
+            transparent 70%
+        );
+        pointer-events: none;
+        animation: hx-sweep 1200ms var(--ease-out) 1500ms both;
+    }
+
+    .mk-hero-shine {
+        animation: hx-fade-in 600ms var(--ease-out) 2100ms backwards;
+    }
+
+    /**
+     * The scroll shine (§3.5; cut-order item 5): as the hero scrolls out, the parked highlight slides
+     * down the frame's inline-start edge. Scroll-driven, zero JS; browsers without view timelines keep
+     * it parked.
+     */
+    @supports (animation-timeline: view()) {
+        .mk-hero-shine {
+            animation:
+                hx-fade-in 600ms var(--ease-out) 2100ms backwards,
+                hx-shine-scroll linear both;
+            animation-timeline: auto, view();
+            animation-range:
+                normal,
+                exit 0% exit 60%;
+        }
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Beat transitions (S1–S6)                                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Each beat's timing (§3.2 table, craft §3.4), set on the element that names the beat and inherited
+ * by its before / after pair. Every `data-beat` resets all three first, so a beat nested in another
+ * (the sheet's pills inside the S4 sheet) never inherits its parent's delay.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    [data-beat] {
+        --hx-dur: 300ms;
+        --hx-ease: var(--ease-out);
+        --hx-delay: 0ms;
+    }
+
+    /** S1: the bell's dot pops in 200ms. */
+    [data-beat="s1"] {
+        --hx-dur: 200ms;
+    }
+
+    /** S2: the rows push down one row, 450ms out-cubic (the arriving row's wash has its own rule). */
+    [data-beat="s2"] {
+        --hx-dur: 450ms;
+    }
+
+    /** S3: the deltas crossfade; the sparklines' last segment re-draws over the beat's 900ms. */
+    svg [data-beat="s3"] {
+        --hx-dur: 900ms;
+    }
+
+    /** S4: the row's hover and press take 300ms, then the sheet slides in and the scrim dims, 260ms. */
+    [data-beat="s4"] {
+        --hx-dur: 260ms;
+        --hx-ease: var(--ease-overlay);
+        --hx-delay: 300ms;
+    }
+
+    /** S5: «ثبت ارسال» pressed, 200ms. */
+    [data-beat="s5"] {
+        --hx-dur: 200ms;
+    }
+
+    /** S5d: the timeline makes room on the spring, message-like. */
+    [data-beat="s5d"] {
+        --hx-dur: var(--mk-spring-duration);
+        --hx-ease: var(--mk-spring);
+    }
+
+    [data-hero]
+        :is(.hx-swap > [data-v], svg [data-v], .hx-fade, .hx-dot, .hx-scrim, .hx-sheet, .hx-push, .hx-press, .hx-lead-dot) {
+        transition-property: opacity, translate, scale, background-color;
+        transition-duration: var(--hx-dur);
+        transition-timing-function: var(--hx-ease);
+        transition-delay: var(--hx-delay);
+    }
+
+    /** The digit columns roll in the director's WAAPI animations, which a transition would override. */
+    [data-hero] .hx-roll > [data-v] {
+        transition: none;
+    }
+
+    /** S5b: the old placeholder goes at once and the code types in, ten glyphs over 600ms. */
+    [data-hero] [data-beat="s5b"] > [data-v] {
+        transition:
+            opacity 0s,
+            clip-path 600ms steps(10, jump-end);
+    }
+
+    /** The toast leaves on the admin's ease-out (S3b, 300ms) and arrives on the spring (S1). */
+    [data-hero] .hx-toast {
+        transition-property: opacity, translate;
+        transition-duration: 300ms;
+        transition-timing-function: var(--ease-out);
+    }
+
+    [data-hero]:is([data-step="s1"], [data-step="s1b"], [data-step="s2"], [data-step="s3"]) .hx-toast {
+        transition-duration: var(--mk-spring-duration);
+        transition-timing-function: var(--mk-spring);
+    }
+
+    /**
+     * The arriving row's wash: in with the push (S2), then fading over 1500ms from S3. At S4 the row
+     * is opened (hover → press → selected), a keyframe run, so the fade's transition is dropped there:
+     * a running transition would outrank the animation. From 1024 up only: below it S4 never plays.
+     */
+    [data-hero] .hx-arrival {
+        transition: background-color 1500ms var(--ease-out);
+    }
+
+    [data-hero][data-step="s2"] .hx-arrival {
+        transition-duration: 450ms;
+    }
+
+    @media (width >= 1024px) {
+        [data-hero][data-step="s4"] .hx-arrival {
+            transition: none;
+            animation: hx-row-open 300ms var(--ease-out);
+        }
+    }
+}
+
+/**
+ * Jumps, not moves: `rewind` snaps back for a replay, and `end` is either the hold (nothing left to
+ * move: S6's rolls are WAAPI) or the screenshot hook's jump straight to the final state.
+ */
+[data-hero]:is([data-step="rewind"], [data-step="end"]),
+[data-hero]:is([data-step="rewind"], [data-step="end"]) * {
+    transition: none !important;
 }
 
 /* -------------------------------------------------------------------------- */

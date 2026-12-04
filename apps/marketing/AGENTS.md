@@ -62,6 +62,8 @@ Visual baselines (`tests/visual.spec.ts`, `@visual`) are generated only by the `
 
 - The hero and every product shot are DOM recreations fed by frozen demo data in `src/mocks/demo-shop.ts`: no API call, no clock (the demo's "today" is a constant).
 - Inside `[data-admin-mock]` sizes, radii and borders are the admin's own (13px UI, 1px borders) for fidelity.
+- The hero story is data: `src/hero/director.ts` holds the beat table and only ever sets `data-step` and `data-paused` on `[data-hero]`; every visual state and transition lives in `src/hero/stage.css`, and a component names the beat it follows with `data-beat`, never by testing a step. The digit rolls are the one WAAPI piece. The director is its own chunk, fetched at idle by `hero-control.tsx`, and never fetched under reduced motion or Save-Data. `motion.test.ts` fails when a step has no CSS rule.
+- Clip, don't hide, a box that parks content past its inline end: in RTL an `overflow: hidden` box is a scroll container whose scroll origin moves when that content slides in, and Chrome then reports a layout shift for everything inside it.
 
 ## Links
 

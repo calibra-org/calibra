@@ -26,6 +26,9 @@ function titleLines(title: string): string[] {
  * frame 56 / 48 / 32. At 1440×900 this lands the frame's top above 600px, so the top bar, the page
  * header and the KPI row (where S1 and S3 play) are above the fold.
  *
+ * Entrance (E0, `stage.css`): the two lines blur-rise at 80 / 180ms, the sub at 320ms and the actions
+ * at 440ms, from first paint and in CSS, so nothing waits for hydration.
+ *
  * The phase line follows `NEXT_PUBLIC_SIGNUP_OPEN`: the lead line until self-serve signup opens
  * (P9), then the trial line.
  */
@@ -44,8 +47,8 @@ export async function Hero() {
                         </span>
                     ))}
                 </h1>
-                <p className="mt-6 max-w-[36rem] text-mk-lede text-muted-foreground">{t("sub")}</p>
-                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <p className="mk-hero-sub mt-6 max-w-[36rem] text-mk-lede text-muted-foreground">{t("sub")}</p>
+                <div className="mk-hero-actions mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                     <StartLink from="hero" />
                     <TextLink href={anchorHref("features")} arrow>
                         {t("link")}
