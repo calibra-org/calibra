@@ -1,0 +1,9 @@
+title: RecsTopProduct
+description: A recommended product's clicks and the cart adds that followed them over the window (`name` is null for a deleted product).
+type: object
+required: [product_id, name, clicks, adds]
+properties:
+    product_id: { type: integer }
+    name: { type: [string, "null"] }
+    clicks: { type: integer }
+    adds: { type: integer }

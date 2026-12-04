@@ -1,0 +1,6 @@
+title: RecsProductSettingsUpdate
+description: Show automatic suggestions beside the merchant's picks (true) or the picks only (false).
+type: object
+required: [automatic]
+properties:
+    automatic: { type: boolean }

@@ -7,7 +7,7 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  *
  * 1. **Hard filters**, outside any scorer: published, visible in the catalog, sellable
  *    (`products.stock_status` instock / onbackorder, the one availability definition), priced above 0;
- *    not merchant-excluded (a product, or anything under an excluded category), not "not interested",
+ *    not merchant-excluded (a product, anything under an excluded category, or of an excluded brand), not "not interested",
  *    not in the cart, not the anchor, not bought in the last 60 days (W8 and substitute widgets), not
  *    already shown by another personal section of the page (page-level dedupe), and, where a widget
  *    sells on its discount, only honest discounts (PR-10).
@@ -119,6 +119,8 @@ export interface CandidateFacts extends DiversityItem {
     /** Published, visible in the catalog, sellable and priced (§4.9's first filters). */
     showable: boolean;
     pop: number;
+    /** Every brand of the product (`brandId` is the first, for diversity); absent means `[brandId]`. */
+    brands?: number[];
 }
 
 /** The merchant's exclusions (`rec_settings`). */
@@ -127,6 +129,8 @@ export interface MerchantExclusions {
     productIds: ReadonlySet<number>;
     /** Nothing under these categories (or their descendants) is shown. */
     categoryIds: ReadonlySet<number>;
+    /** No product of these brands is shown. */
+    brandIds: ReadonlySet<number>;
     /** Products whose own lists show the merchant's picks only. */
     automaticOff: ReadonlySet<number>;
 }
@@ -134,6 +138,7 @@ export interface MerchantExclusions {
 export const NO_EXCLUSIONS: MerchantExclusions = {
     productIds: new Set(),
     categoryIds: new Set(),
+    brandIds: new Set(),
     automaticOff: new Set(),
 };
 
@@ -182,6 +187,32 @@ export function inExcludedCategory(
     return categories.some((category) => withAncestors(category, parents).some((id) => excluded.has(id)));
 }
 
+/** What the merchant-exclusion check needs to know about a product. */
+export interface ExclusionSubject {
+    id: number;
+    categories: ReadonlyArray<number>;
+    brandId?: number | null;
+    brands?: ReadonlyArray<number>;
+}
+
+/**
+ * Why the merchant's exclusions (§6.10) keep a product out of every automatic list: the product
+ * itself, a category it sits under (descendants included), or one of its brands; `null` when none.
+ */
+export function merchantExclusionReason(
+    subject: ExclusionSubject,
+    exclusions: MerchantExclusions,
+    parents: ReadonlyMap<number, number | null>,
+): "product" | "category" | "brand" | null {
+    if (exclusions.productIds.has(subject.id)) return "product";
+    if (inExcludedCategory(subject.categories, exclusions.categoryIds, parents)) return "category";
+    if (exclusions.brandIds.size > 0) {
+        const brands = subject.brands ?? (subject.brandId === null || subject.brandId === undefined ? [] : [subject.brandId]);
+        if (brands.some((brand) => exclusions.brandIds.has(brand))) return "brand";
+    }
+    return null;
+}
+
 /** The re-ranking layer (see the module comment). Pure. */
 export function rerank(candidates: ReadonlyArray<RerankCandidate>, options: RerankOptions): RerankResult {
     const exclusions = options.exclusions ?? NO_EXCLUSIONS;
@@ -204,8 +235,7 @@ export function rerank(candidates: ReadonlyArray<RerankCandidate>, options: Rera
             pinned.push(candidate.id);
             continue;
         }
-        if (exclusions.productIds.has(candidate.id)) continue;
-        if (inExcludedCategory(facts.categories, exclusions.categoryIds, options.parents)) continue;
+        if (merchantExclusionReason(facts, exclusions, options.parents) !== null) continue;
         scored.push({ id: candidate.id, item: facts, score: candidate.score });
     }
 
@@ -229,6 +259,7 @@ interface FactsRow {
     id: string | number;
     categories: Array<string | number> | null;
     brand_id: string | number | null;
+    brands: Array<string | number> | null;
     price: string | number | null;
     showable: boolean;
     pop: number | null;
@@ -249,6 +280,8 @@ export async function loadCandidateFacts(ids: ReadonlyArray<number>): Promise<Ma
                   WHERE l.product_id = p.id AND l.tenant_id = p.tenant_id) AS categories,
                 (SELECT min(b.brand_id) FROM product_brand_links b
                   WHERE b.product_id = p.id AND b.tenant_id = p.tenant_id) AS brand_id,
+                (SELECT array_agg(b.brand_id ORDER BY b.brand_id) FROM product_brand_links b
+                  WHERE b.product_id = p.id AND b.tenant_id = p.tenant_id) AS brands,
                 COALESCE(p.current_price, p.regular_price) AS price,
                 (p.status = 'publish'
                    AND p.catalog_visibility IN (${SHOWABLE_VISIBILITY.map((v) => `'${v}'`).join(", ")})
@@ -266,6 +299,7 @@ export async function loadCandidateFacts(ids: ReadonlyArray<number>): Promise<Ma
             id,
             categories: (row.categories ?? []).map(Number),
             brandId: row.brand_id === null ? null : Number(row.brand_id),
+            brands: (row.brands ?? []).map(Number),
             price: row.price === null ? 0 : Number(row.price),
             showable: row.showable === true,
             pop: Number(row.pop ?? 0),
@@ -289,17 +323,20 @@ export async function loadMerchantExclusions(): Promise<MerchantExclusions> {
         rows: Array<{
             excluded_product_ids: Array<string | number> | null;
             excluded_category_ids: Array<string | number> | null;
+            excluded_brand_ids: Array<string | number> | null;
             automatic_off_product_ids: Array<string | number> | null;
         }>;
-    }>("SELECT excluded_product_ids, excluded_category_ids, automatic_off_product_ids FROM rec_settings WHERE tenant_id = ?", [
-        String(currentTenantId()),
-    ]);
+    }>(
+        "SELECT excluded_product_ids, excluded_category_ids, excluded_brand_ids, automatic_off_product_ids FROM rec_settings WHERE tenant_id = ?",
+        [String(currentTenantId())],
+    );
     const row = result.rows[0];
     if (!row) return NO_EXCLUSIONS;
     const set = (values: Array<string | number> | null) => new Set((values ?? []).map(Number));
     return {
         productIds: set(row.excluded_product_ids),
         categoryIds: set(row.excluded_category_ids),
+        brandIds: set(row.excluded_brand_ids),
         automaticOff: set(row.automatic_off_product_ids),
     };
 }

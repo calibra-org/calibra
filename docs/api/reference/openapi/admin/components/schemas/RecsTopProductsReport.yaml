@@ -1,0 +1,10 @@
+title: RecsTopProductsReport
+description: The 10 most clicked recommended products over the window (clicks are kept 90 days).
+type: object
+required: [range, data, generated_at]
+properties:
+    range: { $ref: "../../../common/components/schemas/RecsReportRange.yaml" }
+    data:
+        type: array
+        items: { $ref: "./RecsTopProduct.yaml" }
+    generated_at: { type: string, format: date-time }

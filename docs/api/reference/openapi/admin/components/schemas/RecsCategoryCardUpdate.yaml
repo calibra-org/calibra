@@ -1,0 +1,12 @@
+title: RecsCategoryCardUpdate
+description: >
+    The headline for the languages sent: a string sets it, null or an empty string clears it, a
+    language left out keeps what is stored (the admin edits one language at a time).
+type: object
+required: [headline]
+properties:
+    headline:
+        type: object
+        properties:
+            fa: { type: [string, "null"], maxLength: 60 }
+            en: { type: [string, "null"], maxLength: 60 }

@@ -1,0 +1,17 @@
+title: RecsWidgetsReport
+description: >
+    Analytics → Recommendations: the shop's totals across every widget, one row per widget that had
+    impressions, the daily series and the data-maturity figures. Descriptive numbers only.
+type: object
+required: [range, totals, widgets, daily, maturity, generated_at]
+properties:
+    range: { $ref: "../../../common/components/schemas/RecsReportRange.yaml" }
+    totals: { $ref: "../../../common/components/schemas/RecsReportTotals.yaml" }
+    widgets:
+        type: array
+        items: { $ref: "./RecsWidgetRow.yaml" }
+    daily:
+        type: array
+        items: { $ref: "./RecsWidgetsDay.yaml" }
+    maturity: { $ref: "./RecsMaturity.yaml" }
+    generated_at: { type: string, format: date-time }

@@ -1,0 +1,12 @@
+title: RecsMerchantSettings
+description: >
+    The shop's recommendation exclusions: products, categories (with everything under them) and
+    brands that no recommendation widget shows. Manual only (no automatic sensitive-category list).
+    `updated_at` is null before the first write.
+type: object
+required: [excluded_product_ids, excluded_category_ids, excluded_brand_ids, updated_at]
+properties:
+    excluded_product_ids: { type: array, items: { type: integer } }
+    excluded_category_ids: { type: array, items: { type: integer } }
+    excluded_brand_ids: { type: array, items: { type: integer } }
+    updated_at: { type: [string, "null"], format: date-time }

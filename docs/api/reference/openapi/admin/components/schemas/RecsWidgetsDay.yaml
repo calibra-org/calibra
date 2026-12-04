@@ -1,0 +1,9 @@
+title: RecsWidgetsDay
+description: One Tehran day across every widget.
+type: object
+required: [day, impressions, clicks, orders_assisted]
+properties:
+    day: { type: string, format: date }
+    impressions: { type: integer }
+    clicks: { type: integer }
+    orders_assisted: { type: integer }

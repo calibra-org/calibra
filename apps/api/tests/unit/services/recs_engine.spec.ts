@@ -442,7 +442,12 @@ test.group("Recs engine — the re-ranking layer (§4.9)", () => {
                 purchased: new Set([4]),
                 notInterested: new Set([5]),
                 shown: new Set([6]),
-                exclusions: { productIds: new Set([7]), categoryIds: new Set([20]), automaticOff: new Set() },
+                exclusions: {
+                    productIds: new Set([7]),
+                    categoryIds: new Set([20]),
+                    brandIds: new Set(),
+                    automaticOff: new Set(),
+                },
                 diversity: false,
             },
         );
@@ -461,7 +466,7 @@ test.group("Recs engine — the re-ranking layer (§4.9)", () => {
                 facts: all,
                 parents: PARENTS,
                 count: 3,
-                exclusions: { productIds: new Set([2]), categoryIds: new Set(), automaticOff: new Set() },
+                exclusions: { productIds: new Set([2]), categoryIds: new Set(), brandIds: new Set(), automaticOff: new Set() },
                 diversity: false,
             },
         );

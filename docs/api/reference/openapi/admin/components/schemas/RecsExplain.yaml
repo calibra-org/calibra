@@ -1,0 +1,37 @@
+title: RecsExplain
+description: >
+    The explain view of one product: its three lists with every candidate's source, stored score,
+    people behind the pair against the support gates, content similarity and shown status; whether
+    automatic suggestions are on; whether the merchant's exclusions keep this product out of other
+    lists; its co-view support s_i; the shop's tier.
+type: object
+required: [product, automatic, excluded, support, gates, shop, lists]
+properties:
+    product:
+        type: object
+        required: [id, name, published]
+        properties:
+            id: { type: integer }
+            name: { type: [string, "null"] }
+            published: { type: boolean }
+    automatic: { type: boolean }
+    excluded: { type: [string, "null"], enum: [product, category, brand, null] }
+    support: { type: integer }
+    gates:
+        type: object
+        required: [co_view_people, co_cart_people, co_buy_buyers, significance, also_viewed_min]
+        properties:
+            co_view_people: { type: integer }
+            co_cart_people: { type: integer }
+            co_buy_buyers: { type: integer }
+            significance: { type: number }
+            also_viewed_min: { type: integer }
+    shop:
+        type: object
+        required: [tier, last_run_at]
+        properties:
+            tier: { type: [integer, "null"] }
+            last_run_at: { type: [string, "null"], format: date-time }
+    lists:
+        type: array
+        items: { $ref: "./RecsExplainList.yaml" }

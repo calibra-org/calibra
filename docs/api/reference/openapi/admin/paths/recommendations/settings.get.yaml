@@ -1,0 +1,14 @@
+operationId: adminRecommendationsSettings
+summary: Recommendation exclusions (admin)
+description: >
+    The products, categories and brands no recommendation widget shows.
+tags: [Admin / Recommendations]
+
+responses:
+    "200":
+        description: OK.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/RecsMerchantSettingsResponse.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

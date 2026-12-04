@@ -1,0 +1,7 @@
+title: RecsMerchantSettingsResponse
+description: The exclusions; on a write, `changed` is false when the request matched what was stored (nothing written).
+type: object
+required: [data]
+properties:
+    data: { $ref: "./RecsMerchantSettings.yaml" }
+    changed: { type: boolean }

@@ -1,0 +1,22 @@
+operationId: adminRecommendationsProductUpdate
+summary: Switch a product's automatic suggestions (admin)
+description: >
+    Off: the product's own lists show only the merchant's picks. A same-value write changes nothing; a change busts the product's cached lists.
+tags: [Admin / Recommendations]
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/RecsProductSettingsUpdate.yaml" }
+
+responses:
+    "200":
+        description: OK.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/RecsProductSettingsResponse.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

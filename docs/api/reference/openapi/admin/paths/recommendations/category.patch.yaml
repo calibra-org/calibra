@@ -1,0 +1,22 @@
+operationId: adminRecommendationsCategoryUpdate
+summary: Set a category's card headline (admin)
+description: >
+    Writes the languages sent (null or empty clears one, a missing language is kept); a headline with no language left is removed. A same-value write changes nothing.
+tags: [Admin / Recommendations]
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/RecsCategoryCardUpdate.yaml" }
+
+responses:
+    "200":
+        description: OK.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/RecsCategoryCardResponse.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

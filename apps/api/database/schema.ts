@@ -3543,6 +3543,19 @@ export class QueueScheduleSchema extends BaseModel {
   declare toDate: bigint | number | null
 }
 
+export class RecCategorySettingSchema extends BaseModel {
+  static $columns = ['categoryId', 'headline', 'tenantId', 'updatedAt'] as const
+  $columns = RecCategorySettingSchema.$columns
+  @column()
+  declare categoryId: bigint | number
+  @column()
+  declare headline: any
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class RecDailySchema extends BaseModel {
   static $columns = ['adds', 'clicks', 'day', 'impressions', 'ordersAssisted', 'ordersDirect', 'revenueAssisted', 'revenueDirect', 'source', 'tenantId', 'variant', 'viewable', 'widget'] as const
   $columns = RecDailySchema.$columns
@@ -3632,10 +3645,12 @@ export class RecRolloutSchema extends BaseModel {
 }
 
 export class RecSettingSchema extends BaseModel {
-  static $columns = ['automaticOffProductIds', 'excludedCategoryIds', 'excludedProductIds', 'tenantId', 'updatedAt'] as const
+  static $columns = ['automaticOffProductIds', 'excludedBrandIds', 'excludedCategoryIds', 'excludedProductIds', 'tenantId', 'updatedAt'] as const
   $columns = RecSettingSchema.$columns
   @column()
   declare automaticOffProductIds: any
+  @column()
+  declare excludedBrandIds: any
   @column()
   declare excludedCategoryIds: any
   @column()

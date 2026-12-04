@@ -1,0 +1,12 @@
+title: RecsProductSettings
+description: >
+    One product's recommendation settings. `automatic` false means the product's own lists show only
+    the merchant's picks: "similar picks" (upsells) and "goes with" picks (cross-sells), set in the
+    product editor and listed here in their order.
+type: object
+required: [product_id, automatic, similar_pick_ids, goes_with_pick_ids]
+properties:
+    product_id: { type: integer }
+    automatic: { type: boolean }
+    similar_pick_ids: { type: array, items: { type: integer } }
+    goes_with_pick_ids: { type: array, items: { type: integer } }

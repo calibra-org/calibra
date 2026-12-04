@@ -89,6 +89,10 @@ tags:
           Cross-cutting dashboard summaries (customer summary, …). Pairs a current snapshot with a
           30-day delta and a daily sparkline so the dashboard tiles can render without further
           rollup math on the client.
+    - name: Admin / Recommendations
+      description: >
+          The merchant's recommendation controls — exclusions, a product's automatic-suggestions
+          switch, category card headlines and the explain view.
     - name: Admin / Settings
       description: Store configuration — the General (همگانی) tab, currency, store address, taxes & coupons.
     - name: Admin / Profile
@@ -356,6 +360,44 @@ paths:
     /api/v1/admin/settings/sms/test:
         post:
             $ref: "./admin/paths/settings/sms-test.post.yaml"
+
+    /api/v1/admin/recommendations/settings:
+        get:
+            $ref: "./admin/paths/recommendations/settings.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/recommendations/settings.patch.yaml"
+    /api/v1/admin/recommendations/products/{id}:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: integer } }
+        get:
+            $ref: "./admin/paths/recommendations/product.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/recommendations/product.patch.yaml"
+    /api/v1/admin/recommendations/categories:
+        get:
+            $ref: "./admin/paths/recommendations/categories.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/recommendations/categories/{id}:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: integer } }
+        get:
+            $ref: "./admin/paths/recommendations/category.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/recommendations/category.patch.yaml"
+    /api/v1/admin/recommendations/explain/{id}:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: integer } }
+        get:
+            $ref: "./admin/paths/recommendations/explain.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
 
     /api/v1/admin/settings/{group}:
         get:
@@ -665,6 +707,16 @@ paths:
     /api/v1/admin/reports/recommendations:
         get:
             $ref: "./admin/paths/reports/recommendations.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/reports/recommendations/widgets:
+        get:
+            $ref: "./admin/paths/reports/recommendations-widgets.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/reports/recommendations/products:
+        get:
+            $ref: "./admin/paths/reports/recommendations-products.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
 

@@ -1,0 +1,26 @@
+operationId: adminReportsRecommendationsWidgets
+summary: Recommendations per widget (admin)
+description: >
+    Every widget's impressions, CTR, add rate, orders that involved it (direct and assisted, never summed) and fallback share, the totals across widgets, a daily series and the data-maturity figures. Cached per window under the recommendations tag; refreshed by the 15-minute `recs-rollup`.
+tags: [Admin / Reports]
+
+parameters:
+    - name: date_from
+      in: query
+      required: true
+      schema: { type: string, maxLength: 40 }
+    - name: date_to
+      in: query
+      required: true
+      schema: { type: string, maxLength: 40 }
+    - $ref: "../../../common/components/parameters/ReportFreshQuery.yaml"
+
+responses:
+    "200":
+        description: The report.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/RecsWidgetsReport.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

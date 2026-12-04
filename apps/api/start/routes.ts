@@ -72,6 +72,7 @@ await import("./routes/admin_merchandising.js");
 await import("./routes/admin_reports.js");
 await import("./routes/admin_insights.js");
 await import("./routes/admin_settings.js");
+await import("./routes/admin_recommendations.js");
 await import("./routes/admin_media.js");
 await import("./routes/admin_links.js");
 await import("./routes/admin_product_imports.js");

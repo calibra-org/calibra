@@ -5,13 +5,16 @@ description: >
     four product tiles in `items`, or four sub-category tiles in `categories`) or `deals` ("Deals
     for you", every live discount re-ranked; `category` is null). Always four tiles.
 type: object
-required: [kind, category, items, categories]
+required: [kind, category, headline, items, categories]
 properties:
     kind: { type: string, enum: [keep_shopping, picks, deals] }
     category:
         oneOf:
             - $ref: "./RecsCategoryLabel.yaml"
             - type: "null"
+    headline:
+        type: [string, "null"]
+        description: The merchant's card headline for this category (`picks` only), shown instead of the default title; null otherwise.
     items:
         type: array
         items: { $ref: "./RecsItem.yaml" }

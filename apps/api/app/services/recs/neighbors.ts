@@ -12,7 +12,12 @@ import {
 } from "#services/recs/blend";
 import { ContentModel } from "#services/recs/content";
 import { buildCooccurrence, type Basket, type CooccurrenceResult, RELATIONS } from "#services/recs/cooccurrence";
-import { inExcludedCategory, loadCategoryParents, loadMerchantExclusions, type MerchantExclusions } from "#services/recs/rerank";
+import {
+    loadCategoryParents,
+    loadMerchantExclusions,
+    type MerchantExclusions,
+    merchantExclusionReason,
+} from "#services/recs/rerank";
 import {
     buyerBaskets,
     type CatalogProduct,
@@ -70,7 +75,7 @@ export interface NeighborModel {
     lists: Map<number, ProductList[]>;
 }
 
-/** Products a list may show: showable, not excluded by the merchant (by product or category). */
+/** Products a list may show: showable, not excluded by the merchant (by product, category or brand). */
 export function eligibleProducts(
     catalog: ReadonlyArray<CatalogProduct>,
     exclusions: MerchantExclusions,
@@ -78,8 +83,8 @@ export function eligibleProducts(
 ): Set<number> {
     const eligible = new Set<number>();
     for (const product of catalog) {
-        if (!product.showable || exclusions.productIds.has(product.id)) continue;
-        if (inExcludedCategory(product.categories, exclusions.categoryIds, parents)) continue;
+        if (!product.showable) continue;
+        if (merchantExclusionReason(product, exclusions, parents) !== null) continue;
         eligible.add(product.id);
     }
     return eligible;
@@ -185,7 +190,12 @@ export function inputsHash(inputs: NeighborInputs, now: Date): Buffer {
     ] as const) {
         for (const [id, list] of picks) hash.update(`${label}${id}:${list.join(",")};`);
     }
-    for (const set of [inputs.exclusions.productIds, inputs.exclusions.categoryIds, inputs.exclusions.automaticOff]) {
+    for (const set of [
+        inputs.exclusions.productIds,
+        inputs.exclusions.categoryIds,
+        inputs.exclusions.brandIds,
+        inputs.exclusions.automaticOff,
+    ]) {
         hash.update(`e${[...set].sort((a, b) => a - b).join(",")};`);
     }
     return hash.digest();

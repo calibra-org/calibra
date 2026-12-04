@@ -25,6 +25,12 @@ router
         router.get("/audience/pages", [AudienceReportController, "pages"]).as("admin.reports.audience.pages");
         router.get("/audience/vitals", [AudienceReportController, "vitals"]).as("admin.reports.audience.vitals");
         router.get("/recommendations", [RecommendationsReportController, "show"]).as("admin.reports.recommendations");
+        router
+            .get("/recommendations/widgets", [RecommendationsReportController, "widgets"])
+            .as("admin.reports.recommendations.widgets");
+        router
+            .get("/recommendations/products", [RecommendationsReportController, "products"])
+            .as("admin.reports.recommendations.products");
     })
     .prefix("/api/v1/admin/reports")
     .use(middleware.auth({ guards: ["api"] }))

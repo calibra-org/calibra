@@ -1,0 +1,15 @@
+operationId: adminRecommendationsCategory
+summary: A category's card headline (admin)
+description: >
+    One category's card settings (an empty headline when none is set).
+tags: [Admin / Recommendations]
+
+responses:
+    "200":
+        description: OK.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/RecsCategoryCardResponse.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

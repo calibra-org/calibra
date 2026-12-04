@@ -1,0 +1,7 @@
+title: RecsProductSettingsResponse
+description: One product's recommendation settings; on a write, `changed` is false for a same-value request.
+type: object
+required: [data]
+properties:
+    data: { $ref: "./RecsProductSettings.yaml" }
+    changed: { type: boolean }

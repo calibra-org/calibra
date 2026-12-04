@@ -1,0 +1,21 @@
+title: RecsExplainList
+description: >
+    One of the product's lists: when the nightly build last wrote it, what shoppers see in its slot
+    now (`shown`: the list, another list under its own title, e.g. "also viewed" handing over to
+    "similar", or null when hidden) and its candidates.
+type: object
+required: [kind, computed_at, shown, items]
+properties:
+    kind: { type: string, enum: [similar, also_viewed, goes_with] }
+    computed_at: { type: [string, "null"], format: date-time }
+    shown:
+        oneOf:
+            - type: object
+              required: [kind, source]
+              properties:
+                  kind: { type: string, enum: [similar, also_viewed, goes_with] }
+                  source: { type: string, enum: [list, fallback] }
+            - type: "null"
+    items:
+        type: array
+        items: { $ref: "./RecsExplainItem.yaml" }

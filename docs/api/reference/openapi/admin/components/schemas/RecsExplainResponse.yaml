@@ -1,0 +1,6 @@
+title: RecsExplainResponse
+description: The explain view of one product.
+type: object
+required: [data]
+properties:
+    data: { $ref: "./RecsExplain.yaml" }

@@ -1,0 +1,14 @@
+operationId: adminRecommendationsCategories
+summary: Category card headlines (admin)
+description: >
+    Every category with a personal offer card headline.
+tags: [Admin / Recommendations]
+
+responses:
+    "200":
+        description: OK.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/RecsCategoryCardList.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

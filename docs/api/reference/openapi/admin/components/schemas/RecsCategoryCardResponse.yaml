@@ -1,0 +1,7 @@
+title: RecsCategoryCardResponse
+description: One category's card settings; on a write, `changed` is false for a same-value request.
+type: object
+required: [data]
+properties:
+    data: { $ref: "./RecsCategoryCard.yaml" }
+    changed: { type: boolean }

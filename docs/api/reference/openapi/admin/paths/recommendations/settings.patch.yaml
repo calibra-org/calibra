@@ -1,0 +1,21 @@
+operationId: adminRecommendationsSettingsUpdate
+summary: Update recommendation exclusions (admin)
+description: >
+    Replaces the lists sent. A same-value write changes nothing (`changed: false`, no audit, no cache bust); a change busts every cached product page's lists. Newly added ids that are not this shop's are refused (422 `E_BUSINESS_RULE`, rule `recs_unknown_ids`).
+tags: [Admin / Recommendations]
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/RecsMerchantSettingsUpdate.yaml" }
+
+responses:
+    "200":
+        description: OK.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/RecsMerchantSettingsResponse.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

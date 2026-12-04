@@ -1,0 +1,15 @@
+operationId: adminRecommendationsProduct
+summary: A product's recommendation settings (admin)
+description: >
+    The automatic-suggestions switch and the merchant's picks in their order.
+tags: [Admin / Recommendations]
+
+responses:
+    "200":
+        description: OK.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/RecsProductSettingsResponse.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

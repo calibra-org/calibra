@@ -1,0 +1,26 @@
+title: RecsExplainItem
+description: >
+    One candidate of a product's list and why it is there. `source`: merchant pick, co-view, co-cart,
+    co-purchase, content similarity or the same-category fallback. `evidence` counts distinct people
+    (visitors who viewed both in one visit in 90 days, carts holding both in 180 days, buyers of both
+    in 365 days), never events. `status` says whether shoppers see it now and, when not, why.
+type: object
+required: [product_id, name, source, score, stored_position, shown_position, status, evidence, similarity]
+properties:
+    product_id: { type: integer }
+    name: { type: [string, "null"] }
+    source: { type: string, enum: [picked, co_view, co_cart, co_buy, content, fallback] }
+    score: { type: [number, "null"] }
+    stored_position: { type: [integer, "null"] }
+    shown_position: { type: [integer, "null"] }
+    status:
+        type: string
+        enum: [shown, not_showable, missing, excluded_product, excluded_category, excluded_brand, automatic_off, not_shown]
+    evidence:
+        type: object
+        required: [co_view, co_cart, co_buy]
+        properties:
+            co_view: { type: integer }
+            co_cart: { type: integer }
+            co_buy: { type: integer }
+    similarity: { type: [number, "null"] }

@@ -14,6 +14,7 @@ import { readMerchandisingSettings } from "#services/merchandising/merchandising
 import { NEIGHBOR_KIND } from "#services/recs/blend";
 import type { RecReason, RecRequestWidget } from "#services/recs/codes";
 import { type DealsForYouResult, type PoolItem, rankDealsForYou } from "#services/recs/deals_for_you";
+import { loadCardHeadlines } from "#services/recs/merchant_controls";
 import {
     CARD_PURCHASE_DAYS,
     CARD_TILES,
@@ -39,7 +40,14 @@ import {
     withAncestors,
 } from "#services/recs/profile";
 import { loadHonestDiscounts } from "#services/recs/reference_price";
-import { loadCandidateFacts, loadMerchantExclusions, type MerchantExclusions, rerank } from "#services/recs/rerank";
+import {
+    inExcludedCategory,
+    loadCandidateFacts,
+    loadMerchantExclusions,
+    type MerchantExclusions,
+    merchantExclusionReason,
+    rerank,
+} from "#services/recs/rerank";
 import { assignVisitorArm, isPersonalizationActive, type RecVariant } from "#services/recs/rollout";
 import { productCards } from "#services/shopper_context";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
@@ -133,6 +141,8 @@ export interface CategoryLabel {
 export interface PersonalCard {
     kind: "keep_shopping" | "picks" | "deals";
     category: CategoryLabel | null;
+    /** The merchant's card headline for this category (picks cards only, §6.10), else `null`: the default title. */
+    headline: string | null;
     items: PersonalItem[];
     categories: Array<{ category: CategoryLabel; product: Record<string, unknown> }>;
 }
@@ -577,6 +587,10 @@ async function dealsForYou(state: PageState, count: number, scope: "band" | "all
     const viewedInPool = new Map([...state.viewedAt].filter(([id]) => poolIds.has(id)));
     const priceAtView = await loadPriceAtView(viewedInPool);
     const excluded = new Set([...state.cart, ...state.purchased, ...state.notInterested]);
+    /** The merchant's exclusions (§6.10) hold for the personal order too; the public band is the merchant's own choice. */
+    for (const item of pool.items) {
+        if (merchantExclusionReason(item, state.exclusions, state.facts.parents) !== null) excluded.add(item.id);
+    }
     /** The card skips what other personal sections show; W4's items stay (their price drops are the news, §4.9 step 5). */
     if (scope === "all") for (const id of state.shown) if (!state.shownByRecent.has(id)) excluded.add(id);
     return rankDealsForYou({
@@ -619,7 +633,9 @@ async function offerCards(state: PageState, widget: PersonalWidgetRequest, bandP
     const max = widgetCount(widget);
     const { facts, affinity, request } = state;
     const boughtIn = categoriesOf(state.purchasedRecent, state.productCategories, facts.parents);
-    const categories = rankCardCategories(affinity, facts, boughtIn, max);
+    /** A category the merchant excluded (or one under it) never gets a card or a tile (§6.10). */
+    const allowedCategory = (id: number) => !inExcludedCategory([id], state.exclusions.categoryIds, facts.parents);
+    const categories = rankCardCategories(affinity, facts, boughtIn, max).filter(allowedCategory);
     const cards: PlannedCard[] = [];
     let used: number | null = null;
 
@@ -675,13 +691,13 @@ async function offerCards(state: PageState, widget: PersonalWidgetRequest, bandP
     }
 
     /** 3. Picks (W6): sub-category tiles when the category has 4 qualifying children, else product tiles. */
-    const children = childrenOf(facts.parents);
+    const children = new Map([...childrenOf(facts.parents)].map(([id, list]) => [id, list.filter(allowedCategory)]));
     for (const categoryId of categories) {
         if (cards.length >= max) break;
         if (categoryId === used) continue;
         const subs = subcategoryTiles(categoryId, children, facts, affinity);
         if (subs) {
-            const photos = await loadTopProductPerCategory(subs, state.shown);
+            const photos = await loadTopProductPerCategory(subs, new Set([...state.shown, ...state.exclusions.productIds]));
             const usable = subs.filter((id) => photos.has(id));
             if (usable.length >= CARD_TILES) {
                 cards.push({
@@ -861,9 +877,16 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
             }
         }
     }
-    const [hydrated, labels] = await Promise.all([
+    const pickCategories = [...computed.values()].flatMap((entry) =>
+        entry.personal ? (entry.cards ?? []).filter((card) => card.kind === "picks" && card.categoryId !== null) : [],
+    );
+    const [hydrated, labels, headlines] = await Promise.all([
         productCards([...productIds], request.locale),
         loadCategoryLabels([...categoryIds], request.locale),
+        loadCardHeadlines(
+            pickCategories.map((card) => card.categoryId!),
+            request.locale,
+        ),
     ]);
     const toItems = (items: RankedItem[]): PersonalItem[] =>
         items.flatMap((item) => {
@@ -886,7 +909,9 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
                     return label && product ? [{ category: label, product }] : [];
                 });
                 const tiles = card.subcategories.length > 0 ? categories.length : items.length;
-                return tiles >= CARD_TILES ? [{ kind: card.kind, category, items, categories }] : [];
+                const headline =
+                    card.kind === "picks" && card.categoryId !== null ? (headlines.get(card.categoryId) ?? null) : null;
+                return tiles >= CARD_TILES ? [{ kind: card.kind, category, headline, items, categories }] : [];
             });
             if (out.cards.length === 0) return { key: widget.key, personal: false, source: "fallback", items: [] };
         }

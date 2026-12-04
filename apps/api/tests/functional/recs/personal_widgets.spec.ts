@@ -223,6 +223,34 @@ test.group("Recs — personal widgets: related to items you viewed, offer cards 
         assert.lengthOf(picks[0]!.items, 4);
     });
 
+    test("offer cards: a picks card carries the merchant's headline; an excluded category gets no card (§6.10)", async ({
+        client,
+        assert,
+    }) => {
+        const shop = await products(10);
+        const categoryId = await category(shop, null, "ورزشی");
+        await admin()
+            .table("rec_category_settings")
+            .insert({ tenant_id: TEST_TENANT_ID, category_id: categoryId, headline: JSON.stringify({ fa: "آماده برای ورزش" }) });
+        const request = {
+            page: "home",
+            widgets: [{ key: "offer_cards", count: 4, keep_shopping: false }],
+            viewed: viewed([shop[0]!, shop[1]!]),
+        };
+        const response = await signedBeacon(client.post(PERSONAL), request);
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        const [card] = widgetOf(response, "offer_cards").cards! as Array<Card & { headline: string | null }>;
+        assert.equal(card!.kind, "picks");
+        assert.equal(card!.headline, "آماده برای ورزش");
+
+        await admin()
+            .table("rec_settings")
+            .insert({ tenant_id: TEST_TENANT_ID, excluded_category_ids: [categoryId] });
+        const excluded = await signedBeacon(client.post(PERSONAL), request);
+        assert.isFalse(widgetOf(excluded, "offer_cards").personal, "the only category is excluded: the shop's own cards stay");
+    });
+
     test("offer cards: a category with 4 qualifying children gets sub-category tiles", async ({ client, assert }) => {
         const all = await products(32);
         const root = await category(all, null, "لوازم");

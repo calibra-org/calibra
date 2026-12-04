@@ -1,0 +1,7 @@
+title: RecsMerchantSettingsUpdate
+description: Any of the three lists; a list sent replaces the stored one, a list left out is kept. Newly added ids must be this shop's.
+type: object
+properties:
+    excluded_product_ids: { type: array, maxItems: 500, items: { type: integer, minimum: 1 } }
+    excluded_category_ids: { type: array, maxItems: 500, items: { type: integer, minimum: 1 } }
+    excluded_brand_ids: { type: array, maxItems: 500, items: { type: integer, minimum: 1 } }

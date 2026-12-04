@@ -1,0 +1,6 @@
+title: RecsHeadline
+description: A category card's headline per language; a missing language falls back to the default title.
+type: object
+properties:
+    fa: { type: string }
+    en: { type: string }

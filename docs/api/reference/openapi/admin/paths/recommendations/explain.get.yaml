@@ -1,0 +1,15 @@
+operationId: adminRecommendationsExplain
+summary: Explain a product's recommendations (admin)
+description: >
+    Each of the product's lists as stored and as shoppers see it now, with every candidate's source, stored score, the distinct people behind the pair, content similarity and the reason it is hidden. Not cached; there is no per-shopper explain view.
+tags: [Admin / Recommendations]
+
+responses:
+    "200":
+        description: OK.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/RecsExplainResponse.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

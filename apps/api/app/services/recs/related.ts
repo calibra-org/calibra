@@ -48,14 +48,9 @@ const SOURCE_NAME = new Map<number, NeighborSource>(
     Object.entries(NEIGHBOR_SOURCE).map(([name, code]) => [code, name as NeighborSource]),
 );
 
-/** The stored source of each shown id. */
-function sourcesOf(ids: number[], list: StoredList | null): Array<NeighborSource | "fallback"> {
-    const byId = new Map<number, NeighborSource>();
-    list?.ids.forEach((id, index) => {
-        const name = SOURCE_NAME.get(list.sources[index] ?? 0);
-        if (name && !byId.has(id)) byId.set(id, name);
-    });
-    return ids.map((id) => byId.get(id) ?? "content");
+/** The source of each shown id, from the candidates it came from (unknown ids read as content). */
+function sourcesOf(ids: number[], origin: ReadonlyMap<number, NeighborSource>): Array<NeighborSource | "fallback"> {
+    return ids.map((id) => origin.get(id) ?? "content");
 }
 
 export const DEFAULT_MIN_COUNT = 4;
@@ -114,13 +109,46 @@ export async function sameCategoryByPopularity(productId: number, limit: number)
     return result.rows.map((row) => Number(row.id));
 }
 
-function candidatesOf(list: StoredList | null): RerankCandidate[] {
-    if (!list) return [];
-    return list.ids.map((id, index) => ({
-        id,
-        score: list.scores[index] ?? 0,
-        pinned: list.sources[index] === NEIGHBOR_SOURCE.picked,
-    }));
+/** A product's current merchant picks: upsells ("similar picks") and cross-sells ("goes with"), in their order. */
+export async function loadProductPicks(productId: number): Promise<{ similar: number[]; goesWith: number[] }> {
+    const tenant = String(currentTenantId());
+    const read = async (table: "product_upsells" | "product_cross_sells") => {
+        const result = await currentTrx().rawQuery<{ rows: Array<{ related_product_id: string | number }> }>(
+            `SELECT related_product_id FROM ${table} WHERE tenant_id = ? AND product_id = ? ORDER BY position, related_product_id`,
+            [tenant, productId],
+        );
+        return result.rows.map((row) => Number(row.related_product_id));
+    };
+    return { similar: await read("product_upsells"), goesWith: await read("product_cross_sells") };
+}
+
+interface Candidates {
+    candidates: RerankCandidate[];
+    origin: Map<number, NeighborSource>;
+}
+
+/**
+ * The read-time candidates (§6.10): the merchant's CURRENT picks first and pinned (so an edit in the
+ * product editor shows at once, not after the night), then the stored list's computed entries, unless
+ * the merchant switched automatic suggestions off for this product (picks only).
+ */
+export function candidatesOf(list: StoredList | null, picks: ReadonlyArray<number>, automatic: boolean): Candidates {
+    const origin = new Map<number, NeighborSource>();
+    const candidates: RerankCandidate[] = [];
+    for (const id of picks) {
+        if (origin.has(id)) continue;
+        origin.set(id, "picked");
+        candidates.push({ id, score: 1, pinned: true });
+    }
+    if (automatic && list) {
+        list.ids.forEach((id, index) => {
+            const code = list.sources[index] ?? 0;
+            if (code === NEIGHBOR_SOURCE.picked || origin.has(id)) return;
+            origin.set(id, SOURCE_NAME.get(code) ?? "content");
+            candidates.push({ id, score: list.scores[index] ?? 0 });
+        });
+    }
+    return { candidates, origin };
 }
 
 /** A product's related items for one widget, with the fallback chain (see the module comment). */
@@ -147,17 +175,23 @@ export async function relatedProducts(request: RelatedRequest): Promise<RelatedR
         });
     };
 
+    const automatic = !exclusions.automaticOff.has(request.productId);
+
     if (request.kind === "also_viewed") {
-        const list = await readNeighborList(request.productId, "also_viewed");
-        const own = await run(candidatesOf(list), true, Math.max(minCount, MIN_ALSO_VIEWED));
-        if (own.enough) return { ids: own.ids, kind: "also_viewed", source: "list", sources: sourcesOf(own.ids, list) };
+        const list = automatic ? await readNeighborList(request.productId, "also_viewed") : null;
+        const { candidates, origin } = candidatesOf(list, [], automatic);
+        const own = await run(candidates, true, Math.max(minCount, MIN_ALSO_VIEWED));
+        if (own.enough) return { ids: own.ids, kind: "also_viewed", source: "list", sources: sourcesOf(own.ids, origin) };
         return relatedProducts({ ...request, kind: "similar" });
     }
 
+    const picks = await loadProductPicks(request.productId);
     const list = await readNeighborList(request.productId, request.kind);
-    const stored = await run(candidatesOf(list), request.kind === "similar", minCount);
-    if (stored.enough) return { ids: stored.ids, kind: request.kind, source: "list", sources: sourcesOf(stored.ids, list) };
-    if (request.kind === "goes_with") return { ids: [], kind: "goes_with", source: "none", sources: [] };
+    const { candidates, origin } = candidatesOf(list, request.kind === "similar" ? picks.similar : picks.goesWith, automatic);
+    const stored = await run(candidates, request.kind === "similar", minCount);
+    if (stored.enough) return { ids: stored.ids, kind: request.kind, source: "list", sources: sourcesOf(stored.ids, origin) };
+    /** `goes_with` never pads; with automatic suggestions off, the merchant's picks are the whole list. */
+    if (request.kind === "goes_with" || !automatic) return { ids: [], kind: request.kind, source: "none", sources: [] };
 
     const fallbackIds = await sameCategoryByPopularity(request.productId, request.count * 3);
     const fallback = await run(

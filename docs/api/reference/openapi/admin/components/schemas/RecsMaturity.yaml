@@ -1,0 +1,39 @@
+title: RecsMaturity
+description: >
+    Where the shop's data stands (the nightly run's tier and counts) and what the next step needs:
+    the next tier's product views and sellable products, and the qualifying orders and products with
+    2+ buyers that "best sellers" from real sales still need.
+type: object
+required:
+    [tier, last_run_at, ranked_by, views_90d, sellable, orders_90d, best_seller_items, products_with_lists, pairs, next_tier, best_sellers]
+properties:
+    tier: { type: [integer, "null"] }
+    last_run_at: { type: [string, "null"], format: date-time }
+    ranked_by: { type: [string, "null"], enum: [sales, engagement, null] }
+    views_90d: { type: integer }
+    sellable: { type: integer }
+    orders_90d: { type: integer }
+    best_seller_items: { type: integer }
+    products_with_lists: { type: integer }
+    pairs:
+        type: object
+        required: [co_view, co_cart, co_buy]
+        properties:
+            co_view: { type: integer }
+            co_cart: { type: integer }
+            co_buy: { type: integer }
+    next_tier:
+        oneOf:
+            - type: object
+              required: [tier, views_needed, sellable_needed]
+              properties:
+                  tier: { type: integer }
+                  views_needed: { type: integer }
+                  sellable_needed: { type: integer }
+            - type: "null"
+    best_sellers:
+        type: object
+        required: [orders_needed, items_needed]
+        properties:
+            orders_needed: { type: integer }
+            items_needed: { type: integer }
