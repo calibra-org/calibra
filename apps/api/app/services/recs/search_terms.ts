@@ -59,11 +59,7 @@ export function storableTerm(raw: unknown): string | null {
  * Count one search of the current shop (request transaction, RLS). Best effort: a failure is logged and
  * never breaks the search (it runs in a savepoint, so the request transaction stays usable).
  */
-export async function recordSearch(
-    raw: unknown,
-    results: ReadonlyArray<string>,
-    now: Date = new Date(),
-): Promise<void> {
+export async function recordSearch(raw: unknown, results: ReadonlyArray<string>, now: Date = new Date()): Promise<void> {
     const term = storableTerm(raw);
     if (term === null) return;
     const found = coversEveryWord(term, results);

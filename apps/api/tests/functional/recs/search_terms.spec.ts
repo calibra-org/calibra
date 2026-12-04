@@ -128,10 +128,7 @@ test.group("Recs — search terms (W14)", (group) => {
             (await stored()).map((row) => row.term),
             ["کفش"],
         );
-        assert.deepEqual(
-            [...new Set((await stored(OTHER_TENANT_ID)).map((row) => row.term))],
-            ["لپتاپ"],
-        );
+        assert.deepEqual([...new Set((await stored(OTHER_TENANT_ID)).map((row) => row.term))], ["لپتاپ"]);
     });
 
     test("retention: terms older than 13 months are pruned", async ({ assert }) => {

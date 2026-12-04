@@ -241,7 +241,12 @@ test.group("GET /api/v1/admin/reports/sales-stats", (group) => {
     test("excludes the owner's own test orders (placed_by_staff, D21)", async ({ client, assert }) => {
         const admin = await adminUser();
         const product = await createTaxableProduct({ regularPrice: 100_000 });
-        await makeCountedOrder({ productId: Number(product.id), lineSubtotal: 100_000, itemsTotal: 100_000, grandTotal: 100_000 });
+        await makeCountedOrder({
+            productId: Number(product.id),
+            lineSubtotal: 100_000,
+            itemsTotal: 100_000,
+            grandTotal: 100_000,
+        });
         const staff = await makeCountedOrder({
             productId: Number(product.id),
             lineSubtotal: 900_000,

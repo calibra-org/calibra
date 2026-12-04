@@ -87,9 +87,7 @@ export function honestDiscount(input: {
     const seed = rows.find((row) => row.cause === PRICE_CAUSE.seed) ?? null;
     const fallbackRef = seed ? seed.regular : rows[0]!.effective;
     const known =
-        input.knownStart && (seed === null || input.knownStart.getTime() > seed.changedAt.getTime())
-            ? input.knownStart
-            : null;
+        input.knownStart && (seed === null || input.knownStart.getTime() > seed.changedAt.getTime()) ? input.knownStart : null;
     const startedAt = known ?? startFromHistory(rows);
 
     let refPrice: number;

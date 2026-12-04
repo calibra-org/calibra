@@ -160,9 +160,7 @@ export function rankDealsForYou(input: DealsForYouInput): DealsForYouResult {
          */
         const drop =
             seenAt !== null &&
-            (before !== null
-                ? before > item.price
-                : item.startedAt !== null && item.startedAt.getTime() > seenAt.getTime());
+            (before !== null ? before > item.price : item.startedAt !== null && item.startedAt.getTime() > seenAt.getTime());
         const aff = input.affinity.get(item.id) ?? { score: 0, categoryId: null };
         const nbr = input.neighbor?.get(item.id) ?? 0;
         return {

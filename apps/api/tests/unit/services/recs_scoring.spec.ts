@@ -77,9 +77,7 @@ test.group("Recs — honest discount (PR-10)", () => {
         assert.equal(beforeSeed.refPrice, 1_000);
     });
 
-    test("a product created after the seed, already discounted, is never a deal off its claimed regular price", ({
-        assert,
-    }) => {
+    test("a product created after the seed, already discounted, is never a deal off its claimed regular price", ({ assert }) => {
         const insert = [row(3, 2_000, 1_000, PRICE_CAUSE.edit)];
         const fromHistory = honestDiscount({ history: insert, price: 1_000, regular: 2_000 });
         assert.deepEqual(fromHistory.startedAt, daysAgo(3));

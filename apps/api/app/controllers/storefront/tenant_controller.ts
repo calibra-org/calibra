@@ -34,10 +34,7 @@ export default class StorefrontTenantController {
                 if (!tenant) {
                     throw new ResourceNotFoundException("Tenant not found");
                 }
-                const [branding, recsActive] = await Promise.all([
-                    loadTenantBranding(tenant.name),
-                    isPersonalizationActive(),
-                ]);
+                const [branding, recsActive] = await Promise.all([loadTenantBranding(tenant.name), isPersonalizationActive()]);
                 return { data: toStorefrontTenant(tenant, branding, recsActive) };
             },
         });

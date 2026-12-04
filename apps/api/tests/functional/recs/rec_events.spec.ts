@@ -219,7 +219,9 @@ test.group("Recs — POST /storefront/rec-events (impressions, clicks, arms)", (
             await beacon();
             assert.isNull((await read()).rec_variant, "switched off");
         } finally {
-            await inTenant(TEST_TENANT_ID, () => new SettingsService().set("recommendations", "personalization", true, "boolean"));
+            await inTenant(TEST_TENANT_ID, () =>
+                new SettingsService().set("recommendations", "personalization", true, "boolean"),
+            );
             await new SettingsService().clearCache();
         }
         await beacon();

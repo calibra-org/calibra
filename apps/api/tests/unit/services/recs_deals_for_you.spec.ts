@@ -10,13 +10,7 @@ import {
     type DealsForYouInput,
 } from "#services/recs/deals_for_you";
 import { erfc, readExperiment, sampleRatioP } from "#services/recs/experiment";
-import {
-    type CategoryFacts,
-    categoryAffinity,
-    productAffinity,
-    seedWeight,
-    visitorHasEvidence,
-} from "#services/recs/profile";
+import { type CategoryFacts, categoryAffinity, productAffinity, seedWeight, visitorHasEvidence } from "#services/recs/profile";
 
 const NOW = new Date("2026-12-04T12:00:00Z");
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000);
@@ -263,9 +257,7 @@ test.group("Recs — Deals for you scoring (§4.8)", () => {
         assert.include(result.items[0]!.reasons, "price_drop");
     });
 
-    test("viewed during a deeper sale: a later, shallower discount is never 'cheaper than when you viewed it'", ({
-        assert,
-    }) => {
+    test("viewed during a deeper sale: a later, shallower discount is never 'cheaper than when you viewed it'", ({ assert }) => {
         const pool = [item(1, { price: 900, startedAt: daysAgo(1) }), item(2), item(3), item(4), item(5)];
         const result = rankDealsForYou(
             input({
