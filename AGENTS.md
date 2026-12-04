@@ -2,11 +2,12 @@
 
 Single source of truth for AI coding agents (Codex, Claude Code, Cursor, Aider, …) working anywhere in this repository. Rules here are repo-wide. Rules that are only true inside one package or app live in that scope's own `AGENTS.md` and are loaded automatically when an agent works in that directory.
 
-This is **Raayti**, a multi-tenant commerce platform: everything on raayti.com: the console and API on `console.` / `api.`, each shop's admin on `<slug>.admin.raayti.com`, and each shop's storefront on `<slug>.raayti.com` or its own domain.
+This is **Raayti**, a multi-tenant commerce platform: everything on raayti.com: the marketing landing on the apex, the console and API on `console.` / `api.`, each shop's admin on `<slug>.admin.raayti.com`, and each shop's storefront on `<slug>.raayti.com` or its own domain.
 
 ## Monorepo map
 
 - `apps/web/` — Next.js 16 storefront, the **starter template** (`template_key: default`): Host-resolved tenant + runtime branding, catalog, cart, checkout with online payment, OTP account. Tailwind v4, next-intl with Persian default + English RTL toggle.
+- `apps/marketing/` — Next.js 16 marketing landing for the apex `raayti.com` (`@raayti/marketing`, port 3003): one static, Persian (`fa` only), light-only page. Copies the admin's Calm Neutral light tokens rather than importing them, never imports `@raayti/panel-kit`, and keeps out of the default `pnpm dev` (`pnpm dev:marketing`).
 - `apps/admin/` — Next.js 16 admin panel (App Router, Tailwind v4, next-intl with Persian default + English). Port 3001. Intentionally different design language from `web`.
 - `apps/api/` — AdonisJS 7 backend (Lucid ORM on Postgres, VineJS validators, Japa tests, `@adonisjs/i18n`). Source of truth for products / orders / customers / auth. Run via Docker.
 - `packages/sdk/` — framework-agnostic TypeScript client for `apps/api`. Used by `admin` and `platform` (and the future storefront).
@@ -20,6 +21,7 @@ This is **Raayti**, a multi-tenant commerce platform: everything on raayti.com: 
 Scope-specific contracts (read these before authoring inside the scope):
 
 - [`apps/web/AGENTS.md`](apps/web/AGENTS.md) — placeholder stub; read before adding anything to the empty storefront.
+- [`apps/marketing/AGENTS.md`](apps/marketing/AGENTS.md) — raayti.com landing: static-only rendering, copied light tokens, violet scope, Persian typography rules, JS/CSS/HTML/DOM budgets.
 - [`apps/admin/AGENTS.md`](apps/admin/AGENTS.md) — Next.js admin panel, dense design language, KPI tiles + data tables, locale switcher, locale-forwarding API client.
 - [`apps/api/AGENTS.md`](apps/api/AGENTS.md) — AdonisJS layout, `#namespace/*` subpath imports, versioned routes, money in minor units, Accept-Language → i18n flow.
 - [`packages/sdk/AGENTS.md`](packages/sdk/AGENTS.md) — framework-agnostic HTTP client, `BackendError` fallback chain, header sanitization, response envelopes (`Resource<T>` / `Paginated<T>`), locale forwarding.
@@ -103,7 +105,7 @@ When **UI components** look similar across `web` and `admin`, **do not** extract
 **Carve-out — the two operator panels share base primitives via [`@raayti/panel-kit`](packages/panel-kit).** The rule above is about `web` ↔ `admin` (genuinely divergent design languages). It does **not** apply between the two shadcn operator panels, `apps/admin` and `apps/platform`: their base primitives (`Button`, `Input`, `Dialog`, `Table`, the icon registry, …) are headless and token-driven — appearance comes 100% from each app's `globals.css` token values (`bg-background`, `text-foreground`, `bg-primary`, `ring-ring`, …), never from hardcoded colors in the primitive. The *same* primitive therefore renders admin-styled in admin and platform-styled in platform. So you **share the primitive and diverge the tokens + the composed components** (`Sidebar`, `StatCard`, the screens). Rules:
 
 - Panel-kit primitives stay **token-only** — never a hex/HSL literal in `packages/panel-kit`. The per-panel look lives in each app's `globals.css` + that app's composed components, not in a forked primitive.
-- **`apps/web` never imports `@raayti/panel-kit`** — it is pure Tailwind (no shadcn) and stays out. The package is for the operator panels only.
+- **`apps/web` and `apps/marketing` never import `@raayti/panel-kit`** — both are hand-written Tailwind (no shadcn) and stay out. The package is for the operator panels only. The marketing hero recreates the admin by copying its tokens and class strings, not by importing its primitives.
 - Each consuming panel lists `@raayti/panel-kit` in `transpilePackages` (the package ships raw TS source; Tailwind v4 scans the compiled output — there is no `@source` directive).
 - Admin-only heavy primitives that depend on app-local modules (`data-grid`, `date-picker`, `combobox`, `rich-text-editor`, …) stay in `apps/admin`; only the neutral intersection moves to panel-kit.
 
@@ -173,6 +175,7 @@ Scopes must be one of the top-level package or app names — never a sub-route o
 - `apps/web` → `web`
 - `apps/admin` → `admin`
 - `apps/platform` → `platform`
+- `apps/marketing` → `marketing`
 - `apps/api` → `api`
 - `packages/sdk` → `sdk`
 - `packages/shared` → `ui`
