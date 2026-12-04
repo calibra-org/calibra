@@ -169,12 +169,15 @@ export default await Env.create(new URL("../", import.meta.url), {
      * refuses to send over plaintext. `SMTP_IGNORE_TLS` (dev-only, default true outside production,
      * refused in production) skips STARTTLS for Mailpit-style catchers. `SMTP_TLS_REJECT_UNAUTHORIZED`
      * (default true) verifies the relay certificate. `SMTP_AUTH_METHOD` picks the SASL mechanism.
+     * `SMTP_TLS_CA_FILE` adds one PEM trust anchor on top of the public roots: the production stack
+     * pins the on-box MTA's own certificate with it (`deploy/mail`, RUNBOOK.md §Email).
      */
     SMTP_SECURE: Env.schema.boolean.optional(),
     SMTP_REQUIRE_TLS: Env.schema.boolean.optional(),
     SMTP_IGNORE_TLS: Env.schema.boolean.optional(),
     SMTP_TLS_REJECT_UNAUTHORIZED: Env.schema.boolean.optional(),
     SMTP_AUTH_METHOD: Env.schema.enum.optional(["login", "plain"] as const),
+    SMTP_TLS_CA_FILE: Env.schema.string.optional(),
     MAILPIT_WEB_URL: Env.schema.string.optional(),
 
     /**

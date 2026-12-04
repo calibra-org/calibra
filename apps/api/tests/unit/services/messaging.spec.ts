@@ -1,9 +1,13 @@
 import { Logger } from "@adonisjs/core/logger";
 import { test } from "@japa/runner";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Writable } from "node:stream";
+import { rootCertificates } from "node:tls";
 
 import { REDACT_PATHS } from "#config/logger";
-import { resolveSmtpSecurity } from "#config/mail";
+import { resolveSmtpSecurity, smtpTrustAnchors } from "#config/mail";
 import { maskRecipient, normalizeIranianMobile, toE164, toLatinDigits } from "#services/messaging/phone";
 import { KavenegarSmsProvider } from "#services/messaging/providers/kavenegar_provider";
 import { TEMPLATES } from "#services/messaging/templates";
@@ -84,6 +88,30 @@ test.group("Messaging / SMTP security defaults", () => {
     test("development defaults to plain SMTP for Mailpit but can rehearse TLS", ({ assert }) => {
         assert.isTrue(resolveSmtpSecurity({}, false).ignoreTLS);
         assert.isTrue(resolveSmtpSecurity({ ignoreTls: false, requireTls: true }, false).requireTLS);
+    });
+});
+
+test.group("Messaging / SMTP certificate pin (on-box MTA)", () => {
+    const PEM = "-----BEGIN CERTIFICATE-----\nMIIBpinned\n-----END CERTIFICATE-----\n";
+
+    test("a CA file adds the pinned certificate on top of the public roots", ({ assert }) => {
+        const dir = mkdtempSync(join(tmpdir(), "smtp-ca-"));
+        try {
+            const file = join(dir, "cert.pem");
+            writeFileSync(file, PEM);
+            const anchors = smtpTrustAnchors(file);
+            assert.lengthOf(anchors ?? [], rootCertificates.length + 1);
+            assert.equal(anchors?.at(-1), PEM);
+            assert.includeMembers(anchors ?? [], [rootCertificates[0]], "a relay with a public certificate still verifies");
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    test("no file configured, or not written yet, keeps Node's defaults instead of failing boot", ({ assert }) => {
+        assert.isUndefined(smtpTrustAnchors(undefined));
+        assert.isUndefined(smtpTrustAnchors(""));
+        assert.isUndefined(smtpTrustAnchors(join(tmpdir(), "raayti-no-such-mail-cert.pem")));
     });
 });
 

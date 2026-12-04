@@ -1,6 +1,8 @@
 import app from "@adonisjs/core/services/app";
 import { defineConfig, transports } from "@adonisjs/mail";
 import type { SMTPConfig } from "@adonisjs/mail/types";
+import { existsSync, readFileSync } from "node:fs";
+import { rootCertificates } from "node:tls";
 
 import env from "#start/env";
 
@@ -37,6 +39,21 @@ export function resolveSmtpSecurity(input: SmtpSecurityInput, inProduction: bool
     return { secure, requireTLS, ignoreTLS, tls: { rejectUnauthorized: input.rejectUnauthorized ?? true } };
 }
 
+/**
+ * Trust anchors for the relay certificate: the public roots plus the PEM certificate in `caFile`.
+ * The production stack points `SMTP_TLS_CA_FILE` at the on-box MTA's self-signed certificate, so the
+ * api → `mail` hop keeps STARTTLS required *and* verified (name `mail`) instead of needing a
+ * plaintext or no-verify exception. A relay with a public certificate still verifies, the roots stay.
+ *
+ * Without a file, or when it does not exist yet (the MTA writes it on its first start), this returns
+ * `undefined`: Node's default roots apply and a send to the MTA fails verification, so it is retried,
+ * rather than the api refusing to boot.
+ */
+export function smtpTrustAnchors(caFile: string | undefined): string[] | undefined {
+    if (!caFile || !existsSync(caFile)) return undefined;
+    return [...rootCertificates, readFileSync(caFile, "utf8")];
+}
+
 const security = resolveSmtpSecurity(
     {
         secure: env.get("SMTP_SECURE"),
@@ -55,6 +72,7 @@ const smtpConfig: SMTPConfig & { authMethod: "PLAIN" | "LOGIN" } = {
     host: env.get("SMTP_HOST"),
     port: env.get("SMTP_PORT"),
     ...security,
+    tls: { ...security.tls, ca: smtpTrustAnchors(env.get("SMTP_TLS_CA_FILE")) },
     authMethod: env.get("SMTP_AUTH_METHOD") === "plain" ? "PLAIN" : "LOGIN",
     auth:
         env.get("SMTP_USERNAME") !== undefined
