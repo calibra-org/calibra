@@ -378,10 +378,10 @@ Every section that `views/home.tsx` renders today maps to one section type. **Th
 | 3 | `Shortcuts` | `bazaar.shortcuts` | unique | none in v1 (items fixed); hide-per-device only | defaults |
 | 4 | `DealsRail` | `bazaar.deals_rail` | unique | `title` (text, default = current `bazaar.home.deals`), `count` range 4–16 (16) | defaults |
 | 5 | `PromoTiles` (`home_promo`) | `bazaar.promo_tiles` | max 3 per page, duplicable | `slides` (max 4, 900×450, link + alt + title/subtitle/cta + schedule) | `{ source: legacy "home_promo" }` |
-| 6 | `OfferGrids` (category offer grids from `planCategorySections`) | `bazaar.offer_grids` | unique | `max_grids` range 0–4 | defaults |
+| 6 | `OfferGrids` (category offer grids from `planCategorySections`) | `bazaar.offer_grids` | unique | `max_grids` range 0–4; `personalize`, `keep_shopping`, `deals_card`, `price_band` toggles (recommendations, default on) | defaults |
 | 7 | pair `home_duo_1` or automatic `PromoBanners` | `bazaar.banner_pair` | max 4, duplicable | `slides` (max 2, 1200×400 / mobile 1200×600), `fallback` `automatic \| none` | `{ source: legacy "home_duo_1", fallback_slice: [0,2] }` |
 | 8 | `CategoryTiles` | `bazaar.category_tiles` | unique | `title` | `divider_before: band` |
-| 9 | `BestSellers` | `bazaar.best_sellers` | unique | `title`, `count` 3–9 | `divider_before: band` |
+| 9 | `BestSellers` | `bazaar.best_sellers` | unique | `title`, `count` 3–9, `rank` best_selling \| trending | `divider_before: band` |
 | 10 | per-category `ProductRail`s (`rails`) | `bazaar.category_rails` | unique | `max_rails` 0–8 | defaults |
 | 11 | pair `home_duo_2` or automatic `PromoBanners` | `bazaar.banner_pair` | (as 7) | | `{ source: legacy "home_duo_2", fallback_slice: [2,4] }` |
 | 12 | curated home collection rails, else featured picks (`rails.collections`, `rails.featured` per `collections_fallback`) | `bazaar.home_collections` | unique | `featured_title` (default `bazaar.home.featured`) | defaults |
