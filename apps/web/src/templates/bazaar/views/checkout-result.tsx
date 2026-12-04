@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Hourglass, type LucideIcon, Package, Sparkles, Truck, Wallet } from "lucide-react";
+import { CircleCheck, CircleX, Hourglass, type LucideIcon, Package, Truck, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -11,7 +11,6 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { AccountWelcomeNote } from "../checkout/account-welcome";
 import { NextOrderRailLazy } from "../checkout/next-order-lazy";
 import { AutoRecheck, OrderNumberCopy, RetryPaymentPanel } from "../checkout/result-parts";
-import { ProductRail } from "../product/product-rail";
 import { Amount } from "../ui/amount";
 import { ButtonLink } from "../ui/button";
 import { Skeleton } from "../ui/feedback";
@@ -111,7 +110,7 @@ export function CheckoutSuccessView({
     model: CheckoutSuccessModel;
     /** The public fallback of "For your next order" (W13): the shop's best sellers and their basis. */
     nextOrder?: { fallback: CardProduct[]; rankedBy: "sales" | "engagement" };
-    /** Personal recommendations are live for this shop: without it the public rail stays, with no island. */
+    /** Personal recommendations are live for this shop: without it the rail keeps its public list and asks for nothing. */
     recsActive?: boolean;
 }) {
     const t = useTranslations("result");
@@ -146,50 +145,26 @@ export function CheckoutSuccessView({
             body={body}
             after={
                 nextOrder && nextOrder.fallback.length > 0 ? (
-                    /**
-                     * The public rail paints with the page (§6.8 rule 6); the island's code loads after
-                     * paint and takes its place in the same geometry (the reserved line included), then
-                     * swaps in the complements when they fill the rail.
-                     */
-                    <div className="next-order-slot">
-                        <div data-next-order-static="">
-                            <ProductRail
-                                title={nextOrder.rankedBy === "sales" ? th("bestSellers") : th("mostViewed")}
-                                icon={Sparkles}
-                                href={routes.products.generate(undefined, { sort: "popularity" })}
-                                products={nextOrder.fallback}
-                                variant="plain"
-                                note={
-                                    recsActive ? (
-                                        <span aria-hidden="true" className="invisible block truncate text-caption leading-4">
-                                            {th("forYou.subtitle")}
-                                        </span>
-                                    ) : undefined
-                                }
-                            />
-                        </div>
-                        {recsActive ? (
-                            <NextOrderRailLazy
-                                fallback={nextOrder.fallback}
-                                fallbackTitle={nextOrder.rankedBy === "sales" ? th("bestSellers") : th("mostViewed")}
-                                fallbackHref={routes.products.generate(undefined, { sort: "popularity" })}
-                                copy={{
-                                    why: th("dealsForYou.why"),
-                                    whyBody: th("dealsForYou.whyBody"),
-                                    close: th("dealsForYou.close"),
-                                    switchLabel: th("recsControls.switch"),
-                                    switchHint: th("recsControls.switchHint"),
-                                    notInterested: th("recsControls.notInterested"),
-                                    hidden: th("recsControls.hidden"),
-                                    title: th("forYou.title"),
-                                    because: th.raw("forYou.because") as string,
-                                    subtitle: th("forYou.subtitle"),
-                                    nextOrder: tb("nextOrder"),
-                                    nextOrderSubtitle: tb("nextOrderSubtitle"),
-                                }}
-                            />
-                        ) : null}
-                    </div>
+                    <NextOrderRailLazy
+                        enabled={recsActive}
+                        fallback={nextOrder.fallback}
+                        fallbackTitle={nextOrder.rankedBy === "sales" ? th("bestSellers") : th("mostViewed")}
+                        fallbackHref={routes.products.generate(undefined, { sort: "popularity" })}
+                        copy={{
+                            why: th("dealsForYou.why"),
+                            whyBody: th("dealsForYou.whyBody"),
+                            close: th("dealsForYou.close"),
+                            switchLabel: th("recsControls.switch"),
+                            switchHint: th("recsControls.switchHint"),
+                            notInterested: th("recsControls.notInterested"),
+                            hidden: th("recsControls.hidden"),
+                            title: th("forYou.title"),
+                            because: th.raw("forYou.because") as string,
+                            subtitle: th("forYou.subtitle"),
+                            nextOrder: tb("nextOrder"),
+                            nextOrderSubtitle: tb("nextOrderSubtitle"),
+                        }}
+                    />
                 ) : null
             }
             actions={

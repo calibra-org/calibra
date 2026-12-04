@@ -37,6 +37,7 @@ export function NextOrderRail({
     fallbackHref,
     orderProductIds = NONE,
     copy,
+    enabled = true,
 }: {
     fallback: readonly CardProduct[];
     fallbackTitle: string;
@@ -44,6 +45,8 @@ export function NextOrderRail({
     /** The order's products when the page knows them; else the device's newest purchase (every checkout records it). */
     orderProductIds?: readonly number[];
     copy: PersonalRailCopy;
+    /** `false` on a shop without live personal recommendations: the public list, no request. */
+    enabled?: boolean;
 }) {
     const raw = useSyncExternalStore(subscribe, storedPurchases, () => null);
     const widgets = useMemo<RecsWidgetRequest[]>(() => {
@@ -53,18 +56,17 @@ export function NextOrderRail({
         ];
     }, [orderProductIds, raw]);
     return (
-        <div data-next-order-island="">
-            <PersonalRail
-                fallback={fallback}
-                fallbackTitle={fallbackTitle}
-                fallbackHref={fallbackHref}
-                variant="plain"
-                copy={copy}
-                widgets={widgets}
-                shownRecent={0}
-                widgetKey="next_order"
-                page="checkout_success"
-            />
-        </div>
+        <PersonalRail
+            fallback={fallback}
+            fallbackTitle={fallbackTitle}
+            fallbackHref={fallbackHref}
+            variant="plain"
+            copy={copy}
+            widgets={widgets}
+            shownRecent={0}
+            widgetKey="next_order"
+            page="checkout_success"
+            enabled={enabled}
+        />
     );
 }

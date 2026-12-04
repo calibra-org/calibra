@@ -1002,13 +1002,6 @@ html[data-recs="1"] [data-recs-slot="pending"] > .recs-content img[loading="lazy
         display: block;
     }
 }
-/*
- * The order confirmation's "For your next order" (W13): the server paints the public rail in the
- * island's geometry, and the lazy island takes its place once its code has loaded (same size, no shift).
- */
-.next-order-slot:has(> [data-next-order-island]) > [data-next-order-static] {
-    display: none;
-}
 @keyframes recs-reveal {
     to {
         visibility: visible;
