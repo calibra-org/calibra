@@ -1,0 +1,11 @@
+title: RecsSearchTerm
+description: >
+    One folded search term over the window: how often it was searched, how often it found nothing (a
+    gap in the catalog) and the last shop day it was searched. Aggregate only.
+type: object
+required: [term, searches, zero_results, last_day]
+properties:
+    term: { type: string, maxLength: 64 }
+    searches: { type: integer, minimum: 1 }
+    zero_results: { type: integer, minimum: 0 }
+    last_day: { type: string, format: date }

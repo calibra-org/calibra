@@ -1,0 +1,14 @@
+title: RecsPriceBand
+description: >
+    The "{category} under {price}" card of one category: `threshold` in Rial minor units (null: the
+    category's median price, rounded up to a round number of the display currency) and whether the card
+    may appear at all (`enabled`, default on). The card still needs a real price spread (p90 / p10 ≥ 2.5)
+    and 6 products at or under the threshold; the shopper's own price level is never an input.
+type: object
+required: [threshold, enabled]
+properties:
+    threshold:
+        oneOf:
+            - $ref: "../../../common/components/schemas/Money.yaml"
+            - type: "null"
+    enabled: { type: boolean }

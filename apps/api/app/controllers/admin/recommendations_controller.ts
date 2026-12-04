@@ -8,7 +8,7 @@ import {
     readCategoryCardSettings,
     readMerchantSettings,
     readProductRecSettings,
-    setCategoryHeadline,
+    setCategoryCardSettings,
     setProductAutomatic,
     updateMerchantSettings,
 } from "#services/recs/merchant_controls";
@@ -81,23 +81,45 @@ export default class RecommendationsController {
     }
 
     async updateCategory(ctx: HttpContext) {
-        const { headline } = await ctx.request.validateUsing(recsCategoryValidator);
+        const { headline, price_band: band } = await ctx.request.validateUsing(recsCategoryValidator);
         /** An absent language keeps what is stored; only the languages sent are written. */
         const patch: Partial<Record<"fa" | "en", string | null>> = {};
         for (const locale of ["fa", "en"] as const) {
-            if (headline[locale] !== undefined) patch[locale] = headline[locale];
+            if (headline?.[locale] !== undefined) patch[locale] = headline[locale];
         }
-        const result = await setCategoryHeadline(idParam(ctx), patch);
-        if (!result) throw new ResourceNotFoundException("Category not found");
+        const before = await readCategoryCardSettings(idParam(ctx));
+        const result = await setCategoryCardSettings(idParam(ctx), {
+            ...(headline ? { headline: patch } : {}),
+            ...(band?.threshold !== undefined ? { priceBandThreshold: band.threshold } : {}),
+            ...(band?.enabled !== undefined ? { priceBandEnabled: band.enabled } : {}),
+        });
+        if (!result || !before) throw new ResourceNotFoundException("Category not found");
         if (result.changed) {
-            await recordAudit({
-                ctx,
-                action: "recommendations.category.headline",
-                entityKind: "product_category",
-                entityId: idParam(ctx),
-                payload: { locales: Object.keys(patch) },
-                trx: currentTrx(),
-            });
+            const headlineChanged =
+                before.headline.fa !== result.settings.headline.fa || before.headline.en !== result.settings.headline.en;
+            if (headlineChanged) {
+                await recordAudit({
+                    ctx,
+                    action: "recommendations.category.headline",
+                    entityKind: "product_category",
+                    entityId: idParam(ctx),
+                    payload: { locales: Object.keys(patch) },
+                    trx: currentTrx(),
+                });
+            }
+            const bandChanged =
+                before.price_band.threshold !== result.settings.price_band.threshold ||
+                before.price_band.enabled !== result.settings.price_band.enabled;
+            if (bandChanged) {
+                await recordAudit({
+                    ctx,
+                    action: "recommendations.category.price_band",
+                    entityKind: "product_category",
+                    entityId: idParam(ctx),
+                    payload: { threshold: result.settings.price_band.threshold, enabled: result.settings.price_band.enabled },
+                    trx: currentTrx(),
+                });
+            }
         }
         return { data: result.settings, changed: result.changed };
     }

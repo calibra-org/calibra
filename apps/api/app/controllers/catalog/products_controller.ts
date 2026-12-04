@@ -21,6 +21,7 @@ import { findPublicCollection } from "#services/merchandising/collection_service
 import { nextDealBoundary, preloadDeals } from "#services/merchandising/deal_rules";
 import { currentRankedBy } from "#services/recs/popularity";
 import { productRecLists } from "#services/recs/product_lists";
+import { recordSearch } from "#services/recs/search_terms";
 import { searchProductIds } from "#services/search/product_search";
 import { likeNeedles, searchQuery } from "#services/search/text";
 import { currentTenantId, currentTrx, ensureTenantTrx } from "#services/tenant_context";
@@ -279,7 +280,14 @@ export async function listProducts(input: ListingInput, locale: string) {
 
     if (search !== null) {
         await ensureTenantTrx();
-        return build();
+        const list = await build();
+        /**
+         * The shop's search terms, aggregated per day (W14, `#services/recs/search_terms`): once per
+         * first page, never with anything about the shopper; queries with phone numbers or emails are
+         * dropped before they are stored.
+         */
+        if (page === 1) await recordSearch(search, Number((list.meta as { total?: unknown }).total ?? 0) > 0);
+        return list;
     }
 
     return cache.getOrSet({

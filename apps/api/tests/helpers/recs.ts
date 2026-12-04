@@ -212,6 +212,7 @@ export async function clearRecsFixtures(): Promise<void> {
         "rec_settings",
         "rec_category_settings",
         "rec_shop_state",
+        "search_terms_daily",
         "analytics_events",
         "analytics_sessions",
     ]) {

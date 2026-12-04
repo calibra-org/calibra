@@ -1,5 +1,6 @@
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { loadHonestDiscounts } from "#services/recs/reference_price";
+import { loadTrendScores, topTrending } from "#services/recs/trending";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
@@ -236,11 +237,17 @@ export async function computeShopStats(now: Date = new Date()): Promise<ShopStat
     const sellable = rows.filter((row) => row.sellable).length;
     const tier = shopTier(views90d, sellable);
 
-    const previous = await trx.rawQuery<{ rows: Array<{ product_id: string | number; popularity_rank: number }> }>(
-        "SELECT product_id, popularity_rank FROM product_stats WHERE tenant_id = ?",
+    /** Trending this week (W16, §4.3): the tier's windows, gated on 3 distinct visitors. */
+    const trend = await loadTrendScores(now, tier);
+
+    const previous = await trx.rawQuery<{ rows: Array<{ product_id: string | number; popularity_rank: number; trend: number }> }>(
+        "SELECT product_id, popularity_rank, trend FROM product_stats WHERE tenant_id = ?",
         [tenant],
     );
     const before = new Map(previous.rows.map((row) => [Number(row.product_id), Number(row.popularity_rank)]));
+    const trendBefore = topTrending(
+        new Map(previous.rows.filter((row) => Number(row.trend) > 0).map((row) => [Number(row.product_id), Number(row.trend)])),
+    );
     const state = await trx.rawQuery<{ rows: Array<{ ranked_by: string }> }>(
         "SELECT ranked_by FROM rec_shop_state WHERE tenant_id = ?",
         [tenant],
@@ -253,9 +260,9 @@ export async function computeShopStats(now: Date = new Date()): Promise<ShopStat
         await trx.rawQuery(
             `INSERT INTO product_stats
                 (tenant_id, product_id, pop, sold, trend, buyers_90d, visitors_7d, views_30d, units_30d, popularity_rank, ref_price, computed_at)
-             SELECT ?::bigint, u.product_id, u.pop, u.sold, 0, u.buyers, u.visitors, u.views, u.units, u.rank, u.ref_price, ?::timestamptz
-               FROM unnest(?::bigint[], ?::real[], ?::real[], ?::int[], ?::int[], ?::int[], ?::int[], ?::int[], ?::bigint[])
-                    AS u(product_id, pop, sold, buyers, visitors, views, units, rank, ref_price)
+             SELECT ?::bigint, u.product_id, u.pop, u.sold, u.trend, u.buyers, u.visitors, u.views, u.units, u.rank, u.ref_price, ?::timestamptz
+               FROM unnest(?::bigint[], ?::real[], ?::real[], ?::real[], ?::int[], ?::int[], ?::int[], ?::int[], ?::int[], ?::bigint[])
+                    AS u(product_id, pop, sold, trend, buyers, visitors, views, units, rank, ref_price)
              ON CONFLICT (tenant_id, product_id) DO UPDATE SET
                 pop = EXCLUDED.pop, sold = EXCLUDED.sold, trend = EXCLUDED.trend, buyers_90d = EXCLUDED.buyers_90d,
                 visitors_7d = EXCLUDED.visitors_7d, views_30d = EXCLUDED.views_30d, units_30d = EXCLUDED.units_30d,
@@ -266,6 +273,7 @@ export async function computeShopStats(now: Date = new Date()): Promise<ShopStat
                 ids,
                 inputs.map((input) => input.pop),
                 inputs.map((input) => input.sold),
+                ids.map((id) => trend.get(id) ?? 0),
                 inputs.map((input) => input.buyers),
                 rows.map((row) => num(row.visitors_7d)),
                 rows.map((row) => num(row.views_30d)),
@@ -282,17 +290,23 @@ export async function computeShopStats(now: Date = new Date()): Promise<ShopStat
         views_90d: views90d,
         orders_90d: qualifyingOrders,
         best_seller_items: listedBestSellers,
+        trending_items: trend.size,
     };
     await trx.rawQuery(
         `INSERT INTO rec_shop_state (tenant_id, tier, counts, ranked_by, last_run_at)
          VALUES (?, ?, ?::jsonb, ?, ?::timestamptz)
          ON CONFLICT (tenant_id) DO UPDATE SET
-            tier = EXCLUDED.tier, counts = EXCLUDED.counts, ranked_by = EXCLUDED.ranked_by, last_run_at = EXCLUDED.last_run_at`,
+            tier = EXCLUDED.tier, counts = rec_shop_state.counts || EXCLUDED.counts, ranked_by = EXCLUDED.ranked_by, last_run_at = EXCLUDED.last_run_at`,
         [tenant, tier, JSON.stringify(counts), rankedBy, now],
     );
 
+    const trendAfter = topTrending(trend);
+    const trendMoved = trendBefore.length !== trendAfter.length || trendBefore.some((id, index) => trendAfter[index] !== id);
     const ranksChanged =
-        previousBasis !== rankedBy || before.size !== ids.length || ids.some((id) => before.get(id) !== rank.get(id));
+        trendMoved ||
+        previousBasis !== rankedBy ||
+        before.size !== ids.length ||
+        ids.some((id) => before.get(id) !== rank.get(id));
     if (ranksChanged) await CacheInvalidation.popularityRanksChanged(tenantId, trx);
 
     return { tenantId: Number(tenantId), products: rows.length, rankedBy, tier, ranksChanged };

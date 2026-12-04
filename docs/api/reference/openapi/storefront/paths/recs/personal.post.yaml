@@ -7,7 +7,10 @@ description: >
     forwarded bearer and their history is read from the account instead. Phase 0 answers
     `deals_for_you`: the deals band's own public discounts, re-ranked around what the shopper viewed
     (items that got cheaper since they viewed them first), checked against each product's lowest price
-    in the 30 days before the discount began. Nobody gets a personal price. When the shop switched
+    in the 30 days before the discount began. Nobody gets a personal price. Phase 1 adds the personal
+    offer cards and Related to items you viewed; Phase 2 adds the "{category} under {price}" card,
+    Popular in your categories and Picked for you (behind the shop's offline-harness gate), a category
+    page's shortcuts (`page: category`) and For your next order (`page: checkout_success`). When the shop switched
     personal recommendations off or is outside the rollout, `active` is false and every widget keeps
     its public fallback; 10% of visitors are held out (`variant: holdout`) and also get the fallback,
     while `eligible` is computed the same way in both arms. Nothing about the visitor is stored. Never

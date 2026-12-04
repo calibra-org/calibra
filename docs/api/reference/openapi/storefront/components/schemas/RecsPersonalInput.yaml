@@ -10,7 +10,7 @@ required: [page, widgets]
 properties:
     visitor_id: { type: string, pattern: "^[A-Za-z0-9_-]{16,64}$" }
     no_tracking: { type: boolean }
-    page: { type: string, enum: [home] }
+    page: { type: string, enum: [home, category, checkout_success] }
     widgets:
         type: array
         minItems: 1

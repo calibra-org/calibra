@@ -1,5 +1,5 @@
 title: RecsCategoryCardList
-description: Every category with a card headline (bounded by the shop's categories; not paginated).
+description: Every category with a card setting (a headline or price-band settings; bounded by the shop's categories; not paginated).
 type: object
 required: [data]
 properties:

@@ -99,12 +99,13 @@ parameters:
           - `price_asc`, `price_desc`
           - `newest`, `oldest`
           - `popularity` — best selling: the nightly rank by units sold per distinct buyer from real orders, or by engagement while sales are thin (`meta.ranked_by` says which)
+          - `trending` — rails only ("Trending this week"): only products whose trend score passed its gate (at least 3 distinct visitors in the short window), the fastest-rising first; refreshed nightly, hourly for large shops, so never use it to paginate
           - `discount` — biggest discount (deal or sale) first
           - `deal` — the shop's drag-and-drop deal order (products without a live deal last)
           - `deal_ending` — the live deal ending soonest first
       schema:
           type: string
-          enum: [featured, price_asc, price_desc, newest, oldest, popularity, discount, deal, deal_ending]
+          enum: [featured, price_asc, price_desc, newest, oldest, popularity, trending, discount, deal, deal_ending]
 
 responses:
     "200":

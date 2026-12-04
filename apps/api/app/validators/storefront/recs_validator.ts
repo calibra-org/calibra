@@ -1,6 +1,6 @@
 import vine from "@vinejs/vine";
 
-import { REC_EVENT_KIND_KEYS, REC_REQUEST_WIDGETS, REC_SOURCE_KEYS, REC_WIDGET_KEYS } from "#services/recs/codes";
+import { REC_EVENT_KIND_KEYS, REC_PAGES, REC_REQUEST_WIDGETS, REC_SOURCE_KEYS, REC_WIDGET_KEYS } from "#services/recs/codes";
 
 const visitorId = () =>
     vine
@@ -17,13 +17,14 @@ const beaconVariant = () => vine.enum(["treatment", "holdout", "none"] as const)
  * only (`/api/recs`). The seeds travel in the body, never in a URL (PR-14): the browser's viewed list
  * (at most 30, as the browser keeps it), the cart's product ids, the device's purchase list and its
  * "not interested" list. Each widget's `count` is clamped to its own bounds (`WIDGET_COUNT`);
- * `keep_shopping` / `deals_card` are the offer cards' Composer switches.
+ * `keep_shopping` / `deals_card` / `price_band` are the offer cards' Composer switches, `category_id`
+ * names a category page's category (W19) and `anchor_ids` the products just bought (W13).
  */
 export const recsPersonalValidator = vine.compile(
     vine.object({
         visitor_id: visitorId().optional(),
         no_tracking: vine.boolean().optional(),
-        page: vine.enum(["home"] as const),
+        page: vine.enum(REC_PAGES),
         widgets: vine
             .array(
                 vine.object({
@@ -31,6 +32,9 @@ export const recsPersonalValidator = vine.compile(
                     count: vine.number().withoutDecimals().min(1).max(24),
                     keep_shopping: vine.boolean().optional(),
                     deals_card: vine.boolean().optional(),
+                    price_band: vine.boolean().optional(),
+                    category_id: productId().optional(),
+                    anchor_ids: vine.array(productId()).maxLength(20).optional(),
                 }),
             )
             .minLength(1)
@@ -82,5 +86,12 @@ export const recEventsValidator = vine.compile(
             .maxLength(20)
             .optional(),
         cart_adds: vine.number().withoutDecimals().min(0).max(50).optional(),
+    }),
+);
+
+/** `GET /api/v1/storefront/search-terms?limit=`: how many chips (1–12, default 8). */
+export const searchTermsValidator = vine.compile(
+    vine.object({
+        limit: vine.number().withoutDecimals().min(1).max(12).optional(),
     }),
 );

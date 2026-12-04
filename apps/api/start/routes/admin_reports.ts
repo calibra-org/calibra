@@ -31,6 +31,9 @@ router
         router
             .get("/recommendations/products", [RecommendationsReportController, "products"])
             .as("admin.reports.recommendations.products");
+        router
+            .get("/recommendations/search-terms", [RecommendationsReportController, "searchTerms"])
+            .as("admin.reports.recommendations.search_terms");
     })
     .prefix("/api/v1/admin/reports")
     .use(middleware.auth({ guards: ["api"] }))

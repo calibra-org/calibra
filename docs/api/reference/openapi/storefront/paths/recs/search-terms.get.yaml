@@ -1,0 +1,29 @@
+operationId: storefrontSearchTerms
+summary: The shop's most searched terms
+description: >
+    The no-results page's suggestion chips (`docs/recommendations.md` §3.4 W14): the shop's terms searched
+    at least 5 times in 30 days whose latest day found results, most searched first. Aggregated per day
+    from the shop's own searches; nothing about a shopper. Cached an hour per shop.
+tags: [Catalog]
+security: []
+
+parameters:
+    - name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 12, default: 8 }
+
+responses:
+    "200":
+        description: The terms.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/PopularSearchTerm.yaml" }
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

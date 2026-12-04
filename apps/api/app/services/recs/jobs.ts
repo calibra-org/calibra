@@ -20,6 +20,8 @@ export const DISPATCH_SPREAD_MINUTES = 180;
 /** Retention (§5.5). */
 export const REC_EVENTS_RETENTION_DAYS = 90;
 export const PRICE_HISTORY_RETENTION_DAYS = 180;
+/** Aggregated search terms are kept 13 months (§5.5). */
+export const SEARCH_TERMS_RETENTION_DAYS = 395;
 
 /** A shop's fixed offset into the night, in minutes (`hash(tenant) % 180`): stable from night to night. */
 export function dispatchOffsetMinutes(tenantId: bigint | number): number {
@@ -45,12 +47,14 @@ export interface PruneResult {
     recEvents: number;
     priceChanges: number;
     productStats: number;
+    searchTerms: number;
 }
 
 /**
  * The current shop's retention pass (RLS-scoped): `rec_events` older than 90 days; price-history rows
  * older than 180 days, except each product's newest row before the cutoff (the price in effect at the
- * cutoff, which a reference window may still start from); stats of soft-deleted products.
+ * cutoff, which a reference window may still start from); stats of soft-deleted products; aggregated
+ * search terms older than 13 months.
  */
 export async function pruneShopRecs(now: Date = new Date()): Promise<PruneResult> {
     const trx = currentTrx();
@@ -74,5 +78,14 @@ export async function pruneShopRecs(now: Date = new Date()): Promise<PruneResult
             AND EXISTS (SELECT 1 FROM products p WHERE p.id = s.product_id AND p.deleted_at IS NOT NULL)`,
         [tenant],
     );
-    return { recEvents: events.rowCount ?? 0, priceChanges: prices.rowCount ?? 0, productStats: stats.rowCount ?? 0 };
+    const terms = await trx.rawQuery<{ rowCount: number }>(
+        `DELETE FROM search_terms_daily WHERE tenant_id = ? AND day < (?::timestamptz - interval '${SEARCH_TERMS_RETENTION_DAYS} days')::date`,
+        [tenant, now],
+    );
+    return {
+        recEvents: events.rowCount ?? 0,
+        priceChanges: prices.rowCount ?? 0,
+        productStats: stats.rowCount ?? 0,
+        searchTerms: terms.rowCount ?? 0,
+    };
 }

@@ -307,6 +307,11 @@ paths:
     /api/v1/storefront/rec-events:
         post:
             $ref: "./storefront/paths/recs/rec-events.post.yaml"
+    /api/v1/storefront/search-terms:
+        get:
+            $ref: "./storefront/paths/recs/search-terms.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
 
     /api/v1/storefront/deals:
         get:

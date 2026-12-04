@@ -18,6 +18,13 @@ export type ProductQuery = ReturnType<typeof Product.query>;
 export const POPULARITY_RANK_SQL =
     "(SELECT ps.popularity_rank FROM product_stats ps WHERE ps.tenant_id = products.tenant_id AND ps.product_id = products.id)";
 
+/**
+ * The product's trend score (`product_stats.trend`, `#services/recs/trending`): 0 below the
+ * distinct-visitor gate, so only real "Trending this week" items are positive.
+ */
+export const TREND_SQL =
+    "(SELECT ps.trend FROM product_stats ps WHERE ps.tenant_id = products.tenant_id AND ps.product_id = products.id)";
+
 /** The storefront `sort` vocabulary documented in `storefront.v1.yaml`. */
 export type StorefrontSort =
     | "featured"
@@ -26,6 +33,7 @@ export type StorefrontSort =
     | "newest"
     | "oldest"
     | "popularity"
+    | "trending"
     | "discount"
     | "deal"
     | "deal_ending";
@@ -37,6 +45,7 @@ export const STOREFRONT_SORTS: ReadonlySet<string> = new Set<StorefrontSort>([
     "newest",
     "oldest",
     "popularity",
+    "trending",
     "discount",
     "deal",
     "deal_ending",
@@ -90,6 +99,17 @@ export function applyStorefrontSort(query: ProductQuery, sort: StorefrontSort): 
              * its approved-review count; the caller's final `id` tie-break keeps pages stable.
              */
             query.orderByRaw(`${POPULARITY_RANK_SQL} asc nulls last`).orderBy("products.review_count", "desc");
+            return;
+        case "trending":
+            /**
+             * "Trending this week" (W16, rails only): only items whose trend score passed its
+             * distinct-visitor gate, the highest first, ties by the best-seller rank. Not a listing
+             * sort: the score refreshes hourly for big shops, so pages would shift (§4.3).
+             */
+            query
+                .whereRaw(`${TREND_SQL} > 0`)
+                .orderByRaw(`${TREND_SQL} desc`)
+                .orderByRaw(`${POPULARITY_RANK_SQL} asc nulls last`);
             return;
         case "discount":
             query.orderByRaw(`${LISTED_DISCOUNT_PERCENT_SQL} desc nulls last`);

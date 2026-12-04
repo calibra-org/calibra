@@ -1,7 +1,7 @@
 operationId: adminRecommendationsCategoryUpdate
-summary: Set a category's card headline (admin)
+summary: Set a category's card headline and price band (admin)
 description: >
-    Writes the languages sent (null or empty clears one, a missing language is kept); a headline with no language left is removed. A same-value write changes nothing. A headline that promises a personal price («مخصوص شما», "just for you", …) is refused (422, rule `recs_headline_personal_price`).
+    Writes the headline languages sent (null or empty clears one, a missing language is kept) and the price band (`threshold` in Rial minor units, null = the category's median; `enabled`); a row left with only defaults is removed. A same-value write changes nothing. A headline that promises a personal price («مخصوص شما», "just for you", …) is refused (422, rule `recs_headline_personal_price`).
 tags: [Admin / Recommendations]
 
 requestBody:

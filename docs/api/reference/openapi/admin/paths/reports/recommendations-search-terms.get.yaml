@@ -1,0 +1,27 @@
+operationId: adminReportsRecommendationsSearchTerms
+summary: The shop's most searched terms (admin)
+description: >
+    The shop's most searched terms over the window, with how often each found nothing
+    (`docs/recommendations.md` §6.10, P2.3). Cached per window under the recommendations tag.
+tags: [Admin / Reports]
+
+parameters:
+    - name: date_from
+      in: query
+      required: true
+      schema: { type: string, maxLength: 40 }
+    - name: date_to
+      in: query
+      required: true
+      schema: { type: string, maxLength: 40 }
+    - $ref: "../../../common/components/parameters/ReportFreshQuery.yaml"
+
+responses:
+    "200":
+        description: The report.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/RecsSearchTermsReport.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

@@ -288,6 +288,11 @@ export const CacheKeys = {
             `${tenantSegment(tenantId)}:recs:deal-pool:${hashFilters(params)}`,
         /** The shop's category tree, listing sizes and product / view shares (the visitor profile's prior). */
         categoryFacts: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:recs:category-facts`,
+        /** The no-results page's "most searched" chips (an aggregate, 1 h). */
+        popularSearchTerms: (tenantId: TenantId, limit: number): string =>
+            `${tenantSegment(tenantId)}:recs:popular-search-terms:${limit}`,
+        /** One category's price spread and median among its own listing's sellable products (W7). */
+        priceBands: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:recs:price-bands`,
     },
     merchandising: {
         /** The storefront deals block; `params` carries category, limit and the fallback flag. */

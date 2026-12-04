@@ -1,0 +1,10 @@
+title: PopularSearchTerm
+description: >
+    A term the shop's shoppers searched at least 5 times in the last 30 days and whose latest day found
+    results (folded: Persian letters and digits normalized, lower case). Aggregate only: no shopper is
+    linked to it, and queries with 7+ digits or an `@` are never stored.
+type: object
+required: [term, searches]
+properties:
+    term: { type: string, maxLength: 64 }
+    searches: { type: integer, minimum: 5 }

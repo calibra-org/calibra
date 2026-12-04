@@ -23,6 +23,7 @@ import logger from "@adonisjs/core/services/logger";
  *                                  product stats + popularity ranks, then the neighbour lists)
  *   recs-prune       45 5 * * *    RecsPruneJob (rec_events > 90 days, price history > 180 days)
  *   recs-rollup      every 15 min  RecsRollupJob (same-visit order attribution, the pooled holdout read)
+ *   recs-trend       20 * * * *    RecsTrendJob (hourly trend scores of T2+ shops with activity in the last hour)
  *
  * The `recs-*` jobs (and the per-shop `RecsStatsJob` runs they enqueue, and the on-save
  * `RecsContentJob`) ride the `recs` queue, which
@@ -65,6 +66,8 @@ if (isWorker && !app.inTest) {
         await RecsPruneJob.schedule({}).id("recs-prune").cron("45 5 * * *").timezone("Asia/Tehran").run();
         const { default: RecsRollupJob } = await import("#jobs/recs_rollup_job");
         await RecsRollupJob.schedule({}).id("recs-rollup").cron("*/15 * * * *").timezone("Asia/Tehran").run();
+        const { default: RecsTrendJob } = await import("#jobs/recs_trend_job");
+        await RecsTrendJob.schedule({}).id("recs-trend").cron("20 * * * *").timezone("Asia/Tehran").run();
     };
 
     /**

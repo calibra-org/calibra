@@ -3544,12 +3544,16 @@ export class QueueScheduleSchema extends BaseModel {
 }
 
 export class RecCategorySettingSchema extends BaseModel {
-  static $columns = ['categoryId', 'headline', 'tenantId', 'updatedAt'] as const
+  static $columns = ['categoryId', 'headline', 'priceBandEnabled', 'priceBandThreshold', 'tenantId', 'updatedAt'] as const
   $columns = RecCategorySettingSchema.$columns
   @column()
   declare categoryId: bigint | number
   @column()
   declare headline: any
+  @column()
+  declare priceBandEnabled: boolean
+  @column()
+  declare priceBandThreshold: bigint | number | null
   @column({ isPrimary: true })
   declare tenantId: bigint | number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -3791,6 +3795,21 @@ export class ReturnRequestSchema extends BaseModel {
   declare tenantId: bigint | number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class SearchTermsDailySchema extends BaseModel {
+  static $columns = ['day', 'searches', 'tenantId', 'term', 'zeroResults'] as const
+  $columns = SearchTermsDailySchema.$columns
+  @column.date()
+  declare day: DateTime
+  @column()
+  declare searches: number
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+  @column()
+  declare term: string
+  @column()
+  declare zeroResults: number
 }
 
 export class SettingSchema extends BaseModel {

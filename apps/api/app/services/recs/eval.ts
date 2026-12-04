@@ -1,7 +1,9 @@
 import { buildProductLists, positionRank } from "#services/recs/blend";
 import { buildCooccurrence, type CooccurrenceResult, RELATIONS } from "#services/recs/cooccurrence";
 import { computeNeighborModel, type NeighborInputs, type NeighborModel } from "#services/recs/neighbors";
+import { calibratedPick, mergeAlternately, PICKED_MAX, sumRankNormalized } from "#services/recs/personal_phase2";
 import { seededRandom } from "#services/recs/planted";
+import { withAncestors } from "#services/recs/profile";
 import { diversitySimilarity } from "#services/recs/rerank";
 import { type CatalogProduct, loadOrders, loadViewSessions, type OrderRecord, type ViewSession } from "#services/recs/signals";
 
@@ -37,7 +39,11 @@ const DAY_MS = 86_400_000;
 export type EvalTask = "next_view" | "hidden_basket" | "next_7_days";
 export const EVAL_TASKS: EvalTask[] = ["next_view", "hidden_basket", "next_7_days"];
 
-/** Strategies every run compares (§7.1's baselines); `hybrid_k*` sweeps the blend constant. */
+/**
+ * Strategies every run compares (§7.1's baselines); `hybrid_k*` sweeps the blend constant. The last
+ * three are the Phase 2 gate's contestants on `next_7_days` (§3.4 W10 / W11): `category_picks` (W6's
+ * category picks), `popular_in_categories` (W10) and `picked` (W11); W9 is `hybrid_k20`.
+ */
 export const EVAL_STRATEGIES = [
     "popularity",
     "same_category",
@@ -49,6 +55,9 @@ export const EVAL_STRATEGIES = [
     "hybrid_k20",
     "hybrid_k40",
     "goes_with",
+    "category_picks",
+    "popular_in_categories",
+    "picked",
 ] as const;
 export type EvalStrategy = (typeof EVAL_STRATEGIES)[number];
 
@@ -215,6 +224,94 @@ export function buildScorers(data: EvalData, model: NeighborModel, popularity: M
         "goes_with",
         rankedListScorer((id) => model.lists.get(id)?.find((list) => list.kind === "goes_with")?.entries ?? []),
     );
+
+    /**
+     * The Phase 2 contestants (§4.8). A seed's card-level categories (the first two levels, with the
+     * product's leaves' ancestors) carry its weight; a category counts once two distinct seeds touch it
+     * (the raw-evidence gate). Lists come from the training data only.
+     */
+    const depth = (id: number) => withAncestors(id, data.parents).length - 1;
+    const cardLevelOf = (productId: number): number[] => {
+        const out = new Set<number>();
+        for (const leaf of categoriesOf.get(productId) ?? []) {
+            for (const category of withAncestors(leaf, data.parents)) if (depth(category) <= 1) out.add(category);
+        }
+        return [...out];
+    };
+    const descendantsOf = new Map<number, Set<number>>();
+    for (const product of data.catalog) {
+        for (const leaf of product.categories) {
+            for (const category of withAncestors(leaf, data.parents)) {
+                const set = descendantsOf.get(category) ?? new Set<number>();
+                set.add(product.id);
+                descendantsOf.set(category, set);
+            }
+        }
+    }
+    const byPopularity = (ids: Iterable<number>, rate: ReadonlyMap<number, number>) =>
+        [...ids].filter((id) => showable.has(id)).sort((a, b) => (rate.get(b) ?? 0) - (rate.get(a) ?? 0) || a - b);
+    /** The trend proxy: training events in the last 7 days before the split (views 1, purchases 5). */
+    const recent = new Map<number, number>();
+    const recentFrom = data.split.getTime() - 7 * DAY_MS;
+    for (const session of data.trainSessions) {
+        for (const view of session.views) {
+            if (view.at.getTime() >= recentFrom) recent.set(view.productId, (recent.get(view.productId) ?? 0) + 1);
+        }
+    }
+    for (const order of data.trainOrders) {
+        if (order.at.getTime() < recentFrom) continue;
+        for (const id of order.productIds) recent.set(id, (recent.get(id) ?? 0) + 5);
+    }
+    const profile = (seeds: ReadonlyArray<{ id: number; weight: number }>) => {
+        const weight = new Map<number, number>();
+        const touched = new Map<number, Set<number>>();
+        for (const seed of seeds) {
+            for (const category of cardLevelOf(seed.id)) {
+                weight.set(category, (weight.get(category) ?? 0) + seed.weight);
+                const set = touched.get(category) ?? new Set<number>();
+                set.add(seed.id);
+                touched.set(category, set);
+            }
+        }
+        return [...weight]
+            .filter(([category]) => (touched.get(category)?.size ?? 0) >= 2)
+            .sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    };
+    const asScores = (list: ReadonlyArray<number>) => new Map(list.map((id, index) => [id, list.length - index]));
+    const categoryLists = (
+        seeds: ReadonlyArray<{ id: number; weight: number }>,
+        top: number,
+        rate: ReadonlyMap<number, number>,
+    ) =>
+        profile(seeds)
+            .slice(0, top)
+            .map(([category]) => byPopularity(descendantsOf.get(category) ?? [], rate));
+
+    scorers.set("category_picks", (seeds) => asScores(categoryLists(seeds, 4, popularity).flatMap((list) => list.slice(0, 4))));
+    scorers.set("popular_in_categories", (seeds) =>
+        asScores(
+            mergeAlternately(
+                categoryLists(seeds, 2, recent).map((list, index) =>
+                    list.length > 0 ? list : categoryLists(seeds, 2, popularity)[index]!,
+                ),
+            ),
+        ),
+    );
+    const related = scorers.get("hybrid_k20")!;
+    scorers.set("picked", (seeds) => {
+        const top = profile(seeds).slice(0, 3);
+        if (new Set(seeds.map((seed) => seed.id)).size < 3) return new Map();
+        const w9 = [...related(seeds)].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([id]) => id);
+        const popular = mergeAlternately(top.map(([category]) => byPopularity(descendantsOf.get(category) ?? [], popularity)));
+        const newest = mergeAlternately(
+            top.map(([category]) =>
+                [...(descendantsOf.get(category) ?? [])].filter((id) => showable.has(id)).sort((a, b) => b - a),
+            ),
+        );
+        const mix = new Map(top);
+        const inProfile = (id: number) => cardLevelOf(id).find((category) => mix.has(category)) ?? null;
+        return asScores(calibratedPick(sumRankNormalized([w9, popular, newest]), inProfile, mix, PICKED_MAX));
+    });
     return scorers;
 }
 

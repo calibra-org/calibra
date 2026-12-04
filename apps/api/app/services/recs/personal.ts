@@ -2,6 +2,7 @@ import cache from "@adonisjs/cache/services/main";
 import { randomUUID } from "node:crypto";
 
 import { CacheKeys, CacheTags } from "#services/cache_keys";
+import { resolveCurrencyConfig } from "#services/currency_config_service";
 import {
     DEAL_ENDS_AT_SQL,
     DEAL_POSITION_SQL,
@@ -12,9 +13,26 @@ import {
 } from "#services/merchandising/catalog_sql";
 import { readMerchandisingSettings } from "#services/merchandising/merchandising_settings";
 import { NEIGHBOR_KIND } from "#services/recs/blend";
-import type { RecReason, RecRequestWidget } from "#services/recs/codes";
+import type { RecPage, RecReason, RecRequestWidget } from "#services/recs/codes";
 import { type DealsForYouResult, type PoolItem, rankDealsForYou } from "#services/recs/deals_for_you";
-import { loadCardHeadlines } from "#services/recs/merchant_controls";
+import { gateOpen, type Phase2Gates, readPhase2Gates } from "#services/recs/gates";
+import { loadCardHeadlines, loadPriceBandSettings } from "#services/recs/merchant_controls";
+import {
+    brandAffinity,
+    calibratedPick,
+    complementScores,
+    mergeAlternately,
+    NEXT_ORDER_MIN,
+    PICKED_MAX,
+    PICKED_MIN,
+    PICKED_MIN_EVIDENCE,
+    POPULAR_IN_MIN,
+    popularOrder,
+    priceBandPlan,
+    rankShortcuts,
+    SHORTCUT_MIN_ITEMS,
+    sumRankNormalized,
+} from "#services/recs/personal_phase2";
 import {
     CARD_PURCHASE_DAYS,
     CARD_TILES,
@@ -65,6 +83,11 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  *   product tiles. Leftover slots stay the shop's own cards (the storefront fills them).
  * - `related_viewed` (W9): the newest 5 views' similar lists, recency-weighted; the single-seed title
  *   when one view carries the list.
+ * - Phase 2 (only where the data supports it): a "{category} under {price}" card among the offer cards
+ *   (W7, the merchant's or the median threshold, never the shopper's price level); `popular_in_categories`
+ *   (W10) and `picked_for_you` (W11), personal only once the shop's harness gate is open;
+ *   `category_shortcuts` (W19, a category page's chips into child categories and brands);
+ *   `next_order` (W13, the order confirmation: complements of what was just bought, else W9).
  *
  * Shared rules: a product shows in at most one personal section (page-level dedupe, in this order;
  * the page's recently viewed rail keeps its full list and the others skip what it shows, except W8's
@@ -84,6 +107,10 @@ export const WIDGET_COUNT: Record<RecRequestWidget, { min: number; max: number }
     deals_for_you: { min: 4, max: 16 },
     related_viewed: { min: 6, max: 24 },
     offer_cards: { min: 1, max: 4 },
+    popular_in_categories: { min: 6, max: 24 },
+    picked_for_you: { min: 8, max: PICKED_MAX },
+    category_shortcuts: { min: 1, max: 4 },
+    next_order: { min: 4, max: 12 },
 };
 /** The band's pool is capped (§4.8: at most 500, best quality first). */
 export const POOL_LIMIT = 500;
@@ -104,9 +131,17 @@ export interface PersonalWidgetRequest {
     keepShopping?: boolean;
     /** `offer_cards`: may one card be "Deals for you" (default on). */
     dealsCard?: boolean;
+    /** `offer_cards`: may one card be "{category} under {price}" (default on, W7). */
+    priceBand?: boolean;
+    /** `category_shortcuts`: the listing's category (W19). */
+    categoryId?: number;
+    /** `next_order`: the products just bought (W13; the device's purchase list or the order's lines). */
+    anchorIds?: number[];
 }
 
 export interface PersonalRequest {
+    /** The page asking (default `home`). */
+    page?: RecPage;
     visitorId: string | null;
     noTracking: boolean;
     customerId: number | null;
@@ -137,9 +172,11 @@ export interface CategoryLabel {
     slug: string | null;
 }
 
-/** One personal offer card (§3.4 W5, W6, W8 card): product tiles, or sub-category tiles with a photo each. */
+/** One personal offer card (§3.4 W5, W6, W7, W8 card): product tiles, or sub-category tiles with a photo each. */
 export interface PersonalCard {
-    kind: "keep_shopping" | "picks" | "deals";
+    kind: "keep_shopping" | "picks" | "deals" | "price_band";
+    /** `price_band` only: the threshold T* in Rial minor units (every tile is at or under it), else `null`. */
+    price_max: number | null;
     category: CategoryLabel | null;
     /** The merchant's card headline for this category (picks cards only, §6.10), else `null`: the default title. */
     headline: string | null;
@@ -156,6 +193,22 @@ export interface PersonalWidget {
     cards?: PersonalCard[];
     /** `related_viewed` only: the one view behind the list ("Because you viewed X"), else `null`. */
     seed?: { id: number; name: string | null } | null;
+    /** `popular_in_categories` only: the one or two categories the list draws from (the title names them). */
+    categories?: CategoryLabel[];
+    /** `category_shortcuts` only: the chips, child categories first. */
+    chips?: ShortcutChip[];
+    /** `next_order` only: what the list is based on (complements of the purchase, or the shopper's views). */
+    basis?: "purchase" | "views";
+}
+
+/** A W19 chip: an existing filter of the listing (a child category, or a brand inside this category). */
+export interface ShortcutChip {
+    kind: "category" | "brand";
+    id: number;
+    name: string;
+    slug: string | null;
+    /** Sellable products behind the chip (at least 4). */
+    count: number;
 }
 
 export interface PersonalResponse {
@@ -517,6 +570,21 @@ async function loadCategoryLabels(ids: number[], locale: string): Promise<Map<nu
     return result;
 }
 
+/** Brand names and slugs in the shopper's locale (else Persian, else any). */
+async function loadBrandLabels(ids: number[], locale: string): Promise<Map<number, CategoryLabel>> {
+    const result = new Map<number, CategoryLabel>();
+    if (ids.length === 0) return result;
+    const rows = await currentTrx().rawQuery<{ rows: Array<{ brand_id: string | number; name: string; slug: string | null }> }>(
+        `SELECT DISTINCT ON (t.brand_id) t.brand_id, t.name, t.slug
+           FROM product_brand_translations t
+          WHERE t.tenant_id = ? AND t.brand_id = ANY(?::bigint[])
+       ORDER BY t.brand_id, (t.locale = ?) DESC, (t.locale = 'fa') DESC, t.locale`,
+        [String(currentTenantId()), ids, locale],
+    );
+    for (const row of rows.rows) result.set(Number(row.brand_id), { id: Number(row.brand_id), name: row.name, slug: row.slug });
+    return result;
+}
+
 function fallbackWidgets(widgets: PersonalRequest["widgets"]): PersonalWidget[] {
     return widgets.map((widget) => ({ key: widget.key, personal: false, source: "fallback", items: [] }));
 }
@@ -548,6 +616,7 @@ interface RankedItem {
 interface PlannedCard {
     kind: PersonalCard["kind"];
     categoryId: number | null;
+    priceMax?: number;
     items: RankedItem[];
     /** Sub-category tiles: child category → the product whose photo it shows. */
     subcategories: Array<{ categoryId: number; productId: number }>;
@@ -558,6 +627,9 @@ interface Computed {
     items: RankedItem[];
     cards?: PlannedCard[];
     seedId?: number | null;
+    categoryIds?: number[];
+    chips?: Array<{ kind: "category" | "brand"; id: number; count: number }>;
+    basis?: "purchase" | "views";
 }
 
 /** The page's shared state while widgets are scored in order (seeds, exclusions, the dedupe set). */
@@ -578,6 +650,9 @@ interface PageState {
     /** Products already shown by a personal section of this page. */
     shown: Set<number>;
     exclusions: MerchantExclusions;
+    /** Seeds known to this shop (the profile's input). */
+    seeds: Seed[];
+    gates: Phase2Gates;
 }
 
 async function dealsForYou(state: PageState, count: number, scope: "band" | "all"): Promise<DealsForYouResult> {
@@ -690,11 +765,26 @@ async function offerCards(state: PageState, widget: PersonalWidgetRequest, bandP
         }
     }
 
-    /** 3. Picks (W6): sub-category tiles when the category has 4 qualifying children, else product tiles. */
+    /**
+     * 3. Price band (W7, Phase 2): at most one card per page, for the first category that qualifies
+     *    (W6's evidence, a price spread of 2.5×, 6+ products at or under the threshold). The slot
+     *    becomes a picks card when no category qualifies.
+     */
+    let banded = widget.priceBand === false;
     const children = new Map([...childrenOf(facts.parents)].map(([id, list]) => [id, list.filter(allowedCategory)]));
     for (const categoryId of categories) {
         if (cards.length >= max) break;
         if (categoryId === used) continue;
+        if (!banded) {
+            const band = await priceBandCard(state, categoryId);
+            if (band) {
+                banded = true;
+                cards.push(band);
+                for (const item of band.items) state.shown.add(item.id);
+                continue;
+            }
+        }
+        /** 4. Picks (W6): sub-category tiles when the category has 4 qualifying children, else product tiles. */
         const subs = subcategoryTiles(categoryId, children, facts, affinity);
         if (subs) {
             const photos = await loadTopProductPerCategory(subs, new Set([...state.shown, ...state.exclusions.productIds]));
@@ -737,6 +827,365 @@ async function offerCards(state: PageState, widget: PersonalWidgetRequest, bandP
         for (const id of tiles) state.shown.add(id);
     }
     return { personal: cards.length > 0, items: [], cards };
+}
+
+/** A category's own-listing sellable products with price, popularity and whether each is on sale (W7). */
+async function loadListingProducts(
+    categoryId: number,
+): Promise<Array<{ id: number; price: number; pop: number; onSale: boolean }>> {
+    const rows = await currentTrx().rawQuery<{
+        rows: Array<{ id: string | number; price: string | number; pop: number | null; on_sale: boolean }>;
+    }>(
+        `SELECT products.id, products.current_price AS price, st.pop, ${ON_SALE_SQL} AS on_sale
+           FROM product_category_links l
+           JOIN products ON products.id = l.product_id
+      LEFT JOIN product_stats st ON st.tenant_id = products.tenant_id AND st.product_id = products.id
+          WHERE l.tenant_id = ? AND l.category_id = ? AND ${SELLABLE_SQL}
+       ORDER BY products.id
+          LIMIT 2000`,
+        [String(currentTenantId()), categoryId],
+    );
+    return rows.rows.map((row) => ({
+        id: Number(row.id),
+        price: num(row.price),
+        pop: Number(row.pop ?? 0),
+        onSale: row.on_sale === true,
+    }));
+}
+
+/**
+ * W7 for one category (§4.8): the merchant's threshold or the median, rounded up in the display
+ * currency; the tiles are the best 4 at or under it by `0.6 · rank(pop) + 0.4 · nbr`. `null` when the
+ * category does not qualify or too few tiles survive the filters.
+ */
+async function priceBandCard(state: PageState, categoryId: number): Promise<PlannedCard | null> {
+    const products = await loadListingProducts(categoryId);
+    const settings = (await loadPriceBandSettings([categoryId])).get(categoryId) ?? { threshold: null, enabled: true };
+    const currency = await resolveCurrencyConfig();
+    const plan = priceBandPlan(
+        products.map((product) => product.price),
+        settings,
+        currency.baseRatio,
+    );
+    if (!plan) return null;
+    const under = products.filter((product) => product.price <= plan.threshold);
+    const allowed = new Set(
+        await filterInOrder(
+            state,
+            under.map((product) => product.id),
+            under.length,
+            { dedupe: true },
+        ),
+    );
+    const tiles = rankPickProducts(
+        under.filter((product) => allowed.has(product.id)),
+        state.neighbor,
+    );
+    if (tiles.length < CARD_TILES) return null;
+    return {
+        kind: "price_band",
+        categoryId,
+        priceMax: plan.threshold,
+        items: tiles.map((id) => ({
+            id,
+            reasons: (state.neighbor.get(id) ?? 0) > 0 ? ["related"] : ["in_category"],
+            categoryId,
+        })),
+        subcategories: [],
+    };
+}
+
+/** A category's (and its descendants') sellable products with popularity, trend and age (W10, W11). */
+async function loadCategoryPool(
+    categoryIds: number[],
+    limit: number,
+): Promise<Array<{ id: number; pop: number; trend: number; createdAt: number }>> {
+    if (categoryIds.length === 0) return [];
+    const rows = await currentTrx().rawQuery<{
+        rows: Array<{ id: string | number; pop: number | null; trend: number | null; created_at: Date | string }>;
+    }>(
+        `SELECT products.id, st.pop, st.trend, products.created_at
+           FROM products
+      LEFT JOIN product_stats st ON st.tenant_id = products.tenant_id AND st.product_id = products.id
+          WHERE products.tenant_id = ? AND ${SELLABLE_SQL}
+            AND EXISTS (SELECT 1 FROM product_category_links l WHERE l.product_id = products.id AND l.category_id = ANY(?::bigint[]))
+       ORDER BY COALESCE(st.trend, 0) DESC, st.popularity_rank ASC NULLS LAST, products.id
+          LIMIT ${Math.max(1, Math.min(500, limit))}`,
+        [String(currentTenantId()), categoryIds],
+    );
+    return rows.rows.map((row) => ({
+        id: Number(row.id),
+        pop: Number(row.pop ?? 0),
+        trend: Number(row.trend ?? 0),
+        createdAt: new Date(row.created_at).getTime(),
+    }));
+}
+
+/** A category and every category under it. */
+function subtree(categoryId: number, parents: ReadonlyMap<number, number | null>): number[] {
+    return [...parents.keys()].filter((id) => withAncestors(id, parents).includes(categoryId));
+}
+
+/** The shop's tier (0 before the first nightly run). */
+async function shopTier(): Promise<number> {
+    const result = await currentTrx().rawQuery<{ rows: Array<{ tier: number }> }>(
+        "SELECT tier FROM rec_shop_state WHERE tenant_id = ?",
+        [String(currentTenantId())],
+    );
+    return Number(result.rows[0]?.tier ?? 0);
+}
+
+/** The visitor's top eligible card-level categories, minus the merchant's excluded ones. */
+function topCategories(state: PageState, limit: number): number[] {
+    const { facts, affinity, exclusions } = state;
+    return rankCardCategories(affinity, facts, new Set(), limit + exclusions.categoryIds.size)
+        .filter((id) => !inExcludedCategory([id], exclusions.categoryIds, facts.parents))
+        .slice(0, limit);
+}
+
+/**
+ * W10 Popular in your categories (§4.8): the top two categories' trending lists (T0: their decayed
+ * popularity), taken in turns. Personal only once the shop's harness gate is open (D18).
+ */
+async function popularInCategories(state: PageState, widget: PersonalWidgetRequest): Promise<Computed> {
+    if (!gateOpen(state.gates, "popular_in_categories")) return { personal: false, items: [] };
+    const count = widgetCount(widget);
+    const top = topCategories(state, 2);
+    if (top.length === 0) return { personal: false, items: [] };
+    const useTrend = (await shopTier()) >= 1;
+    const lists: number[][] = [];
+    const trendingIds = new Set<number>();
+    for (const categoryId of top) {
+        const pool = await loadCategoryPool(subtree(categoryId, state.facts.parents), count * 3);
+        for (const entry of pool) if (useTrend && entry.trend > 0) trendingIds.add(entry.id);
+        lists.push(popularOrder(pool, useTrend));
+    }
+    const merged = mergeAlternately(lists);
+    const ids = await filterInOrder(state, merged, count, { dedupe: true });
+    if (ids.length < POPULAR_IN_MIN) return { personal: false, items: [] };
+    for (const id of ids) state.shown.add(id);
+    return {
+        personal: true,
+        items: ids.map((id) => ({ id, reasons: [trendingIds.has(id) ? "trending" : "in_category"], categoryId: null })),
+        categoryIds: top,
+    };
+}
+
+/** Several products' stored lists of one kind (one statement), in list order. */
+async function loadNeighborLists(ids: number[], kind: keyof typeof NEIGHBOR_KIND): Promise<Map<number, number[]>> {
+    const result = new Map<number, number[]>();
+    if (ids.length === 0) return result;
+    const rows = await currentTrx().rawQuery<{
+        rows: Array<{ product_id: string | number; neighbor_ids: Array<string | number> }>;
+    }>(
+        "SELECT product_id, neighbor_ids FROM product_neighbors WHERE tenant_id = ? AND kind = ? AND product_id = ANY(?::bigint[])",
+        [String(currentTenantId()), NEIGHBOR_KIND[kind], ids],
+    );
+    for (const row of rows.rows) result.set(Number(row.product_id), row.neighbor_ids.map(Number));
+    return result;
+}
+
+/** Several products' current cross-sells ("goes with" picks), in their drag-and-drop order. */
+async function loadCrossSells(ids: number[]): Promise<Map<number, number[]>> {
+    const result = new Map<number, number[]>();
+    if (ids.length === 0) return result;
+    const rows = await currentTrx().rawQuery<{
+        rows: Array<{ product_id: string | number; related_product_id: string | number }>;
+    }>(
+        `SELECT product_id, related_product_id FROM product_cross_sells
+          WHERE tenant_id = ? AND product_id = ANY(?::bigint[]) ORDER BY product_id, position, related_product_id`,
+        [String(currentTenantId()), ids],
+    );
+    for (const row of rows.rows) {
+        const list = result.get(Number(row.product_id)) ?? [];
+        list.push(Number(row.related_product_id));
+        result.set(Number(row.product_id), list);
+    }
+    return result;
+}
+
+/** Each anchor's complement list: the merchant's cross-sells first, then the stored goes-with list (§3.4 W3). */
+async function complementLists(state: PageState, anchors: number[]): Promise<Map<number, number[]>> {
+    const [picks, stored] = await Promise.all([loadCrossSells(anchors), loadNeighborLists(anchors, "goes_with")]);
+    const lists = new Map<number, number[]>();
+    for (const anchor of anchors) {
+        const automatic = !state.exclusions.automaticOff.has(anchor);
+        lists.set(anchor, [...new Set([...(picks.get(anchor) ?? []), ...(automatic ? (stored.get(anchor) ?? []) : [])])]);
+    }
+    return lists;
+}
+
+/**
+ * W11 Picked for you (§4.8): W9's candidates, popular products and new arrivals in the visitor's top
+ * categories and, for members, complements of recent purchases; rank-normalized and summed, then
+ * calibrated to the profile's category mix; at most 24. Needs 3 distinct products with real evidence
+ * and 8 items after the filters. Personal only once the shop's harness gate is open (D18).
+ */
+async function pickedForYou(state: PageState, widget: PersonalWidgetRequest): Promise<Computed> {
+    if (!gateOpen(state.gates, "picked_for_you")) return { personal: false, items: [] };
+    const count = Math.min(PICKED_MAX, widgetCount(widget));
+    if (new Set(state.seeds.map((seed) => seed.productId)).size < PICKED_MIN_EVIDENCE) return { personal: false, items: [] };
+    const top = topCategories(state, 3);
+    const related = scoreRelatedViewed(state.recentOrder.slice(0, RELATED_SEEDS), state.lists).map((candidate) => candidate.id);
+    const pools = await Promise.all(top.map((categoryId) => loadCategoryPool(subtree(categoryId, state.facts.parents), 60)));
+    const popular = mergeAlternately(pools.map((pool) => popularOrder(pool, false)));
+    const newest = mergeAlternately(
+        pools.map((pool) => [...pool].sort((a, b) => b.createdAt - a.createdAt || b.id - a.id).map((entry) => entry.id)),
+    );
+    const purchases = state.request.customerId !== null ? [...state.purchasedRecent].slice(0, 10) : [];
+    const complements = complementScores(purchases, await complementLists(state, purchases)).map((entry) => entry.id);
+    const scored = sumRankNormalized([related, popular, newest, complements]);
+    const facts = await loadCandidateFacts(scored.map((entry) => entry.id));
+    const allowed = new Set(
+        rerank(
+            scored.map((entry) => ({ id: entry.id, score: entry.score })),
+            {
+                facts,
+                parents: state.facts.parents,
+                count: scored.length,
+                anchors: new Set(state.recentOrder),
+                cart: state.cart,
+                purchased: state.purchased,
+                notInterested: state.notInterested,
+                shown: state.shown,
+                exclusions: state.exclusions,
+                diversity: false,
+            },
+        ).ids,
+    );
+    const mix = new Map(top.map((id) => [id, state.affinity.get(id)?.a ?? 0]));
+    const inProfile = (id: number) => {
+        for (const leaf of facts.get(id)?.categories ?? []) {
+            const hit = withAncestors(leaf, state.facts.parents).find((category) => mix.has(category));
+            if (hit !== undefined) return hit;
+        }
+        return null;
+    };
+    const ids = calibratedPick(
+        scored.filter((entry) => allowed.has(entry.id)),
+        inProfile,
+        mix,
+        count,
+    );
+    if (ids.length < PICKED_MIN) return { personal: false, items: [] };
+    const reasonOf = (id: number): RecReason => {
+        if (related.includes(id)) return "related";
+        if (complements.includes(id)) return "complement";
+        if (popular.slice(0, count).includes(id)) return "in_category";
+        return "new";
+    };
+    for (const id of ids) state.shown.add(id);
+    return { personal: true, items: ids.map((id) => ({ id, reasons: [reasonOf(id)], categoryId: inProfile(id) })) };
+}
+
+/** Products of the listing's own category with their brands, and every seed product's brands (W19). */
+async function loadBrandFacts(
+    categoryId: number,
+    seedIds: number[],
+): Promise<{ listing: Map<number, number>; listingSize: number; seedBrands: Map<number, number[]> }> {
+    const tenant = String(currentTenantId());
+    const listing = await currentTrx().rawQuery<{ rows: Array<{ brand_id: string | number; n: string | number }> }>(
+        `SELECT b.brand_id, count(DISTINCT products.id) AS n
+           FROM product_category_links l
+           JOIN products ON products.id = l.product_id
+           JOIN product_brand_links b ON b.product_id = products.id
+          WHERE l.tenant_id = ? AND l.category_id = ? AND ${SELLABLE_SQL}
+       GROUP BY b.brand_id`,
+        [tenant, categoryId],
+    );
+    const size = await currentTrx().rawQuery<{ rows: Array<{ n: string | number }> }>(
+        `SELECT count(*) AS n FROM product_category_links l JOIN products ON products.id = l.product_id
+          WHERE l.tenant_id = ? AND l.category_id = ? AND ${SELLABLE_SQL}`,
+        [tenant, categoryId],
+    );
+    const seedBrands = new Map<number, number[]>();
+    if (seedIds.length > 0) {
+        const rows = await currentTrx().rawQuery<{ rows: Array<{ product_id: string | number; brand_id: string | number }> }>(
+            "SELECT product_id, brand_id FROM product_brand_links WHERE tenant_id = ? AND product_id = ANY(?::bigint[])",
+            [tenant, seedIds],
+        );
+        for (const row of rows.rows) {
+            const list = seedBrands.get(Number(row.product_id)) ?? [];
+            list.push(Number(row.brand_id));
+            seedBrands.set(Number(row.product_id), list);
+        }
+    }
+    return {
+        listing: new Map(listing.rows.map((row) => [Number(row.brand_id), num(row.n)])),
+        listingSize: num(size.rows[0]?.n),
+        seedBrands,
+    };
+}
+
+/**
+ * W19 Your shortcuts in this category (§4.8): up to 2 child categories and 2 brands of the listing's
+ * category where the visitor viewed at least 2 distinct products (D ≥ 2), by a(·) / b(·), each only when
+ * its filtered listing holds 4+ sellable products. Price is never a personal chip.
+ */
+async function categoryShortcuts(state: PageState, widget: PersonalWidgetRequest): Promise<Computed> {
+    const categoryId = widget.categoryId;
+    const { facts, exclusions } = state;
+    if (categoryId === undefined || !facts.parents.has(categoryId)) return { personal: false, items: [] };
+    if (inExcludedCategory([categoryId], exclusions.categoryIds, facts.parents)) return { personal: false, items: [] };
+    const children = (childrenOf(facts.parents).get(categoryId) ?? [])
+        .filter((id) => !inExcludedCategory([id], exclusions.categoryIds, facts.parents))
+        .map((id) => ({ id, items: facts.ownSellable.get(id) ?? 0 }));
+    const inside = state.seeds.filter((seed) =>
+        (state.productCategories.get(seed.productId) ?? []).some((leaf) =>
+            withAncestors(leaf, facts.parents).includes(categoryId),
+        ),
+    );
+    const brandFacts = await loadBrandFacts(categoryId, [...new Set(inside.map((seed) => seed.productId))]);
+    const brands = [...brandFacts.listing].filter(([id]) => !exclusions.brandIds.has(id)).map(([id, items]) => ({ id, items }));
+    const share = new Map(
+        [...brandFacts.listing].map(([id, items]) => [id, brandFacts.listingSize > 0 ? items / brandFacts.listingSize : 0]),
+    );
+    const brandScores = brandAffinity(inside, brandFacts.seedBrands, share, state.request.now);
+    const picked = rankShortcuts(children, state.affinity, brands, brandScores);
+    const chips = [
+        ...picked.categories.map((id) => ({ kind: "category" as const, id, count: facts.ownSellable.get(id) ?? 0 })),
+        ...picked.brands.map((id) => ({ kind: "brand" as const, id, count: brandFacts.listing.get(id) ?? 0 })),
+    ]
+        .filter((chip) => chip.count >= SHORTCUT_MIN_ITEMS)
+        .slice(0, widgetCount(widget));
+    return { personal: chips.length > 0, items: [], chips };
+}
+
+/**
+ * W13 For your next order (§3.4): complements of what was just bought (merchant cross-sells, then the
+ * stored goes-with lists), never what was bought. Below 4 it falls back to W9 from the shopper's views
+ * (the success page cannot read a guest's order), else the page keeps its best sellers.
+ */
+async function nextOrder(state: PageState, widget: PersonalWidgetRequest): Promise<Computed> {
+    const count = widgetCount(widget);
+    const anchors = [...new Set(widget.anchorIds ?? [])].filter((id) => state.productCategories.has(id)).slice(0, 10);
+    if (anchors.length > 0) {
+        const scored = complementScores(anchors, await complementLists(state, anchors));
+        const facts = await loadCandidateFacts(scored.map((entry) => entry.id));
+        const result = rerank(scored, {
+            facts,
+            parents: state.facts.parents,
+            count,
+            minCount: NEXT_ORDER_MIN,
+            anchors: new Set(anchors),
+            cart: state.cart,
+            purchased: new Set([...state.purchased, ...anchors]),
+            notInterested: state.notInterested,
+            shown: state.shown,
+            exclusions: state.exclusions,
+        });
+        if (result.enough) {
+            for (const id of result.ids) state.shown.add(id);
+            return {
+                personal: true,
+                items: result.ids.map((id) => ({ id, reasons: ["complement"], categoryId: null })),
+                basis: "purchase",
+            };
+        }
+    }
+    const fallback = await relatedViewed(state, { key: "related_viewed", count: Math.max(RELATED_MIN, count) });
+    if (!fallback.personal) return { personal: false, items: [] };
+    return { personal: true, items: fallback.items.slice(0, Math.max(RELATED_MIN, count)), basis: "views" };
 }
 
 async function relatedViewed(state: PageState, widget: PersonalWidgetRequest): Promise<Computed> {
@@ -809,15 +1258,21 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
     for (const id of cart) if (!notInterested.has(id)) seeds.push({ productId: id, kind: "cart", at: null });
     seeds = seeds.slice(0, MAX_SEEDS + cart.size);
 
-    if (seeds.length === 0) return { ...base, eligible: false, widgets: fallbackWidgets(request.widgets) };
+    const hasAnchors = request.widgets.some((widget) => (widget.anchorIds ?? []).length > 0);
+    if (seeds.length === 0 && !hasAnchors) return { ...base, eligible: false, widgets: fallbackWidgets(request.widgets) };
 
     const nbrSeeds = recentOrder.slice(0, NEIGHBOR_SEEDS);
-    const [facts, exclusions, lists] = await Promise.all([
+    const wantsGate = request.widgets.some((widget) => widget.key === "popular_in_categories" || widget.key === "picked_for_you");
+    const [facts, exclusions, lists, gates] = await Promise.all([
         loadCategoryFacts(),
         loadMerchantExclusions(),
         loadSimilarLists(nbrSeeds),
+        wantsGate
+            ? readPhase2Gates()
+            : Promise.resolve({ evaluated_at: null, popular_in_categories: null, picked_for_you: null }),
     ]);
-    const seedIds = [...new Set([...seeds.map((seed) => seed.productId), ...purchasedRecent])];
+    const anchorIds = request.widgets.flatMap((widget) => widget.anchorIds ?? []);
+    const seedIds = [...new Set([...seeds.map((seed) => seed.productId), ...purchasedRecent, ...anchorIds])];
     const productCategories = await loadProductCategories(seedIds);
     /** Seeds must be this shop's products: anything the shop does not know is dropped. */
     const known = seeds.filter((seed) => productCategories.has(seed.productId));
@@ -837,6 +1292,8 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
         shownByRecent: new Set(recentOrder.slice(0, Math.max(0, request.shownRecent))),
         shown: new Set(recentOrder.slice(0, Math.max(0, request.shownRecent))),
         exclusions,
+        seeds: known,
+        gates,
     };
 
     /** Scored in page-dedupe order: the deals band, the offer cards, then W9. */
@@ -856,6 +1313,17 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
     if (cardsWidget) computed.set("offer_cards", await offerCards(state, cardsWidget, bandPersonal));
     const relatedWidget = request.widgets.find((widget) => widget.key === "related_viewed");
     if (relatedWidget) computed.set("related_viewed", await relatedViewed(state, relatedWidget));
+    /** Phase 2, in the same page-dedupe order after W9. */
+    const phase2: Array<[RecRequestWidget, (state: PageState, widget: PersonalWidgetRequest) => Promise<Computed>]> = [
+        ["popular_in_categories", popularInCategories],
+        ["picked_for_you", pickedForYou],
+        ["category_shortcuts", categoryShortcuts],
+        ["next_order", nextOrder],
+    ];
+    for (const [key, compute] of phase2) {
+        const widget = request.widgets.find((entry) => entry.key === key);
+        if (widget) computed.set(key, await compute(state, widget));
+    }
 
     const eligible = [...computed.values()].some((entry) => entry.personal);
     const showPersonal = eligible && arm.variant === "treatment";
@@ -868,6 +1336,8 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
         if (!entry.personal) continue;
         for (const item of entry.items) productIds.add(item.id);
         if (entry.seedId) productIds.add(entry.seedId);
+        for (const id of entry.categoryIds ?? []) categoryIds.add(id);
+        for (const chip of entry.chips ?? []) if (chip.kind === "category") categoryIds.add(chip.id);
         for (const card of entry.cards ?? []) {
             if (card.categoryId !== null) categoryIds.add(card.categoryId);
             for (const item of card.items) productIds.add(item.id);
@@ -880,13 +1350,17 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
     const pickCategories = [...computed.values()].flatMap((entry) =>
         entry.personal ? (entry.cards ?? []).filter((card) => card.kind === "picks" && card.categoryId !== null) : [],
     );
-    const [hydrated, labels, headlines] = await Promise.all([
+    const brandIds = [...computed.values()].flatMap((entry) =>
+        entry.personal ? (entry.chips ?? []).filter((chip) => chip.kind === "brand").map((chip) => chip.id) : [],
+    );
+    const [hydrated, labels, headlines, brandLabels] = await Promise.all([
         productCards([...productIds], request.locale),
         loadCategoryLabels([...categoryIds], request.locale),
         loadCardHeadlines(
             pickCategories.map((card) => card.categoryId!),
             request.locale,
         ),
+        loadBrandLabels(brandIds, request.locale),
     ]);
     const toItems = (items: RankedItem[]): PersonalItem[] =>
         items.flatMap((item) => {
@@ -911,7 +1385,9 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
                 const tiles = card.subcategories.length > 0 ? categories.length : items.length;
                 const headline =
                     card.kind === "picks" && card.categoryId !== null ? (headlines.get(card.categoryId) ?? null) : null;
-                return tiles >= CARD_TILES ? [{ kind: card.kind, category, headline, items, categories }] : [];
+                return tiles >= CARD_TILES
+                    ? [{ kind: card.kind, price_max: card.priceMax ?? null, category, headline, items, categories }]
+                    : [];
             });
             if (out.cards.length === 0) return { key: widget.key, personal: false, source: "fallback", items: [] };
         }
@@ -919,6 +1395,21 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
             const seed = entry.seedId === null ? null : hydrated.get(entry.seedId);
             out.seed = seed ? { id: entry.seedId!, name: (seed.name as string | null | undefined) ?? null } : null;
         }
+        if (entry.categoryIds) {
+            out.categories = entry.categoryIds.flatMap((id) => {
+                const label = labels.get(id);
+                return label ? [label] : [];
+            });
+            if (out.categories.length === 0) return { key: widget.key, personal: false, source: "fallback", items: [] };
+        }
+        if (entry.chips) {
+            out.chips = entry.chips.flatMap((chip): ShortcutChip[] => {
+                const label = chip.kind === "category" ? labels.get(chip.id) : brandLabels.get(chip.id);
+                return label ? [{ kind: chip.kind, id: chip.id, name: label.name, slug: label.slug, count: chip.count }] : [];
+            });
+            if (out.chips.length === 0) return { key: widget.key, personal: false, source: "fallback", items: [] };
+        }
+        if (entry.basis) out.basis = entry.basis;
         return out;
     });
     return { ...base, eligible, widgets };

@@ -16,6 +16,9 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  *   editor), as Shopify's "also show automatic suggestions" switch.
  * - **Card headlines** (`rec_category_settings.headline`): a category's "picks for you" card title,
  *   per language.
+ * - **Price bands** (`rec_category_settings.price_band_threshold` / `price_band_enabled`, Phase 2): the
+ *   "{category} under {price}" card's threshold (Rial minor units; empty = the category's median price,
+ *   rounded up) and its per-category switch.
  *
  * Every write is settle-then-persist on the backend: a same-value write changes nothing and busts
  * nothing (`changed: false`). Exclusion changes bust the shop's coarse `recs:all` tag, so every
@@ -202,11 +205,42 @@ export async function setProductAutomatic(
 /** A card headline per language (`fa`, `en`); a missing language falls back to the default title. */
 export type Headline = Partial<Record<"fa" | "en", string>>;
 
+/** The "{category} under {price}" card's settings (W7). */
+export interface CategoryPriceBand {
+    /** Rial minor units, or `null` (the category's median price, rounded up). */
+    threshold: number | null;
+    /** The card may appear for this category (default on). */
+    enabled: boolean;
+}
+
 export interface CategoryCardSettings {
     category_id: number;
     headline: Headline;
+    price_band: CategoryPriceBand;
     updated_at: string | null;
 }
+
+const DEFAULT_PRICE_BAND: CategoryPriceBand = { threshold: null, enabled: true };
+
+interface CategoryRow {
+    category_id?: string | number;
+    headline: unknown;
+    price_band_threshold: string | number | null;
+    price_band_enabled: boolean | null;
+    updated_at: Date | string | null;
+}
+
+const priceBandOf = (row: CategoryRow | undefined): CategoryPriceBand =>
+    row
+        ? {
+              threshold: row.price_band_threshold === null ? null : Number(row.price_band_threshold),
+              enabled: row.price_band_enabled !== false,
+          }
+        : { ...DEFAULT_PRICE_BAND };
+
+/** A row that holds nothing but defaults is deleted rather than kept. */
+const isDefault = (headline: Headline, band: CategoryPriceBand) =>
+    Object.keys(headline).length === 0 && band.threshold === null && band.enabled;
 
 /**
  * Phrases that promise a personal price or exclusivity (PR-10, §8.2). A headline sits on a personal
@@ -244,12 +278,10 @@ function cleanHeadline(value: unknown): Headline {
     return out;
 }
 
-/** Every category with a card headline set. */
+/** Every category with a card setting (a headline, a price-band threshold, or the price band switched off). */
 export async function listCategoryCardSettings(): Promise<CategoryCardSettings[]> {
-    const result = await currentTrx().rawQuery<{
-        rows: Array<{ category_id: string | number; headline: unknown; updated_at: Date | string | null }>;
-    }>(
-        `SELECT s.category_id, s.headline, s.updated_at
+    const result = await currentTrx().rawQuery<{ rows: CategoryRow[] }>(
+        `SELECT s.category_id, s.headline, s.price_band_threshold, s.price_band_enabled, s.updated_at
            FROM rec_category_settings s
            JOIN product_categories c ON c.id = s.category_id AND c.tenant_id = s.tenant_id
           WHERE s.tenant_id = ? ORDER BY s.category_id`,
@@ -258,59 +290,108 @@ export async function listCategoryCardSettings(): Promise<CategoryCardSettings[]
     return result.rows.map((row) => ({
         category_id: Number(row.category_id),
         headline: cleanHeadline(row.headline),
+        price_band: priceBandOf(row),
         updated_at: iso(row.updated_at),
     }));
 }
 
-/** One category's card settings (an empty headline before the first write); `null` when not this shop's. */
+/** One category's card settings (defaults before the first write); `null` when not this shop's. */
 export async function readCategoryCardSettings(categoryId: number): Promise<CategoryCardSettings | null> {
     if (!(await ownIds("product_categories", [categoryId])).has(categoryId)) return null;
-    const result = await currentTrx().rawQuery<{ rows: Array<{ headline: unknown; updated_at: Date | string | null }> }>(
-        "SELECT headline, updated_at FROM rec_category_settings WHERE tenant_id = ? AND category_id = ?",
+    const result = await currentTrx().rawQuery<{ rows: CategoryRow[] }>(
+        `SELECT headline, price_band_threshold, price_band_enabled, updated_at
+           FROM rec_category_settings WHERE tenant_id = ? AND category_id = ?`,
         [tenantParam(), categoryId],
     );
     const row = result.rows[0];
-    return { category_id: categoryId, headline: cleanHeadline(row?.headline), updated_at: iso(row?.updated_at) };
+    return {
+        category_id: categoryId,
+        headline: cleanHeadline(row?.headline),
+        price_band: priceBandOf(row),
+        updated_at: iso(row?.updated_at),
+    };
+}
+
+/** The highest accepted price-band threshold (Rial minor units; far above any real price). */
+export const MAX_PRICE_BAND_THRESHOLD = 1_000_000_000_000_000;
+
+export interface CategoryCardPatch {
+    /** Per language: a string sets it, `null` / `""` clears it, an absent language keeps what is stored. */
+    headline?: Partial<Record<"fa" | "en", string | null>>;
+    /** Rial minor units; `null` clears it (the median). Absent keeps it. */
+    priceBandThreshold?: number | null;
+    priceBandEnabled?: boolean;
 }
 
 /**
- * Write a category's headline for the languages given: a string sets that language, `null` or an
- * empty string clears it, an absent language keeps what is stored (the admin edits one language at a
- * time). A headline with no language left removes the row. `null` when the category is not this shop's.
+ * Write a category's card settings: the headline for the languages given (the admin edits one
+ * language at a time) and the price band. A row left with only defaults is removed. Same values →
+ * nothing written (`changed: false`). `null` when the category is not this shop's.
  */
-export async function setCategoryHeadline(
+export async function setCategoryCardSettings(
     categoryId: number,
-    patch: Partial<Record<"fa" | "en", string | null>>,
+    patch: CategoryCardPatch,
 ): Promise<{ settings: CategoryCardSettings; changed: boolean } | null> {
     const before = await readCategoryCardSettings(categoryId);
     if (!before) return null;
     const next: Headline = { ...before.headline };
     for (const locale of ["fa", "en"] as const) {
-        if (!(locale in patch)) continue;
-        const text = patch[locale]?.trim() ?? "";
+        if (!patch.headline || !(locale in patch.headline)) continue;
+        const text = patch.headline[locale]?.trim() ?? "";
         if (text === "") delete next[locale];
         else next[locale] = text;
     }
-    if (next.fa === before.headline.fa && next.en === before.headline.en) return { settings: before, changed: false };
-    for (const text of Object.values(next)) {
-        if (promisesPersonalPrice(text)) {
-            throw new BusinessRuleException("A card headline may not promise a personal price", "recs_headline_personal_price");
+    const band: CategoryPriceBand = {
+        threshold: patch.priceBandThreshold === undefined ? before.price_band.threshold : patch.priceBandThreshold,
+        enabled: patch.priceBandEnabled ?? before.price_band.enabled,
+    };
+    const headlineChanged = next.fa !== before.headline.fa || next.en !== before.headline.en;
+    const bandChanged = band.threshold !== before.price_band.threshold || band.enabled !== before.price_band.enabled;
+    if (!headlineChanged && !bandChanged) return { settings: before, changed: false };
+    if (headlineChanged) {
+        for (const text of Object.values(next)) {
+            if (promisesPersonalPrice(text)) {
+                throw new BusinessRuleException(
+                    "A card headline may not promise a personal price",
+                    "recs_headline_personal_price",
+                );
+            }
         }
     }
     const trx = currentTrx();
-    if (Object.keys(next).length === 0) {
+    if (isDefault(next, band)) {
         await trx.rawQuery("DELETE FROM rec_category_settings WHERE tenant_id = ? AND category_id = ?", [
             tenantParam(),
             categoryId,
         ]);
-        return { settings: { category_id: categoryId, headline: {}, updated_at: null }, changed: true };
+        return {
+            settings: { category_id: categoryId, headline: {}, price_band: { ...DEFAULT_PRICE_BAND }, updated_at: null },
+            changed: true,
+        };
     }
     await trx.rawQuery(
-        `INSERT INTO rec_category_settings (tenant_id, category_id, headline, updated_at) VALUES (?, ?, ?::jsonb, now())
-         ON CONFLICT (tenant_id, category_id) DO UPDATE SET headline = EXCLUDED.headline, updated_at = now()`,
-        [tenantParam(), categoryId, JSON.stringify(next)],
+        `INSERT INTO rec_category_settings (tenant_id, category_id, headline, price_band_threshold, price_band_enabled, updated_at)
+         VALUES (?, ?, ?::jsonb, ?, ?, now())
+         ON CONFLICT (tenant_id, category_id) DO UPDATE SET
+            headline = EXCLUDED.headline, price_band_threshold = EXCLUDED.price_band_threshold,
+            price_band_enabled = EXCLUDED.price_band_enabled, updated_at = now()`,
+        [tenantParam(), categoryId, JSON.stringify(next), band.threshold, band.enabled] as never,
     );
     return { settings: (await readCategoryCardSettings(categoryId))!, changed: true };
+}
+
+/** The price-band settings of `categoryIds` (defaults for categories without a row). */
+export async function loadPriceBandSettings(categoryIds: ReadonlyArray<number>): Promise<Map<number, CategoryPriceBand>> {
+    const out = new Map<number, CategoryPriceBand>();
+    const unique = [...new Set(categoryIds)];
+    if (unique.length === 0) return out;
+    const result = await currentTrx().rawQuery<{ rows: CategoryRow[] }>(
+        `SELECT category_id, headline, price_band_threshold, price_band_enabled, updated_at
+           FROM rec_category_settings WHERE tenant_id = ? AND category_id = ANY(?::bigint[])`,
+        [tenantParam(), unique],
+    );
+    for (const row of result.rows) out.set(Number(row.category_id), priceBandOf(row));
+    return out;
 }
 
 /**

@@ -6,6 +6,7 @@ import { type DayRange, toDayRange } from "#services/audience/report";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
 import { computeRecsReport } from "#services/recs/report";
 import { computeRecsTopProducts, computeRecsWidgetsReport } from "#services/recs/report_widgets";
+import { computeSearchTermsReport } from "#services/recs/search_terms";
 import { getOrSetReport } from "#services/reports/report_cache";
 import { currentTenantId } from "#services/tenant_context";
 import { adminAudienceVitalsValidator } from "#validators/admin/report_validator";
@@ -26,6 +27,7 @@ async function rangeOf(ctx: HttpContext): Promise<DayRange> {
  *   sample, the pooled gain across all shops, the personalization state). Also the Audience card.
  * - `widgets`: every widget's numbers, the totals across widgets, the daily series, data maturity.
  * - `products`: the most clicked recommended products.
+ * - `searchTerms`: the shop's most searched terms and how often they found nothing (Phase 2).
  */
 export default class RecommendationsReportController {
     async show(ctx: HttpContext) {
@@ -66,6 +68,18 @@ export default class RecommendationsReportController {
                 data: await computeRecsTopProducts(range, locale),
                 generated_at: DateTime.utc().toISO(),
             }),
+        });
+    }
+
+    async searchTerms(ctx: HttpContext) {
+        const range = await rangeOf(ctx);
+        const tenantId = currentTenantId();
+        return getOrSetReport(ctx, {
+            key: CacheKeys.admin.report(tenantId, "recommendations_search_terms", { ...range }, "any"),
+            ttl: "5m",
+            grace: "1h",
+            tags: [CacheTags.adminRecs(tenantId)],
+            factory: async () => ({ ...(await computeSearchTermsReport(range)), generated_at: DateTime.utc().toISO() }),
         });
     }
 }

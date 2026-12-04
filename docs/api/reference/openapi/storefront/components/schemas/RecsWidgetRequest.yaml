@@ -1,12 +1,21 @@
 title: RecsWidgetRequest
 description: >
-    A personal widget the page holds, with the number of items (cards, for `offer_cards`) its public
-    fallback shows; clamped per widget (`deals_for_you` 4–16, `related_viewed` 6–24, `offer_cards`
-    1–4). `keep_shopping` / `deals_card` are the offer cards' switches (default on).
+    A personal widget the page holds, with the number of items (cards for `offer_cards`, chips for
+    `category_shortcuts`) its public fallback shows; clamped per widget (`deals_for_you` 4–16,
+    `related_viewed` 6–24, `offer_cards` 1–4, `popular_in_categories` 6–24, `picked_for_you` 8–24,
+    `category_shortcuts` 1–4, `next_order` 4–12). `keep_shopping` / `deals_card` / `price_band` are the
+    offer cards' switches (default on); `category_id` is a category page's category
+    (`category_shortcuts`); `anchor_ids` are the products just bought (`next_order`).
 type: object
 required: [key, count]
 properties:
-    key: { type: string, enum: [deals_for_you, related_viewed, offer_cards] }
+    key: { type: string, enum: [deals_for_you, related_viewed, offer_cards, popular_in_categories, picked_for_you, category_shortcuts, next_order] }
     count: { type: integer, minimum: 1, maximum: 24 }
     keep_shopping: { type: boolean }
     deals_card: { type: boolean }
+    price_band: { type: boolean }
+    category_id: { type: integer, minimum: 1 }
+    anchor_ids:
+        type: array
+        maxItems: 20
+        items: { type: integer, minimum: 1 }

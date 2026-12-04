@@ -27,5 +27,7 @@ router
             .as("storefront.recs.personal")
             .use(middleware.storefrontBeacon());
         router.post("/rec-events", [RecsController, "events"]).as("storefront.recs.events").use(middleware.storefrontBeacon());
+        /** The shop's most searched terms (public aggregate: the no-results page's suggestion chips). */
+        router.get("/search-terms", [RecsController, "searchTerms"]).as("storefront.search_terms.index");
     })
     .prefix("/api/v1/storefront");

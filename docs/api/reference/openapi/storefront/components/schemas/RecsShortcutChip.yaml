@@ -1,0 +1,14 @@
+title: RecsShortcutChip
+description: >
+    One "Based on your views" chip on a category page: an existing filter of the listing, a child
+    category (its own listing) or a brand inside this category, where the shopper viewed at least two
+    distinct products. `count` is the sellable products behind it (at least 4). Price is never a
+    personal chip.
+type: object
+required: [kind, id, name, slug, count]
+properties:
+    kind: { type: string, enum: [category, brand] }
+    id: { type: integer }
+    name: { type: string }
+    slug: { type: [string, "null"] }
+    count: { type: integer, minimum: 4 }

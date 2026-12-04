@@ -2,9 +2,10 @@ import type { HttpContext } from "@adonisjs/core/http";
 
 import { recordRecBeacon } from "#services/recs/events_ingest";
 import { inactiveResponse, personalRecs } from "#services/recs/personal";
+import { popularSearchTerms } from "#services/recs/search_terms";
 import { optionalCustomer } from "#services/shopper_context";
 import { maybeTenantId } from "#services/tenant_context";
-import { recEventsValidator, recsPersonalValidator } from "#validators/storefront/recs_validator";
+import { recEventsValidator, recsPersonalValidator, searchTermsValidator } from "#validators/storefront/recs_validator";
 
 /**
  * Personal recommendations for the storefront BFF (`docs/recommendations.md` §6.6–6.7). Both routes
@@ -14,8 +15,9 @@ import { recEventsValidator, recsPersonalValidator } from "#validators/storefron
 export default class RecsController {
     /**
      * `POST /api/v1/storefront/recs/personal` — one page's personal widgets (Deals for you, the
-     * personal offer cards, Related to items you viewed). A member is recognised by the forwarded
-     * bearer; a guest's seeds are the body. Never cached.
+     * personal offer cards, Related to items you viewed; Phase 2: Popular in your categories, Picked
+     * for you, a category page's shortcuts, For your next order). A member is recognised by the
+     * forwarded bearer; a guest's seeds are the body. Never cached.
      */
     async personal(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(recsPersonalValidator);
@@ -25,10 +27,14 @@ export default class RecsController {
             count: widget.count,
             keepShopping: widget.keep_shopping,
             dealsCard: widget.deals_card,
+            priceBand: widget.price_band,
+            categoryId: widget.category_id,
+            anchorIds: widget.anchor_ids,
         }));
         if (maybeTenantId() === null) return { data: inactiveResponse(widgets) };
         const customer = await optionalCustomer(ctx);
         const data = await personalRecs({
+            page: payload.page,
             visitorId: payload.visitor_id ?? null,
             noTracking: payload.no_tracking === true,
             customerId: customer ? Number(customer.id) : null,
@@ -42,6 +48,17 @@ export default class RecsController {
             now: new Date(),
         });
         return { data };
+    }
+
+    /**
+     * `GET /api/v1/storefront/search-terms` — the shop's most searched terms (W14: the no-results page's
+     * suggestion chips). Only terms searched 5+ times in 30 days whose latest day found results; never
+     * anything about a shopper. Public, cached an hour.
+     */
+    async searchTerms(ctx: HttpContext) {
+        const { limit } = await ctx.request.validateUsing(searchTermsValidator);
+        if (maybeTenantId() === null) return { data: [] };
+        return { data: await popularSearchTerms(limit ?? 8) };
     }
 
     /**

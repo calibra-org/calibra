@@ -1,0 +1,20 @@
+title: RecsSearchTermsReport
+description: >
+    The shop's most searched terms over the window (up to 30, most searched first) and the window's
+    totals. Queries with 7+ digits or an `@` were never stored (phone numbers, emails); terms are kept 13
+    months.
+type: object
+required: [range, totals, data, generated_at]
+properties:
+    range: { $ref: "../../../common/components/schemas/RecsReportRange.yaml" }
+    totals:
+        type: object
+        required: [searches, zero_results, terms]
+        properties:
+            searches: { type: integer, minimum: 0 }
+            zero_results: { type: integer, minimum: 0 }
+            terms: { type: integer, minimum: 0 }
+    data:
+        type: array
+        items: { $ref: "./RecsSearchTerm.yaml" }
+    generated_at: { type: string, format: date-time }

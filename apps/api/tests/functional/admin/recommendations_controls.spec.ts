@@ -282,7 +282,12 @@ test.group("Admin — recommendation controls (§6.10)", (group) => {
             .withGuard("api")
             .loginAs(owner)
             .json({ headline: { fa: "" } });
-        assert.deepEqual(cleared.body().data, { category_id: category, headline: {}, updated_at: null });
+        assert.deepEqual(cleared.body().data, {
+            category_id: category,
+            headline: {},
+            price_band: { threshold: null, enabled: true },
+            updated_at: null,
+        });
         assert.lengthOf(await admin().from("rec_category_settings").where("category_id", category), 0);
 
         const promise = await client
@@ -300,6 +305,64 @@ test.group("Admin — recommendation controls (§6.10)", (group) => {
         long.assertStatus(422);
         const foreign = await createCategory(OTHER_TENANT_ID);
         (await client.get(`${BASE}/categories/${foreign}`).withGuard("api").loginAs(owner)).assertStatus(404);
+    });
+
+    test("price band per category: a threshold in minor units, the switch, no-op writes, back to defaults", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createUser("admin");
+        const category = await createCategory(TEST_TENANT_ID);
+        const url = `${BASE}/categories/${category}`;
+        const fresh = await client.get(url).withGuard("api").loginAs(owner);
+        fresh.assertStatus(200);
+        fresh.assertAgainstApiSpec();
+        assert.deepEqual(fresh.body().data.price_band, { threshold: null, enabled: true });
+
+        const set = await client
+            .patch(url)
+            .withGuard("api")
+            .loginAs(owner)
+            .json({ price_band: { threshold: 5_000_000 } });
+        set.assertStatus(200);
+        set.assertAgainstApiSpec();
+        assert.isTrue(set.body().changed);
+        assert.deepEqual(set.body().data.price_band, { threshold: 5_000_000, enabled: true });
+        assert.deepEqual(set.body().data.headline, {}, "a price-band write keeps the headline as it was");
+
+        const same = await client
+            .patch(url)
+            .withGuard("api")
+            .loginAs(owner)
+            .json({ price_band: { threshold: 5_000_000, enabled: true } });
+        assert.isFalse(same.body().changed);
+        const off = await client
+            .patch(url)
+            .withGuard("api")
+            .loginAs(owner)
+            .json({ price_band: { enabled: false } });
+        assert.deepEqual(off.body().data.price_band, { threshold: 5_000_000, enabled: false });
+        assert.equal(await auditRows("recommendations.category.price_band"), 2);
+        assert.equal(await auditRows("recommendations.category.headline"), 0);
+
+        const list = await client.get(`${BASE}/categories`).withGuard("api").loginAs(owner);
+        list.assertAgainstApiSpec();
+        assert.deepEqual(list.body().data[0].price_band, { threshold: 5_000_000, enabled: false });
+
+        (
+            await client
+                .patch(url)
+                .withGuard("api")
+                .loginAs(owner)
+                .json({ price_band: { threshold: 0 } })
+        ).assertStatus(422);
+        const reset = await client
+            .patch(url)
+            .withGuard("api")
+            .loginAs(owner)
+            .json({ price_band: { threshold: null, enabled: true } });
+        assert.deepEqual(reset.body().data.price_band, { threshold: null, enabled: true });
+        assert.lengthOf(await admin().from("rec_category_settings").where("category_id", category), 0, "only defaults: no row");
     });
 
     test("explain: sources, scores, the people behind each pair, and why an item is hidden", async ({ client, assert }) => {

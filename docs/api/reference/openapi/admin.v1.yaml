@@ -719,6 +719,11 @@ paths:
             $ref: "./admin/paths/reports/recommendations-products.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/reports/recommendations/search-terms:
+        get:
+            $ref: "./admin/paths/reports/recommendations-search-terms.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
 
     /api/v1/admin/products:
         get:

@@ -10,6 +10,8 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
  *   node ace recs:eval --tenant=electro --split=2026-11-01 --horizon=7d
  *   node ace recs:eval --tenant=electro --strategy=hybrid_k20 --strategy=content --task=next_view
  *   node ace recs:eval --tenant=electro --json=/tmp/eval.json --md=/tmp/eval.md
+ *   node ace recs:eval --tenant=electro --record-gates                # Phase 2 gate (W10 / W11) now
+ *   node ace recs:eval --tenant=electro --open-gates=popular_in_categories,picked_for_you   # local QA only
  */
 export default class RecsEval extends BaseCommand {
     static commandName = "recs:eval";
@@ -37,6 +39,14 @@ export default class RecsEval extends BaseCommand {
 
     @flags.string({ description: "Write the markdown report to this path (else it is printed)." })
     declare md?: string;
+
+    @flags.boolean({ description: "Evaluate and store the Phase 2 gate (W10 / W11) for the shop, then exit." })
+    declare recordGates?: boolean;
+
+    @flags.string({
+        description: "Open these Phase 2 gates by hand (comma list; empty closes both). Refused in production.",
+    })
+    declare openGates?: string;
 
     async run() {
         const { default: db } = await import("@adonisjs/lucid/services/db");
@@ -79,6 +89,34 @@ export default class RecsEval extends BaseCommand {
         if (!row) {
             this.logger.error(`No shop "${this.tenant}".`);
             this.exitCode = 1;
+            return;
+        }
+
+        if (this.recordGates || this.openGates !== undefined) {
+            const { evaluateShopGates, forceGates, PHASE2_WIDGETS } = await import("#services/recs/gates");
+            const { default: app } = await import("@adonisjs/core/services/app");
+            const open = (this.openGates ?? "")
+                .split(",")
+                .map((name) => name.trim())
+                .filter((name) => name !== "");
+            const unknownGate = open.find((name) => !(PHASE2_WIDGETS as readonly string[]).includes(name));
+            if (this.openGates !== undefined && (app.inProduction || unknownGate)) {
+                this.logger.error(
+                    unknownGate
+                        ? `Unknown gate "${unknownGate}". Known: ${PHASE2_WIDGETS.join(", ")}.`
+                        : "--open-gates is for local QA; production gates come from the harness only.",
+                );
+                this.exitCode = 1;
+                return;
+            }
+            let gates: unknown = null;
+            await forEachTenant(async () => {
+                gates =
+                    this.openGates !== undefined
+                        ? await forceGates(open as (typeof PHASE2_WIDGETS)[number][])
+                        : await evaluateShopGates();
+            }, Number(row.id));
+            this.logger.log(JSON.stringify(gates, null, 2));
             return;
         }
 

@@ -1,10 +1,12 @@
 title: RecsCategoryCard
 description: >
     A category's personal offer card settings: the headline that titles its "picks for you" card in
-    place of «منتخب {category} برای شما». `updated_at` is null when nothing is stored.
+    place of «منتخب {category} برای شما», and its "{category} under {price}" card (`price_band`).
+    `updated_at` is null when nothing is stored.
 type: object
-required: [category_id, headline, updated_at]
+required: [category_id, headline, price_band, updated_at]
 properties:
     category_id: { type: integer }
     headline: { $ref: "./RecsHeadline.yaml" }
+    price_band: { $ref: "./RecsPriceBand.yaml" }
     updated_at: { type: [string, "null"], format: date-time }

@@ -3,11 +3,18 @@ description: >
     One personal 2×2 offer card: `keep_shopping` ("Keep shopping for {category}", the products the
     shopper viewed there, topped up with their neighbours), `picks` ("{category} picks for you":
     four product tiles in `items`, or four sub-category tiles in `categories`) or `deals` ("Deals
-    for you", every live discount re-ranked; `category` is null). Always four tiles.
+    for you", every live discount re-ranked; `category` is null) or `price_band` ("{category} under
+    {price}": `price_max` is the threshold in Rial minor units, the merchant's or the category's median
+    price rounded up, and every tile is at or under it; never the shopper's own price level). Always
+    four tiles.
 type: object
-required: [kind, category, headline, items, categories]
+required: [kind, price_max, category, headline, items, categories]
 properties:
-    kind: { type: string, enum: [keep_shopping, picks, deals] }
+    kind: { type: string, enum: [keep_shopping, picks, deals, price_band] }
+    price_max:
+        oneOf:
+            - $ref: "../../../common/components/schemas/Money.yaml"
+            - type: "null"
     category:
         oneOf:
             - $ref: "./RecsCategoryLabel.yaml"
