@@ -4,7 +4,7 @@
  * client JavaScript it ships. Run it with no dev or production server of the same machine budget
  * running (builds are the heaviest step).
  *
- *   node scripts/perf/build.mjs --app admin|web|platform --out <dir> [--runs 3] [--keep-cache] [--stats-only]
+ *   node scripts/perf/build.mjs --app admin|web|platform|marketing --out <dir> [--runs 3] [--keep-cache] [--stats-only]
  *
  * Bundle numbers come from Next's own `.next/diagnostics/route-bundle-stats.json` (Next 16 writes
  * the first-load chunk list of every route there): per route the first-load JS is the union of
@@ -35,8 +35,8 @@ import {
 
 const args = parseArgs();
 const app = args.app;
-if (!["admin", "web", "platform"].includes(app)) {
-    console.error("--app admin|web|platform is required");
+if (!["admin", "web", "platform", "marketing"].includes(app)) {
+    console.error("--app admin|web|platform|marketing is required");
     process.exit(2);
 }
 const out = outDir(args);

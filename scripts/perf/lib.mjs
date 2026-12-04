@@ -40,7 +40,7 @@ export function outDir(args) {
 
 /** The perf stack's ports. `PERF_PORT_BASE` (default 14500) shifts the whole block. */
 const base = Number(process.env.PERF_PORT_BASE ?? 14500);
-export const PORTS = { api: base + 1, web: base + 2, admin: base + 3, platform: base + 4 };
+export const PORTS = { api: base + 1, web: base + 2, admin: base + 3, platform: base + 4, marketing: base + 5 };
 
 /** The shop every measurement runs against, and the hosts each app is reached on (Chromium resolves `*.localhost` to loopback). */
 export const SHOP = process.env.PERF_SHOP ?? "electro";
@@ -48,6 +48,7 @@ export const HOSTS = {
     web: `${SHOP}.shops.localhost:${PORTS.web}`,
     admin: `${SHOP}.admin.localhost:${PORTS.admin}`,
     platform: `localhost:${PORTS.platform}`,
+    marketing: `localhost:${PORTS.marketing}`,
 };
 export const baseUrl = (app) => `http://${HOSTS[app]}`;
 

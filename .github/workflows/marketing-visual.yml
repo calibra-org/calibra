@@ -1,0 +1,73 @@
+# raayti.com's browser checks (apps/marketing, PLAN §4 P1.10). A workflow of its own rather than a
+# job in check.yml, because only a workflow can filter on paths: it runs for pull requests that touch
+# the landing (or the shared code and scripts it is built and measured with) and on demand.
+#
+# Visual baselines are generated HERE ONLY, in this Linux image: font rasterisation differs between
+# machines. A run with no committed baseline writes it (`--update-snapshots=missing`) and uploads it
+# as the `marketing-screenshots` artifact; review it, then commit it under
+# apps/marketing/tests/__screenshots__/. CI's default budget list and the image build pick marketing
+# up in P7; until then the budgets here run for this app alone.
+name: Marketing visual
+
+on:
+    workflow_dispatch:
+    pull_request:
+        paths:
+            - "apps/marketing/**"
+            - "packages/shared/**"
+            - "scripts/check-no-third-party.mjs"
+            - "scripts/perf/marketing-html.mjs"
+            - "scripts/perf/budgets/marketing.json"
+            - ".github/workflows/marketing-visual.yml"
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    FORCE_COLOR: 3
+    TURBO_TELEMETRY_DISABLED: 1
+    DO_NOT_TRACK: 1
+    NEXT_TELEMETRY_DISABLED: 1
+    NODE_VERSION: "26.3.0"
+    PNPM_VERSION: "10.32.1"
+
+jobs:
+    marketing-visual:
+        runs-on: ubuntu-latest
+        timeout-minutes: 12
+        steps:
+            - uses: actions/checkout@v4
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: ${{ env.PNPM_VERSION }}
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+                  cache: "pnpm"
+            - run: pnpm install --frozen-lockfile
+            - name: Install Chromium
+              run: pnpm --filter @raayti/marketing exec playwright install --with-deps chromium
+            - name: Build the landing
+              run: pnpm --filter @raayti/marketing build
+            - name: Document budget (HTML ≤ 60 KB gzip, ≤ 1,500 elements)
+              run: node scripts/perf/marketing-html.mjs --max-gzip-kb 60 --max-elements 1500
+            - name: JS and CSS budgets (scripts/perf/budgets/marketing.json)
+              run: node scripts/perf/budgets.mjs --check --apps marketing
+            - name: Shell probes and visual baselines
+              run: pnpm --filter @raayti/marketing exec playwright test --update-snapshots=missing
+            - name: No request leaves the site
+              run: |
+                  pnpm --filter @raayti/marketing start > /tmp/marketing.log 2>&1 &
+                  for _ in $(seq 1 60); do curl -sf http://localhost:3003/api/health > /dev/null && break; sleep 1; done
+                  node scripts/check-no-third-party.mjs --url http://localhost:3003/
+            - name: Upload screenshots and report
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: marketing-screenshots
+                  path: |
+                      apps/marketing/tests/__screenshots__/
+                      apps/marketing/playwright-report/
+                      apps/marketing/test-results/
+                  if-no-files-found: ignore

@@ -1,0 +1,8 @@
+{
+    "shared": 135,
+    "default": 160,
+    "routes": {
+        "/[locale]": 150
+    },
+    "css": 50
+}
