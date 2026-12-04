@@ -11,7 +11,7 @@ import { bestSellersInKey } from "#/templates/bazaar/lib/rank-title";
 import { latestPurchaseIds } from "./device";
 import { cleanWidget, hasSeeds, sanitizeRecsBody } from "./request";
 
-/** Recommendations, Phase 2 in the storefront (`docs/recommendations.md` §3.4 W7, W10, W11, W13, W14, W16, W19). */
+/** Recommendations, Phase 2 in the storefront (`docs/recommendations-reference.md`, W7, W10, W11, W13, W14, W16, W19). */
 
 const section = (type: string, settings: Record<string, unknown> = {}) => ({ type: `bazaar.${type}`, settings });
 

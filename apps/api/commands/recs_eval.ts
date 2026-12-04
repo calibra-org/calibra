@@ -2,7 +2,7 @@ import { BaseCommand, flags } from "@adonisjs/core/ace";
 import type { CommandOptions } from "@adonisjs/core/types/ace";
 
 /**
- * The offline evaluation harness (`docs/recommendations.md` §7.1): train on one shop's data up to a
+ * The offline evaluation harness (`docs/recommendations-reference.md`): train on one shop's data up to a
  * split date, test on the following days, and compare the strategies on three tasks. Read-only; runs
  * under the shop's RLS context on the `raayti_app` role. Reports aggregates only.
  *

@@ -967,7 +967,7 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
 }
 
 /*
- * Personal slots, the "no-flash" step (docs/recommendations.md §6.8). A browser that keeps viewed
+ * Personal slots, the "no-flash" step (docs/recommendations-reference.md). A browser that keeps viewed
  * products is marked `data-recs="1"` before first paint (the bazaar layout's head script). While a
  * personal slot still waits for its answer (`data-recs-slot="pending"`), its public fallback hides
  * behind a same-size skeleton for at most 600 ms; then the fallback shows whatever happens. Other

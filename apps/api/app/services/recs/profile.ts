@@ -1,5 +1,5 @@
 /**
- * The visitor profile behind every personal widget (`docs/recommendations.md` §4.2, §4.7). Pure:
+ * The visitor profile behind every personal widget (`docs/recommendations-reference.md`). Pure:
  * the caller loads the seeds and the shop's category facts; nothing here touches the database.
  *
  * There is no server-side profile of a guest (D8, PR-3): the seeds come from the browser's own list
@@ -8,7 +8,7 @@
 
 export type SeedKind = "view" | "cart" | "wishlist" | "alert" | "purchase";
 
-/** Weight w and half-life H per signal (§4.2). A cart line has no timestamp: it weighs as if fresh. */
+/** Weight w and half-life H per signal. A cart line has no timestamp: it weighs as if fresh. */
 export const SIGNALS: Record<SeedKind, { weight: number; halfLifeDays: number }> = {
     view: { weight: 1, halfLifeDays: 7 },
     cart: { weight: 3, halfLifeDays: 14 },
@@ -17,18 +17,18 @@ export const SIGNALS: Record<SeedKind, { weight: number; halfLifeDays: number }>
     purchase: { weight: 5, halfLifeDays: 60 },
 };
 
-/** The Dirichlet prior's strength α (§4.7). */
+/** The Dirichlet prior's strength α. */
 export const AFFINITY_ALPHA = 4;
-/** A category needs this much raw evidence D(c) to count (§4.7). */
+/** A category needs this much raw evidence D(c) to count. */
 export const MIN_CATEGORY_EVIDENCE = 2;
 /** ... and at least this many sellable products in its own listing (the "see all" never lands near-empty). */
 export const MIN_CATEGORY_LISTING = 8;
-/** At most this many seeds enter a profile (§4.7). */
+/** At most this many seeds enter a profile. */
 export const MAX_SEEDS = 50;
 
-/** Evidence (the visitor gate and a category's D(c)) only counts events this recent (§4.1). */
+/** Evidence (the visitor gate and a category's D(c)) only counts events this recent. */
 export const EVIDENCE_WINDOW_DAYS = 30;
-/** The visitor gate: this many distinct products viewed in the window, or one cart / wishlist / alert (§4.1). */
+/** The visitor gate: this many distinct products viewed in the window, or one cart / wishlist / alert. */
 export const MIN_VISITOR_VIEWS = 2;
 
 const DAY_MS = 86_400_000;
@@ -46,7 +46,7 @@ export function withinEvidenceWindow(seed: Seed, now: Date): boolean {
 }
 
 /**
- * The visitor-level gate of W6 / W8 (§4.1): at least {@link MIN_VISITOR_VIEWS} distinct products
+ * The visitor-level gate of W6 / W8: at least {@link MIN_VISITOR_VIEWS} distinct products
  * viewed, or one cart line, wishlist entry or alert, within {@link EVIDENCE_WINDOW_DAYS} days. One
  * curiosity click never unlocks a personal title; purchases are not intent evidence here.
  */
@@ -119,7 +119,7 @@ export interface CategoryAffinity {
 }
 
 /**
- * Category affinity smoothed toward the shop's own mix (§4.7):
+ * Category affinity smoothed toward the shop's own mix:
  *
  * ```
  * W(c) = Σ_e w_e · [product_e ∈ c or a descendant]      split evenly across a product's leaf categories
@@ -155,7 +155,7 @@ export function categoryAffinity(
                 touched.add(category);
             }
         }
-        /** Only recent events are evidence (§4.1); older ones keep their decayed weight for ranking. */
+        /** Only recent events are evidence; older ones keep their decayed weight for ranking. */
         if (!withinEvidenceWindow(seed, now)) continue;
         for (const category of touched) {
             if (seed.kind === "view") {
@@ -185,7 +185,7 @@ export function categoryAffinity(
 /**
  * aff(d) = a(c*) / max_c a(c), where c* is the product's best eligible category (its own categories and
  * their ancestors) and the max runs over every eligible category; 0 when none of its categories is
- * eligible (§4.8: no category evidence, no relevance).
+ * eligible (no category evidence, no relevance).
  */
 export function productAffinity(
     leaves: ReadonlyArray<number>,

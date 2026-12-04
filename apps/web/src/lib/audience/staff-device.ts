@@ -3,7 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { signatureHeader } from "#/lib/revalidate/verify";
 
 /**
- * Staff devices (decision D21, `docs/recommendations.md` §5.4). Shops have owners only, and the
+ * Staff devices (decision D21, `docs/recommendations-reference.md`). Shops have owners only, and the
  * owner's own browsing of a small shop would dominate its numbers. `/__editor/start` marks the
  * browser the owner opened the editor in with a long-lived, signed, httpOnly first-party cookie;
  * from then on:

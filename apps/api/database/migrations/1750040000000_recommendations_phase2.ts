@@ -3,7 +3,7 @@ import { BaseSchema } from "@adonisjs/lucid/schema";
 const PREDICATE = "tenant_id = NULLIF(current_setting('app.current_tenant', true), '')::bigint";
 
 /**
- * Recommendations, Phase 2: the data-gated widgets (`docs/recommendations.md` §3.4 W7 / W14, §5.2, §5.5).
+ * Recommendations, Phase 2: the data-gated widgets (`docs/recommendations-reference.md`, W7 / W14).
  *
  * - `search_terms_daily`: the shop's searches aggregated per Tehran day and folded term (≤ 64
  *   characters), with how many found nothing. No visitor, session or customer link: it feeds the

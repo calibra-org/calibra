@@ -13,23 +13,23 @@ import { SELLABLE_STOCK, SHOWABLE_VISIBILITY } from "#services/recs/rerank";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * The raw signals behind the neighbour lists and the offline harness (`docs/recommendations.md`
- * §4.4, §5.3–§5.4), read under the shop's RLS context with the explicit tenant predicate on every
- * table (§6.11). Every loader takes a time window, so the harness can train on data up to a split
+ * The raw signals behind the neighbour lists and the offline harness (`docs/recommendations-reference.md`),
+ * read under the shop's RLS context with the explicit tenant predicate on every
+ * table. Every loader takes a time window, so the harness can train on data up to a split
  * date and test on what came after it.
  *
- * Noise filters at the source (§5.4): synthetic sessions, sessions with more than 60 product views,
+ * Noise filters at the source: synthetic sessions, sessions with more than 60 product views,
  * sessions with more than 30 views averaging under 2 seconds apart, and every session of a visitor
  * with more than 50 sessions in one Tehran day are dropped. Staff devices never reach the tables
  * (their beacons are dropped at collection) and staff orders are excluded here.
  */
 
 const DAY_MS = 86_400_000;
-/** A visitor with more sessions than this in one day is a bot or a script (§5.4). */
+/** A visitor with more sessions than this in one day is a bot or a script. */
 export const MAX_SESSIONS_PER_VISITOR_DAY = 50;
-/** A rec click counts for a view of the same product in the same session within this window (§4.2). */
+/** A rec click counts for a view of the same product in the same session within this window. */
 export const REC_CLICK_WINDOW_MINUTES = 10;
-/** One buyer's orders within this many days merge into one co-buy basket (§4.4). */
+/** One buyer's orders within this many days merge into one co-buy basket. */
 export const BUYER_MERGE_DAYS = 30;
 
 export interface ViewEvent {
@@ -183,7 +183,7 @@ export async function loadCartBaskets(window: Window, now: Date): Promise<Basket
     }));
 }
 
-/** One qualifying order: a sale status, not a staff order, not deleted (§4.3). */
+/** One qualifying order: a sale status, not a staff order, not deleted. */
 export interface OrderRecord {
     orderId: number;
     buyer: string;
@@ -268,7 +268,7 @@ export function buyerBaskets(orders: ReadonlyArray<OrderRecord>, now: Date): Bas
 export interface CatalogProduct extends ContentProduct {
     /** Published (has a product page): it gets lists of its own. */
     listed: boolean;
-    /** Published, visible in the catalog, sellable and priced: it may appear in a list (§4.9). */
+    /** Published, visible in the catalog, sellable and priced: it may appear in a list. */
     showable: boolean;
 }
 
@@ -345,7 +345,7 @@ export async function loadMerchantPicks(): Promise<{ similar: Map<number, number
     return { similar: await read("product_upsells"), goesWith: await read("product_cross_sells") };
 }
 
-/** The window of a relation ending at `now` (§4.4: 90 / 180 / 365 days). */
+/** The window of a relation ending at `now` (90 / 180 / 365 days). */
 export function relationWindow(relation: keyof typeof RELATIONS, now: Date): Window {
     return { from: new Date(now.getTime() - RELATIONS[relation].windowDays * DAY_MS), to: now };
 }

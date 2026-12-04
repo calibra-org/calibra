@@ -14,7 +14,7 @@ const loadWhy = () => import("./personal-deals-why").then((m) => m.PersonalDeals
 const RecsWhy = dynamic(loadWhy, { ssr: false });
 
 /**
- * A personal section's header line (`docs/recommendations.md` §6.8 rule 3, §8.2): the subtitle that
+ * A personal section's header line (`docs/recommendations-reference.md`): the subtitle that
  * names the source ("Based on your views in this shop") and "Why am I seeing these?". The line is
  * reserved in both variants, hidden in the fallback, so a swap never shifts the page: the line never
  * wraps (a longer personal subtitle is truncated, the Why link keeps its place), so the reserved

@@ -26,7 +26,7 @@ const DATE: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "shor
  * Content of `?sheets=recommendations.explain~<productId>`: each of the product's three lists as
  * stored and as shoppers see it now, and for every item its source, stored score, the distinct
  * people behind the pair against the support gate, its content similarity and, when hidden, why
- * (`docs/recommendations.md` §6.10). The merchant's trust and debugging tool; read-only.
+ * (`docs/recommendations-reference.md`). The merchant's trust and debugging tool; read-only.
  */
 export function RecsExplainSheet(): ReactNode {
     const params = recsExplainSheet.useParams();

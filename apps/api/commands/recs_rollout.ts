@@ -2,7 +2,7 @@ import { BaseCommand, flags } from "@adonisjs/core/ace";
 import type { CommandOptions } from "@adonisjs/core/types/ace";
 
 /**
- * The platform's rollout stage of personal recommendations (`docs/recommendations.md` §7.3, D-Q3):
+ * The platform's rollout stage of personal recommendations (`docs/recommendations-reference.md`, D-Q3):
  * a random 20% of shops first, then every shop. Without `--percent` it prints the current stage and
  * how many active shops it reaches; with it, it sets the stage (raising it only ever adds shops).
  * A shop owner can still switch personalization off in the shop's settings.

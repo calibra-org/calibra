@@ -1,7 +1,7 @@
 operationId: storefrontRecsPersonal
 summary: Personal recommendations for one page (storefront BFF only)
 description: >
-    The batched personal request of a page (`docs/recommendations.md` §6.6–6.7). The storefront's own
+    The batched personal request of a page (`docs/recommendations-reference.md`). The storefront's own
     server (`/api/recs`) calls it once per page view with the browser's viewed list, the cart's product
     ids and the device's purchase list in the body (never in a URL); a member is recognised by the
     forwarded bearer and their history is read from the account instead. Phase 0 answers

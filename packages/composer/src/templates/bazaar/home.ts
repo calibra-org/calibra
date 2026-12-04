@@ -300,7 +300,7 @@ export const DEALS_RAIL = home("deals_rail", {
         count(4, 16, 16),
         { key: "countdown", kind: "toggle", label: field("countdown"), group: "content", default: true },
         /**
-         * Personal mode ("Deals for you", `docs/recommendations.md` §3.4 W8, D12): for a shopper with
+         * Personal mode ("Deals for you", `docs/recommendations-reference.md`, W8, D12): for a shopper with
          * enough browsing evidence the band re-ranks its own deals around what they viewed, under the
          * platform's tested title. Default on; it reaches a shop only through the platform rollout and
          * the shop's own settings switch, and the merchant's choice here always wins.
@@ -333,7 +333,7 @@ export const OFFER_GRIDS = home("offer_grids", {
             default: 4,
         },
         /**
-         * Personal mode (`docs/recommendations.md` §3.4 W5, W6, W8 card; D13): for a shopper with
+         * Personal mode (`docs/recommendations-reference.md`, W5, W6, W8 card; D13): for a shopper with
          * browsing evidence the cards become "{category} picks for you" (sub-category or product
          * tiles), "Keep shopping for {category}" and one "Deals for you" card. Default on; it reaches
          * a shop only through the platform rollout and the shop's own switch. Leftover slots keep
@@ -364,7 +364,7 @@ export const OFFER_GRIDS = home("offer_grids", {
             default: true,
         },
         /**
-         * Phase 2 (`docs/recommendations.md` §3.4 W7, D13): at most one "{category} under {price}" card,
+         * Phase 2 (`docs/recommendations-reference.md`, W7, D13): at most one "{category} under {price}" card,
          * only where the category's prices really spread; the threshold is the merchant's (per category,
          * in the admin) or the category's median, never the shopper's price level.
          */
@@ -388,8 +388,8 @@ export const CATEGORY_TILES = home("category_tiles", {
 });
 
 /**
- * Best sellers (W15) or, with `rank: trending`, "Trending this week" (W16, `docs/recommendations.md`
- * §4.3): the fastest-rising items with 3+ distinct visitors; a shop without enough of them shows its
+ * Best sellers (W15) or, with `rank: trending`, "Trending this week" (W16, `docs/recommendations-reference.md`):
+ * the fastest-rising items with 3+ distinct visitors; a shop without enough of them shows its
  * best sellers under their own honest title. Each rank has its own default title.
  */
 export const BEST_SELLERS = home("best_sellers", {
@@ -535,7 +535,7 @@ export const COLLECTION_RAIL = defineSection("collection_rail", {
 });
 
 /**
- * "Related to items you viewed" (`docs/recommendations.md` §3.4 W9, §6.9): a personal rail from the
+ * "Related to items you viewed" (`docs/recommendations-reference.md`, W9): a personal rail from the
  * shopper's newest views and their neighbours, over a public fallback rail (best sellers or new
  * arrivals) under the fallback's own title. Gallery-only until its holdout read is positive. Phase 2
  * sources: `trending_categories` ("Popular in your categories", W10) and `picked` ("Picked for you",

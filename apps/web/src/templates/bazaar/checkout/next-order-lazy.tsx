@@ -6,7 +6,7 @@ import { Skeleton } from "../ui/feedback";
 
 /**
  * The rail's place while its code loads: the header, the reserved source line and the cards, at the
- * rail's own size, so the footer does not move when the rail lands (§6.8 rule 6). Painting the public
+ * rail's own size, so the footer does not move when the rail lands. Painting the public
  * rail itself on the server would put the product cards' client code on both result pages' first load.
  */
 function NextOrderPlaceholder() {

@@ -3,8 +3,8 @@ import { BaseSchema } from "@adonisjs/lucid/schema";
 const PREDICATE = "tenant_id = NULLIF(current_setting('app.current_tenant', true), '')::bigint";
 
 /**
- * Recommendations, Phase 1 Part A: the related-items engine (`docs/recommendations.md` §4.4–§4.6,
- * §5.2, §6.4–§6.5; decisions D5–D7). Both tables follow the audience tables: `tenant_id` defaults from
+ * Recommendations, Phase 1 Part A: the related-items engine (`docs/recommendations-reference.md`,
+ * decisions D5–D7). Both tables follow the audience tables: `tenant_id` defaults from
  * `app.current_tenant`, `ENABLE` + `FORCE ROW LEVEL SECURITY` with the `tenant_isolation` policy.
  *
  * - `product_neighbors`: the nightly precomputed lists, one row per product and kind (1 similar,

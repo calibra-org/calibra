@@ -8,7 +8,7 @@ import { maybeTenantId } from "#services/tenant_context";
 import { recEventsValidator, recsPersonalValidator, searchTermsValidator } from "#validators/storefront/recs_validator";
 
 /**
- * Personal recommendations for the storefront BFF (`docs/recommendations.md` §6.6–6.7). Both routes
+ * Personal recommendations for the storefront BFF (`docs/recommendations-reference.md`). Both routes
  * sit behind `StorefrontBeaconMiddleware`: only the shop's own server can call them (the edge refuses
  * them on the public API host), so the visitor id they carry is one the storefront minted.
  */

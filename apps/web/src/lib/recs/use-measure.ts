@@ -4,7 +4,7 @@ import { type MouseEvent, useCallback, useEffect, useRef } from "react";
 
 import { noteClick, noteImpression, type RecBeaconVariant, type RecSource, type RecWidget } from "./measure";
 
-/** A section at least half on screen for this long counts as a viewable impression (§5.3). */
+/** A section at least half on screen for this long counts as a viewable impression. */
 export const VIEWABLE_MS = 1000;
 
 export interface MeasureInput {
@@ -22,7 +22,7 @@ export interface MeasureInput {
 }
 
 /**
- * One widget's measurement (`docs/recommendations.md` §5.3, §7.2): one impression per shown list,
+ * One widget's measurement (`docs/recommendations-reference.md`): one impression per shown list,
  * marked viewable once at least half the section was on screen for a second, and clicks on its
  * recommended cards (`[data-rec-id]`). Everything rides the page's recommendation beacon
  * (`lib/recs/measure.ts`). Spread `ref` and `onClickCapture` on the section's wrapper.

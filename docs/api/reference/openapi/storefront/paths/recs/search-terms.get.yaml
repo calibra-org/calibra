@@ -1,7 +1,7 @@
 operationId: storefrontSearchTerms
 summary: The shop's most searched terms
 description: >
-    The no-results page's suggestion chips (`docs/recommendations.md` §3.4 W14): the shop's terms searched
+    The no-results page's suggestion chips (`docs/recommendations-reference.md`, W14): the shop's terms searched
     at least 5 times in 30 days whose latest day found results, most searched first. Aggregated per day
     from the shop's own searches; nothing about a shopper. Cached an hour per shop.
 tags: [Catalog]

@@ -12,7 +12,7 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
  * Recommendation measurement from the storefront's signed beacon (`POST /storefront/rec-events`,
- * `docs/recommendations.md` §5.3, §7.2, D10):
+ * `docs/recommendations-reference.md`, D10):
  *
  * - **Impressions** are only counted, never stored per visitor: one upsert per (Tehran day, widget,
  *   source, variant) into `rec_daily` (`impressions`, and `viewable` once at least half the section

@@ -12,7 +12,7 @@ import { ChipLink } from "../ui/chip";
 import { EmptyState } from "../ui/feedback";
 
 /**
- * The empty listing, never a dead end (`docs/recommendations.md` §3.4 W14): what happened ("no results
+ * The empty listing, never a dead end (`docs/recommendations-reference.md`, W14): what happened ("no results
  * for «q»" / "nothing matches these filters"), a way out (clear filters, browse everything), search tips
  * for a query, the shop's most searched terms (aggregate: 5+ searches in 30 days that found results),
  * category chips to jump to, the shopper's own recently viewed products (this browser's list or the

@@ -5,8 +5,8 @@ import { loadProductPicks } from "#services/recs/related";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * The merchant's recommendation controls (`docs/recommendations.md` §6.10, P1.7), all on the
- * request transaction under the shop's RLS context with an explicit tenant predicate (§6.11):
+ * The merchant's recommendation controls (`docs/recommendations-reference.md`, P1.7), all on the
+ * request transaction under the shop's RLS context with an explicit tenant predicate:
  *
  * - **Exclusions** (`rec_settings`): products, categories (with everything under them) and brands
  *   that no recommendation widget shows. Manual only: there is no automatic sensitive-category
@@ -243,7 +243,7 @@ const isDefault = (headline: Headline, band: CategoryPriceBand) =>
     Object.keys(headline).length === 0 && band.threshold === null && band.enabled;
 
 /**
- * Phrases that promise a personal price or exclusivity (PR-10, §8.2). A headline sits on a personal
+ * Phrases that promise a personal price or exclusivity (PR-10). A headline sits on a personal
  * card, where it would read as a price made for this shopper, so the same list the storefront's copy
  * test enforces on its own strings is refused here. Matched after folding Arabic letters, ZWNJ and case.
  */

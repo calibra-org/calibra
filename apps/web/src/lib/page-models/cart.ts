@@ -9,7 +9,7 @@ const RELATED_SOURCES = 3;
 /** The rails under the cart, template-agnostic. Every list may be empty (the rail then hides). */
 export interface CartSuggestions {
     /**
-     * "Complete your cart" (W12, `docs/recommendations.md` §3.4, §4.8): complements of the cart's
+     * "Complete your cart" (W12, `docs/recommendations-reference.md`): complements of the cart's
      * lines (merchant cross-sells, then co-purchases, then co-carts), cheaper add-ons boosted, at most
      * 6, hidden below 2. A product payload from before the recommendation lists falls back to the old
      * merge of the lines' related products.
@@ -46,7 +46,7 @@ export async function loadCartSuggestions(cart: Cart | null): Promise<CartSugges
 
 type Detail = Awaited<ReturnType<typeof getProduct>>;
 
-/** W12: the lines' goes-with lists ranked together (§4.8), read as cards through the catalog. */
+/** W12: the lines' goes-with lists ranked together, read as cards through the catalog. */
 async function cartComplements(cart: Cart | null, details: Detail[]): Promise<Product[]> {
     const inCart = new Set((cart?.items ?? []).map((line) => line.product_id));
     const lines = details.flatMap((detail) => {

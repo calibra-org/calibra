@@ -13,7 +13,7 @@ import { useRecsProduct, useUpdateRecsProduct } from "#/lib/queries/recommendati
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import { recsExplainSheet } from "#/views/settings/recommendations/recs-sheets-definition";
 
-/** The most picks a product's "similar" or "goes with" list holds (`docs/recommendations.md` §6.10). */
+/** The most picks a product's "similar" or "goes with" list holds (`docs/recommendations-reference.md`). */
 export const MAX_PICKS = 10;
 
 /**
@@ -36,7 +36,7 @@ export function usePickCap(
 }
 
 /**
- * The product's "Also show automatic suggestions" switch (Shopify's pattern, §6.10): off, its
+ * The product's "Also show automatic suggestions" switch (Shopify's pattern): off, its
  * own lists show only the picks above. Settle-then-persist: the PATCH fires once the owner stops
  * toggling and only when the value differs from the server's. Hidden until the product is saved.
  */

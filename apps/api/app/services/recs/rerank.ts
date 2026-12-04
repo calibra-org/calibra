@@ -2,7 +2,7 @@ import { withAncestors } from "#services/recs/profile";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * The re-ranking layer every widget runs through (`docs/recommendations.md` §4.9). The scorer only
+ * The re-ranking layer every widget runs through (`docs/recommendations-reference.md`). The scorer only
  * orders; this layer decides what may be shown:
  *
  * 1. **Hard filters**, outside any scorer: published, visible in the catalog, sellable
@@ -16,12 +16,12 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  *    span at least 3 categories, at most half the list from one category (W8 adds its own 2-per-leaf
  *    cap); when they span at least 3 brands, at most 2 per brand per 8 slots.
  * 4. **Minimum count**: below the widget's minimum the list is reported short and the caller falls
- *    back (§4.10); a half-empty rail is never shown.
+ *    back; a half-empty rail is never shown.
  *
  * Exploration (one randomized slot in 8) is Phase 2 and not built here.
  */
 
-/** MMR's relevance weight λ (§4.9). */
+/** MMR's relevance weight λ. */
 export const MMR_LAMBDA = 0.7;
 /** Products a widget may show: published, visible in the catalog, sellable, priced. */
 export const SHOWABLE_VISIBILITY = ["visible", "catalog"] as const;
@@ -36,7 +36,7 @@ export interface DiversityItem {
 }
 
 /**
- * The diversity similarity (§4.9): 1 for a shared leaf category, 0.5 for a shared parent, 0.3 for the
+ * The diversity similarity: 1 for a shared leaf category, 0.5 for a shared parent, 0.3 for the
  * same brand or a price within ±20%; the max applies.
  */
 export function diversitySimilarity(a: DiversityItem, b: DiversityItem, parents: ReadonlyMap<number, number | null>): number {
@@ -113,10 +113,10 @@ export function diversify<T extends { item: DiversityItem; score: number }>(
     return { picked, left: pool };
 }
 
-/** One product's facts, loaded in one query for every candidate (§6.5: never cached). */
+/** One product's facts, loaded in one query for every candidate (never cached). */
 export interface CandidateFacts extends DiversityItem {
     id: number;
-    /** Published, visible in the catalog, sellable and priced (§4.9's first filters). */
+    /** Published, visible in the catalog, sellable and priced (the first hard filters). */
     showable: boolean;
     pop: number;
     /** Every brand of the product (`brandId` is the first, for diversity); absent means `[brandId]`. */
@@ -153,7 +153,7 @@ export interface RerankOptions {
     facts: ReadonlyMap<number, CandidateFacts>;
     parents: ReadonlyMap<number, number | null>;
     count: number;
-    /** Below this, `enough` is false and the caller uses its fallback (§4.9 step 6). Default 1. */
+    /** Below this, `enough` is false and the caller uses its fallback. Default 1. */
     minCount?: number;
     /** The anchor product(s): never recommended to themselves. */
     anchors?: ReadonlySet<number>;
@@ -196,7 +196,7 @@ export interface ExclusionSubject {
 }
 
 /**
- * Why the merchant's exclusions (§6.10) keep a product out of every automatic list: the product
+ * Why the merchant's exclusions keep a product out of every automatic list: the product
  * itself, a category it sits under (descendants included), or one of its brands; `null` when none.
  */
 export function merchantExclusionReason(
@@ -266,8 +266,8 @@ interface FactsRow {
 }
 
 /**
- * The candidates' facts in one statement (`WHERE id = ANY($1)`, §6.5), under the shop's RLS context
- * and with the explicit tenant predicate (§6.11). Deleted and unknown ids are simply missing.
+ * The candidates' facts in one statement (`WHERE id = ANY($1)`), under the shop's RLS context
+ * and with the explicit tenant predicate. Deleted and unknown ids are simply missing.
  */
 export async function loadCandidateFacts(ids: ReadonlyArray<number>): Promise<Map<number, CandidateFacts>> {
     const facts = new Map<number, CandidateFacts>();

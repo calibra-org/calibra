@@ -49,7 +49,7 @@ export function CartPageView({ data }: { data: CartViewData }) {
         />
     );
     /**
-     * An empty cart is not a dead end (W14, `docs/recommendations.md` §3.4): what the shopper looked at,
+     * An empty cart is not a dead end (W14, `docs/recommendations-reference.md`): what the shopper looked at,
      * then the best sellers (saved-for-later items have their own tab above). A list resolved on the
      * server (a member's) goes first; a guest's list is read in the browser after hydration, so it goes
      * BELOW the server-rendered best sellers: a rail that appears late never pushes painted content down.

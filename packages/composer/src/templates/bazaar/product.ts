@@ -187,7 +187,7 @@ export const PDP_NOTE = details("pdp_note", {
 });
 
 /**
- * Similar items (`docs/recommendations.md` §3.4 W1, W2): the product's similar list (merchant picks,
+ * Similar items (`docs/recommendations-reference.md`, W1, W2): the product's similar list (merchant picks,
  * then behaviour blended with catalog similarity; else the same category by popularity under its own
  * title). `source: also_viewed` shows "Shoppers who viewed this also viewed" instead (gated co-views
  * only); a page may hold one of each.
@@ -215,7 +215,7 @@ export const PDP_RELATED = rails("pdp_related", {
 });
 
 /**
- * Goes well with this / Frequently bought together (`docs/recommendations.md` §3.4 W3): the merchant's
+ * Goes well with this / Frequently bought together (`docs/recommendations-reference.md`, W3): the merchant's
  * cross-sells, then products bought or carted together. Never padded: it hides below 2 items.
  */
 export const PDP_BOUGHT_TOGETHER = rails("pdp_bought_together", {

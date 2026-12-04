@@ -192,7 +192,7 @@ services:
         healthcheck:
             disable: true
 
-    # Recommendations jobs (docs/recommendations.md §6.4, D22): the `recs` queue only — the nightly
+    # Recommendations jobs (docs/recommendations-reference.md, D22): the `recs` queue only — the nightly
     # per-shop stats run (dispatched 03:30–06:30 Tehran) and the retention pass — one job at a time,
     # so a long night never holds a slot of the main worker. Same image; per-shop work runs under RLS.
     # Rebuild after a restore: `docker compose exec recs-worker node ace recs:run`.

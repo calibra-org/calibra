@@ -4,7 +4,7 @@ import { loadTrendScores, topTrending } from "#services/recs/trending";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * Honest best sellers (decision D11, `docs/recommendations.md` §4.3). The storefront `popularity`
+ * Honest best sellers (decision D11, `docs/recommendations-reference.md`). The storefront `popularity`
  * sort keeps its key and its «پرفروش‌ترین» / "Best selling" label but now reads the nightly
  * `product_stats.popularity_rank`:
  *
@@ -30,17 +30,17 @@ export const SALE_STATUSES = ["on_hold", "processing", "completed"] as const;
 export const BEST_SELLERS_MIN_ORDERS = 20;
 export const BEST_SELLERS_MIN_ITEMS = 4;
 export const MIN_DISTINCT_BUYERS = 2;
-/** Sessions with more product views than this are bots or scrapers, not shoppers (§5.4). */
+/** Sessions with more product views than this are bots or scrapers, not shoppers. */
 export const MAX_SESSION_PRODUCT_VIEWS = 60;
 
-/** Signal weights and half-lives (§4.2–4.3). */
+/** Signal weights and half-lives. */
 const WEIGHT = { view: 1, cart: 3, purchase: 5 } as const;
 const POP_HALF_LIFE_DAYS = 7;
 const SOLD_HALF_LIFE_DAYS = 30;
 const SOLD_UNIT_CAP = 3;
 const WINDOW_DAYS = 90;
 
-/** Tiers (§3.2): 0 cold, 1 warm, 2 active, 3 large. */
+/** Tiers: 0 cold, 1 warm, 2 active, 3 large. */
 export function shopTier(views90d: number, sellable: number): number {
     if (views90d > 250_000 || sellable > 20_000) return 3;
     if (views90d < 1_000 || sellable < 30) return 0;
@@ -106,7 +106,7 @@ interface StatsRow {
 /**
  * One query for every product's counters (views from `analytics_events.product_id`, cart adds,
  * qualifying order lines). Every table carries the explicit tenant predicate (defence in depth on
- * top of RLS, §6.11).
+ * top of RLS).
  */
 const STATS_SQL = `
 WITH params AS (SELECT ?::bigint AS tenant_id, ?::timestamptz AS now),
@@ -237,7 +237,7 @@ export async function computeShopStats(now: Date = new Date()): Promise<ShopStat
     const sellable = rows.filter((row) => row.sellable).length;
     const tier = shopTier(views90d, sellable);
 
-    /** Trending this week (W16, §4.3): the tier's windows, gated on 3 distinct visitors. */
+    /** Trending this week (W16): the tier's windows, gated on 3 distinct visitors. */
     const trend = await loadTrendScores(now, tier);
 
     const previous = await trx.rawQuery<{ rows: Array<{ product_id: string | number; popularity_rank: number; trend: number }> }>(

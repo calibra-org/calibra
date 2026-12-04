@@ -6,7 +6,7 @@ import { currentTenantId } from "#services/tenant_context";
 import env from "#start/env";
 
 /**
- * Rollout and holdout assignment for personal recommendations (`docs/recommendations.md` §7.2–7.3,
+ * Rollout and holdout assignment for personal recommendations (`docs/recommendations-reference.md`,
  * owner decision D-Q3). Two independent, deterministic draws:
  *
  * - **Shop cohort.** Personal mode reaches shops through a platform flag: a random 20% of shops
@@ -24,10 +24,10 @@ import env from "#start/env";
 /** The `rec_rollout` row of personal mode. */
 export const ROLLOUT_KEY = "personal";
 
-/** The first rollout stage: a random fifth of shops (§7.3). */
+/** The first rollout stage: a random fifth of shops. */
 export const DEFAULT_ROLLOUT_PERCENT = 20;
 
-/** The share of a live shop's visitors held out (§7.2). */
+/** The share of a live shop's visitors held out. */
 export const HOLDOUT_PERCENT = 10;
 
 /** The Phase 0 experiment: Deals for you against its holdout. Changing it reshuffles every arm. */

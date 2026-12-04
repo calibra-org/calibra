@@ -6,7 +6,7 @@ import { Job } from "@adonisjs/queue";
  * `recs-prune` (05:45 Tehran, `start/schedules.ts`): the recommendations retention pass for every
  * shop, each under its own RLS context (`#services/recs/jobs` `pruneShopRecs`): `rec_events` past
  * 90 days, price history past 180 days (keeping each product's price at the cutoff), stats of
- * deleted products (`docs/recommendations.md` §5.5).
+ * deleted products (`docs/recommendations-reference.md`).
  */
 export default class RecsPruneJob extends Job<Record<string, never>> {
     static options = { queue: "recs", maxRetries: 1, timeout: "15m" };

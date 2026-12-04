@@ -7,7 +7,7 @@ export interface RecsStatsPayload {
     tenantId: string;
 }
 
-/** A shop's nightly run should take seconds; above this it is logged for the "night unfinished" alert (§6.4). */
+/** A shop's nightly run should take seconds; above this it is logged for the "night unfinished" alert. */
 const SLOW_RUN_MS = 300_000;
 
 /**

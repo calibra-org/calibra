@@ -78,7 +78,7 @@ test.group("Recs — scheduling (recs-worker, D22)", (group) => {
     });
 });
 
-test.group("Recs — retention (§5.5)", (group) => {
+test.group("Recs — retention", (group) => {
     group.each.setup(async () => {
         await resetPhase05();
         await clearRecsFixtures();

@@ -3,7 +3,7 @@ import { BaseSchema } from "@adonisjs/lucid/schema";
 const PREDICATE = "tenant_id = NULLIF(current_setting('app.current_tenant', true), '')::bigint";
 
 /**
- * Recommendations, Phase 1 Part C: the merchant's controls (`docs/recommendations.md` §6.10, §5.2).
+ * Recommendations, Phase 1 Part C: the merchant's controls (`docs/recommendations-reference.md`).
  *
  * - `rec_settings.excluded_brand_ids`: brands whose products no recommendation widget shows (beside
  *   the excluded products and categories Part A added). Exclusions are manual only: there is no

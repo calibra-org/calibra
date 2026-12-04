@@ -3,7 +3,7 @@ import type { RecsMaturity, RecsWidgetRow } from "#/lib/queries/recommendations"
 import type { SeriesPoint } from "../components/report-series-chart";
 
 /**
- * Pure rules of Analytics → Recommendations (`docs/recommendations.md` §6.10, D20). Rates arrive as
+ * Pure rules of Analytics → Recommendations (`docs/recommendations-reference.md`, D20). Rates arrive as
  * fractions and leave in percent units for `formatPercent`; nothing here computes a gain.
  */
 

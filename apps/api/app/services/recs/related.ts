@@ -10,7 +10,7 @@ import {
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * Serving a product's related items (`docs/recommendations.md` §3.4 W1–W3, §4.9, §4.10). Reads the
+ * Serving a product's related items (`docs/recommendations-reference.md`, W1–W3). Reads the
  * precomputed list, runs it through the re-ranking layer and applies the widget's fallback chain:
  *
  * - `similar` (W1): its list; below the minimum, the cold-start fallback "same category by
@@ -76,7 +76,7 @@ export async function readNeighborList(productId: number, kind: NeighborKind): P
 }
 
 /**
- * The cold-start fallback (§4.10): products sharing the anchor's own categories, then its parent
+ * The cold-start fallback: products sharing the anchor's own categories, then its parent
  * categories' other children, by the frozen popularity rank (unranked last, by review count, then id).
  */
 export async function sameCategoryByPopularity(productId: number, limit: number): Promise<number[]> {
@@ -128,7 +128,7 @@ interface Candidates {
 }
 
 /**
- * The read-time candidates (§6.10): the merchant's CURRENT picks first and pinned (so an edit in the
+ * The read-time candidates: the merchant's CURRENT picks first and pinned (so an edit in the
  * product editor shows at once, not after the night), then the stored list's computed entries, unless
  * the merchant switched automatic suggestions off for this product (picks only).
  */

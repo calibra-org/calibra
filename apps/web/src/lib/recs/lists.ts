@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the public recommendation lists (`docs/recommendations.md` §3.4 W1–W3, W12): the
+ * Pure helpers for the public recommendation lists (`docs/recommendations-reference.md`, W1–W3, W12): the
  * product page's lists arrive as ids in the product detail payload (`recs`), the cards are read
  * through the catalog, and these helpers put them back in the list's order, choose the honest title
  * and rank the cart's complements. No React, no data access.
@@ -16,7 +16,7 @@ export function orderByIds<T extends { id: number }>(products: readonly T[], ids
     return out;
 }
 
-/** "Frequently bought together" needs at least this many shown items from co-purchases (§3.4 W3). */
+/** "Frequently bought together" needs at least this many shown items from co-purchases (W3). */
 export const BOUGHT_TOGETHER_MIN = 2;
 
 /**
@@ -27,7 +27,7 @@ export function isBoughtTogether(shownIds: readonly number[], coBuy: ReadonlySet
     return shownIds.filter((id) => coBuy.has(id)).length >= BOUGHT_TOGETHER_MIN;
 }
 
-/** Complete your cart shows at most this many items and hides below 2 (§4.8, cart). */
+/** Complete your cart shows at most this many items and hides below 2 (cart). */
 export const CART_COMPLEMENTS_MAX = 6;
 export const CART_COMPLEMENTS_MIN = 2;
 /** A complement priced at most this share of the cart's highest line gets the add-on bonus. */
@@ -41,7 +41,7 @@ export interface CartComplementLine {
 }
 
 /**
- * W12 (§4.8): `score(j) = Σ_lines complement(l, j) · (1 + 0.3 · [price_j ≤ 0.5 · highest line price])`,
+ * W12: `score(j) = Σ_lines complement(l, j) · (1 + 0.3 · [price_j ≤ 0.5 · highest line price])`,
  * with `complement(l, j) = 1 − (r − 1) / 30` for j at rank r of line l's list. Items in the cart are
  * left out; at most {@link CART_COMPLEMENTS_MAX}, and nothing below {@link CART_COMPLEMENTS_MIN}.
  * `priceOf` returns a candidate's price, or `undefined` when it cannot be shown.

@@ -18,7 +18,7 @@ function ControlsSkeleton() {
 }
 
 /**
- * Settings → Recommendations (`docs/recommendations.md` §6.10). "Personal suggestions" (on by
+ * Settings → Recommendations (`docs/recommendations-reference.md`). "Personal suggestions" (on by
  * default, owner decision D-Q3): the deals band and the personal cards reorder the shop's real
  * products around what each shopper viewed. Then the merchant's controls: exclusions, category card
  * headlines and the explain view (URL sheets mounted here). The switch and the exclusion lists

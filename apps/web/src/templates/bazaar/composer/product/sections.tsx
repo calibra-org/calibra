@@ -209,7 +209,7 @@ const showsSimilar = (zone: readonly SectionInstance[], self: SectionInstance) =
 const hiddenEverywhere = (section: SectionInstance) => Boolean(section.hidden?.mobile && section.hidden?.desktop);
 
 /**
- * W1 / W2 (`docs/recommendations.md` §3.4): "Similar items" from the product's similar list (else the
+ * W1 / W2 (`docs/recommendations-reference.md`): "Similar items" from the product's similar list (else the
  * same category by popularity, titled honestly), or with `source: also_viewed` "Shoppers who viewed
  * this also viewed" from gated co-views only. Below 4 co-views W2 hides when W1 is on the page, and
  * otherwise shows W1's list under W1's title; content data never appears under the also-viewed title.
@@ -273,7 +273,7 @@ function Related({
 }
 
 /**
- * W3 (`docs/recommendations.md` §3.4): the merchant's cross-sells, then co-purchases, then co-carts.
+ * W3 (`docs/recommendations-reference.md`): the merchant's cross-sells, then co-purchases, then co-carts.
  * Titled "Frequently bought together" only when at least 2 of the shown items come from co-purchases;
  * never padded (hidden below 2).
  */

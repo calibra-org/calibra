@@ -1,5 +1,5 @@
 /**
- * The holdout read of personal recommendations (`docs/recommendations.md` §7.2–7.3, D15, D20). Pure
+ * The holdout read of personal recommendations (`docs/recommendations-reference.md`, D15, D20). Pure
  * statistics; the queries live in `#services/recs/report`.
  *
  * - **Unit: the eligible visitor.** Outcome: the share of eligible visitors who added something to

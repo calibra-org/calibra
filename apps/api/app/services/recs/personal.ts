@@ -72,8 +72,8 @@ import { productCards } from "#services/shopper_context";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * The batched personal endpoint's engine (`POST /storefront/recs/personal`, `docs/recommendations.md`
- * §4.8, §4.9, §6.6–6.8, D8, D9, D13). One request per page carries the browser's viewed list (guests)
+ * The batched personal endpoint's engine (`POST /storefront/recs/personal`, `docs/recommendations-reference.md`,
+ * D8, D9, D13). One request per page carries the browser's viewed list (guests)
  * or reads the member's history, scores every personal widget the page holds and answers the cards:
  *
  * - `deals_for_you` (W8): the deals band's personal order, now with the neighbour term nbr(d).
@@ -98,7 +98,7 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  * - **Live?** The shop's switch (default on, D-Q3) and the platform rollout decide; when off nothing
  *   is scored and every widget keeps its public fallback.
  * - **Arm.** 10% of visitors are held out (`assignVisitorArm`). Scoring still runs for them, so
- *   `eligible` means the same in both arms (§7.2); a holdout visitor gets the fallback.
+ *   `eligible` means the same in both arms; a holdout visitor gets the fallback.
  * - **Never stored.** Seeds come from the body (guests) or the member's own tables; nothing about the
  *   visitor is written here. Impressions and clicks arrive later through the signed beacon.
  */
@@ -113,9 +113,9 @@ export const WIDGET_COUNT: Record<RecRequestWidget, { min: number; max: number }
     category_shortcuts: { min: 1, max: 4 },
     next_order: { min: 4, max: 12 },
 };
-/** The band's pool is capped (§4.8: at most 500, best quality first). */
+/** The band's pool is capped (at most 500, best quality first). */
 export const POOL_LIMIT = 500;
-/** Purchases exclude an item for this long (§4.8). */
+/** Purchases exclude an item for this long. */
 export const PURCHASE_EXCLUSION_DAYS = 60;
 /** nbr(d) reads the similar lists of this many of the newest views. */
 export const NEIGHBOR_SEEDS = 10;
@@ -153,7 +153,7 @@ export interface PersonalRequest {
     cart: number[];
     /** The device's own purchases (guests), used only to exclude. */
     purchased: number[];
-    /** "Not interested" (the device's list): never a seed, never shown (§8.2). */
+    /** "Not interested" (the device's list): never a seed, never shown. */
     notInterested: number[];
     /** How many of the newest viewed items the page's "recently viewed" rail shows. */
     shownRecent: number;
@@ -173,13 +173,13 @@ export interface CategoryLabel {
     slug: string | null;
 }
 
-/** One personal offer card (§3.4 W5, W6, W7, W8 card): product tiles, or sub-category tiles with a photo each. */
+/** One personal offer card (W5, W6, W7, W8 card): product tiles, or sub-category tiles with a photo each. */
 export interface PersonalCard {
     kind: "keep_shopping" | "picks" | "deals" | "price_band";
     /** `price_band` only: the threshold T* in Rial minor units (every tile is at or under it), else `null`. */
     price_max: number | null;
     category: CategoryLabel | null;
-    /** The merchant's card headline for this category (picks cards only, §6.10), else `null`: the default title. */
+    /** The merchant's card headline for this category (picks cards only), else `null`: the default title. */
     headline: string | null;
     items: PersonalItem[];
     categories: Array<{ category: CategoryLabel; product: Record<string, unknown> }>;
@@ -246,7 +246,7 @@ const num = (value: string | number | null | undefined): number => (value === nu
 /**
  * The deals band's pool (curated deals, else the automatic on-sale fallback) with the scoring
  * features; `scope: "all"` is every live discount (curated deals and sale prices), the 2×2 deals
- * card's pool (§3.4 W8).
+ * card's pool (W8).
  */
 async function buildDealPool(fallbackEnabled: boolean, scope: "band" | "all" = "band"): Promise<CachedPool> {
     const trx = currentTrx();
@@ -403,7 +403,7 @@ async function buildCategoryFacts(): Promise<CachedFacts> {
     ]);
     const productTotal = num(totals.rows[0]?.products);
     const viewTotal = num(totals.rows[0]?.views);
-    /** T0 shops drop the view share from the prior (§4.7): too few views to describe the shop's mix. */
+    /** T0 shops drop the view share from the prior: too few views to describe the shop's mix. */
     const useViews = num(state.rows[0]?.tier) >= 1 && viewTotal > 0;
     return {
         parents: categories.rows.map((row) => [Number(row.id), row.parent_id === null ? null : Number(row.parent_id)]),
@@ -653,7 +653,7 @@ interface PageState {
     exclusions: MerchantExclusions;
     /** Seeds known to this shop (the profile's input). */
     seeds: Seed[];
-    /** The visitor-level gate of W6 / W8 (§4.1): 2+ distinct views, or a cart / wishlist / alert, in 30 days. */
+    /** The visitor-level gate of W6 / W8: 2+ distinct views, or a cart / wishlist / alert, in 30 days. */
     visitorEvidence: boolean;
     gates: Phase2Gates;
     /** The display currency's minor units per major unit (W7), once read. */
@@ -667,11 +667,11 @@ async function dealsForYou(state: PageState, count: number, scope: "band" | "all
     const viewedInPool = new Map([...state.viewedAt].filter(([id]) => poolIds.has(id)));
     const priceAtView = await loadPriceAtView(viewedInPool);
     const excluded = new Set([...state.cart, ...state.purchased, ...state.notInterested]);
-    /** The merchant's exclusions (§6.10) hold for the personal order too; the public band is the merchant's own choice. */
+    /** The merchant's exclusions hold for the personal order too; the public band is the merchant's own choice. */
     for (const item of pool.items) {
         if (merchantExclusionReason(item, state.exclusions, state.facts.parents) !== null) excluded.add(item.id);
     }
-    /** The card skips what other personal sections show; W4's items stay (their price drops are the news, §4.9 step 5). */
+    /** The card skips what other personal sections show; W4's items stay (their price drops are the news). */
     if (scope === "all") for (const id of state.shown) if (!state.shownByRecent.has(id)) excluded.add(id);
     return rankDealsForYou({
         pool: pool.items,
@@ -710,12 +710,12 @@ async function filterInOrder(state: PageState, ids: number[], count: number, opt
 }
 
 async function offerCards(state: PageState, widget: PersonalWidgetRequest, bandPersonal: boolean): Promise<Computed> {
-    /** Every personal card (W5 / W6 / W7 / the W8 card) needs the visitor-level gate (§4.1). */
+    /** Every personal card (W5 / W6 / W7 / the W8 card) needs the visitor-level gate. */
     if (!state.visitorEvidence) return { personal: false, items: [], cards: [] };
     const max = widgetCount(widget);
     const { facts, affinity, request } = state;
     const boughtIn = categoriesOf(state.purchasedRecent, state.productCategories, facts.parents);
-    /** A category the merchant excluded (or one under it) never gets a card or a tile (§6.10). */
+    /** A category the merchant excluded (or one under it) never gets a card or a tile. */
     const allowedCategory = (id: number) => !inExcludedCategory([id], state.exclusions.categoryIds, facts.parents);
     const categories = rankCardCategories(affinity, facts, boughtIn, max).filter(allowedCategory);
     const cards: PlannedCard[] = [];
@@ -861,7 +861,7 @@ async function loadListingProducts(
 }
 
 /**
- * W7 for one category (§4.8): the merchant's threshold or the median, rounded up in the display
+ * W7 for one category: the merchant's threshold or the median, rounded up in the display
  * currency; the tiles are the best 4 at or under it by `0.6 · rank(pop) + 0.4 · nbr`. `null` when the
  * category does not qualify or too few tiles survive the filters.
  */
@@ -952,7 +952,7 @@ function topCategories(state: PageState, limit: number): number[] {
 }
 
 /**
- * W10 Popular in your categories (§4.8): the top two categories' trending lists (T0: their decayed
+ * W10 Popular in your categories: the top two categories' trending lists (T0: their decayed
  * popularity), taken in turns. Personal only once the shop's harness gate is open (D18).
  */
 async function popularInCategories(state: PageState, widget: PersonalWidgetRequest): Promise<Computed> {
@@ -1012,7 +1012,7 @@ async function loadCrossSells(ids: number[]): Promise<Map<number, number[]>> {
     return result;
 }
 
-/** Each anchor's complement list: the merchant's cross-sells first, then the stored goes-with list (§3.4 W3). */
+/** Each anchor's complement list: the merchant's cross-sells first, then the stored goes-with list (W3). */
 async function complementLists(state: PageState, anchors: number[]): Promise<Map<number, number[]>> {
     const [picks, stored] = await Promise.all([loadCrossSells(anchors), loadNeighborLists(anchors, "goes_with")]);
     const lists = new Map<number, number[]>();
@@ -1024,7 +1024,7 @@ async function complementLists(state: PageState, anchors: number[]): Promise<Map
 }
 
 /**
- * W11 Picked for you (§4.8): W9's candidates, popular products and new arrivals in the visitor's top
+ * W11 Picked for you: W9's candidates, popular products and new arrivals in the visitor's top
  * categories and, for members, complements of recent purchases; rank-normalized and summed, then
  * calibrated to the profile's category mix; at most 24. Needs 3 distinct products with real evidence
  * and 8 items after the filters. Personal only once the shop's harness gate is open (D18).
@@ -1126,7 +1126,7 @@ async function loadBrandFacts(
 }
 
 /**
- * W19 Your shortcuts in this category (§4.8): up to 2 child categories and 2 brands of the listing's
+ * W19 Your shortcuts in this category: up to 2 child categories and 2 brands of the listing's
  * category where the visitor viewed at least 2 distinct products (D ≥ 2), by a(·) / b(·), each only when
  * its filtered listing holds 4+ sellable products. Price is never a personal chip.
  */
@@ -1160,7 +1160,7 @@ async function categoryShortcuts(state: PageState, widget: PersonalWidgetRequest
 }
 
 /**
- * W13 For your next order (§3.4): complements of what was just bought (merchant cross-sells, then the
+ * W13 For your next order: complements of what was just bought (merchant cross-sells, then the
  * stored goes-with lists), never what was bought. Below 4 it falls back to W9 from the shopper's views
  * (the success page cannot read a guest's order), else the page keeps its best sellers.
  */
@@ -1258,7 +1258,7 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
         purchased = new Set(request.purchased);
         purchasedRecent = purchased;
     }
-    /** "Not interested" items are never used for recommendations (§8.2). */
+    /** "Not interested" items are never used for recommendations. */
     for (const id of notInterested) viewedAt.delete(id);
     seeds = seeds.filter((seed) => !notInterested.has(seed.productId));
     const recentOrder = [...viewedAt].sort((a, b) => b[1].getTime() - a[1].getTime()).map(([id]) => id);

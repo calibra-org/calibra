@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * Scheduling and retention of the recommendation jobs (`docs/recommendations.md` §5.5, §6.4, D22).
+ * Scheduling and retention of the recommendation jobs (`docs/recommendations-reference.md`, D22).
  * The jobs run on their own `recs` queue, consumed only by the `recs-worker` container (same image,
  * concurrency 1), so a long night never holds a slot of the main worker. Every per-shop body runs
  * under `forEachTenant` on the `raayti_app` role: row-level security applies, and every statement
@@ -17,10 +17,10 @@ export const RECS_QUEUE = "recs";
 /** The nightly spread: `recs-dispatch` runs at 03:30 Tehran and staggers shops over 180 minutes (→ 06:30). */
 export const DISPATCH_SPREAD_MINUTES = 180;
 
-/** Retention (§5.5). */
+/** Retention. */
 export const REC_EVENTS_RETENTION_DAYS = 90;
 export const PRICE_HISTORY_RETENTION_DAYS = 180;
-/** Aggregated search terms are kept 13 months (§5.5). */
+/** Aggregated search terms are kept 13 months. */
 export const SEARCH_TERMS_RETENTION_DAYS = 395;
 
 /** A shop's fixed offset into the night, in minutes (`hash(tenant) % 180`): stable from night to night. */

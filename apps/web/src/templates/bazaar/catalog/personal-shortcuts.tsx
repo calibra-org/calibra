@@ -17,7 +17,7 @@ import { useListing } from "./listing-context";
 import { shortcutHref } from "./shortcut-href";
 
 /**
- * "Your shortcuts in this category" (`docs/recommendations.md` §3.4 W19, §4.8): at the END of a
+ * "Your shortcuts in this category" (`docs/recommendations-reference.md`, W19): at the END of a
  * category listing's chip bar, the label «بر اساس بازدیدهای شما» then up to two child categories and two
  * brands the shopper viewed at least twice, each an existing filter of this listing with 4+ products
  * behind it. A client island: the API answers only for a live shop's treatment arm with evidence;

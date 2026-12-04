@@ -1,7 +1,7 @@
 import { parseRecent, RECENT_STORAGE_KEY } from "#/lib/recently-viewed";
 
 /**
- * What a guest's browser keeps for personal recommendations (`docs/recommendations.md` §4.7, D8):
+ * What a guest's browser keeps for personal recommendations (`docs/recommendations-reference.md`, D8):
  * nothing new beyond the recently viewed list (`lib/recently-viewed.ts`) except the device's own
  * purchases, used only to keep a just-bought item out of "Deals for you" (a discount on something
  * bought at full price yesterday causes regret). It never leaves the device except inside the one
@@ -11,19 +11,19 @@ import { parseRecent, RECENT_STORAGE_KEY } from "#/lib/recently-viewed";
  */
 
 export const PURCHASES_STORAGE_KEY = "raayti.purchases";
-/** "Not interested" (§8.2): product ids this device never wants recommended (or used as seeds). */
+/** "Not interested": product ids this device never wants recommended (or used as seeds). */
 export const HIDDEN_STORAGE_KEY = "raayti.recs_hidden";
-/** The device's personalization switch (§8.2, D8): `"0"` = off. Absent = on. */
+/** The device's personalization switch (D8): `"0"` = off. Absent = on. */
 export const PERSONAL_STORAGE_KEY = "raayti.recs_personal";
 /** The most "not interested" items the device keeps. */
 export const HIDDEN_LIMIT = 100;
 /** Fired on this tab when a recommendation control changes (`storage` events only reach other tabs). */
 export const RECS_CONTROLS_EVENT = "raayti:recs-controls";
-/** A purchase excludes the item for this long (§4.8). */
+/** A purchase excludes the item for this long. */
 export const PURCHASE_DAYS = 60;
 /** The most purchases the browser keeps. */
 export const PURCHASES_LIMIT = 100;
-/** The no-flash step reserves the personal slot only for a browser with at least this many views (§6.8). */
+/** The no-flash step reserves the personal slot only for a browser with at least this many views. */
 export const NO_FLASH_MIN_VIEWS = 2;
 
 const DAY_MS = 86_400_000;
@@ -67,7 +67,7 @@ export function addPurchases(list: PurchaseEntry[], ids: readonly number[], now:
 
 /**
  * The products of the device's newest purchase (the order just placed: `recordPurchases` stamps one
- * order's products with one time), for the order confirmation's "For your next order" (§3.4 W13).
+ * order's products with one time), for the order confirmation's "For your next order" (W13).
  * Needs no clock: the newest entries are the ones that share the latest timestamp.
  */
 export function latestPurchaseIds(raw: string | null | undefined): number[] {
@@ -206,7 +206,7 @@ export function subscribeControls(onChange: () => void): () => void {
 }
 
 /**
- * The tiny inline script of the no-flash step (§6.8): before first paint it marks `<html>` with
+ * The tiny inline script of the no-flash step: before first paint it marks `<html>` with
  * `data-recs="1"` when this browser keeps at least {@link NO_FLASH_MIN_VIEWS} viewed products, so CSS
  * shows a same-size skeleton in personal slots for at most 600 ms instead of the merchant's band
  * that the personal one may replace. Guarded: storage can throw, and the page works without it.

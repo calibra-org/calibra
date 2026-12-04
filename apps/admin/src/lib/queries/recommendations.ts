@@ -12,7 +12,7 @@ import { useListQuery } from "#/lib/queries/list-query";
 
 /**
  * The merchant's recommendation controls and the Analytics → Recommendations page
- * (`docs/recommendations.md` §6.10). Controls are settings-shaped (`["admin", "settings", …]`, never
+ * (`docs/recommendations-reference.md`). Controls are settings-shaped (`["admin", "settings", …]`, never
  * a list query); report reads are `["analytics", …]` so the analytics toolbar's refresh and
  * window-switch dimming cover them. Everything goes through the same-origin admin proxy.
  */

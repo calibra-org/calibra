@@ -22,7 +22,7 @@ router
         /** Signed by the storefront server only (`StorefrontBeaconMiddleware`); Caddy refuses them on the public host. */
         router.post("/visits", [VisitsController, "store"]).as("storefront.visits.store").use(middleware.storefrontBeacon());
         router.post("/vitals", [VitalsController, "store"]).as("storefront.vitals.store").use(middleware.storefrontBeacon());
-        /** Personal recommendations (`docs/recommendations.md` §6.7): the BFF's batched request and the measurement beacon. */
+        /** Personal recommendations (`docs/recommendations-reference.md`): the BFF's batched request and the measurement beacon. */
         router
             .post("/recs/personal", [RecsController, "personal"])
             .as("storefront.recs.personal")

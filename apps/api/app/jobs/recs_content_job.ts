@@ -9,7 +9,7 @@ export interface RecsContentPayload {
 }
 
 /**
- * `recs-content` (`docs/recommendations.md` §4.10, §6.4): content lists for just-saved products, so a
+ * `recs-content` (`docs/recommendations-reference.md`): content lists for just-saved products, so a
  * new product has a "similar" list within about a minute. Queued by `queueRecsContent` (coalesced per
  * shop), on the `recs` queue, inside the shop's RLS context. Skipped while the shop's nightly run holds
  * its lock (that run writes the same lists).

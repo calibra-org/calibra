@@ -12,7 +12,7 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 /**
- * Analytics → Recommendations: the shop's most searched terms (`docs/recommendations.md` §6.10, P2.3).
+ * Analytics → Recommendations: the shop's most searched terms (`docs/recommendations-reference.md`, P2.3).
  * Aggregates only; cached per window under `adminRecs` (busted by the rollup), `?fresh=1` recomputes.
  */
 
@@ -32,7 +32,7 @@ async function searches(term: string, times: number, found = true, tenantId = TE
     });
 }
 
-test.group("Admin — Analytics → Recommendations: most searched terms (§6.10)", (group) => {
+test.group("Admin — Analytics → Recommendations: most searched terms", (group) => {
     group.each.setup(async () => {
         const cleanup = await truncateAndCleanup();
         await clearRecsFixtures();

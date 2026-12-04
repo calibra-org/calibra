@@ -3,12 +3,12 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
  * The evidence gate of "Popular in your categories" (W10) and "Picked for you" (W11)
- * (`docs/recommendations.md` §3.4, D18, P2.5): they ship for a shop only when the offline harness shows a
+ * (`docs/recommendations-reference.md`, D18, P2.5): they ship for a shop only when the offline harness shows a
  * gain over W6 (category picks) and W9 (related to your views) on the `next_7_days` task.
  *
  * - **Gain.** The contestant's NDCG@10 is at least {@link GATE_MIN_GAIN} (5%, relative) above the better
- *   of `category_picks` and `hybrid_k20`, on at least {@link MIN_TEST_EVENTS} test events (§7.1: smaller
- *   samples are noise). The same bar as Phase 3's EASE gate (§4.11).
+ *   of `category_picks` and `hybrid_k20`, on at least {@link MIN_TEST_EVENTS} test events (smaller
+ *   samples are noise). The same bar as Phase 3's EASE gate.
  * - **Where it lives.** `rec_shop_state.counts.gates` (per shop, RLS), written weekly by the nightly run
  *   (`gatesDue`), or on demand with `node ace recs:eval --tenant=… --record-gates`.
  * - **Closed by default.** No evaluation, or too little data, keeps the widget on its public fallback:

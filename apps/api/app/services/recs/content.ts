@@ -1,7 +1,7 @@
 import { foldSearchText } from "#services/search/text";
 
 /**
- * Content similarity from the catalog the shop already keeps (`docs/recommendations.md` §4.5, D7).
+ * Content similarity from the catalog the shop already keeps (`docs/recommendations-reference.md`, D7).
  * No model, no embeddings (Phase 3 is not approved): category tree, title words, attribute terms and
  * tags, price and brand. Pure: the caller loads one {@link ContentProduct} per product.
  *
@@ -220,7 +220,7 @@ export class ContentModel {
         return { attr, tree, title, terms, price, brand };
     }
 
-    /** alternative(i, j) (§4.5): a substitute rather than a complement. */
+    /** alternative(i, j): a substitute rather than a complement. */
     isAlternative(i: number, j: number, known?: { attr: number; title: number }): boolean {
         const s = known ?? this.similarity(i, j);
         if (s.attr >= ALTERNATIVE_ATTR) return true;

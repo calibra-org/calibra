@@ -9,9 +9,9 @@ import { Sheet } from "../ui/sheet";
 
 import type { RecsControlsCopy } from "./recs-copy";
 
-/** The shopper controls' copy (`docs/recommendations.md` §8.2), translated on the server. */
+/** The shopper controls' copy (`docs/recommendations-reference.md`), translated on the server. */
 /**
- * "Why am I seeing these?" for every personal section (`docs/recommendations.md` §8.2, PR-4, PR-5,
+ * "Why am I seeing these?" for every personal section (`docs/recommendations-reference.md`, PR-4, PR-5,
  * PR-10): what the list is based on, that nothing is shared with other shops, that prices are the
  * same for everyone (deals), and the device's personalization switch (D8: stored in this browser).
  * Off, the page keeps the public sections only, and no personal request is sent. Loaded only when a

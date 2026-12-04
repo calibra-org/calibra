@@ -22,7 +22,7 @@ const ANDROID = {
         "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
 };
 
-describe("the device's purchase list (§4.7)", () => {
+describe("the device's purchase list", () => {
     it("keeps 60 days, one entry per product, newest first", () => {
         const old = new Date(NOW.getTime() - 61 * 86_400_000).toISOString();
         const raw = JSON.stringify([
@@ -49,7 +49,7 @@ describe("the device's purchase list (§4.7)", () => {
     });
 });
 
-describe("the personal request body (§6.8)", () => {
+describe("the personal request body", () => {
     it("keeps closed widget keys, bounded counts and valid seeds only", () => {
         const body = sanitizeRecsBody({
             page: "home",
@@ -86,7 +86,7 @@ describe("the personal request body (§6.8)", () => {
     });
 });
 
-describe("the recommendation beacon (§5.3)", () => {
+describe("the recommendation beacon", () => {
     it("the browser sends nothing when there is nothing to report", () => {
         assert.equal(buildRecBeacon({ arm: null, impressions: [], events: [], adds: 0 }, false), null);
         const body = buildRecBeacon(
@@ -230,7 +230,7 @@ describe("swap only when full (D9)", () => {
 });
 
 /**
- * PR-10 / §8.2: no personal-widget copy may promise a personal price or exclusivity. The deals band's
+ * PR-10: no personal-widget copy may promise a personal price or exclusivity. The deals band's
  * personal mode always uses the platform's tested title.
  */
 describe("personal-widget copy never promises a personal price", () => {

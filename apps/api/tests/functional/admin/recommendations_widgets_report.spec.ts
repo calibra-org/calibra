@@ -15,7 +15,7 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 /**
- * Analytics → Recommendations page reads (`docs/recommendations.md` §6.10, D20): every widget's
+ * Analytics → Recommendations page reads (`docs/recommendations-reference.md`, D20): every widget's
  * numbers with the data-maturity card (`/widgets`) and the most clicked recommended products
  * (`/products`). Descriptive only; cached under `adminRecs`, busted by the rollup.
  */
@@ -57,7 +57,7 @@ async function click(productId: number, kind: "click" | "add" = "click", tenantI
     });
 }
 
-test.group("Admin — Analytics → Recommendations: widgets and top products (§6.10)", (group) => {
+test.group("Admin — Analytics → Recommendations: widgets and top products", (group) => {
     group.each.setup(async () => {
         const cleanup = await truncateAndCleanup();
         await clearRecsFixtures();
