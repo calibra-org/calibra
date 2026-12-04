@@ -1587,6 +1587,220 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/recommendations/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recommendation exclusions (admin)
+         * @description The products, categories and brands no recommendation widget shows.
+         */
+        get: operations["adminRecommendationsSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update recommendation exclusions (admin)
+         * @description Replaces the lists sent. A same-value write changes nothing (`changed: false`, no audit, no cache bust); a change busts every cached product page's lists. Newly added ids that are not this shop's are refused (422 `E_BUSINESS_RULE`, rule `recs_unknown_ids`).
+         */
+        patch: operations["adminRecommendationsSettingsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/recommendations/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A product's recommendation settings (admin)
+         * @description The automatic-suggestions switch and the merchant's picks in their order.
+         */
+        get: operations["adminRecommendationsProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Switch a product's automatic suggestions (admin)
+         * @description Off: the product's own lists show only the merchant's picks. A same-value write changes nothing; a change busts the product's cached lists.
+         */
+        patch: operations["adminRecommendationsProductUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/recommendations/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Category card headlines (admin)
+         * @description Every category with a personal offer card headline.
+         */
+        get: operations["adminRecommendationsCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/recommendations/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A category's card headline (admin)
+         * @description One category's card settings (an empty headline when none is set).
+         */
+        get: operations["adminRecommendationsCategory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Set a category's card headline (admin)
+         * @description Writes the languages sent (null or empty clears one, a missing language is kept); a headline with no language left is removed. A same-value write changes nothing.
+         */
+        patch: operations["adminRecommendationsCategoryUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/recommendations/explain/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Explain a product's recommendations (admin)
+         * @description Each of the product's lists as stored and as shoppers see it now, with every candidate's source, stored score, the distinct people behind the pair, content similarity and the reason it is hidden. Not cached; there is no per-shopper explain view.
+         */
+        get: operations["adminRecommendationsExplain"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings/{group}": {
         parameters: {
             query?: never;
@@ -3618,6 +3832,82 @@ export interface paths {
          * @description The Recommendations card of Analytics: impressions, viewable impressions, clicks, CTR, adds and orders that involved a recommendation (direct and assisted, never summed) for the shop over the window, a daily series, the shop's own estimate against the holdout (only above the minimum sample) and the gain measured across all shops. Cached per window; refreshed by the 15-minute `recs-rollup`.
          */
         get: operations["adminReportsRecommendations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/recommendations/widgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recommendations per widget (admin)
+         * @description Every widget's impressions, CTR, add rate, orders that involved it (direct and assisted, never summed) and fallback share, the totals across widgets, a daily series and the data-maturity figures. Cached per window under the recommendations tag; refreshed by the 15-minute `recs-rollup`.
+         */
+        get: operations["adminReportsRecommendationsWidgets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/recommendations/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Most clicked recommended products (admin)
+         * @description The 10 recommended products shoppers clicked most over the window, with the cart adds that followed. Cached per window and language under the recommendations tag.
+         */
+        get: operations["adminReportsRecommendationsProducts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7974,6 +8264,175 @@ export interface components {
             } | null;
         };
         /**
+         * RecsMerchantSettings
+         * @description The shop's recommendation exclusions: products, categories (with everything under them) and brands that no recommendation widget shows. Manual only (no automatic sensitive-category list). `updated_at` is null before the first write.
+         */
+        RecsMerchantSettings: {
+            excluded_product_ids: number[];
+            excluded_category_ids: number[];
+            excluded_brand_ids: number[];
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /**
+         * RecsMerchantSettingsResponse
+         * @description The exclusions; on a write, `changed` is false when the request matched what was stored (nothing written).
+         */
+        RecsMerchantSettingsResponse: {
+            data: components["schemas"]["RecsMerchantSettings"];
+            changed?: boolean;
+        };
+        /**
+         * RecsMerchantSettingsUpdate
+         * @description Any of the three lists; a list sent replaces the stored one, a list left out is kept. Newly added ids must be this shop's.
+         */
+        RecsMerchantSettingsUpdate: {
+            excluded_product_ids?: number[];
+            excluded_category_ids?: number[];
+            excluded_brand_ids?: number[];
+        };
+        /**
+         * RecsProductSettings
+         * @description One product's recommendation settings. `automatic` false means the product's own lists show only the merchant's picks: "similar picks" (upsells) and "goes with" picks (cross-sells), set in the product editor and listed here in their order.
+         */
+        RecsProductSettings: {
+            product_id: number;
+            automatic: boolean;
+            similar_pick_ids: number[];
+            goes_with_pick_ids: number[];
+        };
+        /**
+         * RecsProductSettingsResponse
+         * @description One product's recommendation settings; on a write, `changed` is false for a same-value request.
+         */
+        RecsProductSettingsResponse: {
+            data: components["schemas"]["RecsProductSettings"];
+            changed?: boolean;
+        };
+        /**
+         * RecsProductSettingsUpdate
+         * @description Show automatic suggestions beside the merchant's picks (true) or the picks only (false).
+         */
+        RecsProductSettingsUpdate: {
+            automatic: boolean;
+        };
+        /**
+         * RecsHeadline
+         * @description A category card's headline per language; a missing language falls back to the default title.
+         */
+        RecsHeadline: {
+            fa?: string;
+            en?: string;
+        };
+        /**
+         * RecsCategoryCard
+         * @description A category's personal offer card settings: the headline that titles its "picks for you" card in place of «منتخب {category} برای شما». `updated_at` is null when nothing is stored.
+         */
+        RecsCategoryCard: {
+            category_id: number;
+            headline: components["schemas"]["RecsHeadline"];
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /**
+         * RecsCategoryCardList
+         * @description Every category with a card headline (bounded by the shop's categories; not paginated).
+         */
+        RecsCategoryCardList: {
+            data: components["schemas"]["RecsCategoryCard"][];
+        };
+        /**
+         * RecsCategoryCardResponse
+         * @description One category's card settings; on a write, `changed` is false for a same-value request.
+         */
+        RecsCategoryCardResponse: {
+            data: components["schemas"]["RecsCategoryCard"];
+            changed?: boolean;
+        };
+        /**
+         * RecsCategoryCardUpdate
+         * @description The headline for the languages sent: a string sets it, null or an empty string clears it, a language left out keeps what is stored (the admin edits one language at a time).
+         */
+        RecsCategoryCardUpdate: {
+            headline: {
+                fa?: string | null;
+                en?: string | null;
+            };
+        };
+        /**
+         * RecsExplainItem
+         * @description One candidate of a product's list and why it is there. `source`: merchant pick, co-view, co-cart, co-purchase, content similarity or the same-category fallback. `evidence` counts distinct people (visitors who viewed both in one visit in 90 days, carts holding both in 180 days, buyers of both in 365 days), never events. `status` says whether shoppers see it now and, when not, why.
+         */
+        RecsExplainItem: {
+            product_id: number;
+            name: string | null;
+            /** @enum {string} */
+            source: "picked" | "co_view" | "co_cart" | "co_buy" | "content" | "fallback";
+            score: number | null;
+            stored_position: number | null;
+            shown_position: number | null;
+            /** @enum {string} */
+            status: "shown" | "not_showable" | "missing" | "excluded_product" | "excluded_category" | "excluded_brand" | "automatic_off" | "not_shown";
+            evidence: {
+                co_view: number;
+                co_cart: number;
+                co_buy: number;
+            };
+            similarity: number | null;
+        };
+        /**
+         * RecsExplainList
+         * @description One of the product's lists: when the nightly build last wrote it, what shoppers see in its slot now (`shown`: the list, another list under its own title, e.g. "also viewed" handing over to "similar", or null when hidden) and its candidates.
+         */
+        RecsExplainList: {
+            /** @enum {string} */
+            kind: "similar" | "also_viewed" | "goes_with";
+            /** Format: date-time */
+            computed_at: string | null;
+            shown: {
+                /** @enum {string} */
+                kind: "similar" | "also_viewed" | "goes_with";
+                /** @enum {string} */
+                source: "list" | "fallback";
+            } | null;
+            items: components["schemas"]["RecsExplainItem"][];
+        };
+        /**
+         * RecsExplain
+         * @description The explain view of one product: its three lists with every candidate's source, stored score, people behind the pair against the support gates, content similarity and shown status; whether automatic suggestions are on; whether the merchant's exclusions keep this product out of other lists; its co-view support s_i; the shop's tier.
+         */
+        RecsExplain: {
+            product: {
+                id: number;
+                name: string | null;
+                published: boolean;
+            };
+            automatic: boolean;
+            /** @enum {string|null} */
+            excluded: "product" | "category" | "brand" | null;
+            support: number;
+            gates: {
+                co_view_people: number;
+                co_cart_people: number;
+                co_buy_buyers: number;
+                significance: number;
+                also_viewed_min: number;
+            };
+            shop: {
+                tier: number | null;
+                /** Format: date-time */
+                last_run_at: string | null;
+            };
+            lists: components["schemas"]["RecsExplainList"][];
+        };
+        /**
+         * RecsExplainResponse
+         * @description The explain view of one product.
+         */
+        RecsExplainResponse: {
+            data: components["schemas"]["RecsExplain"];
+        };
+        /**
          * AdminSettingsGroupValues
          * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `checkout`: `guest_auto_account`. `merchandising`: `deals_fallback`, `collections_fallback`. `recommendations`: `personalization`.
          */
@@ -9674,6 +10133,90 @@ export interface components {
             platform: components["schemas"]["RecsPlatformRead"] | null;
             /** Format: date-time */
             rolled_up_at: string | null;
+            /** Format: date-time */
+            generated_at: string;
+        };
+        /**
+         * RecsWidgetRow
+         * @description One widget's numbers over the window (the totals fields, plus `add_rate`: cart adds per viewable impression, and `fallback_share`: the share of impressions that showed the public fallback). Orders involved the widget in the same visit (direct and assisted, never summed).
+         */
+        RecsWidgetRow: components["schemas"]["RecsReportTotals"] & {
+            /** @enum {string} */
+            widget: "similar" | "also_viewed" | "goes_with" | "keep_shopping" | "category_picks" | "deals_for_you" | "related_viewed" | "cart_complements" | "deals_card";
+            add_rate: number | null;
+            fallback_share: number | null;
+        };
+        /**
+         * RecsWidgetsDay
+         * @description One Tehran day across every widget.
+         */
+        RecsWidgetsDay: {
+            /** Format: date */
+            day: string;
+            impressions: number;
+            clicks: number;
+            orders_assisted: number;
+        };
+        /**
+         * RecsMaturity
+         * @description Where the shop's data stands (the nightly run's tier and counts) and what the next step needs: the next tier's product views and sellable products, and the qualifying orders and products with 2+ buyers that "best sellers" from real sales still need.
+         */
+        RecsMaturity: {
+            tier: number | null;
+            /** Format: date-time */
+            last_run_at: string | null;
+            /** @enum {string|null} */
+            ranked_by: "sales" | "engagement" | null;
+            views_90d: number;
+            sellable: number;
+            orders_90d: number;
+            best_seller_items: number;
+            products_with_lists: number;
+            pairs: {
+                co_view: number;
+                co_cart: number;
+                co_buy: number;
+            };
+            next_tier: {
+                tier: number;
+                views_needed: number;
+                sellable_needed: number;
+            } | null;
+            best_sellers: {
+                orders_needed: number;
+                items_needed: number;
+            };
+        };
+        /**
+         * RecsWidgetsReport
+         * @description Analytics → Recommendations: the shop's totals across every widget, one row per widget that had impressions, the daily series and the data-maturity figures. Descriptive numbers only.
+         */
+        RecsWidgetsReport: {
+            range: components["schemas"]["RecsReportRange"];
+            totals: components["schemas"]["RecsReportTotals"];
+            widgets: components["schemas"]["RecsWidgetRow"][];
+            daily: components["schemas"]["RecsWidgetsDay"][];
+            maturity: components["schemas"]["RecsMaturity"];
+            /** Format: date-time */
+            generated_at: string;
+        };
+        /**
+         * RecsTopProduct
+         * @description A recommended product's clicks and the cart adds that followed them over the window (`name` is null for a deleted product).
+         */
+        RecsTopProduct: {
+            product_id: number;
+            name: string | null;
+            clicks: number;
+            adds: number;
+        };
+        /**
+         * RecsTopProductsReport
+         * @description The 10 most clicked recommended products over the window (clicks are kept 90 days).
+         */
+        RecsTopProductsReport: {
+            range: components["schemas"]["RecsReportRange"];
+            data: components["schemas"]["RecsTopProduct"][];
             /** Format: date-time */
             generated_at: string;
         };
@@ -14052,6 +14595,217 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    adminRecommendationsSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecsMerchantSettingsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminRecommendationsSettingsUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecsMerchantSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecsMerchantSettingsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminRecommendationsProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product id. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecsProductSettingsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminRecommendationsProductUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product id. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecsProductSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecsProductSettingsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminRecommendationsCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecsCategoryCardList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminRecommendationsCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Category id. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecsCategoryCardResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminRecommendationsCategoryUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Category id. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecsCategoryCardUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecsCategoryCardResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminRecommendationsExplain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product id. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecsExplainResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     adminSettingsGroupShow: {
         parameters: {
             query?: never;
@@ -16814,6 +17568,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecommendationsReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReportsRecommendationsWidgets: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecsWidgetsReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReportsRecommendationsProducts: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecsTopProductsReport"];
                 };
             };
             401: components["responses"]["Unauthorized"];

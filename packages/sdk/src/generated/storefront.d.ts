@@ -5292,6 +5292,8 @@ export interface components {
             /** @enum {string} */
             kind: "keep_shopping" | "picks" | "deals";
             category: components["schemas"]["RecsCategoryLabel"] | null;
+            /** @description The merchant's card headline for this category (`picks` only), shown instead of the default title; null otherwise. */
+            headline: string | null;
             items: components["schemas"]["RecsItem"][];
             categories: components["schemas"]["RecsCategoryTile"][];
         };
