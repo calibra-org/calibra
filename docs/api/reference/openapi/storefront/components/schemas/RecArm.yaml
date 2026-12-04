@@ -1,7 +1,11 @@
 title: RecArm
-description: The visit's experiment arm, as the personal response reported it.
+description: >
+    The visit's experiment hint from the browser. Only `eligible` is read, and only as a hint: the API
+    derives the arm itself from the signed visitor id (and the forwarded GPC / DNT preference) and
+    records it only for a shop where personalization is live. `variant` and `analyzed` are accepted
+    for older pages and ignored.
 type: object
-required: [variant, eligible, analyzed]
+required: [eligible]
 properties:
     variant: { type: string, enum: [treatment, holdout] }
     eligible: { type: boolean }

@@ -102,6 +102,28 @@ export const productAlertLimiter = limiter.define("product_alerts", (ctx) => {
         .limitExceeded(() => recordRateLimitThrottled("product_alerts"));
 });
 
+/** Personal-recommendation requests per visitor a minute (one per page view is the norm). */
+export const RECS_PERSONAL_PER_VISITOR = 30;
+/** ... and per shop a minute for requests that carry no visitor id (the budget they share). */
+export const RECS_PERSONAL_ANONYMOUS = 120;
+
+/**
+ * `POST /storefront/recs/personal`: unauthenticated and compute-heavy (history reads, neighbour lists,
+ * a pool of up to 500 items), so it is budgeted per shop and visitor (the signed visitor id the
+ * storefront forwards; requests without one share one budget per shop). The storefront also limits per
+ * client address before it signs anything; this is the API's own backstop.
+ */
+export const recsPersonalLimiter = limiter.define("recs_personal", (ctx) => {
+    const tenantId = maybeTenantId() ?? "none";
+    const visitor = ctx.request.input("visitor_id");
+    const subject = typeof visitor === "string" && visitor.length > 0 ? `visitor:${visitor}` : "anonymous";
+    return limiter
+        .allowRequests(subject === "anonymous" ? RECS_PERSONAL_ANONYMOUS : RECS_PERSONAL_PER_VISITOR)
+        .every("1 minute")
+        .usingKey(`recs_personal:tenant:${tenantId}:${subject}`)
+        .limitExceeded(() => recordRateLimitThrottled("recs_personal"));
+});
+
 /**
  * Review "helpful / not helpful" votes: 60 per minute per signed-in shopper per shop. Generous for a
  * shopper tapping through a long review list (the storefront also collapses rapid taps on one card

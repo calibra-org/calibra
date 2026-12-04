@@ -72,7 +72,8 @@ export default class RecsController {
         await recordRecBeacon({
             visitorId: payload.visitor_id ?? null,
             customerId: customer ? Number(customer.id) : null,
-            arm: payload.arm ?? null,
+            noTracking: payload.no_tracking === true,
+            eligibleHint: payload.arm ? payload.arm.eligible : null,
             impressions: payload.impressions ?? [],
             events: (payload.events ?? []).map((event) => ({
                 kind: event.kind,

@@ -1,6 +1,7 @@
 import router from "@adonisjs/core/services/router";
 
 import { middleware } from "#start/kernel";
+import { recsPersonalLimiter } from "#start/limiter";
 
 const StorefrontTenantController = () => import("#controllers/storefront/tenant_controller");
 const CheckoutOptionsController = () => import("#controllers/storefront/checkout_options_controller");
@@ -25,7 +26,7 @@ router
         router
             .post("/recs/personal", [RecsController, "personal"])
             .as("storefront.recs.personal")
-            .use(middleware.storefrontBeacon());
+            .use([middleware.storefrontBeacon(), recsPersonalLimiter]);
         router.post("/rec-events", [RecsController, "events"]).as("storefront.recs.events").use(middleware.storefrontBeacon());
         /** The shop's most searched terms (public aggregate: the no-results page's suggestion chips). */
         router.get("/search-terms", [RecsController, "searchTerms"]).as("storefront.search_terms.index");

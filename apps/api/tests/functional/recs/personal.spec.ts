@@ -6,6 +6,7 @@ import { DateTime } from "luxon";
 import { assignVisitorArm, setRolloutPercent } from "#services/recs/rollout";
 import SettingsService from "#services/settings_service";
 import env from "#start/env";
+import { RECS_PERSONAL_PER_VISITOR } from "#start/limiter";
 import { appRoleBearer, switchToAppRoleConnection } from "#tests/helpers/app_role";
 import { signedBeacon } from "#tests/helpers/audience";
 import { createDeal } from "#tests/helpers/deals";
@@ -104,6 +105,33 @@ test.group("Recs — POST /storefront/recs/personal (Deals for you, D8/D12)", (g
         const response = await signedBeacon(client.post(PERSONAL), body({ viewed: viewed(onSale.slice(0, 3)) }));
         response.assertStatus(200);
         assert.isFalse(response.body().data.active);
+    });
+
+    test("a visitor over the per-minute budget gets a 429; another visitor is unaffected", async ({ client, assert }) => {
+        const visitor = "recsLimitVisitor0000000";
+        for (let i = 0; i < RECS_PERSONAL_PER_VISITOR; i += 1) {
+            (await signedBeacon(client.post(PERSONAL), body({ visitor_id: visitor }))).assertStatus(200);
+        }
+        const over = await signedBeacon(client.post(PERSONAL), body({ visitor_id: visitor }));
+        over.assertStatus(429);
+        const other = await signedBeacon(client.post(PERSONAL), body({ visitor_id: "recsLimitVisitor1111111" }));
+        other.assertStatus(200);
+        assert.isTrue(other.body().data.active);
+    });
+
+    test("a single curiosity view never unlocks the personal band (visitor gate, §4.1)", async ({ client, assert }) => {
+        const { onSale } = await saleCategory(8);
+        const one = await signedBeacon(client.post(PERSONAL), body({ viewed: viewed(onSale.slice(0, 1)) }));
+        one.assertStatus(200);
+        assert.isFalse(one.body().data.eligible);
+        assert.isFalse(one.body().data.widgets[0].personal);
+        const old = await signedBeacon(
+            client.post(PERSONAL),
+            body({ viewed: viewed(onSale.slice(0, 3), new Date(Date.now() - 40 * 86_400_000)) }),
+        );
+        assert.isFalse(old.body().data.eligible, "views older than 30 days are no evidence");
+        const two = await signedBeacon(client.post(PERSONAL), body({ viewed: viewed(onSale.slice(0, 3)) }));
+        assert.isTrue(two.body().data.eligible);
     });
 
     test("a guest with no seeds is live but not eligible", async ({ client, assert }) => {

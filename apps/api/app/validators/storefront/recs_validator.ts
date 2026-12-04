@@ -59,7 +59,11 @@ export const recsPersonalValidator = vine.compile(
 export const recEventsValidator = vine.compile(
     vine.object({
         visitor_id: visitorId().optional(),
-        arm: vine.object({ variant: variant(), eligible: vine.boolean(), analyzed: vine.boolean() }).optional(),
+        no_tracking: vine.boolean().optional(),
+        /** Only `eligible` is read (a hint); the arm is derived on the server. `variant` / `analyzed` are ignored. */
+        arm: vine
+            .object({ variant: variant().optional(), eligible: vine.boolean(), analyzed: vine.boolean().optional() })
+            .optional(),
         impressions: vine
             .array(
                 vine.object({

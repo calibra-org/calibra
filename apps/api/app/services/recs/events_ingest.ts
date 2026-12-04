@@ -7,7 +7,7 @@ import {
     type RecSourceKey,
     type RecWidgetKey,
 } from "#services/recs/codes";
-import { type RecBeaconVariant, REC_VARIANT, type RecVariant } from "#services/recs/rollout";
+import { assignVisitorArm, isPersonalizationActive, type RecBeaconVariant, REC_VARIANT } from "#services/recs/rollout";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
@@ -19,10 +19,12 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  *   was on screen for a second).
  * - **Clicks and adds** become `rec_events` rows (no visitor hash; the visit's session id for
  *   same-visit attribution, the customer id for erasure) and bump the same `rec_daily` row.
- * - **The visit's arm and outcome.** The first reported arm of a visit wins
- *   (`analytics_sessions.rec_variant / rec_eligible`), and only for visitors in the analysis (a GPC /
- *   DNT or unsalted visitor is never analysed); `cart_adds` counts the visit's adds to cart, the
- *   experiment's primary outcome.
+ * - **The visit's arm and outcome.** The arm is never taken from the browser: it is derived here
+ *   from the signed visitor id (`assignVisitorArm`, GPC / DNT forwarded by the BFF) and written only
+ *   while personalization is live for the shop and the visitor is analysed. The first arm of a visit
+ *   stays (`rec_variant`); eligibility only ever turns on (`rec_eligible`), so the visit in which a
+ *   shopper becomes eligible counts. The browser's `eligible` is a hint, the only part it sends.
+ *   `cart_adds` counts the visit's adds to cart, the experiment's primary outcome.
  *
  * Everything runs on the request transaction (RLS). A beacon from a visit the API has not seen yet
  * (no open session) still counts its impressions and clicks; it only lacks the visit link.
@@ -48,7 +50,10 @@ export interface RecEvent {
 export interface RecBeacon {
     visitorId: string | null;
     customerId: number | null;
-    arm: { variant: RecVariant; eligible: boolean; analyzed: boolean } | null;
+    /** The browser sent GPC / DNT (forwarded by the BFF): never analysed. */
+    noTracking: boolean;
+    /** The page reported that a personal widget had enough items (`null`: no arm part in the beacon). */
+    eligibleHint: boolean | null;
     impressions: RecImpression[];
     events: RecEvent[];
     cartAdds: number;
@@ -143,12 +148,16 @@ export async function recordRecBeacon(beacon: RecBeacon): Promise<RecBeaconResul
     }
 
     if (sessionId !== null) {
-        if (beacon.arm?.analyzed) {
-            await trx.rawQuery(
-                `UPDATE analytics_sessions SET rec_variant = COALESCE(rec_variant, ?), rec_eligible = COALESCE(rec_eligible, ?)
-                  WHERE id = ? AND tenant_id = ?`,
-                [REC_VARIANT[beacon.arm.variant], beacon.arm.eligible, sessionId, tenant],
-            );
+        if (beacon.eligibleHint !== null) {
+            const arm = assignVisitorArm({ visitorId: beacon.visitorId, noTracking: beacon.noTracking });
+            if (arm.analyzed && (await isPersonalizationActive())) {
+                await trx.rawQuery(
+                    `UPDATE analytics_sessions
+                        SET rec_variant = COALESCE(rec_variant, ?), rec_eligible = COALESCE(rec_eligible, false) OR ?
+                      WHERE id = ? AND tenant_id = ?`,
+                    [REC_VARIANT[arm.variant], beacon.eligibleHint, sessionId, tenant],
+                );
+            }
         }
         if (beacon.cartAdds > 0) {
             await trx.rawQuery(

@@ -49,3 +49,5 @@ responses:
         $ref: "../../../common/components/responses/Unauthorized.yaml"
     "422":
         $ref: "../../../common/components/responses/ValidationError.yaml"
+    "429":
+        $ref: "../../../common/components/responses/TooManyRequests.yaml"

@@ -4,14 +4,17 @@ import { randomUUID } from "node:crypto";
 
 import { visitorHash } from "#services/audience/visit_ingest";
 import { REC_EVENT_KIND, REC_SOURCE, REC_WIDGET } from "#services/recs/codes";
-import { REC_VARIANT } from "#services/recs/rollout";
+import { assignVisitorArm, REC_VARIANT, setRolloutPercent } from "#services/recs/rollout";
+import SettingsService from "#services/settings_service";
+import env from "#start/env";
 import { switchToAppRoleConnection } from "#tests/helpers/app_role";
 import { signedBeacon } from "#tests/helpers/audience";
-import { clearRecsFixtures, createShopProduct, ensureOtherTenant, OTHER_TENANT_ID } from "#tests/helpers/recs";
+import { clearRecsFixtures, createShopProduct, ensureOtherTenant, inTenant, OTHER_TENANT_ID } from "#tests/helpers/recs";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 const EVENTS = "/api/v1/storefront/rec-events";
 const VISITOR = "recsBeaconVisitorAAAAAA";
+const SALT = "recs-test-salt-0123456789abcdef";
 const admin = () => db.connection("postgres_admin");
 
 /** An open visit of {@link VISITOR} (last pageview a minute ago). */
@@ -42,6 +45,11 @@ test.group("Recs — POST /storefront/rec-events (impressions, clicks, arms)", (
     group.each.setup(async () => {
         await clearRecsFixtures();
         await ensureOtherTenant();
+        await setRolloutPercent(100);
+        env.set("RECS_EXPERIMENT_SALT", "");
+        return () => {
+            env.set("RECS_EXPERIMENT_SALT", "");
+        };
     });
 
     test("an unsigned beacon is a 401; an unknown widget a 422", async ({ client }) => {
@@ -143,37 +151,78 @@ test.group("Recs — POST /storefront/rec-events (impressions, clicks, arms)", (
         assert.lengthOf(await daily(), 0);
     });
 
-    test("the visit keeps the first analysed arm and counts its adds (under the app role)", async ({ client, assert }) => {
+    test("the server derives the arm; the visit keeps its first arm and counts its adds (under the app role)", async ({
+        client,
+        assert,
+    }) => {
+        env.set("RECS_EXPERIMENT_SALT", SALT);
+        const expected = assignVisitorArm({ visitorId: VISITOR, salt: SALT }).variant;
+        const forged = expected === "holdout" ? "treatment" : "holdout";
         const sessionId = await openVisit();
         const restore = await switchToAppRoleConnection();
         try {
             await signedBeacon(client.post(EVENTS), {
                 visitor_id: VISITOR,
-                arm: { variant: "holdout", eligible: true, analyzed: true },
+                arm: { variant: forged, eligible: true, analyzed: true },
                 cart_adds: 2,
             }).then((response) => response.assertStatus(204));
-            await signedBeacon(client.post(EVENTS), {
-                visitor_id: VISITOR,
-                arm: { variant: "treatment", eligible: false, analyzed: true },
-                cart_adds: 1,
-            });
+            await signedBeacon(client.post(EVENTS), { visitor_id: VISITOR, arm: { eligible: false }, cart_adds: 1 });
         } finally {
             await restore();
         }
         const session = await admin().from("analytics_sessions").where("id", sessionId).first();
-        assert.equal(session.rec_variant, REC_VARIANT.holdout);
-        assert.isTrue(session.rec_eligible);
+        assert.equal(session.rec_variant, REC_VARIANT[expected], "the client's variant is ignored");
+        assert.isTrue(session.rec_eligible, "a later false never clears eligibility");
         assert.equal(session.cart_adds, 3);
     });
 
-    test("an unanalysed visitor's arm is never recorded", async ({ client, assert }) => {
+    test("eligibility turns on later in the visit: false then true reads true", async ({ client, assert }) => {
+        env.set("RECS_EXPERIMENT_SALT", SALT);
         const sessionId = await openVisit();
-        await signedBeacon(client.post(EVENTS), {
-            visitor_id: VISITOR,
-            arm: { variant: "treatment", eligible: true, analyzed: false },
-        });
-        const session = await admin().from("analytics_sessions").where("id", sessionId).first();
-        assert.isNull(session.rec_variant);
-        assert.isNull(session.rec_eligible);
+        await signedBeacon(client.post(EVENTS), { visitor_id: VISITOR, arm: { eligible: false } });
+        let session = await admin().from("analytics_sessions").where("id", sessionId).first();
+        assert.isFalse(session.rec_eligible);
+        await signedBeacon(client.post(EVENTS), { visitor_id: VISITOR, arm: { eligible: true } });
+        session = await admin().from("analytics_sessions").where("id", sessionId).first();
+        assert.isTrue(session.rec_eligible);
+        assert.equal(session.rec_variant, REC_VARIANT[assignVisitorArm({ visitorId: VISITOR, salt: SALT }).variant]);
+    });
+
+    test("never recorded: no salt, a GPC / DNT visitor, a shop outside the rollout or with personalization off", async ({
+        client,
+        assert,
+    }) => {
+        const beacon = (extra: Record<string, unknown> = {}) =>
+            signedBeacon(client.post(EVENTS), {
+                visitor_id: VISITOR,
+                arm: { variant: "holdout", eligible: true, analyzed: true },
+                ...extra,
+            });
+        const sessionId = await openVisit();
+        const read = () => admin().from("analytics_sessions").where("id", sessionId).first();
+
+        await beacon();
+        assert.isNull((await read()).rec_variant, "no salt: nobody is analysed");
+
+        env.set("RECS_EXPERIMENT_SALT", SALT);
+        await beacon({ no_tracking: true });
+        assert.isNull((await read()).rec_variant, "GPC / DNT");
+
+        await setRolloutPercent(0);
+        await beacon();
+        assert.isNull((await read()).rec_variant, "outside the rollout");
+
+        await setRolloutPercent(100);
+        await inTenant(TEST_TENANT_ID, () => new SettingsService().set("recommendations", "personalization", false, "boolean"));
+        await new SettingsService().clearCache();
+        try {
+            await beacon();
+            assert.isNull((await read()).rec_variant, "switched off");
+        } finally {
+            await inTenant(TEST_TENANT_ID, () => new SettingsService().set("recommendations", "personalization", true, "boolean"));
+            await new SettingsService().clearCache();
+        }
+        await beacon();
+        assert.isNotNull((await read()).rec_variant);
     });
 });

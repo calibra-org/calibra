@@ -2,11 +2,14 @@ title: RecEventsInput
 description: >
     The recommendation beacon as forwarded by the storefront BFF. `impressions`: one per personal
     widget rendered on the page view (`viewable` once at least half was on screen for a second);
-    `events`: clicks on recommended items and cart adds that followed one; `arm`: the visit's
-    experiment arm from the personal response; `cart_adds`: the page view's adds to cart.
+    `events`: clicks on recommended items and cart adds that followed one; `arm`: a hint that the
+    page had a personal widget with enough items (the arm itself is derived by the API); `cart_adds`: the page view's adds to cart.
 type: object
 properties:
     visitor_id: { type: string, pattern: "^[A-Za-z0-9_-]{16,64}$" }
+    no_tracking:
+        type: boolean
+        description: "The browser sent `Sec-GPC: 1` or `DNT: 1`: such a visit is never analysed."
     arm: { $ref: "./RecArm.yaml" }
     impressions:
         type: array
