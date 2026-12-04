@@ -577,7 +577,8 @@ async function dealsForYou(state: PageState, count: number, scope: "band" | "all
     const viewedInPool = new Map([...state.viewedAt].filter(([id]) => poolIds.has(id)));
     const priceAtView = await loadPriceAtView(viewedInPool);
     const excluded = new Set([...state.cart, ...state.purchased, ...state.notInterested]);
-    if (scope === "all") for (const id of state.shown) excluded.add(id);
+    /** The card skips what other personal sections show; W4's items stay (their price drops are the news, §4.9 step 5). */
+    if (scope === "all") for (const id of state.shown) if (!state.shownByRecent.has(id)) excluded.add(id);
     return rankDealsForYou({
         pool: pool.items,
         curated: pool.curated,

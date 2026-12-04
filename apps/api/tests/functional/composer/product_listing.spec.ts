@@ -81,7 +81,7 @@ test.group("Composer product + listing compositions", (group) => {
         );
         assert.deepEqual(
             rails(document).map((s) => s.id),
-            ["p_related", "p_more_brand", "p_recent"],
+            ["p_related", "p_goes_with", "p_more_brand", "p_recent"],
         );
         assert.lengthOf(landing(document), 7);
         assert.deepEqual(aboveGrid(document), []);
