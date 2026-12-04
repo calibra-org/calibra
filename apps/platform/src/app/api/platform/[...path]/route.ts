@@ -2,7 +2,7 @@ import { hasLocale } from "next-intl";
 import type { NextRequest } from "next/server";
 
 import { apiOrigin, clientIpHeaders } from "#/lib/api-origin";
-import { CSRF_COOKIE, getSession, SESSION_COOKIE } from "#/lib/auth";
+import { CSRF_COOKIE, getSession, SECURE_COOKIES, SESSION_COOKIE } from "#/lib/auth";
 import { routing } from "#/lib/i18n/routing";
 
 interface RouteContext {
@@ -82,8 +82,10 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
 
     /** Clear the stale session on an upstream auth failure so the next render bounces to /login. */
     if (upstream.status === 401) {
-        response.headers.append("set-cookie", `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`);
-        response.headers.append("set-cookie", `${CSRF_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`);
+        /** A `__Host-` cookie is only cleared by a `Secure` Set-Cookie. */
+        const secure = SECURE_COOKIES ? "; Secure" : "";
+        response.headers.append("set-cookie", `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure}`);
+        response.headers.append("set-cookie", `${CSRF_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`);
     }
     return response;
 }

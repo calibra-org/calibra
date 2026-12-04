@@ -1,7 +1,6 @@
 "use client";
 
-/** Mirror of `auth.ts`'s `CSRF_COOKIE` — duplicated here because `auth.ts` is server-only. */
-const CSRF_COOKIE = "platform_csrf";
+import { readCsrfCookie } from "#/lib/cookie-names";
 
 /** A failed control-plane proxy response. `body` is the parsed JSON error envelope when present. */
 export class ApiError extends Error {
@@ -15,8 +14,7 @@ export class ApiError extends Error {
 }
 
 function readCsrf(): string {
-    const match = document.cookie.match(new RegExp(`(?:^|; )${CSRF_COOKIE}=([^;]*)`));
-    return match ? decodeURIComponent(match[1]) : "";
+    return readCsrfCookie() ?? "";
 }
 
 async function parse(res: Response): Promise<unknown> {

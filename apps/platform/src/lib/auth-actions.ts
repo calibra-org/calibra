@@ -8,7 +8,7 @@ import { getPathname } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
 
 import { apiOrigin, clientIpHeaders } from "./api-origin";
-import { CSRF_COOKIE, SESSION_COOKIE } from "./auth";
+import { CSRF_COOKIE, expiredCookie, SESSION_COOKIE } from "./auth";
 
 interface LoginState {
     ok: boolean;
@@ -110,7 +110,7 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
  */
 export async function logoutAction(): Promise<{ redirectTo: string }> {
     const store = await cookies();
-    store.delete(SESSION_COOKIE);
-    store.delete(CSRF_COOKIE);
+    store.set(expiredCookie(SESSION_COOKIE));
+    store.set(expiredCookie(CSRF_COOKIE));
     return { redirectTo: getPathname({ href: routes.login.generate(), locale: "fa" }) };
 }

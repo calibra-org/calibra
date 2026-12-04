@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { redirect } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
 
+import { SESSION_COOKIE } from "./cookie-names";
+
 /**
  * Session helpers for the control plane. The session cookie carries a JSON-encoded
  * `{ token, userId, email, name, role }` payload; `token` is the opaque `pat_` bearer issued by
@@ -15,14 +17,8 @@ import { routes } from "#/lib/routes";
  * directive at the top of a dedicated module).
  */
 
-export const SESSION_COOKIE = "platform_session";
-
-/**
- * Double-submit CSRF cookie. Readable by client JS (the React Query mutation helpers echo the value
- * into the `X-CSRF-Token` header); the route-handler proxy compares header against cookie and
- * rejects mutations that don't match.
- */
-export const CSRF_COOKIE = "platform_csrf";
+/** Cookie names (`__Host-` prefixed in production) and the expiry helper: `./cookie-names`. */
+export { CSRF_COOKIE, expiredCookie, SECURE_COOKIES, SESSION_COOKIE } from "./cookie-names";
 
 export interface PlatformSession {
     userId: number;
