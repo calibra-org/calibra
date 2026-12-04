@@ -51,8 +51,7 @@ From your machine (nothing on the server needs GitHub):
 ```sh
 cat > deploy/staging.env <<'EOF'              # *.env in deploy/ is git-ignored
 RAAYTI_ENV=staging
-RAAYTI_DOMAIN=staging.raayti.ir
-RAAYTI_SHOP_DOMAIN=staging.raayti.com
+RAAYTI_DOMAIN=staging.raayti.com
 RAAYTI_REGISTRY=registry.example.ir/raayti
 RAAYTI_TAG=<sha>-staging
 REGISTRY_USERNAME=<read-only user>
@@ -67,7 +66,7 @@ deploy/remote.sh root@<vps-ip> bootstrap --yes --config deploy/staging.env   # d
 Or on the server itself, as root, from a copy of `deploy/`:
 
 ```sh
-./bootstrap.sh --yes --env staging --domain staging.raayti.ir --shop-domain staging.raayti.com \
+./bootstrap.sh --yes --env staging --domain staging.raayti.com \
   --registry registry.example.ir/raayti --tag <sha>-staging --registry-user <u> --registry-password-file /root/token
 ```
 
@@ -90,7 +89,7 @@ The steps, each recorded in `/var/lib/raayti/bootstrap.state`:
 | `pull` | `docker compose pull`, 3 attempts with a timeout, explains missing tags / auth / stalls | 14 |
 | `datastores` → `roles` → `migrate` → `seed` | [Bootstrap sequence](#bootstrap-sequence) steps 1–4 | 15 |
 | `operator` | first console operator, only if none exists; password → `/root/raayti-credentials/console-operator.txt` | 15 |
-| `demo` | staging only by default: shop `demo` with its owner login in `/root/raayti-credentials/demo-shop-owner.txt` | 15 |
+| `demo` | staging only by default: shop `demo-shop` with its owner login in `/root/raayti-credentials/demo-shop-owner.txt` | 15 |
 | `release` | `./deploy.sh <tag>` (records the release for rollbacks) | 16 |
 | `mail` | outbound port 25, PTR + A of `MAIL_HOSTNAME`, the DKIM key, SPF / DKIM / DMARC checked on 1.1.1.1 / 8.8.8.8; writes the records to create into `/var/lib/raayti/mail-dns.txt` (see [Email](#email)) | never (warnings + next actions) |
 | `tls` | DNS vs public IP; waits for a trusted certificate and explains a failure from Caddy's log | 17 |
@@ -183,10 +182,10 @@ automatically.
 
 ```sh
 gh api -X PUT repos/calibra-org/calibra/environments/staging
-gh variable set RAAYTI_DOMAIN      --env staging --body staging.raayti.ir
-gh variable set RAAYTI_SHOP_DOMAIN --env staging --body staging.raayti.com
+gh variable set RAAYTI_DOMAIN      --env staging --body staging.raayti.com
+gh variable delete RAAYTI_SHOP_DOMAIN --env staging 2>/dev/null || true   # one apex: shops follow RAAYTI_DOMAIN
 gh variable set IMAGE_REGISTRY     --env staging --body registry.example.ir/raayti   # omit for ghcr.io/<owner>
-gh variable set MEDIA_PUBLIC_URL   --env staging --body https://media.staging.raayti.ir/raayti-media
+gh variable set MEDIA_PUBLIC_URL   --env staging --body https://media.staging.raayti.com/raayti-media
 gh secret   set REGISTRY_USERNAME  --env staging          # push credentials (omit both for GHCR)
 gh secret   set REGISTRY_PASSWORD  --env staging
 # only for CADDY_TLS_MODE=dns with ArvanCloud DNS:
@@ -210,7 +209,8 @@ registry (`REGISTRY_USERNAME` / `REGISTRY_PASSWORD` in the bootstrap config).
   `deploy/rehearsal/.state/`) and runs the real `bootstrap.sh`, which installs Docker from Docker's
   apt repo, writes `daemon.json` and brings the stack up inside it.
 - `raayti-rehearsal-registry` (registry:2 on 127.0.0.1:14500): the four images are built once with
-  the staging domains (`staging.raayti.localhost`, `staging-shops.raayti.localhost`) and pushed
+  the staging domain (`staging.raayti.localhost`, one apex like `staging.raayti.com`: shops at
+  `<slug>.staging.raayti.localhost` beside `api.` / `console.`) and pushed
   there; the VPS pulls them like the real server pulls from the real registry.
 - `raayti-rehearsal-mirror`: a Docker Hub pull-through cache standing in for an in-country mirror.
 - `raayti-rehearsal-fakemirror` (HTML 200 for every path) and `raayti-rehearsal-stall` (accepts TCP,
@@ -295,8 +295,31 @@ project's `IRAN-MIRRORS.md`). **Re-measure: mirrors decay.** `bootstrap.sh probe
 | `<slug>.<shop-domain>` | `web` (Next, :3000) | Storefront, one wildcard |
 | any other host | `web` | Custom shop domains, on-demand TLS |
 
-`<domain>` is the platform apex (`RAAYTI_DOMAIN`, raayti.ir); `<shop-domain>` is the shop apex
-(`RAAYTI_SHOP_DOMAIN`, raayti.com).
+`<domain>` is the apex (`RAAYTI_DOMAIN`): `raayti.com` in production, `staging.raayti.com` on
+staging. `<shop-domain>` is the same apex unless `RAAYTI_SHOP_DOMAIN` names a separate one. The apex
+and `www.` redirect to the console; `media.<domain>` is the on-box MinIO (objectstore profile).
+
+On one apex the shop wildcard `*.<domain>` also matches `api.`, `console.`, `media.`, `mail.`, …
+They are kept apart in three layers:
+
+1. **Caddy** routes an exact site before a wildcard, and the shop wildcard answers a bare 404 for every
+   reserved platform label (`@platform_label` in the Caddyfile), so `grafana.<domain>` or
+   `staging.raayti.com`'s parent labels never reach a storefront.
+2. **The API** never resolves a tenant for a platform host and the on-demand TLS gate refuses one
+   (`isPlatformHost`: either apex, any reserved label, anything deeper than one label), and a custom
+   domain on either apex is refused (`E_DOMAIN_RESERVED`).
+3. **Shop slugs** cannot take a reserved label: `apps/api/app/services/platform/reserved_slugs.ts`
+   (mail/DNS names, environments, ops UIs, product words), enforced when a shop is created (console and
+   `tenant:create`); slugs cannot be renamed. Its spec fails when the Caddyfile or compose gains a host
+   the list lacks. An existing shop whose slug became reserved is logged at api boot
+   (`reserved_slug_check`): rename it in the database and tell the owner.
+
+`deploy/rehearsal/edge-layouts.sh` runs the real Caddyfile against stub apps in both layouts (one
+apex, two apexes) and asserts where every host lands.
+
+Session cookies are host-only and `__Host-` prefixed in production (`__Host-admin_session`,
+`__Host-platform_session`, `__Host-raayti_session`, …): a shop page on `<slug>.<domain>` cannot set a
+cookie for `.<domain>` that shadows them (cookie tossing). Changing the names logs everyone out once.
 
 Mail: `mail` is the stack's own send-only MTA (Postfix + OpenDKIM, built on the server from
 `deploy/mail/`). The api, the workers and GlitchTip hand it mail on the internal `mail` network; it
@@ -387,16 +410,48 @@ is the manual reference.
 
 Point all of these at the VPS IP (A records, plus AAAA if you have IPv6):
 
+Production (`raayti.com`):
+
 ```
-<domain>             A  <vps-ip>
-www.<domain>         A  <vps-ip>
-api.<domain>         A  <vps-ip>
-console.<domain>     A  <vps-ip>
-*.admin.<domain>     A  <vps-ip>
-<shop-domain>        A  <vps-ip>
-www.<shop-domain>    A  <vps-ip>
-*.<shop-domain>      A  <vps-ip>
+raayti.com                   A  <prod-ip>     apex → redirects to console.
+www.raayti.com               A  <prod-ip>
+api.raayti.com               A  <prod-ip>
+console.raayti.com           A  <prod-ip>
+*.admin.raayti.com           A  <prod-ip>     <slug>.admin.raayti.com, shop admins
+*.raayti.com                 A  <prod-ip>     <slug>.raayti.com, storefronts
+media.raayti.com             A  <prod-ip>     only with the on-box MinIO (objectstore profile)
+mail.raayti.com              A  <prod-ip>     HELO name of the MTA (+ PTR at the server host, see Email)
 ```
+
+Staging (`staging.raayti.com`, in the same zone or a delegated one):
+
+```
+staging.raayti.com           A  <staging-ip>
+www.staging.raayti.com       A  <staging-ip>
+api.staging.raayti.com       A  <staging-ip>
+console.staging.raayti.com   A  <staging-ip>
+*.admin.staging.raayti.com   A  <staging-ip>
+*.staging.raayti.com         A  <staging-ip>
+media.staging.raayti.com     A  <staging-ip>
+mail.staging.raayti.com      A  <staging-ip>
+```
+
+`bootstrap.sh` prints this list for the server it sets up. With a separate `RAAYTI_SHOP_DOMAIN`,
+add `<shop-domain>`, `www.<shop-domain>` and `*.<shop-domain>` instead of the shop wildcard above.
+
+Wildcard notes:
+
+- A DNS wildcard covers **one** label: `*.raayti.com` answers `aurora.raayti.com`, not
+  `aurora.admin.raayti.com` (hence `*.admin.raayti.com`) and not `x.staging.raayti.com` (hence
+  `*.staging.raayti.com`). Neither wildcard ever points at the wrong server.
+- An explicit record wins over the wildcard, and a name that exists at any depth blocks the wildcard
+  for itself: once `staging.raayti.com` or `*.staging.raayti.com` exists, `staging.raayti.com` is no
+  longer covered by `*.raayti.com`. So production's wildcard never leaks into staging.
+- A wildcard certificate has the same one-label rule: DNS-01 mode issues `*.raayti.com` and
+  `*.admin.raayti.com` separately (the Caddyfile does).
+- Company mail on the same apex (an MX at a mailbox provider, its SPF) does not collide: shops can
+  never be called `mail`, `smtp`, `mx`, `autodiscover`, …; `mail.raayti.com` above is this server's
+  sending name, so a mailbox provider's own host names go under another label (`mx.`, `imap.`).
 
 Optional: a `CAA` record that allows only the CA(s) you use.
 
@@ -484,14 +539,14 @@ cp .env.production.example .env && chmod 600 .env
 Fill every value marked REQUIRED. compose refuses to start while one is empty. The file lists
 **every** variable the stack reads, with comments. How the pieces fit:
 
-- `RAAYTI_DOMAIN` (the platform apex, raayti.ir) derives the api, console and `*.admin` hosts, the
-  API's `ADMIN_DOMAIN_SUFFIX` and the console/admin `ALLOWED_ORIGINS`. `RAAYTI_SHOP_DOMAIN` (the
-  shop apex, raayti.com) derives the `<slug>.raayti.com` storefront hosts, `SHOP_DOMAIN_SUFFIX` and
-  the storefront origins. The admin/web images must be **built** for the same domains: CI variables
-  `RAAYTI_DOMAIN` and `RAAYTI_SHOP_DOMAIN` feed `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_ADMIN_ROOT`,
-  `NEXT_PUBLIC_SHOPS_ROOT` and `NEXT_PUBLIC_CONSOLE_URL`. If they disagree, tenant hosts
-  resolve to "unknown shop". Both apexes need wildcard DNS (`*.admin.raayti.ir`, `*.raayti.com`)
-  at a provider the Caddy DNS module supports.
+- `RAAYTI_DOMAIN` (the apex, raayti.com) derives the api, console and `*.admin` hosts, the API's
+  `ADMIN_DOMAIN_SUFFIX`, the console/admin `ALLOWED_ORIGINS` and, unless `RAAYTI_SHOP_DOMAIN` names
+  a separate shop apex, the `<slug>.raayti.com` storefront hosts, `SHOP_DOMAIN_SUFFIX` and the
+  storefront origins. The admin/web images must be **built** for the same domain: CI variable
+  `RAAYTI_DOMAIN` (and the optional `RAAYTI_SHOP_DOMAIN`) feeds `NEXT_PUBLIC_API_BASE_URL`,
+  `NEXT_PUBLIC_ADMIN_ROOT`, `NEXT_PUBLIC_SHOPS_ROOT` and `NEXT_PUBLIC_CONSOLE_URL`. If they disagree,
+  tenant hosts resolve to "unknown shop". The wildcards (`*.admin.raayti.com`, `*.raayti.com`) need
+  DNS at a provider the Caddy DNS module supports for DNS-01 (see [DNS](#dns)).
 - The API refuses to boot in production without `ALLOWED_ORIGINS`. compose sets it for you.
 - `TRUST_PROXY` is Caddy's fixed IP (`CADDY_IP`) plus the apps' dynamic edge range (`EDGE_IP_RANGE`).
   That makes `request.protocol()` / `host()` / `ip()` reflect the real client, so media URLs come out
@@ -725,16 +780,21 @@ and prints what to fix; it never fails the run.
    writes the exact records to `/var/lib/raayti/mail-dns.txt`, for example:
 
    ```
-   A     mail.raayti.ir                       <server ip>
-   PTR   <server ip>                          mail.raayti.ir          (at the server host)
-   TXT   raayti.ir                            v=spf1 ip4:<server ip> -all
-   TXT   mail.raayti.ir                       v=spf1 a -all           (SPF for the HELO name)
-   TXT   raayti._domainkey.raayti.ir          v=DKIM1; k=rsa; p=<public key>
-   TXT   _dmarc.raayti.ir                     v=DMARC1; p=quarantine; adkim=r; aspf=r; rua=mailto:<MAIL_DMARC_RUA or ACME_EMAIL>
+   A     mail.raayti.com                      <server ip>
+   PTR   <server ip>                          mail.raayti.com         (at the server host)
+   TXT   raayti.com                           v=spf1 ip4:<server ip> -all
+   TXT   mail.raayti.com                      v=spf1 a -all           (SPF for the HELO name)
+   TXT   raayti._domainkey.raayti.com         v=DKIM1; k=rsa; p=<public key>
+   TXT   _dmarc.raayti.com                    v=DMARC1; p=quarantine; adkim=r; aspf=r; rua=mailto:<MAIL_DMARC_RUA or ACME_EMAIL>
    ```
 
-   A domain can have only one SPF record: if it already has one (another mail service), add
-   `ip4:<server ip>` to it instead of adding a second. DMARC starts at `quarantine`; move it to
+   Production sends from `no-reply@raayti.com`, staging from `no-reply@staging.raayti.com`: separate
+   SPF / DKIM / DMARC names, so staging's reputation never touches production's.
+
+   A domain can have only one SPF record. `raayti.com` likely has one already (the company's mailbox
+   provider): the step reads the current record and prints it **merged** (`v=spf1 include:<provider>
+   ip4:<server ip> -all`), so replace that record, never add a second. An existing DMARC record is
+   printed as is (the owner's policy wins); only a missing one gets the suggested `p=quarantine`. DMARC starts at `quarantine`; move it to
    `p=reject` after a few weeks of clean aggregate reports. A `rua` address on another domain needs that
    domain's permission record (`<from domain>._report._dmarc.<rua domain> TXT "v=DMARC1"`).
    The DKIM key (2048-bit) is generated once by the MTA on its `mail_state` volume and never leaves
