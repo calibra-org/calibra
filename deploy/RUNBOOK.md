@@ -806,9 +806,13 @@ cached for 60 s, so a just-attached domain may need a minute.
   `apps/api/config/queue.ts` first. Running more workers (`--scale worker=2`) is safe for schedules:
   registration upserts by stable id, and `@boringnode/queue` claims each due schedule with
   `SELECT … FOR UPDATE SKIP LOCKED`, so a run fires exactly once.
-- **Postgres connections**: each api replica pools up to the Lucid default per connection
-  (app + admin). Stay well under `PG_MAX_CONNECTIONS`. Add PgBouncer (transaction mode is safe;
-  tenant context uses `SET LOCAL`) before you raise it past about 300.
+- **Postgres connections**: every process has two pools (app + admin), each up to `DB_POOL_MAX`
+  connections, opened only under load. The api uses 20 (the default); `worker` 6, `recs-worker` 4,
+  and each scheduler job 4 (set in `compose.yaml`). Worst case with one api replica: 40 + 12 + 8 +
+  8 per running cron job, plus GlitchTip and ad-hoc `ops`/`psql` sessions, against
+  `PG_MAX_CONNECTIONS=200`. Each extra api replica adds 40; keep the worst case under the limit.
+  Add PgBouncer (transaction mode is safe: tenant context uses `SET LOCAL` and every advisory lock
+  is transaction-scoped) before you need more than about 300.
 - **Second server**: move Postgres to a managed or dedicated host first (point `DB_HOST` at it),
   then the apps. Uploads need shared storage before the API runs on two hosts. The media service
   writes to local disk today.

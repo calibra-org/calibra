@@ -193,6 +193,11 @@ services:
         <<: *api-base
         command: ["node", "ace", "queue:work", "--queue=default,imports,exports,messages"]
         stop_grace_period: 2m
+        environment:
+            <<: *api-env
+            # Background processes run a few jobs at a time; a small pool per connection (app + admin)
+            # keeps the whole stack inside PG_MAX_CONNECTIONS (RUNBOOK.md §Scaling).
+            DB_POOL_MAX: "6"
         healthcheck:
             disable: true
 
@@ -204,6 +209,11 @@ services:
         <<: *api-base
         command: ["node", "ace", "queue:work", "--queue=recs", "--concurrency=1"]
         stop_grace_period: 2m
+        environment:
+            <<: *api-env
+            # Background processes run a few jobs at a time; a small pool per connection (app + admin)
+            # keeps the whole stack inside PG_MAX_CONNECTIONS (RUNBOOK.md §Scaling).
+            DB_POOL_MAX: "4"
         cpus: 1
         mem_limit: 768m
         healthcheck:
@@ -216,6 +226,11 @@ services:
         user: "0:0"
         entrypoint: ["crond", "-f", "-l", "6", "-c", "/etc/crontabs"]
         command: []
+        environment:
+            <<: *api-env
+            # Background processes run a few jobs at a time; a small pool per connection (app + admin)
+            # keeps the whole stack inside PG_MAX_CONNECTIONS (RUNBOOK.md §Scaling).
+            DB_POOL_MAX: "4"
         volumes:
             - ./cron/crontab:/etc/crontabs/root:ro
         healthcheck:
@@ -320,7 +335,7 @@ services:
             - -c
             - maintenance_work_mem=256MB
             - -c
-            - max_connections=${PG_MAX_CONNECTIONS:-150}
+            - max_connections=${PG_MAX_CONNECTIONS:-200}
             - -c
             - wal_compression=on
             - -c
