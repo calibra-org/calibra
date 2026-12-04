@@ -1,3 +1,5 @@
+import { shopCookieName } from "#/lib/cookie-names";
+
 /**
  * The header's "deliver to" choice, kept in the `raayti_deliver_to` cookie so the server can render
  * the bar, preselect the checkout address and price shipping on the product page without a client
@@ -11,7 +13,7 @@ export interface DeliverTo {
     cityName: string | null;
 }
 
-export const DELIVER_TO_COOKIE = "raayti_deliver_to";
+export const DELIVER_TO_COOKIE = shopCookieName("raayti_deliver_to");
 
 const EMPTY: DeliverTo = { addressId: null, regionId: null, cityId: null, cityName: null };
 

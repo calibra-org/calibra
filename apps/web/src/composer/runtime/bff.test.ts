@@ -181,4 +181,13 @@ describe("editor cookie", () => {
             null,
         );
     });
+
+    test("a production build ignores a plain-named editor cookie a sibling host could toss", () => {
+        const plainOnly = (n: string) => (n === "raayti_editor" ? "ces_tossed" : undefined);
+        assert.equal(editorTokenFrom(plainOnly, true, false), null);
+        assert.equal(editorTokenFrom(plainOnly, true, true), "ces_tossed");
+        assert.equal(editorTokenFrom(plainOnly, false, false), "ces_tossed");
+        const both = (n: string) => (n === "__Host-raayti_editor" ? "ces_real" : "ces_tossed");
+        assert.equal(editorTokenFrom(both, true, false), "ces_real");
+    });
 });

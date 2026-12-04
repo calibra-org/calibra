@@ -1,3 +1,4 @@
+import { shopCookieName } from "#/lib/cookie-names";
 import { routes } from "#/lib/routes";
 /**
  * The account area's guest gate at the proxy. Account pages are cached shells whose personal
@@ -9,8 +10,8 @@ import { routes } from "#/lib/routes";
  * Pure (no request APIs): the proxy passes the pathname and whether the cookie is present.
  */
 
-/** The httpOnly cookie that holds the API bearer token (written by the OTP sign-in). */
-export const SESSION_COOKIE = "raayti_session";
+/** The httpOnly cookie that holds the API bearer token (written by the OTP sign-in); `__Host-` in production. */
+export const SESSION_COOKIE = shopCookieName("raayti_session");
 
 /** The signed-in-only area, without the locale prefix. */
 const ACCOUNT_PREFIX = routes.account.overview.generate();

@@ -85,8 +85,18 @@ export function isSecureRequest(
     return false;
 }
 
-/** The editor token from a cookie jar, whichever of the two names it was set under. */
-export function editorTokenFrom(get: (name: string) => string | undefined): string | null {
-    const value = get(EDITOR_COOKIE_SECURE) ?? get(EDITOR_COOKIE_INSECURE);
+/**
+ * The editor token from a cookie jar. A production build reads only the `__Host-` name: the plain
+ * name carries no host binding, so a sibling host on the shared apex could plant it with
+ * `Domain=raayti.com` (cookie tossing). The plain name is read only where it is the one written —
+ * a dev server, or the local `RAAYTI_EDITOR_INSECURE_COOKIE=1` opt-out (see {@link isSecureRequest}).
+ */
+export function editorTokenFrom(
+    get: (name: string) => string | undefined,
+    production = process.env.NODE_ENV === "production",
+    allowInsecure = process.env.RAAYTI_EDITOR_INSECURE_COOKIE === "1",
+): string | null {
+    const secureOnly = production && !allowInsecure;
+    const value = get(EDITOR_COOKIE_SECURE) ?? (secureOnly ? undefined : get(EDITOR_COOKIE_INSECURE));
     return value && value.startsWith("ces_") ? value : null;
 }

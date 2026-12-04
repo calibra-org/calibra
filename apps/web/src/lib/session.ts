@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 
 import { editorTokenFrom, isSecureRequest } from "#/composer/runtime/editor-cookie";
 import { SESSION_COOKIE } from "#/lib/account-gate";
+import { hostCookiesEnabled, shopCookieName } from "#/lib/cookie-names";
 import { DELIVER_TO_COOKIE, type DeliverTo, parseDeliverTo, serializeDeliverTo } from "#/lib/deliver-to";
 
 /**
@@ -11,19 +12,35 @@ import { DELIVER_TO_COOKIE, type DeliverTo, parseDeliverTo, serializeDeliverTo }
  *
  * - {@link SESSION_COOKIE} holds the API bearer token minted by OTP verify. httpOnly, so page
  *   scripts can never read it.
- * - {@link CART_COOKIE} mirrors the API's own anonymous `cart_token` cookie: the API sets it on its
- *   response to this server, and we re-issue it on the shop's domain so the next request carries it.
+ * - {@link CART_COOKIE} mirrors the API's own anonymous `cart_token` cookie ({@link API_CART_COOKIE}):
+ *   the API sets it on its response to this server, and we re-issue it on the shop's domain so the
+ *   next request carries it.
+ *
+ * In production every one is `__Host-` prefixed and Secure (`lib/cookie-names.ts`), so no sibling
+ * host on the shared apex can plant or shadow it.
  */
 export { SESSION_COOKIE };
-export const CART_COOKIE = "cart_token";
+export const CART_COOKIE = shopCookieName("cart_token");
+/** The cart cookie's name on the API's own (server-to-server) wire; never set in a browser. */
+export const API_CART_COOKIE = "cart_token";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 
+/** A `__Host-` cookie must be Secure, so a prefixed build always is; otherwise the edge decides. */
 async function secureRequest(): Promise<boolean> {
+    if (hostCookiesEnabled()) return true;
     const store = await headers();
     const proto = store.get("x-forwarded-proto");
     if (proto) return proto.split(",")[0]!.trim() === "https";
-    return process.env.NODE_ENV === "production";
+    return false;
+}
+
+/**
+ * Expire a cookie with the attributes it was set with: a deletion of a `__Host-` cookie that lacks
+ * `Secure` is refused by the browser, so `cookies().delete(name)` alone would never sign anyone out.
+ */
+async function expireCookie(store: Awaited<ReturnType<typeof cookies>>, name: string): Promise<void> {
+    store.set(name, "", { httpOnly: true, sameSite: "lax", secure: await secureRequest(), path: "/", maxAge: 0 });
 }
 
 /** The bearer token of the signed-in shopper, if any. */
@@ -54,7 +71,7 @@ export async function setSession(token: string, expiresAt: string | null | undef
 /** Forget the session (logout, or a token the API no longer accepts). */
 export async function clearSession(): Promise<void> {
     const store = await cookies();
-    store.delete(SESSION_COOKIE);
+    await expireCookie(store, SESSION_COOKIE);
 }
 
 /** The shopper's "deliver to" choice (see `lib/deliver-to.ts`). */
@@ -84,7 +101,7 @@ export async function persistCartToken(token: string | null): Promise<void> {
     try {
         const store = await cookies();
         if (token === null) {
-            store.delete(CART_COOKIE);
+            await expireCookie(store, CART_COOKIE);
             return;
         }
         store.set(CART_COOKIE, token, {

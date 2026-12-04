@@ -4,7 +4,7 @@ import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 
-import { CART_COOKIE, cartToken, persistCartToken, sessionToken } from "#/lib/session";
+import { API_CART_COOKIE, cartToken, persistCartToken, sessionToken } from "#/lib/session";
 import { SHOPS_ROOT, TENANT_HEADER } from "#/lib/tenant/constants";
 import { isProxyMarked, PROXY_MARK_HEADER } from "#/lib/tenant/proxy-mark";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
@@ -15,9 +15,9 @@ import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
  */
 export function cartTokenFromSetCookie(setCookies: string[]): string | null | undefined {
     for (const raw of setCookies) {
-        if (!raw.startsWith(`${CART_COOKIE}=`)) continue;
+        if (!raw.startsWith(`${API_CART_COOKIE}=`)) continue;
         const [pair, ...attrs] = raw.split(";");
-        const value = decodeURIComponent(pair!.slice(CART_COOKIE.length + 1).trim());
+        const value = decodeURIComponent(pair!.slice(API_CART_COOKIE.length + 1).trim());
         const cleared = attrs.some((attr) => {
             const [key, val] = attr.trim().split("=");
             if (key?.toLowerCase() === "max-age") return Number(val) <= 0;
@@ -72,7 +72,7 @@ export async function apiServer(options: { locale?: string; tenantFromHost?: boo
     const locale = options.locale ?? activeLocale;
     const forwarded: Record<string, string> = {};
     if (tenant) forwarded[TENANT_HEADER] = tenant;
-    if (cart) forwarded.cookie = `${CART_COOKIE}=${cart}`;
+    if (cart) forwarded.cookie = `${API_CART_COOKIE}=${cart}`;
 
     const trackingFetch: typeof fetch = async (input, init) => {
         /** A hung API must surface as a timeout the UI can explain and retry, not an endless spinner. */
