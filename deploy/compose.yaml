@@ -334,7 +334,7 @@ services:
         volumes:
             - postgres_data:/var/lib/postgresql/data
             - ./postgres/init:/docker-entrypoint-initdb.d:ro
-        networks: [cache]
+        networks: [data]
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
             interval: 10s
@@ -393,7 +393,7 @@ services:
             - ""
             - --appendonly
             - "no"
-        networks: [data]
+        networks: [cache]
         healthcheck:
             test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
             interval: 10s
