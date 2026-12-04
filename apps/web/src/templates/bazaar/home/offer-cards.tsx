@@ -14,19 +14,24 @@ import { buttonClasses, FOCUS_RING } from "../ui/styles";
  * The 2×2 offer cards (today's "Top offers in ‹category›" and the personal cards, D13): a title, an
  * optional subtitle line (reserved on every card, so a personal card never makes the row taller),
  * four photo tiles (products with their discount pill, or sub-categories with their name) and a
- * "see products" button. About 1.2 cards per view on phones (scroll), four across on desktop. Shared
- * by the server-rendered fallback and the personal island; `wrap` lets the island measure each card.
+ * "see products" button. About 1.2 cards per view on phones (scroll), four across on desktop. The one
+ * renderer of these cards: the plain section (`reserveSubtitle={false}`: a shop without personal
+ * recommendations draws no empty line), the island's fallback and its personal cards alike; `wrap`
+ * lets the island measure each card.
  */
 export function OfferCards({
     cards,
     label,
     cta,
     wrap,
+    reserveSubtitle = true,
 }: {
     cards: readonly OfferCardData[];
     label: string;
     cta: string;
     wrap?: (card: OfferCardData, node: ReactNode) => ReactNode;
+    /** Keep every card's subtitle line (hidden when empty) so a personal swap never grows the row. */
+    reserveSubtitle?: boolean;
 }) {
     if (cards.length === 0) return null;
     return (
@@ -40,15 +45,17 @@ export function OfferCards({
                     >
                         <div className="flex flex-col">
                             <h2 className="line-clamp-1 text-body font-bold text-foreground">{card.title}</h2>
-                            <span
-                                className={cn(
-                                    "line-clamp-1 text-caption leading-4 text-muted-foreground",
-                                    !card.subtitle && "invisible",
-                                )}
-                                aria-hidden={card.subtitle ? undefined : true}
-                            >
-                                {card.subtitle || " "}
-                            </span>
+                            {!reserveSubtitle && !card.subtitle ? null : (
+                                <span
+                                    className={cn(
+                                        "line-clamp-1 text-caption leading-4 text-muted-foreground",
+                                        !card.subtitle && "invisible",
+                                    )}
+                                    aria-hidden={card.subtitle ? undefined : true}
+                                >
+                                    {card.subtitle || " "}
+                                </span>
+                            )}
                         </div>
                         <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-tile bg-divider">
                             {card.tiles.map((tile) => (

@@ -25,7 +25,7 @@ const ATTRIBUTE_CHIPS = 2;
  * a chip per facet (price, brand, the first attributes) that opens the filter sheet straight on that
  * facet, showing its applied value. Scrolls sideways; hidden from `lg` (the sidebar takes over).
  */
-export function ChipBar({ className, leading }: { className?: string; leading?: ReactNode }) {
+export function ChipBar({ className, trailing }: { className?: string; trailing?: ReactNode }) {
     const t = useTranslations("bazaar.catalog");
     const locale = useLocale();
     const { params, fixed, facets, currency, navigate, defaultSort } = useListing();
@@ -50,7 +50,6 @@ export function ChipBar({ className, leading }: { className?: string; leading?: 
             )}
         >
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none">
-                {leading}
                 <Chip
                     iconStart={<ArrowDownWideNarrow aria-hidden="true" className="size-4" />}
                     active={sort !== null}
@@ -121,6 +120,8 @@ export function ChipBar({ className, leading }: { className?: string; leading?: 
                         </Chip>
                     );
                 })}
+                {/* Late content (the personal shortcuts, W19) goes last: nothing before it moves when it lands. */}
+                {trailing}
             </div>
             <SortSheet open={sortOpen} onOpenChange={setSortOpen} />
             <FilterSheet open={filterOpen} onOpenChange={setFilterOpen} initialScreen={screen} />

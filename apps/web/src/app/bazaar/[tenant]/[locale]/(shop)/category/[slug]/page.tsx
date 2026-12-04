@@ -91,7 +91,7 @@ export default async function CategoryPage({
         now,
         refs: design.refs,
         edit: design.edit,
-        shell: { brand: shell.brand, category: data, landing: landingModel, total },
+        shell: { brand: shell.brand, category: data, landing: landingModel, total, recsActive: shell.recsActive },
     });
 
     if (landing) {

@@ -14,6 +14,7 @@ const SHELL_TENANT_PROFILE = {
     template_key: "bazaar",
     status: "active",
     currency: "IRR",
+    recs_active: false,
     branding: {
         name: "Shop",
         tagline: "",

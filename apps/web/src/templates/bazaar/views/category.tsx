@@ -174,7 +174,7 @@ export function CategoryListingView({
             defaultSort={defaultSort}
             cardStyle={cardStyle}
             shortcuts={
-                design.edit
+                design.edit || context.shell.recsActive !== true
                     ? undefined
                     : {
                           mobile: <CategoryShortcuts categoryId={data.id} at="mobile" label={t("shortcuts")} />,

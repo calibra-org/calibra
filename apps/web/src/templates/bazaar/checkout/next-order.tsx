@@ -53,16 +53,18 @@ export function NextOrderRail({
         ];
     }, [orderProductIds, raw]);
     return (
-        <PersonalRail
-            fallback={fallback}
-            fallbackTitle={fallbackTitle}
-            fallbackHref={fallbackHref}
-            variant="plain"
-            copy={copy}
-            widgets={widgets}
-            shownRecent={0}
-            widgetKey="next_order"
-            page="checkout_success"
-        />
+        <div data-next-order-island="">
+            <PersonalRail
+                fallback={fallback}
+                fallbackTitle={fallbackTitle}
+                fallbackHref={fallbackHref}
+                variant="plain"
+                copy={copy}
+                widgets={widgets}
+                shownRecent={0}
+                widgetKey="next_order"
+                page="checkout_success"
+            />
+        </div>
     );
 }

@@ -14,6 +14,8 @@ import type { ShopBrand } from "../../shell/brand";
 export interface HomeShell {
     brand: ShopBrand;
     tree: CategoryNode[];
+    /** Personal recommendations are live for this shop (`ShellData.recsActive`). Absent = not live. */
+    recsActive?: boolean;
 }
 
 export type HomeContext = PageContext<HomeShell>;

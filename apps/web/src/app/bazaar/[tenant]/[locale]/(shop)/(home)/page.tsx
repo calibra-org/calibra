@@ -23,7 +23,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 now: draftClock(design.edit),
                 refs: design.refs,
                 edit: design.edit,
-                shell: { brand: shell.brand, tree: shell.tree },
+                shell: { brand: shell.brand, tree: shell.tree, recsActive: shell.recsActive },
             }}
         />
     );

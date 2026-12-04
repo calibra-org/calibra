@@ -52,6 +52,7 @@ export function PersonalDeals({
     copy,
     shownRecent,
     widgets,
+    enabled = true,
 }: {
     /** The public fallback, already cut to the band's count. */
     products: readonly CardProduct[];
@@ -66,10 +67,15 @@ export function PersonalDeals({
     shownRecent: number;
     /** The page's personal widgets (one request per page); defaults to this band alone. */
     widgets?: readonly RecsWidgetRequest[];
+    /**
+     * `false` draws the fallback in the island's exact geometry (reserved line included) without asking
+     * for anything: the Composer canvas, so the merchant previews the height shoppers get.
+     */
+    enabled?: boolean;
 }) {
     const fallback = useMemo(() => onlyLiveDeals(products), [products]);
     const own = useMemo(() => [{ key: "deals_for_you" as const, count: Math.min(16, Math.max(4, count)) }], [count]);
-    const { data, settled } = usePersonalRecs(widgets ?? own, { shownRecent, enabled: fallback.length > 0 });
+    const { data, settled } = usePersonalRecs(widgets ?? own, { shownRecent, enabled: enabled && fallback.length > 0 });
     const controls = useRecsControls();
     const toast = useToast();
     const swap = personalSwap(data, "deals_for_you", fallback.length);

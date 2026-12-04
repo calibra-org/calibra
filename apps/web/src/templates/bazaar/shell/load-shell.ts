@@ -19,6 +19,12 @@ import type { DeliverToData } from "./deliver-to";
 export interface ShellData {
     brand: ShopBrand;
     tree: CategoryNode[];
+    /**
+     * Personal recommendations are live for this shop (the owner's switch × the platform rollout, the
+     * API's `recs_active`). A shop-level fact, part of the cached shell: when `false` every personal
+     * section renders its plain public form, with no island, reserved line or request.
+     */
+    recsActive: boolean;
 }
 
 /**
@@ -53,6 +59,7 @@ export const getBazaarShell = cache(async (): Promise<ShellData> => {
     return {
         brand: (await draftBrand(tenant.name)) ?? published,
         tree,
+        recsActive: tenant.recs_active === true,
     };
 });
 

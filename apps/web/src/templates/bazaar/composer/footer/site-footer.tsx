@@ -30,7 +30,7 @@ export async function SiteFooter({ shell, locale }: { shell: ShellData; locale: 
                     locale,
                     refs: design.refs,
                     edit: design.edit,
-                    shell: { brand: shell.brand, tree: shell.tree },
+                    shell: { brand: shell.brand, tree: shell.tree, recsActive: shell.recsActive },
                 }}
                 renderers={FOOTER_RENDERERS}
                 kit={BAZAAR_KIT}

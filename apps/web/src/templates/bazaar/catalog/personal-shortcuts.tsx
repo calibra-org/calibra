@@ -17,12 +17,13 @@ import { useListing } from "./listing-context";
 import { shortcutHref } from "./shortcut-href";
 
 /**
- * "Your shortcuts in this category" (`docs/recommendations.md` §3.4 W19, §4.8): at the start of a
+ * "Your shortcuts in this category" (`docs/recommendations.md` §3.4 W19, §4.8): at the END of a
  * category listing's chip bar, the label «بر اساس بازدیدهای شما» then up to two child categories and two
  * brands the shopper viewed at least twice, each an existing filter of this listing with 4+ products
  * behind it. A client island: the API answers only for a live shop's treatment arm with evidence;
- * otherwise nothing is drawn and the normal chip bar stays. Chips sit in a row that only grows
- * sideways, so they never move the page. Price is never a personal chip.
+ * otherwise nothing is drawn and the normal chip bar stays. They are appended after the sort and filter
+ * controls (the phone chip scroller, the desktop sort row before the result count), so nothing the
+ * shopper may be reaching for moves when they land. Price is never a personal chip.
  *
  * Rendered twice by the listing (the phone chip bar and the desktop sort row); each instance draws only
  * at its own breakpoint, so the page measures one impression.
@@ -55,6 +56,7 @@ export function CategoryShortcuts({ categoryId, at, label }: { categoryId: numbe
     if (!mine || chips.length === 0) return null;
     return (
         <nav ref={measure.ref} className="flex shrink-0 items-center gap-2" aria-label={label}>
+            <span aria-hidden="true" className="my-1 w-px shrink-0 self-stretch bg-divider" />
             <span className="flex shrink-0 items-center gap-1 text-body-sm font-bold text-muted-foreground">
                 <Sparkles aria-hidden="true" className="size-4 text-accent-ink" />
                 {label}
@@ -71,7 +73,6 @@ export function CategoryShortcuts({ categoryId, at, label }: { categoryId: numbe
                     <bdi>{chip.name}</bdi>
                 </ChipLink>
             ))}
-            <span aria-hidden="true" className="my-1 w-px shrink-0 self-stretch bg-divider" />
         </nav>
     );
 }

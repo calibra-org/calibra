@@ -16,7 +16,9 @@ const RecsWhy = dynamic(loadWhy, { ssr: false });
 /**
  * A personal section's header line (`docs/recommendations.md` §6.8 rule 3, §8.2): the subtitle that
  * names the source ("Based on your views in this shop") and "Why am I seeing these?". The line is
- * reserved in both variants, hidden in the fallback, so a swap never shifts the page. The Why link
+ * reserved in both variants, hidden in the fallback, so a swap never shifts the page: the line never
+ * wraps (a longer personal subtitle is truncated, the Why link keeps its place), so the reserved
+ * fallback line and every personal subtitle have the same height. The Why link
  * also shows (without the subtitle) on a device that switched personalization off, so the shopper
  * can turn it back on from the same sheet.
  */
@@ -45,12 +47,15 @@ export function RecsNote({
                     "flex gap-x-2 gap-y-0.5 text-caption leading-4",
                     tone === "deal"
                         ? "flex-col items-center text-deal-foreground"
-                        : "flex-wrap items-center text-muted-foreground",
+                        : "flex-nowrap items-center text-muted-foreground",
                     !linkShown && "invisible",
                 )}
                 aria-hidden={linkShown ? undefined : true}
             >
-                <span className={cn(!personal && "invisible")} aria-hidden={personal ? undefined : true}>
+                <span
+                    className={cn("max-w-full min-w-0 truncate", !personal && "invisible")}
+                    aria-hidden={personal ? undefined : true}
+                >
                     {subtitle}
                 </span>
                 <button
@@ -60,7 +65,10 @@ export function RecsNote({
                         setLoaded(true);
                         setOpen(true);
                     }}
-                    className={cn("rounded-[0.2rem] underline decoration-dotted underline-offset-2", FOCUS_RING)}
+                    className={cn(
+                        "shrink-0 rounded-[0.2rem] whitespace-nowrap underline decoration-dotted underline-offset-2",
+                        FOCUS_RING,
+                    )}
                 >
                     {copy.why}
                 </button>

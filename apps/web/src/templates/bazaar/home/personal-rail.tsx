@@ -101,6 +101,7 @@ export function PersonalRail({
     shownRecent,
     widgetKey = "related_viewed",
     page,
+    enabled = true,
 }: {
     fallback: readonly CardProduct[];
     fallbackTitle: string;
@@ -114,8 +115,13 @@ export function PersonalRail({
     widgetKey?: PersonalRailWidget;
     /** The page sending the request (default the home). */
     page?: RecsPage;
+    /**
+     * `false` draws the fallback in the island's exact geometry (reserved line included) without asking
+     * for anything: the Composer canvas, so the merchant previews the height shoppers get.
+     */
+    enabled?: boolean;
 }) {
-    const { data, settled } = usePersonalRecs(widgets, { shownRecent, page });
+    const { data, settled } = usePersonalRecs(widgets, { shownRecent, page, enabled });
     const controls = useRecsControls();
     const toast = useToast();
     const widget = liveWidget(data, widgetKey);

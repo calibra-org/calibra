@@ -24,6 +24,15 @@ export const FOR_YOU_DEFAULT = 12;
 /** How many complements the order confirmation asks for ("For your next order", W13); its fallback shows the same. */
 export const NEXT_ORDER_COUNT = 8;
 
+/**
+ * Whether a deals band or the offer cards render as a personal island (D9): the section's `personalize`
+ * switch is on AND the shop's personal recommendations are live (`recs_active`: the owner's switch × the
+ * platform rollout). Otherwise the plain public section renders, with no reserved line and no request.
+ */
+export function personalIsland(settings: Readonly<Record<string, unknown>>, recsActive: boolean | undefined): boolean {
+    return settings.personalize !== false && recsActive === true;
+}
+
 /** The `for_you_rail` source → the personal widget it asks for (W9; Phase 2: W10, W11). */
 export function forYouWidget(source: unknown): "related_viewed" | "popular_in_categories" | "picked_for_you" {
     if (source === "trending_categories") return "popular_in_categories";

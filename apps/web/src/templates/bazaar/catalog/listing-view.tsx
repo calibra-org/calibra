@@ -103,7 +103,7 @@ export function ListingView({
                 </header>
                 {banner}
                 {above}
-                {controls ? <ChipBar leading={shortcuts?.mobile} /> : null}
+                {controls ? <ChipBar trailing={shortcuts?.mobile} /> : null}
                 <div
                     className={cn(
                         controls &&
@@ -116,7 +116,7 @@ export function ListingView({
                         </div>
                     ) : null}
                     <div className="flex min-w-0 flex-col gap-3">
-                        {controls ? <SortBar className="hidden lg:flex" leading={shortcuts?.desktop} /> : null}
+                        {controls ? <SortBar className="hidden lg:flex" trailing={shortcuts?.desktop} /> : null}
                         <ActiveFilters className={cn(!filtered && "hidden")} />
                         {total === 0 ? (
                             <NoResults

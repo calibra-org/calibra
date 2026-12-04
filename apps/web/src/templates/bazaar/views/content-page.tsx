@@ -61,6 +61,7 @@ export function ContentPageView({
         shell: {
             brand: shell.brand,
             tree: shell.tree,
+            recsActive: shell.recsActive,
             page: {
                 title: page.title,
                 publishedAt: page.publishedAt,

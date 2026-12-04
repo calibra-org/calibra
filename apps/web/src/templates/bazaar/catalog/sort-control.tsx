@@ -25,14 +25,13 @@ export function sortKey(sort: string | null): string {
  * The desktop sort row: "Sort by" and the options as inline text tabs (one click, no dropdown), the
  * active one in the accent with an underline, and the result count at the end.
  */
-export function SortBar({ className, leading }: { className?: string; leading?: ReactNode }) {
+export function SortBar({ className, trailing }: { className?: string; trailing?: ReactNode }) {
     const t = useTranslations("bazaar.catalog");
     const locale = useLocale();
     const { params, total, navigate, defaultSort } = useListing();
     const active = effectiveSort(params, defaultSort);
     return (
         <div className={cn("flex min-h-12 items-center gap-4 border-b border-divider", className)}>
-            {leading}
             <span className="flex shrink-0 items-center gap-1.5 text-body-sm font-bold text-foreground">
                 <ArrowDownWideNarrow aria-hidden="true" className="size-4.5" />
                 {t("sortBy")}:
@@ -60,6 +59,11 @@ export function SortBar({ className, leading }: { className?: string; leading?: 
                     );
                 })}
             </ul>
+            {/*
+             * Late content (the personal shortcuts, W19) sits after the tabs: the label and the tabs keep their
+             * place when it lands (the tab list only gives up free space), and the result count stays at the end.
+             */}
+            {trailing}
             <span className="shrink-0 text-body-sm text-muted-foreground tabular-nums">
                 {t("results", { count: total, formatted: formatNumber(total, locale) })}
             </span>

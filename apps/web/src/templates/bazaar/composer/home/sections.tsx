@@ -11,11 +11,12 @@ import { routes } from "#/lib/routes";
 import { CategorySpotlight } from "../../home/category-spotlight";
 import { CategoryBlocksSkeleton, RailsSkeleton } from "../../home/home-skeleton";
 import type { HomeCategories, HomeRails, HomeTop } from "../../home/load-home";
+import { OfferCards } from "../../home/offer-cards";
 import { PersonalOfferCards } from "../../home/personal-cards";
 import { PersonalDeals } from "../../home/personal-deals";
 import type { RecsControlsCopy } from "../../home/personal-deals-why";
 import { PersonalRail } from "../../home/personal-rail";
-import { BestSellers, BrandRow, CategoryTiles, OfferGrids, PromoStrip, Shortcuts, TrustStrip } from "../../home/sections";
+import { BestSellers, BrandRow, CategoryTiles, PromoStrip, Shortcuts, TrustStrip } from "../../home/sections";
 import { BADGE_ICON_NAMES, ServiceBadges } from "../../home/service-badges";
 import { Story } from "../../home/story";
 import {
@@ -37,7 +38,7 @@ import {
     topRated,
     trendingOrBest,
 } from "../../lib/home";
-import { forYouWidget, type OfferCardData, pageRecsWidgets } from "../../lib/personal";
+import { forYouWidget, type OfferCardData, pageRecsWidgets, personalIsland } from "../../lib/personal";
 import { onlyLiveDeals, productHref, saleDiscount } from "../../lib/product";
 import { DealsRail, ProductRail } from "../../product/product-rail";
 import { RecentlyViewedRail } from "../../product/recently-viewed-rail";
@@ -141,12 +142,16 @@ function DealsSection({ data, settings, section, context, zone }: SectionArgs<Ho
     const products = data.deals.slice(0, count);
     if (onlyLiveDeals(products).length === 0) return <Empty context={context} section={section} reason="no_deals" />;
     /**
-     * Personal mode ("Deals for you", D12): a client island over this same public band. The editor's
-     * canvas shows the public band (the merchant has no shopper history to show).
+     * Personal mode ("Deals for you", D12): a client island over this same public band, only on a shop
+     * where personal recommendations are live (`recsActive`). The editor's canvas draws the island's
+     * fallback in the same geometry (reserved line included) without asking for anything, so the
+     * merchant previews the height shoppers get; elsewhere the plain band has no reserved line.
      */
-    if (settings.personalize !== false && !context.edit) {
+    if (personalIsland(settings, context.shell.recsActive)) {
         return (
             <PersonalDeals
+                enabled={!context.edit}
+                titleAttrs={mark(context, section, "title")}
                 products={products}
                 count={count}
                 endsAt={settings.countdown === false ? null : data.dealsEndAt}
@@ -180,9 +185,10 @@ function OfferGridsSection({ data, settings, section, context, zone }: SectionAr
     if (grids.length === 0) return <Empty context={context} section={section} reason="few_products" />;
     /**
      * Personal mode (W5 / W6 / the deals card, D13): a client island over today's cards, drawn in the
-     * same geometry. The editor's canvas shows today's cards (the merchant has no shopper history).
+     * same geometry, only on a shop where personal recommendations are live. The editor's canvas draws
+     * the island's fallback (reserved lines included) without a request; a shop without personal mode
+     * draws the plain cards, with no reserved line. One card renderer for all three (`OfferCards`).
      */
-    if (settings.personalize === false || context.edit) return <OfferGrids grids={grids} />;
     const fallback: OfferCardData[] = grids.map(({ node, products }) => {
         const onSale = products.some((p) => p.on_sale);
         return {
@@ -198,8 +204,12 @@ function OfferGridsSection({ data, settings, section, context, zone }: SectionAr
             })),
         };
     });
+    if (!personalIsland(settings, context.shell.recsActive)) {
+        return <OfferCards cards={fallback} label={t("offers.label")} cta={t("offers.cta")} reserveSubtitle={false} />;
+    }
     return (
         <PersonalOfferCards
+            enabled={!context.edit}
             fallback={fallback}
             widgets={pageRecsWidgets(zone)}
             shownRecent={shownRecent(zone)}
@@ -232,9 +242,12 @@ function ForYouSection({ data, settings, section, context, zone }: SectionArgs<F
     const title = own(settings, "title", context);
     const variant = settings.card === "boxed" ? "boxed" : "plain";
     const fallbackHref = routes.products.generate(undefined, { sort: newest ? "newest" : "popularity" });
-    /** The editor's canvas shows the public rail the shoppers without history see. */
-    if (context.edit) {
-        if (data.products.length === 0) return <Empty context={context} section={section} reason="few_products" />;
+    /**
+     * A shop without personal recommendations shows the plain public rail (no island, no reserved line);
+     * the editor's canvas draws the island's fallback, reserved line included, without a request.
+     */
+    if (context.edit && data.products.length === 0) return <Empty context={context} section={section} reason="few_products" />;
+    if (context.shell.recsActive !== true) {
         return (
             <ProductRail
                 title={title ?? fallbackTitle}
@@ -248,6 +261,8 @@ function ForYouSection({ data, settings, section, context, zone }: SectionArgs<F
     }
     return (
         <PersonalRail
+            enabled={!context.edit}
+            titleAttrs={mark(context, section, "title")}
             fallback={data.products}
             fallbackTitle={title ?? fallbackTitle}
             fallbackHref={fallbackHref}
@@ -614,14 +629,20 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
             if (id === null || !category) return null;
             const sort = categoryRailSort(settings.sort);
             const limit = settingCount(settings.count, 12, 4, 16);
-            /** Trending in this category (W16), else its best sellers: the rail keeps the category's name either way. */
-            const products =
-                sort === "trending"
-                    ? trendingOrBest(
-                          await categoryProducts(id, "trending", limit),
-                          await categoryProducts(id, "popularity", limit),
-                      ).products
-                    : await categoryProducts(id, sort, limit);
+            /**
+             * Trending in this category (W16), else its best sellers: the rail keeps the category's name
+             * either way. Both lists are read at once, so a cold cache costs one round trip, not two.
+             */
+            let products: CardProduct[];
+            if (sort === "trending") {
+                const [trend, best] = await Promise.all([
+                    categoryProducts(id, "trending", limit),
+                    categoryProducts(id, "popularity", limit),
+                ]);
+                products = trendingOrBest(trend, best).products;
+            } else {
+                products = await categoryProducts(id, sort, limit);
+            }
             return { name: category.name, href: categoryRailHref(id, sort), products };
         },
         Component: render(CategoryRailSection),

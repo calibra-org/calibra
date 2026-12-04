@@ -986,6 +986,29 @@ html[data-recs="1"] [data-recs-slot="pending"] > .recs-skeleton {
     inset: 0;
     animation: recs-hide 0s linear 600ms forwards;
 }
+/*
+ * `visibility: hidden` keeps the box but does not stop a lazy image near the viewport from loading, so a
+ * seeded visitor would download the fallback's photos and then the personal list's. A lazy image that
+ * is not rendered never loads, and a product photo fills its tile absolutely, so hiding the image keeps
+ * every size: the fallback's photos load only once the slot settles (or the 600 ms cap passes, where
+ * `display` animates).
+ */
+html[data-recs="1"] [data-recs-slot="pending"] > .recs-content img[loading="lazy"] {
+    display: none;
+    animation: recs-show-image 0s linear 600ms forwards;
+}
+@keyframes recs-show-image {
+    to {
+        display: block;
+    }
+}
+/*
+ * The order confirmation's "For your next order" (W13): the server paints the public rail in the
+ * island's geometry, and the lazy island takes its place once its code has loaded (same size, no shift).
+ */
+.next-order-slot:has(> [data-next-order-island]) > [data-next-order-static] {
+    display: none;
+}
 @keyframes recs-reveal {
     to {
         visibility: visible;

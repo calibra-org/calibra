@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { toCardProduct } from "#/lib/client/card-product";
-import { listProducts } from "#/lib/data";
+import { getShopProfile, listProducts } from "#/lib/data";
 import { loadCheckoutSuccess, type SuccessQuery } from "#/lib/page-models/checkout";
 import { NEXT_ORDER_COUNT } from "#/templates/bazaar/lib/personal";
 import { CheckoutSuccessView } from "#/templates/bazaar/views/checkout-result";
@@ -26,13 +26,15 @@ export default async function CheckoutSuccessPage({
 }) {
     const [{ locale }, query] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
-    const [model, best] = await Promise.all([
+    const [model, best, shop] = await Promise.all([
         loadCheckoutSuccess(query),
         listProducts({ sort: "popularity", limit: NEXT_ORDER_COUNT, fields: "card" }).catch(() => null),
+        getShopProfile(),
     ]);
     return (
         <CheckoutSuccessView
             model={model}
+            recsActive={shop.recs_active === true}
             nextOrder={{
                 fallback: (best?.data ?? []).map(toCardProduct),
                 rankedBy: best?.meta.ranked_by === "sales" ? "sales" : "engagement",

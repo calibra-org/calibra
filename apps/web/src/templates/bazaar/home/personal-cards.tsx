@@ -66,13 +66,19 @@ export function PersonalOfferCards({
     copy,
     widgets,
     shownRecent,
+    enabled = true,
 }: {
     fallback: readonly OfferCardData[];
     copy: PersonalCardsCopy;
     widgets: readonly RecsWidgetRequest[];
     shownRecent: number;
+    /**
+     * `false` draws the fallback in the island's exact geometry (reserved line included) without asking
+     * for anything: the Composer canvas, so the merchant previews the height shoppers get.
+     */
+    enabled?: boolean;
 }) {
-    const { data, settled } = usePersonalRecs(widgets, { shownRecent, enabled: fallback.length > 0 });
+    const { data, settled } = usePersonalRecs(widgets, { shownRecent, enabled: enabled && fallback.length > 0 });
     const controls = useRecsControls();
     const widget = liveWidget(data, "offer_cards");
     const money = useMoney();

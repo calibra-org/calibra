@@ -9,6 +9,7 @@ import {
     mergeOfferCards,
     type OfferCardData,
     pageRecsWidgets,
+    personalIsland,
     personalOfferCards,
 } from "#/templates/bazaar/lib/personal";
 
@@ -20,6 +21,15 @@ const section = (type: string, settings: Record<string, unknown> = {}, hidden?: 
     type: `bazaar.${type}`,
     settings,
     hidden,
+});
+
+describe("personal islands only where personalization is live (D9, recs_active)", () => {
+    it("a section is an island only with its switch on AND the shop live", () => {
+        assert.equal(personalIsland({}, true), true);
+        assert.equal(personalIsland({ personalize: false }, true), false, "the merchant's section switch");
+        assert.equal(personalIsland({}, false), false, "outside the rollout or switched off: the plain section");
+        assert.equal(personalIsland({}, undefined), false, "unknown is not live");
+    });
 });
 
 describe("one personal request per page (§6.8 rule 4)", () => {

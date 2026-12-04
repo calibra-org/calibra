@@ -102,13 +102,14 @@ export function NoResults({
                     </nav>
                 ) : null}
             </div>
-            <RecentlyViewedRail initial={undefined} title={tc("recent")} />
+            {/* The browser's recently viewed list loads after hydration: below the painted rail, never above it. */}
             <ProductRail
                 title={t("popularNow")}
                 icon={Flame}
                 products={popular}
                 href={routes.products.generate(undefined, { sort: "popularity" })}
             />
+            <RecentlyViewedRail initial={undefined} title={tc("recent")} />
         </div>
     );
 }

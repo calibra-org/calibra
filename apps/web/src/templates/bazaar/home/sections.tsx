@@ -15,7 +15,6 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { CardProduct } from "#/lib/client/card-product";
 import { formatNumber } from "#/lib/format";
-import { productImageSrc } from "#/lib/product-image";
 import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
@@ -28,20 +27,17 @@ import {
     STRIP_STYLES,
     type StripStyle,
     categoryTileImage,
-    onSaleFirst,
     visibleShortcuts,
 } from "../lib/home";
-import { productHref, saleDiscount } from "../lib/product";
 import { chunk } from "../lib/rail";
 import { BrandTile } from "../product/brand-tile";
-import { DiscountBadge } from "../product/price-block";
 import { ProductCard } from "../product/product-card";
 import { ProductImage } from "../product/product-image";
 import type { TitleAttrs } from "../product/product-rail";
 import { CategoryIcon } from "../ui/category-icon";
 import { ChevronForward, SectionHeader } from "../ui/layout";
 import { Rail } from "../ui/rail";
-import { FOCUS_RING, buttonClasses } from "../ui/styles";
+import { FOCUS_RING } from "../ui/styles";
 
 /**
  * The home page's sections. Server components over plain data (loaded by the page); each renders
@@ -149,60 +145,6 @@ export function Shortcuts({ accountLinks = true }: { accountLinks?: boolean }) {
                 ))}
             </ul>
         </nav>
-    );
-}
-
-/**
- * "Top offers in ‹category›" cards: a 2×2 grid of product shots with their live discount and a
- * "see products" button. About 1.2 cards per view on phones (scroll), four across on desktop.
- */
-export function OfferGrids({ grids }: { grids: readonly CategoryProducts[] }) {
-    const t = useTranslations("bazaar.home.offers");
-    if (grids.length === 0) return null;
-    return (
-        <Rail label={t("label")} itemClassName="w-72 lg:w-[calc((100%-1.5rem)/4)]" className="gap-2 pb-1">
-            {grids.map(({ node, products }) => {
-                const onSale = products.some((p) => p.on_sale);
-                const title = t(onSale ? "titleOnSale" : "title", { category: node.name });
-                const href = onSale ? routes.products.generate(undefined, { category: node.id, on_sale: "1" }) : node.href;
-                return (
-                    <section
-                        key={node.id}
-                        aria-label={title}
-                        className="flex h-full flex-col gap-3 rounded-banner border border-divider bg-surface p-3"
-                    >
-                        <h2 className="line-clamp-1 text-body font-bold text-foreground">{title}</h2>
-                        <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-tile bg-divider">
-                            {onSaleFirst(products).map((product) => (
-                                <li key={product.id} className="bg-surface">
-                                    <ShopLink
-                                        href={productHref(product)}
-                                        className={cn("relative block aspect-square", FOCUS_RING)}
-                                    >
-                                        <ProductImage
-                                            src={productImageSrc(product)}
-                                            alt={product.name ?? ""}
-                                            sizes="(min-width: 1024px) 150px, 135px"
-                                        />
-                                        <DiscountBadge
-                                            percent={saleDiscount(product)}
-                                            className="absolute start-1.5 bottom-1.5"
-                                        />
-                                    </ShopLink>
-                                </li>
-                            ))}
-                        </ul>
-                        <ShopLink
-                            href={href}
-                            className={buttonClasses({ variant: "outline", size: "sm", block: true, className: "mt-auto" })}
-                        >
-                            {t("cta")}
-                            <ChevronForward className="size-3.5" />
-                        </ShopLink>
-                    </section>
-                );
-            })}
-        </Rail>
     );
 }
 

@@ -14,6 +14,8 @@ export interface ListingShell {
     landing: CategoryLandingModel | null;
     /** Products in the category (the landing's count, or the listing's results). */
     total: number;
+    /** Personal recommendations are live for this shop (`ShellData.recsActive`): the W19 shortcuts island. */
+    recsActive?: boolean;
 }
 
 export type ListingContext = PageContext<ListingShell>;
