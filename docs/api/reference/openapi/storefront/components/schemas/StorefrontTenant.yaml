@@ -6,7 +6,7 @@ description: >
     and `currency` is the tenant's stored currency code. Suspended/missing tenants never reach this
     endpoint — the API answers 503 / 404 before the route runs.
 type: object
-required: [slug, name, template_key, status, currency, branding]
+required: [slug, name, template_key, status, currency, recs_active, branding]
 properties:
     slug:
         type: string
@@ -28,5 +28,11 @@ properties:
         type: string
         description: Tenant's stored currency code (Rial family).
         examples: ["IRR"]
+    recs_active:
+        type: boolean
+        description: >
+            Personal recommendations are live for this shop (the owner's switch is on and the shop is
+            in the platform rollout). A shop-level fact, the same for every shopper; when `false` the
+            storefront renders its plain public sections with no personal island or request.
     branding:
         $ref: "./TenantBranding.yaml"

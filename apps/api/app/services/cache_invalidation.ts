@@ -430,9 +430,22 @@ export const CacheInvalidation = {
      * `SettingsService.invalidate`.
      */
     settingsChanged: async (tenantId: TenantId | null, group: string): Promise<void> => {
+        /** The recommendations switch feeds the public tenant profile's `recs_active` (an API cache too). */
+        if (tenantId !== null && group === "recommendations") {
+            await bustAfterCommit([CacheTags.storefrontTenant(tenantId)]);
+            return;
+        }
         const kinds = STOREFRONT_SETTINGS_KINDS[group];
         if (tenantId === null || !kinds) return;
         onCommit(() => notifyStorefrontKinds(tenantId, kinds));
+    },
+
+    /**
+     * The platform rollout moved this shop in or out of personal recommendations: the public tenant
+     * profile carries `recs_active` (`recs:rollout`).
+     */
+    recsActivationChanged: async (tenantId: TenantId): Promise<void> => {
+        await bustAfterCommit([CacheTags.storefrontTenant(tenantId)]);
     },
 
     /** Shipping zone / method / rate write. */

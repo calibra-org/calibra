@@ -4251,6 +4251,8 @@ export interface components {
              * @example IRR
              */
             currency: string;
+            /** @description Personal recommendations are live for this shop (the owner's switch is on and the shop is in the platform rollout). A shop-level fact, the same for every shopper; when `false` the storefront renders its plain public sections with no personal island or request. */
+            recs_active: boolean;
             branding: components["schemas"]["TenantBranding"];
         };
         /**
@@ -5407,13 +5409,13 @@ export interface components {
         };
         /**
          * RecArm
-         * @description The visit's experiment arm, as the personal response reported it.
+         * @description The visit's experiment hint from the browser. Only `eligible` is read, and only as a hint: the API derives the arm itself from the signed visitor id (and the forwarded GPC / DNT preference) and records it only for a shop where personalization is live. `variant` and `analyzed` are accepted for older pages and ignored.
          */
         RecArm: {
             /** @enum {string} */
-            variant: "treatment" | "holdout";
+            variant?: "treatment" | "holdout";
             eligible: boolean;
-            analyzed: boolean;
+            analyzed?: boolean;
         };
         /**
          * RecImpression
@@ -5448,10 +5450,12 @@ export interface components {
         };
         /**
          * RecEventsInput
-         * @description The recommendation beacon as forwarded by the storefront BFF. `impressions`: one per personal widget rendered on the page view (`viewable` once at least half was on screen for a second); `events`: clicks on recommended items and cart adds that followed one; `arm`: the visit's experiment arm from the personal response; `cart_adds`: the page view's adds to cart.
+         * @description The recommendation beacon as forwarded by the storefront BFF. `impressions`: one per personal widget rendered on the page view (`viewable` once at least half was on screen for a second); `events`: clicks on recommended items and cart adds that followed one; `arm`: a hint that the page had a personal widget with enough items (the arm itself is derived by the API); `cart_adds`: the page view's adds to cart.
          */
         RecEventsInput: {
             visitor_id?: string;
+            /** @description The browser sent `Sec-GPC: 1` or `DNT: 1`: such a visit is never analysed. */
+            no_tracking?: boolean;
             arm?: components["schemas"]["RecArm"];
             impressions?: components["schemas"]["RecImpression"][];
             events?: components["schemas"]["RecEvent"][];
@@ -9044,6 +9048,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     storefrontRecEventsStore: {

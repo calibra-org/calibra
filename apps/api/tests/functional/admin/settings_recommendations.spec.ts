@@ -2,6 +2,7 @@ import { test } from "@japa/runner";
 
 import Customer from "#models/customer";
 import User from "#models/user";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { isPersonalizationActive, setRolloutPercent } from "#services/recs/rollout";
 import { readRecommendationsSettings } from "#services/recs/settings";
 import SettingsService from "#services/settings_service";
@@ -53,6 +54,38 @@ test.group("/api/v1/admin/settings/recommendations (D-Q3)", (group) => {
 
         assert.deepEqual(await inTenant(TEST_TENANT_ID, () => readRecommendationsSettings()), { personalization: false });
         assert.isFalse(await inTenant(TEST_TENANT_ID, () => isPersonalizationActive()));
+    });
+
+    test("the public tenant profile carries recs_active, busted by the switch and by the rollout", async ({ client, assert }) => {
+        const admin = await createUser("admin");
+        await setRolloutPercent(100);
+        const profile = async () => {
+            const response = await client.get("/api/v1/storefront/tenant").header("X-Raayti-Tenant", String(TEST_TENANT_ID));
+            response.assertStatus(200);
+            response.assertAgainstApiSpec();
+            return response.body().data.recs_active as boolean;
+        };
+        assert.isTrue(await profile(), "cold: live");
+        assert.isTrue(await profile(), "warm: cached");
+
+        await client
+            .patch("/api/v1/admin/settings/recommendations")
+            .withGuard("api")
+            .loginAs(admin)
+            .json({ values: { personalization: false } })
+            .then((response) => response.assertStatus(200));
+        assert.isFalse(await profile(), "the owner's switch busts the cached profile");
+
+        await client
+            .patch("/api/v1/admin/settings/recommendations")
+            .withGuard("api")
+            .loginAs(admin)
+            .json({ values: { personalization: true } });
+        assert.isTrue(await profile());
+
+        await setRolloutPercent(0);
+        await CacheInvalidation.recsActivationChanged(TEST_TENANT_ID);
+        assert.isFalse(await profile(), "a rollout change that moves the shop busts it too");
     });
 
     test("a non-boolean value is a 422", async ({ client }) => {

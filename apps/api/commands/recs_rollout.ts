@@ -23,16 +23,24 @@ export default class RecsRollout extends BaseCommand {
         const { activeTenantIds } = await import("#services/recs/jobs");
         const { readRolloutPercent, setRolloutPercent, shopInRollout } = await import("#services/recs/rollout");
 
+        const tenants = await activeTenantIds();
         if (this.percent !== undefined) {
             if (!Number.isInteger(this.percent) || this.percent < 0 || this.percent > 100) {
                 this.logger.error("--percent must be an integer between 0 and 100.");
                 this.exitCode = 1;
                 return;
             }
+            const before = await readRolloutPercent();
             await setRolloutPercent(this.percent);
+            /** Shops that moved in or out: their public profile's `recs_active` changed. */
+            const { CacheInvalidation } = await import("#services/cache_invalidation");
+            for (const id of tenants) {
+                if (shopInRollout(id, before) !== shopInRollout(id, this.percent)) {
+                    await CacheInvalidation.recsActivationChanged(id);
+                }
+            }
         }
         const percent = await readRolloutPercent();
-        const tenants = await activeTenantIds();
         const reached = tenants.filter((id) => shopInRollout(id, percent)).length;
         this.logger.info(`Personal recommendations: ${percent}% rollout, ${reached} of ${tenants.length} active shop(s).`);
     }

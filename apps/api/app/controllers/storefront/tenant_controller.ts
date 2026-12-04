@@ -2,6 +2,7 @@ import cache from "@adonisjs/cache/services/main";
 
 import { ResourceNotFoundException } from "#exceptions/domain_exceptions";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
+import { isPersonalizationActive } from "#services/recs/rollout";
 import { loadTenantBranding } from "#services/storefront_branding_service";
 import { currentTenantId } from "#services/tenant_context";
 import { resolveTenantByRef } from "#services/tenant_resolver";
@@ -17,7 +18,9 @@ export default class StorefrontTenantController {
      * answers 503 / 404 before the route runs.
      *
      * Cached per tenant; busted by `CacheTags.tenants` (profile edits) and
-     * `CacheTags.storefrontTenant` (branding edits — see `cache_keys.ts`).
+     * `CacheTags.storefrontTenant` (branding edits, the recommendations switch and a rollout change
+     * that moves this shop — see `cache_keys.ts`). `recs_active` is a shop-level aggregate, never
+     * anything about a shopper, so it may live in this shared entry.
      */
     async show() {
         const tenantId = currentTenantId();
@@ -31,8 +34,11 @@ export default class StorefrontTenantController {
                 if (!tenant) {
                     throw new ResourceNotFoundException("Tenant not found");
                 }
-                const branding = await loadTenantBranding(tenant.name);
-                return { data: toStorefrontTenant(tenant, branding) };
+                const [branding, recsActive] = await Promise.all([
+                    loadTenantBranding(tenant.name),
+                    isPersonalizationActive(),
+                ]);
+                return { data: toStorefrontTenant(tenant, branding, recsActive) };
             },
         });
     }
