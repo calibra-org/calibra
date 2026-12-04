@@ -1,7 +1,13 @@
 import { test } from "@japa/runner";
 
 import { adminUrlFor } from "#services/platform/admin_url";
-import { adminDomainSuffix, shopDomainSuffix, shopHostFor } from "#services/platform/domain_suffixes";
+import {
+    adminDomainSuffix,
+    platformDomain,
+    sharesPlatformApex,
+    shopDomainSuffix,
+    shopHostFor,
+} from "#services/platform/domain_suffixes";
 import env from "#start/env";
 
 const KEYS = ["SHOP_DOMAIN_SUFFIX", "ADMIN_DOMAIN_SUFFIX", "ADMIN_URL_TEMPLATE"] as const;
@@ -20,11 +26,13 @@ test.group("Tenant domain suffixes", (group) => {
         for (const key of KEYS) env.set(key, saved[key] ?? "");
     });
 
-    test("falls back to the reference raayti.com / raayti.ir hosts when unset", ({ assert }) => {
+    test("falls back to the single-domain raayti.com layout when unset", ({ assert }) => {
         assert.equal(shopDomainSuffix(), "raayti.com");
-        assert.equal(adminDomainSuffix(), "admin.raayti.ir");
+        assert.equal(adminDomainSuffix(), "admin.raayti.com");
+        assert.equal(platformDomain(), "raayti.com");
+        assert.isTrue(sharesPlatformApex());
         assert.equal(shopHostFor("aurora"), "aurora.raayti.com");
-        assert.equal(adminUrlFor("aurora"), "https://aurora.admin.raayti.ir");
+        assert.equal(adminUrlFor("aurora"), "https://aurora.admin.raayti.com");
     });
 
     test("reads the configured suffixes and normalises case and stray dots", ({ assert }) => {

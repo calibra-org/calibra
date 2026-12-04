@@ -1,3 +1,4 @@
+import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
 import { normalizeAskDomain } from "#controllers/internal/tls_ask_controller";
@@ -40,6 +41,40 @@ test.group("Internal TLS ask", (group) => {
 
         const res = await client.get("/internal/tls/ask").qs({ domain: `${slug}.raayti.com` });
         res.assertStatus(404);
+    });
+
+    test("refuses platform hosts on the shared apex as shops ({domain})")
+        .with([
+            { domain: "api.raayti.com" },
+            { domain: "console.raayti.com" },
+            { domain: "admin.raayti.com" },
+            { domain: "www.raayti.com" },
+            { domain: "media.raayti.com" },
+            { domain: "mail.raayti.com" },
+            { domain: "staging.raayti.com" },
+            { domain: "Grafana.Raayti.com." },
+            { domain: "raayti.com" },
+            { domain: "demo.staging.raayti.com" },
+        ])
+        .run(async ({ client, assert }, { domain }) => {
+            const res = await client.get("/internal/tls/ask").qs({ domain });
+            res.assertStatus(404);
+            assert.equal(res.body().reason, "platform_host");
+        });
+
+    test("refuses a platform host even when a tenant_domains row names it", async ({ client, assert }) => {
+        const pat = await operatorToken(client);
+        const slug = uid();
+        const shop = await provisionShop(client, pat, slug, { send_invite: false });
+        await db
+            .connection("postgres_admin")
+            .table("tenant_domains")
+            .insert({ tenant_id: shop.id, domain: "status.raayti.com", kind: "custom", is_primary: false, tls_status: "active" });
+
+        const res = await client.get("/internal/tls/ask").qs({ domain: "status.raayti.com" });
+        res.assertStatus(404);
+        assert.equal(res.body().reason, "platform_host");
+        (await client.get("/internal/tls/ask").qs({ domain: `${slug}.raayti.com` })).assertStatus(200);
     });
 
     test("rejects a missing or malformed domain (400)", async ({ client }) => {

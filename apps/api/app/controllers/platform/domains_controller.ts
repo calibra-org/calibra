@@ -7,7 +7,7 @@ import Tenant from "#models/tenant";
 import TenantDomain from "#models/tenant_domain";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { DomainProbeService, probeLimits, ProbeTimeoutError, withTimeout } from "#services/platform/domain_probe_service";
-import { shopHostFor } from "#services/platform/domain_suffixes";
+import { isPlatformManagedDomain, shopHostFor } from "#services/platform/domain_suffixes";
 import { HealthScoreService } from "#services/platform/health_score_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
@@ -40,6 +40,17 @@ export default class PlatformDomainsController {
         const tenant = await loadTenant(ctx.params.id);
         if (!tenant) {
             return ctx.response.status(404).send({ errors: [{ message: "Tenant not found", code: "E_TENANT_NOT_FOUND" }] });
+        }
+
+        /**
+         * A host on the platform's own apexes is never a custom domain: `api.raayti.com` attached to a
+         * shop would route the API's own Host to that tenant, and `<slug>.raayti.com` would take over
+         * another shop's subdomain.
+         */
+        if (isPlatformManagedDomain(domain)) {
+            return ctx.response.status(422).send({
+                errors: [{ message: "Domain belongs to the platform", code: "E_DOMAIN_RESERVED", field: "domain" }],
+            });
         }
 
         const clash = await admin().from("tenant_domains").where("domain", domain).first();

@@ -129,7 +129,7 @@ export default await Env.create(new URL("../", import.meta.url), {
     /**
      * Per-tenant admin URL template for impersonation ("log in to the customer panel"). `{slug}`
      * is substituted with the tenant slug. Unset → the production default
-     * (`https://{slug}.admin.raayti.ir`); the spin writes the local admin host
+     * (`https://{slug}.admin.raayti.com`); the spin writes the local admin host
      * (`http://{slug}.admin.localhost:<port>`).
      */
     ADMIN_URL_TEMPLATE: Env.schema.string.optional(),
@@ -143,7 +143,7 @@ export default await Env.create(new URL("../", import.meta.url), {
 
     /**
      * Tenant hostname suffixes: a shop's storefront is `<slug>.<SHOP_DOMAIN_SUFFIX>` and its admin
-     * `<slug>.<ADMIN_DOMAIN_SUFFIX>`. Unset → `raayti.com` / `admin.raayti.ir`. Must match
+     * `<slug>.<ADMIN_DOMAIN_SUFFIX>`. Unset → `raayti.com` / `admin.raayti.com`. Must match
      * the frontends' `NEXT_PUBLIC_SHOPS_ROOT` / `NEXT_PUBLIC_ADMIN_ROOT` (see `deploy/`).
      * `ADMIN_URL_TEMPLATE`, when set, still wins for the impersonation URL.
      */

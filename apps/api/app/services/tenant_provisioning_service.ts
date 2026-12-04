@@ -7,48 +7,13 @@ import type { BillingCycle } from "#services/platform/billing_dates";
 import { shopDomainSuffix } from "#services/platform/domain_suffixes";
 import { InvoiceService } from "#services/platform/invoice_service";
 import { generateTemporaryPassword } from "#services/platform/owner_credentials_service";
+import { isReservedSlug } from "#services/platform/reserved_slugs";
 import { SubscriptionService } from "#services/platform/subscription_service";
 import { CARRIERS } from "#services/shipping/carriers";
 import { DEFAULT_WORKING_DAYS } from "#services/shipping/delivery_estimate";
 import { type BrandingSettingsInput, brandingSettingRows } from "#services/storefront_branding_service";
 import { DEFAULT_STOREFRONT_TEMPLATE } from "#services/storefront_templates";
 import { runWithTenant } from "#services/tenant_context";
-
-/**
- * Slugs that must never become a tenant — they collide with platform/system subdomains
- * (`admin.raayti.ir`, `api.raayti.ir`, …) or reserved hostnames.
- */
-const RESERVED_SLUGS = new Set([
-    "www",
-    "admin",
-    "api",
-    "app",
-    "apps",
-    "console",
-    "dashboard",
-    "platform",
-    "shops",
-    "shop",
-    "store",
-    "auth",
-    "login",
-    "static",
-    "cdn",
-    "assets",
-    "media",
-    "mail",
-    "smtp",
-    "ftp",
-    "blog",
-    "help",
-    "support",
-    "status",
-    "errors",
-    "docs",
-    "billing",
-    "internal",
-    "system",
-]);
 
 export interface ProvisionInput {
     slug: string;
@@ -109,8 +74,9 @@ export interface ProvisionResult {
  * so model-driven inserts stamp `tenant_id` automatically; raw inserts pass it explicitly.
  */
 export class TenantProvisioningService {
+    /** Whether a slug is a reserved platform label (`#services/platform/reserved_slugs`). */
     static isReservedSlug(slug: string): boolean {
-        return RESERVED_SLUGS.has(slug.toLowerCase().trim());
+        return isReservedSlug(slug);
     }
 
     async provision(input: ProvisionInput): Promise<ProvisionResult> {

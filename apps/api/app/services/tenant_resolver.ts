@@ -2,6 +2,7 @@ import cache from "@adonisjs/cache/services/main";
 import db from "@adonisjs/lucid/services/db";
 
 import { CacheKeys, CacheTags } from "#services/cache_keys";
+import { isPlatformHost } from "#services/platform/domain_suffixes";
 
 /**
  * Minimal tenant projection the middleware needs to open the per-request context. Resolved on the
@@ -69,8 +70,13 @@ export function resolveTenantByRef(ref: string): Promise<ResolvedTenant | null> 
     });
 }
 
-/** Resolve a tenant by request Host → `tenant_domains.domain`. */
-export function resolveTenantByHost(host: string): Promise<ResolvedTenant | null> {
+/**
+ * Resolve a tenant by request Host → `tenant_domains.domain`. A platform host (`api.<apex>`,
+ * `admin.<apex>`, any reserved label, either apex — see `isPlatformHost`) never resolves, even when a
+ * row names it: with one apex for shops and platform, those hosts are syntactically shop hosts.
+ */
+export async function resolveTenantByHost(host: string): Promise<ResolvedTenant | null> {
+    if (isPlatformHost(host)) return null;
     return cache.getOrSet({
         key: CacheKeys.tenant.byHost(host),
         ttl: "60s",

@@ -138,14 +138,24 @@ test.group("Platform console", (group) => {
         assert.equal(res.body().data.domains[0].kind, "subdomain");
     });
 
-    test("provision rejects a reserved slug (422)", async ({ client }) => {
-        const pat = await operatorToken(client);
-        const res = await client
-            .post("/api/v1/platform/tenants")
-            .header("Authorization", `Bearer ${pat}`)
-            .json({ slug: "admin", name: "X", plan_key: "starter", currency_code: "IRR", owner_email: "x@y.test" });
-        res.assertStatus(422);
-    });
+    test("provision rejects the reserved slug {slug} (422)")
+        .with([
+            { slug: "admin" },
+            { slug: "mail" },
+            { slug: "staging" },
+            { slug: "grafana" },
+            { slug: "no-reply" },
+            { slug: "demo" },
+        ])
+        .run(async ({ client, assert }, { slug }) => {
+            const pat = await operatorToken(client);
+            const res = await client
+                .post("/api/v1/platform/tenants")
+                .header("Authorization", `Bearer ${pat}`)
+                .json({ slug, name: "X", plan_key: "starter", currency_code: "IRR", owner_email: "x@y.test" });
+            res.assertStatus(422);
+            assert.equal(res.body().errors[0].field, "slug");
+        });
 
     test("provision requires an owner email or phone (422)", async ({ client }) => {
         const pat = await operatorToken(client);
@@ -293,6 +303,23 @@ test.group("Platform console", (group) => {
             .json({ domain });
         again.assertStatus(409);
     });
+
+    test("attach refuses a host on the platform's own apex ({domain}) (422)")
+        .with([
+            { domain: "api.raayti.com" },
+            { domain: "raayti.com" },
+            { domain: "someshop.raayti.com" },
+            { domain: "x.admin.raayti.com" },
+        ])
+        .run(async ({ client, assert }, { domain }) => {
+            const pat = await operatorToken(client);
+            const res = await client
+                .post(`/api/v1/platform/tenants/${TEST_TENANT_ID}/domains`)
+                .header("Authorization", `Bearer ${pat}`)
+                .json({ domain });
+            res.assertStatus(422);
+            assert.equal(res.body().errors[0].code, "E_DOMAIN_RESERVED");
+        });
 
     test("plans index lists tiers; create + update manage them", async ({ client, assert }) => {
         const pat = await operatorToken(client);
