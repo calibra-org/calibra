@@ -19,6 +19,9 @@ UBUNTU_UPSTREAM="${UBUNTU_UPSTREAM:-http://archive.ubuntu.com/ubuntu}"
 DOCKER_APT_UPSTREAM="${DOCKER_APT_UPSTREAM:-https://download.docker.com/linux/ubuntu}"
 # Ubuntu `-updates` Release older than this many days counts as a stale mirror.
 APT_MAX_AGE_DAYS="${APT_MAX_AGE_DAYS:-10}"
+# Release codename every apt suite is probed and written for (noble = 24.04, resolute = 26.04).
+# shellcheck source=/dev/null
+OS_CODENAME="${OS_CODENAME:-$(. /etc/os-release 2>/dev/null; printf '%s' "${VERSION_CODENAME:-${UBUNTU_CODENAME:-noble}}")}"
 
 _host_of() {
     local u="${1#*://}"
@@ -239,11 +242,11 @@ probe_run() {
 
     # --- Ubuntu apt
     up_ok=0
-    probe_url ubuntu-upstream "$UBUNTU_UPSTREAM/dists/noble-updates/Release" release:noble-updates && up_ok=1
+    probe_url ubuntu-upstream "$UBUNTU_UPSTREAM/dists/$OS_CODENAME-updates/Release" "release:$OS_CODENAME-updates" && up_ok=1
     up_ms="$(_probe_ms ubuntu-upstream)"
     local ubuntu_pick=""
     for c in ${UBUNTU_APT_MIRROR:-$UBUNTU_MIRROR_CANDIDATES}; do
-        if probe_url "ubuntu-mirror" "$c/dists/noble-updates/Release" release:noble-updates; then
+        if probe_url "ubuntu-mirror" "$c/dists/$OS_CODENAME-updates/Release" "release:$OS_CODENAME-updates"; then
             [ -z "$ubuntu_pick" ] && ubuntu_pick="$c"
         fi
     done
@@ -258,10 +261,10 @@ probe_run() {
     # --- Docker's apt repo (unknown reachability from Iran): upstream, explicit mirror, or distro packages
     local docker_apt_ok=0
     if [ -n "${DOCKER_APT_MIRROR:-}" ]; then
-        probe_url docker-apt-mirror "$DOCKER_APT_MIRROR/dists/noble/Release" release:noble && docker_apt_ok=1
+        probe_url docker-apt-mirror "$DOCKER_APT_MIRROR/dists/$OS_CODENAME/Release" "release:$OS_CODENAME" && docker_apt_ok=1
         if [ $docker_apt_ok = 1 ]; then PICK_DOCKER_APT="$DOCKER_APT_MIRROR"; else PICK_DOCKER_APT="distro"; fi
     else
-        probe_url docker-apt-upstream "$DOCKER_APT_UPSTREAM/dists/noble/Release" release:noble && docker_apt_ok=1
+        probe_url docker-apt-upstream "$DOCKER_APT_UPSTREAM/dists/$OS_CODENAME/Release" "release:$OS_CODENAME" && docker_apt_ok=1
         [ $docker_apt_ok = 1 ] || PICK_DOCKER_APT="distro"
     fi
 

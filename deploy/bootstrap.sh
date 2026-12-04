@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-shot, idempotent, resumable setup of a fresh Ubuntu 24.04 VPS for the Raayti stack, staging or
+# One-shot, idempotent, resumable setup of a fresh Ubuntu 24.04 / 26.04 VPS for the Raayti stack, staging or
 # production. Run as root on the server, or drive it from your machine with deploy/remote.sh.
 # Everything it does is the manual sequence in RUNBOOK.md, in order, with logs. See --help.
 set -Eeuo pipefail
@@ -71,6 +71,7 @@ Network / mirrors
   --probe-extra NAME=URL   extra probe row (repeatable)                                 [PROBE_EXTRA]
 
 Hardening (each piece is skippable)
+  --allow-untested-os      run on an Ubuntu release other than 24.04 / 26.04           [ALLOW_UNTESTED_OS]
   --skip-upgrade  --skip-ufw  --skip-swap  --skip-unattended  --skip-deploy-user  --skip-harden
   --swap-size SIZE         swap file size when RAM < 8 GB (default 4G)               [SWAP_SIZE]
 
@@ -148,12 +149,15 @@ declare -A STEP_EXIT=(
     [mail]=$EXIT_MAIL [tls]=$EXIT_TLS [verify]=$EXIT_HEALTH
 )
 # Steps that always run (cheap, idempotent, or decide something) instead of being skipped when done.
+# Ubuntu releases the bootstrap supports; apt suites follow the detected codename (OS_CODENAME).
+SUPPORTED_UBUNTU="24.04 26.04"
+
 ALWAYS_STEPS=" preflight probe layout env registry release mail tls verify "
 
 # Bootstrap-only keys (never written to .env).
 BOOT_KEYS=" MIRRORS UBUNTU_APT_MIRROR DOCKER_APT_MIRROR DOCKER_HUB_MIRRORS INSECURE_REGISTRIES PROBE_EXTRA
  REGISTRY_USERNAME REGISTRY_PASSWORD OPERATOR_EMAIL DEMO_SHOP OBJECTSTORE REPO REF DEPLOY_DIR SWAP_SIZE
- TLS_WAIT SKIP_UPGRADE SKIP_UFW SKIP_SWAP SKIP_UNATTENDED SKIP_DEPLOY_USER SKIP_HARDEN DEPLOY_USER SMTP_PROBE_HOSTS "
+ TLS_WAIT ALLOW_UNTESTED_OS SKIP_UPGRADE SKIP_UFW SKIP_SWAP SKIP_UNATTENDED SKIP_DEPLOY_USER SKIP_HARDEN DEPLOY_USER SMTP_PROBE_HOSTS "
 # Asked for when missing (interactive) or required (--yes). RAAYTI_SHOP_DOMAIN is not asked: it
 # defaults to RAAYTI_DOMAIN (one apex for shops and platform, RUNBOOK.md §DNS).
 PROMPT_KEYS=(RAAYTI_ENV RAAYTI_DOMAIN RAAYTI_REGISTRY RAAYTI_TAG)
@@ -235,6 +239,7 @@ parse_args() {
             --docker-hub-mirror) need_arg "$@"; FLAGS[DOCKER_HUB_MIRRORS]="${FLAGS[DOCKER_HUB_MIRRORS]:+${FLAGS[DOCKER_HUB_MIRRORS]} }${2%/}"; shift ;;
             --insecure-registry) need_arg "$@"; FLAGS[INSECURE_REGISTRIES]="${FLAGS[INSECURE_REGISTRIES]:+${FLAGS[INSECURE_REGISTRIES]} }$2"; shift ;;
             --probe-extra) need_arg "$@"; FLAGS[PROBE_EXTRA]="${FLAGS[PROBE_EXTRA]:+${FLAGS[PROBE_EXTRA]} }$2"; shift ;;
+            --allow-untested-os) FLAGS[ALLOW_UNTESTED_OS]=1 ;;
             --skip-upgrade) FLAGS[SKIP_UPGRADE]=1 ;;
             --skip-ufw) FLAGS[SKIP_UFW]=1 ;;
             --skip-swap) FLAGS[SKIP_SWAP]=1 ;;
@@ -489,8 +494,14 @@ step_preflight() {
     local id ver mem_kb disk_kb arch
     id="$(env_get /etc/os-release ID)"
     ver="$(env_get /etc/os-release VERSION_ID)"
-    command -v apt-get >/dev/null || fail "$EXIT_PREFLIGHT" "not an apt-based system ($id $ver); Ubuntu 24.04 LTS is the target"
-    if [ "$id" = ubuntu ] && [ "$ver" = 24.04 ]; then ok "Ubuntu 24.04"; else warn "OS is $id $ver — written for Ubuntu 24.04 LTS (noble); continuing"; fi
+    command -v apt-get >/dev/null || fail "$EXIT_PREFLIGHT" "not an apt-based system ($id $ver); Ubuntu $SUPPORTED_UBUNTU LTS is the target"
+    if [ "$id" = ubuntu ] && [[ " $SUPPORTED_UBUNTU " == *" $ver "* ]]; then
+        ok "Ubuntu $ver ($OS_CODENAME)"
+    elif is_on ALLOW_UNTESTED_OS; then
+        warn "OS is $id $ver ($OS_CODENAME) — tested on Ubuntu $SUPPORTED_UBUNTU only; continuing (--allow-untested-os)"
+    else
+        fail "$EXIT_PREFLIGHT" "OS is $id $ver — tested on Ubuntu $SUPPORTED_UBUNTU only; pass --allow-untested-os to try anyway"
+    fi
     arch="$(uname -m)"
     case "$arch" in x86_64 | aarch64) info "arch $arch" ;; *) fail "$EXIT_PREFLIGHT" "unsupported architecture $arch" ;; esac
     mem_kb="$(awk '/^MemTotal:/{print $2}' /proc/meminfo)"
@@ -610,7 +621,7 @@ install_docker_ce() {
     write_file /etc/apt/sources.list.d/docker.sources 0644 <<EOF || true
 Types: deb
 URIs: $base
-Suites: noble
+Suites: $OS_CODENAME
 Components: stable
 Signed-By: /etc/apt/keyrings/docker.asc
 EOF

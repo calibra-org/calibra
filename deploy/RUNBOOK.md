@@ -38,7 +38,7 @@ All commands run on the VPS from `/srv/raayti/deploy` (a checkout of this direct
 
 ## One-shot setup (bootstrap.sh)
 
-`bootstrap.sh` turns a fresh Ubuntu 24.04 VPS into a running stack: it does everything in
+`bootstrap.sh` turns a fresh Ubuntu 24.04 or 26.04 VPS into a running stack: it does everything in
 [First-time server setup](#first-time-server-setup), [Environment file](#environment-file) and the
 [Bootstrap sequence](#bootstrap-sequence), in that order. It is idempotent and resumable, so run it
 again after fixing anything. Those manual sections stay as the reference for what it does.
@@ -78,7 +78,7 @@ The steps, each recorded in `/var/lib/raayti/bootstrap.state`:
 
 | Step | Does | Fails with |
 |---|---|---|
-| `preflight` | root, Ubuntu 24.04, RAM/disk warnings, 80/443 free, curl present | 10 |
+| `preflight` | root, Ubuntu 24.04 or 26.04 (others refused unless `--allow-untested-os`), RAM/disk warnings, 80/443 free, curl present | 10 |
 | `probe` | network table + mirror choice (see [Iran network notes](#iran-network-notes)) | 11 |
 | `system` | apt mirror + timeouts, upgrade, base tools (jq, age, rclone, ufw…), UTC | 11 |
 | `docker` | Docker CE from Docker's repo (or a mirror, or Ubuntu's `docker.io`), `daemon.json` merged, validated, backed up, rolled back if dockerd won't start | 12 |
@@ -376,7 +376,7 @@ Shop pages are prerendered shells cached per shop and URL (see `apps/web/docs/pe
 
 ## First-time server setup
 
-Target: Ubuntu 24.04 LTS, 4 vCPU / 8 GB RAM / 80 GB SSD or more, a public IPv4 address.
+Target: Ubuntu 24.04 or 26.04 LTS (apt suites follow the detected release; Docker CE's repo answers 403 from Iran, so Ubuntu's docker.io packages are used there), 4 vCPU / 8 GB RAM / 80 GB SSD or more, a public IPv4 address.
 `bootstrap.sh` does all of this (steps `system`, `docker`, `harden`, `layout`, `registry`); the list
 is the manual reference.
 
