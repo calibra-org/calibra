@@ -1,5 +1,6 @@
 "use client";
 
+import { lazyComponent } from "@raayti/panel-kit/lazy-module";
 import { useTranslations } from "next-intl";
 
 import { QueryErrorState } from "#/components/shared/query-error-state";
@@ -9,8 +10,12 @@ import { useSettingsGroup } from "#/lib/queries/settings-groups";
 
 import { NotificationToggleRow } from "../notifications/notification-toggle-row";
 
-import { RecsExclusionsCard, RecsExplainCard, RecsHeadlinesCard } from "./recs-controls";
-import { recsExplainSheet, recsHeadlineSheet } from "./recs-sheets-definition";
+/** The controls ship in their own chunk (see `RecsControlsGroup`); the skeleton holds their first card's box. */
+const RecsControls = lazyComponent(() => import("./recs-controls-group").then((m) => m.RecsControlsGroup), ControlsSkeleton);
+
+function ControlsSkeleton() {
+    return <Skeleton className="h-72 w-full rounded-lg" />;
+}
 
 /**
  * Settings → Recommendations (`docs/recommendations.md` §6.10). "Personal suggestions" (on by
@@ -26,11 +31,7 @@ export function RecommendationsSettings() {
             {isPending ? <Skeleton className="h-40 w-full rounded-lg" /> : null}
             {!isPending && data === undefined ? <QueryErrorState onRetry={() => void refetch()} /> : null}
             {data === undefined ? null : <PersonalCard personalization={data.values.personalization !== false} />}
-            <RecsExclusionsCard />
-            <RecsHeadlinesCard />
-            <RecsExplainCard />
-            <recsExplainSheet.Host />
-            <recsHeadlineSheet.Host />
+            <RecsControls />
         </div>
     );
 }
