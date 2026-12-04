@@ -8,33 +8,48 @@
 #   ./deploy.sh --rollback       # back to the tag recorded before the last deploy
 #
 # State: .release (current tag) and .release.previous (the one before) next to compose.yaml.
+# Log: every run is written to /var/log/raayti/deploy-<UTC>.log (+ deploy-latest.log), secrets masked;
+# a failed run appends a diagnostics report (compose ps, failing services' logs, resources) to it.
 # Migrations are forward-only: a rollback restarts the old images on the CURRENT schema, so every
 # migration must stay backward compatible with the previous release (expand → migrate → contract).
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
-[ -f .env ] || { echo "deploy: .env missing — copy .env.production.example and fill it" >&2; exit 1; }
+[ -f .env ] || { echo "deploy: .env missing — copy .env.production.example and fill it (or run bootstrap.sh)" >&2; exit 1; }
 
-log() { printf '%s deploy: %s\n' "$(date -u +%FT%TZ)" "$*"; }
-die() { log "ERROR: $*"; exit 1; }
+# shellcheck source=lib/common.sh
+. ./lib/common.sh
+# shellcheck source=lib/probe.sh
+. ./lib/probe.sh
+# shellcheck source=lib/diagnose.sh
+. ./lib/diagnose.sh
+ENV_FILE_FOR_REDACT="$PWD/.env"
+log_open deploy tee
 
-set_tag() {
-    if grep -q '^RAAYTI_TAG=' .env; then
-        sed -i "s|^RAAYTI_TAG=.*|RAAYTI_TAG=$1|" .env
-    else
-        echo "RAAYTI_TAG=$1" >>.env
-    fi
+log() { printf '%s deploy: %s\n' "$(date -u +%FT%TZ)" "$*" | redact; }
+die() {
+    log "ERROR: $*"
+    { printf '\n%s ==== diagnostics after failure ====\n' "$(ts)"; diag_report "$PWD"; } >>"$LOG_FILE" 2>&1 || true
+    log "log with diagnostics: $LOG_FILE"
+    log_seal
+    exit 1
 }
+trap log_seal EXIT
+
+# Keeps the file's owner and mode (the deploy user must still be able to read it).
+set_tag() { env_set .env RAAYTI_TAG "$1"; }
 
 # Liveness through the real edge (-k: this checks routing, not certificate trust — cert expiry is
 # watched by Uptime Kuma) plus api readiness (DB + Redis) from inside the container.
 health() {
-    local domain
-    domain="$(grep '^RAAYTI_DOMAIN=' .env | cut -d= -f2-)"
+    local domain port
+    domain="$(env_get .env RAAYTI_DOMAIN)"
+    port="$(env_get .env HTTPS_PORT)"
+    port="${port:-443}"
     for _ in $(seq 1 30); do
         if docker compose exec -T api node -e "fetch('http://127.0.0.1:3333/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null &&
-            curl -kfsS --max-time 5 --resolve "api.$domain:443:127.0.0.1" "https://api.$domain/health/live" >/dev/null &&
-            curl -kfsS --max-time 5 --resolve "console.$domain:443:127.0.0.1" "https://console.$domain/api/health" >/dev/null; then
+            curl -kfsS --connect-timeout 5 --max-time 10 --resolve "api.$domain:$port:127.0.0.1" "https://api.$domain:$port/health/live" >/dev/null &&
+            curl -kfsS --connect-timeout 5 --max-time 10 --resolve "console.$domain:$port:127.0.0.1" "https://console.$domain:$port/api/health" >/dev/null; then
             return 0
         fi
         sleep 5
@@ -43,7 +58,11 @@ health() {
 }
 
 up() {
-    docker compose up -d --remove-orphans --wait --wait-timeout 180 api worker scheduler platform admin web cache-redis caddy docker-socket-proxy ||
+    # Long-running services of the profiles switched on in .env (COMPOSE_PROFILES) come along.
+    local extra
+    extra="$(docker compose config --services 2>/dev/null | grep -xE 'minio|meilisearch' | tr '\n' ' ')" || true
+    # shellcheck disable=SC2086 # one word per service
+    docker compose up -d --remove-orphans --wait --wait-timeout 180 api worker recs-worker scheduler platform admin web cache-redis caddy docker-socket-proxy $extra ||
         log "WARNING: compose reports a service not healthy yet — the health gate decides"
 }
 
@@ -53,9 +72,9 @@ up() {
 # fails the deploy.
 warm() {
     local domain user db slugs
-    domain="$(grep '^RAAYTI_SHOP_DOMAIN=' .env | cut -d= -f2-)"
-    user="$(grep '^POSTGRES_USER=' .env | cut -d= -f2-)"
-    db="$(grep '^POSTGRES_DB=' .env | cut -d= -f2-)"
+    domain="$(env_get .env RAAYTI_SHOP_DOMAIN)"
+    user="$(env_get .env POSTGRES_USER)"
+    db="$(env_get .env POSTGRES_DB)"
     slugs="$(docker compose exec -T postgres psql -U "${user:-raayti}" -d "${db:-raayti}" -Atc "select slug from tenants where status = 'active'" 2>/dev/null || true)"
     [ -n "$slugs" ] || { log "warm-up skipped (no active shops listed)"; return 0; }
     # shellcheck disable=SC2086 # one argument per slug

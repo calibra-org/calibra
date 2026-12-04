@@ -3,3 +3,8 @@
 .release
 .release.previous
 caddy/sites/*.caddy
+.runs/
+# bootstrap --config files kept next to this directory
+*.env
+!rehearsal/rehearsal.env
+rehearsal/.state/
