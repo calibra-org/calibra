@@ -33,6 +33,7 @@ pnpm --filter @raayti/marketing build        # heavy: run it alone, never next t
 - All copy lives in `messages/fa.json`, one namespace per section (`nav`, `hero`, `rails`, `manifesto`, `dm`, `ch.*`, `craft`, `continuity`, `support`, `faq`, `final`, `lead`, `footer`). Register: شما.
 - Tech terms and Latin brand names stay English inside `<bdi>…</bdi>` (ICU tags take no attributes; the renderer adds `lang="en" dir="ltr"`). Iranian brands are written in Persian.
 - `messages/fa.test.ts` enforces: Persian ی/ک, no tatweel, ZWNJ in «می‌»/«‌ها», Farhangestan suffixes («فروشگاهتان», never «فروشگاه‌تان»; «اینجا» joined), Persian digits outside `<bdi>`, Latin only inside `<bdi>`, no arrow glyphs (arrows are `ArrowEnd` / `ArrowStart` from `#/icons`), and no absolute `http(s)://` URL in `src/` outside `src/lib/site.ts`.
+- Bidi: LTR values inside Persian text are isolated with `<bdi>` (an ICU argument too: `<bdi>{masked}</bdi>`), never U+200E/U+200F marks, which do not isolate. The lead form's phone `<input>` is `dir="ltr"` with `inputMode="tel"`, `autoComplete="tel-national"` and `text-end`, so the number and its placeholder («۰۹۱۲ ۳۴۵ ۶۷۸۹») read left to right while sitting at the start edge of the RTL form; in an RTL input the spaced digit groups would reverse. P5's Playwright suite asserts the input's computed `direction` is `ltr`.
 - Persian typography: no letter-spacing, no case transforms, no justify (`raayti/no-fa-tracking`); measures in `em`/`rem`, never `ch`; staged text splits by word, never by letter.
 
 ## Look

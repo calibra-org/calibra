@@ -99,6 +99,15 @@ describe("fa.json copy hygiene", () => {
         expect(offenders((value) => /[A-Za-z]/.test(persianText(value))).filter((path) => !LATIN_ALLOWED.has(path))).toEqual([]);
     });
 
+    /**
+     * U+200E / U+200F only steady the outer edges of a run; they do not isolate it, so a masked
+     * phone number with spaces inside still reverses its groups in RTL. An LTR argument goes in
+     * `<bdi>{arg}</bdi>`, which the renderer outputs with `dir="ltr"`.
+     */
+    it("isolates LTR arguments with <bdi>, never LRM/RLM marks around {arg}", () => {
+        expect(offenders((value) => /[\u200E\u200F]\{|\}[\u200E\u200F]/.test(value))).toEqual([]);
+    });
+
     it("draws no arrow glyphs (arrows are icons from #/icons)", () => {
         expect(offenders((value) => /[←-⇿⟵-⟿]/.test(value))).toEqual([]);
     });
