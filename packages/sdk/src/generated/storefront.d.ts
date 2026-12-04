@@ -5137,12 +5137,14 @@ export interface components {
         };
         /**
          * RecsWidgetRequest
-         * @description A personal widget the page holds, with the number of items its public fallback shows.
+         * @description A personal widget the page holds, with the number of items (cards, for `offer_cards`) its public fallback shows; clamped per widget (`deals_for_you` 4–16, `related_viewed` 6–24, `offer_cards` 1–4). `keep_shopping` / `deals_card` are the offer cards' switches (default on).
          */
         RecsWidgetRequest: {
             /** @enum {string} */
-            key: "deals_for_you";
+            key: "deals_for_you" | "related_viewed" | "offer_cards";
             count: number;
+            keep_shopping?: boolean;
+            deals_card?: boolean;
         };
         /**
          * RecsViewedSeed
@@ -5166,6 +5168,8 @@ export interface components {
             viewed?: components["schemas"]["RecsViewedSeed"][];
             cart?: number[];
             purchased?: number[];
+            /** @description Products the shopper marked "Not interested" on this device; never a seed, never shown. */
+            not_interested?: number[];
             shown_recent?: number;
         };
         /**
@@ -5256,24 +5260,62 @@ export interface components {
         };
         /**
          * RecsItem
-         * @description A recommended product card with why it is there: `price_drop` (viewed, and cheaper since: "Cheaper than when you viewed it"), `viewed`, `in_category` (`category_id` names the category the shopper showed interest in) or `on_sale` (the rest of the band). The price is the public one.
+         * @description A recommended product card with why it is there: `price_drop` (viewed, and cheaper since: "Cheaper than when you viewed it"), `viewed`, `in_category` (`category_id` names the category the shopper showed interest in), `related` (a neighbour of something the shopper viewed) or `on_sale` (the rest of the band). The price is the public one.
          */
         RecsItem: {
             product: components["schemas"]["Product"];
-            reasons: ("price_drop" | "viewed" | "in_category" | "on_sale")[];
+            reasons: ("price_drop" | "viewed" | "in_category" | "related" | "on_sale")[];
             category_id: number | null;
         };
         /**
+         * RecsCategoryLabel
+         * @description A category a personal card names or links to, in the shopper's locale.
+         */
+        RecsCategoryLabel: {
+            id: number;
+            name: string;
+            slug: string | null;
+        };
+        /**
+         * RecsCategoryTile
+         * @description A sub-category tile of a picks card, with the product whose photo it shows.
+         */
+        RecsCategoryTile: {
+            category: components["schemas"]["RecsCategoryLabel"];
+            product: components["schemas"]["Product"];
+        };
+        /**
+         * RecsCard
+         * @description One personal 2×2 offer card: `keep_shopping` ("Keep shopping for {category}", the products the shopper viewed there, topped up with their neighbours), `picks` ("{category} picks for you": four product tiles in `items`, or four sub-category tiles in `categories`) or `deals` ("Deals for you", every live discount re-ranked; `category` is null). Always four tiles.
+         */
+        RecsCard: {
+            /** @enum {string} */
+            kind: "keep_shopping" | "picks" | "deals";
+            category: components["schemas"]["RecsCategoryLabel"] | null;
+            items: components["schemas"]["RecsItem"][];
+            categories: components["schemas"]["RecsCategoryTile"][];
+        };
+        /**
+         * RecsSeed
+         * @description The viewed product a personal list is built around (the single-seed title).
+         */
+        RecsSeed: {
+            id: number;
+            name: string | null;
+        };
+        /**
          * RecsWidget
-         * @description One personal widget. `personal: false` (`source: fallback`) means the page keeps its public content under its normal title, and `items` is empty; otherwise `items` is the personal order, as many as the request's `count` (fewer when the pool is smaller).
+         * @description One personal widget. `personal: false` (`source: fallback`) means the page keeps its public content under its normal title, and `items` is empty; otherwise `items` is the personal order, as many as the request's `count` (fewer when the pool is smaller). `offer_cards` answers its personal cards in `cards` (leftover slots stay the shop's own cards); `related_viewed` names the one view behind the list in `seed` ("Because you viewed X"), else `null`.
          */
         RecsWidget: {
             /** @enum {string} */
-            key: "deals_for_you";
+            key: "deals_for_you" | "related_viewed" | "offer_cards";
             personal: boolean;
             /** @enum {string} */
             source: "personal" | "fallback";
             items: components["schemas"]["RecsItem"][];
+            cards?: components["schemas"]["RecsCard"][];
+            seed?: components["schemas"]["RecsSeed"] | null;
         };
         /**
          * RecsPersonal
@@ -5305,11 +5347,11 @@ export interface components {
          */
         RecImpression: {
             /** @enum {string} */
-            widget: "deals_for_you";
+            widget: "similar" | "also_viewed" | "goes_with" | "keep_shopping" | "category_picks" | "deals_for_you" | "related_viewed" | "cart_complements" | "deals_card";
             /** @enum {string} */
-            source: "personal" | "fallback";
+            source: "personal" | "fallback" | "public";
             /** @enum {string} */
-            variant: "treatment" | "holdout";
+            variant: "treatment" | "holdout" | "none";
             viewable: boolean;
         };
         /**
@@ -5320,11 +5362,11 @@ export interface components {
             /** @enum {string} */
             kind: "click" | "add";
             /** @enum {string} */
-            widget: "deals_for_you";
+            widget: "similar" | "also_viewed" | "goes_with" | "keep_shopping" | "category_picks" | "deals_for_you" | "related_viewed" | "cart_complements" | "deals_card";
             /** @enum {string} */
-            source: "personal" | "fallback";
+            source: "personal" | "fallback" | "public";
             /** @enum {string} */
-            variant: "treatment" | "holdout";
+            variant: "treatment" | "holdout" | "none";
             product_id: number;
             position?: number;
             /** Format: uuid */
@@ -5432,6 +5474,27 @@ export interface components {
             meta: components["schemas"]["ProductListMeta"];
         };
         /**
+         * ProductRecList
+         * @description One of the product page's recommendation lists. `kind` is the list actually shown ("also viewed" below 4 gated neighbours hands over to the `similar` list), `source` is `list` (the stored neighbour list) or `fallback` (same category by popularity, shown under its own honest title), and `sources` names where each item came from.
+         */
+        ProductRecList: {
+            /** @enum {string} */
+            kind: "similar" | "also_viewed" | "goes_with";
+            /** @enum {string} */
+            source: "list" | "fallback";
+            ids: number[];
+            sources: ("picked" | "co_view" | "co_cart" | "co_buy" | "content" | "fallback")[];
+        };
+        /**
+         * ProductRecs
+         * @description The product page's public recommendation lists (the same for every shopper): `similar` ("Similar items"), `also_viewed` ("Shoppers who viewed this also viewed") and `goes_with` ("Goes well with this"; "Frequently bought together" when at least 2 shown items come from co-purchases). `null` hides the widget.
+         */
+        ProductRecs: {
+            similar: components["schemas"]["ProductRecList"] | null;
+            also_viewed: components["schemas"]["ProductRecList"] | null;
+            goes_with: components["schemas"]["ProductRecList"] | null;
+        };
+        /**
          * ProductDetail
          * @description Storefront product detail-page payload — matches `ProductTransformer.forDetail()` exactly (exact stock quantities are not part of it: only `stock_status` and `low_stock_remaining`): the base `Product` shape extended with `description`, `purchase_note`, the full `images` gallery, `variations`, `attribute_links`, and the categories/tags/brands the product belongs to. All translatable fields are resolved from `Accept-Language`.
          */
@@ -5446,6 +5509,8 @@ export interface components {
             warranty?: string | null;
             /** @description Published cross-sell then upsell product ids, de-duplicated, in the shop's order — the "related products" rail. */
             related_product_ids?: number[];
+            /** @description The product page's recommendation lists (similar, also viewed, goes with). Present on the storefront detail (`GET /products/{slug}`) only. */
+            recs?: components["schemas"]["ProductRecs"];
             images?: {
                 id: number;
                 media_id: number;
