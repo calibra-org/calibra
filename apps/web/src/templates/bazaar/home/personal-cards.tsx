@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, type ReactNode } from "react";
 
+import { useMoney } from "#/components/money";
 import { usePersonalRecs, useRecsControls } from "#/lib/client/use-personal-recs";
+import { minorToMajorInput } from "#/lib/format";
 import { productImageSrc } from "#/lib/product-image";
 import { noteArm } from "#/lib/recs/measure";
 import type { RecsWidgetRequest } from "#/lib/recs/request";
@@ -73,6 +75,7 @@ export function PersonalOfferCards({
     const { data, settled } = usePersonalRecs(widgets, { shownRecent, enabled: fallback.length > 0 });
     const controls = useRecsControls();
     const widget = liveWidget(data, "offer_cards");
+    const money = useMoney();
     const cards = useMemo(() => {
         if (!widget?.cards) return null;
         const personal = personalOfferCards(widget.cards, copy, {
@@ -80,9 +83,15 @@ export function PersonalOfferCards({
             product: productHref,
             image: productImageSrc,
             percent: saleDiscount,
+            priceBand: (category, priceMax) =>
+                routes.category.generate(
+                    { slug: category.slug ?? String(category.id) },
+                    { max: minorToMajorInput(priceMax, money.config) },
+                ),
+            price: (minor) => money.format(minor),
         });
         return mergeOfferCards(personal, fallback);
-    }, [widget, copy, fallback]);
+    }, [widget, copy, fallback, money]);
     const shown = cards ?? fallback;
     const personal = cards !== null;
 

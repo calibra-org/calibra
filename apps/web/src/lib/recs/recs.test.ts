@@ -233,8 +233,24 @@ describe("personal-widget copy never promises a personal price", () => {
                 string,
                 unknown
             >;
-            const texts = strings([home.dealsForYou, home.forYou, home.personalCards, home.recsControls, pdp.recs]);
-            assert.ok(texts.length >= 20);
+            const read = (area: string) =>
+                JSON.parse(readFileSync(path.join(root, `messages/bazaar/${locale}/${area}.json`), "utf8")) as Record<
+                    string,
+                    Record<string, unknown>
+                >;
+            const catalog = read("catalog");
+            const checkout = read("checkout");
+            const texts = strings([
+                home.dealsForYou,
+                home.forYou,
+                home.personalCards,
+                home.recsControls,
+                pdp.recs,
+                catalog.shortcuts,
+                checkout.result?.nextOrder,
+                checkout.result?.nextOrderSubtitle,
+            ]);
+            assert.ok(texts.length >= 30);
             for (const text of texts)
                 for (const phrase of FORBIDDEN) assert.ok(!text.toLowerCase().includes(phrase), `${text} ∋ ${phrase}`);
         });
@@ -253,6 +269,8 @@ describe("personal-widget copy never promises a personal price", () => {
                 f.keep_shopping,
                 f.deals_card,
                 f.deals_card_help,
+                f.price_band,
+                f.price_band_help,
             ];
             for (const text of texts) {
                 assert.ok(text);

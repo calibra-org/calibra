@@ -17,9 +17,17 @@ export const REC_WIDGETS = [
     "goes_with",
     "keep_shopping",
     "category_picks",
+    "price_band",
     "deals_for_you",
     "related_viewed",
+    "popular_in_categories",
+    "picked_for_you",
     "cart_complements",
+    "next_order",
+    "empty_state",
+    "best_sellers",
+    "trending",
+    "category_shortcuts",
     "deals_card",
 ] as const;
 export type RecWidget = (typeof REC_WIDGETS)[number];

@@ -47,6 +47,7 @@ export function ListingView({
     emptyCopy,
     defaultSort = null,
     cardStyle = "standard",
+    shortcuts,
 }: {
     kind: ListingContextKind;
     /** Locale-less page path the controls build URLs on. */
@@ -69,6 +70,8 @@ export function ListingView({
     defaultSort?: CatalogSort | null;
     /** How the result cards render (Composer `card_style`). */
     cardStyle?: CardStyle;
+    /** The shopper's personal shortcuts (W19): one island for the phone chip bar, one for the desktop sort row. */
+    shortcuts?: { mobile: ReactNode; desktop: ReactNode };
 }) {
     const t = useTranslations("bazaar.catalog");
     const locale = useLocale();
@@ -100,7 +103,7 @@ export function ListingView({
                 </header>
                 {banner}
                 {above}
-                {controls ? <ChipBar /> : null}
+                {controls ? <ChipBar leading={shortcuts?.mobile} /> : null}
                 <div
                     className={cn(
                         controls &&
@@ -113,7 +116,7 @@ export function ListingView({
                         </div>
                     ) : null}
                     <div className="flex min-w-0 flex-col gap-3">
-                        {controls ? <SortBar className="hidden lg:flex" /> : null}
+                        {controls ? <SortBar className="hidden lg:flex" leading={shortcuts?.desktop} /> : null}
                         <ActiveFilters className={cn(!filtered && "hidden")} />
                         {total === 0 ? (
                             <NoResults
@@ -121,6 +124,7 @@ export function ListingView({
                                 clearHref={filtered ? catalogHref(pathname, params, draftChanges({}, fixed)) : undefined}
                                 categories={noResultsCategories}
                                 popular={model.fallback}
+                                searchTerms={model.searchTerms}
                                 title={filtered ? undefined : emptyCopy?.title}
                                 body={filtered ? undefined : emptyCopy?.body}
                             />

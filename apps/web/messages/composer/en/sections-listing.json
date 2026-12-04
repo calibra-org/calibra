@@ -4,10 +4,17 @@
             "title": "Heading",
             "title_help": "Leave empty to show the default heading (e.g. “Best sellers in this category”).",
             "tone": "Background",
-            "default_sort_help": "Only when the shopper hasn't picked another sort; shared links stay as they are."
+            "default_sort_help": "Only when the shopper hasn't picked another sort; shared links stay as they are.",
+            "rank": "Order"
         },
         "no_data": "Nothing to show for this category; shoppers won't see it.",
-        "above_grid_preview": "Above the product list: these blocks show on the category's listing (leaf categories, or with filters)."
+        "above_grid_preview": "Above the product list: these blocks show on the category's listing (leaf categories, or with filters).",
+        "options": {
+            "rank": {
+                "best_selling": "Best selling",
+                "trending": "Trending this week"
+            }
+        }
     },
     "cat_subcategories": {
         "label": "Sub-categories",

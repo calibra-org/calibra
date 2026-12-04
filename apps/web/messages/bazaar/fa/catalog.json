@@ -101,5 +101,9 @@
     "dealsUpTo": "تا {percent}٪",
     "collectionEmptyTitle": "این مجموعه فعلاً کالایی ندارد",
     "collectionEmptyBody": "به‌زودی کالاهای تازه به این مجموعه اضافه می‌شود.",
-    "collectionCount": "{count} کالا"
+    "collectionCount": "{count} کالا",
+    "trendingIn": "پرطرفدارهای این هفته در {name}",
+    "shortcuts": "بر اساس بازدیدهای شما",
+    "popularSearches": "جست‌وجوهای پرتکرار",
+    "newestProducts": "تازه‌ترین کالاها"
 }

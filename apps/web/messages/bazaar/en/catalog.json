@@ -101,5 +101,9 @@
     "dealsUpTo": "up to {percent}%",
     "collectionEmptyTitle": "This collection has no products yet",
     "collectionEmptyBody": "New products are added to this collection soon.",
-    "collectionCount": "{count} products"
+    "collectionCount": "{count} products",
+    "trendingIn": "Trending in {name} this week",
+    "shortcuts": "Based on your views",
+    "popularSearches": "Popular searches",
+    "newestProducts": "New arrivals"
 }

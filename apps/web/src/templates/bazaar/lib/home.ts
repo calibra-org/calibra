@@ -314,7 +314,7 @@ export function badgeItems(items: unknown, locale: string, known: ReadonlySet<st
 }
 
 /** The category rail sorts a merchant can pick (anything else reads as popularity). */
-export const CATEGORY_RAIL_SORTS = ["popularity", "newest", "discount"] as const;
+export const CATEGORY_RAIL_SORTS = ["popularity", "trending", "newest", "discount"] as const;
 export type CategoryRailSort = (typeof CATEGORY_RAIL_SORTS)[number];
 
 export function categoryRailSort(value: unknown): CategoryRailSort {
@@ -356,5 +356,26 @@ export function roundRobin<T extends { id: number }>(lists: readonly (readonly T
 
 /** The listing a category rail's "see all" opens: that category, in the rail's own order. */
 export function categoryRailHref(id: number, sort: CategoryRailSort): string {
-    return routes.products.generate(undefined, { category: id, sort });
+    /** `trending` is a rails-only order (it never paginates), so "see all" opens the category's best sellers. */
+    return routes.products.generate(undefined, { category: id, sort: sort === "trending" ? "popularity" : sort });
+}
+
+/** A rail needs this many trending items before it shows "Trending this week"; else best sellers (W16 fallback). */
+export const TRENDING_MIN = 4;
+
+/**
+ * A trending rail's list (W16): the trending items when there are enough, else the best sellers, and
+ * which of the two it is, so the rail titles itself honestly.
+ */
+export function trendingOrBest<T>(
+    trending: readonly T[],
+    best: readonly T[],
+    min = TRENDING_MIN,
+): { products: T[]; trending: boolean } {
+    return trending.length >= min ? { products: [...trending], trending: true } : { products: [...best], trending: false };
+}
+
+/** A best-seller section's `rank` setting (`best_selling` default). */
+export function rankSetting(value: unknown): "best_selling" | "trending" {
+    return value === "trending" ? "trending" : "best_selling";
 }

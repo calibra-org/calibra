@@ -4,8 +4,23 @@
  * it) and the route handler (to clean what arrives before it is signed for the API).
  */
 
-/** The personal widgets a page may ask for: the deals band (W8), Related to items you viewed (W9), the offer cards (W5/W6/W8 card). */
-export type RecWidgetKey = "deals_for_you" | "related_viewed" | "offer_cards";
+/**
+ * The personal widgets a page may ask for: the deals band (W8), Related to items you viewed (W9), the
+ * offer cards (W5/W6/W7/W8 card); Phase 2: Popular in your categories (W10), Picked for you (W11), a
+ * category page's shortcuts (W19) and For your next order (W13, the order confirmation).
+ */
+export type RecWidgetKey =
+    | "deals_for_you"
+    | "related_viewed"
+    | "offer_cards"
+    | "popular_in_categories"
+    | "picked_for_you"
+    | "category_shortcuts"
+    | "next_order";
+
+/** The pages that send the batched request. */
+export type RecsPage = "home" | "category" | "checkout_success";
+const PAGES: readonly RecsPage[] = ["home", "category", "checkout_success"];
 
 export interface RecsWidgetRequest {
     key: RecWidgetKey;
@@ -15,10 +30,16 @@ export interface RecsWidgetRequest {
     keep_shopping?: boolean;
     /** `offer_cards`: may one card be "Deals for you" (the Composer switch, default on). */
     deals_card?: boolean;
+    /** `offer_cards`: may one card be "{category} under {price}" (the Composer switch, default on). */
+    price_band?: boolean;
+    /** `category_shortcuts`: the listing's category. */
+    category_id?: number;
+    /** `next_order`: the products just bought (the device's newest purchase, or the order's lines). */
+    anchor_ids?: number[];
 }
 
 export interface RecsRequestBody {
-    page: "home";
+    page: RecsPage;
     widgets: RecsWidgetRequest[];
     viewed: Array<{ id: number; at: string }>;
     cart: number[];
@@ -34,9 +55,13 @@ export const WIDGET_BOUNDS: Record<RecWidgetKey, { min: number; max: number }> =
     deals_for_you: { min: 4, max: 16 },
     related_viewed: { min: 6, max: 24 },
     offer_cards: { min: 1, max: 4 },
+    popular_in_categories: { min: 6, max: 24 },
+    picked_for_you: { min: 8, max: 24 },
+    category_shortcuts: { min: 1, max: 4 },
+    next_order: { min: 4, max: 12 },
 };
 
-const LIMITS = { widgets: 6, viewed: 30, cart: 50, purchased: 100, hidden: 100 } as const;
+const LIMITS = { widgets: 6, viewed: 30, cart: 50, purchased: 100, hidden: 100, anchors: 20 } as const;
 
 const ids = (value: unknown, max: number): number[] =>
     Array.isArray(value)
@@ -45,7 +70,15 @@ const ids = (value: unknown, max: number): number[] =>
 
 /** A widget request with its count clamped to the widget's bounds, or `null` for an unknown key. */
 export function cleanWidget(entry: unknown): RecsWidgetRequest | null {
-    const raw = (entry ?? {}) as { key?: unknown; count?: unknown; keep_shopping?: unknown; deals_card?: unknown };
+    const raw = (entry ?? {}) as {
+        key?: unknown;
+        count?: unknown;
+        keep_shopping?: unknown;
+        deals_card?: unknown;
+        price_band?: unknown;
+        category_id?: unknown;
+        anchor_ids?: unknown;
+    };
     if (typeof raw.key !== "string" || !Object.hasOwn(WIDGET_BOUNDS, raw.key)) return null;
     const key = raw.key as RecWidgetKey;
     const count = Number(raw.count);
@@ -55,6 +88,16 @@ export function cleanWidget(entry: unknown): RecsWidgetRequest | null {
     if (key === "offer_cards") {
         if (raw.keep_shopping === false) widget.keep_shopping = false;
         if (raw.deals_card === false) widget.deals_card = false;
+        if (raw.price_band === false) widget.price_band = false;
+    }
+    if (key === "category_shortcuts") {
+        const category = Number(raw.category_id);
+        if (!Number.isInteger(category) || category <= 0) return null;
+        widget.category_id = category;
+    }
+    if (key === "next_order") {
+        const anchors = ids(raw.anchor_ids, LIMITS.anchors);
+        if (anchors.length > 0) widget.anchor_ids = anchors;
     }
     return widget;
 }
@@ -63,7 +106,7 @@ export function cleanWidget(entry: unknown): RecsWidgetRequest | null {
 export function sanitizeRecsBody(raw: unknown): RecsRequestBody | null {
     if (typeof raw !== "object" || raw === null) return null;
     const body = raw as Record<string, unknown>;
-    if (body.page !== "home") return null;
+    if (typeof body.page !== "string" || !(PAGES as readonly string[]).includes(body.page)) return null;
     const widgets: RecsWidgetRequest[] = [];
     for (const entry of Array.isArray(body.widgets) ? body.widgets.slice(0, LIMITS.widgets) : []) {
         const widget = cleanWidget(entry);
@@ -84,7 +127,7 @@ export function sanitizeRecsBody(raw: unknown): RecsRequestBody | null {
     }
     const shown = Number(body.shown_recent);
     return {
-        page: "home",
+        page: body.page as RecsPage,
         widgets,
         viewed,
         cart: ids(body.cart, LIMITS.cart),
@@ -94,7 +137,10 @@ export function sanitizeRecsBody(raw: unknown): RecsRequestBody | null {
     };
 }
 
-/** Whether a guest has anything to personalize from (no seeds: the page never asks, §6.8 rule 5). */
-export function hasSeeds(body: Pick<RecsRequestBody, "viewed" | "cart">): boolean {
-    return body.viewed.length > 0 || body.cart.length > 0;
+/**
+ * Whether a guest has anything to personalize from (no seeds: the page never asks, §6.8 rule 5). The
+ * order confirmation's just-bought products count as seeds for "For your next order".
+ */
+export function hasSeeds(body: Pick<RecsRequestBody, "viewed" | "cart"> & { anchors?: number }): boolean {
+    return body.viewed.length > 0 || body.cart.length > 0 || (body.anchors ?? 0) > 0;
 }

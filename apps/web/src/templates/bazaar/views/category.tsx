@@ -9,6 +9,7 @@ import type { CategoryLandingModel, ListingModel } from "#/lib/page-models/catal
 import { categoryListingHref } from "../catalog/category-href";
 import { listingDesign } from "../catalog/design-settings";
 import { ListingView } from "../catalog/listing-view";
+import { CategoryShortcuts } from "../catalog/personal-shortcuts";
 import { BAZAAR_KIT } from "../composer/kit";
 import type { ListingContext } from "../composer/listing/context";
 import { LISTING_RENDERERS } from "../composer/listing/sections";
@@ -172,6 +173,14 @@ export function CategoryListingView({
             noResultsCategories={children.length > 0 ? children : data.roots}
             defaultSort={defaultSort}
             cardStyle={cardStyle}
+            shortcuts={
+                design.edit
+                    ? undefined
+                    : {
+                          mobile: <CategoryShortcuts categoryId={data.id} at="mobile" label={t("shortcuts")} />,
+                          desktop: <CategoryShortcuts categoryId={data.id} at="desktop" label={t("shortcuts")} />,
+                      }
+            }
             above={
                 chips || hasZone ? (
                     <>

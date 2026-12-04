@@ -1,5 +1,6 @@
 import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { routes } from "#/lib/routes";
 import { ShopLink } from "#/templates/bazaar/ui/link";
@@ -14,7 +15,7 @@ import { Container } from "../ui/layout";
  * The bazaar 404: an icon, the message, the way home, and the top categories as chips — never a dead
  * end. `tree` is optional (the root not-found renders without the shell's data).
  */
-export function NotFoundView({ tree = [] }: { tree?: CategoryNode[] }) {
+export function NotFoundView({ tree = [], after }: { tree?: CategoryNode[]; after?: ReactNode }) {
     const t = useTranslations("bazaar.common");
     return (
         <Container className="py-8">
@@ -41,6 +42,7 @@ export function NotFoundView({ tree = [] }: { tree?: CategoryNode[] }) {
                     ))}
                 </nav>
             ) : null}
+            {after ? <div className="mt-8">{after}</div> : null}
             <p className="sr-only">
                 <ShopLink href={routes.search.generate()}>{t("search")}</ShopLink>
             </p>

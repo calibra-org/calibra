@@ -140,7 +140,11 @@
             "deals_card_help": "Shown only when the deals band is not already personal for that shopper",
             "for_you_source": "Suggestions from",
             "for_you_fallback": "For new shoppers",
-            "for_you_fallback_help": "Shoppers who haven't viewed anything yet see this rail under its own title"
+            "for_you_fallback_help": "Shoppers who haven't viewed anything yet see this rail under its own title",
+            "price_band": "“Category under a price” card",
+            "price_band_help": "Only for a category whose prices really spread; set the price per category in the recommendation settings, otherwise it is the category's median price",
+            "rank": "Order",
+            "rank_help": "“Trending this week” shows items viewed and bought more than usual right now; when too few qualify, best sellers show instead"
         },
         "options": {
             "card": {
@@ -160,7 +164,8 @@
             "sort": {
                 "popularity": "Most popular",
                 "newest": "Newest",
-                "discount": "Biggest discount"
+                "discount": "Biggest discount",
+                "trending": "Trending this week"
             },
             "layout": {
                 "image_start": "Image first",
@@ -173,11 +178,17 @@
                 "accent": "Brand"
             },
             "for_you_source": {
-                "browsing": "The shopper's views"
+                "browsing": "The shopper's views",
+                "trending_categories": "Popular in their categories",
+                "picked": "Picked for each shopper"
             },
             "for_you_fallback": {
                 "best_selling": "Best sellers",
                 "newest": "New arrivals"
+            },
+            "rank": {
+                "best_selling": "Best selling",
+                "trending": "Trending this week"
             }
         },
         "hints": {

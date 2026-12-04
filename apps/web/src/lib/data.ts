@@ -14,6 +14,7 @@ import {
     productListLive,
     productListPage,
     sharedListAllowed,
+    popularSearchTerms,
 } from "#/lib/data/public/catalog";
 import { type TenantKey, tenantKeyOf } from "#/lib/data/public/client";
 import { canonicalKey } from "#/lib/data/public/keys";
@@ -174,6 +175,16 @@ export const getCategories = cache(async (): Promise<Category[]> => {
 export const getCategory = cache(async (slug: string): Promise<Category | null> => {
     const { tenant, locale } = await requireScope();
     return categoryBySlug(tenant, locale, slug);
+});
+
+/** The shop's most searched terms (the no-results page's chips, W14); `[]` on any failure. */
+export const getPopularSearchTerms = cache(async (): Promise<string[]> => {
+    try {
+        const { tenant, locale } = await requireScope();
+        return await popularSearchTerms(tenant, locale, 8);
+    } catch {
+        return [];
+    }
 });
 
 export const getBrands = cache(async (): Promise<Brand[]> => {

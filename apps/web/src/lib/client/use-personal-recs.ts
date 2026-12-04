@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import { RECENT_STORAGE_KEY, parseRecent } from "#/lib/recently-viewed";
 import { controlsSnapshot, parseHidden, personalOn, readPurchases, subscribeControls } from "#/lib/recs/device";
-import { hasSeeds, type RecsRequestBody, type RecsWidgetRequest } from "#/lib/recs/request";
+import { hasSeeds, type RecsPage, type RecsRequestBody, type RecsWidgetRequest } from "#/lib/recs/request";
 
 import { bffUrl } from "./bff";
 import type { CardProduct } from "./card-product";
@@ -16,7 +16,7 @@ import { useSession } from "./use-session";
 /** One recommended card with why it is there (the API's reasons). */
 export interface PersonalItem {
     product: CardProduct;
-    reasons: Array<"price_drop" | "viewed" | "in_category" | "related" | "on_sale">;
+    reasons: Array<"price_drop" | "viewed" | "in_category" | "related" | "on_sale" | "trending" | "new" | "complement">;
     category_id: number | null;
 }
 
@@ -27,9 +27,11 @@ export interface PersonalCategory {
     slug: string | null;
 }
 
-/** One personal 2×2 offer card (keep shopping, picks with product or sub-category tiles, deals). */
+/** One personal 2×2 offer card (keep shopping, picks with product or sub-category tiles, deals, a price band). */
 export interface PersonalCard {
-    kind: "keep_shopping" | "picks" | "deals";
+    kind: "keep_shopping" | "picks" | "deals" | "price_band";
+    /** `price_band` only: the threshold in Rial minor units (every tile is at or under it). */
+    price_max?: number | null;
     category: PersonalCategory | null;
     /** The merchant's headline for this category's picks card (`null`: the default title). */
     headline?: string | null;
@@ -46,6 +48,12 @@ export interface PersonalWidget {
     cards?: PersonalCard[];
     /** `related_viewed` only: the one view behind the list ("Because you viewed X"). */
     seed?: { id: number; name: string | null } | null;
+    /** `popular_in_categories` only: the one or two categories the list draws from. */
+    categories?: PersonalCategory[];
+    /** `category_shortcuts` only: child categories, then brands. */
+    chips?: Array<{ kind: "category" | "brand"; id: number; name: string; slug: string | null; count: number }>;
+    /** `next_order` only: complements of the purchase, or related to the shopper's views. */
+    basis?: "purchase" | "views";
 }
 
 /** `POST /api/recs`'s answer, or `null` (no shop, a crawler, a slow API: keep the fallback). */
@@ -109,7 +117,7 @@ async function postRecs(locale: string, body: RecsRequestBody, signal: AbortSign
  */
 export function usePersonalRecs(
     widgets: readonly RecsWidgetRequest[],
-    options: { shownRecent?: number; enabled?: boolean } = {},
+    options: { shownRecent?: number; enabled?: boolean; page?: RecsPage } = {},
 ): { data: PersonalRecs | null; settled: boolean } {
     const locale = useLocale();
     const { signedIn, known } = useSession();
@@ -126,7 +134,8 @@ export function usePersonalRecs(
         controls.on &&
         known &&
         widgets.length > 0 &&
-        (signedIn || hasSeeds({ viewed, cart: cartIds }));
+        (signedIn ||
+            hasSeeds({ viewed, cart: cartIds, anchors: widgets.reduce((n, widget) => n + (widget.anchor_ids?.length ?? 0), 0) }));
     /**
      * The seeds are read when the request starts, not part of its key: an add to cart on this page
      * must not reorder the band under the shopper's finger (the next visit to the page asks again).
@@ -136,11 +145,12 @@ export function usePersonalRecs(
         seeds.current = { viewed, cart: cartIds, hidden: [...controls.hidden] };
     }, [viewed, cartIds, controls.hidden]);
     const shownRecent = options.shownRecent ?? 0;
+    const page = options.page ?? "home";
     const query = useQuery({
-        queryKey: ["recs", "personal", locale, signedIn, widgets, shownRecent],
+        queryKey: ["recs", "personal", page, locale, signedIn, widgets, shownRecent],
         queryFn: ({ signal }) => {
             const body: RecsRequestBody = {
-                page: "home",
+                page,
                 widgets: [...widgets],
                 viewed: seeds.current.viewed,
                 cart: seeds.current.cart,

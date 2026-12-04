@@ -9,6 +9,7 @@ import {
     getAttributesWithTerms,
     getBrands,
     getMoneyConfig,
+    getPopularSearchTerms,
     getProductFacets,
     listProducts,
     type ProductListQuery,
@@ -39,6 +40,8 @@ export interface ListingModel {
     money: MoneyFormatConfig;
     /** Best sellers to suggest when the listing is empty (never a dead end); `[]` otherwise. */
     fallback: CardProduct[];
+    /** The shop's most searched terms, for an empty search (W14); `[]` otherwise. */
+    searchTerms: string[];
 }
 
 /** How many attribute facets a listing offers (the API filters one attribute at a time). */
@@ -75,7 +78,11 @@ export async function loadListing(params: CatalogParams, fixed: Partial<CatalogP
         getAttributesWithTerms(),
         priceSpan(query, money),
     ]);
-    const fallback = result.meta.total === 0 ? await cardRail({ sort: "popularity", limit: 12 }) : [];
+    const empty = result.meta.total === 0;
+    const [fallback, searchTerms] = await Promise.all([
+        empty ? cardRail({ sort: "popularity", limit: 12 }) : Promise.resolve([]),
+        empty && params.q ? getPopularSearchTerms() : Promise.resolve([]),
+    ]);
     return {
         page: { data: result.data.map(toCardProduct), meta: result.meta },
         brands: brands
@@ -98,6 +105,7 @@ export async function loadListing(params: CatalogParams, fixed: Partial<CatalogP
         price,
         money,
         fallback,
+        searchTerms: searchTerms.filter((term) => term !== (params.q ?? "").trim().toLowerCase()),
     };
 }
 

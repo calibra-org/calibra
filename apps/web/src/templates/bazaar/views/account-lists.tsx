@@ -7,6 +7,7 @@ import { routes } from "#/lib/routes";
 
 import { ListItemActions, ListsManager } from "../account/lists";
 import { AccountPage } from "../account/parts";
+import { EmptySuggestions } from "../product/empty-suggestions";
 import { ProductCard } from "../product/product-card";
 import { ButtonLink } from "../ui/button";
 import { EmptyState } from "../ui/feedback";
@@ -41,6 +42,7 @@ export function AccountListView({
     page: number;
 }) {
     const t = useTranslations("wishlist");
+    const th = useTranslations("bazaar.catalog");
     const products = items.data.flatMap((item) => (item.product ? [item.product] : []));
     return (
         <AccountPage
@@ -65,6 +67,9 @@ export function AccountListView({
                         body={t("emptyListBody")}
                         action={<ButtonLink href={routes.products.generate()}>{t("browse")}</ButtonLink>}
                     />
+                    <div className="px-4 pb-4">
+                        <EmptySuggestions bestTitle={th("popularNow")} newestTitle={th("newestProducts")} />
+                    </div>
                 </div>
             ) : (
                 <ul className={ACCOUNT_GRID}>

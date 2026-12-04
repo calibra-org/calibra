@@ -2,7 +2,7 @@
 
 import { ArrowDownWideNarrow, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { localDigits } from "#/lib/format";
 import { cn } from "#/templates/bazaar/lib/cn";
@@ -25,7 +25,7 @@ const ATTRIBUTE_CHIPS = 2;
  * a chip per facet (price, brand, the first attributes) that opens the filter sheet straight on that
  * facet, showing its applied value. Scrolls sideways; hidden from `lg` (the sidebar takes over).
  */
-export function ChipBar({ className }: { className?: string }) {
+export function ChipBar({ className, leading }: { className?: string; leading?: ReactNode }) {
     const t = useTranslations("bazaar.catalog");
     const locale = useLocale();
     const { params, fixed, facets, currency, navigate, defaultSort } = useListing();
@@ -50,6 +50,7 @@ export function ChipBar({ className }: { className?: string }) {
             )}
         >
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none">
+                {leading}
                 <Chip
                     iconStart={<ArrowDownWideNarrow aria-hidden="true" className="size-4" />}
                     active={sort !== null}

@@ -34,6 +34,8 @@
         "nextCod": "Have the amount ready when the courier arrives.",
         "nextBank": "Your order ships once the transfer reaches the shop.",
         "noCharge": "No money was taken. If your bank did charge you, it is refunded automatically.",
-        "guestKeep": "Keep this number — the shop will ask for it when you follow up on your order."
+        "guestKeep": "Keep this number — the shop will ask for it when you follow up on your order.",
+        "nextOrder": "For your next order",
+        "nextOrderSubtitle": "Goes well with what you just bought"
     }
 }

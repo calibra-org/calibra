@@ -45,7 +45,7 @@ export const categoryProducts = cache(async (id: number, sort: CategoryRailSort,
 );
 
 /** The shop's catalog by one sort (the public fallback of "Related to items you viewed"). */
-export const sortedProducts = cache(async (sort: "popularity" | "newest", limit: number): Promise<CardProduct[]> =>
+export const sortedProducts = cache(async (sort: "popularity" | "newest" | "trending", limit: number): Promise<CardProduct[]> =>
     (await productRail({ sort, limit })).map(toCardProduct),
 );
 

@@ -65,6 +65,38 @@ export function addPurchases(list: PurchaseEntry[], ids: readonly number[], now:
     return [...fresh.map((id) => ({ id, at })), ...list.filter((entry) => !fresh.includes(entry.id))].slice(0, PURCHASES_LIMIT);
 }
 
+/**
+ * The products of the device's newest purchase (the order just placed: `recordPurchases` stamps one
+ * order's products with one time), for the order confirmation's "For your next order" (§3.4 W13).
+ * Needs no clock: the newest entries are the ones that share the latest timestamp.
+ */
+export function latestPurchaseIds(raw: string | null | undefined): number[] {
+    return newestBatch(parseAll(raw));
+}
+
+/** Every well-formed entry of the stored list, regardless of age. */
+function parseAll(raw: string | null | undefined): PurchaseEntry[] {
+    if (!raw) return [];
+    try {
+        const value: unknown = JSON.parse(raw);
+        if (!Array.isArray(value)) return [];
+        return value.flatMap((item) => {
+            const id = Number((item as { id?: unknown })?.id);
+            const at = String((item as { at?: unknown })?.at ?? "");
+            return Number.isInteger(id) && id > 0 && !Number.isNaN(Date.parse(at)) ? [{ id, at }] : [];
+        });
+    } catch {
+        return [];
+    }
+}
+
+/** The ids sharing the newest timestamp. */
+function newestBatch(entries: readonly PurchaseEntry[]): number[] {
+    let latest = Number.NEGATIVE_INFINITY;
+    for (const entry of entries) latest = Math.max(latest, Date.parse(entry.at));
+    return [...new Set(entries.filter((entry) => Date.parse(entry.at) === latest).map((entry) => entry.id))];
+}
+
 /** Read the device's purchases (empty when storage is unavailable). */
 export function readPurchases(now: Date): PurchaseEntry[] {
     try {

@@ -157,6 +157,7 @@ describe("swap rules for the personal cards and rails", () => {
                 subtitle: "s",
                 deals: "d",
                 dealsHref: "/deals",
+                priceBand: "{category} زیر {price}",
             },
             {
                 category: (c) => `/category/${c.slug ?? c.id}`,
@@ -187,6 +188,7 @@ describe("swap rules for the personal cards and rails", () => {
                 subtitle: "s",
                 deals: "d",
                 dealsHref: "/deals",
+                priceBand: "{category} زیر {price}",
             },
             {
                 category: (c) => `/category/${c.slug ?? c.id}`,

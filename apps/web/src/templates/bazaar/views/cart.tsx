@@ -1,4 +1,4 @@
-import { Eye, Flame, Sparkles } from "lucide-react";
+import { Flame, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { CardProduct } from "#/lib/client/card-product";
@@ -7,6 +7,7 @@ import { routes } from "#/lib/routes";
 
 import { type CartTab, CartView } from "../cart/cart-view";
 import { ProductRail } from "../product/product-rail";
+import { RecentlyViewedRail } from "../product/recently-viewed-rail";
 import { RecsMeasure } from "../product/recs-measure";
 import { ShellHide } from "../shell/shell-hide";
 import { Skeleton } from "../ui/feedback";
@@ -26,34 +27,51 @@ export interface CartViewData {
  */
 export function CartPageView({ data }: { data: CartViewData }) {
     const t = useTranslations("bazaar.cart");
-    const rails = (
+    const empty = (data.cart?.items?.length ?? 0) === 0;
+    /**
+     * The shopper's own recently viewed products: the account's list (server) for a signed-in shopper,
+     * else this browser's list, read after hydration (W4 / W14).
+     */
+    const recent = (
+        <RecentlyViewedRail
+            initial={data.recent.length > 0 ? data.recent : undefined}
+            title={t("recent")}
+            href={routes.account.recentlyViewed.generate()}
+        />
+    );
+    const popular = (
+        <ProductRail
+            title={t("popular")}
+            icon={Flame}
+            products={data.popular}
+            href={routes.products.generate(undefined, { sort: "popularity" })}
+            lazy
+        />
+    );
+    /**
+     * An empty cart is not a dead end (W14, `docs/recommendations.md` §3.4): what the shopper looked at
+     * first, then the best sellers (saved-for-later items have their own tab above).
+     */
+    const rails = empty ? (
+        <>
+            {recent}
+            {popular}
+        </>
+    ) : (
         <>
             {data.complete.length > 0 ? (
                 <RecsMeasure widget="cart_complements" ids={data.complete.map((product) => product.id)}>
                     <ProductRail title={t("completeCart")} icon={Sparkles} products={data.complete} markRecs lazy />
                 </RecsMeasure>
             ) : null}
-            <ProductRail
-                title={t("popular")}
-                icon={Flame}
-                products={data.popular}
-                href={routes.products.generate(undefined, { sort: "popularity" })}
-                lazy
-            />
-            <ProductRail
-                title={t("recent")}
-                icon={Eye}
-                products={data.recent}
-                href={routes.account.recentlyViewed.generate()}
-                lazy
-            />
+            {popular}
+            {recent}
         </>
     );
-    const hasRails = data.complete.length + data.popular.length + data.recent.length > 0;
     return (
         <>
             <ShellHide parts={["mobile-footer"]} />
-            <CartView initial={data.cart} initialTab={data.initialTab} rails={hasRails ? rails : undefined} />
+            <CartView initial={data.cart} initialTab={data.initialTab} rails={rails} />
         </>
     );
 }

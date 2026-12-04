@@ -21,6 +21,13 @@ const shown = (section: ZoneSection) => !(section.hidden?.mobile && section.hidd
 /** How many items the home's "Related to items you viewed" rail shows by default. */
 export const FOR_YOU_DEFAULT = 12;
 
+/** The `for_you_rail` source → the personal widget it asks for (W9; Phase 2: W10, W11). */
+export function forYouWidget(source: unknown): "related_viewed" | "popular_in_categories" | "picked_for_you" {
+    if (source === "trending_categories") return "popular_in_categories";
+    if (source === "picked") return "picked_for_you";
+    return "related_viewed";
+}
+
 /**
  * The page's personal widgets, in the zone's order: the deals band and the offer cards in personal
  * mode, and "Related to items you viewed". The counts are each section's public fallback size (the
@@ -37,9 +44,11 @@ export function pageRecsWidgets(zone: readonly ZoneSection[]): RecsWidgetRequest
             const widget: RecsWidgetRequest = { key: "offer_cards", count: settingCount(settings.max_grids, 4, 1, 4) };
             if (settings.keep_shopping === false) widget.keep_shopping = false;
             if (settings.deals_card === false) widget.deals_card = false;
+            if (settings.price_band === false) widget.price_band = false;
             widgets.push(widget);
         } else if (section.type === "bazaar.for_you_rail") {
-            widgets.push({ key: "related_viewed", count: settingCount(settings.count, FOR_YOU_DEFAULT, 6, 24) });
+            const key = forYouWidget(settings.source);
+            widgets.push({ key, count: settingCount(settings.count, FOR_YOU_DEFAULT, key === "picked_for_you" ? 8 : 6, 24) });
         }
         if (widgets.some((widget, index) => widgets.findIndex((other) => other.key === widget.key) !== index)) widgets.pop();
     }
@@ -77,7 +86,7 @@ export interface OfferCardData {
     href: string;
     tiles: OfferCardTile[];
     /** What the card is, for measurement: a shop card, or a personal widget. */
-    widget?: "keep_shopping" | "category_picks" | "deals_card";
+    widget?: "keep_shopping" | "category_picks" | "deals_card" | "price_band";
 }
 
 /** The copy and links a personal card needs (translated and built on the server). */
@@ -89,6 +98,8 @@ export interface PersonalCardCopy {
     subtitle: string;
     deals: string;
     dealsHref: string;
+    /** "{category} under {price}" (W7; both are replaced, the price formatted by the shop's currency). */
+    priceBand: string;
 }
 
 /**
@@ -128,6 +139,10 @@ export function personalOfferCards(
         product: ProductHref;
         image: (product: PersonalCard["items"][number]["product"]) => string | null;
         percent: (product: PersonalCard["items"][number]["product"]) => number | null;
+        /** A price-band card's link: the category's listing capped at the threshold (minor units). */
+        priceBand?: (category: { id: number; slug: string | null }, priceMax: number) => string;
+        /** A threshold as the shopper reads it (the shop's currency). */
+        price?: (minor: number) => string;
     },
 ): OfferCardData[] {
     const out: OfferCardData[] = [];
@@ -163,6 +178,19 @@ export function personalOfferCards(
             continue;
         }
         if (!card.category) continue;
+        if (card.kind === "price_band") {
+            if (!card.price_max || !links.priceBand || !links.price) continue;
+            out.push({
+                key: `price_band-${card.category.id}`,
+                categoryId: card.category.id,
+                title: copy.priceBand.replace("{category}", name).replace("{price}", links.price(card.price_max)),
+                subtitle: copy.subtitle,
+                href: links.priceBand(card.category, card.price_max),
+                tiles: tiles.slice(0, 4),
+                widget: "price_band",
+            });
+            continue;
+        }
         out.push({
             key: `${card.kind}-${card.category.id}`,
             categoryId: card.category.id,

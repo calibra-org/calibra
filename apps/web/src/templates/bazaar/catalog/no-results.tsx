@@ -6,14 +6,17 @@ import { routes } from "#/lib/routes";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { ProductRail } from "../product/product-rail";
+import { RecentlyViewedRail } from "../product/recently-viewed-rail";
 import { ButtonLink } from "../ui/button";
 import { ChipLink } from "../ui/chip";
 import { EmptyState } from "../ui/feedback";
 
 /**
- * The empty listing, never a dead end: what happened ("no results for «q»" / "nothing matches these
- * filters"), a way out (clear filters, browse everything), search tips for a query, category chips
- * to jump to, and a best-sellers rail.
+ * The empty listing, never a dead end (`docs/recommendations.md` §3.4 W14): what happened ("no results
+ * for «q»" / "nothing matches these filters"), a way out (clear filters, browse everything), search tips
+ * for a query, the shop's most searched terms (aggregate: 5+ searches in 30 days that found results),
+ * category chips to jump to, the shopper's own recently viewed products (this browser's list or the
+ * account's) and a best-sellers rail.
  */
 export function NoResults({
     query,
@@ -22,6 +25,7 @@ export function NoResults({
     popular,
     title,
     body: bodyOverride,
+    searchTerms = [],
 }: {
     /** The search query, when the empty listing is a search. */
     query?: string;
@@ -33,8 +37,11 @@ export function NoResults({
     title?: string;
     /** Overrides the explanation line. */
     body?: string;
+    /** The shop's most searched terms (an empty search only). */
+    searchTerms?: string[];
 }) {
     const t = useTranslations("bazaar.catalog");
+    const tc = useTranslations("bazaar.home");
     const tips = query && !clearHref;
     let body = t("noResultsBody");
     if (clearHref) body = t("noResultsFiltersBody");
@@ -64,6 +71,21 @@ export function NoResults({
                         <li>{t("tips.fewer")}</li>
                     </ul>
                 ) : null}
+                {tips && searchTerms.length > 0 ? (
+                    <nav
+                        aria-label={t("popularSearches")}
+                        className="mx-auto mb-6 flex max-w-2xl flex-col items-center gap-3 border-t border-divider pt-5"
+                    >
+                        <h2 className="text-body-sm font-bold text-muted-foreground">{t("popularSearches")}</h2>
+                        <div className="flex flex-wrap justify-center gap-2">
+                            {searchTerms.slice(0, 8).map((term) => (
+                                <ChipLink key={term} href={routes.search.generate(undefined, { q: term })}>
+                                    <bdi>{term}</bdi>
+                                </ChipLink>
+                            ))}
+                        </div>
+                    </nav>
+                ) : null}
                 {categories.length > 0 ? (
                     <nav
                         aria-label={t("tryCategories")}
@@ -80,6 +102,7 @@ export function NoResults({
                     </nav>
                 ) : null}
             </div>
+            <RecentlyViewedRail initial={undefined} title={tc("recent")} />
             <ProductRail
                 title={t("popularNow")}
                 icon={Flame}

@@ -2,12 +2,14 @@ import { CircleCheck, CircleX, Hourglass, type LucideIcon, Package, Truck, Walle
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import type { CardProduct } from "#/lib/client/card-product";
 import { localDigits } from "#/lib/format";
 import type { CheckoutFailedModel, CheckoutSuccessModel, FailedQuery } from "#/lib/page-models/checkout";
 import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { AccountWelcomeNote } from "../checkout/account-welcome";
+import { NextOrderRail } from "../checkout/next-order";
 import { AutoRecheck, OrderNumberCopy, RetryPaymentPanel } from "../checkout/result-parts";
 import { Amount } from "../ui/amount";
 import { ButtonLink } from "../ui/button";
@@ -35,6 +37,7 @@ function ResultFrame({
     body,
     children,
     actions,
+    after,
 }: {
     tone: ResultTone;
     icon: LucideIcon;
@@ -42,6 +45,8 @@ function ResultFrame({
     body: ReactNode;
     children?: ReactNode;
     actions: ReactNode;
+    /** Below the result box (the order confirmation's "For your next order"). */
+    after?: ReactNode;
 }) {
     return (
         <Container className="py-6 lg:py-12">
@@ -54,6 +59,7 @@ function ResultFrame({
                 {children ? <div className="mt-6 space-y-5">{children}</div> : null}
                 <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-center">{actions}</div>
             </div>
+            {after ? <div className="mt-8 lg:mt-12">{after}</div> : null}
         </Container>
     );
 }
@@ -96,8 +102,16 @@ function NextSteps({ steps }: { steps: { icon: LucideIcon; text: string }[] }) {
  * (status, total, payment method), bank-transfer payee details, what happens next for the chosen
  * method, and the way into the order or back to the shop.
  */
-export function CheckoutSuccessView({ model }: { model: CheckoutSuccessModel }) {
+export function CheckoutSuccessView({
+    model,
+    nextOrder,
+}: {
+    model: CheckoutSuccessModel;
+    /** The public fallback of "For your next order" (W13): the shop's best sellers and their basis. */
+    nextOrder?: { fallback: CardProduct[]; rankedBy: "sales" | "engagement" };
+}) {
     const t = useTranslations("result");
+    const th = useTranslations("bazaar.home");
     const tb = useTranslations("bazaar.checkout.result");
     const ts = useTranslations("status");
     const tk = useTranslations("checkout");
@@ -126,6 +140,29 @@ export function CheckoutSuccessView({ model }: { model: CheckoutSuccessModel }) 
             icon={methodCode === "bank_transfer" ? Hourglass : CircleCheck}
             title={offline ? t("offlineTitle") : t("successTitle")}
             body={body}
+            after={
+                nextOrder && nextOrder.fallback.length > 0 ? (
+                    <NextOrderRail
+                        fallback={nextOrder.fallback}
+                        fallbackTitle={nextOrder.rankedBy === "sales" ? th("bestSellers") : th("mostViewed")}
+                        fallbackHref={routes.products.generate(undefined, { sort: "popularity" })}
+                        copy={{
+                            why: th("dealsForYou.why"),
+                            whyBody: th("dealsForYou.whyBody"),
+                            close: th("dealsForYou.close"),
+                            switchLabel: th("recsControls.switch"),
+                            switchHint: th("recsControls.switchHint"),
+                            notInterested: th("recsControls.notInterested"),
+                            hidden: th("recsControls.hidden"),
+                            title: th("forYou.title"),
+                            because: th.raw("forYou.because") as string,
+                            subtitle: th("forYou.subtitle"),
+                            nextOrder: tb("nextOrder"),
+                            nextOrderSubtitle: tb("nextOrderSubtitle"),
+                        }}
+                    />
+                ) : null
+            }
             actions={
                 <>
                     {order ? (

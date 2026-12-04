@@ -125,6 +125,21 @@ export async function productFacets(tenant: TenantKey, locale: Locale, key: stri
     return data?.data ?? null;
 }
 
+/**
+ * The shop's most searched terms (`GET /storefront/search-terms`, W14): the no-results page's
+ * suggestion chips. A shop-wide aggregate (5+ searches in 30 days, latest day found results), cached
+ * with the catalog; the API caches it an hour too.
+ */
+export async function popularSearchTerms(tenant: TenantKey, locale: Locale, limit: number): Promise<string[]> {
+    "use cache: remote";
+    cacheLife("catalog");
+    cacheTag(...tagsFor(tenant.slug, tenantTag(tenant.slug, "catalog")));
+    const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/search-terms", {
+        params: { query: { limit } },
+    });
+    return (data?.data ?? []).map((row) => row.term);
+}
+
 /** A listing's facets read live (a key the shared cache must not hold, see {@link sharedListAllowed}). */
 export async function productFacetsLive(tenant: TenantKey, locale: Locale, key: string): Promise<ProductFacets | null> {
     const query = JSON.parse(key) as ProductListQuery;

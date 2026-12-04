@@ -12,6 +12,7 @@ import { AddressBook } from "../account/address-book";
 import { AlertList, ClearHistoryButton, DownloadButton } from "../account/misc";
 import { AccountPage } from "../account/parts";
 import { PersonalInfo } from "../account/personal-info";
+import { EmptySuggestions } from "../product/empty-suggestions";
 import { ProductCard } from "../product/product-card";
 import { ButtonLink } from "../ui/button";
 import { EmptyState } from "../ui/feedback";
@@ -54,6 +55,7 @@ export function AccountProfileView({ profile }: { profile: ShopperProfile }) {
 /** `/account/recently-viewed`: the last products the shopper looked at (newest first), clear-all. */
 export function AccountRecentlyViewedView({ products }: { products: Product[] }) {
     const t = useTranslations("recent");
+    const th = useTranslations("bazaar.catalog");
     return (
         <AccountPage
             title={t("title")}
@@ -68,6 +70,9 @@ export function AccountRecentlyViewedView({ products }: { products: Product[] })
                         body={t("emptyBody")}
                         action={<ButtonLink href={routes.products.generate()}>{t("browse")}</ButtonLink>}
                     />
+                    <div className="px-4 pb-4">
+                        <EmptySuggestions bestTitle={th("popularNow")} newestTitle={th("newestProducts")} />
+                    </div>
                 </div>
             ) : (
                 <ul className={ACCOUNT_GRID}>

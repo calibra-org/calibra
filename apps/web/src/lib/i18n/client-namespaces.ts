@@ -18,8 +18,8 @@ export const BAZAAR_CLIENT_MESSAGES = {
     editorFrame: ["composer"],
     /** `(shop)`: the header, search, deliver-to, account menu, footer, bottom nav; hearts on every card. */
     shop: ["bazaar.shell", "delivery", "accountNav", "wishlist"],
-    /** `(focus)`: the minimal checkout / sign-in header. */
-    focus: ["bazaar.shell", "accountNav"],
+    /** `(focus)`: the minimal checkout / sign-in header; hearts on the order confirmation's suggestion cards. */
+    focus: ["bazaar.shell", "accountNav", "wishlist"],
     home: ["bazaar.home.hero"],
     /** Listings: `/products`, `/search`, `/deals`, `/collections/*`, `/brands`. */
     listing: ["bazaar.catalog", "bazaar.home"],

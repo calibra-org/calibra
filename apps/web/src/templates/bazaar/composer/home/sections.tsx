@@ -27,6 +27,7 @@ import {
     offerGridCount,
     onSaleFirst,
     planCategorySections,
+    rankSetting,
     ratingFloor,
     settingCount,
     settingRef,
@@ -34,8 +35,9 @@ import {
     stripStyle,
     toneClasses,
     topRated,
+    trendingOrBest,
 } from "../../lib/home";
-import { type OfferCardData, pageRecsWidgets } from "../../lib/personal";
+import { forYouWidget, type OfferCardData, pageRecsWidgets } from "../../lib/personal";
 import { onlyLiveDeals, productHref, saleDiscount } from "../../lib/product";
 import { DealsRail, ProductRail } from "../../product/product-rail";
 import { RecentlyViewedRail } from "../../product/recently-viewed-rail";
@@ -211,6 +213,7 @@ function OfferGridsSection({ data, settings, section, context, zone }: SectionAr
                 subtitle: t("personalCards.subtitle"),
                 deals: t("personalCards.deals"),
                 dealsHref: routes.deals.generate(),
+                priceBand: t.raw("personalCards.priceBand") as string,
             }}
         />
     );
@@ -251,11 +254,16 @@ function ForYouSection({ data, settings, section, context, zone }: SectionArgs<F
             variant={variant}
             widgets={pageRecsWidgets(zone)}
             shownRecent={shownRecent(zone)}
+            widgetKey={forYouWidget(settings.source)}
             copy={{
                 ...controlsCopy(t),
                 title: t("forYou.title"),
                 because: t.raw("forYou.because") as string,
                 subtitle: t("forYou.subtitle"),
+                popularIn: t.raw("forYou.popularIn") as string,
+                joinTwo: t.raw("forYou.joinTwo") as string,
+                picked: t("forYou.picked"),
+                pickedSubtitle: t("forYou.pickedSubtitle"),
             }}
         />
     );
@@ -274,15 +282,28 @@ function CategoryTilesSection({ data, settings, section, context }: SectionArgs<
     );
 }
 
-function BestSellersSection({ data, settings, section, context }: SectionArgs<HomeCategories>) {
+/** The best-seller section's data: the home's best sellers, plus the trending list when it ranks by trend. */
+interface BestSellersData {
+    categories: HomeCategories;
+    trending: CardProduct[] | null;
+}
+
+function BestSellersSection({ data, settings, section, context }: SectionArgs<BestSellersData>) {
     const t = useTranslations("bazaar.home");
-    if (data.bestSellers.length < 3) return <Empty context={context} section={section} reason="few_products" />;
+    const { categories } = data;
+    /**
+     * `rank: trending` (W16) shows the fastest-rising items under «پرطرفدارهای این هفته» when enough
+     * trend; otherwise the best sellers under their own honest title (the W15 fallback).
+     */
+    const ranked = data.trending ? trendingOrBest(data.trending, categories.bestSellers) : null;
+    const products = ranked ? ranked.products : categories.bestSellers;
+    if (products.length < 3) return <Empty context={context} section={section} reason="few_products" />;
     /** An honest default title (W15): "Best sellers" only once the shop's rank is based on real sales. */
-    const honest = data.bestSellersRankedBy === "sales" ? t("bestSellers") : t("mostViewed");
+    const honest = categories.bestSellersRankedBy === "sales" ? t("bestSellers") : t("mostViewed");
     return (
         <BestSellers
-            products={data.bestSellers}
-            title={own(settings, "title", context) ?? honest}
+            products={products}
+            title={own(settings, "title", context) ?? (ranked?.trending ? t("trending") : honest)}
             titleAttrs={mark(context, section, "title")}
             count={settingCount(settings.count, 9, 3, 9)}
         />
@@ -531,7 +552,17 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
     "bazaar.deals_rail": { ...top, Component: render(DealsSection) },
     "bazaar.offer_grids": { ...categories, Skeleton: CategoryBlocksSkeleton, Component: render(OfferGridsSection) },
     "bazaar.category_tiles": { ...categories, Component: render(CategoryTilesSection) },
-    "bazaar.best_sellers": { ...categories, Component: render(BestSellersSection) },
+    "bazaar.best_sellers": {
+        load: async (ctx, settings): Promise<BestSellersData> => {
+            const trending = rankSetting(settings.rank) === "trending";
+            const [list, rising] = await Promise.all([
+                homeCategories(ctx.shell.tree),
+                trending ? sortedProducts("trending", settingCount(settings.count, 9, 3, 9)) : Promise.resolve(null),
+            ]);
+            return { categories: list, trending: rising };
+        },
+        Component: render(BestSellersSection),
+    },
     "bazaar.category_rails": { ...categories, Component: render(CategoryRailsSection) },
     "bazaar.home_collections": { ...rails, Skeleton: RailsSkeleton, Component: render(CollectionsSection) },
     "bazaar.top_rated": { ...rails, Component: render(TopRatedSection) },
@@ -582,11 +613,16 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
             const category = id === null ? null : pickedCategory(ctx, id);
             if (id === null || !category) return null;
             const sort = categoryRailSort(settings.sort);
-            return {
-                name: category.name,
-                href: categoryRailHref(id, sort),
-                products: await categoryProducts(id, sort, settingCount(settings.count, 12, 4, 16)),
-            };
+            const limit = settingCount(settings.count, 12, 4, 16);
+            /** Trending in this category (W16), else its best sellers: the rail keeps the category's name either way. */
+            const products =
+                sort === "trending"
+                    ? trendingOrBest(
+                          await categoryProducts(id, "trending", limit),
+                          await categoryProducts(id, "popularity", limit),
+                      ).products
+                    : await categoryProducts(id, sort, limit);
+            return { name: category.name, href: categoryRailHref(id, sort), products };
         },
         Component: render(CategoryRailSection),
     },

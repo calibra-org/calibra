@@ -79,19 +79,25 @@
     "forYou": {
         "title": "Related to items you viewed",
         "because": "Because you viewed “{product}”",
-        "subtitle": "Based on your views in this shop"
+        "subtitle": "Based on your views in this shop",
+        "popularIn": "Popular in {category}",
+        "joinTwo": "{a} and {b}",
+        "picked": "Picked for you",
+        "pickedSubtitle": "Based on what you viewed and bought in this shop"
     },
     "personalCards": {
         "keepShopping": "Keep shopping for {category}",
         "picks": "{category} picks for you",
         "subtitle": "Based on your views",
         "deals": "Deals you might like",
-        "cta": "See products"
+        "cta": "See products",
+        "priceBand": "{category} under {price}"
     },
     "recsControls": {
         "notInterested": "Not interested",
         "hidden": "We won’t use this item for recommendations anymore",
         "switch": "Personalized recommendations",
         "switchHint": "When off, you’ll see best sellers and new arrivals only."
-    }
+    },
+    "trending": "Trending this week"
 }

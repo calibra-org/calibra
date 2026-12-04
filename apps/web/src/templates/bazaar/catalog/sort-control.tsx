@@ -2,6 +2,7 @@
 
 import { ArrowDownWideNarrow } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import type { CatalogSort } from "#/lib/catalog-query";
 import { formatNumber } from "#/lib/format";
@@ -24,13 +25,14 @@ export function sortKey(sort: string | null): string {
  * The desktop sort row: "Sort by" and the options as inline text tabs (one click, no dropdown), the
  * active one in the accent with an underline, and the result count at the end.
  */
-export function SortBar({ className }: { className?: string }) {
+export function SortBar({ className, leading }: { className?: string; leading?: ReactNode }) {
     const t = useTranslations("bazaar.catalog");
     const locale = useLocale();
     const { params, total, navigate, defaultSort } = useListing();
     const active = effectiveSort(params, defaultSort);
     return (
         <div className={cn("flex min-h-12 items-center gap-4 border-b border-divider", className)}>
+            {leading}
             <span className="flex shrink-0 items-center gap-1.5 text-body-sm font-bold text-foreground">
                 <ArrowDownWideNarrow aria-hidden="true" className="size-4.5" />
                 {t("sortBy")}:

@@ -3,7 +3,9 @@ import { Flame, Sparkles, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { editable } from "#/composer/runtime/render-zone";
+import { type CardProduct, toCardProduct } from "#/lib/client/card-product";
 import { soonestSaleEnd } from "#/lib/client/countdown";
+import { productRail } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 
 import { categoryListingHref } from "../../catalog/category-href";
@@ -11,6 +13,7 @@ import { PriceTiles, RankedList, SubcategoryTiles } from "../../catalog/landing-
 import { BannerCarousel } from "../../home/banner-carousel";
 import { cn } from "../../lib/cn";
 import { amountLabel, type PriceBucket, priceBuckets } from "../../lib/filter-model";
+import { rankSetting, trendingOrBest } from "../../lib/home";
 import { CONTAINER_SIZES } from "../../lib/section-width";
 import { ProductImage } from "../../product/product-image";
 import { DealsRail, ProductRail } from "../../product/product-rail";
@@ -88,14 +91,22 @@ function Prices({ section, context }: LandingProps) {
     );
 }
 
-function Ranked({ section, context }: LandingProps) {
+/**
+ * The category's ranked list: best sellers, or with `rank: trending` what is rising in the category this
+ * week (W16) when enough items trend, else the best sellers under their own title.
+ */
+function Ranked({ section, context, trending }: LandingProps & { trending: CardProduct[] | null }) {
     const t = useTranslations("bazaar.catalog");
     const { category, landing } = context.shell;
-    const products = landing?.popular.slice(0, 12) ?? [];
+    const ranked = trendingOrBest(trending ?? [], landing?.popular ?? []);
+    const products = ranked.products.slice(0, 12);
     if (products.length === 0) return emptyBlock(context, "cat_ranked", "noData");
+    const fallbackTitle = ranked.trending
+        ? t("trendingIn", { name: category.node.name })
+        : t("bestSellersIn", { name: category.node.name });
     return (
         <RankedList
-            title={titleOr(section, context, t("bestSellersIn", { name: category.node.name }))}
+            title={titleOr(section, context, fallbackTitle)}
             icon={Flame}
             products={products}
             href={categoryListingHref(category.pathname, { sort: "popularity" })}
@@ -238,7 +249,17 @@ export const LISTING_RENDERERS: Record<string, ListingRenderer> = {
     "bazaar.cat_subcategories": { Component: ({ section, context }) => <Subcategories section={section} context={context} /> },
     "bazaar.cat_deals": { Component: ({ section, context }) => <Deals section={section} context={context} /> },
     "bazaar.cat_price_tiles": { Component: ({ section, context }) => <Prices section={section} context={context} /> },
-    "bazaar.cat_ranked": { Component: ({ section, context }) => <Ranked section={section} context={context} /> },
+    "bazaar.cat_ranked": {
+        load: async (context, settings) =>
+            rankSetting(settings.rank) === "trending"
+                ? (await productRail({ category: String(context.shell.category.node.id), sort: "trending", limit: 12 })).map(
+                      toCardProduct,
+                  )
+                : null,
+        Component: ({ section, context, data }) => (
+            <Ranked section={section} context={context} trending={(data as CardProduct[] | null | undefined) ?? null} />
+        ),
+    },
     "bazaar.cat_newest": { Component: ({ section, context }) => <Newest section={section} context={context} /> },
     "bazaar.cat_featured": { Component: ({ section, context }) => <Featured section={section} context={context} /> },
     "bazaar.cat_see_all": { Component: ({ section, context }) => <SeeAll section={section} context={context} /> },
