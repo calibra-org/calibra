@@ -101,4 +101,8 @@ describe("demo shop arithmetic", () => {
         ];
         for (const text of rendered) expect(text).not.toMatch(NON_PERSIAN_DIGIT);
     });
+
+    it("keeps every product name short enough to show whole in the sheet and top products", () => {
+        for (const product of Object.values(products)) expect([...product.name].length).toBeLessThanOrEqual(22);
+    });
 });

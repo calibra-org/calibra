@@ -1,3 +1,4 @@
+import { toPersianDigits } from "@raayti/shared/digits";
 import { formatNumber, formatOrderNumber } from "@raayti/shared/format";
 
 import { formatToman } from "#/lib/format";
@@ -12,8 +13,6 @@ import { RIAL_PER_TOMAN, type ShopTime } from "./demo-shop";
  * modules read the admin's live money config. Persian only: the landing has one locale.
  */
 
-const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
-
 /** A Persian-digit count with the `٬` group separator. */
 export const num = (value: number) => formatNumber(value, "fa");
 
@@ -23,15 +22,10 @@ export const orderNo = (value: number) => `#${formatOrderNumber(value, "fa")}`;
 /** Toman with its unit (`۱٬۸۴۰٬۰۰۰ تومان`) from a stored Rial amount. */
 export const money = (rial: number) => formatToman(rial);
 
-/** ASCII digits in a string (`10:42`) → Persian digits (`۱۰:۴۲`). */
-export function persianDigits(value: string): string {
-    return value.replace(/[0-9]/g, (digit) => PERSIAN_DIGITS[Number(digit)] ?? digit);
-}
-
 /** «امروز، ۱۰:۴۲» / «دیروز، ۲۱:۱۸», the recent-orders card's time column. */
 export function shopTimeLabel(placed: ShopTime): string {
     const key = placed.day === "today" ? "Dashboard.recentOrders.today" : "Dashboard.recentOrders.yesterday";
-    return adminString(key, { time: persianDigits(placed.time) });
+    return adminString(key, { time: toPersianDigits(placed.time) });
 }
 
 /** The admin's `roundDelta` for a percent: one decimal, `-0` folded to `0`. */

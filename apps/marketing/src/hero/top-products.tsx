@@ -1,9 +1,9 @@
-import { Info } from "#/icons";
 import { adminString } from "#/mocks/admin-strings";
 import { num } from "#/mocks/dashboard-format";
 import { lowStockBestsellers, topProducts } from "#/mocks/demo-shop";
 
 import { AdminCard, ProductThumb } from "./admin-ui";
+import { HeroIcon } from "./hero-icon";
 
 /** The dashboard's window, in days (`DEFAULT_RANGE`, `apps/admin/src/views/dashboard/dashboard-lib.ts`). */
 export const RANGE_DAYS = 14;
@@ -43,7 +43,7 @@ export function TopProducts() {
             </div>
             {lowStockBestsellers > 0 ? (
                 <div className="flex items-center gap-2 border-border-subtle border-t bg-inset px-5 py-3 text-meta">
-                    <Info className="size-3.5 shrink-0 text-faint" />
+                    <HeroIcon name="info" className="size-3.5 shrink-0 text-faint" />
                     <span className="text-muted-foreground">
                         {adminString("Dashboard.topProducts.lowStock", { count: num(lowStockBestsellers) })}
                     </span>

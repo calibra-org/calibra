@@ -1,13 +1,14 @@
+import { toPersianDigits } from "@raayti/shared/digits";
 import { providerBrands } from "@raayti/shared/provider-logos";
 import type { CSSProperties, ReactNode } from "react";
 
-import { ChevronEnd, ChevronStart, CreditCard, History, Package, Truck, X } from "#/icons";
 import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
-import { money, num, orderNo, persianDigits, shopTimeLabel } from "#/mocks/dashboard-format";
+import { money, num, orderNo, shopTimeLabel } from "#/mocks/dashboard-format";
 import { order1048, order1048Total, order1048Units, timeline } from "#/mocks/demo-shop";
 
 import { buttonClass, OrderStatusBadge, ProductThumb, ProviderLogo, StatusBadge, Swap } from "./admin-ui";
+import { HeroIcon, type HeroIconName } from "./hero-icon";
 
 /**
  * The order quick preview (`apps/admin/src/views/orders/list/quick-preview-drawer.tsx` and
@@ -33,7 +34,7 @@ function Section({
     action,
     children,
 }: {
-    icon: ReactNode;
+    icon: HeroIconName;
     title: string;
     count?: ReactNode;
     action?: ReactNode;
@@ -42,7 +43,7 @@ function Section({
     return (
         <div className="border-border border-b last:border-b-0">
             <div className="flex h-9 items-center gap-2 bg-dialog px-5 font-medium text-meta text-muted-foreground">
-                <span className="[&_svg]:size-3.5">{icon}</span>
+                <HeroIcon name={icon} className="size-3.5" />
                 <span>{title}</span>
                 {count !== undefined && (
                     <span className="rounded-full bg-muted px-1.5 py-px text-[0.6875rem] text-muted-foreground tabular-nums">
@@ -88,7 +89,7 @@ function Timeline() {
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <div className="flex flex-wrap items-center justify-between gap-x-2">
                             <OrderStatusBadge status={added.status} />
-                            <span className="text-muted-foreground text-meta tabular-nums">{persianDigits(added.time)}</span>
+                            <span className="text-muted-foreground text-meta tabular-nums">{toPersianDigits(added.time)}</span>
                         </div>
                         <p className="text-muted-foreground text-meta">{added.note}</p>
                         <p className="flex items-center gap-1.5 text-muted-foreground text-meta">
@@ -108,7 +109,9 @@ function Timeline() {
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <div className="flex flex-wrap items-center justify-between gap-x-2">
                                 <OrderStatusBadge status={entry.status} />
-                                <span className="text-muted-foreground text-meta tabular-nums">{persianDigits(entry.time)}</span>
+                                <span className="text-muted-foreground text-meta tabular-nums">
+                                    {toPersianDigits(entry.time)}
+                                </span>
                             </div>
                             <p className="text-muted-foreground text-meta">{entry.note}</p>
                         </div>
@@ -125,7 +128,7 @@ export function OrderPreview() {
     return (
         <div
             data-beat="s4"
-            className="hx-sheet absolute inset-y-0 end-0 z-20 flex w-[380px] flex-col border-border border-s bg-dialog text-dialog-foreground shadow-modal"
+            className="hx-sheet absolute inset-y-0 z-20 flex w-[380px] flex-col border-border border-s bg-dialog text-dialog-foreground shadow-modal"
         >
             <div className="flex shrink-0 flex-col gap-1.5 border-border border-b px-5 pt-4 pb-3.5">
                 <div className="flex items-center justify-between gap-3">
@@ -142,13 +145,13 @@ export function OrderPreview() {
                     </div>
                     <div className="-me-1.5 flex shrink-0 items-center">
                         <span className={buttonClass("ghost", "icon-sm")}>
-                            <ChevronStart className="size-4" />
+                            <HeroIcon name="chevronStart" className="size-4" />
                         </span>
                         <span className={cn(buttonClass("ghost", "icon-sm"), "text-disabled")}>
-                            <ChevronEnd className="size-4" />
+                            <HeroIcon name="chevronEnd" className="size-4" />
                         </span>
                         <span className={buttonClass("ghost", "icon-sm")}>
-                            <X className="size-4" />
+                            <HeroIcon name="x" className="size-4" />
                         </span>
                     </div>
                 </div>
@@ -162,7 +165,7 @@ export function OrderPreview() {
             </div>
 
             <div className="min-h-0 flex-1 overflow-hidden">
-                <Section icon={<Package />} title={adminString("Orders.list.preview.sections.items")} count={num(order1048Units)}>
+                <Section icon="package" title={adminString("Orders.list.preview.sections.items")} count={num(order1048Units)}>
                     <ul className="flex flex-col divide-y divide-border-subtle">
                         {order1048.lines.map((line) => (
                             <li key={line.product.key} className="flex gap-3 py-2.5">
@@ -186,7 +189,7 @@ export function OrderPreview() {
                     </ul>
                 </Section>
 
-                <Section icon={<CreditCard />} title={adminString("Orders.list.preview.sections.payment")}>
+                <Section icon="creditCard" title={adminString("Orders.list.preview.sections.payment")}>
                     <Row label={adminString("Orders.list.preview.payment.method")}>
                         <span className="inline-flex items-center gap-2">
                             <span className="inline-flex items-center gap-1.5">
@@ -201,14 +204,14 @@ export function OrderPreview() {
                 </Section>
 
                 <Section
-                    icon={<Truck />}
+                    icon="truck"
                     title={adminString("Orders.list.preview.sections.shipping")}
                     action={
                         <Swap
                             beat="s5c"
                             before={
                                 <span data-beat="s5" className={cn(buttonClass("primary", "xs"), "hx-press")}>
-                                    <Truck />
+                                    <HeroIcon name="truck" />
                                     {adminString("Orders.list.preview.actions.markShipped")}
                                 </span>
                             }
@@ -237,7 +240,7 @@ export function OrderPreview() {
                 </Section>
 
                 <Section
-                    icon={<History />}
+                    icon="history"
                     title={adminString("Orders.list.preview.sections.timeline")}
                     count={<Swap beat="s5d" before={num(timeline.before.length)} after={num(timeline.before.length + 1)} />}
                 >

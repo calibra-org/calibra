@@ -1,17 +1,15 @@
-import { CalendarDays, ChevronDown, Plus, ReceiptText, RefreshCw, Truck, UserPlus, Wallet } from "#/icons";
 import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
 import { compactMillions, num, signedDelta } from "#/mocks/dashboard-format";
 import { deltaPercent, kpis, today } from "#/mocks/demo-shop";
 
 import { buttonClass, StatusBadge, Swap } from "./admin-ui";
+import { HeroIcon } from "./hero-icon";
 import { KpiTile } from "./kpi-tile";
 import { RecentOrders } from "./recent-orders";
 import { RollingNumber } from "./rolling-number";
 import { Sparkline } from "./sparkline";
-import { StatusDonut } from "./status-donut";
 import { RANGE_DAYS, TopProducts } from "./top-products";
-import { SalesTrend } from "./trend-chart";
 
 /**
  * The page header (`apps/admin/src/components/PageHeader.tsx` as `dashboard-view.tsx` fills it):
@@ -30,15 +28,15 @@ function PageHeader() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
                 <span className={cn(buttonClass("ghost", "icon-sm"), "text-muted-foreground")}>
-                    <RefreshCw />
+                    <HeroIcon name="refresh" />
                 </span>
                 <span className={buttonClass("secondary", "sm")}>
-                    <CalendarDays />
+                    <HeroIcon name="calendar" />
                     {adminString("Dashboard.rangeOption", { days: num(RANGE_DAYS) })}
-                    <ChevronDown className="size-3.5 text-faint" />
+                    <HeroIcon name="chevronDown" className="size-3.5 text-faint" />
                 </span>
                 <span className={buttonClass("primary", "sm")}>
-                    <Plus />
+                    <HeroIcon name="plus" />
                     {adminString("Dashboard.addProduct")}
                 </span>
             </div>
@@ -59,7 +57,7 @@ function KpiRow() {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3">
             <KpiTile
                 label={adminString("Dashboard.kpi.ordersToday")}
-                icon={ReceiptText}
+                icon="receipt"
                 value={<RollingNumber beat="s3" before={num(orders.value.before)} after={num(orders.value.after)} />}
                 delta={
                     <Swap
@@ -68,12 +66,11 @@ function KpiRow() {
                         after={delta(orders.value.after, orders.comparison)}
                     />
                 }
-                comparison={adminString("Dashboard.kpi.vsYesterday")}
                 chart={<Sparkline series={orders.series} />}
             />
             <KpiTile
                 label={adminString("Dashboard.kpi.revenueToday")}
-                icon={Wallet}
+                icon="wallet"
                 value={<RollingNumber beat="s3" before={revenueBefore.amount} after={revenueAfter.amount} />}
                 unit={revenueBefore.unit}
                 delta={
@@ -83,12 +80,11 @@ function KpiRow() {
                         after={delta(revenue.value.after, revenue.comparison)}
                     />
                 }
-                comparison={adminString("Dashboard.kpi.vsYesterday")}
                 chart={<Sparkline series={revenue.series} />}
             />
             <KpiTile
                 label={adminString("Dashboard.kpi.awaitingShipment")}
-                icon={Truck}
+                icon="truck"
                 value={<RollingNumber beat="s3-s6" before={num(queue.value.before)} after={num(queue.peak)} />}
                 context={
                     <StatusBadge tone="warning">
@@ -99,10 +95,9 @@ function KpiRow() {
             />
             <KpiTile
                 label={adminString("Dashboard.kpi.newCustomers")}
-                icon={UserPlus}
+                icon="userPlus"
                 value={num(customers.value.before)}
                 delta={delta(customers.value.before, customers.comparison)}
-                comparison={adminString("Dashboard.kpi.vsLastWeek")}
                 chart={<Sparkline series={customers.series} />}
             />
         </div>
@@ -111,12 +106,12 @@ function KpiRow() {
 
 /**
  * The dashboard's main view (`apps/admin/src/views/dashboard/dashboard-view.tsx`) inside the shell's
- * `<main>` (`bg-background px-4 py-5`): the page header, the KPI row, then two card rows.
+ * `<main>` (`bg-background px-4 py-5`): the page header, the KPI row, then one card row.
  *
- * The two rows are swapped against the admin (which shows the trend and status mix first): at the
- * frame's fixed 720px the second row is the last one fully in view, and the story's row insert (S2)
- * and row press (S4) happen in «سفارش‌های اخیر», so that card has to sit above the bottom dissolve.
- * The admin's shop-look card between the KPIs and the rows is left out for the same reason.
+ * The admin's sales-trend and status-mix row is left out: at the frame's fixed 720px it would sit
+ * wholly under the bottom dissolve, never seen, at about 110 nodes of the hero's 500 (PLAN §P2). The
+ * story's row insert (S2) and row press (S4) happen in «سفارش‌های اخیر», which therefore takes the
+ * first row. The admin's shop-look card between the KPIs and the rows is left out for the same reason.
  */
 export function Dashboard() {
     return (
@@ -127,10 +122,6 @@ export function Dashboard() {
                 <div className="grid grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] gap-4">
                     <RecentOrders />
                     <TopProducts />
-                </div>
-                <div className="grid grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] gap-4">
-                    <SalesTrend />
-                    <StatusDonut />
                 </div>
             </div>
         </div>

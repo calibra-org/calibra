@@ -67,9 +67,9 @@ export interface Product {
 }
 
 export const products: Readonly<Record<ProductKey, Product>> = {
-    coffee: { key: "coffee", name: "قهوهٔ اسپشیالتی اتیوپی ۲۵۰ گرمی", price: toman(560_000), units: 124 },
+    coffee: { key: "coffee", name: "قهوهٔ اتیوپی ۲۵۰ گرمی", price: toman(560_000), units: 124 },
     capsules: { key: "capsules", name: "دمی‌لاته کپسولی", price: toman(390_000), units: 98 },
-    frenchPress: { key: "frenchPress", name: "فرنچ‌پرس شیشه‌ای ۶۰۰ میلی‌لیتری", price: toman(720_000), units: 61 },
+    frenchPress: { key: "frenchPress", name: "فرنچ‌پرس شیشه‌ای", price: toman(720_000), units: 61 },
     mug: { key: "mug", name: "ماگ سرامیکی دست‌ساز", price: toman(340_000), units: 54, stockLeft: 3 },
     v60: { key: "v60", name: "فیلتر کاغذی V60", price: toman(180_000), units: 47 },
 };

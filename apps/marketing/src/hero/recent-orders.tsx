@@ -1,12 +1,12 @@
 import type { CSSProperties } from "react";
 
-import { ArrowEnd } from "#/icons";
 import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
 import { money, num, orderNo, shopTimeLabel } from "#/mocks/dashboard-format";
-import { incomingOrder, type OrderSummary, recentOrders } from "#/mocks/demo-shop";
+import { incomingOrder, order1048, type OrderSummary, recentOrders } from "#/mocks/demo-shop";
 
-import { AdminCard, OrderStatusBadge } from "./admin-ui";
+import { AdminCard, OrderStatusBadge, Swap } from "./admin-ui";
+import { HeroIcon } from "./hero-icon";
 
 /** Five rows, as the dashboard's card (`LIMIT = 5`); a row is the table's 44px floor. */
 const ROWS = 5;
@@ -31,17 +31,23 @@ function OrderRow({ order, arriving = false }: { order: OrderSummary; arriving?:
             className={cn(COLUMNS, "h-11 border-border-subtle border-b text-ui", arriving && "hx-arrival")}
         >
             <span className={cn(CELL, "font-medium text-muted-foreground tabular-nums")}>{orderNo(order.number)}</span>
-            <span className={CELL}>
-                <span className="flex min-w-0 items-center gap-2">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted font-medium text-micro text-muted-foreground">
-                        {[...order.customer.name][0]}
-                    </span>
-                    <span className="truncate font-medium text-foreground">{order.customer.name}</span>
+            <span className={cn(CELL, "gap-2")}>
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted font-medium text-micro text-muted-foreground">
+                    {[...order.customer.name][0]}
                 </span>
+                <span className="truncate font-medium text-foreground">{order.customer.name}</span>
             </span>
             <span className={cn(CELL, "text-faint tabular-nums")}>{shopTimeLabel(order.placed)}</span>
             <span className={CELL}>
-                <OrderStatusBadge status={order.status} />
+                {arriving ? (
+                    <Swap
+                        beat="s5c"
+                        before={<OrderStatusBadge status={order1048.status.before} />}
+                        after={<OrderStatusBadge status={order1048.status.after} />}
+                    />
+                ) : (
+                    <OrderStatusBadge status={order.status} />
+                )}
             </span>
             <span className={cn(CELL, "font-medium text-foreground tabular-nums")}>{money(order.total)}</span>
         </div>
@@ -52,7 +58,8 @@ function OrderRow({ order, arriving = false }: { order: OrderSummary; arriving?:
  * «سفارش‌های اخیر» (`apps/admin/src/views/dashboard/recent-orders-card.tsx`): the last five orders
  * as a compact table under a ruled header with «مشاهدهٔ همه». The rows sit in a five-row window;
  * #1048 waits above it and at S2 the list slides down one row (`.hx-push`, 44px), revealing it on
- * top with the arrival wash and pushing #1043 out of the card.
+ * top with the arrival wash and pushing #1043 out of the card. Its status pill turns «تکمیل‌شده» on
+ * the same beat as the sheet's (S5c), as the admin's list refreshes after «ثبت ارسال».
  */
 export function RecentOrders() {
     const push = { "--hx-push": `${ROW_HEIGHT}px` } as CSSProperties;
@@ -64,7 +71,7 @@ export function RecentOrders() {
             action={
                 <span className="inline-flex items-center gap-1 font-medium text-link text-ui">
                     {adminString("Dashboard.recentOrders.viewAll")}
-                    <ArrowEnd className="size-3.5" />
+                    <HeroIcon name="arrowEnd" className="size-3.5" />
                 </span>
             }
         >

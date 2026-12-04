@@ -26,8 +26,10 @@ const HERO_TEST_HOOK = process.env.NODE_ENV !== "production" || process.env.NEXT
  * dashboard, which is also the no-JS view. `data-admin-mock` scopes the admin's 13px type.
  *
  * Under the frame: the caption at the start and the pause / replay control at the end (outside the
- * inert frame). Until P3 hydrates it the control renders disabled; under reduced motion it hides. Its
- * accessible name starts with the visible label («توقف انیمیشن پنل نمونه», WCAG 2.5.3).
+ * inert frame). Until P3 hydrates it the control renders disabled; under reduced motion or Save-Data
+ * (the final state with no director) it hides. Its accessible name starts with the visible label
+ * («توقف انیمیشن پنل نمونه», WCAG 2.5.3) and carries the state itself as the label changes (توقف /
+ * ادامه / پخش دوباره), so there is no `aria-pressed`: "توقف, pressed" would announce the opposite.
  */
 export async function HeroFrame() {
     const t = await getTranslations("hero");
@@ -57,7 +59,6 @@ export async function HeroFrame() {
                     type="button"
                     disabled
                     data-hero-control=""
-                    aria-pressed="false"
                     aria-label={`${t("control.pause")} ${t("control.label")}`}
                     className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-mk-caption text-muted-foreground disabled:opacity-60"
                 >

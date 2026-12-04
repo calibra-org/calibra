@@ -13,7 +13,7 @@
  *
  * - No step (server render, no JS): the calm "before" dashboard.
  * - `data-step="end"`, `prefers-reduced-motion: reduce`, or Save-Data (`[data-save-data]`): the final
- *   state, every beat on.
+ *   state, every beat on (below 1024px: held at S3, see the media rule under the beats).
  *
  * P2 ships the states; P3 adds the transitions between them (durations and easings per beat).
  */
@@ -169,6 +169,30 @@
     }
 }
 
+/** Save-Data shows the final state with no director either, so the control hides the same way. */
+:where([data-save-data]) [data-hero-control] {
+    visibility: hidden;
+}
+
+/**
+ * Below 1024px the story holds at S3 (§3.2: 768–1023 runs S1–S3 and holds there; under 768 it runs
+ * S1–S3 too). The frame is cropped to the sidebar, KPIs and recent orders, so the order preview would
+ * open off-canvas and leave only its scrim over the dashboard. Every beat from S3b on stays off here,
+ * whatever asks for more: the director, `?hero=final`, reduced motion or Save-Data. `!important`
+ * because those states are set by selectors of differing specificity above.
+ */
+@media (width < 1024px) {
+    [data-hero] {
+        --s3b: 0 !important;
+        --s4: 0 !important;
+        --s5: 0 !important;
+        --s5b: 0 !important;
+        --s5c: 0 !important;
+        --s5d: 0 !important;
+        --s6: 0 !important;
+    }
+}
+
 /** Each element names the beat it follows; `--on` is that beat's switch. */
 [data-beat="s1"] {
     --on: var(--s1);
@@ -263,9 +287,22 @@
     opacity: calc(var(--on, 0) * 0.4);
 }
 
-/** The order preview sheet, parked past the inline-end edge until S4 slides it in. */
+/**
+ * The order preview sheet, parked past the inline-end edge until S4 slides it in. `--hx-sheet-end`
+ * is its distance from that edge: 0 at full width, 280px at 1024–1199, where the frame is cropped at
+ * the inline end (§3.2) and the sheet anchors inside what stays visible. The park distance adds it,
+ * so the parked sheet never peeks into view.
+ */
 .hx-sheet {
-    translate: calc(var(--mk-dir) * (1 - var(--on, 0)) * 100%) 0;
+    --hx-sheet-end: 0px;
+    inset-inline-end: var(--hx-sheet-end);
+    translate: calc(var(--mk-dir) * (1 - var(--on, 0)) * (100% + var(--hx-sheet-end))) 0;
+}
+
+@media (1024px <= width < 1200px) {
+    .hx-sheet {
+        --hx-sheet-end: 280px;
+    }
 }
 
 /**

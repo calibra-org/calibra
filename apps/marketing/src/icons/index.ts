@@ -14,7 +14,6 @@ export {
     CreditCard,
     ExternalLink,
     History,
-    ImageOff,
     Info,
     LayoutDashboard,
     Menu,

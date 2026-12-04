@@ -1,9 +1,9 @@
-import { Bell, Palette, Search, Store } from "#/icons";
 import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
 import { shop } from "#/mocks/demo-shop";
 
 import { buttonClass, Kbd } from "./admin-ui";
+import { HeroIcon } from "./hero-icon";
 
 /** `STOREFRONT_ACTION_CLASS` (`apps/admin/src/components/composer/customize-shop.tsx`): quiet ghost actions. */
 const STOREFRONT_ACTION = "text-muted-foreground [&_svg]:text-faint";
@@ -19,23 +19,23 @@ export function AdminTopbar() {
     return (
         <div className="flex h-13 shrink-0 select-none items-center gap-2 border-sidebar-border border-b bg-sidebar px-5">
             <div className="flex h-[34px] w-[280px] min-w-0 items-center gap-2 rounded-md border border-input bg-field px-2.5 text-faint text-ui shadow-xs">
-                <Search className="size-4 shrink-0 text-faint" />
+                <HeroIcon name="search" className="size-4 shrink-0 text-faint" />
                 <span className="flex-1 truncate text-start">{adminString("Command.trigger")}</span>
                 <Kbd keys={["Ctrl", "K"]} />
             </div>
 
             <div className="ms-auto flex shrink-0 items-center gap-1">
                 <span className={cn(buttonClass("ghost", "sm"), STOREFRONT_ACTION)}>
-                    <Store className="size-4" />
+                    <HeroIcon name="store" className="size-4" />
                     {adminString("Topbar.viewShop")}
                 </span>
                 <span className={cn(buttonClass("ghost", "sm"), STOREFRONT_ACTION)}>
-                    <Palette className="size-4" />
+                    <HeroIcon name="palette" className="size-4" />
                     {adminString("Composer.customize")}
                 </span>
                 <span className="mx-1.5 h-[18px] w-px shrink-0 bg-border" />
                 <span className={cn(buttonClass("ghost", "icon-sm"), "relative text-faint")}>
-                    <Bell />
+                    <HeroIcon name="bell" />
                     <span
                         data-beat="s1"
                         className="hx-dot pointer-events-none absolute end-1 top-1 size-2 rounded-full bg-notification-dot ring-2 ring-sidebar"

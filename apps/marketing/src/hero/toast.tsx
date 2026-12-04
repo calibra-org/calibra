@@ -1,9 +1,9 @@
-import { ShoppingBag, X } from "#/icons";
 import { cn } from "#/lib/cn";
 import { money, orderNo } from "#/mocks/dashboard-format";
 import { incomingOrder, toast } from "#/mocks/demo-shop";
 
 import { buttonClass } from "./admin-ui";
+import { HeroIcon } from "./hero-icon";
 
 /**
  * The new-order toast (S1 → S3b), the admin's toast card (`packages/panel-kit/src/toast`): 320px,
@@ -19,7 +19,7 @@ export function NewOrderToast() {
         >
             <div className="grid grid-cols-[auto_1fr_auto] items-start gap-x-3">
                 <span className="flex shrink-0 self-start pt-px">
-                    <ShoppingBag className="size-4 text-info" />
+                    <HeroIcon name="shoppingBag" className="size-4 text-info" />
                 </span>
                 <div className="flex min-w-0 flex-col">
                     <span className="font-medium text-foreground text-ui">
@@ -30,7 +30,7 @@ export function NewOrderToast() {
                     </span>
                 </div>
                 <span className={cn(buttonClass("ghost", "icon-sm"), "-m-1 size-6 text-faint")}>
-                    <X className="size-4" />
+                    <HeroIcon name="x" className="size-4" />
                 </span>
             </div>
         </div>

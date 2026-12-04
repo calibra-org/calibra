@@ -1,10 +1,11 @@
 import { type LogoAsset, logoUrl, providerBrands } from "@raayti/shared/provider-logos";
 import type { ReactNode } from "react";
 
-import { ImageOff, Package } from "#/icons";
 import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
 import { type OrderStatus, productArt, type ProductKey } from "#/mocks/demo-shop";
+
+import { HeroIcon } from "./hero-icon";
 
 /**
  * The admin primitives the hero mock is built from, re-drawn as static server markup (marketing never
@@ -127,12 +128,13 @@ const PILL: Record<StatusTone, string> = {
     danger: "bg-danger-subtle text-danger",
 };
 
+/** The 6px dot, drawn as the pill's `::before` so a pill is one element (the hero's DOM budget). */
 const DOT: Record<StatusTone, string> = {
-    neutral: "bg-control",
-    info: "bg-info-dot",
-    success: "bg-success-dot",
-    warning: "bg-warning-dot",
-    danger: "bg-danger-dot",
+    neutral: "before:bg-control",
+    info: "before:bg-info-dot",
+    success: "before:bg-success-dot",
+    warning: "before:bg-warning-dot",
+    danger: "before:bg-danger-dot",
 };
 
 /** The status pill; `dot={false}` is the dotless attention pill (payment states). */
@@ -142,10 +144,10 @@ export function StatusBadge({ tone, dot = true, children }: { tone: StatusTone; 
             className={cn(
                 "inline-flex h-5 items-center gap-1.5 whitespace-nowrap rounded-full px-2 font-medium text-meta",
                 PILL[tone],
+                dot && ["before:size-1.5 before:shrink-0 before:rounded-full before:content-['']", DOT[tone]],
             )}
         >
-            {dot ? <span className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} /> : null}
-            <span>{children}</span>
+            {children}
         </span>
     );
 }
@@ -164,23 +166,25 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
 
 /**
  * A product thumbnail: the owner's photo once it lands in `public/art/products/` (PLAN §5 R1), lazy
- * and fixed-size; until then the admin's own no-image fallback on the same tile. `kind` picks the
- * tile: `list` is the dashboard's 36px `bg-inset` tile (`top-products-card.tsx`), `line` the order
- * preview's 44px bordered tile (`preview/sections.tsx` `LineThumb`).
+ * and fixed-size. `kind` picks the tile: `list` is the dashboard's 36px `bg-inset` tile
+ * (`top-products-card.tsx`), `line` the order preview's 44px bordered tile (`preview/sections.tsx`
+ * `LineThumb`). Until the photo lands both show the same neutral placeholder, the top-products
+ * card's package glyph on `bg-inset`: the admin's crossed-out-picture fallback reads as a broken
+ * image at hero scale, so it never appears here.
  */
 export function ProductThumb({ product, kind }: { product: ProductKey; kind: "list" | "line" }) {
     const art = productArt[product];
     const line = kind === "line";
-    const Fallback = line ? ImageOff : Package;
     return (
         <span
             className={cn(
                 "grid shrink-0 place-items-center overflow-hidden rounded-md",
-                line ? "size-11 border border-border bg-muted" : "size-9 bg-inset",
+                line ? "size-11" : "size-9",
+                line && art !== null ? "border border-border bg-muted" : "bg-inset",
             )}
         >
             {art === null ? (
-                <Fallback className="size-4 text-faint" />
+                <HeroIcon name="package" className="size-4 text-faint" />
             ) : (
                 // oxlint-disable-next-line nextjs/no-img-element -- a fixed-size decorative thumb inside an inert mock; next/image's loader and srcset add bytes for no visible gain
                 <img
