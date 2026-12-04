@@ -131,6 +131,24 @@ trust:
 trust-linux:
     @pnpm -s spin trust --install
 
+# === staging rehearsal: deploy/bootstrap.sh against a local "VPS" container ======
+#
+# A privileged Ubuntu 24.04 container (systemd + sshd) plays the server; deploy/remote.sh drives the
+# real bootstrap over ssh. Ports 14080/14443/14022/14500 on 127.0.0.1 — never spin's 131xx.
+# See deploy/RUNBOOK.md §Rehearse locally.
+
+# Full rehearsal: build images once → VPS → bootstrap → re-run → smoke test → tear down.
+staging-rehearsal *args:
+    @deploy/rehearsal/rehearsal.sh all {{ args }}
+
+# Remove the rehearsal containers + VPS volumes (`--purge` also drops the built images).
+staging-rehearsal-down *args:
+    @deploy/rehearsal/rehearsal.sh down {{ args }}
+
+# Build + push the four staging images into the rehearsal registry (`--rebuild` to force).
+staging-rehearsal-build *args:
+    @deploy/rehearsal/rehearsal.sh build {{ args }}
+
 # === dev servers (host) ======================================================
 
 # Bring up db + migrations + every dev server. Storefront :3000, admin :3001, api :3333.
