@@ -290,27 +290,29 @@
 }
 
 /**
- * The order preview sheet, parked past the inline-end edge until S4 slides it in. `--hx-sheet-end`
- * is its distance from that edge: 0 at full width. At 1024–1295 the frame is cropped at the inline
- * end (§3.2) and its last visible 280px dissolve, so the sheet's inline-end edge sits where that
- * dissolve begins and the whole sheet (the story's S4–S6) stays crisp; past it only the scrimmed
- * dashboard fades away. That is `.mk-hero-dissolve`'s crop line read from the app's inline-end edge:
- * the frame's width, less the bezel and the visible width (`100vw` less both gutters), plus the fade.
- * It is never under the 280px §3.2 names (that would put the sheet in the fade), and the park
- * distance adds it, so the parked sheet never peeks into view.
+ * The order preview sheet, parked past the inline-end edge until S4 slides it in. At 1024–1295 the
+ * frame is cropped at the inline end (§3.2), so the sheet's inline-end edge sits on the crop line
+ * (`--hx-crop` from the app's edge, 0 at full width): like the admin's Sheet it meets the visible
+ * window edge, and it is outside `.hx-main`'s side fade, so all of it (S4–S6) stays crisp. The park
+ * distance adds the crop, so the parked sheet never peeks into view.
  */
 .hx-sheet {
-    --hx-sheet-end: 0px;
-    inset-inline-end: var(--hx-sheet-end);
-    translate: calc(var(--mk-dir) * (1 - var(--on, 0)) * (100% + var(--hx-sheet-end))) 0;
+    inset-inline-end: var(--hx-crop);
+    translate: calc(var(--mk-dir) * (1 - var(--on, 0)) * (100% + var(--hx-crop))) 0;
 }
 
-@media (1024px <= width < 1296px) {
-    .hx-sheet {
-        --hx-sheet-end: max(
-            var(--hx-side-fade),
-            var(--mk-frame-w) - var(--mk-frame-bezel) - (100vw - var(--mk-gutter) * 2) + var(--hx-side-fade)
-        );
+/** The scrim stops at the crop line too, so the sheet's backdrop dims evenly up to the sheet. */
+.hx-scrim {
+    inset-inline-end: var(--hx-crop);
+}
+
+/**
+ * The toast keeps its 16px from the visible window edge, not the app's cropped-off one, so S1's
+ * «سفارش جدید» lands on screen and crisp (it is outside `.hx-main`'s side fade) from 768 up.
+ */
+@media (768px <= width < 1296px) {
+    .hx-toast {
+        inset-inline-end: calc(var(--hx-crop) + 16px);
     }
 }
 
@@ -407,9 +409,13 @@
     pointer-events: none;
 }
 
-/** H1 lines carry a bleed so neither the entrance blur nor the dots of پ ی گ ever clip (§3.2). */
+/**
+ * H1 lines carry a bleed so neither the entrance blur nor the dots of پ ی گ ever clip (§3.2), and
+ * balance when a phone wraps one, so no word is left alone on a line.
+ */
 .mk-hero-line {
     display: block;
+    text-wrap: balance;
     padding: 0.25em 0.4em;
     margin: -0.25em -0.4em;
 }
@@ -465,28 +471,42 @@
 /**
  * Narrower than the frame plus its two gutters (1200 + 2 × 48 = 1296px; §3.2's "≥ 1200 full frame"
  * read as "the frame fits", since at 1200–1295 the full frame would run past the start gutter and be
- * cut hard by the viewport): the frame keeps its true size and overflows past the inline-end
- * edge, so a second mask layer fades its last `--hx-side-fade` out, ending one gutter short of the
- * viewport edge to mirror the start gutter, intersected with the bottom dissolve. The stage starts at
- * the container's inline-start, so the viewport edge sits `100vw - gutter` into the frame (plus the
- * dissolve's own padding). `--mk-dir` turns the gradient toward the inline end (90deg in LTR, -90deg
- * in RTL).
+ * cut hard by the viewport): the frame keeps its true size and overflows past the inline-end edge.
+ * The stage starts at the container's inline start, so the visible window is `100vw` less both
+ * gutters, and the crop line (one gutter short of the viewport edge, mirroring the start gutter) lies
+ * `--hx-crop` in from the app's inline-end edge: the frame's width less its bezel and that window.
  *
- * The fade is §3.2's 280px at 1024–1295. At 768–1023 it is 200px: the visible frame is only 712px
- * at 768, and 280 of it would dissolve the second KPI tile and the orders' status column, the
- * values S3 moves. Under 768 the frame is restyled instead and has no side fade.
+ * Two fades hide the cut. `.hx-main` (the top bar and the dashboard) fades its last `--hx-side-fade`
+ * before the crop line; the overlays that sit on the line (the toast, the scrim, the order sheet) are
+ * its siblings, so they stay crisp. `.mk-hero-dissolve` then fades the frame's chrome (bezel, app
+ * paper, shadow) across the gutter beyond the line, intersected with the bottom dissolve. `--mk-dir`
+ * turns both gradients toward the inline end (90deg in LTR, -90deg in RTL).
+ *
+ * The content fade is §3.2's 280px at 1024, scaling with the crop (twice it, so 280px from about
+ * 1150 down) so it shrinks to nothing as the crop does near 1296, with no step at the breakpoint. At
+ * 768–1023 it is 200px: the visible frame is only 712px at 768, and 280 of it would dissolve the
+ * second KPI tile and the orders' status column, the values S3 moves. Under 768 the frame is restyled
+ * instead and has no crop.
  */
 .mk-hero-stage {
-    --hx-side-fade: 280px;
-}
-
-@media (width < 1024px) {
-    .mk-hero-stage {
-        --hx-side-fade: 200px;
-    }
+    --hx-crop: 0px;
+    --hx-side-fade: 0px;
 }
 
 @media (768px <= width < 1296px) {
+    .mk-hero-stage {
+        --hx-crop: max(0px, var(--mk-frame-w) - var(--mk-frame-bezel) - (100vw - var(--mk-gutter) * 2));
+        --hx-side-fade: min(280px, var(--hx-crop) * 2);
+    }
+
+    .hx-main {
+        mask-image: linear-gradient(
+            calc(var(--mk-dir) * 90deg),
+            #000 calc(100% - var(--hx-crop) - var(--hx-side-fade)),
+            transparent calc(100% - var(--hx-crop))
+        );
+    }
+
     .mk-hero-dissolve {
         --hx-side-end: calc(var(--hx-pad-x) + 100vw - var(--mk-gutter) * 2);
         mask-image:
@@ -497,10 +517,16 @@
             ),
             linear-gradient(
                 calc(var(--mk-dir) * 90deg),
-                #000 calc(var(--hx-side-end) - var(--hx-side-fade)),
-                transparent var(--hx-side-end)
+                #000 var(--hx-side-end),
+                transparent calc(var(--hx-side-end) + var(--mk-gutter))
             );
         mask-composite: intersect;
+    }
+}
+
+@media (768px <= width < 1024px) {
+    .mk-hero-stage {
+        --hx-side-fade: 200px;
     }
 }
 

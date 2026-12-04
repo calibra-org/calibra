@@ -24,35 +24,67 @@ async function openFinal(page: Page) {
 }
 
 /**
- * Elements inside the app that paint past it: each element's box is checked against the app's
- * unless a clipping ancestor (overflow other than visible) inside the app already contains it, the
- * case of the rows waiting above or pushed below the orders window. Hidden and empty boxes are skipped.
+ * Elements inside the app that paint past it, or past a box that clips them. Every element is checked
+ * against each clipping ancestor (overflow other than visible) on its way up, then against the app:
+ * a card or the dashboard clipping a spill would hide the bug, not excuse it. Only the intentional
+ * windows are exempt: the orders window (the rows waiting above it or pushed below it) and the
+ * `truncate` leaves (their own probe is `truncated`). The dashboard's bottom edge is the fold under
+ * the dissolve, so below it only the sides count. Hidden and empty boxes are skipped.
  */
 async function spills(page: Page): Promise<string[]> {
     return page.evaluate(() => {
         const app = document.querySelector<HTMLElement>(".mk-hero-app")!;
-        const bounds = app.getBoundingClientRect();
+        const name = (el: Element) => `${el.tagName.toLowerCase()}.${el.getAttribute("class") ?? ""}`;
+        const within = (outer: DOMRect, inner: DOMRect, vertical: boolean) =>
+            inner.left >= outer.left - 0.5 &&
+            inner.right <= outer.right + 0.5 &&
+            (!vertical || (inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5));
         const out: string[] = [];
         for (const el of app.querySelectorAll<HTMLElement | SVGElement>("*")) {
             const rect = el.getBoundingClientRect();
             if (rect.width === 0 || rect.height === 0) continue;
-            let clipped = false;
+            let vertical = true;
+            let settled = false;
             for (let parent = el.parentElement; parent !== null && parent !== app; parent = parent.parentElement) {
-                if (getComputedStyle(parent).overflow !== "visible") {
-                    clipped = true;
+                if (getComputedStyle(parent).overflow === "visible") continue;
+                if (parent.matches(".hx-orders-window, .truncate")) {
+                    settled = true;
+                    break;
+                }
+                if (parent.classList.contains("hx-dashboard")) vertical = false;
+                if (!within(parent.getBoundingClientRect(), rect, vertical)) {
+                    out.push(`${name(el)} ⊄ ${name(parent)}`);
+                    settled = true;
                     break;
                 }
             }
-            if (clipped) continue;
-            const inside =
-                rect.left >= bounds.left - 0.5 &&
-                rect.right <= bounds.right + 0.5 &&
-                rect.top >= bounds.top - 0.5 &&
-                rect.bottom <= bounds.bottom + 0.5;
-            if (!inside) out.push(`${el.tagName.toLowerCase()}.${el.getAttribute("class") ?? ""}`);
+            if (!settled && !within(app.getBoundingClientRect(), rect, vertical)) out.push(name(el));
         }
         return out;
     });
+}
+
+/**
+ * Ancestors between an element and the frame's dissolve layer that carry a mask: the overlays that
+ * sit on the crop line (the toast, the order sheet) must be outside the content's side fade.
+ */
+async function maskedAncestors(page: Page, selector: string): Promise<string[]> {
+    return page
+        .locator(selector)
+        .first()
+        .evaluate((el) => {
+            const out: string[] = [];
+            for (let node: Element | null = el; node !== null && !node.matches(".mk-hero-dissolve"); node = node.parentElement) {
+                if (getComputedStyle(node).maskImage !== "none") out.push(node.getAttribute("class") ?? node.tagName);
+            }
+            return out;
+        });
+}
+
+/** The page gutter at a width (tokens.css: 48, 28 under 1024, 16 under 768). */
+function gutterAt(width: number) {
+    if (width < 768) return 16;
+    return width < 1024 ? 28 : 48;
 }
 
 /** Single-line labels (`truncate`) inside the frame that are cut short. */
@@ -130,7 +162,7 @@ test.describe("hero", () => {
         expect(await truncated(page)).toEqual([]);
     });
 
-    test("the crop band (1024–1296) keeps the fixed frame and the whole sheet on screen", async ({ page }) => {
+    test("the crop band (1024–1296) keeps the fixed frame and puts the sheet on the crop line", async ({ page }) => {
         test.skip(page.viewportSize()?.width !== 1440, "the desktop project probes the crop band");
         for (const width of [1024, 1199, 1280, 1295, 1296]) {
             await test.step(`${width}px`, async () => {
@@ -141,15 +173,41 @@ test.describe("hero", () => {
                 expect(await scrollsSideways(page)).toBe(false);
                 const sheet = await box(page, ".hx-sheet");
                 expect(sheet.width).toBe(380);
-                if (width < 1296) {
-                    /** The cropped sheet ends where the side dissolve starts, so all of it stays on screen. */
-                    expect(sheet.x).toBeGreaterThanOrEqual(48 + 280 - 1);
+                expect(await maskedAncestors(page, ".hx-sheet")).toEqual([]);
+                if (width <= 1280) {
+                    /** Cropped: like the admin's Sheet, it meets the visible window's edge (the gutter line). */
+                    expect(Math.abs(sheet.x - 48)).toBeLessThanOrEqual(1);
+                } else if (width < 1296) {
+                    /** A crop under the bezel: the sheet sits at the app's edge, inside the gutter line. */
+                    expect(sheet.x).toBeGreaterThanOrEqual(47);
                 } else {
                     /** From 1296 the whole frame fits between its gutters, so the sheet sits at its inline end. */
                     expect(frame.x).toBe(48);
                     expect(sheet.x).toBeGreaterThanOrEqual(frame.x);
                 }
                 expect(await truncated(page)).toEqual([]);
+            });
+        }
+    });
+
+    test("S1's toast lands inside the visible window across the crop", async ({ page }) => {
+        test.skip(page.viewportSize()?.width !== 1440, "the desktop project probes the crop band");
+        for (const width of [768, 1024, 1199, 1280]) {
+            await test.step(`${width}px`, async () => {
+                await page.setViewportSize({ width, height: 900 });
+                await openReady(page);
+                /** Holds S1 (the toast in, S3b's exit not yet), whatever the run's motion setting would show. */
+                await page.locator("[data-hero]").evaluate((el) => {
+                    (el as HTMLElement).style.setProperty("--s1", "1");
+                    (el as HTMLElement).style.setProperty("--s3b", "0");
+                });
+                await expect(page.locator(".hx-toast")).toHaveCSS("opacity", "1");
+                await expect(page.locator(".hx-toast")).toHaveCSS("translate", /^0px( 0px)?$|^none$/);
+                const toast = await box(page, ".hx-toast");
+                const gutter = gutterAt(width);
+                expect(toast.x).toBeGreaterThanOrEqual(gutter + 16 - 1);
+                expect(toast.x + toast.width).toBeLessThanOrEqual(width - gutter);
+                expect(await maskedAncestors(page, ".hx-toast")).toEqual([]);
             });
         }
     });

@@ -9,7 +9,8 @@ import { HeroIcon } from "./hero-icon";
  * The new-order toast (S1 → S3b), the admin's toast card (`packages/panel-kit/src/toast`): 320px,
  * `rounded-lg` popover paper with a hairline and `shadow-popover`, a tone icon, the title over its
  * description, the close button at the end. It appears at the main view's top-end corner, where the
- * eye already is, rather than the admin's bottom corner, which the frame's dissolve would hide.
+ * eye already is, rather than the admin's bottom corner, which the frame's dissolve would hide. In the
+ * cropped band (768–1295) `stage.css` measures that corner from the crop line, not the app's edge.
  */
 export function NewOrderToast() {
     return (

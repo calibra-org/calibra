@@ -41,7 +41,7 @@ export async function HeroFrame() {
                     <div className="mk-hero-frame" data-hero="" data-admin-mock="" aria-hidden="true" inert>
                         <div className="mk-hero-app">
                             <AdminSidebar />
-                            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                            <div className="hx-main flex min-h-0 min-w-0 flex-1 flex-col">
                                 <AdminTopbar />
                                 <Dashboard />
                             </div>

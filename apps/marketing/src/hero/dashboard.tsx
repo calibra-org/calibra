@@ -121,7 +121,7 @@ function KpiRow() {
  */
 export function Dashboard() {
     return (
-        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-background px-4 py-5 max-md:px-3 max-md:py-3">
+        <div className="hx-dashboard relative min-h-0 min-w-0 flex-1 overflow-hidden bg-background px-4 py-5 max-md:px-3 max-md:py-3">
             <div className="flex flex-col gap-4 max-md:gap-3">
                 <PageHeader />
                 <KpiRow />
