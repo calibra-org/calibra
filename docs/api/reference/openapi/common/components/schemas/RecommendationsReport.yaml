@@ -1,11 +1,10 @@
 title: RecommendationsReport
 description: >
-    Analytics → Recommendations: the shop's descriptive numbers for the window, a daily series, the
-    shop's own holdout estimate (only `ok` above 2,000 holdout visitors) and the gain measured across
-    all shops (`platform`, `null` before the first rollup). Visits from the owner's own browser and
-    staff orders are never counted.
+    Analytics → Recommendations: the shop's descriptive numbers for the window, a daily series and
+    whether personal recommendations are on. Nothing about the experiment or other shops is included.
+    Visits from the owner's own browser and staff orders are never counted.
 type: object
-required: [range, personalization, totals, daily, shop_estimate, platform, rolled_up_at, generated_at]
+required: [range, personalization, totals, daily, generated_at]
 properties:
     range: { $ref: "./RecsReportRange.yaml" }
     personalization: { $ref: "./RecsPersonalizationState.yaml" }
@@ -13,10 +12,4 @@ properties:
     daily:
         type: array
         items: { $ref: "./RecsReportDay.yaml" }
-    shop_estimate: { $ref: "./RecsExperimentRead.yaml" }
-    platform:
-        oneOf:
-            - $ref: "./RecsPlatformRead.yaml"
-            - type: "null"
-    rolled_up_at: { type: [string, "null"], format: date-time }
     generated_at: { type: string, format: date-time }

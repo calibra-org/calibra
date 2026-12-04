@@ -3,8 +3,8 @@ summary: Recommendations report (admin)
 description: >
     The Recommendations card of Analytics: impressions, viewable impressions, clicks, CTR, adds and
     orders that involved a recommendation (direct and assisted, never summed) for the shop over the
-    window, a daily series, the shop's own estimate against the holdout (only above the minimum
-    sample) and the gain measured across all shops. Cached per window; refreshed by the 15-minute
+    window, a daily series and whether personal recommendations are on. Descriptive numbers only:
+    nothing about the experiment or other shops. Cached per window; refreshed by the 15-minute
     `recs-rollup`.
 tags: [Admin / Reports]
 

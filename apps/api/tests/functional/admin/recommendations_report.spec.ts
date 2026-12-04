@@ -103,9 +103,26 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
         assert.deepInclude(body.totals, { impressions: 110, viewable: 90, clicks: 9, adds: 2, fallback_impressions: 10 });
         assert.closeTo(body.totals.ctr, 0.1, 1e-9);
         assert.deepEqual(body.daily, [{ day: today(), impressions: 110, clicks: 9 }]);
-        assert.deepEqual(body.personalization, { enabled: true, in_rollout: true, rollout_percent: 100 });
-        assert.equal(body.shop_estimate.status, "collecting");
-        assert.isNull(body.platform);
+        assert.deepEqual(body.personalization, { enabled: true, in_rollout: true });
+    });
+
+    test("nothing about the experiment or other shops reaches the shop, even after a platform read", async ({
+        client,
+        assert,
+    }) => {
+        await setRolloutPercent(100);
+        await armVisit({ variant: "holdout", added: false });
+        await armVisit({ variant: "treatment", added: true });
+        await armVisit({ tenantId: OTHER_TENANT_ID, variant: "holdout", added: true });
+        await rollupRecs(new Date(), TEST_TENANT_ID);
+        const owner = await createUser("admin");
+        const response = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        const body = response.body();
+        for (const key of ["platform", "shop_estimate", "rolled_up_at"]) assert.notProperty(body, key);
+        assert.notProperty(body.personalization, "rollout_percent");
+        assert.notInclude(JSON.stringify(body), "holdout");
     });
 
     test("cache: cold miss, warm hit, the rollup's bust shows fresh numbers, still on spec", async ({ client, assert }) => {
@@ -124,7 +141,6 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
         const fresh = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
         assert.equal(fresh.header("x-raayti-cache"), "miss");
         assert.equal(fresh.body().totals.impressions, 5);
-        assert.isNotNull(fresh.body().platform, "the rollup stored the platform read");
         fresh.assertAgainstApiSpec();
     });
 

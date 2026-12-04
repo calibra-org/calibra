@@ -9,8 +9,8 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
  * The Analytics → Recommendations page's own reads (`docs/recommendations-reference.md`, D20),
- * beside the headline report in `#services/recs/report` (personalization state, the shop's own
- * estimate above the minimum sample, the pooled platform read):
+ * beside the headline report in `#services/recs/report` (personalization state, Deals for you's
+ * numbers):
  *
  * - `computeRecsWidgetsReport`: every widget's impressions, CTR, add rate, orders that involved it
  *   (direct and assisted, never summed) and fallback share; the shop's totals across widgets; the

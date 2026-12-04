@@ -10,7 +10,6 @@ import { REC_SOURCE, REC_WIDGET } from "#services/recs/codes";
 import {
     type ExperimentRead,
     MIN_POOLED_HOLDOUT,
-    MIN_SHOP_HOLDOUT,
     READ_WINDOW_DAYS,
     readExperiment,
     type Stratum,
@@ -25,9 +24,11 @@ import { forEachTenant } from "#services/tenant_runner";
  * Analytics → Recommendations (`GET /admin/reports/recommendations`, `docs/recommendations-reference.md`,
  * D20) and the `recs-rollup` schedule behind it.
  *
- * A merchant sees descriptive numbers for the shop (impressions, clicks, CTR, adds, orders that
- * involved a recommendation: direct and assisted, never summed) and the gain **measured across all
- * shops** against the 10% holdout. A shop-level gain appears only above 2,000 holdout visitors.
+ * A merchant sees descriptive numbers for the shop only (impressions, clicks, CTR, adds, orders that
+ * involved a recommendation: direct and assisted, never summed) and whether personal recommendations
+ * are on. Nothing about the experiment reaches a shop: no holdout, no measured gain, no pooled read,
+ * no rollout share. The pooled read (`computePlatformRead`, stored in `rec_platform_reads`) is for
+ * operators only and is never part of a shop-facing response.
  */
 
 /** The rollup row key of the pooled Deals-for-you read. */
@@ -46,7 +47,7 @@ export interface RecsReportTotals {
     orders_assisted: number;
     revenue_direct: number;
     revenue_assisted: number;
-    /** Impressions that showed the public fallback (holdout or too little evidence). */
+    /** Impressions that showed the public list instead of the personal one. */
     fallback_impressions: number;
 }
 
@@ -58,12 +59,10 @@ export interface PlatformRead extends ExperimentRead {
 
 export interface RecsReport {
     range: DayRange;
-    personalization: { enabled: boolean; in_rollout: boolean; rollout_percent: number };
+    /** Whether the shop's switch is on and whether personal recommendations have reached the shop yet. */
+    personalization: { enabled: boolean; in_rollout: boolean };
     totals: RecsReportTotals;
     daily: Array<{ day: string; impressions: number; clicks: number }>;
-    shop_estimate: ExperimentRead;
-    platform: PlatformRead | null;
-    rolled_up_at: string | null;
 }
 
 /** Visitor-level arm counts per shop over the read window (eligible, analysed visits only). */
@@ -112,7 +111,7 @@ async function strataQuery(
 
 const daysSince = (from: Date | null, now: Date) => (from ? Math.floor((now.getTime() - from.getTime()) / 86_400_000) : 0);
 
-/** The pooled read across every shop, computed on `postgres_admin` and stored for the admin card. */
+/** The pooled read across every shop, computed on `postgres_admin` and stored for operators; never served to a shop. */
 export async function computePlatformRead(now: Date = new Date()): Promise<PlatformRead> {
     const admin = db.connection("postgres_admin");
     const { strata, firstSeen } = await strataQuery(admin, now, null);
@@ -131,7 +130,7 @@ export async function computePlatformRead(now: Date = new Date()): Promise<Platf
     return read;
 }
 
-/** The stored pooled read, or `null` before the first rollup. */
+/** The stored pooled read, or `null` before the first rollup (operators only; never served to a shop). */
 export async function readPlatformRead(): Promise<PlatformRead | null> {
     const row = (await db.connection("postgres_admin").from("rec_platform_reads").where("key", PLATFORM_READ_KEY).first()) as
         | { read: PlatformRead | string }
@@ -141,7 +140,7 @@ export async function readPlatformRead(): Promise<PlatformRead | null> {
 }
 
 /** The current shop's report for a window of Tehran days (tenant context required). */
-export async function computeRecsReport(range: DayRange, now: Date = new Date()): Promise<RecsReport> {
+export async function computeRecsReport(range: DayRange): Promise<RecsReport> {
     const trx = currentTrx();
     const tenant = String(currentTenantId());
     const widget = REC_WIDGET.deals_for_you;
@@ -166,16 +165,13 @@ export async function computeRecsReport(range: DayRange, now: Date = new Date())
        GROUP BY day ORDER BY day`,
         [tenant, widget, range.from, range.to],
     );
-    const { strata, firstSeen } = await strataQuery(trx, now, tenant);
     const settings = await readRecommendationsSettings();
     const percent = await readRolloutPercent();
-    const platform = await readPlatformRead();
     return {
         range,
         personalization: {
             enabled: settings.personalization,
             in_rollout: shopInRollout(currentTenantId(), percent),
-            rollout_percent: percent,
         },
         totals: {
             impressions,
@@ -194,9 +190,6 @@ export async function computeRecsReport(range: DayRange, now: Date = new Date())
             impressions: num(row.impressions),
             clicks: num(row.clicks),
         })),
-        shop_estimate: readExperiment([...strata.values()], { minHoldout: MIN_SHOP_HOLDOUT, days: daysSince(firstSeen, now) }),
-        platform,
-        rolled_up_at: platform?.computed_at ?? null,
     };
 }
 
@@ -252,7 +245,7 @@ export async function rollupShopAttribution(fromDay: string, toDay: string): Pro
 
 /**
  * `recs-rollup` (every 15 minutes): yesterday and today's attribution for every shop (each under its
- * own RLS context), the pooled platform read, then the Recommendations card cache of every shop.
+ * own RLS context), the pooled platform read (operator-only), then the Recommendations card cache of every shop.
  */
 export async function rollupRecs(
     now: Date = new Date(),

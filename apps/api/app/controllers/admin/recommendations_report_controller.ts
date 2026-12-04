@@ -23,8 +23,9 @@ async function rangeOf(ctx: HttpContext): Promise<DayRange> {
  * window under `adminRecs`, which the `recs-rollup` schedule busts; the 2-minute TTL is the
  * backstop. `?fresh=1` recomputes.
  *
- * - `show`: the headline (Deals for you's numbers, the shop's own estimate only above the minimum
- *   sample, the pooled gain across all shops, the personalization state). Also the Audience card.
+ * - `show`: the headline (Deals for you's numbers and the personalization state). Also the
+ *   Audience card. Descriptive numbers only: nothing about the experiment, its holdout, the measured
+ *   gain or other shops ever reaches a shop.
  * - `widgets`: every widget's numbers, the totals across widgets, the daily series, data maturity.
  * - `products`: the most clicked recommended products.
  * - `searchTerms`: the shop's most searched terms and how often they found nothing (Phase 2).

@@ -4,7 +4,7 @@ description: >
     impression when nothing was measured viewable). Orders and revenue (Rial minor units) are orders
     that involved a recommendation in the same visit: `direct` contained the clicked product,
     `assisted` followed any recommendation click. Never summed, and many would have happened anyway.
-    `fallback_impressions` showed the band's normal content (holdout or too little evidence).
+    `fallback_impressions` showed the band's normal content instead of the personal list.
 type: object
 required:
     [impressions, viewable, clicks, adds, ctr, orders_direct, orders_assisted, revenue_direct, revenue_assisted, fallback_impressions]

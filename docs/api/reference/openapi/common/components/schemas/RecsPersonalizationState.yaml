@@ -1,10 +1,9 @@
 title: RecsPersonalizationState
 description: >
     Whether personal recommendations run on this shop: the owner's switch (`enabled`, default on) and
-    the platform rollout (`in_rollout`, at `rollout_percent` of shops). Both must hold.
+    whether they have reached the shop yet (`in_rollout`). Both must hold.
 type: object
-required: [enabled, in_rollout, rollout_percent]
+required: [enabled, in_rollout]
 properties:
     enabled: { type: boolean }
     in_rollout: { type: boolean }
-    rollout_percent: { type: integer, minimum: 0, maximum: 100 }
