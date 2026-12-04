@@ -1,0 +1,12 @@
+/**
+ * P0 placeholder stylesheet: proves the Tailwind v4 pipeline builds. P1 replaces it with the copied
+ * admin Calm Neutral light tokens (`tokens.css`), the `mk-` layer and the type scale.
+ */
+@import "tailwindcss";
+
+@custom-variant rtl (&:where([dir="rtl"], [dir="rtl"] *));
+
+/** Logical icon aliases (`#/icons` `ArrowEnd`, …) point the other way in a right-to-left document. */
+:where([dir="rtl"]) [data-rtl-flip] {
+    scale: -1 1;
+}

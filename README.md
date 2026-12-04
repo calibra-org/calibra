@@ -1,10 +1,11 @@
 # Raayti
 
-Raayti is a multi-tenant commerce platform: everything on raayti.com: the console and API on `console.` / `api.`, each shop's admin on `<slug>.admin.raayti.com`, and each shop's storefront on `<slug>.raayti.com` or its own domain. pnpm + Turborepo + Next.js 16 + AdonisJS 7 + Postgres + Docker.
+Raayti is a multi-tenant commerce platform: everything on raayti.com: the marketing site on the apex `raayti.com`, the console and API on `console.` / `api.`, each shop's admin on `<slug>.admin.raayti.com`, and each shop's storefront on `<slug>.raayti.com` or its own domain. pnpm + Turborepo + Next.js 16 + AdonisJS 7 + Postgres + Docker.
 
 ## What's inside
 
 - [`apps/web`](./apps/web) — intentionally empty Next.js 16 placeholder. The storefront was dropped for now and will be rebuilt later as its own project.
+- [`apps/marketing`](./apps/marketing) — Next.js 16 marketing landing for `raayti.com`: static, Persian, light only. Port 3003, kept out of the default `pnpm dev` (`pnpm dev:marketing`).
 - [`apps/admin`](./apps/admin) — Next.js 16 admin panel. Intentionally different design language than the storefront. Persian default + English. Port 3001.
 - [`apps/api`](./apps/api) — AdonisJS 7 backend. Lucid ORM on Postgres. VineJS validators. `@adonisjs/i18n` reads `Accept-Language` for localized responses. Run via Docker.
 - [`packages/sdk`](./packages/sdk) — framework-agnostic TypeScript client for `apps/api`. Used by the operator panels (and the future storefront). Forwards locale via `Accept-Language` automatically.

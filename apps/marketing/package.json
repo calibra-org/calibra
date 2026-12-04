@@ -1,0 +1,33 @@
+{
+    "name": "@raayti/marketing",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "next build",
+        "dev": "next dev -p 3003",
+        "start": "next start -p 3003",
+        "test": "vitest --run --passWithNoTests",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@raayti/shared": "workspace:*",
+        "lucide-react": "catalog:",
+        "next": "catalog:",
+        "next-intl": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:"
+    },
+    "devDependencies": {
+        "@playwright/test": "catalog:",
+        "@raayti/typescript-config": "workspace:*",
+        "@tailwindcss/postcss": "catalog:",
+        "@types/node": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "jsdom": "catalog:",
+        "tailwindcss": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    }
+}
