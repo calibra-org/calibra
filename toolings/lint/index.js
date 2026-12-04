@@ -5,7 +5,9 @@ import composerLazyBoundary from "./rules/composer-lazy-boundary.js";
 import fieldFontSize from "./rules/field-font-size.js";
 import iconsViaProxy from "./rules/icons-via-proxy.js";
 import logicalUtilities from "./rules/logical-utilities.js";
+import marketingVioletScope from "./rules/marketing-violet-scope.js";
 import noDirectSdkImports from "./rules/no-direct-sdk-imports.js";
+import noFaTracking from "./rules/no-fa-tracking.js";
 import noLiteralColour from "./rules/no-literal-colour.js";
 import noNativeDateInput from "./rules/no-native-date-input.js";
 import noPanelKitInWeb from "./rules/no-panel-kit-in-web.js";
@@ -37,7 +39,8 @@ import starColour from "./rules/star-colour.js";
  *   both frontends default to Persian.
  * - `icons-via-proxy` — icons resolve through `#/icons`, never `lucide-react` directly.
  *   Replaces the Biome `noRestrictedImports` override.
- * - `no-panel-kit-in-web` — the storefront stays pure Tailwind and out of `@raayti/panel-kit`.
+ * - `no-panel-kit-in-web` — the storefront and the marketing site stay hand-written Tailwind and out of
+ *   `@raayti/panel-kit`, which is for the operator panels only.
  * - `no-direct-sdk-imports` — API clients are built in `lib/api.ts`, the only place that forwards
  *   the active locale to the backend.
  * - `no-raw-spinner-icon` — loading states render the `<Spinner>` component, never a raw
@@ -82,6 +85,9 @@ import starColour from "./rules/star-colour.js";
  *   a path string in an `href`, `router.push` / `replace`, `redirect` or `revalidatePath`.
  * - `sheets-through-registry` — record and sub-task sheets are URL sheets declared with `defineSheet`
  *   in the app's `#/lib/sheets`, never a sheet root opened from component state.
+ * - `no-fa-tracking` — Persian text never takes letter-spacing, case transforms or justification.
+ * - `marketing-violet-scope` — on raayti.com violet means action: violet classes only in the CTA,
+ *   text-link, logo, mock and hero modules.
  */
 const plugin = {
     meta: { name: "raayti" },
@@ -112,6 +118,8 @@ const plugin = {
         "borrowed-colour": borrowedColour,
         "no-raw-internal-path": noRawInternalPath,
         "sheets-through-registry": sheetsThroughRegistry,
+        "no-fa-tracking": noFaTracking,
+        "marketing-violet-scope": marketingVioletScope,
     },
 };
 

@@ -115,3 +115,35 @@ export function importScanner(matches, report) {
         },
     };
 }
+
+/** The utility a class applies, without its variants (`hover:`, `data-[state=open]:`, `[&>svg]:`). */
+export function baseUtility(token) {
+    let depth = 0;
+    let start = 0;
+    for (let index = 0; index < token.length; index += 1) {
+        const char = token[index];
+        if (char === "[") depth += 1;
+        else if (char === "]") depth -= 1;
+        else if (char === ":" && depth === 0) start = index + 1;
+    }
+    return token.slice(start).replace(/^!|!$/g, "");
+}
+
+/**
+ * Build a visitor that runs `check(utility, token, node)` over every whole class token of every
+ * rendered string: `utility` is the token without variants or `!`, `token` the token as written. The
+ * partial token sitting against a template expression (`bg-${tone}`) is skipped, since it is not a
+ * class on its own.
+ *
+ * @param {(utility: string, token: string, node: object) => void} check
+ */
+export function classScanner(check) {
+    return stringScanner((text, node, boundaries) => {
+        const tokens = text.split(/\s+/).filter(Boolean);
+        tokens.forEach((token, index) => {
+            if (index === 0 && boundaries.leading && !/^\s/.test(text)) return;
+            if (index === tokens.length - 1 && boundaries.trailing && !/\s$/.test(text)) return;
+            check(baseUtility(token), token, node);
+        });
+    });
+}
