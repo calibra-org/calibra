@@ -59,8 +59,3 @@ export function compactMillions(rial: number): { amount: string; unit: string } 
         unit: adminString("Dashboard.scale.million", { symbol: "تومان" }),
     };
 }
-
-const compactTick = new Intl.NumberFormat("fa-IR", { notation: "compact", maximumFractionDigits: 1 });
-
-/** The trend chart's value axis (the admin's `formatAxisTick` with `money`): `۴۰ میلیون`. */
-export const axisTick = (rial: number) => compactTick.format(rial / RIAL_PER_TOMAN);

@@ -15,8 +15,6 @@ import {
     statuses,
     statusTotal,
     timeline,
-    trend,
-    trendTotals,
 } from "./demo-shop";
 
 /** Any ASCII or Arabic-Indic digit: rendered figures must be Persian (U+06F0–06F9) only. */
@@ -66,14 +64,24 @@ describe("demo shop arithmetic", () => {
         expect(revenue.series.after.at(-1)).toBe(revenue.value.after);
     });
 
-    it("the trend's today is the KPI's revenue, and the series cover 14 days", () => {
-        expect(trend.days).toHaveLength(14);
-        expect(trend.days.at(-1)).toBe(14);
-        expect(trend.current.before.at(-1)).toBe(kpis.revenueToday.value.before);
-        expect(trend.current.after.at(-1)).toBe(kpis.revenueToday.value.after);
-        expect(trend.current.before.at(-2)).toBe(kpis.revenueToday.comparison);
-        expect(trend.previous).toHaveLength(14);
-        expect(trendTotals.current.after - trendTotals.current.before).toBe(order1048Total);
+    it("the revenue sparkline covers 14 days, today lifted by #1048 alone", () => {
+        const revenue = kpis.revenueToday.series;
+        expect(revenue.before).toHaveLength(14);
+        expect(revenue.before.at(-1)).toBe(kpis.revenueToday.value.before);
+        expect(revenue.before.at(-2)).toBe(kpis.revenueToday.comparison);
+        expect(revenue.after.at(-1)! - revenue.before.at(-1)!).toBe(order1048Total);
+    });
+
+    it("the new-customers sparkline is a slow climb: small steps, at most three turns", () => {
+        const series = kpis.newCustomers.series.before;
+        const range = Math.max(...series) - Math.min(...series);
+        const moves = series
+            .slice(1)
+            .map((value, index) => value - series[index]!)
+            .filter((step) => step !== 0);
+        const turns = moves.filter((step, index) => index > 0 && Math.sign(step) !== Math.sign(moves[index - 1]!));
+        for (const step of moves) expect(Math.abs(step)).toBeLessThanOrEqual(range * 0.3);
+        expect(turns.length).toBeLessThanOrEqual(3);
     });
 
     it("the sidebar chip follows the processing queue: 11 → 12 → 11", () => {

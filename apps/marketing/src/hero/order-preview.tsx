@@ -156,11 +156,11 @@ export function OrderPreview() {
                     </div>
                 </div>
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-ui">
-                    <span className="font-semibold tabular-nums">{money(order1048Total)}</span>
+                    <bdi className="font-semibold tabular-nums">{money(order1048Total)}</bdi>
                     <span className="text-muted-foreground">·</span>
                     <span className="text-foreground">{order1048.customer.name}</span>
                     <span className="text-muted-foreground">·</span>
-                    <span className="text-muted-foreground">{shopTimeLabel(order1048.placed)}</span>
+                    <bdi className="text-muted-foreground">{shopTimeLabel(order1048.placed)}</bdi>
                 </div>
             </div>
 
@@ -223,7 +223,10 @@ export function OrderPreview() {
                         <span className="inline-flex items-center gap-1.5">
                             <ProviderLogo code={order1048.shipping.carrier} />
                             <span>{carrier?.name.fa}</span>
-                            <span className="text-faint text-meta">· {order1048.shipping.estimate}</span>
+                            <span aria-hidden="true" className="text-faint text-meta">
+                                ·
+                            </span>
+                            <bdi className="text-faint text-meta">{order1048.shipping.estimate}</bdi>
                         </span>
                     </Row>
                     <Row label={adminString("Orders.list.preview.shipping.tracking")}>

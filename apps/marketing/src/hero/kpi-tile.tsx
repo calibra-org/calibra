@@ -18,17 +18,23 @@ interface KpiTileProps {
      * phrase would only ever show as a truncated stub beside the delta and the sparkline.
      */
     comparison?: string;
-    /** In the delta's place when there is no delta: the queue's overdue pill. */
+    /**
+     * In the delta's place when there is no delta: the queue's overdue pill. It may shrink and
+     * truncate, so the foot never runs past the tile's padding.
+     */
     context?: ReactNode;
-    /** The sparkline; it places itself at the foot's inline end (`ms-auto`). */
-    chart: ReactNode;
+    /**
+     * The sparkline; it places itself at the foot's inline end (`ms-auto`). The queue tile leaves it
+     * out: at the mock's ~186px of content width the overdue pill and a 72px line do not both fit.
+     */
+    chart?: ReactNode;
 }
 
 /**
  * A KPI tile, copied from `apps/admin/src/components/StatCard.tsx`: a `text-meta` label with the
  * muted 16px icon in a 28px `bg-inset` chip at the inline end, the value in `text-kpi` tabular
  * figures (a trailing currency phrase drops to `text-meta`), then the delta (beside its comparison,
- * when given) and the 72×24 sparkline at the inline end of the third line. No shadow, no toned icon chip.
+ * when given) or the context pill, and the 72×24 sparkline at the inline end of the third line. No shadow, no toned icon chip.
  */
 export function KpiTile({ label, icon, value, unit, delta, comparison, context, chart }: KpiTileProps) {
     return (
@@ -50,7 +56,7 @@ export function KpiTile({ label, icon, value, unit, delta, comparison, context, 
             </span>
             <div className="mt-1.5 flex min-h-6 min-w-0 items-center gap-1.5 text-meta">
                 {delta === undefined ? (
-                    context
+                    <span className="flex min-w-0 overflow-hidden">{context}</span>
                 ) : (
                     <>
                         <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-positive tabular-nums">

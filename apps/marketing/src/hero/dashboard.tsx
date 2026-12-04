@@ -91,7 +91,6 @@ function KpiRow() {
                         {adminString("Dashboard.kpi.overdue", { count: num(queue.overdue) })}
                     </StatusBadge>
                 }
-                chart={<Sparkline series={queue.series} muted />}
             />
             <KpiTile
                 label={adminString("Dashboard.kpi.newCustomers")}

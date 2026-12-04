@@ -435,6 +435,28 @@
 }
 
 /**
+ * Narrower than the frame (§3.2): the frame keeps its true size and overflows past the inline-end
+ * edge, so a second mask layer fades its last 280px out, ending one gutter short of the viewport
+ * edge to mirror the start gutter, intersected with the bottom dissolve. The stage starts at the
+ * container's inline-start, so the viewport edge sits `100vw - gutter` into the frame (plus the
+ * dissolve's own padding). `--mk-dir` turns the gradient toward the inline end (90deg in LTR, -90deg
+ * in RTL). Under 768 the frame is restyled instead (P2b).
+ */
+@media (768px <= width < 1200px) {
+    .mk-hero-dissolve {
+        --hx-side-end: calc(var(--hx-pad-x) + 100vw - var(--mk-gutter) * 2);
+        mask-image:
+            linear-gradient(
+                to bottom,
+                #000 calc(100% - var(--hx-pad-bottom) - var(--hx-fade)),
+                transparent calc(100% - var(--hx-pad-bottom))
+            ),
+            linear-gradient(calc(var(--mk-dir) * 90deg), #000 calc(var(--hx-side-end) - 280px), transparent var(--hx-side-end));
+        mask-composite: intersect;
+    }
+}
+
+/**
  * The bezel (craft §3.1): a 6px gray-3 rim, 14px outside / 8px inside, a `--border` hairline and the
  * inset white top highlight, under the frame shadow.
  */

@@ -9,8 +9,7 @@
  * - `kpis` (before → after): an order placed online moves today's count, today's Toman revenue and
  *   the fulfilment queue at once; revenue after = before + order #1048's total, and every delta is
  *   computed from yesterday's (or last week's) figure, never typed by hand.
- * - `trend`: 14 days of revenue against the previous 14; today's point is the KPI's revenue.
- * - `statuses`: the 14-day order mix (the donut) agrees with chapter 2's status tabs.
+ * - `statuses`: the 14-day order mix (67 orders) agrees with chapter 2's status tabs.
  * - `recentOrders`: Persian names across Iranian cities, Toman totals, the admin's own statuses.
  * - `topProducts`: a specialty coffee + homeware catalogue, one best seller running low on stock.
  * - `order1048`: the order the story follows: paid through ZarinPal, shipped with Tipax, the
@@ -196,41 +195,27 @@ export const incomingOrder: OrderSummary = {
     total: order1048Total,
 };
 
-/** 14 days of revenue (Toman, millions) ending today; the last point is today's revenue before the order. */
-const TREND_MILLIONS = [31.2, 28.4, 35.6, 33.1, 38.9, 41.2, 36.4, 34.8, 39.5, 43.1, 40.2, 44.6, 42.0, 45.8];
-/** The 14 days before them, the dashed comparison line. */
-const PREVIOUS_MILLIONS = [27.5, 30.1, 29.4, 32.8, 31.0, 34.2, 33.5, 30.9, 35.1, 36.0, 34.4, 37.2, 38.1, 36.6];
+/**
+ * 14 days of revenue (Toman, millions) ending today, the revenue tile's sparkline; the last point is
+ * today's revenue before the order.
+ */
+const REVENUE_MILLIONS = [31.2, 28.4, 35.6, 33.1, 38.9, 41.2, 36.4, 34.8, 39.5, 43.1, 40.2, 44.6, 42.0, 45.8];
 
 const millions = (value: number) => Math.round(value * 1_000_000) * RIAL_PER_TOMAN;
 
-const revenueBefore = TREND_MILLIONS.map(millions);
+const revenueBefore = REVENUE_MILLIONS.map(millions);
 const revenueToday = revenueBefore.at(-1) ?? 0;
 const revenueYesterday = revenueBefore.at(-2) ?? 0;
 
-/** «روند فروش»: this window and the previous one, Rial per day; `after` lifts today by order #1048. */
-export const trend = {
-    /** Day of the month (آذر) for each point: the 14 days ending today. */
-    days: Array.from({ length: TREND_MILLIONS.length }, (_, index) => today.day - TREND_MILLIONS.length + 1 + index),
-    current: {
-        before: revenueBefore,
-        after: [...revenueBefore.slice(0, -1), revenueToday + order1048Total],
-    } satisfies BeforeAfter<number[]>,
-    previous: PREVIOUS_MILLIONS.map(millions),
-} as const;
-
-/** Window totals for the trend card's headline figure and its change against the previous window. */
-export const trendTotals = {
-    current: {
-        before: trend.current.before.reduce((sum, value) => sum + value, 0),
-        after: trend.current.after.reduce((sum, value) => sum + value, 0),
-    },
-    previous: trend.previous.reduce((sum, value) => sum + value, 0),
-} as const;
-
 const ORDERS_SERIES = [26, 24, 29, 27, 31, 33, 30, 28, 32, 35, 33, 36, 32, 37];
 const ordersToday = ORDERS_SERIES.at(-1) ?? 0;
+/**
+ * The fulfilment queue over the window. Its tile draws no sparkline (the overdue pill takes the
+ * foot's width); only today's figure is read.
+ */
 const AWAITING_SERIES = [8, 9, 7, 10, 9, 11, 12, 10, 9, 11, 10, 12, 13, 11];
-const NEW_CUSTOMERS_SERIES = [5, 4, 6, 7, 5, 8, 6, 7, 9, 6, 8, 7, 6, 9];
+/** A slow climb with one dip: neighbours move by one, so the 72px sparkline reads as a trend, not noise. */
+const NEW_CUSTOMERS_SERIES = [5, 5, 6, 6, 7, 7, 6, 6, 7, 7, 8, 8, 8, 9];
 
 export interface CountKpi {
     value: BeforeAfter<number>;
@@ -267,7 +252,6 @@ export const kpis = {
         peak: (AWAITING_SERIES.at(-1) ?? 0) + 1,
         /** Orders waiting more than two days (the tile's warning pill). */
         overdue: 2,
-        series: steady(AWAITING_SERIES),
     },
     newCustomers: {
         value: { before: NEW_CUSTOMERS_SERIES.at(-1) ?? 0, after: NEW_CUSTOMERS_SERIES.at(-1) ?? 0 },
@@ -292,8 +276,9 @@ export const processingChip = {
 export const returnsRequested = 2;
 
 /**
- * «سفارش‌ها بر اساس وضعیت», the 14-day mix, largest first (the admin's slice order). Its total is
- * the donut's centre figure.
+ * «سفارش‌ها بر اساس وضعیت», the 14-day mix (67 orders), largest first (the admin's slice order). The
+ * hero no longer draws the status donut; this stays as the source chapter 2's `orderTabs` must agree
+ * with (the pending, processing and completed counts), which the data test pins.
  */
 export const statuses: readonly { key: OrderStatus; count: number }[] = [
     { key: "completed", count: 48 },
