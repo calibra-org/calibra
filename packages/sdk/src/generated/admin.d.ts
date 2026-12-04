@@ -1753,8 +1753,8 @@ export interface paths {
             };
         };
         /**
-         * Set a category's card headline (admin)
-         * @description Writes the languages sent (null or empty clears one, a missing language is kept); a headline with no language left is removed. A same-value write changes nothing. A headline that promises a personal price («مخصوص شما», "just for you", …) is refused (422, rule `recs_headline_personal_price`).
+         * Set a category's card headline and price band (admin)
+         * @description Writes the headline languages sent (null or empty clears one, a missing language is kept) and the price band (`threshold` in Rial minor units, null = the category's median; `enabled`); a row left with only defaults is removed. A same-value write changes nothing. A headline that promises a personal price («مخصوص شما», "just for you", …) is refused (422, rule `recs_headline_personal_price`).
          */
         patch: operations["adminRecommendationsCategoryUpdate"];
         trace?: never;
@@ -3908,6 +3908,44 @@ export interface paths {
          * @description The 10 recommended products shoppers clicked most over the window, with the cart adds that followed. Cached per window and language under the recommendations tag.
          */
         get: operations["adminReportsRecommendationsProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/recommendations/search-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The shop's most searched terms (admin)
+         * @description The shop's most searched terms over the window, with how often each found nothing (`docs/recommendations.md` §6.10, P2.3). Cached per window under the recommendations tag.
+         */
+        get: operations["adminReportsRecommendationsSearchTerms"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8325,18 +8363,27 @@ export interface components {
             en?: string;
         };
         /**
+         * RecsPriceBand
+         * @description The "{category} under {price}" card of one category: `threshold` in Rial minor units (null: the category's median price, rounded up to a round number of the display currency) and whether the card may appear at all (`enabled`, default on). The card still needs a real price spread (p90 / p10 ≥ 2.5) and 6 products at or under the threshold; the shopper's own price level is never an input.
+         */
+        RecsPriceBand: {
+            threshold: components["schemas"]["Money"] | null;
+            enabled: boolean;
+        };
+        /**
          * RecsCategoryCard
-         * @description A category's personal offer card settings: the headline that titles its "picks for you" card in place of «منتخب {category} برای شما». `updated_at` is null when nothing is stored.
+         * @description A category's personal offer card settings: the headline that titles its "picks for you" card in place of «منتخب {category} برای شما», and its "{category} under {price}" card (`price_band`). `updated_at` is null when nothing is stored.
          */
         RecsCategoryCard: {
             category_id: number;
             headline: components["schemas"]["RecsHeadline"];
+            price_band: components["schemas"]["RecsPriceBand"];
             /** Format: date-time */
             updated_at: string | null;
         };
         /**
          * RecsCategoryCardList
-         * @description Every category with a card headline (bounded by the shop's categories; not paginated).
+         * @description Every category with a card setting (a headline or price-band settings; bounded by the shop's categories; not paginated).
          */
         RecsCategoryCardList: {
             data: components["schemas"]["RecsCategoryCard"][];
@@ -8351,12 +8398,16 @@ export interface components {
         };
         /**
          * RecsCategoryCardUpdate
-         * @description The headline for the languages sent: a string sets it, null or an empty string clears it, a language left out keeps what is stored (the admin edits one language at a time).
+         * @description The headline for the languages sent (a string sets it, null or an empty string clears it, a language left out keeps what is stored: the admin edits one language at a time) and the price band (`threshold` in Rial minor units, null clears it back to the median; `enabled`). Fields left out keep what is stored; a same-value write changes nothing.
          */
         RecsCategoryCardUpdate: {
-            headline: {
+            headline?: {
                 fa?: string | null;
                 en?: string | null;
+            };
+            price_band?: {
+                threshold?: number | null;
+                enabled?: boolean;
             };
         };
         /**
@@ -10142,7 +10193,7 @@ export interface components {
          */
         RecsWidgetRow: components["schemas"]["RecsReportTotals"] & {
             /** @enum {string} */
-            widget: "similar" | "also_viewed" | "goes_with" | "keep_shopping" | "category_picks" | "deals_for_you" | "related_viewed" | "cart_complements" | "deals_card";
+            widget: "similar" | "also_viewed" | "goes_with" | "keep_shopping" | "category_picks" | "price_band" | "deals_for_you" | "related_viewed" | "popular_in_categories" | "picked_for_you" | "cart_complements" | "next_order" | "empty_state" | "best_sellers" | "trending" | "category_shortcuts" | "deals_card";
             add_rate: number | null;
             fallback_share: number | null;
         };
@@ -10217,6 +10268,32 @@ export interface components {
         RecsTopProductsReport: {
             range: components["schemas"]["RecsReportRange"];
             data: components["schemas"]["RecsTopProduct"][];
+            /** Format: date-time */
+            generated_at: string;
+        };
+        /**
+         * RecsSearchTerm
+         * @description One folded search term over the window: how often it was searched, how often it found nothing (a gap in the catalog) and the last shop day it was searched. Aggregate only.
+         */
+        RecsSearchTerm: {
+            term: string;
+            searches: number;
+            zero_results: number;
+            /** Format: date */
+            last_day: string;
+        };
+        /**
+         * RecsSearchTermsReport
+         * @description The shop's most searched terms over the window (up to 30, most searched first) and the window's totals. Queries with 7+ digits or an `@` were never stored (phone numbers, emails); terms are kept 13 months.
+         */
+        RecsSearchTermsReport: {
+            range: components["schemas"]["RecsReportRange"];
+            totals: {
+                searches: number;
+                zero_results: number;
+                terms: number;
+            };
+            data: components["schemas"]["RecsSearchTerm"][];
             /** Format: date-time */
             generated_at: string;
         };
@@ -17619,6 +17696,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecsTopProductsReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReportsRecommendationsSearchTerms: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecsSearchTermsReport"];
                 };
             };
             401: components["responses"]["Unauthorized"];

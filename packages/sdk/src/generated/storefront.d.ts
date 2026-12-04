@@ -1543,7 +1543,7 @@ export interface paths {
         put?: never;
         /**
          * Personal recommendations for one page (storefront BFF only)
-         * @description The batched personal request of a page (`docs/recommendations.md` §6.6–6.7). The storefront's own server (`/api/recs`) calls it once per page view with the browser's viewed list, the cart's product ids and the device's purchase list in the body (never in a URL); a member is recognised by the forwarded bearer and their history is read from the account instead. Phase 0 answers `deals_for_you`: the deals band's own public discounts, re-ranked around what the shopper viewed (items that got cheaper since they viewed them first), checked against each product's lowest price in the 30 days before the discount began. Nobody gets a personal price. When the shop switched personal recommendations off or is outside the rollout, `active` is false and every widget keeps its public fallback; 10% of visitors are held out (`variant: holdout`) and also get the fallback, while `eligible` is computed the same way in both arms. Nothing about the visitor is stored. Never cached.
+         * @description The batched personal request of a page (`docs/recommendations.md` §6.6–6.7). The storefront's own server (`/api/recs`) calls it once per page view with the browser's viewed list, the cart's product ids and the device's purchase list in the body (never in a URL); a member is recognised by the forwarded bearer and their history is read from the account instead. Phase 0 answers `deals_for_you`: the deals band's own public discounts, re-ranked around what the shopper viewed (items that got cheaper since they viewed them first), checked against each product's lowest price in the 30 days before the discount began. Nobody gets a personal price. Phase 1 adds the personal offer cards and Related to items you viewed; Phase 2 adds the "{category} under {price}" card, Popular in your categories and Picked for you (behind the shop's offline-harness gate), a category page's shortcuts (`page: category`) and For your next order (`page: checkout_success`). When the shop switched personal recommendations off or is outside the rollout, `active` is false and every widget keeps its public fallback; 10% of visitors are held out (`variant: holdout`) and also get the fallback, while `eligible` is computed the same way in both arms. Nothing about the visitor is stored. Never cached.
          */
         post: operations["storefrontRecsPersonal"];
         delete?: never;
@@ -1569,6 +1569,44 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/search-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The shop's most searched terms
+         * @description The no-results page's suggestion chips (`docs/recommendations.md` §3.4 W14): the shop's terms searched at least 5 times in 30 days whose latest day found results, most searched first. Aggregated per day from the shop's own searches; nothing about a shopper. Cached an hour per shop.
+         */
+        get: operations["storefrontSearchTerms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         patch?: never;
         trace?: never;
     };
@@ -5137,14 +5175,17 @@ export interface components {
         };
         /**
          * RecsWidgetRequest
-         * @description A personal widget the page holds, with the number of items (cards, for `offer_cards`) its public fallback shows; clamped per widget (`deals_for_you` 4–16, `related_viewed` 6–24, `offer_cards` 1–4). `keep_shopping` / `deals_card` are the offer cards' switches (default on).
+         * @description A personal widget the page holds, with the number of items (cards for `offer_cards`, chips for `category_shortcuts`) its public fallback shows; clamped per widget (`deals_for_you` 4–16, `related_viewed` 6–24, `offer_cards` 1–4, `popular_in_categories` 6–24, `picked_for_you` 8–24, `category_shortcuts` 1–4, `next_order` 4–12). `keep_shopping` / `deals_card` / `price_band` are the offer cards' switches (default on); `category_id` is a category page's category (`category_shortcuts`); `anchor_ids` are the products just bought (`next_order`).
          */
         RecsWidgetRequest: {
             /** @enum {string} */
-            key: "deals_for_you" | "related_viewed" | "offer_cards";
+            key: "deals_for_you" | "related_viewed" | "offer_cards" | "popular_in_categories" | "picked_for_you" | "category_shortcuts" | "next_order";
             count: number;
             keep_shopping?: boolean;
             deals_card?: boolean;
+            price_band?: boolean;
+            category_id?: number;
+            anchor_ids?: number[];
         };
         /**
          * RecsViewedSeed
@@ -5163,7 +5204,7 @@ export interface components {
             visitor_id?: string;
             no_tracking?: boolean;
             /** @enum {string} */
-            page: "home";
+            page: "home" | "category" | "checkout_success";
             widgets: components["schemas"]["RecsWidgetRequest"][];
             viewed?: components["schemas"]["RecsViewedSeed"][];
             cart?: number[];
@@ -5260,13 +5301,22 @@ export interface components {
         };
         /**
          * RecsItem
-         * @description A recommended product card with why it is there: `price_drop` (viewed, and cheaper since: "Cheaper than when you viewed it"), `viewed`, `in_category` (`category_id` names the category the shopper showed interest in), `related` (a neighbour of something the shopper viewed) or `on_sale` (the rest of the band). The price is the public one.
+         * @description A recommended product card with why it is there: `price_drop` (viewed, and cheaper since: "Cheaper than when you viewed it"), `viewed`, `in_category` (`category_id` names the category the shopper showed interest in), `related` (a neighbour of something the shopper viewed) or `on_sale` (the rest of the band), `trending` (rising now in a category the shopper likes), `new` (a new arrival there) or `complement` (goes with something just bought). The price is the public one.
          */
         RecsItem: {
             product: components["schemas"]["Product"];
-            reasons: ("price_drop" | "viewed" | "in_category" | "related" | "on_sale")[];
+            reasons: ("price_drop" | "viewed" | "in_category" | "related" | "on_sale" | "trending" | "new" | "complement")[];
             category_id: number | null;
         };
+        /**
+         * Money
+         * Format: int64
+         * @description Monetary amount in Rial minor units. Raayti stores every price column as a `BIGINT` so rounding and tax math stay integer-safe. Display currency is reported separately (`IRR` or `IRT`) and is locked on creation for orders.
+         * @example 259000000
+         * @example 0
+         * @example 1
+         */
+        Money: number;
         /**
          * RecsCategoryLabel
          * @description A category a personal card names or links to, in the shopper's locale.
@@ -5286,11 +5336,12 @@ export interface components {
         };
         /**
          * RecsCard
-         * @description One personal 2×2 offer card: `keep_shopping` ("Keep shopping for {category}", the products the shopper viewed there, topped up with their neighbours), `picks` ("{category} picks for you": four product tiles in `items`, or four sub-category tiles in `categories`) or `deals` ("Deals for you", every live discount re-ranked; `category` is null). Always four tiles.
+         * @description One personal 2×2 offer card: `keep_shopping` ("Keep shopping for {category}", the products the shopper viewed there, topped up with their neighbours), `picks` ("{category} picks for you": four product tiles in `items`, or four sub-category tiles in `categories`) or `deals` ("Deals for you", every live discount re-ranked; `category` is null) or `price_band` ("{category} under {price}": `price_max` is the threshold in Rial minor units, the merchant's or the category's median price rounded up, and every tile is at or under it; never the shopper's own price level). Always four tiles.
          */
         RecsCard: {
             /** @enum {string} */
-            kind: "keep_shopping" | "picks" | "deals";
+            kind: "keep_shopping" | "picks" | "deals" | "price_band";
+            price_max: components["schemas"]["Money"] | null;
             category: components["schemas"]["RecsCategoryLabel"] | null;
             /** @description The merchant's card headline for this category (`picks` only), shown instead of the default title; null otherwise. */
             headline: string | null;
@@ -5306,18 +5357,39 @@ export interface components {
             name: string | null;
         };
         /**
+         * RecsShortcutChip
+         * @description One "Based on your views" chip on a category page: an existing filter of the listing, a child category (its own listing) or a brand inside this category, where the shopper viewed at least two distinct products. `count` is the sellable products behind it (at least 4). Price is never a personal chip.
+         */
+        RecsShortcutChip: {
+            /** @enum {string} */
+            kind: "category" | "brand";
+            id: number;
+            name: string;
+            slug: string | null;
+            count: number;
+        };
+        /**
          * RecsWidget
-         * @description One personal widget. `personal: false` (`source: fallback`) means the page keeps its public content under its normal title, and `items` is empty; otherwise `items` is the personal order, as many as the request's `count` (fewer when the pool is smaller). `offer_cards` answers its personal cards in `cards` (leftover slots stay the shop's own cards); `related_viewed` names the one view behind the list in `seed` ("Because you viewed X"), else `null`.
+         * @description One personal widget. `personal: false` (`source: fallback`) means the page keeps its public content under its normal title, and `items` is empty; otherwise `items` is the personal order, as many as the request's `count` (fewer when the pool is smaller). `offer_cards` answers its personal cards in `cards` (leftover slots stay the shop's own cards); `related_viewed` names the one view behind the list in `seed` ("Because you viewed X"), else `null`. Phase 2: `popular_in_categories` and `picked_for_you` are personal only once the shop's offline harness shows them beating the category cards and Related to your views; `category_shortcuts` answers `chips`; `next_order` answers its `basis`.
          */
         RecsWidget: {
             /** @enum {string} */
-            key: "deals_for_you" | "related_viewed" | "offer_cards";
+            key: "deals_for_you" | "related_viewed" | "offer_cards" | "popular_in_categories" | "picked_for_you" | "category_shortcuts" | "next_order";
             personal: boolean;
             /** @enum {string} */
             source: "personal" | "fallback";
             items: components["schemas"]["RecsItem"][];
             cards?: components["schemas"]["RecsCard"][];
             seed?: components["schemas"]["RecsSeed"] | null;
+            /** @description `popular_in_categories` only: the one or two categories the list draws from (the title names them). */
+            categories?: components["schemas"]["RecsCategoryLabel"][];
+            /** @description `category_shortcuts` only: up to two child categories, then up to two brands, each with 4+ products. */
+            chips?: components["schemas"]["RecsShortcutChip"][];
+            /**
+             * @description `next_order` only: complements of what was just bought, or (too few of those) related to the shopper's views.
+             * @enum {string}
+             */
+            basis?: "purchase" | "views";
         };
         /**
          * RecsPersonal
@@ -5349,7 +5421,7 @@ export interface components {
          */
         RecImpression: {
             /** @enum {string} */
-            widget: "similar" | "also_viewed" | "goes_with" | "keep_shopping" | "category_picks" | "deals_for_you" | "related_viewed" | "cart_complements" | "deals_card";
+            widget: "similar" | "also_viewed" | "goes_with" | "keep_shopping" | "category_picks" | "price_band" | "deals_for_you" | "related_viewed" | "popular_in_categories" | "picked_for_you" | "cart_complements" | "next_order" | "empty_state" | "best_sellers" | "trending" | "category_shortcuts" | "deals_card";
             /** @enum {string} */
             source: "personal" | "fallback" | "public";
             /** @enum {string} */
@@ -5364,7 +5436,7 @@ export interface components {
             /** @enum {string} */
             kind: "click" | "add";
             /** @enum {string} */
-            widget: "similar" | "also_viewed" | "goes_with" | "keep_shopping" | "category_picks" | "deals_for_you" | "related_viewed" | "cart_complements" | "deals_card";
+            widget: "similar" | "also_viewed" | "goes_with" | "keep_shopping" | "category_picks" | "price_band" | "deals_for_you" | "related_viewed" | "popular_in_categories" | "picked_for_you" | "cart_complements" | "next_order" | "empty_state" | "best_sellers" | "trending" | "category_shortcuts" | "deals_card";
             /** @enum {string} */
             source: "personal" | "fallback" | "public";
             /** @enum {string} */
@@ -5384,6 +5456,14 @@ export interface components {
             impressions?: components["schemas"]["RecImpression"][];
             events?: components["schemas"]["RecEvent"][];
             cart_adds?: number;
+        };
+        /**
+         * PopularSearchTerm
+         * @description A term the shop's shoppers searched at least 5 times in the last 30 days and whose latest day found results (folded: Persian letters and digits normalized, lower case). Aggregate only: no shopper is linked to it, and queries with 7+ digits or an `@` are never stored.
+         */
+        PopularSearchTerm: {
+            term: string;
+            searches: number;
         };
         /**
          * DealCategory
@@ -8993,6 +9073,31 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    storefrontSearchTerms: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The terms. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PopularSearchTerm"][];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
     storefrontDealsShow: {
         parameters: {
             query?: {
@@ -9124,11 +9229,12 @@ export interface operations {
                  *     - `price_asc`, `price_desc`
                  *     - `newest`, `oldest`
                  *     - `popularity` — best selling: the nightly rank by units sold per distinct buyer from real orders, or by engagement while sales are thin (`meta.ranked_by` says which)
+                 *     - `trending` — rails only ("Trending this week"): only products whose trend score passed its gate (at least 3 distinct visitors in the short window), the fastest-rising first; refreshed nightly, hourly for large shops, so never use it to paginate
                  *     - `discount` — biggest discount (deal or sale) first
                  *     - `deal` — the shop's drag-and-drop deal order (products without a live deal last)
                  *     - `deal_ending` — the live deal ending soonest first
                  */
-                sort?: "featured" | "price_asc" | "price_desc" | "newest" | "oldest" | "popularity" | "discount" | "deal" | "deal_ending";
+                sort?: "featured" | "price_asc" | "price_desc" | "newest" | "oldest" | "popularity" | "trending" | "discount" | "deal" | "deal_ending";
             };
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
