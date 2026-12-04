@@ -58,10 +58,15 @@ function HeadlineForm({ card }: { card: RecsCategoryCard }) {
     const headlineDirty = text.trim() !== stored;
     const thresholdDirty = threshold !== card.price_band.threshold;
     const pending = update.isPending || updateBand.isPending;
-    /** The switch autosaves: a flip back to the stored value inside the quiet window writes nothing. */
+    /**
+     * The switch autosaves: a flip back to the stored value inside the quiet window writes nothing. The
+     * sheet's Save and Cancel do not cover it, so closing the sheet inside the window still sends the
+     * flip (`flushOnUnmount`), and Save sends it first.
+     */
     const band = useSettleMutation<boolean, unknown>({
         committedValue: card.price_band.enabled,
         mutate: (enabled) => updateBand.mutateAsync({ enabled }),
+        flushOnUnmount: true,
     });
 
     const failed = (error: unknown) =>
@@ -73,6 +78,7 @@ function HeadlineForm({ card }: { card: RecsCategoryCard }) {
         });
     const save = async () => {
         try {
+            await band.flush();
             if (headlineDirty) await update.mutateAsync({ [editingLocale]: text.trim() });
             if (thresholdDirty) await updateBand.mutateAsync({ threshold });
             toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });

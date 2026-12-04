@@ -18,6 +18,12 @@ export interface SettleMutationOptions<TValue, TResult> {
      * toggle-on-then-off, short enough that the operator feels the save is responsive.
      */
     delayMs?: number;
+    /**
+     * Send a still-debouncing value when the component unmounts (a sheet or dialog closed inside the
+     * quiet window). Off by default: most hosts decide themselves whether an unsaved edit survives.
+     * Turn it on for a control that autosaves inside a form whose own Save / Cancel do not cover it.
+     */
+    flushOnUnmount?: boolean;
 }
 
 export interface SettleMutationReturn<TValue> {
@@ -56,6 +62,7 @@ export function useSettleMutation<TValue, TResult>({
     equals = Object.is,
     mutate,
     delayMs = 1200,
+    flushOnUnmount = false,
 }: SettleMutationOptions<TValue, TResult>): SettleMutationReturn<TValue> {
     const [pending, setPendingState] = useState<TValue>(committedValue);
     const [isDebouncing, setDebouncing] = useState(false);
@@ -72,11 +79,13 @@ export function useSettleMutation<TValue, TResult>({
     const timerRef = useRef<number | null>(null);
     const equalsRef = useRef(equals);
     const mutateRef = useRef(mutate);
+    const flushOnUnmountRef = useRef(flushOnUnmount);
 
     useEffect(() => {
         equalsRef.current = equals;
         mutateRef.current = mutate;
-    }, [equals, mutate]);
+        flushOnUnmountRef.current = flushOnUnmount;
+    }, [equals, mutate, flushOnUnmount]);
 
     /**
      * Whenever the upstream `committedValue` changes (server refetch landed, peer edit synced),
@@ -132,11 +141,14 @@ export function useSettleMutation<TValue, TResult>({
         () => () => {
             if (timerRef.current !== null) {
                 window.clearTimeout(timerRef.current);
+                timerRef.current = null;
+                /** Opted in: the edit the operator made is sent, never silently dropped. */
+                if (flushOnUnmountRef.current && !equalsRef.current(pendingRef.current, committedRef.current)) {
+                    mutateRef.current(pendingRef.current).catch(() => undefined);
+                }
                 /**
-                 * Don't auto-flush on unmount — the parent decides whether an in-flight edit
-                 * should be persisted or discarded (a dialog close, route change, etc.). Callers
-                 * that DO want a save-on-unmount can call `flush()` explicitly from their own
-                 * cleanup effect.
+                 * Otherwise no auto-flush on unmount — the parent decides whether an in-flight edit
+                 * should be persisted or discarded (a dialog close, route change, etc.).
                  */
             }
         },
