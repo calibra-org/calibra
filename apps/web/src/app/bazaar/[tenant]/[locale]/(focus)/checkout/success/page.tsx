@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { toCardProduct } from "#/lib/client/card-product";
 import { listProducts } from "#/lib/data";
 import { loadCheckoutSuccess, type SuccessQuery } from "#/lib/page-models/checkout";
-import { NEXT_ORDER_COUNT } from "#/templates/bazaar/checkout/next-order";
+import { NEXT_ORDER_COUNT } from "#/templates/bazaar/lib/personal";
 import { CheckoutSuccessView } from "#/templates/bazaar/views/checkout-result";
 
 export async function generateMetadata(): Promise<Metadata> {

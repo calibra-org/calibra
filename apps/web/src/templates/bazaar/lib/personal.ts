@@ -21,6 +21,9 @@ const shown = (section: ZoneSection) => !(section.hidden?.mobile && section.hidd
 /** How many items the home's "Related to items you viewed" rail shows by default. */
 export const FOR_YOU_DEFAULT = 12;
 
+/** How many complements the order confirmation asks for ("For your next order", W13); its fallback shows the same. */
+export const NEXT_ORDER_COUNT = 8;
+
 /** The `for_you_rail` source → the personal widget it asks for (W9; Phase 2: W10, W11). */
 export function forYouWidget(source: unknown): "related_viewed" | "popular_in_categories" | "picked_for_you" {
     if (source === "trending_categories") return "popular_in_categories";

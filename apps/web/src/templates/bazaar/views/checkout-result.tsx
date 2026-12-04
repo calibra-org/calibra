@@ -9,7 +9,7 @@ import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { AccountWelcomeNote } from "../checkout/account-welcome";
-import { NextOrderRail } from "../checkout/next-order";
+import { NextOrderRailLazy } from "../checkout/next-order-lazy";
 import { AutoRecheck, OrderNumberCopy, RetryPaymentPanel } from "../checkout/result-parts";
 import { Amount } from "../ui/amount";
 import { ButtonLink } from "../ui/button";
@@ -142,7 +142,7 @@ export function CheckoutSuccessView({
             body={body}
             after={
                 nextOrder && nextOrder.fallback.length > 0 ? (
-                    <NextOrderRail
+                    <NextOrderRailLazy
                         fallback={nextOrder.fallback}
                         fallbackTitle={nextOrder.rankedBy === "sales" ? th("bestSellers") : th("mostViewed")}
                         fallbackHref={routes.products.generate(undefined, { sort: "popularity" })}

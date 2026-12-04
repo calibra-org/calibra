@@ -7,9 +7,7 @@ import { latestPurchaseIds, PURCHASES_STORAGE_KEY } from "#/lib/recs/device";
 import type { RecsWidgetRequest } from "#/lib/recs/request";
 
 import { PersonalRail, type PersonalRailCopy } from "../home/personal-rail";
-
-/** How many complements the order confirmation asks for (the rail's fallback shows the same). */
-export const NEXT_ORDER_COUNT = 8;
+import { NEXT_ORDER_COUNT } from "../lib/personal";
 
 const NONE: readonly number[] = [];
 
