@@ -115,6 +115,10 @@ async function postRecs(locale: string, body: RecsRequestBody, signal: AbortSign
  * `settled` is true once the answer (or the decision not to ask) is known, so a slot can stop
  * reserving its skeleton.
  */
+const noopSubscribe = () => () => {};
+const isClient = () => true;
+const isServer = () => false;
+
 export function usePersonalRecs(
     widgets: readonly RecsWidgetRequest[],
     options: { shownRecent?: number; enabled?: boolean; page?: RecsPage } = {},
@@ -166,6 +170,14 @@ export function usePersonalRecs(
         retry: false,
         refetchOnWindowFocus: false,
     });
-    const settled = (options.enabled ?? true) === false || !controls.on || (known && !wanted) || query.isFetched;
+    /**
+     * The server renders the slot unsettled (no session, no device lists), and React reads the server
+     * snapshots while it hydrates, but the session seeded into the query cache is already known on the
+     * client's first render: deciding before hydration ends made the slot's `data-recs-slot` differ from
+     * the server HTML. Until hydrated, report what the server rendered; the canvas (`enabled: false`) is
+     * settled on both sides.
+     */
+    const hydrated = useSyncExternalStore(noopSubscribe, isClient, isServer);
+    const settled = (options.enabled ?? true) === false || (hydrated && (!controls.on || (known && !wanted) || query.isFetched));
     return { data: wanted ? (query.data ?? null) : null, settled };
 }
