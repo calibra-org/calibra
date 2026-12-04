@@ -16,6 +16,7 @@
     "categories": "Categories",
     "allOf": "All of {name}",
     "browseCategory": "Browse {name}",
+    "mostViewedIn": "Most viewed in {name}",
     "bestSellersIn": "Best sellers in {name}",
     "rootCategories": "Main categories",
     "moreCount": "{formatted} more",

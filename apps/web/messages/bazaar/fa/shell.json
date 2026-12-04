@@ -16,6 +16,7 @@
     "categories": "دسته‌بندی کالاها",
     "allOf": "همه کالاهای {name}",
     "browseCategory": "دیدن کالاهای {name}",
+    "mostViewedIn": "پربازدیدترین‌های {name}",
     "bestSellersIn": "پرفروش‌ترین‌های {name}",
     "rootCategories": "دسته‌بندی‌های اصلی",
     "moreCount": "{formatted} زیردسته دیگر",

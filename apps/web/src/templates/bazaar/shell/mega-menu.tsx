@@ -22,6 +22,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
+import { bestSellersInKey } from "../lib/home";
 import { isCurrentPath, type MenuLayout, type MenuSection, menuLayout, rootForPath } from "../lib/mega-menu";
 import { railKeyTarget, towardPanelKey } from "../lib/menu-aim";
 import { isSoldOut, productHref } from "../lib/product";
@@ -244,12 +245,14 @@ function useBestSellers(root: CategoryNode, limit: number) {
  */
 function ProductsPanel({ root }: { root: CategoryNode }) {
     const t = useTranslations("bazaar.shell");
-    const { products, isLoading } = useBestSellers(root, LEAF_PRODUCTS);
+    const { products, isLoading, rankedBy } = useBestSellers(root, LEAF_PRODUCTS);
     return (
         <ScrollArea className="h-full" fade focusable={false} size="md">
             <div className="flex flex-col gap-4 p-6">
                 <div className="flex items-center justify-between gap-4">
-                    <h3 className="text-title-sm font-bold text-foreground">{t("bestSellersIn", { name: root.name })}</h3>
+                    <h3 className="text-title-sm font-bold text-foreground">
+                        {t(bestSellersInKey(rankedBy), { name: root.name })}
+                    </h3>
                     <MenuLink
                         href={root.href}
                         className={buttonClasses({ variant: "secondary", size: "sm", className: "gap-1" })}

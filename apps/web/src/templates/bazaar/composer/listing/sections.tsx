@@ -13,7 +13,7 @@ import { PriceTiles, RankedList, SubcategoryTiles } from "../../catalog/landing-
 import { BannerCarousel } from "../../home/banner-carousel";
 import { cn } from "../../lib/cn";
 import { amountLabel, type PriceBucket, priceBuckets } from "../../lib/filter-model";
-import { rankSetting, trendingOrBest } from "../../lib/home";
+import { bestSellersInKey, rankSetting, trendingOrBest } from "../../lib/home";
 import { CONTAINER_SIZES } from "../../lib/section-width";
 import { ProductImage } from "../../product/product-image";
 import { DealsRail, ProductRail } from "../../product/product-rail";
@@ -101,9 +101,10 @@ function Ranked({ section, context, trending }: LandingProps & { trending: CardP
     const ranked = trendingOrBest(trending ?? [], landing?.popular ?? []);
     const products = ranked.products.slice(0, 12);
     if (products.length === 0) return emptyBlock(context, "cat_ranked", "noData");
+    const bestKey = bestSellersInKey(landing?.popularRankedBy);
     const fallbackTitle = ranked.trending
         ? t("trendingIn", { name: category.node.name })
-        : t("bestSellersIn", { name: category.node.name });
+        : t(bestKey, { name: category.node.name });
     return (
         <RankedList
             title={titleOr(section, context, fallbackTitle)}

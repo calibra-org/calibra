@@ -375,6 +375,14 @@ export function trendingOrBest<T>(
     return trending.length >= min ? { products: [...trending], trending: true } : { products: [...best], trending: false };
 }
 
+/**
+ * The message key of a category's popularity-ranked rail (W15, D11): "best sellers in …" only once the
+ * shop's rank rests on sales, else "most viewed in …" (a list ranked by engagement is no best-seller list).
+ */
+export function bestSellersInKey(rankedBy: "sales" | "engagement" | null | undefined): "bestSellersIn" | "mostViewedIn" {
+    return rankedBy === "sales" ? "bestSellersIn" : "mostViewedIn";
+}
+
 /** A best-seller section's `rank` setting (`best_selling` default). */
 export function rankSetting(value: unknown): "best_selling" | "trending" {
     return value === "trending" ? "trending" : "best_selling";

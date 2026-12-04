@@ -124,6 +124,8 @@ export interface CategoryLandingModel {
     total: number;
     deals: CardProduct[];
     popular: CardProduct[];
+    /** What `popular`'s rank rests on (D11, W15): only `sales` may be titled "best sellers". */
+    popularRankedBy: "sales" | "engagement";
     newest: CardProduct[];
     featured: CardProduct[];
     /** The category's price span in display major units (price shortcut tiles), or `null`. */
@@ -190,6 +192,7 @@ export async function loadCategoryLanding(
         total: popular?.meta.total ?? 0,
         deals: deals.filter((product) => product.on_sale),
         popular: (popular?.data ?? []).map(toCardProduct),
+        popularRankedBy: popular?.meta.ranked_by === "sales" ? "sales" : "engagement",
         newest,
         featured,
         price,

@@ -84,6 +84,7 @@
     "bucketBetween": "{min} – {max}",
     "bucketOver": "Over {min}",
     "dealsIn": "Special offers in {name}",
+    "mostViewedIn": "Most viewed in {name}",
     "bestSellersIn": "Best sellers in {name}",
     "newestIn": "New in {name}",
     "featuredIn": "Featured in {name}",

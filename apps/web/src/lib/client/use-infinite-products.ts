@@ -9,7 +9,7 @@ import { keys } from "./keys";
 /** One page as `GET /api/products` returns it. */
 export interface ProductPage {
     data: CardProduct[];
-    meta: { page: number; limit: number; total: number; lastPage: number };
+    meta: { page: number; limit: number; total: number; lastPage: number; ranked_by?: "sales" | "engagement" };
 }
 
 async function fetchPage(
@@ -56,20 +56,24 @@ export function useInfiniteProducts(query: Readonly<Record<string, string>>, ini
 
 /**
  * One small, lazily-loaded product list (a search panel's "best sellers", a mini rail opened on
- * demand). `query` is catalog URL params; nothing is fetched until `enabled`.
+ * demand). `query` is catalog URL params; nothing is fetched until `enabled`. `rankedBy` is what a
+ * `sort=popularity` list's rank rests on (D11): only `sales` may be titled "best sellers".
  */
 export function useProductList(
     query: Readonly<Record<string, string>>,
     options: { limit: number; enabled?: boolean },
-): { products: CardProduct[]; isLoading: boolean } {
+): { products: CardProduct[]; isLoading: boolean; rankedBy: "sales" | "engagement" } {
     const locale = useLocale();
-    const { data, isLoading } = useQuery<CardProduct[]>({
+    const { data, isLoading } = useQuery<{ products: CardProduct[]; rankedBy: "sales" | "engagement" }>({
         queryKey: [...keys.products.list(query, locale), "limit", options.limit],
-        queryFn: async ({ signal }) => (await fetchPage(query, locale, 1, signal, options.limit)).data,
+        queryFn: async ({ signal }) => {
+            const page = await fetchPage(query, locale, 1, signal, options.limit);
+            return { products: page.data, rankedBy: page.meta.ranked_by === "sales" ? "sales" : "engagement" };
+        },
         enabled: options.enabled ?? true,
         staleTime: 5 * 60_000,
     });
-    return { products: data ?? [], isLoading };
+    return { products: data?.products ?? [], isLoading, rankedBy: data?.rankedBy ?? "engagement" };
 }
 
 /**

@@ -84,6 +84,7 @@
     "bucketBetween": "{min} تا {max}",
     "bucketOver": "بیشتر از {min}",
     "dealsIn": "پیشنهادهای ویژه {name}",
+    "mostViewedIn": "پربازدیدترین‌های {name}",
     "bestSellersIn": "پرفروش‌ترین‌های {name}",
     "newestIn": "جدیدترین‌های {name}",
     "featuredIn": "منتخب‌های {name}",

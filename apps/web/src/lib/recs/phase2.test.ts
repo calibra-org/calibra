@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import type { CardProduct } from "#/lib/client/card-product";
 import type { PersonalCard } from "#/lib/client/use-personal-recs";
 import { shortcutHref } from "#/templates/bazaar/catalog/shortcut-href";
-import { categoryRailHref, rankSetting, trendingOrBest } from "#/templates/bazaar/lib/home";
+import { bestSellersInKey, categoryRailHref, rankSetting, trendingOrBest } from "#/templates/bazaar/lib/home";
 import { forYouWidget, pageRecsWidgets, personalOfferCards } from "#/templates/bazaar/lib/personal";
 
 import { latestPurchaseIds } from "./device";
@@ -111,6 +111,12 @@ describe("trending rails and shortcuts (W16, W19)", () => {
         assert.equal(rankSetting("trending"), "trending");
         assert.equal(rankSetting("nonsense"), "best_selling");
         assert.ok(!categoryRailHref(3, "trending").includes("trending"), "trending never paginates a listing");
+    });
+
+    it("a category's ranked rail says 'best sellers' only when the rank rests on sales (W15)", () => {
+        assert.equal(bestSellersInKey("sales"), "bestSellersIn");
+        assert.equal(bestSellersInKey("engagement"), "mostViewedIn");
+        assert.equal(bestSellersInKey(undefined), "mostViewedIn", "no answer is never a best-seller claim");
     });
 
     it("a brand chip is this listing with the brand filter, page reset", () => {
