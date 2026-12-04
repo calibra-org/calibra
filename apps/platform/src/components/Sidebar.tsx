@@ -65,7 +65,7 @@ export function SidebarNav({
                             <motion.span
                                 layoutId={pillId}
                                 transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 32 }}
-                                className="absolute inset-0 rounded-md bg-accent ring-1 ring-selected-edge"
+                                className="absolute inset-0 rounded-md bg-sidebar-accent shadow-xs"
                                 aria-hidden="true"
                             />
                         ) : null}
