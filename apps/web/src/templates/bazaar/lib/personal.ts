@@ -109,6 +109,16 @@ export type CategoryHref = (category: { id: number; slug: string | null }) => st
 /** A product card's link. */
 export type ProductHref = (product: PersonalCard["items"][number]["product"]) => string;
 
+/**
+ * A personal card's title: the merchant's headline for a picks card when the shop set one (the
+ * subtitle still names the source), else the default «ادامهٔ خرید در …» / «منتخب … برای شما».
+ */
+function cardTitle(card: PersonalCard, name: string, copy: PersonalCardCopy): string {
+    const headline = card.headline?.trim();
+    if (card.kind === "picks" && headline) return headline;
+    return (card.kind === "keep_shopping" ? copy.keepShopping : copy.picks).replace("{category}", name);
+}
+
 /** The API's personal cards as drawable cards (cards without 4 tiles are dropped). */
 export function personalOfferCards(
     cards: readonly PersonalCard[],
@@ -156,7 +166,7 @@ export function personalOfferCards(
         out.push({
             key: `${card.kind}-${card.category.id}`,
             categoryId: card.category.id,
-            title: (card.kind === "keep_shopping" ? copy.keepShopping : copy.picks).replace("{category}", name),
+            title: cardTitle(card, name, copy),
             subtitle: copy.subtitle,
             href: links.category(card.category),
             tiles: tiles.slice(0, 4),

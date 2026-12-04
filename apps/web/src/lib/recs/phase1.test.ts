@@ -176,6 +176,33 @@ describe("swap rules for the personal cards and rails", () => {
             tiles: [1, 2, 3, 4].map((id) => ({ href: `/product/p${id}`, image: null, alt: `p${id}`, percent: null, recId: id })),
         });
         assert.equal(out[1]!.title, "منتخب لوازم برای شما");
+        const headlined = personalOfferCards(
+            [
+                { ...cards[1]!, headline: "آماده برای ورزش" },
+                { ...cards[0]!, headline: "never used on keep shopping" },
+            ],
+            {
+                keepShopping: "ادامهٔ خرید در {category}",
+                picks: "منتخب {category} برای شما",
+                subtitle: "s",
+                deals: "d",
+                dealsHref: "/deals",
+            },
+            {
+                category: (c) => `/category/${c.slug ?? c.id}`,
+                product: (p) => `/product/${p.slug}`,
+                image: () => null,
+                percent: () => null,
+            },
+        );
+        assert.deepEqual(
+            headlined.map((card) => [card.title, card.subtitle]),
+            [
+                ["آماده برای ورزش", "s"],
+                ["ادامهٔ خرید در کفش", "s"],
+            ],
+            "the merchant's headline titles a picks card only; the subtitle still names the source",
+        );
         assert.equal(out[1]!.href, "/category/6");
         assert.deepEqual(
             out[1]!.tiles.map((tile) => tile.label),

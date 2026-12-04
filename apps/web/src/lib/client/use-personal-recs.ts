@@ -31,6 +31,8 @@ export interface PersonalCategory {
 export interface PersonalCard {
     kind: "keep_shopping" | "picks" | "deals";
     category: PersonalCategory | null;
+    /** The merchant's headline for this category's picks card (`null`: the default title). */
+    headline?: string | null;
     items: PersonalItem[];
     categories: Array<{ category: PersonalCategory; product: CardProduct }>;
 }
