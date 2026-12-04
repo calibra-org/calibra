@@ -11,7 +11,7 @@ import { AFFINITY_ALPHA, type CategoryAffinity, MIN_CATEGORY_EVIDENCE, type Seed
  *   currency, and every tile really is at or under it. The shopper's own price level is never an input.
  * - **W10 popular in your categories** (`mergeAlternately`): the top two categories' trending (T0:
  *   popular) lists, taken in turns.
- * - **W11 picked for you** (`sumRankNormalized`, `calibratedPick`): several sources rank-normalized and
+ * - **W11 picked for you** (`sumRankNormalized`, `mixMatchedPick`): several sources rank-normalized and
  *   summed, then a category mix that follows the profile's, so a lesser interest is not crowded out.
  * - **W13 for your next order** (`complementScores`): the just-bought items' goes-with lists.
  * - **W19 shortcuts** (`brandAffinity`, `rankShortcuts`): child categories and brands of the listing's
@@ -130,12 +130,12 @@ export function sumRankNormalized(sources: ReadonlyArray<ReadonlyArray<number>>)
 }
 
 /**
- * W11 step 3, calibration (Steck 2018): fill `count` slots so the share of each profile category follows
+ * W11 step 3, matching the profile's mix (Steck 2018, "calibrated recommendations"): fill `count` slots so the share of each profile category follows
  * the profile's mix (70% shoes / 30% bags → about 70/30). Each category gets `round(share · count)`
  * slots, filled by score; slots no category can fill go to the best remaining items. `categoryOf` maps
  * a candidate to its profile category (`null`: outside every profile category).
  */
-export function calibratedPick(
+export function mixMatchedPick(
     scored: ReadonlyArray<{ id: number; score: number }>,
     categoryOf: (id: number) => number | null,
     mix: ReadonlyMap<number, number>,

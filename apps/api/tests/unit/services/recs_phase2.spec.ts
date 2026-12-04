@@ -4,7 +4,7 @@ import type { EvalReport, StrategyMetrics } from "#services/recs/eval";
 import { decideGates, gatesDue, GATE_MIN_GAIN } from "#services/recs/gates";
 import {
     brandAffinity,
-    calibratedPick,
+    mixMatchedPick,
     complementScores,
     median,
     mergeAlternately,
@@ -86,7 +86,7 @@ test.group("Recs Phase 2 — merges (W10, W11, W13)", () => {
     test("calibration follows the profile's category mix, then keeps the score order", ({ assert }) => {
         const scored = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((id) => ({ id, score: 11 - id }));
         const categoryOf = (id: number) => (id <= 8 ? 100 : 200);
-        const picked = calibratedPick(
+        const picked = mixMatchedPick(
             scored,
             categoryOf,
             new Map([
@@ -96,7 +96,7 @@ test.group("Recs Phase 2 — merges (W10, W11, W13)", () => {
             5,
         );
         assert.deepEqual(picked, [1, 2, 3, 4, 9], "70/30 of 5 slots: four shoes, one bag (the lesser interest survives)");
-        const unknown = calibratedPick(scored, () => null, new Map(), 3);
+        const unknown = mixMatchedPick(scored, () => null, new Map(), 3);
         assert.deepEqual(unknown, [1, 2, 3], "no profile: plain score order");
     });
 

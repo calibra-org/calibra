@@ -19,7 +19,7 @@ import { gateOpen, type Phase2Gates, readPhase2Gates } from "#services/recs/gate
 import { loadCardHeadlines, loadPriceBandSettings } from "#services/recs/merchant_controls";
 import {
     brandAffinity,
-    calibratedPick,
+    mixMatchedPick,
     complementScores,
     mergeAlternately,
     NEXT_ORDER_MIN,
@@ -1064,7 +1064,7 @@ async function pickedForYou(state: PageState, widget: PersonalWidgetRequest): Pr
         }
         return null;
     };
-    const ids = calibratedPick(
+    const ids = mixMatchedPick(
         scored.filter((entry) => allowed.has(entry.id)),
         inProfile,
         mix,

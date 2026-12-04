@@ -1,7 +1,7 @@
 import { buildProductLists, positionRank } from "#services/recs/blend";
 import { buildCooccurrence, type CooccurrenceResult, RELATIONS } from "#services/recs/cooccurrence";
 import { computeNeighborModel, type NeighborInputs, type NeighborModel } from "#services/recs/neighbors";
-import { calibratedPick, mergeAlternately, PICKED_MAX, sumRankNormalized } from "#services/recs/personal_phase2";
+import { mixMatchedPick, mergeAlternately, PICKED_MAX, sumRankNormalized } from "#services/recs/personal_phase2";
 import { seededRandom } from "#services/recs/planted";
 import { withAncestors } from "#services/recs/profile";
 import { diversitySimilarity } from "#services/recs/rerank";
@@ -310,7 +310,7 @@ export function buildScorers(data: EvalData, model: NeighborModel, popularity: M
         );
         const mix = new Map(top);
         const inProfile = (id: number) => cardLevelOf(id).find((category) => mix.has(category)) ?? null;
-        return asScores(calibratedPick(sumRankNormalized([w9, popular, newest]), inProfile, mix, PICKED_MAX));
+        return asScores(mixMatchedPick(sumRankNormalized([w9, popular, newest]), inProfile, mix, PICKED_MAX));
     });
     return scorers;
 }
