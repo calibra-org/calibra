@@ -100,6 +100,10 @@
             "payment": "Payment and gifts"
         }
     },
+    "for_you_rail": {
+        "label": "Related to items you viewed",
+        "description": "A personal rail of items related to each shopper's views"
+    },
     "kit": {
         "fields": {
             "title": "Title",
@@ -128,7 +132,15 @@
             "cta": "Button text",
             "link": "Button link",
             "layout": "Layout",
-            "items": "Promises"
+            "items": "Promises",
+            "personalize_cards_help": "Shoppers who viewed items in this shop see cards for the categories they browsed most; any slot left over keeps today's card.",
+            "keep_shopping": "“Keep shopping for” card",
+            "keep_shopping_help": "Items the shopper viewed in a category and has not bought yet",
+            "deals_card": "“Deals you might like” card",
+            "deals_card_help": "Shown only when the deals band is not already personal for that shopper",
+            "for_you_source": "Suggestions from",
+            "for_you_fallback": "For new shoppers",
+            "for_you_fallback_help": "Shoppers who haven't viewed anything yet see this rail under its own title"
         },
         "options": {
             "card": {
@@ -159,6 +171,13 @@
                 "muted": "Grey",
                 "accent_soft": "Soft brand",
                 "accent": "Brand"
+            },
+            "for_you_source": {
+                "browsing": "The shopper's views"
+            },
+            "for_you_fallback": {
+                "best_selling": "Best sellers",
+                "newest": "New arrivals"
             }
         },
         "hints": {

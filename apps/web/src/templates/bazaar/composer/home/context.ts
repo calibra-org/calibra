@@ -44,6 +44,11 @@ export const categoryProducts = cache(async (id: number, sort: CategoryRailSort,
     (await productRail({ category: String(id), sort, limit })).map(toCardProduct),
 );
 
+/** The shop's catalog by one sort (the public fallback of "Related to items you viewed"). */
+export const sortedProducts = cache(async (sort: "popularity" | "newest", limit: number): Promise<CardProduct[]> =>
+    (await productRail({ sort, limit })).map(toCardProduct),
+);
+
 /** How many products a category spotlight shows. */
 export const SPOTLIGHT_SIZE = 4;
 

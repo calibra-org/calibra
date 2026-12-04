@@ -11,6 +11,14 @@ import { parseRecent, RECENT_STORAGE_KEY } from "#/lib/recently-viewed";
  */
 
 export const PURCHASES_STORAGE_KEY = "raayti.purchases";
+/** "Not interested" (§8.2): product ids this device never wants recommended (or used as seeds). */
+export const HIDDEN_STORAGE_KEY = "raayti.recs_hidden";
+/** The device's personalization switch (§8.2, D8): `"0"` = off. Absent = on. */
+export const PERSONAL_STORAGE_KEY = "raayti.recs_personal";
+/** The most "not interested" items the device keeps. */
+export const HIDDEN_LIMIT = 100;
+/** Fired on this tab when a recommendation control changes (`storage` events only reach other tabs). */
+export const RECS_CONTROLS_EVENT = "raayti:recs-controls";
 /** A purchase excludes the item for this long (§4.8). */
 export const PURCHASE_DAYS = 60;
 /** The most purchases the browser keeps. */
@@ -75,6 +83,96 @@ export function recordPurchases(ids: readonly number[], now: Date): void {
     }
 }
 
+/** Parse the stored "not interested" list (positive integer ids, newest first, unique, capped). */
+export function parseHidden(raw: string | null | undefined): number[] {
+    if (!raw) return [];
+    let value: unknown;
+    try {
+        value = JSON.parse(raw);
+    } catch {
+        return [];
+    }
+    if (!Array.isArray(value)) return [];
+    const ids: number[] = [];
+    for (const item of value) {
+        if (typeof item === "number" && Number.isInteger(item) && item > 0 && !ids.includes(item)) ids.push(item);
+        if (ids.length >= HIDDEN_LIMIT) break;
+    }
+    return ids;
+}
+
+/** Add one id to the front of the list (pure). */
+export function addHidden(list: readonly number[], id: number): number[] {
+    return [id, ...list.filter((other) => other !== id)].slice(0, HIDDEN_LIMIT);
+}
+
+function readKey(key: string): string | null {
+    try {
+        return window.localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function announce(): void {
+    try {
+        window.dispatchEvent(new Event(RECS_CONTROLS_EVENT));
+    } catch {
+        /** No window (tests): nothing listens. */
+    }
+}
+
+/** The device's "not interested" list (empty when storage is unavailable). */
+export function readHidden(): number[] {
+    return parseHidden(readKey(HIDDEN_STORAGE_KEY));
+}
+
+/** Mark a product "not interested" on this device (best effort). */
+export function hideProduct(id: number): void {
+    try {
+        window.localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify(addHidden(readHidden(), id)));
+    } catch {
+        /** Storage blocked: the card is still removed for this page view. */
+    }
+    announce();
+}
+
+/** Whether personal recommendations are on for this device (default on). */
+export function personalOn(raw: string | null | undefined): boolean {
+    return raw !== "0";
+}
+
+/** Read the device's switch. */
+export function readPersonalOn(): boolean {
+    return personalOn(readKey(PERSONAL_STORAGE_KEY));
+}
+
+/** Turn personal recommendations on or off for this device. */
+export function setPersonalOn(on: boolean): void {
+    try {
+        if (on) window.localStorage.removeItem(PERSONAL_STORAGE_KEY);
+        else window.localStorage.setItem(PERSONAL_STORAGE_KEY, "0");
+    } catch {
+        /** Storage blocked: the switch holds for this page view only. */
+    }
+    announce();
+}
+
+/** A snapshot key of both controls (for `useSyncExternalStore`). */
+export function controlsSnapshot(): string {
+    return `${readKey(PERSONAL_STORAGE_KEY) ?? ""}|${readKey(HIDDEN_STORAGE_KEY) ?? ""}`;
+}
+
+/** Subscribe to control changes from this tab and others. */
+export function subscribeControls(onChange: () => void): () => void {
+    window.addEventListener("storage", onChange);
+    window.addEventListener(RECS_CONTROLS_EVENT, onChange);
+    return () => {
+        window.removeEventListener("storage", onChange);
+        window.removeEventListener(RECS_CONTROLS_EVENT, onChange);
+    };
+}
+
 /**
  * The tiny inline script of the no-flash step (§6.8): before first paint it marks `<html>` with
  * `data-recs="1"` when this browser keeps at least {@link NO_FLASH_MIN_VIEWS} viewed products, so CSS
@@ -82,10 +180,13 @@ export function recordPurchases(ids: readonly number[], now: Date): void {
  * that the personal one may replace. Guarded: storage can throw, and the page works without it.
  */
 export function noFlashScript(): string {
-    return `try{var r=JSON.parse(localStorage.getItem(${JSON.stringify(RECENT_STORAGE_KEY)})||"[]");if(Array.isArray(r)&&r.length>=${NO_FLASH_MIN_VIEWS})document.documentElement.setAttribute("data-recs","1")}catch(e){}`;
+    return `try{var r=JSON.parse(localStorage.getItem(${JSON.stringify(RECENT_STORAGE_KEY)})||"[]");if(localStorage.getItem(${JSON.stringify(PERSONAL_STORAGE_KEY)})!=="0"&&Array.isArray(r)&&r.length>=${NO_FLASH_MIN_VIEWS})document.documentElement.setAttribute("data-recs","1")}catch(e){}`;
 }
 
-/** Whether the stored recently viewed list would turn the no-flash step on (the script's rule, testable). */
-export function wantsNoFlash(raw: string | null | undefined): boolean {
-    return parseRecent(raw).length >= NO_FLASH_MIN_VIEWS;
+/**
+ * Whether the stored recently viewed list would turn the no-flash step on (the script's rule,
+ * testable). A device that switched personal recommendations off never reserves the slot.
+ */
+export function wantsNoFlash(raw: string | null | undefined, personal: string | null = null): boolean {
+    return personalOn(personal) && parseRecent(raw).length >= NO_FLASH_MIN_VIEWS;
 }

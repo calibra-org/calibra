@@ -50,5 +50,12 @@
     "readLess": "Show less",
     "moreFromBrand": "More from {brand}",
     "backToProduct": "Back to the product",
-    "trustTitle": "Shop with confidence"
+    "trustTitle": "Shop with confidence",
+    "recs": {
+        "similar": "Similar items",
+        "similarFallback": "Popular in this category",
+        "alsoViewed": "Shoppers who viewed this also viewed",
+        "goesWith": "Goes well with this",
+        "boughtTogether": "Frequently bought together"
+    }
 }

@@ -31,9 +31,14 @@ export function ProductRail({
     priority = false,
     titleAttrs,
     subtitleAttrs,
+    note,
+    markRecs = false,
+    dismiss,
+    lazy = false,
+    ariaLabel,
     className,
 }: {
-    title: string;
+    title: ReactNode;
     products: readonly CardProduct[];
     href?: string;
     icon?: LucideIcon;
@@ -44,12 +49,26 @@ export function ProductRail({
     /** Spread on the title text (the Composer marks it editable in place). */
     titleAttrs?: TitleAttrs;
     subtitleAttrs?: TitleAttrs;
+    /**
+     * The line under the header (a personal rail's subtitle and "Why am I seeing these?"), passed in
+     * both variants of a personal island (hidden in the fallback) so a swap never shifts the rail.
+     */
+    note?: ReactNode;
+    /** Mark the cards as recommended items (`data-rec-id`) for click measurement. */
+    markRecs?: boolean;
+    /** "Not interested" on each card (personal rails only). */
+    dismiss?: { label: string; onDismiss: (productId: number) => void };
+    /** Load every image lazily at low priority (a suggestion rail must never become the page's LCP). */
+    lazy?: boolean;
+    /** The rail's accessible name when the title is not plain text (the single-seed title). */
+    ariaLabel?: string;
     className?: string;
 }) {
     if (products.length === 0) return null;
+    const label = ariaLabel ?? (typeof title === "string" ? title : undefined);
     return (
         <section
-            aria-label={title}
+            aria-label={label}
             className={cn(
                 "flex flex-col gap-3",
                 variant === "boxed" && "lg:rounded-banner lg:border lg:border-divider lg:p-4",
@@ -62,9 +81,17 @@ export function ProductRail({
                 icon={icon}
                 href={href}
             />
-            <Rail label={title} itemClassName="w-38 lg:w-42">
+            {note}
+            <Rail label={label ?? ""} itemClassName="w-38 lg:w-42">
                 {products.map((product, index) => (
-                    <ProductCard key={product.id} product={product} variant="compact" priority={priority && index < 2} />
+                    <ProductCard
+                        key={product.id}
+                        product={product}
+                        variant="compact"
+                        priority={!lazy && priority && index < 2}
+                        recId={markRecs ? product.id : undefined}
+                        dismiss={dismiss}
+                    />
                 ))}
             </Rail>
         </section>
@@ -85,6 +112,7 @@ export function DealsRail({
     note,
     badgeFor,
     markRecs = false,
+    dismiss,
     className,
 }: {
     title: string;
@@ -103,6 +131,8 @@ export function DealsRail({
     badgeFor?: (productId: number) => string | undefined;
     /** Mark the cards as recommended items (`data-rec-id`) for click measurement. */
     markRecs?: boolean;
+    /** "Not interested" on each card (the personal band only). */
+    dismiss?: { label: string; onDismiss: (productId: number) => void };
     className?: string;
 }) {
     const t = useTranslations("bazaar.common");
@@ -140,6 +170,7 @@ export function DealsRail({
                                 showCountdown={false}
                                 badge={badgeFor?.(product.id)}
                                 recId={markRecs ? product.id : undefined}
+                                dismiss={dismiss}
                                 className="rounded-tile"
                             />
                         ))}

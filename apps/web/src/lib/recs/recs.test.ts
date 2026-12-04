@@ -73,6 +73,7 @@ describe("the personal request body (§6.8)", () => {
             viewed: [{ id: 5, at: NOW.toISOString() }],
             cart: [1],
             purchased: [],
+            not_interested: [],
             shown_recent: 24,
         });
         assert.equal(sanitizeRecsBody({ page: "cart", widgets: [{ key: "deals_for_you", count: 8 }] }), null);
@@ -223,13 +224,17 @@ describe("personal-widget copy never promises a personal price", () => {
         typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
 
     for (const locale of ["fa", "en"]) {
-        it(`bazaar home (${locale}): dealsForYou`, () => {
+        it(`bazaar (${locale}): every personal widget and the product-page lists`, () => {
             const home = JSON.parse(readFileSync(path.join(root, `messages/bazaar/${locale}/home.json`), "utf8")) as Record<
                 string,
                 unknown
             >;
-            const texts = strings(home.dealsForYou);
-            assert.ok(texts.length >= 6);
+            const pdp = JSON.parse(readFileSync(path.join(root, `messages/bazaar/${locale}/pdp.json`), "utf8")) as Record<
+                string,
+                unknown
+            >;
+            const texts = strings([home.dealsForYou, home.forYou, home.personalCards, home.recsControls, pdp.recs]);
+            assert.ok(texts.length >= 20);
             for (const text of texts)
                 for (const phrase of FORBIDDEN) assert.ok(!text.toLowerCase().includes(phrase), `${text} ∋ ${phrase}`);
         });
@@ -240,7 +245,15 @@ describe("personal-widget copy never promises a personal price", () => {
             ) as {
                 kit: { fields: Record<string, string> };
             };
-            const texts = [sections.kit.fields.personalize, sections.kit.fields.personalize_help];
+            const f = sections.kit.fields;
+            const texts = [
+                f.personalize,
+                f.personalize_help,
+                f.personalize_cards_help,
+                f.keep_shopping,
+                f.deals_card,
+                f.deals_card_help,
+            ];
             for (const text of texts) {
                 assert.ok(text);
                 for (const phrase of FORBIDDEN) assert.ok(!text!.toLowerCase().includes(phrase), `${text} ∋ ${phrase}`);

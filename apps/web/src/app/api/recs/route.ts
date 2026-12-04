@@ -56,6 +56,18 @@ export async function POST(request: NextRequest) {
                     widgets: recs.widgets.map((widget) => ({
                         ...widget,
                         items: widget.items.map((item) => ({ ...item, product: toCardProduct(item.product) })),
+                        ...(widget.cards
+                            ? {
+                                  cards: widget.cards.map((card) => ({
+                                      ...card,
+                                      items: card.items.map((item) => ({ ...item, product: toCardProduct(item.product) })),
+                                      categories: card.categories.map((tile) => ({
+                                          ...tile,
+                                          product: toCardProduct(tile.product),
+                                      })),
+                                  })),
+                              }
+                            : {}),
                     })),
                 },
             },

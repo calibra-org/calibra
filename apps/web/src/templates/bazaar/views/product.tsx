@@ -44,6 +44,10 @@ export interface ProductViewData {
     tree: CategoryNode[];
     related: CardProduct[];
     moreFromBrand: CardProduct[];
+    /** W2 "Shoppers who viewed this also viewed" (empty: the rail hides or shows W1's list). */
+    alsoViewed: CardProduct[];
+    /** W3 "Goes well with this". */
+    goesWith: CardProduct[];
     /** Always `undefined` here: the rail reads the account list or this browser's list itself. */
     recent?: undefined;
 }

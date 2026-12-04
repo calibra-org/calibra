@@ -5,12 +5,16 @@ import type { ReactNode } from "react";
 
 import { editable } from "#/composer/runtime/render-zone";
 import type { CardProduct } from "#/lib/client/card-product";
+import { productImageSrc } from "#/lib/product-image";
 import { routes } from "#/lib/routes";
 
 import { CategorySpotlight } from "../../home/category-spotlight";
 import { CategoryBlocksSkeleton, RailsSkeleton } from "../../home/home-skeleton";
 import type { HomeCategories, HomeRails, HomeTop } from "../../home/load-home";
+import { PersonalOfferCards } from "../../home/personal-cards";
 import { PersonalDeals } from "../../home/personal-deals";
+import type { RecsControlsCopy } from "../../home/personal-deals-why";
+import { PersonalRail } from "../../home/personal-rail";
 import { BestSellers, BrandRow, CategoryTiles, OfferGrids, PromoStrip, Shortcuts, TrustStrip } from "../../home/sections";
 import { BADGE_ICON_NAMES, ServiceBadges } from "../../home/service-badges";
 import { Story } from "../../home/story";
@@ -21,6 +25,7 @@ import {
     categoryRailSort,
     findCategoryNode,
     offerGridCount,
+    onSaleFirst,
     planCategorySections,
     ratingFloor,
     settingCount,
@@ -30,7 +35,8 @@ import {
     toneClasses,
     topRated,
 } from "../../lib/home";
-import { onlyLiveDeals } from "../../lib/product";
+import { type OfferCardData, pageRecsWidgets } from "../../lib/personal";
+import { onlyLiveDeals, productHref, saleDiscount } from "../../lib/product";
 import { DealsRail, ProductRail } from "../../product/product-rail";
 import { RecentlyViewedRail } from "../../product/recently-viewed-rail";
 import { EmptySectionPlaceholder } from "../kit";
@@ -46,6 +52,7 @@ import {
     homeRails,
     homeRecent,
     homeTop,
+    sortedProducts,
     spotlightProducts,
 } from "./context";
 
@@ -106,6 +113,26 @@ function PromoStripSection({ data, settings, section, context }: SectionArgs<Hom
 /** How many items the home's recently viewed rail shows (`recentIds`' default). */
 const RECENT_RAIL_ITEMS = 12;
 
+/** How many of the newest views the page's recently viewed rail shows (0 without one): personal sections skip them. */
+const shownRecent = (zone: readonly SectionInstance[]) =>
+    zone.some((entry) => entry.type === "bazaar.recently_viewed") ? RECENT_RAIL_ITEMS : 0;
+
+type HomeT = ReturnType<typeof useTranslations<"bazaar.home">>;
+
+/** The shopper controls' copy every personal section shares (`docs/recommendations.md` §8.2). */
+function controlsCopy(t: HomeT, deals = false): RecsControlsCopy {
+    return {
+        why: t("dealsForYou.why"),
+        whyBody: t("dealsForYou.whyBody"),
+        ...(deals ? { whyDeals: t("dealsForYou.whyDeals") } : {}),
+        close: t("dealsForYou.close"),
+        switchLabel: t("recsControls.switch"),
+        switchHint: t("recsControls.switchHint"),
+        notInterested: t("recsControls.notInterested"),
+        hidden: t("recsControls.hidden"),
+    };
+}
+
 function DealsSection({ data, settings, section, context, zone }: SectionArgs<HomeTop>) {
     const t = useTranslations("bazaar.home");
     const count = settingCount(settings.count, 16, 4, 16);
@@ -124,15 +151,13 @@ function DealsSection({ data, settings, section, context, zone }: SectionArgs<Ho
                 href={routes.deals.generate()}
                 title={own(settings, "title", context) ?? t("deals")}
                 copy={{
+                    ...controlsCopy(t, true),
                     title: t("dealsForYou.title"),
                     subtitle: t("dealsForYou.subtitle"),
-                    why: t("dealsForYou.why"),
-                    whyBody: t("dealsForYou.whyBody"),
-                    whyDeals: t("dealsForYou.whyDeals"),
-                    close: t("dealsForYou.close"),
                     priceDrop: t("dealsForYou.priceDrop"),
                 }}
-                shownRecent={zone.some((entry) => entry.type === "bazaar.recently_viewed") ? RECENT_RAIL_ITEMS : 0}
+                shownRecent={shownRecent(zone)}
+                widgets={pageRecsWidgets(zone)}
             />
         );
     }
@@ -147,10 +172,93 @@ function DealsSection({ data, settings, section, context, zone }: SectionArgs<Ho
     );
 }
 
-function OfferGridsSection({ data, settings, section, context }: SectionArgs<HomeCategories>) {
+function OfferGridsSection({ data, settings, section, context, zone }: SectionArgs<HomeCategories>) {
+    const t = useTranslations("bazaar.home");
     const { grids } = planCategorySections(data.lists, { grids: settingCount(settings.max_grids, 4, 1, 4) });
     if (grids.length === 0) return <Empty context={context} section={section} reason="few_products" />;
-    return <OfferGrids grids={grids} />;
+    /**
+     * Personal mode (W5 / W6 / the deals card, D13): a client island over today's cards, drawn in the
+     * same geometry. The editor's canvas shows today's cards (the merchant has no shopper history).
+     */
+    if (settings.personalize === false || context.edit) return <OfferGrids grids={grids} />;
+    const fallback: OfferCardData[] = grids.map(({ node, products }) => {
+        const onSale = products.some((p) => p.on_sale);
+        return {
+            key: `cat-${node.id}`,
+            categoryId: node.id,
+            title: t(onSale ? "offers.titleOnSale" : "offers.title", { category: node.name }),
+            href: onSale ? routes.products.generate(undefined, { category: node.id, on_sale: "1" }) : node.href,
+            tiles: onSaleFirst(products).map((product) => ({
+                href: productHref(product),
+                image: productImageSrc(product),
+                alt: product.name ?? "",
+                percent: saleDiscount(product),
+            })),
+        };
+    });
+    return (
+        <PersonalOfferCards
+            fallback={fallback}
+            widgets={pageRecsWidgets(zone)}
+            shownRecent={shownRecent(zone)}
+            copy={{
+                ...controlsCopy(t, true),
+                label: t("offers.label"),
+                cta: t("offers.cta"),
+                note: t("dealsForYou.subtitle"),
+                keepShopping: t.raw("personalCards.keepShopping") as string,
+                picks: t.raw("personalCards.picks") as string,
+                subtitle: t("personalCards.subtitle"),
+                deals: t("personalCards.deals"),
+                dealsHref: routes.deals.generate(),
+            }}
+        />
+    );
+}
+
+/** "Related to items you viewed" (W9): the fallback rail's data (best sellers or new arrivals). */
+interface ForYouData {
+    products: CardProduct[];
+    rankedBy: "sales" | "engagement" | null;
+}
+
+function ForYouSection({ data, settings, section, context, zone }: SectionArgs<ForYouData>) {
+    const t = useTranslations("bazaar.home");
+    const newest = settings.fallback === "newest";
+    const fallbackTitle = newest ? t("newest") : data.rankedBy === "sales" ? t("bestSellers") : t("mostViewed");
+    const title = own(settings, "title", context);
+    const variant = settings.card === "boxed" ? "boxed" : "plain";
+    const fallbackHref = routes.products.generate(undefined, { sort: newest ? "newest" : "popularity" });
+    /** The editor's canvas shows the public rail the shoppers without history see. */
+    if (context.edit) {
+        if (data.products.length === 0) return <Empty context={context} section={section} reason="few_products" />;
+        return (
+            <ProductRail
+                title={title ?? fallbackTitle}
+                titleAttrs={mark(context, section, "title")}
+                icon={Sparkles}
+                href={fallbackHref}
+                products={data.products}
+                variant={variant}
+            />
+        );
+    }
+    return (
+        <PersonalRail
+            fallback={data.products}
+            fallbackTitle={title ?? fallbackTitle}
+            fallbackHref={fallbackHref}
+            variant={variant}
+            widgets={pageRecsWidgets(zone)}
+            shownRecent={shownRecent(zone)}
+            copy={{
+                ...controlsCopy(t),
+                title: t("forYou.title"),
+                because: t.raw("forYou.because") as string,
+                subtitle: t("forYou.subtitle"),
+            }}
+        />
+    );
 }
 
 function CategoryTilesSection({ data, settings, section, context }: SectionArgs<HomeCategories>) {
@@ -491,6 +599,19 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
             return spotlightProducts(id, category.children.map((child) => child.id).join(","));
         },
         Component: render(CategorySpotlightSection),
+    },
+    "bazaar.for_you_rail": {
+        Skeleton: RailsSkeleton,
+        load: async (ctx, settings): Promise<ForYouData> => {
+            const limit = settingCount(settings.count, 12, 6, 24);
+            if (settings.fallback === "newest") return { products: await sortedProducts("newest", limit), rankedBy: null };
+            const [products, categories] = await Promise.all([
+                sortedProducts("popularity", limit),
+                homeCategories(ctx.shell.tree),
+            ]);
+            return { products, rankedBy: categories.bestSellersRankedBy ?? null };
+        },
+        Component: render(ForYouSection),
     },
     "bazaar.story": { Component: render(StorySection) },
     "bazaar.service_badges": { Component: render(ServiceBadgesSection) },

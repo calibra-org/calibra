@@ -20,6 +20,7 @@ import { formatNumber } from "#/lib/format";
 import type { AlertType } from "#/lib/product-alerts";
 import { deepestCategory, groupSpecRows, type ReviewStats, reviewStats, type SpecRow } from "#/lib/product-detail";
 import { productImageSrc } from "#/lib/product-image";
+import { orderByIds } from "#/lib/recs/lists";
 import { encodedHref, routes } from "#/lib/routes";
 import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
 import { type AttributeLinkLike, type PricedVariation, variationAxes } from "#/lib/variations";
@@ -86,8 +87,20 @@ export interface ProductPageModel {
     descriptionHtml: string;
     /** Plain-text short description (used when there are no key features). */
     summary: string;
-    /** Related products (the payload's cross-sells/upsells, else the category's best sellers). */
+    /**
+     * W1 "Similar items" (`docs/recommendations.md` §3.4): the payload's similar list, else the same
+     * category by popularity. A payload without `recs` keeps the old rail (cross-sells / upsells, else
+     * the category's best sellers).
+     */
     related: Product[];
+    /** Which honest title the W1 rail takes: its own list, the category fallback, or the merchant's old picks. */
+    relatedSource: "similar" | "fallback" | "picks";
+    /** W2 "Shoppers who viewed this also viewed": gated co-views only (empty below 4: the rail hides or shows W1). */
+    alsoViewed: Product[];
+    /** W3 "Goes well with this": cross-sells, then co-buy, then co-cart (never padded). */
+    goesWith: Product[];
+    /** The goes-with items that came from co-purchases (the "Frequently bought together" title). */
+    goesWithCoBuy: number[];
     /** More from the first brand (this product excluded). */
     moreFromBrand: Product[];
     /** Low-stock count to show as urgency ("only N left"), or `null`. */
@@ -168,28 +181,48 @@ export async function loadProductPage(
     options: { reviews?: "viewer" | "public" } = {},
 ): Promise<ProductPageModel> {
     const categoriesPromise = getCategories();
-    const relatedIds = product.related_product_ids ?? [];
+    const recs = product.recs;
+    const listOf = (ids: readonly number[]): Promise<Product[]> =>
+        ids.length > 0
+            ? productRail({ include: ids.join(","), limit: ids.length }).then((rows) => orderByIds(rows, ids))
+            : Promise.resolve([]);
+    /** A payload from before the recommendation lists keeps the old rail (cross-sells / upsells, else best sellers). */
+    const legacyIds = recs ? [] : (product.related_product_ids ?? []);
+    const relatedIds = recs ? (recs.similar?.ids ?? []) : legacyIds;
     const brand = product.brands?.[0];
     const relatedPromise: Promise<Product[]> =
-        relatedIds.length > 0
-            ? productRail({ include: relatedIds.join(","), limit: 13 })
+        recs || legacyIds.length > 0
+            ? listOf(relatedIds)
             : categoriesPromise.then((all) => {
                   const linked = deepestCategory(product.categories ?? [], all);
                   return linked ? productRail({ category: String(linked.id), limit: 13, sort: "popularity" }) : [];
               });
-    const [t, locale, tenant, allCategories, reviews, attributes, variationImages, related, brandRail] = await Promise.all([
-        getTranslations("product"),
-        getLocale(),
-        getShopProfile(),
-        categoriesPromise,
-        options.reviews === "public" ? getPublicReviews(product.id) : getReviews(product.id),
-        getAttributesWithTerms(),
-        product.type === "variable" ? getVariationImages(product.id) : Promise.resolve({} as Record<number, number | null>),
-        relatedPromise,
-        brand
-            ? productRail({ brand: brand.slug ?? String(brand.id), limit: 13, sort: "popularity" })
-            : Promise.resolve([] as Product[]),
-    ]);
+    const relatedSource: ProductPageModel["relatedSource"] = !recs
+        ? legacyIds.length > 0
+            ? "picks"
+            : "fallback"
+        : recs.similar?.source === "list"
+          ? "similar"
+          : "fallback";
+    const alsoViewedIds = recs?.also_viewed?.kind === "also_viewed" ? recs.also_viewed.ids : [];
+    const goesWithIds = recs?.goes_with?.ids ?? [];
+    const goesWithCoBuy = (recs?.goes_with?.ids ?? []).filter((_, index) => recs?.goes_with?.sources[index] === "co_buy");
+    const [t, locale, tenant, allCategories, reviews, attributes, variationImages, related, brandRail, alsoViewed, goesWith] =
+        await Promise.all([
+            getTranslations("product"),
+            getLocale(),
+            getShopProfile(),
+            categoriesPromise,
+            options.reviews === "public" ? getPublicReviews(product.id) : getReviews(product.id),
+            getAttributesWithTerms(),
+            product.type === "variable" ? getVariationImages(product.id) : Promise.resolve({} as Record<number, number | null>),
+            relatedPromise,
+            brand
+                ? productRail({ brand: brand.slug ?? String(brand.id), limit: 13, sort: "popularity" })
+                : Promise.resolve([] as Product[]),
+            listOf(alsoViewedIds),
+            listOf(goesWithIds),
+        ]);
     const linkedCategory = deepestCategory(product.categories ?? [], allCategories);
 
     const attribute = (id: number) => attributes.find((a) => a.attribute.id === id);
@@ -302,6 +335,10 @@ export async function loadProductPage(
         descriptionHtml: sanitizeHtml(product.description),
         summary: htmlToText(product.short_description),
         related: related.filter((p) => p.id !== product.id).slice(0, 12),
+        relatedSource,
+        alsoViewed: alsoViewed.filter((p) => p.id !== product.id).slice(0, 12),
+        goesWith: goesWith.filter((p) => p.id !== product.id).slice(0, 8),
+        goesWithCoBuy,
         moreFromBrand: brandRail.filter((p) => p.id !== product.id && !relatedIds.includes(p.id)).slice(0, 12),
         lowStockCount,
         jsonLd,

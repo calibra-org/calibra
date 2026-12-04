@@ -1,10 +1,11 @@
 import type { IconItem, SectionInstance } from "@raayti/composer";
-import { Layers, Sparkles } from "lucide-react";
+import { Layers, Package, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { editable } from "#/composer/runtime/render-zone";
 import { formatNumber } from "#/lib/format";
+import { isBoughtTogether } from "#/lib/recs/lists";
 import { routes } from "#/lib/routes";
 
 import { PDP_SECTIONS } from "../../lib/pdp";
@@ -12,6 +13,7 @@ import { ReviewList, ReviewSummary } from "../../pdp/reviews";
 import { SpecsTable } from "../../pdp/specs-table";
 import { ProductRail } from "../../product/product-rail";
 import { RecentlyViewedRail } from "../../product/recently-viewed-rail";
+import { RecsMeasure } from "../../product/recs-measure";
 import { Expandable } from "../../ui/expandable";
 import { Separator } from "../../ui/layout";
 
@@ -198,6 +200,115 @@ function Trust({ section, context, zone }: { section: SectionInstance; context: 
 
 const relatedLimit = (settings: Record<string, unknown>) => (typeof settings.count === "number" ? settings.count : 12);
 
+/** Whether the rails zone already shows W1 ("Similar items": a `pdp_related` with the `auto` source). */
+const showsSimilar = (zone: readonly SectionInstance[], self: SectionInstance) =>
+    zone.some(
+        (s) => s.id !== self.id && s.type === "bazaar.pdp_related" && s.settings.source !== "also_viewed" && !hiddenEverywhere(s),
+    );
+
+const hiddenEverywhere = (section: SectionInstance) => Boolean(section.hidden?.mobile && section.hidden?.desktop);
+
+/**
+ * W1 / W2 (`docs/recommendations.md` §3.4): "Similar items" from the product's similar list (else the
+ * same category by popularity, titled honestly), or with `source: also_viewed` "Shoppers who viewed
+ * this also viewed" from gated co-views only. Below 4 co-views W2 hides when W1 is on the page, and
+ * otherwise shows W1's list under W1's title; content data never appears under the also-viewed title.
+ */
+function Related({
+    section,
+    settings,
+    context,
+    zone,
+}: {
+    section: SectionInstance;
+    settings: Record<string, unknown>;
+    context: ProductContext;
+    zone: SectionInstance[];
+}) {
+    const tp = useTranslations("product");
+    const t = useTranslations("bazaar.pdp.recs");
+    const { data } = context.shell;
+    const own = localText(section.settings.title, context.locale);
+    const limit = relatedLimit(settings);
+    if (settings.source === "also_viewed" && data.alsoViewed.length > 0) {
+        const products = data.alsoViewed.slice(0, limit);
+        return (
+            <RailBlock>
+                <RecsMeasure widget="also_viewed" ids={products.map((p) => p.id)}>
+                    <ProductRail
+                        title={own ?? t("alsoViewed")}
+                        icon={Sparkles}
+                        products={products}
+                        variant="boxed"
+                        markRecs
+                        lazy
+                    />
+                </RecsMeasure>
+            </RailBlock>
+        );
+    }
+    if (settings.source === "also_viewed" && showsSimilar(zone, section)) return emptyBlock(context, "pdp_related", "noData");
+    const products = data.related.slice(0, limit);
+    if (products.length === 0) return emptyBlock(context, "pdp_related", "noData");
+    const source = data.model.relatedSource;
+    const fallbackTitle = source === "picks" ? tp("related") : t("similarFallback");
+    return (
+        <RailBlock>
+            <RecsMeasure
+                widget={settings.source === "also_viewed" ? "also_viewed" : "similar"}
+                fallback={source !== "similar" || settings.source === "also_viewed"}
+                ids={products.map((p) => p.id)}
+            >
+                <ProductRail
+                    title={own ?? (source === "similar" ? t("similar") : fallbackTitle)}
+                    icon={Sparkles}
+                    products={products}
+                    href={context.shell.category?.href}
+                    variant="boxed"
+                    markRecs
+                />
+            </RecsMeasure>
+        </RailBlock>
+    );
+}
+
+/**
+ * W3 (`docs/recommendations.md` §3.4): the merchant's cross-sells, then co-purchases, then co-carts.
+ * Titled "Frequently bought together" only when at least 2 of the shown items come from co-purchases;
+ * never padded (hidden below 2).
+ */
+function BoughtTogether({
+    section,
+    settings,
+    context,
+}: {
+    section: SectionInstance;
+    settings: Record<string, unknown>;
+    context: ProductContext;
+}) {
+    const t = useTranslations("bazaar.pdp.recs");
+    const { data } = context.shell;
+    const limit = typeof settings.count === "number" ? settings.count : 4;
+    const products = data.goesWith.slice(0, limit);
+    if (products.length < 2) return emptyBlock(context, "pdp_bought_together", "noData");
+    const ids = products.map((p) => p.id);
+    const together = isBoughtTogether(ids, new Set(data.model.goesWithCoBuy));
+    return (
+        <RailBlock>
+            <RecsMeasure widget="goes_with" ids={ids}>
+                <ProductRail
+                    title={localText(section.settings.title, context.locale) ?? t(together ? "boughtTogether" : "goesWith")}
+                    icon={Package}
+                    products={products}
+                    variant="boxed"
+                    markRecs
+                    lazy
+                />
+            </RecsMeasure>
+        </RailBlock>
+    );
+}
+
 export const PRODUCT_RENDERERS: Record<string, ProductRenderer> = {
     "bazaar.pdp_description": {
         Component: ({ section, context, zone }) => <Description section={section} context={context} zone={zone} />,
@@ -242,22 +353,12 @@ export const PRODUCT_RENDERERS: Record<string, ProductRenderer> = {
         },
     },
     "bazaar.pdp_related": {
-        Component: function Related({ section, settings, context }) {
-            const tp = useTranslations("product");
-            const products = context.shell.data.related.slice(0, relatedLimit(settings));
-            if (products.length === 0) return emptyBlock(context, "pdp_related", "noData");
-            return (
-                <RailBlock>
-                    <ProductRail
-                        title={localText(section.settings.title, context.locale) ?? tp("related")}
-                        icon={Sparkles}
-                        products={products}
-                        href={context.shell.category?.href}
-                        variant="boxed"
-                    />
-                </RailBlock>
-            );
-        },
+        Component: ({ section, settings, context, zone }) => (
+            <Related section={section} settings={settings} context={context} zone={zone} />
+        ),
+    },
+    "bazaar.pdp_bought_together": {
+        Component: ({ section, settings, context }) => <BoughtTogether section={section} settings={settings} context={context} />,
     },
     "bazaar.pdp_more_from_brand": {
         Component: function MoreFromBrand({ section, settings, context }) {

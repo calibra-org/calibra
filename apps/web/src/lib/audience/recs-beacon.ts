@@ -1,4 +1,5 @@
 import { isBotUserAgent, isPrefetchRequest } from "#/lib/audience/user-agent";
+import { REC_WIDGETS, type RecBeaconVariant, type RecSource, type RecWidget } from "#/lib/recs/measure";
 
 /**
  * The recommendation beacon (`k: "r"`, `lib/recs/measure.ts`) as the API takes it
@@ -7,9 +8,12 @@ import { isBotUserAgent, isPrefetchRequest } from "#/lib/audience/user-agent";
  * well-formed entries (closed enums, positive ids, at most 20 of each).
  */
 
-const WIDGETS = new Set(["deals_for_you"]);
-const SOURCES = new Set(["personal", "fallback"]);
+const WIDGETS = new Set<string>(REC_WIDGETS);
+const SOURCES = new Set(["personal", "fallback", "public"]);
+/** An arm (the visit's `arm` takes only these). */
 const VARIANTS = new Set(["treatment", "holdout"]);
+/** An impression's or event's variant: an arm, or `none` for a public widget. */
+const ENTRY_VARIANTS = new Set(["treatment", "holdout", "none"]);
 const KINDS = new Set(["click", "add"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX = 20;
@@ -18,16 +22,16 @@ export interface RecEventsPayload {
     visitor_id?: string;
     arm?: { variant: "treatment" | "holdout"; eligible: boolean; analyzed: boolean };
     impressions?: Array<{
-        widget: "deals_for_you";
-        source: "personal" | "fallback";
-        variant: "treatment" | "holdout";
+        widget: RecWidget;
+        source: RecSource;
+        variant: RecBeaconVariant;
         viewable: boolean;
     }>;
     events?: Array<{
         kind: "click" | "add";
-        widget: "deals_for_you";
-        source: "personal" | "fallback";
-        variant: "treatment" | "holdout";
+        widget: RecWidget;
+        source: RecSource;
+        variant: RecBeaconVariant;
         product_id: number;
         position?: number;
         request_id?: string;
@@ -80,11 +84,11 @@ export function buildRecEvents(input: {
         const { widget, source, variant, viewable } = entry;
         if (typeof widget !== "string" || !WIDGETS.has(widget)) continue;
         if (typeof source !== "string" || !SOURCES.has(source)) continue;
-        if (typeof variant !== "string" || !VARIANTS.has(variant)) continue;
+        if (typeof variant !== "string" || !ENTRY_VARIANTS.has(variant)) continue;
         impressions.push({
-            widget: "deals_for_you",
-            source: source as "personal" | "fallback",
-            variant: variant as "treatment" | "holdout",
+            widget: widget as RecWidget,
+            source: source as RecSource,
+            variant: variant as RecBeaconVariant,
             viewable: viewable === true,
         });
     }
@@ -98,13 +102,13 @@ export function buildRecEvents(input: {
         if (typeof kind !== "string" || !KINDS.has(kind)) continue;
         if (typeof widget !== "string" || !WIDGETS.has(widget)) continue;
         if (typeof source !== "string" || !SOURCES.has(source)) continue;
-        if (typeof variant !== "string" || !VARIANTS.has(variant)) continue;
+        if (typeof variant !== "string" || !ENTRY_VARIANTS.has(variant)) continue;
         if (!positiveInt(productId)) continue;
         const event: NonNullable<RecEventsPayload["events"]>[number] = {
             kind: kind as "click" | "add",
-            widget: "deals_for_you",
-            source: source as "personal" | "fallback",
-            variant: variant as "treatment" | "holdout",
+            widget: widget as RecWidget,
+            source: source as RecSource,
+            variant: variant as RecBeaconVariant,
             product_id: productId,
         };
         if (typeof position === "number" && Number.isInteger(position) && position >= 0 && position <= 100)

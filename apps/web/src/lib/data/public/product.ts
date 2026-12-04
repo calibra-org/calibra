@@ -42,6 +42,9 @@ export async function productBySlug(tenant: TenantKey, locale: Locale, slug: str
                 tenantTag(tenant.slug, "categories"),
                 tenantTag(tenant.slug, "taxonomy"),
                 tenantTag(tenant.slug, "deals"),
+                /** The detail carries the product page's recommendation lists (W1–W3, the nightly run busts them). */
+                tenantTag(tenant.slug, "recs", product.id),
+                tenantTag(tenant.slug, "recs"),
             ),
         );
         return product;

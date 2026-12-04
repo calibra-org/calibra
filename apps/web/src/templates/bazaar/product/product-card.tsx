@@ -1,3 +1,4 @@
+import { EyeOff } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { type CardProduct, cardRating } from "#/lib/client/card-product";
@@ -53,6 +54,8 @@ interface ProductCardProps {
     badge?: string;
     /** Marks the card as a recommended item (`data-rec-id`), for the click measurement of its widget. */
     recId?: number;
+    /** "Not interested" on a personal recommendation (`compact` only, §8.2): a small button over the image. */
+    dismiss?: { label: string; onDismiss: (productId: number) => void };
     className?: string;
 }
 
@@ -70,6 +73,7 @@ export function ProductCard({
     showHeart,
     badge,
     recId,
+    dismiss,
     className,
 }: ProductCardProps) {
     const t = useTranslations("bazaar.common");
@@ -170,6 +174,20 @@ export function ProductCard({
                     <span className="absolute start-1 top-1 max-w-[calc(100%-0.5rem)] truncate rounded-pill bg-surface/90 px-2 py-0.5 text-caption font-bold text-deal-ink shadow-xs">
                         {badge}
                     </span>
+                ) : null}
+                {compact && dismiss ? (
+                    <button
+                        type="button"
+                        aria-label={dismiss.label}
+                        title={dismiss.label}
+                        onClick={() => dismiss.onDismiss(product.id)}
+                        className={cn(
+                            "absolute end-1 top-1 z-[2] grid size-7 place-items-center rounded-pill bg-surface/90 text-muted-foreground shadow-xs hover:text-foreground",
+                            FOCUS_RING,
+                        )}
+                    >
+                        <EyeOff aria-hidden="true" className="size-3.5" />
+                    </button>
                 ) : null}
                 {!compact && deal ? (
                     <span className="absolute start-1 top-1 rounded-pill bg-surface/90 px-2 py-0.5 text-caption font-bold text-deal-ink shadow-xs">

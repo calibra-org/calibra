@@ -64,6 +64,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                     tree: shell.tree,
                     related: model.related.map(toCardProduct),
                     moreFromBrand: model.moreFromBrand.map(toCardProduct),
+                    alsoViewed: model.alsoViewed.map(toCardProduct),
+                    goesWith: model.goesWith.map(toCardProduct),
                 }}
             />
             <Suspense fallback={null}>

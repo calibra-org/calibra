@@ -64,8 +64,20 @@
         }
     },
     "pdp_related": {
-        "label": "Related products",
-        "description": "Related suggestions"
+        "label": "Similar items",
+        "description": "Similar items, or “Shoppers who viewed this also viewed”",
+        "fields": {
+            "source": "Suggestions",
+            "source_help": "“Similar” works for every product; “also viewed” shows only once several shoppers viewed this product together with others"
+        },
+        "options": {
+            "auto": "Similar items",
+            "also_viewed": "Shoppers who viewed this also viewed"
+        }
+    },
+    "pdp_bought_together": {
+        "label": "Goes well with this",
+        "description": "Complements: your own picks, then items bought together"
     },
     "pdp_more_from_brand": {
         "label": "More from this brand",

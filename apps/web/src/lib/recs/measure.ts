@@ -10,9 +10,25 @@
  * the visit is reported as an add that followed a recommendation.
  */
 
-export type RecWidget = "deals_for_you";
-export type RecSource = "personal" | "fallback";
+/** Every measured widget (the API's `REC_WIDGET`, `docs/recommendations.md` §3.3). */
+export const REC_WIDGETS = [
+    "similar",
+    "also_viewed",
+    "goes_with",
+    "keep_shopping",
+    "category_picks",
+    "deals_for_you",
+    "related_viewed",
+    "cart_complements",
+    "deals_card",
+] as const;
+export type RecWidget = (typeof REC_WIDGETS)[number];
+/** `public`: a widget that is the same for everyone (the product page's lists, the cart's complements). */
+export type RecSource = "personal" | "fallback" | "public";
+/** An experiment arm. */
 export type RecVariant = "treatment" | "holdout";
+/** What a measured widget reports: an arm, or `none` for a public widget (never part of the experiment). */
+export type RecBeaconVariant = RecVariant | "none";
 
 export interface RecArm {
     variant: RecVariant;
@@ -23,7 +39,7 @@ export interface RecArm {
 export interface RecImpression {
     widget: RecWidget;
     source: RecSource;
-    variant: RecVariant;
+    variant: RecBeaconVariant;
     viewable: boolean;
 }
 
@@ -31,7 +47,7 @@ export interface RecEvent {
     kind: "click" | "add";
     widget: RecWidget;
     source: RecSource;
-    variant: RecVariant;
+    variant: RecBeaconVariant;
     product_id: number;
     position?: number;
     request_id?: string;

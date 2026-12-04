@@ -7,6 +7,7 @@ import { routes } from "#/lib/routes";
 
 import { type CartTab, CartView } from "../cart/cart-view";
 import { ProductRail } from "../product/product-rail";
+import { RecsMeasure } from "../product/recs-measure";
 import { ShellHide } from "../shell/shell-hide";
 import { Skeleton } from "../ui/feedback";
 import { Container } from "../ui/layout";
@@ -27,14 +28,25 @@ export function CartPageView({ data }: { data: CartViewData }) {
     const t = useTranslations("bazaar.cart");
     const rails = (
         <>
-            <ProductRail title={t("completeCart")} icon={Sparkles} products={data.complete} />
+            {data.complete.length > 0 ? (
+                <RecsMeasure widget="cart_complements" ids={data.complete.map((product) => product.id)}>
+                    <ProductRail title={t("completeCart")} icon={Sparkles} products={data.complete} markRecs lazy />
+                </RecsMeasure>
+            ) : null}
             <ProductRail
                 title={t("popular")}
                 icon={Flame}
                 products={data.popular}
                 href={routes.products.generate(undefined, { sort: "popularity" })}
+                lazy
             />
-            <ProductRail title={t("recent")} icon={Eye} products={data.recent} href={routes.account.recentlyViewed.generate()} />
+            <ProductRail
+                title={t("recent")}
+                icon={Eye}
+                products={data.recent}
+                href={routes.account.recentlyViewed.generate()}
+                lazy
+            />
         </>
     );
     const hasRails = data.complete.length + data.popular.length + data.recent.length > 0;
