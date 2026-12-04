@@ -37,6 +37,8 @@ export type NavLabelKey =
     | "analyticsTaxes"
     | "analyticsStock"
     | "analyticsAudience"
+    | "analyticsRecommendations"
+    | "reportRecommendations"
     | "analyticsMap"
     | "reportOrders"
     | "reportProducts"
@@ -189,6 +191,12 @@ export const ANALYTICS_REPORTS: readonly AnalyticsReport[] = [
         href: routes.analytics.audience.generate(),
         labelKey: "analyticsAudience",
         paletteLabelKey: "analyticsAudience",
+    },
+    {
+        id: "recommendations",
+        href: routes.analytics.recommendations.generate(),
+        labelKey: "reportRecommendations",
+        paletteLabelKey: "analyticsRecommendations",
     },
     { id: "map", href: routes.analytics.map.generate(), labelKey: "reportMap", paletteLabelKey: "analyticsMap" },
 ];

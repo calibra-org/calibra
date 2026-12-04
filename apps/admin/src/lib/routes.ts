@@ -41,6 +41,7 @@ export const routes = {
         stock: defineRoute("/analytics/stock"),
         map: defineRoute("/analytics/map"),
         audience: defineRoute("/analytics/audience"),
+        recommendations: defineRoute("/analytics/recommendations"),
     },
 
     orders: {

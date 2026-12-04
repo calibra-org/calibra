@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { RecordHeader } from "#/components/record/record-header";
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { CheckoutSettings } from "#/views/settings/checkout/checkout-settings";
 import { DateTimeSettings } from "#/views/settings/datetime/datetime-settings";
 import { GeneralSettings } from "#/views/settings/general/general-settings";
@@ -45,7 +46,13 @@ function isDedicatedView(group: PageGroup): group is DedicatedGroup {
 function DedicatedView({ group }: { group: DedicatedGroup }) {
     if (group === "general") return <GeneralSettings />;
     if (group === "checkout") return <CheckoutSettings />;
-    if (group === "recommendations") return <RecommendationsSettings />;
+    if (group === "recommendations") {
+        return (
+            <ClientMessages namespaces={["Recommendations", "ProductPicker"]}>
+                <RecommendationsSettings />
+            </ClientMessages>
+        );
+    }
     if (group === "datetime") return <DateTimeSettings />;
     if (group === "media") return <MediaSettings />;
     return <NotificationsSettings />;

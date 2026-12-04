@@ -127,7 +127,9 @@
         },
         "analyticsMap": "Orders map",
         "reportMap": "Orders map",
-        "templates": "Shop template"
+        "templates": "Shop template",
+        "analyticsRecommendations": "Recommendations report",
+        "reportRecommendations": "Recommendations"
     },
     "Topbar": {
         "search": "Search…",
@@ -2347,11 +2349,13 @@
             },
             "related": {
                 "title": "Related products",
-                "upsells": "Upsells",
-                "upsellsHint": "Suggested instead of this product on its page.",
-                "crossSells": "Cross-sells",
-                "crossSellsHint": "Suggested beside this product in the cart.",
-                "placeholder": "Add a product…"
+                "upsells": "Similar picks",
+                "upsellsHint": "Shown first in “Similar items” on the product page. Up to 10; drag to reorder.",
+                "crossSells": "Goes with picks",
+                "crossSellsHint": "Shown first in “Goes well with this” on the product page and in the cart. Up to 10.",
+                "placeholder": "Add a product…",
+                "explain": "Why these suggestions?",
+                "max": "Up to {count} products."
             },
             "statusCard": {
                 "title": "Status",
@@ -7110,7 +7114,8 @@
             "taxes": "Order and shipping tax by tax rate, and the tax returned on refunds.",
             "stock": "Stock as it stands right now; no date range.",
             "audience": "Who your visitors are, which devices they use and where they come from.",
-            "map": "Orders, sales and customers per province. Click a province for its counties and best sellers."
+            "map": "Orders, sales and customers per province. Click a province for its counties and best sellers.",
+            "recommendations": "Impressions, clicks and orders that involved a recommendation, per section, with the gain measured across all shops."
         },
         "recommendations": {
             "title": "Personal recommendations",
@@ -7147,6 +7152,73 @@
                 "involved": "“Involved” means a recommendation was clicked in the same visit, not that it caused the order; many of these orders would have happened anyway.",
                 "staff": "Visits and orders from the browser you edit the shop's design in are never counted."
             }
+        },
+        "recsPage": {
+            "tiles": {
+                "clicks": "Recommendation clicks",
+                "impressions": "{count} impressions",
+                "ctr": "Click rate (CTR)",
+                "ctrHint": "Clicks per impression seen on screen",
+                "orders": "Orders that involved a recommendation",
+                "assisted": "{count} orders in the same visit after a click",
+                "gain": "Measured gain across all shops",
+                "gainHint": "A platform figure"
+            },
+            "series": "Recommendation clicks, day by day",
+            "seriesLabel": "Clicks",
+            "widgets": {
+                "title": "Each recommendation section",
+                "widget": "Section",
+                "impressions": "Impressions",
+                "ctr": "CTR",
+                "addRate": "Add to cart",
+                "direct": "Orders (direct)",
+                "assisted": "Orders (same visit)",
+                "fallback": "Fallback shown",
+                "empty": "No recommendation was shown in this period yet.",
+                "names": {
+                    "similar": "Similar items",
+                    "also_viewed": "Shoppers also viewed",
+                    "goes_with": "Goes well with this",
+                    "keep_shopping": "Keep shopping (card)",
+                    "category_picks": "Category picks for you (card)",
+                    "deals_for_you": "Deals you might like",
+                    "related_viewed": "Related to items you viewed",
+                    "cart_complements": "Complete your cart",
+                    "deals_card": "Deals (card)"
+                },
+                "fallbackNote": "“Fallback shown” means the section showed its public content (too little data, or the visitor was in the comparison group). A high share means the shop needs more data."
+            },
+            "products": {
+                "title": "Most clicked recommended products",
+                "product": "Product",
+                "clicks": "Clicks",
+                "adds": "Added to cart",
+                "empty": "No recommendation clicks yet.",
+                "deleted": "Deleted product"
+            },
+            "maturity": {
+                "title": "Your shop's data",
+                "tier": "Level {tier} of 3",
+                "tiers": {
+                    "0": "Starting: suggestions come from product details, your picks and popularity.",
+                    "1": "Warming up: pairs shoppers viewed or bought together join the suggestions.",
+                    "2": "Active: shopper behaviour drives most suggestions.",
+                    "3": "Large: every method is on."
+                },
+                "unknown": "The nightly run has not run for this shop yet.",
+                "views": "{count} product views in 90 days",
+                "lists": "{count} products have suggestion lists",
+                "pairs": "{view} viewed-together pairs · {cart} carted-together pairs · {buy} bought-together pairs",
+                "nextViews": "For level {tier}: {count} more product views",
+                "nextSellable": "and {count} more products for sale",
+                "top": "The top data level.",
+                "bestSellersReady": "“Best sellers” are ranked by real sales.",
+                "bestSellersNeed": "“Best sellers” show as “Most viewed” for now; ranking by sales needs {orders} more orders and {items} more products with at least 2 buyers.",
+                "alsoViewed": "“Shoppers who viewed this also viewed” turns on for a product once 3 different visitors have viewed it together with another product.",
+                "lastRun": "Last run: {date}"
+            },
+            "freshness": "Numbers last updated: {date}"
         }
     },
     "PanelKit": {
@@ -8472,6 +8544,109 @@
         "keys": {
             "add": "add",
             "separate": "several tags with commas"
+        }
+    },
+    "Recommendations": {
+        "saving": "Saving…",
+        "pendingSave": "Saving your changes…",
+        "saveError": "Not saved; try again.",
+        "exclusions": {
+            "title": "Never recommended",
+            "subtitle": "These products, categories and brands never appear in a recommendation: similar items, goes well with, deals you might like and the category cards. They still show in the shop's normal lists (best sellers, category pages). A product you picked for another product still shows.",
+            "products": "Products",
+            "productsHint": "For example gift cards, free samples or spare parts.",
+            "categories": "Categories",
+            "categoriesHint": "Each category's subcategories are left out too.",
+            "brands": "Brands",
+            "addProduct": "Add a product…",
+            "applies": "Product pages pick up changes within seconds."
+        },
+        "headlines": {
+            "title": "Category card headlines",
+            "subtitle": "The home page's “{category} picks for you” card can carry your own headline, for example “Gear up to get fit”. The “Based on your views” subtitle always stays so shoppers know why they see it.",
+            "empty": "No category has a card headline yet.",
+            "add": "Add a headline for a category",
+            "addHint": "Pick a category to write its card headline.",
+            "edit": "Edit",
+            "missing": "No headline in this language",
+            "unknownCategory": "Category {id}"
+        },
+        "headlineSheet": {
+            "title": "Category card headline",
+            "label": "Card headline",
+            "placeholder": "{category} picks for you",
+            "hint": "Leave it empty to show the default title. Up to 60 characters. A promise of a special price for the shopper (like “just for you”) is refused: prices are the same for everyone.",
+            "cancel": "Cancel",
+            "save": "Save",
+            "saved": "Card headline saved.",
+            "failed": "The headline was not saved.",
+            "tooLong": "A headline is at most 60 characters."
+        },
+        "explainCard": {
+            "title": "Why these suggestions?",
+            "subtitle": "Pick a product to see what is suggested beside it and where each item comes from: your own picks, shared views, carts or purchases, or similar details.",
+            "pick": "Pick a product…"
+        },
+        "automatic": {
+            "label": "Also show automatic suggestions",
+            "help": "On: after your picks, similar and complementary products from shopper behaviour and product details. Off: your picks only."
+        },
+        "explain": {
+            "title": "Why these suggestions?",
+            "loadError": "The explanation could not be loaded.",
+            "retry": "Try again",
+            "automaticOn": "Automatic suggestions on",
+            "automaticOff": "Your picks only",
+            "excluded": {
+                "product": "This product is excluded and never appears in other products' suggestions.",
+                "category": "This product's category is excluded; it never appears in other products' suggestions.",
+                "brand": "This product's brand is excluded; it never appears in other products' suggestions."
+            },
+            "draft": "This product is not published, so it has no page to show suggestions on.",
+            "support": "{count} visitors viewed this product together with another one",
+            "tier": "Shop data level: {tier}",
+            "noRun": "The nightly run has not run for this shop yet.",
+            "lastRun": "Last run: {date}",
+            "gates": "A pair is suggested from shopper behaviour only when at least {view} different visitors viewed both, {cart} carts held both or {buy} different buyers bought both; one person can never make a pair alone.",
+            "kinds": {
+                "similar": "Similar items",
+                "also_viewed": "Shoppers who viewed this also viewed",
+                "goes_with": "Goes well with this"
+            },
+            "computedAt": "Stored list: {date}",
+            "notStored": "No list stored yet.",
+            "shownAs": {
+                "same": "Shown on the product page.",
+                "fallback": "Popular items from the same category show instead.",
+                "other": "Not enough data; the “{kind}” list shows instead.",
+                "hidden": "Hidden on the product page: not enough items to show."
+            },
+            "empty": "No items in this list.",
+            "sources": {
+                "picked": "Your pick",
+                "co_view": "Viewed together",
+                "co_cart": "In carts together",
+                "co_buy": "Bought together",
+                "content": "Similar details",
+                "fallback": "Same category"
+            },
+            "statuses": {
+                "shown": "Shown at position {position}",
+                "not_showable": "Unpublished, out of stock or unpriced",
+                "missing": "Deleted",
+                "excluded_product": "Product excluded",
+                "excluded_category": "Category excluded",
+                "excluded_brand": "Brand excluded",
+                "automatic_off": "Automatic suggestions are off",
+                "not_shown": "Did not fit the shown list"
+            },
+            "evidence": "{view} visitors · {cart} carts · {buy} buyers",
+            "passes": "Passes the threshold",
+            "below": "Below the threshold",
+            "score": "Score {score}",
+            "similarity": "Similarity {value}",
+            "openProduct": "Open the product",
+            "untitled": "Product {id}"
         }
     }
 }

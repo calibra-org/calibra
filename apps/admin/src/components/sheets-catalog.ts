@@ -8,6 +8,7 @@ import { taxonomyDetailSheet } from "#/views/products/_taxonomy-shared/taxonomy-
 import { choicesSheet, versionSheet } from "#/views/products/detail/cards/version-sheets-definition";
 import { quickEditSheet } from "#/views/products/list/quick-edit/quick-edit-sheet-definition";
 import { reviewDetailSheet } from "#/views/products/reviews/review-detail-sheet-definition";
+import { recsExplainSheet, recsHeadlineSheet } from "#/views/settings/recommendations/recs-sheets-definition";
 import { shippingMethodSheet } from "#/views/store-config/shipping/shipping-method-sheet-definition";
 
 /** Any defined sheet, whatever its params and host props. */
@@ -34,4 +35,6 @@ export const SHEETS: Record<SheetId, AnySheet> = {
     "reviews.detail": reviewDetailSheet,
     "shipping.method": shippingMethodSheet,
     "media.detail": mediaSheet,
+    "recommendations.explain": recsExplainSheet,
+    "recommendations.headline": recsHeadlineSheet,
 };

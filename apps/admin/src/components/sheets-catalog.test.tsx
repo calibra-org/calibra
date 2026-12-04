@@ -60,6 +60,8 @@ vi.mock("#/views/products/detail/cards/version-sheet", () => ({ VersionSheet: st
 vi.mock("#/views/products/reviews/review-detail-sheet", () => ({ ReviewDetailSheet: stub() }));
 vi.mock("#/views/store-config/shipping/shipping-method-dialog", () => ({ ShippingMethodDialog: stub() }));
 vi.mock("#/views/media/media-details-modal", () => ({ MediaDetailsSheet: stub() }));
+vi.mock("#/views/settings/recommendations/explain-sheet", () => ({ RecsExplainSheet: stub() }));
+vi.mock("#/views/settings/recommendations/headline-sheet", () => ({ RecsHeadlineSheet: stub() }));
 
 let container: HTMLDivElement | null = null;
 let root: Root | null = null;

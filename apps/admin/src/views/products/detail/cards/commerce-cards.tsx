@@ -22,6 +22,7 @@ import type { ProductDetailFormValues } from "../schema";
 
 import { IdentifierFields } from "./identifier-fields";
 import { PriceFields } from "./price-fields";
+import { AutomaticSuggestionsRow, ExplainLink, usePickCap } from "./related-recs";
 import { IdSelect, nullableText, useErrorText, useProductForm } from "./shared";
 import { StockFields } from "./stock-fields";
 
@@ -409,15 +410,20 @@ export function ShippingCard({ shippingClassOptions }: { shippingClassOptions: r
 }
 
 /**
- * «محصولات مرتبط» (§2.2 item 10): upsells and cross-sells. Both are shown in this order on the
- * storefront, so the lists under the pickers are drag-and-drop.
+ * «محصولات مرتبط» (§2.2 item 10, `docs/recommendations.md` §6.10): the merchant's "similar picks"
+ * (upsells) and "goes with" picks (cross-sells), each up to 10 in drag-and-drop order. They lead the
+ * product page's "Similar items" and "Goes well with this" rails, before the automatic suggestions,
+ * which the switch below can turn off. «چرا این پیشنهادها؟» opens the explain sheet.
  */
 export function RelatedCard({ productId }: { productId: number | null }) {
     const t = useTranslations("Products.record.related");
     const { control } = useProductForm();
     const notSelf = useNotSelf(productId);
+    const [upsellIds, crossSellIds] = useWatch({ control, name: ["upsellIds", "crossSellIds"] });
+    const upsellCap = usePickCap(upsellIds ?? [], notSelf);
+    const crossSellCap = usePickCap(crossSellIds ?? [], notSelf);
     return (
-        <RecordCard title={t("title")}>
+        <RecordCard title={t("title")} action={productId === null ? undefined : <ExplainLink productId={productId} />}>
             <SettingRowGroup>
                 <Controller
                     control={control}
@@ -429,7 +435,7 @@ export function RelatedCard({ productId }: { productId: number | null }) {
                                 value={field.value}
                                 onChange={field.onChange}
                                 display="sortable"
-                                unavailable={notSelf}
+                                unavailable={upsellCap}
                                 placeholder={t("placeholder")}
                                 aria-label={t("upsells")}
                             />
@@ -446,13 +452,14 @@ export function RelatedCard({ productId }: { productId: number | null }) {
                                 value={field.value}
                                 onChange={field.onChange}
                                 display="sortable"
-                                unavailable={notSelf}
+                                unavailable={crossSellCap}
                                 placeholder={t("placeholder")}
                                 aria-label={t("crossSells")}
                             />
                         </Field>
                     )}
                 />
+                {productId === null ? null : <AutomaticSuggestionsRow productId={productId} />}
             </SettingRowGroup>
         </RecordCard>
     );

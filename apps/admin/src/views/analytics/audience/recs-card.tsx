@@ -18,7 +18,8 @@ import { useAnalyticsParams } from "../lib/use-analytics-params";
 import { AudienceCard } from "./audience-cards";
 import { ctrPercent, fallbackPercent, gainView, recsState } from "./recs-lib";
 
-type T = ReturnType<typeof useTranslations<"Analytics.recommendations">>;
+export type RecsCardT = ReturnType<typeof useTranslations<"Analytics.recommendations">>;
+type T = RecsCardT;
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
     return (
@@ -31,7 +32,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
 }
 
 /** One measured gain (platform or shop): the value with its 95% interval, or why there is none yet. */
-function Gain({
+export function Gain({
     read,
     label,
     note,

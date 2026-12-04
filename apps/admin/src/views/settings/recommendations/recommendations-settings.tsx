@@ -9,17 +9,34 @@ import { useSettingsGroup } from "#/lib/queries/settings-groups";
 
 import { NotificationToggleRow } from "../notifications/notification-toggle-row";
 
+import { RecsExclusionsCard, RecsExplainCard, RecsHeadlinesCard } from "./recs-controls";
+import { recsExplainSheet, recsHeadlineSheet } from "./recs-sheets-definition";
+
 /**
- * Settings → Recommendations. "Personal suggestions" (on by default, owner decision D-Q3): the
- * deals band and later the personal cards reorder the shop's real products around what each
- * shopper viewed. The switch writes through settle-then-persist like every other toggle in settings.
+ * Settings → Recommendations (`docs/recommendations.md` §6.10). "Personal suggestions" (on by
+ * default, owner decision D-Q3): the deals band and the personal cards reorder the shop's real
+ * products around what each shopper viewed. Then the merchant's controls: exclusions, category card
+ * headlines and the explain view (URL sheets mounted here). The switch and the exclusion lists
+ * autosave through settle-then-persist; the headline sheet saves on its button.
  */
 export function RecommendationsSettings() {
-    const t = useTranslations("Settings.recommendationsPage");
     const { data, isPending, refetch } = useSettingsGroup("recommendations");
+    return (
+        <div className="flex flex-col gap-5">
+            {isPending ? <Skeleton className="h-40 w-full rounded-lg" /> : null}
+            {!isPending && data === undefined ? <QueryErrorState onRetry={() => void refetch()} /> : null}
+            {data === undefined ? null : <PersonalCard personalization={data.values.personalization !== false} />}
+            <RecsExclusionsCard />
+            <RecsHeadlinesCard />
+            <RecsExplainCard />
+            <recsExplainSheet.Host />
+            <recsHeadlineSheet.Host />
+        </div>
+    );
+}
 
-    if (isPending) return <Skeleton className="h-40 w-full rounded-lg" />;
-    if (data === undefined) return <QueryErrorState onRetry={() => void refetch()} />;
+function PersonalCard({ personalization }: { personalization: boolean }) {
+    const t = useTranslations("Settings.recommendationsPage");
     return (
         <Card>
             <CardHeader className="pb-2">
@@ -31,7 +48,7 @@ export function RecommendationsSettings() {
                     <NotificationToggleRow
                         group="recommendations"
                         settingKey="personalization"
-                        committed={data.values.personalization !== false}
+                        committed={personalization}
                         label={t("personal.personalization")}
                         help={t("personal.personalizationHelp")}
                     />

@@ -32,6 +32,7 @@ export const REPORT_CHROME: Readonly<Record<string, ReportChrome>> = {
     taxes: { freshness: true, toolbar: "full", body: "report", tiles: 4, charts: 1 },
     stock: { freshness: false, toolbar: "none", body: "stock" },
     audience: { freshness: true, toolbar: "full", body: "report", tiles: 5, charts: 2 },
+    recommendations: { freshness: true, toolbar: "full", body: "report", tiles: 4, charts: 1 },
     map: { freshness: false, toolbar: "window", body: "map" },
 };
 
