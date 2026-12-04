@@ -103,7 +103,7 @@ prepare_args() {
                 local remote="/root/raayti-bootstrap.env"
                 [ "$1" = --registry-password-file ] && remote="/root/raayti-registry-token"
                 [ -r "$2" ] || { say "cannot read $2"; exit 2; }
-                ssh_run "$SUDO install -m 600 /dev/stdin '$remote'" <"$2" || exit "$EXIT_SSH"
+                ssh_run "$SUDO sh -c 'umask 077 && cat > \"$remote\" && chmod 600 \"$remote\"'" <"$2" || exit "$EXIT_SSH"
                 say "uploaded $2 → $remote (0600)"
                 ARGS+=("$1" "$remote")
                 shift 2

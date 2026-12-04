@@ -33,18 +33,18 @@ while [ "$#" -gt 0 ]; do
 done
 
 die() { echo "✗ $*" >&2; exit 1; }
-for c in gh curl sed; do command -v "$c" >/dev/null || die "$c is required"; done
+for c in curl sed; do command -v "$c" >/dev/null || die "$c is required"; done
 [ -f "$CONFIG" ] || die "config $CONFIG not found"
 cfg_get() { sed -n "s/^$1=//p" "$CONFIG" | tail -1; }
 
-USER_LOGIN="$(gh api user -q .login)" || die "gh is not logged in (gh auth login)"
 ENV_NAME="$(cfg_get RAAYTI_ENV)"
 [ -n "$TAG" ] || TAG="$(cfg_get RAAYTI_TAG)"
 [ -n "$TAG" ] || TAG=main-staging
 [ -n "$NAME" ] || NAME="raayti-${ENV_NAME:-staging}-pull"
 
 URL="https://github.com/settings/tokens/new?scopes=read:packages&description=$NAME"
-echo "1. Signed in to GitHub as $USER_LOGIN. Opening the token page (only read:packages is ticked):"
+echo "1. Opening the token page (only read:packages is ticked). Make sure the browser is signed in"
+echo "   as the account that should own the token (the org's deploy/bot account, not a personal one):"
 echo "   $URL"
 echo "   Pick an expiration, press 'Generate token', copy it."
 { command -v wslview >/dev/null && wslview "$URL"; } >/dev/null 2>&1 ||
@@ -56,6 +56,11 @@ read -rs TOKEN
 echo
 [ -n "$TOKEN" ] || die "no token entered"
 case "$TOKEN" in ghp_*) ;; *) die "that is not a classic token (ghp_…); GHCR does not accept fine-grained tokens" ;; esac
+# The owner comes from the token itself, not from whichever account the local gh happens to use.
+USER_LOGIN="$(curl -fsS --max-time 20 -H "Authorization: token $TOKEN" https://api.github.com/user | sed -n 's/^  "login": "\([^"]*\)".*/\1/p')" ||
+    die "GitHub rejected the token"
+[ -n "$USER_LOGIN" ] || die "could not read the token's account"
+echo "   token belongs to $USER_LOGIN"
 
 echo "3. Checking the token can pull each image at tag $TAG …"
 fail=0
