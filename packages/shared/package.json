@@ -23,6 +23,14 @@
             "types": "./src/money.ts",
             "import": "./src/money.ts"
         },
+        "./format": {
+            "types": "./src/format.ts",
+            "import": "./src/format.ts"
+        },
+        "./json-ld": {
+            "types": "./src/json-ld.ts",
+            "import": "./src/json-ld.ts"
+        },
         "./jalali": {
             "types": "./src/jalali.ts",
             "import": "./src/jalali.ts"

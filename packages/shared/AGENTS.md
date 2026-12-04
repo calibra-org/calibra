@@ -25,6 +25,10 @@ Shared **utilities and types** used by both [`apps/web`](../../apps/web) (storef
 
 - Subpath `@raayti/shared/routes` — the route core (`defineRoute`, `defineListRoute`, `generate` / `match` / `matchPrefix` / `matches`, `findRoute`, `createShopRoutes`, `absoluteHref`, `externalHref`, `sheetsHref`) plus the TableView and `?sheets=` codecs it serialises with (the stack operations `openSheetLayer` / `pushSheetLayer` / `replaceSheetLayer` / `closeSheetLayer` / `popSheetLayer` and `withSheetStack`, which the panels' sheet system writes with). Each app declares ONE table in `src/lib/routes.ts`; links come from it, never a path string (`raayti/no-raw-internal-path`). See [`src/routes/README.md`](src/routes/README.md).
 
+- Subpath `@raayti/shared/format` — `formatNumber`, `formatPercent`, `formatOrderNumber`: pure, cached `Intl` number formatters (Persian digits with `٬` / `٫` under `fa`; order numbers never grouped). The admin re-exports them from `#/lib/format`; the marketing site imports them directly. Money stays on `@raayti/shared/money` with a `MoneyFormatConfig`.
+
+- Subpath `@raayti/shared/json-ld` — `jsonLdText(data)`: the JSON text of a JSON-LD `<script>`, every `<` escaped so data cannot close the element. Each app renders its own `<script>` with it (the storefront's `JsonLd`, the marketing site's in P6).
+
 - Subpath `@raayti/shared/composer-target` — `parseDesignTarget` / `formatDesignTarget` / `FIXED_DESIGN_PAGES`: what the Composer opens on (`home` | `product` | `listing`, or a content page `page:<id>` with a positive id, no leading zero, ≤ 18 digits). The admin's launch route and the editor's `/__editor/start` + `/__editor` parse `page` through it; the API's handoff enforces the same shape.
 
 That's it. Everything else stays in the consuming app.

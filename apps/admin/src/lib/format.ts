@@ -7,6 +7,12 @@ import { defaultDateLib } from "react-day-picker";
 import { FALLBACK_MONEY_CONFIG, localizeMoneyConfig } from "#/lib/currency/config";
 
 /**
+ * The pure number helpers live in `@raayti/shared/format` (shared with the marketing site);
+ * re-exported here so every admin call site keeps importing from `#/lib/format`.
+ */
+export { formatNumber, formatOrderNumber, formatPercent } from "@raayti/shared/format";
+
+/**
  * Locale-aware formatters used across the admin. Money is stored in BASE (Rial) minor units and
  * rendered through the store's resolved currency config — no hardcoded ÷10 or baked-in symbols.
  * Persian locale renders Persian digits (`۱۲۳`); English renders ASCII.
@@ -110,14 +116,6 @@ export function formatMoney(minor: number, locale: Locale, options: FormatMoneyO
 }
 
 /**
- * Locale-native number: `fa` gets Persian digits with the Persian group (`٬`) and decimal (`٫`)
- * separators, `en` the ASCII ones — never Persian digits with Latin `,` / `.`.
- */
-export function formatNumber(value: number, locale: Locale): string {
-    return cachedNumberFormat(locale === "fa" ? "fa-IR" : "en-US").format(value);
-}
-
-/**
  * Compact chart-axis label (`18M` / `۱۸ میلیون`). Pass `money: true` for a stored BASE-minor amount;
  * it is converted to the display currency's major unit first, like {@link formatMoney}.
  */
@@ -127,11 +125,6 @@ export function formatAxisTick(value: number, locale: Locale, options: { money?:
     return cachedNumberFormat(locale === "fa" ? "fa-IR" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(
         major,
     );
-}
-
-/** Order numbers are identifiers: localized digits, no thousands grouping (`#۱۲۳۰`, not `#۱٬۲۳۰`). */
-export function formatOrderNumber(value: number, locale: Locale): string {
-    return toLocaleDigits(String(Math.trunc(value)), locale);
 }
 
 /**
@@ -150,18 +143,6 @@ export function formatCountry(code: string | null | undefined, locale: Locale): 
     } catch {
         return normalized;
     }
-}
-
-/**
- * Format a percentage (`value` in percent units: 9 → 9%) in the locale's own conventions — `9.25%`
- * in English, `۹٫۲۵٪` in Persian (Persian digits, decimal separator and percent sign, so the sign sits
- * on the correct side inside RTL text). `fractionDigits` is the maximum shown; trailing zeros drop.
- */
-export function formatPercent(value: number, locale: Locale, fractionDigits = 1): string {
-    return cachedNumberFormat(locale === "fa" ? "fa-IR" : "en-US", {
-        style: "percent",
-        maximumFractionDigits: fractionDigits,
-    }).format(value / 100);
 }
 
 /** Round a delta to the precision the chip shows (one decimal for percent, whole numbers for counts), normalising `-0` to `0`. */

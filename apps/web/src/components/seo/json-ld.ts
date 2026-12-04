@@ -1,15 +1,14 @@
+import { jsonLdText } from "@raayti/shared/json-ld";
 import { createElement, type ReactNode } from "react";
 
-/**
- * The one way the storefront emits JSON-LD, in both templates. `JSON.stringify` alone is not safe
- * inside `<script>`: a merchant text holding `</script>` would end the element. Every `<` is written
- * as its JSON escape (`<`), so no tag can ever start inside the data. Written with
- * `createElement` (no JSX) so the escaping is unit-tested.
- */
-export function jsonLdText(data: unknown): string {
-    return JSON.stringify(data).replace(/</g, "\\u003c");
-}
+export { jsonLdText };
 
+/**
+ * The one way the storefront emits JSON-LD, in both templates. The escaping (every `<` as its JSON
+ * escape, so merchant text holding `</script>` cannot end the element) lives in
+ * `@raayti/shared/json-ld`, shared with the marketing site. Written with `createElement` (no JSX)
+ * so the element is unit-tested.
+ */
 export function JsonLd({ data }: { data: unknown }): ReactNode {
     return createElement("script", { type: "application/ld+json", dangerouslySetInnerHTML: { __html: jsonLdText(data) } });
 }
