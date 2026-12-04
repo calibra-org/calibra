@@ -92,6 +92,7 @@ The steps, each recorded in `/var/lib/raayti/bootstrap.state`:
 | `operator` | first console operator, only if none exists; password → `/root/raayti-credentials/console-operator.txt` | 15 |
 | `demo` | staging only by default: shop `demo` with its owner login in `/root/raayti-credentials/demo-shop-owner.txt` | 15 |
 | `release` | `./deploy.sh <tag>` (records the release for rollbacks) | 16 |
+| `mail` | outbound port 25, PTR + A of `MAIL_HOSTNAME`, the DKIM key, SPF / DKIM / DMARC checked on 1.1.1.1 / 8.8.8.8; writes the records to create into `/var/lib/raayti/mail-dns.txt` (see [Email](#email)) | never (warnings + next actions) |
 | `tls` | DNS vs public IP; waits for a trusted certificate and explains a failure from Caddy's log | 17 |
 | `verify` | all services running; api, console, admin and demo shop answer through Caddy | 16 |
 
@@ -117,6 +118,13 @@ a terminal, colours only on a terminal, a JSON summary, distinct exit codes, res
 5. `deploy/remote.sh <target> status` and `deploy/remote.sh <target> diagnose [--json]` at any time;
    `deploy/remote.sh <target> logs <service> -n 300` for one container; `deploy/remote.sh <target>
    deploy <tag>` for later releases.
+6. Mail: the summary's `mail` object holds `port25` (`ok` / `blocked`), the public IP and one entry
+   per DNS record (`status`: `ok` / `missing` / `wrong`, `expected`, `found`); unmet ones are also in
+   `next_actions`. After the owner creates the records (and the PTR), re-check with `bootstrap --yes
+   --only mail --json`, then prove delivery with `deploy/remote.sh <target> mail-test --to <address>
+   --json`: `status` is `sent` (the recipient's server accepted it), `deferred` or `bounced` with the
+   receiver's `reason`, and the exit code is 0 only for `sent`. Ask the owner to check the inbox and
+   the spam folder.
 
 | Exit | Class | Typical fix |
 |---|---|---|
@@ -131,6 +139,7 @@ a terminal, colours only on a terminal, a JSON summary, distinct exit codes, res
 | 16 | release / health | `deploy.sh` health gate; `docker compose logs api` |
 | 17 | TLS | no trusted certificate; the summary says why (see [TLS](#tls)) |
 | 18 | ssh | `remote.sh` cannot reach the box, or the user has no passwordless sudo |
+| 19 | mail (`mail-test` only) | not delivered: the JSON's `reason` names the receiver's answer or the block; see [Email](#email) |
 
 ### Logs, summaries and diagnostics
 
@@ -141,13 +150,16 @@ a terminal, colours only on a terminal, a JSON summary, distinct exit codes, res
 | `/var/log/raayti/latest.json` | last bootstrap summary |
 | `/var/lib/raayti/bootstrap.state` | completed steps and the probe's mirror decisions |
 | `/root/raayti-credentials/` | generated logins (0600) |
+| `/var/lib/raayti/mail-dns.txt` | the mail DNS records (A, PTR, SPF, DKIM, DMARC) to create, from the last `mail` step |
 
 Values of secret-looking `.env` keys and every generated password are masked as `********` in logs,
 JSON and diagnostics; the whole log is swept once more when the run ends. `--verbose` adds bash
 tracing to the log (also redacted). `bootstrap.sh diagnose` (or `remote.sh <target> diagnose`) prints
 the report on demand: OS, CPU/RAM/disk/inodes, docker version/info/daemon.json, `compose ps`, the
 last 200 lines of every unhealthy/exited service, listening ports, DNS of the configured hosts vs the
-public IP, the probe table, firewall, the `.env` keys with values masked, and the step state.
+public IP, the probe table (including the outbound port-25 rows `smtp-out-25`), the mail section (PTR /
+A / SPF / DKIM / DMARC status, the DKIM selector, the MTA queue and its last 60 log lines; never the
+DKIM key), firewall, the `.env` keys with values masked, and the step state.
 
 ### Staging
 
@@ -160,7 +172,9 @@ Staging is the same stack with `RAAYTI_ENV=staging`:
   this unless you pass `--objectstore minio`.
 - Its own image set: the admin/web images bake the staging domains in, so build them through the
   `staging` GitHub environment and deploy `<sha>-staging`.
-- Mail and SMS stay unconfigured until you add `SMTP_*` / `SMS_*` (the summary lists them).
+- Mail goes out through the on-box MTA from `no-reply@<staging domain>` (its own SPF / DKIM / DMARC,
+  separate from production's), HELO `mail.<staging domain>`. A staging server needs its own PTR
+  like production; until then expect spam folders. SMS stays the `log` driver until you add `SMS_*`.
 
 ### GitHub staging environment
 
@@ -201,8 +215,17 @@ registry (`REGISTRY_USERNAME` / `REGISTRY_PASSWORD` in the bootstrap config).
 - `raayti-rehearsal-mirror`: a Docker Hub pull-through cache standing in for an in-country mirror.
 - `raayti-rehearsal-fakemirror` (HTML 200 for every path) and `raayti-rehearsal-stall` (accepts TCP,
   never speaks): the probe test asserts both are rejected, with the right note.
-- Flow: build (if missing) → up → probe test → bootstrap → second bootstrap (must converge) →
-  `deploy/rehearsal/smoke.sh` → down. Edge on 127.0.0.1:14080 / 14443 (TLS `internal`).
+- `raayti-rehearsal-mx` (Mailpit, API on 127.0.0.1:14825): the "MX" of the test domain
+  `example.test`. Bootstrap routes that domain to it (`MAIL_TRANSPORT_MAP`), so the VPS's MTA delivers
+  over SMTP like it would to Gmail. Outbound port 25 is "blocked" on purpose (`SMTP_PROBE_HOSTS` is a
+  black-holed TEST-NET address): `rehearsal.sh mail-assert` checks that the `mail` step reports it, and
+  the missing PTR, as next actions while the bootstrap still exits 0. The smoke test then runs
+  `bootstrap.sh mail-test` through the api (STARTTLS to the MTA, certificate pinned) and `--direct`,
+  and checks on arrival: status `sent`, a DKIM signature that verifies against the published key
+  (`deploy/rehearsal/dkim-verify.mjs`), `d=` the From domain, the From address and the HELO name; plus
+  that the storefront container cannot reach the MTA and that no SMTP port is published.
+- Flow: build (if missing) → up → probe test → bootstrap → mail assertions → second bootstrap (must
+  converge) → `deploy/rehearsal/smoke.sh` → down. Edge on 127.0.0.1:14080 / 14443 (TLS `internal`).
 
 ```sh
 just staging-rehearsal                 # everything; KEEP=1 just staging-rehearsal leaves it running
@@ -211,6 +234,7 @@ deploy/rehearsal/rehearsal.sh smoke    # smoke test only
 just staging-rehearsal-down            # remove containers + VPS volumes, keep the built images
 just staging-rehearsal-down --purge    # also the registry/mirror volumes and images
 just staging-rehearsal-build --rebuild # rebuild the images after code changes
+deploy/rehearsal/rehearsal.sh build --rebuild api   # only the api image
 ```
 
 Only resources named `raayti-rehearsal*` are touched. Skipped in the container: ufw and swap (they
@@ -221,7 +245,9 @@ peaks around 2 GB of RAM. A failed bootstrap copies `/var/log/raayti` out to
 `deploy/rehearsal/.state/logs/`; `remote.sh` also saves the run log in `deploy/.runs/127.0.0.1/`.
 
 Not covered by the rehearsal: real DNS, ACME/Let's Encrypt (TLS is `internal`), inbound filtering,
-the real registry's auth, and RAM limits as the VPS sees them (`/proc/meminfo` shows the host).
+the real registry's auth, RAM limits as the VPS sees them (`/proc/meminfo` shows the host), and real
+mail delivery: a real MX lookup, a real PTR, SPF / DMARC evaluation by Gmail or Outlook, and the
+inbox-or-spam verdict (`mail-test` against a real mailbox on the server covers those).
 
 ### Iran network notes
 
@@ -271,6 +297,10 @@ project's `IRAN-MIRRORS.md`). **Re-measure: mirrors decay.** `bootstrap.sh probe
 
 `<domain>` is the platform apex (`RAAYTI_DOMAIN`, raayti.ir); `<shop-domain>` is the shop apex
 (`RAAYTI_SHOP_DOMAIN`, raayti.com).
+
+Mail: `mail` is the stack's own send-only MTA (Postfix + OpenDKIM, built on the server from
+`deploy/mail/`). The api, the workers and GlitchTip hand it mail on the internal `mail` network; it
+signs with DKIM and delivers to the recipients' MX servers. See [Email](#email).
 
 Background processes (same image as `api`):
 
@@ -369,6 +399,9 @@ www.<shop-domain>    A  <vps-ip>
 ```
 
 Optional: a `CAA` record that allows only the CA(s) you use.
+
+Mail needs its own records (`mail.<domain>` A, the server IP's PTR, SPF, DKIM, DMARC): the
+bootstrap `mail` step prints them with their exact values. See [Email](#email).
 
 Leave CDN proxying (ArvanCloud "cloud" mode) **off** for `api.` at first. SSE streams and large
 uploads behave best when they hit the origin directly. If you put the CDN in front later, set
@@ -476,7 +509,9 @@ Fill every value marked REQUIRED. compose refuses to start while one is empty. T
   (`messages-sweep` re-dispatches overdue/quiet-hours-held SMS every 10 minutes).
 - Quiet hours (default 22:00–08:00 Tehran, per shop) hold order-update SMS until morning; OTP and
   password resets are never held. A queue of "held" SMS in the morning is expected, not an incident.
-- Mail requires STARTTLS in production (`SMTP_PORT=587`); `SMTP_SECURE=true` for implicit TLS on 465.
+- Mail defaults to the on-box MTA (`SMTP_HOST=mail`, port 25, STARTTLS with its certificate pinned by
+  `SMTP_TLS_CA_FILE`). A provider instead: STARTTLS is required in production (`SMTP_PORT=587`),
+  `SMTP_SECURE=true` for implicit TLS on 465. See [Email](#email).
 - `MEDIA_S3_*` + `MEDIA_PUBLIC_URL` are required — see [Media object storage](#media-object-storage).
 - `STOREFRONT_REVALIDATE_SECRET` (`openssl rand -hex 32`) turns on instant storefront cache busts; the
   web image's build also needs `RAAYTI_TAG` (CI passes the git sha) for skew protection between
@@ -651,18 +686,109 @@ disk: `node ace media:migrate-to-object-storage --dry-run`, then without `--dry-
 
 ## Email
 
-The api sends mail over plain SMTP (`SMTP_*`), so any provider with an SMTP endpoint works with no
-code change. Foreign services (Resend, Postmark, SES, SendGrid, Mailgun) cannot be bought from Iran
-and may terminate an Iranian account, so use an in-country service paid in rials, for example
-Liara's email service, Mailerino or Pakat. Check current pricing and deliverability before choosing.
+The stack sends its own mail. The `mail` service is a **send-only MTA**: Postfix + OpenDKIM on
+Alpine, built on the server from `deploy/mail/` (`deploy.sh` builds it before every release; it
+needs no registry). It signs every message with DKIM, hands it to the recipient's MX server itself
+(opportunistic TLS), retries deferrals for 2 days and logs every delivery to `docker compose logs
+mail`. It has no mailboxes and accepts nothing from the internet.
 
-- Use a sending subdomain (e.g. `mail.raayti.ir`) as `MAIL_FROM_ADDRESS`'s domain, and add the
-  provider's SPF, DKIM and DMARC records there. Without them Gmail files the mail as spam.
-- Don't run your own mail server on the VPS: Iranian IP ranges have poor reputation with Gmail and
-  Outlook, and many hosts block outbound port 25.
-- SMS is the primary channel for shoppers (OTP login, order updates). Email covers operator flows:
-  shop owner invites, password resets, owner order alerts, billing. `MAIL_NOTIFICATIONS_ENABLED=false`
-  turns it off; the console then reports an invite as not sent instead of claiming delivery.
+Why self-hosted: foreign senders (Resend, Postmark, SES, SendGrid, Mailgun) cannot be bought from
+Iran and may close an Iranian account. In-country SMTP services remain the alternative (below), and
+switching is configuration only.
+
+Who sends through it: the api, worker, recs-worker and scheduler (`SMTP_HOST=mail`, port 25,
+STARTTLS required in production as for any relay, verified against the MTA's own certificate, which
+is pinned with `SMTP_TLS_CA_FILE`: the internal hop needs no plaintext or no-verify exception),
+GlitchTip (`smtp://mail:25`) and Uptime Kuma (host `mail`, port 25). They all reach it over the
+internal `mail` network; the MTA accepts mail only from that network's subnet (`MAIL_SUBNET`), refuses
+any other client, relays for nobody else, publishes no port, and leaves the box through its own
+`mail-egress` network.
+
+What operators get: shop owner invites, password resets, owner order alerts, billing, error and
+uptime alerts. SMS stays the primary channel for shoppers. `MAIL_NOTIFICATIONS_ENABLED=false` turns
+email off; the console then reports an invite as not sent instead of claiming delivery.
+
+### The four prerequisites
+
+Receivers trust a new sending server only when all four hold. Bootstrap's `mail` step checks each one
+and prints what to fix; it never fails the run.
+
+1. **Outbound port 25.** Many hosts block it for new servers. The probe dials Gmail's and Outlook's
+   MX servers (`smtp-out-25` rows; `SMTP_PROBE_HOSTS` overrides). Blocked → ask the host by ticket to
+   open outbound TCP 25 for the server, or relay through a provider (`MAIL_RELAYHOST`, below). Until
+   then mail waits in the queue (`deferred`, retried for 2 days).
+2. **Reverse DNS (PTR).** The server IP's PTR must be exactly `MAIL_HOSTNAME` (default
+   `mail.<domain>`), and that name's A record must point back at the IP (forward-confirmed rDNS).
+   The PTR is set at the server host, not at your DNS host: the provider's panel → the server →
+   network → the IP → reverse DNS / rDNS, or a ticket. Outlook and Gmail reject or spam mail without it.
+3. **SPF, DKIM, DMARC** on the domain of `MAIL_FROM_ADDRESS` (staging: its own subdomain). The step
+   writes the exact records to `/var/lib/raayti/mail-dns.txt`, for example:
+
+   ```
+   A     mail.raayti.ir                       <server ip>
+   PTR   <server ip>                          mail.raayti.ir          (at the server host)
+   TXT   raayti.ir                            v=spf1 ip4:<server ip> -all
+   TXT   mail.raayti.ir                       v=spf1 a -all           (SPF for the HELO name)
+   TXT   raayti._domainkey.raayti.ir          v=DKIM1; k=rsa; p=<public key>
+   TXT   _dmarc.raayti.ir                     v=DMARC1; p=quarantine; adkim=r; aspf=r; rua=mailto:<MAIL_DMARC_RUA or ACME_EMAIL>
+   ```
+
+   A domain can have only one SPF record: if it already has one (another mail service), add
+   `ip4:<server ip>` to it instead of adding a second. DMARC starts at `quarantine`; move it to
+   `p=reject` after a few weeks of clean aggregate reports. A `rua` address on another domain needs that
+   domain's permission record (`<from domain>._report._dmarc.<rua domain> TXT "v=DMARC1"`).
+   The DKIM key (2048-bit) is generated once by the MTA on its `mail_state` volume and never leaves
+   it; only the public half is printed. A new `MAIL_DKIM_SELECTOR` generates a new key: publish its
+   record before switching.
+4. **No open relay, no inbound.** Built in (see above); nothing to configure.
+
+Re-check after creating the records (DNS can take a while to propagate):
+`bootstrap.sh --only mail` (or `remote.sh <target> bootstrap --yes --only mail --json`).
+
+### Test delivery
+
+```sh
+bootstrap.sh mail-test --to you@gmail.com            # through the api's mailer (the real path)
+bootstrap.sh mail-test --to you@gmail.com --direct   # straight into the MTA
+deploy/remote.sh <target> mail-test --to you@gmail.com --json
+```
+
+It follows the message through the MTA log and reports `sent` (with the receiver's answer),
+`deferred` or `bounced` (with its reason, e.g. a block list or "PTR missing"), exit 0 only for `sent`.
+Then check the inbox **and** spam, and in Gmail "Show original": SPF, DKIM and DMARC should all say
+PASS. `docker compose exec mail postqueue -p` lists what is waiting; `docker compose logs mail`
+has one line per attempt (`status=sent|deferred|bounced (…)`).
+
+Bounces come back to `MAIL_FROM_ADDRESS`; the MTA forwards them to `MAIL_BOUNCE_ADDRESS`, or discards
+them with a log line when it is empty.
+
+### What to expect
+
+- **Warm-up.** A new IP has no reputation. The first messages may land in spam, Outlook / Hotmail
+  most of all, even with every record right. Low-volume transactional mail with correct PTR, SPF,
+  DKIM and DMARC usually settles within a few weeks. Ask early recipients to mark it "not spam".
+  Iranian IP ranges start from a weaker reputation than most; that is the reason the provider
+  alternative stays one setting away.
+- **Shared IP.** The MTA shares the web server's IP. Send-only and locked down, it adds little risk:
+  it cannot be abused as a relay, and transactional volume is small. If mail becomes critical (or the
+  IP lands on a block list because of something else on it), move mail to a small separate VPS later
+  with the same image, or relay through a provider.
+- **Watch it.** A growing `postqueue -p`, or `deferred` lines naming a block list, are the early signs.
+  Check the IP on a block-list checker after go-live.
+
+### Switching to an SMTP provider
+
+Use an in-country service paid in rials, for example Liara's email service, Mailerino or Pakat
+(examples only: pricing and deliverability not verified here). Two ways:
+
+- **Relay through the MTA (recommended).** In `.env`: `MAIL_RELAYHOST=[smtp.provider.ir]:587`,
+  `MAIL_RELAYHOST_USERNAME`, `MAIL_RELAYHOST_PASSWORD`, then `docker compose up -d mail`. Everything
+  (api, GlitchTip, Uptime Kuma) follows; TLS becomes mandatory on that hop; mail is still DKIM-signed
+  with your key, so DMARC stays aligned. Set SPF to the provider's `include:` instead of `ip4:`
+  (`bootstrap.sh --only mail` reprints the records). Port 25 and the PTR no longer matter.
+- **Bypass the MTA (api only).** `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USERNAME`, `SMTP_PASSWORD`
+  (production requires STARTTLS; `SMTP_SECURE=true` for 465), then `./deploy.sh <tag>`. Add the
+  provider's SPF / DKIM records. GlitchTip and Uptime Kuma keep using the MTA unless relayed too.
 
 ## Secrets rotation
 
@@ -708,7 +834,9 @@ Uptime Kuma monitors to create (`status.<domain>`):
 
 **Alert channels.** Telegram is filtered, so don't rely on it. Use:
 
-- **Email** through the same SMTP relay (Uptime Kuma SMTP notification and GlitchTip's email).
+- **Email** through the on-box MTA. GlitchTip uses it by default (`EMAIL_URL=smtp://mail:25`); in
+  Uptime Kuma add an SMTP notification with host `mail`, port 25, security "None", no login, and
+  `MAIL_FROM_ADDRESS` as the From. Both are on the internal `mail` network, the hop never leaves the box.
 - **SMS** through an Iranian gateway's HTTP API (Kavenegar, SMS.ir, Ghasedak), set up as an Uptime
   Kuma **Webhook** notification with a POST to the provider's send endpoint and your API key.
 - **Bale** (or Eitaa/Soroush): Bale exposes a Telegram-style Bot API. Point an Uptime Kuma webhook at
