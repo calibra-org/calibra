@@ -55,6 +55,7 @@ import {
     MAX_SEEDS,
     productAffinity,
     type Seed,
+    visitorHasEvidence,
     withAncestors,
 } from "#services/recs/profile";
 import { loadHonestDiscounts } from "#services/recs/reference_price";
@@ -652,6 +653,8 @@ interface PageState {
     exclusions: MerchantExclusions;
     /** Seeds known to this shop (the profile's input). */
     seeds: Seed[];
+    /** The visitor-level gate of W6 / W8 (§4.1): 2+ distinct views, or a cart / wishlist / alert, in 30 days. */
+    visitorEvidence: boolean;
     gates: Phase2Gates;
     /** The display currency's minor units per major unit (W7), once read. */
     baseRatio?: number;
@@ -707,6 +710,8 @@ async function filterInOrder(state: PageState, ids: number[], count: number, opt
 }
 
 async function offerCards(state: PageState, widget: PersonalWidgetRequest, bandPersonal: boolean): Promise<Computed> {
+    /** Every personal card (W5 / W6 / W7 / the W8 card) needs the visitor-level gate (§4.1). */
+    if (!state.visitorEvidence) return { personal: false, items: [], cards: [] };
     const max = widgetCount(widget);
     const { facts, affinity, request } = state;
     const boughtIn = categoriesOf(state.purchasedRecent, state.productCategories, facts.parents);
@@ -1296,6 +1301,7 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
         shown: new Set(recentOrder.slice(0, Math.max(0, request.shownRecent))),
         exclusions,
         seeds: known,
+        visitorEvidence: visitorHasEvidence(known, now),
         gates,
     };
 
@@ -1303,7 +1309,8 @@ export async function personalRecs(request: PersonalRequest): Promise<PersonalRe
     const computed = new Map<RecRequestWidget, Computed>();
     let bandPersonal = false;
     const band = request.widgets.find((widget) => widget.key === "deals_for_you");
-    if (band) {
+    if (band && !state.visitorEvidence) computed.set("deals_for_you", { personal: false, items: [] });
+    else if (band) {
         const result = await dealsForYou(state, widgetCount(band), "band");
         bandPersonal = result.personal;
         computed.set("deals_for_you", {

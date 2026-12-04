@@ -26,6 +26,11 @@ export const MIN_CATEGORY_LISTING = 8;
 /** At most this many seeds enter a profile (§4.7). */
 export const MAX_SEEDS = 50;
 
+/** Evidence (the visitor gate and a category's D(c)) only counts events this recent (§4.1). */
+export const EVIDENCE_WINDOW_DAYS = 30;
+/** The visitor gate: this many distinct products viewed in the window, or one cart / wishlist / alert (§4.1). */
+export const MIN_VISITOR_VIEWS = 2;
+
 const DAY_MS = 86_400_000;
 
 export interface Seed {
@@ -33,6 +38,29 @@ export interface Seed {
     kind: SeedKind;
     /** When it happened; `null` (a cart line) counts as now. */
     at: Date | null;
+}
+
+/** Whether a seed falls inside the evidence window (a cart line, with no timestamp, always does). */
+export function withinEvidenceWindow(seed: Seed, now: Date): boolean {
+    return seed.at === null || now.getTime() - seed.at.getTime() <= EVIDENCE_WINDOW_DAYS * DAY_MS;
+}
+
+/**
+ * The visitor-level gate of W6 / W8 (§4.1): at least {@link MIN_VISITOR_VIEWS} distinct products
+ * viewed, or one cart line, wishlist entry or alert, within {@link EVIDENCE_WINDOW_DAYS} days. One
+ * curiosity click never unlocks a personal title; purchases are not intent evidence here.
+ */
+export function visitorHasEvidence(seeds: ReadonlyArray<Seed>, now: Date): boolean {
+    const viewed = new Set<number>();
+    for (const seed of seeds) {
+        if (!withinEvidenceWindow(seed, now)) continue;
+        if (seed.kind === "cart" || seed.kind === "wishlist" || seed.kind === "alert") return true;
+        if (seed.kind === "view") {
+            viewed.add(seed.productId);
+            if (viewed.size >= MIN_VISITOR_VIEWS) return true;
+        }
+    }
+    return false;
 }
 
 /** w_e = w(type) · 2^(−age / H(type)); a future timestamp counts as now. */
@@ -127,6 +155,8 @@ export function categoryAffinity(
                 touched.add(category);
             }
         }
+        /** Only recent events are evidence (§4.1); older ones keep their decayed weight for ranking. */
+        if (!withinEvidenceWindow(seed, now)) continue;
         for (const category of touched) {
             if (seed.kind === "view") {
                 const products = viewedIn.get(category) ?? new Set<number>();

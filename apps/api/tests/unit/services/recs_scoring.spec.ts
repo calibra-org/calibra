@@ -77,6 +77,30 @@ test.group("Recs — honest discount (PR-10)", () => {
         assert.equal(beforeSeed.refPrice, 1_000);
     });
 
+    test("a product created after the seed, already discounted, is never a deal off its claimed regular price", ({
+        assert,
+    }) => {
+        const insert = [row(3, 2_000, 1_000, PRICE_CAUSE.edit)];
+        const fromHistory = honestDiscount({ history: insert, price: 1_000, regular: 2_000 });
+        assert.deepEqual(fromHistory.startedAt, daysAgo(3));
+        assert.equal(fromHistory.refPrice, 1_000);
+        assert.equal(fromHistory.discount, 0);
+        assert.isFalse(fromHistory.qualifies);
+
+        const withKnownStart = honestDiscount({ history: insert, price: 1_000, regular: 2_000, knownStart: daysAgo(3) });
+        assert.equal(withKnownStart.refPrice, 1_000);
+        assert.isFalse(withKnownStart.qualifies);
+
+        /** The same product, sold at 2,000 for a while first, is an honest deal once the sale begins. */
+        const later = honestDiscount({
+            history: [row(20, 2_000, 2_000), row(3, 2_000, 1_000)],
+            price: 1_000,
+            regular: 2_000,
+        });
+        assert.equal(later.refPrice, 2_000);
+        assert.isTrue(later.qualifies);
+    });
+
     test("not discounted, no history, or under 5% is not a deal", ({ assert }) => {
         assert.isFalse(honestDiscount({ history: [row(10, 1_000, 1_000, 0)], price: 1_000, regular: 1_000 }).qualifies);
         assert.isFalse(honestDiscount({ history: [], price: 900, regular: 1_000 }).qualifies);

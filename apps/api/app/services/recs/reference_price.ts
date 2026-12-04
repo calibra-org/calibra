@@ -47,13 +47,17 @@ export interface HonestDiscount {
 
 const NOT_A_DEAL: HonestDiscount = { refPrice: null, discount: 0, startedAt: null, regularRaised: false, qualifies: false };
 
-/** When the current run of discounted rows began, or `null` when it reaches the seed (or the oldest row). */
+/**
+ * When the current run of discounted rows began, or `null` when it reaches the seed row (a discount
+ * already running at deploy). A run reaching the oldest row of a product created after the seed began
+ * with that row: the product was inserted already discounted.
+ */
 function startFromHistory(rows: PriceChange[]): Date | null {
     let start: PriceChange | null = null;
     for (let index = rows.length - 1; index >= 0; index -= 1) {
         const row = rows[index]!;
         if (row.effective >= row.regular) break;
-        if (row.cause === PRICE_CAUSE.seed || index === 0) return null;
+        if (row.cause === PRICE_CAUSE.seed) return null;
         start = row;
     }
     return start?.changedAt ?? null;
@@ -75,14 +79,23 @@ export function honestDiscount(input: {
     const rows = [...input.history].sort((a, b) => a.changedAt.getTime() - b.changedAt.getTime());
     if (rows.length === 0) return NOT_A_DEAL;
 
-    const seed = rows.find((row) => row.cause === PRICE_CAUSE.seed) ?? rows[0]!;
-    const known = input.knownStart && input.knownStart.getTime() > seed.changedAt.getTime() ? input.knownStart : null;
+    /**
+     * Only a seed row's regular price may stand in for an unknown reference (a discount already running
+     * when the history was seeded, §5.2). A product created later never sold at the regular price it was
+     * inserted with: with no earlier rows, its reference is its own first effective price (no deal).
+     */
+    const seed = rows.find((row) => row.cause === PRICE_CAUSE.seed) ?? null;
+    const fallbackRef = seed ? seed.regular : rows[0]!.effective;
+    const known =
+        input.knownStart && (seed === null || input.knownStart.getTime() > seed.changedAt.getTime())
+            ? input.knownStart
+            : null;
     const startedAt = known ?? startFromHistory(rows);
 
     let refPrice: number;
     let regularRaised = false;
     if (startedAt === null) {
-        refPrice = seed.regular;
+        refPrice = fallbackRef;
     } else {
         const windowStart = startedAt.getTime() - REFERENCE_WINDOW_DAYS * DAY_MS;
         const before = rows.filter((row) => row.changedAt.getTime() <= windowStart).at(-1);
@@ -91,7 +104,7 @@ export function honestDiscount(input: {
         );
         const candidates = before ? [before, ...inside] : inside;
         if (candidates.length === 0) {
-            refPrice = seed.regular;
+            refPrice = fallbackRef;
         } else {
             refPrice = Math.min(...candidates.map((row) => row.effective));
             const atStart = rows.filter((row) => row.changedAt.getTime() <= startedAt.getTime()).at(-1);

@@ -10,7 +10,13 @@ import {
     type DealsForYouInput,
 } from "#services/recs/deals_for_you";
 import { erfc, readExperiment, sampleRatioP } from "#services/recs/experiment";
-import { type CategoryFacts, categoryAffinity, productAffinity, seedWeight } from "#services/recs/profile";
+import {
+    type CategoryFacts,
+    categoryAffinity,
+    productAffinity,
+    seedWeight,
+    visitorHasEvidence,
+} from "#services/recs/profile";
 
 const NOW = new Date("2026-12-04T12:00:00Z");
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000);
@@ -111,6 +117,75 @@ test.group("Recs — the visitor profile (§4.7)", () => {
         assert.isFalse(two.get(1)!.eligible, "the parent's own listing holds fewer than 8 products");
     });
 
+    test("views and wishlist rows older than 30 days are never category evidence, only ranking weight", ({ assert }) => {
+        const cats = new Map([
+            [101, [10]],
+            [102, [10]],
+            [103, [10]],
+        ]);
+        const old = categoryAffinity(
+            [
+                { productId: 101, kind: "view", at: daysAgo(45) },
+                { productId: 102, kind: "view", at: daysAgo(60) },
+                { productId: 103, kind: "wishlist", at: daysAgo(90) },
+            ],
+            cats,
+            facts,
+            NOW,
+        );
+        assert.equal(old.get(10)!.evidence, 0);
+        assert.isFalse(old.get(10)!.eligible);
+        assert.isAbove(old.get(10)!.a, 0, "the decayed weights still rank");
+        const mixed = categoryAffinity(
+            [
+                { productId: 101, kind: "view", at: daysAgo(2) },
+                { productId: 102, kind: "view", at: daysAgo(40) },
+            ],
+            cats,
+            facts,
+            NOW,
+        );
+        assert.equal(mixed.get(10)!.evidence, 1);
+        assert.isFalse(mixed.get(10)!.eligible);
+    });
+
+    test("the visitor gate: two distinct recent views, or one cart / wishlist / alert, in 30 days", ({ assert }) => {
+        assert.isFalse(visitorHasEvidence([{ productId: 1, kind: "view", at: NOW }], NOW), "one curiosity click");
+        assert.isFalse(
+            visitorHasEvidence(
+                [
+                    { productId: 1, kind: "view", at: NOW },
+                    { productId: 1, kind: "view", at: daysAgo(1) },
+                ],
+                NOW,
+            ),
+            "the same product twice",
+        );
+        assert.isTrue(
+            visitorHasEvidence(
+                [
+                    { productId: 1, kind: "view", at: NOW },
+                    { productId: 2, kind: "view", at: daysAgo(29) },
+                ],
+                NOW,
+            ),
+        );
+        assert.isFalse(
+            visitorHasEvidence(
+                [
+                    { productId: 1, kind: "view", at: NOW },
+                    { productId: 2, kind: "view", at: daysAgo(31) },
+                ],
+                NOW,
+            ),
+            "an old view",
+        );
+        assert.isTrue(visitorHasEvidence([{ productId: 1, kind: "cart", at: null }], NOW));
+        assert.isTrue(visitorHasEvidence([{ productId: 1, kind: "alert", at: daysAgo(10) }], NOW));
+        assert.isFalse(visitorHasEvidence([{ productId: 1, kind: "wishlist", at: daysAgo(31) }], NOW));
+        assert.isFalse(visitorHasEvidence([{ productId: 1, kind: "purchase", at: NOW }], NOW));
+    });
+
     test("a cart line is strong evidence; a tiny listing is never eligible", ({ assert }) => {
         const cats = new Map([[201, [20]]]);
         const result = categoryAffinity([{ productId: 201, kind: "cart", at: null }], cats, facts, NOW);
@@ -186,6 +261,23 @@ test.group("Recs — Deals for you scoring (§4.8)", () => {
         const result = rankDealsForYou(input({ pool, viewedAt: new Map([[1, daysAgo(3)]]), affinity: aff([2, 3, 4, 5]) }));
         assert.equal(result.items[0]!.id, 1);
         assert.include(result.items[0]!.reasons, "price_drop");
+    });
+
+    test("viewed during a deeper sale: a later, shallower discount is never 'cheaper than when you viewed it'", ({
+        assert,
+    }) => {
+        const pool = [item(1, { price: 900, startedAt: daysAgo(1) }), item(2), item(3), item(4), item(5)];
+        const result = rankDealsForYou(
+            input({
+                pool,
+                viewedAt: new Map([[1, daysAgo(3)]]),
+                priceAtView: new Map([[1, 800]]),
+                affinity: aff([2, 3, 4, 5]),
+            }),
+        );
+        const viewed = result.items.find((entry) => entry.id === 1)!;
+        assert.notInclude(viewed.reasons, "price_drop");
+        assert.deepEqual(viewed.reasons, ["viewed"]);
     });
 
     test("already-discounted seen items count at most twice, and not when 'recently viewed' shows them", ({ assert }) => {

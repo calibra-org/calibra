@@ -154,10 +154,15 @@ export function rankDealsForYou(input: DealsForYouInput): DealsForYouResult {
         const q = 0.35 * discRanks[index]! + 0.35 * popRanks[index]! + 0.3 * (endsSoon(item, input.now) ? 1 : 0);
         const seenAt = input.viewedAt.get(item.id) ?? null;
         const before = input.priceAtView.get(item.id) ?? null;
+        /**
+         * A known price at the view decides alone (a later, shallower sale is not "cheaper than when you
+         * viewed it"); only without one does a discount that began after the view count as a drop.
+         */
         const drop =
             seenAt !== null &&
-            ((item.startedAt !== null && item.startedAt.getTime() > seenAt.getTime()) ||
-                (before !== null && before > item.price));
+            (before !== null
+                ? before > item.price
+                : item.startedAt !== null && item.startedAt.getTime() > seenAt.getTime());
         const aff = input.affinity.get(item.id) ?? { score: 0, categoryId: null };
         const nbr = input.neighbor?.get(item.id) ?? 0;
         return {

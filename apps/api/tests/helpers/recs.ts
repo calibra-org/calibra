@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import Product from "#models/product";
 import ProductTranslation from "#models/product_translation";
-import { runWithTenant } from "#services/tenant_context";
+import { currentTrx, runWithTenant } from "#services/tenant_context";
 import { ensureTestTenant, TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /** A second shop for the recommendation specs' isolation checks (reserved id, like the test tenant). */
@@ -56,6 +56,8 @@ export async function createShopProduct(
         createdAt?: DateTime;
         name?: string;
         enName?: string;
+        /** With a sale price: `false` keeps only the insert row (a product created already discounted). */
+        honestHistory?: boolean;
     } = {
         regularPrice: 1_000_000,
     },
@@ -101,6 +103,22 @@ export async function createShopProduct(
                 externalButtonText: null,
             },
         ]);
+        /**
+         * A product inserted already on sale has no honest reference (PR-10): give it 40 days at its
+         * regular price first, as a real shop's sale product would have, unless the spec says otherwise.
+         */
+        if (options.salePrice != null && options.honestHistory !== false) {
+            await currentTrx()
+                .table("product_price_changes")
+                .insert({
+                    tenant_id: tenantId,
+                    product_id: product.id,
+                    changed_at: DateTime.utc().minus({ days: 40 }).toJSDate(),
+                    regular_price: options.regularPrice,
+                    effective_price: options.regularPrice,
+                    cause: 1,
+                });
+        }
         return Number(product.id);
     });
 }
