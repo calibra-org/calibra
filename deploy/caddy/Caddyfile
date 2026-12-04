@@ -8,13 +8,19 @@
 #
 # Every `{$VAR}` is read from the container env when Caddy parses this file (see compose.yaml).
 #
-# TLS mode — CADDY_TLS_MODE picks one of the `tls-*` snippets below:
+# TLS mode — CADDY_TLS_MODE picks one of the `tls-*` snippets below (wildcard sites use `tls-wild-*`):
+#   http      ACME HTTP-01 / TLS-ALPN-01 with stock Caddy: api., console. and the apexes get their own
+#             certificate at start-up; each shop (<slug>.<shop-domain>) and shop admin (<slug>.admin.)
+#             gets one on its first visit (on-demand, approved by the api for live shops only).
+#             Needs the CA to reach :80/:443 from outside — try it first (RUNBOOK.md §TLS).
 #   dns       ACME DNS-01 through a caddy-dns provider module (wildcards; no inbound port 80 needed).
 #             Needs the image built with that module — see caddy/Dockerfile and RUNBOOK.md §TLS.
 #   files     Certificates you upload (e.g. issued by ArvanCloud CDN or a commercial CA) mounted at
 #             /etc/caddy/certs/{fullchain,privkey}.pem. One cert must cover every host above (SANs:
 #             apex, *.domain, *.admin.domain, shop apex, *.shop-domain).
 #   internal  Caddy's own CA — staging / smoke tests only; browsers will not trust it.
+#
+# RAAYTI_ENV=staging adds `X-Robots-Tag: noindex` and a disallow-all /robots.txt on every host.
 
 {
 	email {$ACME_EMAIL}
@@ -22,10 +28,12 @@
 	# unreachable from the VPS.
 	acme_ca {$CADDY_ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
 
-	# Custom shop domains: issue a cert for an unknown SNI only when the api says a live, active
-	# tenant owns it. The api only answers this from the private network.
+	# Custom shop domains (and, in `http` mode, shop and shop-admin subdomains): issue a cert for an
+	# unknown SNI only when the api says a live, active tenant owns it. The ask goes through the
+	# loopback `tls-ask` site below, which maps <slug>.admin.<domain> to the shop's own host first;
+	# the api only answers from the private network.
 	on_demand_tls {
-		ask http://api:3333/internal/tls/ask
+		ask http://127.0.0.1:5555/internal/tls/ask
 	}
 
 	servers {
@@ -59,9 +67,50 @@
 	tls internal
 }
 
+(tls-http) {
+	# Caddy's default ACME issuer (acme_ca above): HTTP-01, then TLS-ALPN-01.
+}
+
+# Wildcard sites: one wildcard certificate, except in `http` mode where HTTP-01 cannot issue
+# wildcards — there each host gets its own certificate on first use (on-demand, gated by tls-ask).
+(tls-wild-dns) {
+	import tls-dns
+}
+
+(tls-wild-files) {
+	import tls-files
+}
+
+(tls-wild-internal) {
+	import tls-internal
+}
+
+(tls-wild-http) {
+	tls {
+		on_demand
+	}
+}
+
+# ---------------------------------------------------------------------------- environment
+
+(robots-production) {
+}
+
+# Staging must never be indexed: a header on every response, and a disallow-all robots.txt.
+(robots-staging) {
+	header X-Robots-Tag "noindex, nofollow"
+	@robots_txt path /robots.txt
+	respond @robots_txt 200 {
+		body "User-agent: *
+Disallow: /
+"
+	}
+}
+
 # ---------------------------------------------------------------------------- shared snippets
 
 (baseline) {
+	import robots-{$RAAYTI_ENV:production}
 	# The only place responses are compressed: the Next apps run with `compress: false`
 	# (apps/*/config/next-serving.mjs), so each body is encoded once, as zstd when the browser
 	# accepts it, else gzip, and streamed pages are flushed as they arrive.
@@ -177,7 +226,7 @@ console.{$RAAYTI_DOMAIN} {
 }
 
 *.admin.{$RAAYTI_DOMAIN} {
-	import tls-{$CADDY_TLS_MODE:dns}
+	import tls-wild-{$CADDY_TLS_MODE:dns}
 	import baseline
 	import no-framing
 	import block-internal
@@ -198,7 +247,7 @@ console.{$RAAYTI_DOMAIN} {
 }
 
 *.{$RAAYTI_SHOP_DOMAIN} {
-	import tls-{$CADDY_TLS_MODE:dns}
+	import tls-wild-{$CADDY_TLS_MODE:dns}
 	import storefront
 }
 
@@ -214,6 +263,30 @@ console.{$RAAYTI_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
 	import baseline
 	redir https://{$RAAYTI_DOMAIN}{uri} 302
+}
+
+# On-demand TLS gate (loopback only). A shop admin host <slug>.admin.<domain> is approved exactly
+# when the shop's storefront host <slug>.<shop-domain> is; everything else asks the api as is. The
+# api serves /internal/* only to direct callers without X-Forwarded-For, so the gate drops it (only
+# Caddy itself can reach this loopback site).
+(tls-ask-upstream) {
+	reverse_proxy api:3333 {
+		header_up -X-Forwarded-For
+		header_up -X-Forwarded-Proto
+		header_up -X-Forwarded-Host
+	}
+}
+
+http://127.0.0.1:5555 {
+	bind 127.0.0.1
+	@admin_host vars_regexp admin {query.domain} ^([a-z0-9-]+)\.admin\.{$RAAYTI_DOMAIN}$
+	handle @admin_host {
+		rewrite * /internal/tls/ask?domain={re.admin.1}.{$RAAYTI_SHOP_DOMAIN}
+		import tls-ask-upstream
+	}
+	handle {
+		import tls-ask-upstream
+	}
 }
 
 # Opt-in extra sites (observability UIs, a marketing site, …): drop `*.caddy` files into caddy/sites/.

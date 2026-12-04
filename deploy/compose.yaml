@@ -7,6 +7,9 @@
 #   search         Meilisearch (set MEILISEARCH_HOST=http://meilisearch:7700 + key in .env)
 #   observability  GlitchTip (errors) + Uptime Kuma (probes) — see RUNBOOK.md §Observability
 #   ops            one-off `ace` runner with the superuser creds (db:bootstrap-roles, migrations)
+#   objectstore    on-box MinIO for media (staging without external object storage; media.<domain>)
+#
+# Profiles can be switched on from .env with COMPOSE_PROFILES=objectstore,search (bootstrap.sh does).
 #
 # Networks: `edge` carries HTTP between Caddy and the apps and has egress (PSP, SMS, SMTP calls);
 # `data` is internal-only (no egress) and holds Postgres / Redis / Meilisearch.
@@ -137,6 +140,7 @@ services:
             RAAYTI_SHOP_DOMAIN: ${RAAYTI_SHOP_DOMAIN}
             ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is required}
             CADDY_TLS_MODE: ${CADDY_TLS_MODE:-dns}
+            RAAYTI_ENV: ${RAAYTI_ENV:-production}
             CADDY_DNS_PROVIDER: ${CADDY_DNS_PROVIDER:-}
             CADDY_DNS_API_TOKEN: ${CADDY_DNS_API_TOKEN:-}
             CADDY_DNS_RESOLVERS: ${CADDY_DNS_RESOLVERS:-1.1.1.1 8.8.8.8}
@@ -452,6 +456,50 @@ services:
             timeout: 5s
             retries: 10
 
+    # On-box media bucket for a staging box without external object storage (profile `objectstore`).
+    # Production keeps media in ArvanCloud Object Storage (RUNBOOK.md §Media object storage). The
+    # official minio/minio images are no longer published; this is the maintained community build
+    # (same binary, ships `mc`), as in the dev stack. On `edge`: the api writes to http://minio:9000
+    # and Caddy serves public reads at media.<domain> (caddy/sites/media.caddy).
+    minio:
+        image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z}
+        profiles: ["objectstore"]
+        restart: unless-stopped
+        logging: *logging
+        command: ["server", "/data"]
+        environment:
+            MINIO_ROOT_USER: ${MEDIA_S3_ACCESS_KEY_ID:-raayti}
+            MINIO_ROOT_PASSWORD: ${MEDIA_S3_SECRET_ACCESS_KEY:-}
+        volumes:
+            - minio_data:/data
+        networks: [edge]
+        healthcheck:
+            test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/ready"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+    # One-shot: the media bucket with anonymous GetObject only (no listing). Idempotent.
+    minio-init:
+        image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z}
+        profiles: ["objectstore"]
+        restart: "no"
+        depends_on:
+            minio:
+                condition: service_healthy
+        environment:
+            MINIO_ROOT_USER: ${MEDIA_S3_ACCESS_KEY_ID:-raayti}
+            MINIO_ROOT_PASSWORD: ${MEDIA_S3_SECRET_ACCESS_KEY:-}
+            MEDIA_BUCKET: ${MEDIA_S3_BUCKET:-raayti-media}
+        entrypoint: ["/bin/sh", "-c"]
+        command:
+            - >-
+                mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
+                mc mb --ignore-existing "local/$$MEDIA_BUCKET" &&
+                printf '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::%s/*"]}]}' "$$MEDIA_BUCKET" > /tmp/public-read.json &&
+                mc anonymous set-json /tmp/public-read.json "local/$$MEDIA_BUCKET"
+        networks: [edge]
+
     # ------------------------------------------------------------------------ observability (opt-in)
 
     glitchtip:
@@ -520,4 +568,5 @@ volumes:
     caddy_data:
     caddy_config:
     meili_data:
+    minio_data:
     uptime_kuma_data:

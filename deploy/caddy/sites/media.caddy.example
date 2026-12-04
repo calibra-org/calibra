@@ -1,0 +1,12 @@
+# Public read of the on-box MinIO media bucket (compose profile `objectstore`, staging without external
+# object storage). bootstrap.sh copies this to media.caddy when it enables that profile. Browsers
+# only ever GET objects; writes go from the api to http://minio:9000 on the internal network.
+# Needs a DNS record for media.<domain>.
+
+media.{$RAAYTI_DOMAIN} {
+	import tls-{$CADDY_TLS_MODE:dns}
+	import baseline
+	@not_read not method GET HEAD
+	respond @not_read 405
+	reverse_proxy minio:9000
+}
