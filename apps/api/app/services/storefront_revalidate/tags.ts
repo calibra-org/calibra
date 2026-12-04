@@ -25,7 +25,9 @@ export type StorefrontTagKind =
     | "sitemap"
     | `product:${number}`
     | `reviews:${number}`
-    | `page:${number}`;
+    | `page:${number}`
+    | "recs"
+    | `recs:${number}`;
 
 /** What one write asks the storefront to drop: the whole shop, or a set of kinds. */
 export interface StorefrontChange {
@@ -90,6 +92,9 @@ function kindsForApiTag(rest: string): StorefrontTagKind[] {
             return ["collections"];
         case "merchandising:deals":
             return ["deals"];
+        /** Neighbour lists (§6.4): the web applies these with stale-while-revalidate once it reads them. */
+        case "recs:all":
+            return ["recs"];
         default:
             break;
     }
@@ -97,6 +102,8 @@ function kindsForApiTag(rest: string): StorefrontTagKind[] {
     if (product) return [`product:${Number(product[1])}`];
     const reviews = /^catalog:reviews:(\d+)$/.exec(rest);
     if (reviews) return [`reviews:${Number(reviews[1])}`];
+    const recs = /^recs:product:(\d+)$/.exec(rest);
+    if (recs) return [`recs:${Number(recs[1])}`];
     const page = /^storefront:page:(\d+)$/.exec(rest);
     if (page) return [`page:${Number(page[1])}`];
     return [];

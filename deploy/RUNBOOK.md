@@ -336,7 +336,7 @@ loses every order since that backup.
 
 - `db.dump`: `pg_dump --format=custom --compress=6` of the whole database, checked with `pg_restore --list`.
   The rows of derived recommendation tables (`backup/derived_tables.sh`: `product_stats`,
-  `rec_shop_state`) are left out; they are rebuilt from source data after a restore.
+  `rec_shop_state`, `product_neighbors`) are left out; they are rebuilt from source data after a restore.
 - `storage.tar.gz`: the `api_storage` volume (uploads, imports, exports), checked with `tar -t`.
 - `SHA256SUMS`.
 - Optional encryption: `BACKUP_AGE_RECIPIENT` (age, preferred) or `BACKUP_GPG_RECIPIENT`.
@@ -368,8 +368,9 @@ docker compose stop api worker recs-worker scheduler platform admin web
 BACKUP_AGE_IDENTITY=/root/raayti-backup.agekey \
   backup/restore.sh --from <dir> --db raayti --replace --storage
 ./deploy.sh <sha>
-# Rebuild the derived recommendation tables (best-seller ranks, shop tiers). Until it runs, the
-# "best selling" sort falls back to review count, then id, so listings never break.
+# Rebuild the derived recommendation tables (best-seller ranks, shop tiers, neighbour lists). Until it
+# runs, the "best selling" sort falls back to review count, then id, and related-item widgets fall back
+# to "same category by popularity", so nothing breaks.
 docker compose exec recs-worker node ace recs:run
 ```
 

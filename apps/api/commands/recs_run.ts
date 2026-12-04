@@ -5,16 +5,18 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
  * Run the recommendation jobs now, in this process, instead of waiting for the night: the manual
  * twin of `recs-dispatch` / `recs-stats` / `recs-prune` (`start/schedules.ts`). Every shop body runs
  * under its own RLS context on the `raayti_app` role. Also the restore step: after a backup restore
- * (`product_stats` and `rec_shop_state` are left out of the dump), `node ace recs:run` rebuilds them.
+ * (`product_stats`, `rec_shop_state` and `product_neighbors` are left out of the dump), `node ace recs:run`
+ * rebuilds them.
  *
- *   node ace recs:run                       # stats for every active shop
+ *   node ace recs:run                       # stats + neighbour lists for every active shop
  *   node ace recs:run --tenant=electro      # one shop
  *   node ace recs:run --prune               # retention first, then stats
  *   node ace recs:run --prune --no-stats    # retention only
+ *   node ace recs:run --no-stats --force     # neighbour lists only, ignoring the unchanged-inputs skip
  */
 export default class RecsRun extends BaseCommand {
     static commandName = "recs:run";
-    static description = "Run the recommendations nightly jobs now (product stats, popularity ranks, retention)";
+    static description = "Run the recommendations nightly jobs now (product stats, popularity ranks, neighbour lists, retention)";
 
     static options: CommandOptions = { startApp: true };
 
@@ -27,10 +29,16 @@ export default class RecsRun extends BaseCommand {
     @flags.boolean({ description: "Apply retention (rec events, price history) first.", default: false })
     declare prune: boolean;
 
+    @flags.boolean({ description: "Rebuild the neighbour lists (similar, also viewed, goes with).", default: true })
+    declare neighbors: boolean;
+
+    @flags.boolean({ description: "Rebuild the neighbour lists even when their inputs are unchanged.", default: false })
+    declare force: boolean;
+
     async run() {
         const { default: db } = await import("@adonisjs/lucid/services/db");
         const { activeTenantIds } = await import("#services/recs/jobs");
-        const { pruneAllShops, runShopStats } = await import("#services/recs/runner");
+        const { pruneAllShops, runShopNeighborsFor, runShopStats } = await import("#services/recs/runner");
 
         let tenants: bigint[];
         if (this.tenant) {
@@ -71,6 +79,20 @@ export default class RecsRun extends BaseCommand {
                 this.logger.success(
                     `Shop ${tenantId}: ${result.products} product(s) ranked by ${result.rankedBy}, tier T${result.tier}` +
                         `${result.ranksChanged ? ", ranks changed" : ""} (${Date.now() - started} ms).`,
+                );
+            }
+        }
+
+        if (this.neighbors) {
+            for (const tenantId of tenants) {
+                const started = Date.now();
+                const result = await runShopNeighborsFor(tenantId, new Date(), { force: this.force });
+                this.logger.success(
+                    result.skipped
+                        ? `Shop ${tenantId}: neighbour inputs unchanged, skipped (--force rebuilds).`
+                        : `Shop ${tenantId}: lists for ${result.products} product(s), ${result.listsWritten} written, ` +
+                              `${result.listsDeleted} deleted; pairs co_view ${result.pairs.co_view}, co_cart ${result.pairs.co_cart}, ` +
+                              `co_buy ${result.pairs.co_buy} (${Date.now() - started} ms).`,
                 );
             }
         }

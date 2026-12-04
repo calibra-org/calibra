@@ -11,28 +11,42 @@ export interface RecsStatsPayload {
 const SLOW_RUN_MS = 300_000;
 
 /**
- * One shop's nightly recommendations run (`recs-stats`, enqueued by `RecsDispatchJob`, or on demand
- * with `node ace recs:run`): `product_stats` (counters, 30-day reference prices, the frozen
- * `popularity_rank`) and `rec_shop_state`, inside the shop's RLS context on the `raayti_app` role. A
- * per-shop lock keeps one run per shop at a time; a run that cannot get it is skipped (the other run
+ * One shop's nightly recommendations run (enqueued by `RecsDispatchJob`, or on demand with
+ * `node ace recs:run`), inside the shop's RLS context on the `raayti_app` role:
+ *
+ * 1. `recs-stats`: `product_stats` (counters, 30-day reference prices, the frozen `popularity_rank`)
+ *    and `rec_shop_state`;
+ * 2. `recs-neighbors` (Phase 1): the precomputed neighbour lists (`product_neighbors`), in a
+ *    transaction of its own, so a failure there never rolls the ranks back. Skipped when its inputs
+ *    are unchanged.
+ *
+ * A per-shop lock keeps one run per shop at a time; a run that cannot get it is skipped (the other run
  * writes the same night's answer).
  */
 export default class RecsStatsJob extends Job<RecsStatsPayload> {
-    static options = { queue: "recs", maxRetries: 1, timeout: "10m" };
+    static options = { queue: "recs", maxRetries: 1, timeout: "15m" };
 
     async execute() {
-        const { runShopStats } = await import("#services/recs/runner");
+        const { runShopNeighborsFor, runShopStats } = await import("#services/recs/runner");
         const tenantId = BigInt(this.payload.tenantId);
         const started = Date.now();
-        const [acquired, result] = await lock
-            .createLock(`recs-stats:${tenantId}`, "10m")
-            .runImmediately(async () => runShopStats(tenantId));
+        const [acquired, result] = await lock.createLock(`recs-stats:${tenantId}`, "15m").runImmediately(async () => {
+            const stats = await runShopStats(tenantId);
+            let neighbors: Awaited<ReturnType<typeof runShopNeighborsFor>> | { error: string } | null = null;
+            try {
+                neighbors = await runShopNeighborsFor(tenantId);
+            } catch (error) {
+                logger.error({ err: error, tenant_id: String(tenantId) }, "recs-neighbors: shop run failed");
+                neighbors = { error: error instanceof Error ? error.message : String(error) };
+            }
+            return { stats, neighbors };
+        });
         if (!acquired) {
             logger.info({ tenant_id: String(tenantId) }, "recs-stats: another run holds the shop's lock; skipped");
             return;
         }
         const ms = Date.now() - started;
-        const log = { tenant_id: String(tenantId), ms, ...result };
+        const log = { tenant_id: String(tenantId), ms, ...result.stats, neighbors: result.neighbors };
         if (ms > SLOW_RUN_MS) logger.warn(log, "recs-stats: slow shop run");
         else logger.info(log, "recs-stats: shop done");
     }

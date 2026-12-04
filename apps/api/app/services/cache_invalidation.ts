@@ -198,6 +198,11 @@ export const CacheInvalidation = {
     productChanged: async (tenantId: TenantId, productId: ProductId, trx?: TransactionClientContract | null): Promise<void> => {
         await bustAfterCommit([CacheTags.catalogProducts(tenantId), ...productTags(tenantId, [productId])], trx);
         syncSearch(tenantId, { productIds: [productId] }, trx);
+        /** `recs-content`: the saved product's content list within about a minute (§4.10). */
+        onCommit(async () => {
+            const { queueRecsContent } = await import("#services/recs/content_refresh");
+            queueRecsContent(tenantId, [Number(productId)]);
+        }, trx);
     },
 
     /** Batch product write (bulk edit, import, import rollback) — the list tag once + each per-id tag. */
@@ -271,6 +276,24 @@ export const CacheInvalidation = {
      */
     popularityRanksChanged: async (tenantId: TenantId, trx?: TransactionClientContract | null): Promise<void> => {
         await bustAfterCommit([CacheTags.catalogProducts(tenantId)], trx);
+    },
+
+    /**
+     * The nightly `recs-neighbors` run changed some products' neighbour lists (§6.4): their `recs` tags,
+     * or one coarse shop-wide tag when more than `coarseAbove` products changed.
+     */
+    neighborsChanged: async (
+        tenantId: TenantId,
+        productIds: ReadonlyArray<ProductId>,
+        trx?: TransactionClientContract | null,
+        coarseAbove = 200,
+    ): Promise<void> => {
+        const ids = [...new Set(productIds.map(Number))];
+        if (ids.length === 0) return;
+        await bustAfterCommit(
+            ids.length > coarseAbove ? [CacheTags.recsAll(tenantId)] : ids.map((id) => CacheTags.recsProduct(tenantId, id)),
+            trx,
+        );
     },
 
     /** A deal was written: the deals block and every product payload that may carry it. */

@@ -1,4 +1,8 @@
 import type { RecReason } from "#services/recs/codes";
+import { diversify } from "#services/recs/rerank";
+
+/** The shared diversity similarity and λ (§4.9) live in the re-ranking layer. */
+export { diversitySimilarity, MMR_LAMBDA } from "#services/recs/rerank";
 
 /**
  * "Deals for you" (W8), Phase 0: the deals band's personal order (`docs/recommendations.md` §3.4,
@@ -28,8 +32,6 @@ import type { RecReason } from "#services/recs/codes";
 export const MIN_RELEVANT = 4;
 /** Already-discounted items the shopper saw count at most this often (§4.8). */
 export const MAX_SEEN_DEALS = 2;
-/** MMR's relevance weight λ (§4.9). */
-export const MMR_LAMBDA = 0.7;
 /** A deal or sale ending within this window, or a cap with less than this share left, ends soon (§4.8). */
 export const ENDS_SOON_MS = 24 * 3_600_000;
 export const ENDS_SOON_CAP_SHARE = 0.2;
@@ -118,23 +120,6 @@ export function endsSoon(item: Pick<PoolItem, "endsAt" | "capLeft">, now: Date):
     return item.capLeft !== null && item.capLeft < ENDS_SOON_CAP_SHARE;
 }
 
-/**
- * The diversity similarity (§4.9): 1 for a shared leaf category, 0.5 for a shared parent, 0.3 for the
- * same brand or a price within ±20%; the max applies.
- */
-export function diversitySimilarity(a: PoolItem, b: PoolItem, parents: ReadonlyMap<number, number | null>): number {
-    if (a.categories.some((category) => b.categories.includes(category))) return 1;
-    const parentsOf = (item: PoolItem) =>
-        new Set(item.categories.map((category) => parents.get(category) ?? null).filter((p) => p !== null));
-    const pa = parentsOf(a);
-    let similarity = 0;
-    for (const parent of parentsOf(b)) if (pa.has(parent)) similarity = 0.5;
-    if (a.brandId !== null && a.brandId === b.brandId) similarity = Math.max(similarity, 0.3);
-    const high = Math.max(a.price, b.price);
-    if (high > 0 && Math.abs(a.price - b.price) <= 0.2 * high) similarity = Math.max(similarity, 0.3);
-    return similarity;
-}
-
 interface Scored {
     item: PoolItem;
     rel: number;
@@ -143,61 +128,6 @@ interface Scored {
     drop: boolean;
     seen: boolean;
     affCategory: number | null;
-}
-
-/**
- * Maximal Marginal Relevance over the relevant items, with the hard caps (§4.9) when the candidates
- * span at least 3 categories (at most 2 per leaf category, at most half the list from one category)
- * and the brand cap (2 per 8 slots) when they span at least 3 brands. Capped-out items are returned
- * separately so the caller can still use them as filler.
- */
-function diversify(
-    candidates: Scored[],
-    parents: ReadonlyMap<number, number | null>,
-    count: number,
-): { picked: Scored[]; left: Scored[] } {
-    const categories = new Set(candidates.flatMap((entry) => entry.item.categories));
-    const brands = new Set(candidates.map((entry) => entry.item.brandId).filter((brand) => brand !== null));
-    const categoryCaps = categories.size >= 3;
-    const brandCap = brands.size >= 3 ? 2 * Math.max(1, Math.ceil(count / 8)) : Number.POSITIVE_INFINITY;
-    const perLeaf = new Map<number, number>();
-    const perBrand = new Map<number, number>();
-    const picked: Scored[] = [];
-    const left: Scored[] = [];
-    const pool = [...candidates];
-
-    const blocked = (entry: Scored): boolean => {
-        if (entry.item.brandId !== null && (perBrand.get(entry.item.brandId) ?? 0) >= brandCap) return true;
-        if (!categoryCaps) return false;
-        return entry.item.categories.some(
-            (category) => (perLeaf.get(category) ?? 0) >= Math.min(2, Math.max(1, Math.floor(count / 2))),
-        );
-    };
-
-    while (pool.length > 0 && picked.length < count) {
-        let bestIndex = -1;
-        let bestValue = Number.NEGATIVE_INFINITY;
-        for (let index = 0; index < pool.length; index += 1) {
-            const entry = pool[index]!;
-            if (blocked(entry)) continue;
-            const redundancy = picked.reduce(
-                (max, chosen) => Math.max(max, diversitySimilarity(entry.item, chosen.item, parents)),
-                0,
-            );
-            const value = MMR_LAMBDA * entry.score - (1 - MMR_LAMBDA) * redundancy;
-            if (value > bestValue) {
-                bestValue = value;
-                bestIndex = index;
-            }
-        }
-        if (bestIndex < 0) break;
-        const [chosen] = pool.splice(bestIndex, 1);
-        picked.push(chosen!);
-        for (const category of chosen!.item.categories) perLeaf.set(category, (perLeaf.get(category) ?? 0) + 1);
-        if (chosen!.item.brandId !== null) perBrand.set(chosen!.item.brandId, (perBrand.get(chosen!.item.brandId) ?? 0) + 1);
-    }
-    left.push(...pool);
-    return { picked, left };
 }
 
 function reasonsOf(entry: Scored): RecReason[] {
@@ -245,7 +175,9 @@ export function rankDealsForYou(input: DealsForYouInput): DealsForYouResult {
     const others = scored
         .filter((entry) => !entry.drop && entry.rel > 0)
         .sort((a, b) => b.score - a.score || a.item.id - b.item.id);
-    const { picked, left } = diversify(others, input.parents, Math.max(0, count - drops.length));
+    const room = Math.max(0, count - drops.length);
+    /** W8's caps (§4.9): at most 2 per leaf category (fewer in a tiny band), plus the shared brand cap. */
+    const { picked, left } = diversify(others, input.parents, room, { perLeaf: Math.min(2, Math.max(1, Math.floor(room / 2))) });
     const relevantList = [...drops, ...picked].slice(0, count);
     const chosen = new Set(relevantList.map((entry) => entry.item.id));
 

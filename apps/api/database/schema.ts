@@ -3043,6 +3043,27 @@ export class ProductImportSchema extends BaseModel {
   declare userId: bigint | number
 }
 
+export class ProductNeighborSchema extends BaseModel {
+  static $columns = ['computedAt', 'kind', 'neighborIds', 'productId', 'scores', 'sources', 'support', 'tenantId'] as const
+  $columns = ProductNeighborSchema.$columns
+  @column.dateTime()
+  declare computedAt: DateTime
+  @column()
+  declare kind: number
+  @column()
+  declare neighborIds: any
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare scores: any
+  @column()
+  declare sources: any
+  @column()
+  declare support: number
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+}
+
 export class ProductPriceChangeSchema extends BaseModel {
   static $columns = ['cause', 'changedAt', 'effectivePrice', 'productId', 'regularPrice', 'tenantId'] as const
   $columns = ProductPriceChangeSchema.$columns
@@ -3606,6 +3627,21 @@ export class RecRolloutSchema extends BaseModel {
   declare key: string
   @column()
   declare percent: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class RecSettingSchema extends BaseModel {
+  static $columns = ['automaticOffProductIds', 'excludedCategoryIds', 'excludedProductIds', 'tenantId', 'updatedAt'] as const
+  $columns = RecSettingSchema.$columns
+  @column()
+  declare automaticOffProductIds: any
+  @column()
+  declare excludedCategoryIds: any
+  @column()
+  declare excludedProductIds: any
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

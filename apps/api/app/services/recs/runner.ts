@@ -1,4 +1,5 @@
 import { activeTenantIds, dispatchOffsetMinutes, type PruneResult, pruneShopRecs } from "#services/recs/jobs";
+import { type NeighborRunResult, runShopNeighbors } from "#services/recs/neighbors";
 import { computeShopStats, type ShopStatsResult } from "#services/recs/popularity";
 import { forEachTenant } from "#services/tenant_runner";
 
@@ -12,6 +13,22 @@ export async function runShopStats(tenantId: bigint | number, now: Date = new Da
     let result: ShopStatsResult | null = null;
     await forEachTenant(async () => {
         result = await computeShopStats(now);
+    }, Number(tenantId));
+    return result!;
+}
+
+/**
+ * Run one shop's neighbour build now (`recs-neighbors`, Phase 1), in its own transaction after the
+ * stats: a failure here never rolls back the night's popularity ranks. `force` ignores the inputs hash.
+ */
+export async function runShopNeighborsFor(
+    tenantId: bigint | number,
+    now: Date = new Date(),
+    options: { force?: boolean } = {},
+): Promise<NeighborRunResult> {
+    let result: NeighborRunResult | null = null;
+    await forEachTenant(async () => {
+        result = await runShopNeighbors(now, options);
     }, Number(tenantId));
     return result!;
 }

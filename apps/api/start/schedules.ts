@@ -19,11 +19,13 @@ import logger from "@adonisjs/core/services/logger";
  *   listing-prices   every minute  ListingPricesJob (re-stamp prices a sale / deal window moved)
  *   storefront-boundaries every minute StorefrontBoundariesJob (revalidate storefront tags of sale / deal / banner / slide windows)
  *   pages-publish    every minute  PagesPublishJob (publish content pages whose scheduled time has come)
- *   recs-dispatch    30 3 * * *    RecsDispatchJob (one delayed RecsStatsJob per shop, spread over 03:30–06:30)
+ *   recs-dispatch    30 3 * * *    RecsDispatchJob (one delayed RecsStatsJob per shop, spread over 03:30–06:30:
+ *                                  product stats + popularity ranks, then the neighbour lists)
  *   recs-prune       45 5 * * *    RecsPruneJob (rec_events > 90 days, price history > 180 days)
  *   recs-rollup      every 15 min  RecsRollupJob (same-visit order attribution, the pooled holdout read)
  *
- * The `recs-*` jobs (and the per-shop `RecsStatsJob` runs they enqueue) ride the `recs` queue, which
+ * The `recs-*` jobs (and the per-shop `RecsStatsJob` runs they enqueue, and the on-save
+ * `RecsContentJob`) ride the `recs` queue, which
  * only the `recs-worker` container consumes (`queue:work --queue=recs --concurrency=1`): whichever
  * worker claims the due schedule, the job itself lands on that queue.
  */

@@ -1,6 +1,6 @@
 import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import Product from "#models/product";
 import ProductTranslation from "#models/product_translation";
@@ -49,7 +49,14 @@ let seq = 0;
 /** A published product of `tenantId` with fa + en translations (slugs given or generated). */
 export async function createShopProduct(
     tenantId: number,
-    options: { regularPrice: number; salePrice?: number | null; slug?: string; createdAt?: DateTime } = {
+    options: {
+        regularPrice: number;
+        salePrice?: number | null;
+        slug?: string;
+        createdAt?: DateTime;
+        name?: string;
+        enName?: string;
+    } = {
         regularPrice: 1_000_000,
     },
 ): Promise<number> {
@@ -76,7 +83,7 @@ export async function createShopProduct(
             {
                 productId: product.id,
                 locale: "fa",
-                name: `کالا ${seq}`,
+                name: options.name ?? `کالا ${seq}`,
                 slug: options.slug ?? `kala-${tenantId}-${seq}-${Date.now()}`,
                 description: "",
                 shortDescription: "",
@@ -86,7 +93,7 @@ export async function createShopProduct(
             {
                 productId: product.id,
                 locale: "en",
-                name: `Item ${seq}`,
+                name: options.enName ?? `Item ${seq}`,
                 slug: `item-${tenantId}-${seq}-${Date.now()}`,
                 description: "",
                 shortDescription: "",
@@ -201,6 +208,8 @@ export async function clearRecsFixtures(): Promise<void> {
         "rec_events",
         "rec_daily",
         "product_stats",
+        "product_neighbors",
+        "rec_settings",
         "rec_shop_state",
         "analytics_events",
         "analytics_sessions",
@@ -215,7 +224,145 @@ export async function clearRecsFixtures(): Promise<void> {
     await admin.from("deals").whereIn("tenant_id", tenants).delete();
     await admin.from("product_price_changes").whereIn("tenant_id", tenants).delete();
     const products = admin.from("products").whereIn("tenant_id", tenants).where("sku", "like", "RECS-%").select("id");
+    for (const table of ["product_category_links", "product_upsells", "product_cross_sells", "product_brand_links"]) {
+        await admin.from(table).whereIn("product_id", products).delete();
+    }
+    const carts = admin.from("carts").whereIn("tenant_id", tenants).where("token", "like", "recs-%").select("id");
+    await admin.from("cart_items").whereIn("cart_id", carts).delete();
+    await admin.from("carts").whereIn("tenant_id", tenants).where("token", "like", "recs-%").delete();
     await admin.from("inventory_items").whereIn("product_id", products).delete();
     await admin.from("product_translations").whereIn("product_id", products).delete();
     await admin.from("products").whereIn("tenant_id", tenants).where("sku", "like", "RECS-%").delete();
+    await admin
+        .from("product_categories")
+        .whereIn("tenant_id", tenants)
+        .whereRaw("attributes @> ?::jsonb", [JSON.stringify({ recs_test: true })])
+        .delete();
+    await admin
+        .from("product_brands")
+        .whereIn("tenant_id", tenants)
+        .whereRaw("attributes @> ?::jsonb", [JSON.stringify({ recs_test: true })])
+        .delete();
+}
+
+/** A category of `tenantId` (marked for cleanup), optionally under a parent. */
+export async function createCategory(tenantId: number, parentId: number | null = null): Promise<number> {
+    const [row] = (await db
+        .connection("postgres_admin")
+        .table("product_categories")
+        .insert({ tenant_id: tenantId, parent_id: parentId, attributes: JSON.stringify({ recs_test: true }) })
+        .returning("id")) as Array<{ id: string | number }>;
+    return Number(row!.id);
+}
+
+/** A brand of `tenantId` (marked for cleanup) linked to `productIds`. */
+export async function createBrand(tenantId: number, productIds: number[]): Promise<number> {
+    const admin = db.connection("postgres_admin");
+    const [row] = (await admin
+        .table("product_brands")
+        .insert({ tenant_id: tenantId, attributes: JSON.stringify({ recs_test: true }) })
+        .returning("id")) as Array<{ id: string | number }>;
+    const brandId = Number(row!.id);
+    await admin
+        .table("product_brand_links")
+        .insert(productIds.map((productId) => ({ tenant_id: tenantId, product_id: productId, brand_id: brandId })));
+    return brandId;
+}
+
+/** Link products to a category. */
+export async function linkCategory(tenantId: number, categoryId: number, productIds: number[]): Promise<void> {
+    await db
+        .connection("postgres_admin")
+        .table("product_category_links")
+        .insert(productIds.map((productId) => ({ tenant_id: tenantId, product_id: productId, category_id: categoryId })));
+}
+
+/** A stable uuid for a readable visitor label (`visitor_hash` is a uuid column). */
+export function visitorUuid(label: string): string {
+    const hex = createHash("md5").update(label).digest("hex");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
+/**
+ * One visit by `visitor` viewing `productIds` in order (one minute apart), straight into the Audience
+ * tables. `viaRec` marks products whose view followed a recommendation click (a `rec_events` click row).
+ */
+export async function seedVisit(
+    visitor: string,
+    productIds: number[],
+    options: { tenantId?: number; at?: Date; viaRec?: number[]; synthetic?: boolean } = {},
+): Promise<number> {
+    const admin = db.connection("postgres_admin");
+    const tenantId = options.tenantId ?? TEST_TENANT_ID;
+    const at = options.at ?? new Date(Date.now() - 86_400_000);
+    const [session] = (await admin
+        .table("analytics_sessions")
+        .insert({
+            tenant_id: tenantId,
+            visitor_hash: visitorUuid(visitor),
+            started_at: at,
+            last_seen_at: at,
+            pageviews: productIds.length,
+            landing_path: "/product/x",
+            device: "mobile",
+            os: "android",
+            browser: "chrome",
+            source: "direct",
+            is_new_visitor: true,
+            synthetic: options.synthetic ?? false,
+        })
+        .returning("id")) as Array<{ id: string | number }>;
+    const sessionId = Number(session!.id);
+    await admin.table("analytics_events").insert(
+        productIds.map((productId, index) => ({
+            tenant_id: tenantId,
+            session_id: sessionId,
+            occurred_at: new Date(at.getTime() + index * 60_000),
+            path: "/product/x",
+            product_id: productId,
+        })),
+    );
+    for (const productId of options.viaRec ?? []) {
+        const index = productIds.indexOf(productId);
+        await admin.table("rec_events").insert({
+            tenant_id: tenantId,
+            occurred_at: new Date(at.getTime() + index * 60_000 - 5_000),
+            kind: 1,
+            widget: 1,
+            source: 1,
+            variant: 1,
+            product_id: productId,
+            session_id: sessionId,
+        });
+    }
+    return sessionId;
+}
+
+/** A cart (current or abandoned) holding `productIds`. */
+export async function seedCart(
+    owner: string,
+    productIds: number[],
+    options: { tenantId?: number; at?: Date } = {},
+): Promise<void> {
+    const admin = db.connection("postgres_admin");
+    const tenantId = options.tenantId ?? TEST_TENANT_ID;
+    const at = options.at ?? new Date(Date.now() - 86_400_000);
+    const [cart] = (await admin
+        .table("carts")
+        .insert({
+            tenant_id: tenantId,
+            token: `recs-${owner}-`.padEnd(40, "x").slice(0, 40),
+            last_activity_at: at,
+            created_at: at,
+        })
+        .returning("id")) as Array<{ id: string | number }>;
+    await admin.table("cart_items").insert(
+        productIds.map((productId) => ({
+            tenant_id: tenantId,
+            cart_id: Number(cart!.id),
+            product_id: productId,
+            price_snapshot: 100_000,
+            created_at: at,
+        })),
+    );
 }

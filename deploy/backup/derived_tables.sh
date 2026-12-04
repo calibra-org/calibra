@@ -3,4 +3,4 @@
 # --verify-against parity check skips them. Price history (`product_price_changes`) is source data
 # and stays in the dump. Sourced by both scripts: keep the list here only.
 # shellcheck disable=SC2034
-DERIVED_TABLES="product_stats rec_shop_state"
+DERIVED_TABLES="product_stats rec_shop_state product_neighbors"

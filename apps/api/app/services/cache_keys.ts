@@ -86,6 +86,14 @@ export const CacheTags = {
      * schedule for every shop whose `rec_daily` order columns it rewrote; the 2-minute TTL is the backstop.
      */
     adminRecs: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:recs`,
+    /**
+     * One product's precomputed neighbour lists (`product_neighbors`, `#services/recs/neighbors`).
+     * Busted by the nightly `recs-neighbors` run only for lists that changed on screen (§6.4).
+     */
+    recsProduct: (tenantId: TenantId, productId: number | string | bigint): string =>
+        `${tenantSegment(tenantId)}:recs:product:${String(productId)}`,
+    /** Every neighbour list of the shop: the coarse bust when one night changed more than 200 lists. */
+    recsAll: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:recs:all`,
     adminCustomers: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:customers`,
     adminCustomer: (tenantId: TenantId, customerId: number | string | bigint): string =>
         `${tenantSegment(tenantId)}:admin:customer:${String(customerId)}`,
