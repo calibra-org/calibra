@@ -22,10 +22,10 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
-import { bestSellersInKey } from "../lib/home";
 import { isCurrentPath, type MenuLayout, type MenuSection, menuLayout, rootForPath } from "../lib/mega-menu";
 import { railKeyTarget, towardPanelKey } from "../lib/menu-aim";
 import { isSoldOut, productHref } from "../lib/product";
+import { bestSellersInKey } from "../lib/rank-title";
 import { PriceBlock } from "../product/price-block";
 import { ProductImage } from "../product/product-image";
 import { CategoryIcon } from "../ui/category-icon";

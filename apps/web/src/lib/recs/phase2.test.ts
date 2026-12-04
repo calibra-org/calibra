@@ -4,8 +4,9 @@ import { describe, it } from "node:test";
 import type { CardProduct } from "#/lib/client/card-product";
 import type { PersonalCard } from "#/lib/client/use-personal-recs";
 import { shortcutHref } from "#/templates/bazaar/catalog/shortcut-href";
-import { bestSellersInKey, categoryRailHref, rankSetting, trendingOrBest } from "#/templates/bazaar/lib/home";
+import { categoryRailHref, rankSetting, trendingOrBest } from "#/templates/bazaar/lib/home";
 import { forYouWidget, pageRecsWidgets, personalOfferCards } from "#/templates/bazaar/lib/personal";
+import { bestSellersInKey } from "#/templates/bazaar/lib/rank-title";
 
 import { latestPurchaseIds } from "./device";
 import { cleanWidget, hasSeeds, sanitizeRecsBody } from "./request";

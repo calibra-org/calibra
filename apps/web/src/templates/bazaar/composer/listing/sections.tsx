@@ -13,7 +13,8 @@ import { PriceTiles, RankedList, SubcategoryTiles } from "../../catalog/landing-
 import { BannerCarousel } from "../../home/banner-carousel";
 import { cn } from "../../lib/cn";
 import { amountLabel, type PriceBucket, priceBuckets } from "../../lib/filter-model";
-import { bestSellersInKey, rankSetting, trendingOrBest } from "../../lib/home";
+import { rankSetting, trendingOrBest } from "../../lib/home";
+import { bestSellersInKey } from "../../lib/rank-title";
 import { CONTAINER_SIZES } from "../../lib/section-width";
 import { ProductImage } from "../../product/product-image";
 import { DealsRail, ProductRail } from "../../product/product-rail";
