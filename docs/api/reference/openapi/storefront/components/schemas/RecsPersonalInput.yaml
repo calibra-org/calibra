@@ -28,4 +28,9 @@ properties:
         type: array
         maxItems: 100
         items: { type: integer, minimum: 1 }
+    not_interested:
+        type: array
+        maxItems: 100
+        description: Products the shopper marked "Not interested" on this device; never a seed, never shown.
+        items: { type: integer, minimum: 1 }
     shown_recent: { type: integer, minimum: 0, maximum: 24 }

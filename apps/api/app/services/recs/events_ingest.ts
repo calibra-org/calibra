@@ -7,7 +7,7 @@ import {
     type RecSourceKey,
     type RecWidgetKey,
 } from "#services/recs/codes";
-import { REC_VARIANT, type RecVariant } from "#services/recs/rollout";
+import { type RecBeaconVariant, REC_VARIANT, type RecVariant } from "#services/recs/rollout";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
@@ -31,7 +31,7 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
 export interface RecImpression {
     widget: RecWidgetKey;
     source: RecSourceKey;
-    variant: RecVariant;
+    variant: RecBeaconVariant;
     viewable: boolean;
 }
 
@@ -39,7 +39,7 @@ export interface RecEvent {
     kind: RecEventKindKey;
     widget: RecWidgetKey;
     source: RecSourceKey;
-    variant: RecVariant;
+    variant: RecBeaconVariant;
     productId: number;
     position: number | null;
     requestId: string | null;
@@ -78,7 +78,7 @@ async function openSession(visitorId: string, now: Date): Promise<number | null>
 
 /** Add to one `rec_daily` row (created on first use). */
 async function bumpDaily(
-    key: { widget: RecWidgetKey; source: RecSourceKey; variant: RecVariant },
+    key: { widget: RecWidgetKey; source: RecSourceKey; variant: RecBeaconVariant },
     counts: { impressions?: number; viewable?: number; clicks?: number; adds?: number },
     now: Date,
 ): Promise<void> {

@@ -20,6 +20,7 @@ import { collectionProductIds } from "#services/merchandising/collection_rules";
 import { findPublicCollection } from "#services/merchandising/collection_service";
 import { nextDealBoundary, preloadDeals } from "#services/merchandising/deal_rules";
 import { currentRankedBy } from "#services/recs/popularity";
+import { productRecLists } from "#services/recs/product_lists";
 import { searchProductIds } from "#services/search/product_search";
 import { likeNeedles, searchQuery } from "#services/search/text";
 import { currentTenantId, currentTrx, ensureTenantTrx } from "#services/tenant_context";
@@ -427,7 +428,12 @@ export default class ProductsController {
         const cached = await cache.getOrSet({
             key: CacheKeys.catalog.productDetail(tenantId, productId, locale),
             ttl: "5m",
-            tags: [CacheTags.catalogProducts(tenantId), CacheTags.catalogProduct(tenantId, productId)],
+            tags: [
+                CacheTags.catalogProducts(tenantId),
+                CacheTags.catalogProduct(tenantId, productId),
+                CacheTags.recsProduct(tenantId, productId),
+                CacheTags.recsAll(tenantId),
+            ],
             factory: async (ctx) => {
                 const product = await Product.query()
                     .where("id", productId)
@@ -460,7 +466,15 @@ export default class ProductsController {
                     if (untilFlip < DETAIL_TTL_MS) ctx.setOptions({ ttl: untilFlip });
                 }
 
-                return resource(ProductTransformer.transform(product, locale).useVariant("forDetail"));
+                /**
+                 * The product page's recommendation lists (W1–W3) ride the detail: public, the same for
+                 * every shopper, busted with it and by the nightly run's `recs:product:{id}` tag.
+                 */
+                const detail = await resource<Record<string, unknown>>(
+                    ProductTransformer.transform(product, locale).useVariant("forDetail"),
+                );
+                detail.data.recs = await productRecLists(productId);
+                return detail;
             },
         });
 

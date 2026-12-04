@@ -80,6 +80,35 @@ test.group("Recs — POST /storefront/rec-events (impressions, clicks, arms)", (
         assert.equal(Number((await admin().from("rec_events").where("tenant_id", TEST_TENANT_ID).count("* as n").first()).n), 0);
     });
 
+    test("public widgets (product page, cart) report the variant none and never set the visit's arm", async ({
+        client,
+        assert,
+    }) => {
+        const sessionId = await openVisit();
+        const product = await createShopProduct(TEST_TENANT_ID, { regularPrice: 100_000 });
+        const response = await signedBeacon(client.post(EVENTS), {
+            visitor_id: VISITOR,
+            impressions: [
+                { widget: "similar", source: "public", variant: "none", viewable: true },
+                { widget: "goes_with", source: "public", variant: "none", viewable: false },
+            ],
+            events: [{ kind: "click", widget: "similar", source: "public", variant: "none", product_id: product, position: 2 }],
+        });
+        response.assertStatus(204);
+        const rows = await admin().from("rec_daily").where("tenant_id", TEST_TENANT_ID).orderBy("widget");
+        assert.deepInclude(rows[0], {
+            widget: REC_WIDGET.similar,
+            source: REC_SOURCE.public,
+            variant: REC_VARIANT.none,
+            impressions: 1,
+            viewable: 1,
+            clicks: 1,
+        });
+        assert.deepInclude(rows[1], { widget: REC_WIDGET.goes_with, impressions: 1, viewable: 0 });
+        const session = await admin().from("analytics_sessions").where("id", sessionId).first();
+        assert.isNull(session.rec_variant);
+    });
+
     test("a click and a following add become events linked to the visit, with no visitor hash", async ({ client, assert }) => {
         const sessionId = await openVisit();
         const product = await createShopProduct(TEST_TENANT_ID, { regularPrice: 100_000 });

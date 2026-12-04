@@ -1,4 +1,4 @@
-import { MIN_ALSO_VIEWED, NEIGHBOR_KIND, NEIGHBOR_SOURCE, type NeighborKind } from "#services/recs/blend";
+import { MIN_ALSO_VIEWED, NEIGHBOR_KIND, NEIGHBOR_SOURCE, type NeighborKind, type NeighborSource } from "#services/recs/blend";
 import {
     type CandidateFacts,
     loadCandidateFacts,
@@ -40,6 +40,22 @@ export interface RelatedResult {
     kind: NeighborKind;
     /** `list`: the precomputed list; `fallback`: same category by popularity; `none`: hide the widget. */
     source: "list" | "fallback" | "none";
+    /** Where each shown item came from (`fallback` for the same-category fallback), parallel to `ids`. */
+    sources: Array<NeighborSource | "fallback">;
+}
+
+const SOURCE_NAME = new Map<number, NeighborSource>(
+    Object.entries(NEIGHBOR_SOURCE).map(([name, code]) => [code, name as NeighborSource]),
+);
+
+/** The stored source of each shown id. */
+function sourcesOf(ids: number[], list: StoredList | null): Array<NeighborSource | "fallback"> {
+    const byId = new Map<number, NeighborSource>();
+    list?.ids.forEach((id, index) => {
+        const name = SOURCE_NAME.get(list.sources[index] ?? 0);
+        if (name && !byId.has(id)) byId.set(id, name);
+    });
+    return ids.map((id) => byId.get(id) ?? "content");
 }
 
 export const DEFAULT_MIN_COUNT = 4;
@@ -132,22 +148,16 @@ export async function relatedProducts(request: RelatedRequest): Promise<RelatedR
     };
 
     if (request.kind === "also_viewed") {
-        const own = await run(
-            candidatesOf(await readNeighborList(request.productId, "also_viewed")),
-            true,
-            Math.max(minCount, MIN_ALSO_VIEWED),
-        );
-        if (own.enough) return { ids: own.ids, kind: "also_viewed", source: "list" };
+        const list = await readNeighborList(request.productId, "also_viewed");
+        const own = await run(candidatesOf(list), true, Math.max(minCount, MIN_ALSO_VIEWED));
+        if (own.enough) return { ids: own.ids, kind: "also_viewed", source: "list", sources: sourcesOf(own.ids, list) };
         return relatedProducts({ ...request, kind: "similar" });
     }
 
-    const stored = await run(
-        candidatesOf(await readNeighborList(request.productId, request.kind)),
-        request.kind === "similar",
-        minCount,
-    );
-    if (stored.enough) return { ids: stored.ids, kind: request.kind, source: "list" };
-    if (request.kind === "goes_with") return { ids: [], kind: "goes_with", source: "none" };
+    const list = await readNeighborList(request.productId, request.kind);
+    const stored = await run(candidatesOf(list), request.kind === "similar", minCount);
+    if (stored.enough) return { ids: stored.ids, kind: request.kind, source: "list", sources: sourcesOf(stored.ids, list) };
+    if (request.kind === "goes_with") return { ids: [], kind: "goes_with", source: "none", sources: [] };
 
     const fallbackIds = await sameCategoryByPopularity(request.productId, request.count * 3);
     const fallback = await run(
@@ -155,6 +165,8 @@ export async function relatedProducts(request: RelatedRequest): Promise<RelatedR
         true,
         minCount,
     );
-    if (fallback.enough) return { ids: fallback.ids, kind: "similar", source: "fallback" };
-    return { ids: [], kind: "similar", source: "none" };
+    if (fallback.enough) {
+        return { ids: fallback.ids, kind: "similar", source: "fallback", sources: fallback.ids.map(() => "fallback" as const) };
+    }
+    return { ids: [], kind: "similar", source: "none", sources: [] };
 }

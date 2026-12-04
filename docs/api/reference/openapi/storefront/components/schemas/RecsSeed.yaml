@@ -1,0 +1,7 @@
+title: RecsSeed
+description: The viewed product a personal list is built around (the single-seed title).
+type: object
+required: [id, name]
+properties:
+    id: { type: integer }
+    name: { type: [string, "null"] }

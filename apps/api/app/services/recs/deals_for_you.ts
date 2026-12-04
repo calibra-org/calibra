@@ -18,7 +18,8 @@ export { diversitySimilarity, MMR_LAMBDA } from "#services/recs/rerank";
  * seen_deal(d) = the shopper viewed d, and it is not cheaper since          at most 2 per list; none when W4 shows d
  * aff(d)       = a(c*) / max a(c)   (§4.7; 0 without category evidence)
  * q(d)         = 0.35 · rank(disc) + 0.35 · rank(pop) + 0.30 · ends_soon(d)
- * rel(d)       = 1 if drop | 0.5 + 0.5 · aff if seen_deal | 0.4 · aff otherwise    (Phase 0: no neighbour lists)
+ * nbr(d)       = max over seeds s of ρ^(r_s − 1) · similar(s, d)     (Phase 1: the nightly neighbour lists)
+ * rel(d)       = 1 if drop | 0.5 + 0.5 · max(nbr, aff) if seen_deal | 0.6 · nbr + 0.4 · aff otherwise
  * score(d)     = 0.7 · rel(d) + 0.3 · q(d)  for rel > 0
  * ```
  *
@@ -67,6 +68,8 @@ export interface DealsForYouInput {
     priceAtView: ReadonlyMap<number, number | null>;
     /** aff(d) per pool item, with the category behind it. */
     affinity: ReadonlyMap<number, { score: number; categoryId: number | null }>;
+    /** nbr(d) per pool item (0–1, from the seeds' similar lists); missing = 0. */
+    neighbor?: ReadonlyMap<number, number>;
     /** Leaf → parent, for the diversity re-ranker's "same parent" similarity. */
     parents: ReadonlyMap<number, number | null>;
     /** Never shown: items in the cart, bought in the last 60 days. */
@@ -128,12 +131,15 @@ interface Scored {
     drop: boolean;
     seen: boolean;
     affCategory: number | null;
+    /** The neighbour term outweighs the category term (the item is "related", not "in category"). */
+    byNeighbor: boolean;
 }
 
 function reasonsOf(entry: Scored): RecReason[] {
     if (entry.drop) return ["viewed", "price_drop"];
-    if (entry.seen && entry.rel > 0) return entry.affCategory !== null ? ["viewed", "in_category"] : ["viewed"];
-    if (entry.rel > 0) return ["in_category"];
+    const why: RecReason = entry.byNeighbor ? "related" : "in_category";
+    if (entry.seen && entry.rel > 0) return entry.affCategory !== null || entry.byNeighbor ? ["viewed", why] : ["viewed"];
+    if (entry.rel > 0) return [why];
     return ["on_sale"];
 }
 
@@ -153,7 +159,17 @@ export function rankDealsForYou(input: DealsForYouInput): DealsForYouResult {
             ((item.startedAt !== null && item.startedAt.getTime() > seenAt.getTime()) ||
                 (before !== null && before > item.price));
         const aff = input.affinity.get(item.id) ?? { score: 0, categoryId: null };
-        return { item, rel: 0, score: 0, q, drop, seen: seenAt !== null, affCategory: aff.score > 0 ? aff.categoryId : null };
+        const nbr = input.neighbor?.get(item.id) ?? 0;
+        return {
+            item,
+            rel: 0,
+            score: 0,
+            q,
+            drop,
+            seen: seenAt !== null,
+            affCategory: aff.score > 0 ? aff.categoryId : null,
+            byNeighbor: nbr > aff.score,
+        };
     });
 
     /** Seen deals: the most recently viewed first, at most two, never one W4 already shows. */
@@ -165,9 +181,10 @@ export function rankDealsForYou(input: DealsForYouInput): DealsForYouResult {
 
     for (const entry of scored) {
         const aff = input.affinity.get(entry.item.id)?.score ?? 0;
+        const nbr = input.neighbor?.get(entry.item.id) ?? 0;
         if (entry.drop) entry.rel = 1;
-        else if (boosted.has(entry.item.id)) entry.rel = 0.5 + 0.5 * aff;
-        else entry.rel = 0.4 * aff;
+        else if (boosted.has(entry.item.id)) entry.rel = 0.5 + 0.5 * Math.max(nbr, aff);
+        else entry.rel = 0.6 * nbr + 0.4 * aff;
         entry.score = entry.rel > 0 ? 0.7 * entry.rel + 0.3 * entry.q : 0;
     }
 
@@ -188,7 +205,7 @@ export function rankDealsForYou(input: DealsForYouInput): DealsForYouResult {
     const items: RankedDeal[] = relevantList.map((entry) => ({
         id: entry.item.id,
         reasons: reasonsOf(entry),
-        categoryId: entry.drop || entry.affCategory === null ? null : entry.affCategory,
+        categoryId: entry.drop || entry.byNeighbor || entry.affCategory === null ? null : entry.affCategory,
         relevant: true,
     }));
     for (const entry of rest) {

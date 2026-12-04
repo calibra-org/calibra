@@ -2,13 +2,22 @@ title: RecsWidget
 description: >
     One personal widget. `personal: false` (`source: fallback`) means the page keeps its public
     content under its normal title, and `items` is empty; otherwise `items` is the personal order,
-    as many as the request's `count` (fewer when the pool is smaller).
+    as many as the request's `count` (fewer when the pool is smaller). `offer_cards` answers its
+    personal cards in `cards` (leftover slots stay the shop's own cards); `related_viewed` names the
+    one view behind the list in `seed` ("Because you viewed X"), else `null`.
 type: object
 required: [key, personal, source, items]
 properties:
-    key: { type: string, enum: [deals_for_you] }
+    key: { type: string, enum: [deals_for_you, related_viewed, offer_cards] }
     personal: { type: boolean }
     source: { type: string, enum: [personal, fallback] }
     items:
         type: array
         items: { $ref: "./RecsItem.yaml" }
+    cards:
+        type: array
+        items: { $ref: "./RecsCard.yaml" }
+    seed:
+        oneOf:
+            - $ref: "./RecsSeed.yaml"
+            - type: "null"

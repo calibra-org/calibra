@@ -1,0 +1,20 @@
+title: RecsCard
+description: >
+    One personal 2×2 offer card: `keep_shopping` ("Keep shopping for {category}", the products the
+    shopper viewed there, topped up with their neighbours), `picks` ("{category} picks for you":
+    four product tiles in `items`, or four sub-category tiles in `categories`) or `deals` ("Deals
+    for you", every live discount re-ranked; `category` is null). Always four tiles.
+type: object
+required: [kind, category, items, categories]
+properties:
+    kind: { type: string, enum: [keep_shopping, picks, deals] }
+    category:
+        oneOf:
+            - $ref: "./RecsCategoryLabel.yaml"
+            - type: "null"
+    items:
+        type: array
+        items: { $ref: "./RecsItem.yaml" }
+    categories:
+        type: array
+        items: { $ref: "./RecsCategoryTile.yaml" }

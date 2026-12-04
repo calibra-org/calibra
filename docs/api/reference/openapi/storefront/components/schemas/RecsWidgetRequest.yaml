@@ -1,7 +1,12 @@
 title: RecsWidgetRequest
-description: A personal widget the page holds, with the number of items its public fallback shows.
+description: >
+    A personal widget the page holds, with the number of items (cards, for `offer_cards`) its public
+    fallback shows; clamped per widget (`deals_for_you` 4–16, `related_viewed` 6–24, `offer_cards`
+    1–4). `keep_shopping` / `deals_card` are the offer cards' switches (default on).
 type: object
 required: [key, count]
 properties:
-    key: { type: string, enum: [deals_for_you] }
-    count: { type: integer, minimum: 4, maximum: 16 }
+    key: { type: string, enum: [deals_for_you, related_viewed, offer_cards] }
+    count: { type: integer, minimum: 1, maximum: 24 }
+    keep_shopping: { type: boolean }
+    deals_card: { type: boolean }

@@ -4,9 +4,9 @@ type: object
 required: [kind, widget, source, variant, product_id]
 properties:
     kind: { type: string, enum: [click, add] }
-    widget: { type: string, enum: [deals_for_you] }
-    source: { type: string, enum: [personal, fallback] }
-    variant: { type: string, enum: [treatment, holdout] }
+    widget: { type: string, enum: [similar, also_viewed, goes_with, keep_shopping, category_picks, deals_for_you, related_viewed, cart_complements, deals_card] }
+    source: { type: string, enum: [personal, fallback, public] }
+    variant: { type: string, enum: [treatment, holdout, none] }
     product_id: { type: integer, minimum: 1 }
     position: { type: integer, minimum: 0, maximum: 100 }
     request_id: { type: string, format: uuid }

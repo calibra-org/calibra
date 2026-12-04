@@ -1,0 +1,8 @@
+title: RecsCategoryLabel
+description: A category a personal card names or links to, in the shopper's locale.
+type: object
+required: [id, name, slug]
+properties:
+    id: { type: integer }
+    name: { type: string }
+    slug: { type: [string, "null"] }

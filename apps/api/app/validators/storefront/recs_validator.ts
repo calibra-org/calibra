@@ -1,6 +1,6 @@
 import vine from "@vinejs/vine";
 
-import { REC_EVENT_KIND_KEYS, REC_SOURCE_KEYS, REC_WIDGET_KEYS } from "#services/recs/codes";
+import { REC_EVENT_KIND_KEYS, REC_REQUEST_WIDGETS, REC_SOURCE_KEYS, REC_WIDGET_KEYS } from "#services/recs/codes";
 
 const visitorId = () =>
     vine
@@ -9,11 +9,15 @@ const visitorId = () =>
         .regex(/^[A-Za-z0-9_-]{16,64}$/);
 const productId = () => vine.number().withoutDecimals().min(1).max(Number.MAX_SAFE_INTEGER);
 const variant = () => vine.enum(["treatment", "holdout"] as const);
+/** A beacon entry's variant: an arm, or `none` for a public widget (the product page, the cart). */
+const beaconVariant = () => vine.enum(["treatment", "holdout", "none"] as const);
 
 /**
  * `POST /api/v1/storefront/recs/personal` — one page's personal widgets, sent by the storefront BFF
  * only (`/api/recs`). The seeds travel in the body, never in a URL (PR-14): the browser's viewed list
- * (at most 30, as the browser keeps it), the cart's product ids and the device's purchase list.
+ * (at most 30, as the browser keeps it), the cart's product ids, the device's purchase list and its
+ * "not interested" list. Each widget's `count` is clamped to its own bounds (`WIDGET_COUNT`);
+ * `keep_shopping` / `deals_card` are the offer cards' Composer switches.
  */
 export const recsPersonalValidator = vine.compile(
     vine.object({
@@ -23,8 +27,10 @@ export const recsPersonalValidator = vine.compile(
         widgets: vine
             .array(
                 vine.object({
-                    key: vine.enum(REC_WIDGET_KEYS),
-                    count: vine.number().withoutDecimals().min(4).max(16),
+                    key: vine.enum(REC_REQUEST_WIDGETS),
+                    count: vine.number().withoutDecimals().min(1).max(24),
+                    keep_shopping: vine.boolean().optional(),
+                    deals_card: vine.boolean().optional(),
                 }),
             )
             .minLength(1)
@@ -35,6 +41,7 @@ export const recsPersonalValidator = vine.compile(
             .optional(),
         cart: vine.array(productId()).maxLength(50).optional(),
         purchased: vine.array(productId()).maxLength(100).optional(),
+        not_interested: vine.array(productId()).maxLength(100).optional(),
         shown_recent: vine.number().withoutDecimals().min(0).max(24).optional(),
     }),
 );
@@ -42,7 +49,8 @@ export const recsPersonalValidator = vine.compile(
 /**
  * `POST /api/v1/storefront/rec-events` — the page-hide (and click) beacon's recommendation part,
  * forwarded by `/api/visit`: impressions per widget, clicks and adds, the visit's arm and its adds to
- * cart. Closed enums and ids only.
+ * cart. Closed enums and ids only. Public widgets (the product page's lists, the cart's complements)
+ * report the variant `none`: they are the same for everyone and take no part in the experiment.
  */
 export const recEventsValidator = vine.compile(
     vine.object({
@@ -53,7 +61,7 @@ export const recEventsValidator = vine.compile(
                 vine.object({
                     widget: vine.enum(REC_WIDGET_KEYS),
                     source: vine.enum(REC_SOURCE_KEYS),
-                    variant: variant(),
+                    variant: beaconVariant(),
                     viewable: vine.boolean(),
                 }),
             )
@@ -65,7 +73,7 @@ export const recEventsValidator = vine.compile(
                     kind: vine.enum(REC_EVENT_KIND_KEYS),
                     widget: vine.enum(REC_WIDGET_KEYS),
                     source: vine.enum(REC_SOURCE_KEYS),
-                    variant: variant(),
+                    variant: beaconVariant(),
                     product_id: productId(),
                     position: vine.number().withoutDecimals().min(0).max(100).optional(),
                     request_id: vine.string().uuid().optional(),

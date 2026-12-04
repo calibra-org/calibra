@@ -1,0 +1,21 @@
+title: ProductRecs
+description: >
+    The product page's public recommendation lists (the same for every shopper): `similar` ("Similar
+    items"), `also_viewed` ("Shoppers who viewed this also viewed") and `goes_with` ("Goes well with
+    this"; "Frequently bought together" when at least 2 shown items come from co-purchases). `null`
+    hides the widget.
+type: object
+required: [similar, also_viewed, goes_with]
+properties:
+    similar:
+        oneOf:
+            - $ref: "./ProductRecList.yaml"
+            - type: "null"
+    also_viewed:
+        oneOf:
+            - $ref: "./ProductRecList.yaml"
+            - type: "null"
+    goes_with:
+        oneOf:
+            - $ref: "./ProductRecList.yaml"
+            - type: "null"

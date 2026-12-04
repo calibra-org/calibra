@@ -34,8 +34,14 @@ export const HOLDOUT_PERCENT = 10;
 export const RECS_EXPERIMENT_ID = "recs-p0-deals-for-you";
 
 /** `analytics_sessions.rec_variant` / `rec_events.variant` / `rec_daily.variant` codes. */
-export const REC_VARIANT = { treatment: 1, holdout: 2 } as const;
-export type RecVariant = keyof typeof REC_VARIANT;
+export const REC_VARIANT = { treatment: 1, holdout: 2, none: 3 } as const;
+/** An experiment arm. */
+export type RecVariant = Exclude<keyof typeof REC_VARIANT, "none">;
+/**
+ * What a measured widget reports: an arm, or `none` for a public widget that is the same for every
+ * visitor (the product page's lists, the cart's complements); `none` rows never enter the experiment.
+ */
+export type RecBeaconVariant = keyof typeof REC_VARIANT;
 
 /** A shop's fixed rollout bucket, 0–99 (not a secret: the assignment is the platform's own). */
 export function shopRolloutBucket(tenantId: bigint | number): number {

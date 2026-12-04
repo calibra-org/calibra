@@ -2,12 +2,13 @@ title: RecsItem
 description: >
     A recommended product card with why it is there: `price_drop` (viewed, and cheaper since:
     "Cheaper than when you viewed it"), `viewed`, `in_category` (`category_id` names the category the
-    shopper showed interest in) or `on_sale` (the rest of the band). The price is the public one.
+    shopper showed interest in), `related` (a neighbour of something the shopper viewed) or `on_sale`
+    (the rest of the band). The price is the public one.
 type: object
 required: [product, reasons, category_id]
 properties:
     product: { $ref: "./Product.yaml" }
     reasons:
         type: array
-        items: { type: string, enum: [price_drop, viewed, in_category, on_sale] }
+        items: { type: string, enum: [price_drop, viewed, in_category, related, on_sale] }
     category_id: { type: [integer, "null"] }

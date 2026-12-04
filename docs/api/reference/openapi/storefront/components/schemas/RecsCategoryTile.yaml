@@ -1,0 +1,7 @@
+title: RecsCategoryTile
+description: A sub-category tile of a picks card, with the product whose photo it shows.
+type: object
+required: [category, product]
+properties:
+    category: { $ref: "./RecsCategoryLabel.yaml" }
+    product: { $ref: "./Product.yaml" }

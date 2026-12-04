@@ -27,6 +27,11 @@ allOf:
               type: array
               description: Published cross-sell then upsell product ids, de-duplicated, in the shop's order — the "related products" rail.
               items: { type: integer }
+          recs:
+              $ref: "./ProductRecs.yaml"
+              description: >
+                  The product page's recommendation lists (similar, also viewed, goes with). Present on
+                  the storefront detail (`GET /products/{slug}`) only.
           images:
               type: array
               items:

@@ -290,7 +290,7 @@ test.group("Recs — serving related items with fallbacks (§4.9, §4.10)", (gro
         assert.lengthOf(similar.ids, 4);
         assert.notInclude(similar.ids, ids[0]);
         const goes = await inTenant(TEST_TENANT_ID, () => relatedProducts({ productId: ids[0]!, kind: "goes_with", count: 4 }));
-        assert.deepEqual(goes, { ids: [], kind: "goes_with", source: "none" });
+        assert.deepEqual(goes, { ids: [], kind: "goes_with", source: "none", sources: [] });
         const lonely = await createShopProduct(TEST_TENANT_ID, { regularPrice: 5_000 });
         const none = await inTenant(TEST_TENANT_ID, () => relatedProducts({ productId: lonely, kind: "similar", count: 4 }));
         assert.equal(none.source, "none");

@@ -13,22 +13,30 @@ import { recEventsValidator, recsPersonalValidator } from "#validators/storefron
  */
 export default class RecsController {
     /**
-     * `POST /api/v1/storefront/recs/personal` — one page's personal widgets (Phase 0: Deals for you).
-     * A member is recognised by the forwarded bearer; a guest's seeds are the body. Never cached.
+     * `POST /api/v1/storefront/recs/personal` — one page's personal widgets (Deals for you, the
+     * personal offer cards, Related to items you viewed). A member is recognised by the forwarded
+     * bearer; a guest's seeds are the body. Never cached.
      */
     async personal(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(recsPersonalValidator);
         ctx.response.header("Cache-Control", "private, no-store");
-        if (maybeTenantId() === null) return { data: inactiveResponse(payload.widgets) };
+        const widgets = payload.widgets.map((widget) => ({
+            key: widget.key,
+            count: widget.count,
+            keepShopping: widget.keep_shopping,
+            dealsCard: widget.deals_card,
+        }));
+        if (maybeTenantId() === null) return { data: inactiveResponse(widgets) };
         const customer = await optionalCustomer(ctx);
         const data = await personalRecs({
             visitorId: payload.visitor_id ?? null,
             noTracking: payload.no_tracking === true,
             customerId: customer ? Number(customer.id) : null,
-            widgets: payload.widgets,
+            widgets,
             viewed: (payload.viewed ?? []).map((entry) => ({ id: entry.id, at: entry.at })),
             cart: payload.cart ?? [],
             purchased: payload.purchased ?? [],
+            notInterested: payload.not_interested ?? [],
             shownRecent: payload.shown_recent ?? 0,
             locale: ctx.i18n.locale,
             now: new Date(),

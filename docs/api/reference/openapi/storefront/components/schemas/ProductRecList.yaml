@@ -1,0 +1,17 @@
+title: ProductRecList
+description: >
+    One of the product page's recommendation lists. `kind` is the list actually shown ("also
+    viewed" below 4 gated neighbours hands over to the `similar` list), `source` is `list` (the
+    stored neighbour list) or `fallback` (same category by popularity, shown under its own honest
+    title), and `sources` names where each item came from.
+type: object
+required: [kind, source, ids, sources]
+properties:
+    kind: { type: string, enum: [similar, also_viewed, goes_with] }
+    source: { type: string, enum: [list, fallback] }
+    ids:
+        type: array
+        items: { type: integer }
+    sources:
+        type: array
+        items: { type: string, enum: [picked, co_view, co_cart, co_buy, content, fallback] }
