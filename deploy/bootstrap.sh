@@ -326,7 +326,7 @@ write_summary() {
     json+=",\"environment\":$(json_str "${ENV_NAME:-}"),\"domain\":$(json_str "${DOMAIN:-}"),\"shop_domain\":$(json_str "${SHOP_DOMAIN:-}")"
     json+=",\"tag\":$(json_str "${TAG:-}"),\"deploy_dir\":$(json_str "${DEPLOY_DIR:-}"),\"env_file\":$(json_str "${ENV_FILE:-}")"
     json+=",\"log_file\":$(json_str "${LOG_FILE:-}")"
-    json+=",\"mirrors\":{\"ubuntu_apt\":$(json_str "${PICK_UBUNTU_MIRROR:-}"),\"docker_apt\":$(json_str "${PICK_DOCKER_APT:-}"),\"docker_hub\":$(json_str "${PICK_HUB_MIRRORS:-}")}"
+    json+=",\"mirrors\":{\"ubuntu_apt\":$(json_str "${PICK_UBUNTU_MIRROR:-}"),\"docker_apt\":$(json_str "${PICK_DOCKER_APT:-}"),\"docker_hub\":$(json_str "${PICK_HUB_MIRRORS:-}"),\"alpine\":$(json_str "${PICK_APK_MIRROR:-}")}"
     json+=",\"urls\":[$(_json_list "${URLS[@]:-}")],\"credential_files\":[$(_json_list "${CRED_FILES[@]:-}")]"
     json+="${MAIL_JSON:+,\"mail\":$MAIL_JSON}"
     json+=",\"next_actions\":[$(_json_list "${NEXT_ACTIONS[@]:-}")],\"steps\":[${joined}]}"
@@ -468,6 +468,7 @@ ensure_picks() {
         PICK_UBUNTU_MIRROR="$(state_get probe.ubuntu_apt)"
         PICK_DOCKER_APT="$(state_get probe.docker_apt)"
         PICK_HUB_MIRRORS="$(state_get probe.docker_hub)"
+        PICK_APK_MIRROR="$(state_get probe.apk)"
     else
         probe_run
     fi
@@ -554,10 +555,12 @@ step_probe() {
     say "    ubuntu apt  → ${PICK_UBUNTU_MIRROR:-image default (upstream)}"
     say "    docker apt  → $PICK_DOCKER_APT$([ "$PICK_DOCKER_APT" = distro ] && echo " (Ubuntu docker.io + docker-compose-v2 packages)")"
     say "    docker hub  → ${PICK_HUB_MIRRORS:-upstream registry-1.docker.io}"
+    say "    alpine apk  → ${PICK_APK_MIRROR:-upstream dl-cdn.alpinelinux.org}"
     state_set probe.at "$(ts)"
     state_set probe.ubuntu_apt "$PICK_UBUNTU_MIRROR"
     state_set probe.docker_apt "$PICK_DOCKER_APT"
     state_set probe.docker_hub "$PICK_HUB_MIRRORS"
+    state_set probe.apk "$PICK_APK_MIRROR"
     local bad
     bad="$(probe_print_table | awk '$1 == "raayti-registry" && $2 == "fail"')"
     if [ -n "$bad" ]; then
@@ -990,9 +993,9 @@ configure_mail_env() {
     else
         info "mail: the api sends through $host (SMTP provider); the on-box MTA serves GlitchTip / Uptime Kuma"
     fi
-    # Alpine packages for the MTA image come from the same kind of mirror the probe chose for apt.
-    if [ -z "$(env_get "$ENV_FILE" MAIL_APK_MIRROR)" ] && [[ "$(state_get probe.ubuntu_apt)" == *arvancloud* ]]; then
-        env_set "$ENV_FILE" MAIL_APK_MIRROR https://mirror.arvancloud.ir/alpine
+    # Alpine packages for the MTA image come from the mirror the probe chose for apk.
+    if [ -z "$(env_get "$ENV_FILE" MAIL_APK_MIRROR)" ] && [ -n "$(state_get probe.apk)" ]; then
+        env_set "$ENV_FILE" MAIL_APK_MIRROR "$(state_get probe.apk)"
     fi
 }
 
@@ -1475,7 +1478,7 @@ cmd_probe() {
         probe_print_table
         echo
         echo "public ip: ${ip:-unknown}"
-        echo "decisions (mirrors=$MIRRORS): ubuntu apt → ${PICK_UBUNTU_MIRROR:-upstream}; docker apt → $PICK_DOCKER_APT; docker hub → ${PICK_HUB_MIRRORS:-upstream}"
+        echo "decisions (mirrors=$MIRRORS): ubuntu apt → ${PICK_UBUNTU_MIRROR:-upstream}; docker apt → $PICK_DOCKER_APT; docker hub → ${PICK_HUB_MIRRORS:-upstream}; alpine → ${PICK_APK_MIRROR:-upstream}"
     fi
     local t
     t="$(probe_print_table)"

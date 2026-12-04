@@ -16,6 +16,9 @@ PROBE_ROWS=()
 UBUNTU_MIRROR_CANDIDATES="${UBUNTU_MIRROR_CANDIDATES:-https://mirror.arvancloud.ir/ubuntu http://ir.archive.ubuntu.com/ubuntu}"
 DOCKER_HUB_MIRROR_CANDIDATES="${DOCKER_HUB_MIRROR_CANDIDATES:-https://docker.arvancloud.ir https://docker-mirror.liara.ir}"
 UBUNTU_UPSTREAM="${UBUNTU_UPSTREAM:-http://archive.ubuntu.com/ubuntu}"
+# Alpine packages for the mail image build (deploy/mail). dl-cdn stalls from some Iranian hosts.
+ALPINE_MIRROR_CANDIDATES="${ALPINE_MIRROR_CANDIDATES:-https://mirror.arvancloud.ir/alpine}"
+ALPINE_UPSTREAM="${ALPINE_UPSTREAM:-https://dl-cdn.alpinelinux.org/alpine}"
 DOCKER_APT_UPSTREAM="${DOCKER_APT_UPSTREAM:-https://download.docker.com/linux/ubuntu}"
 # Ubuntu `-updates` Release older than this many days counts as a stale mirror.
 APT_MAX_AGE_DAYS="${APT_MAX_AGE_DAYS:-10}"
@@ -232,13 +235,14 @@ _probe_ms() {
 #   PICK_UBUNTU_MIRROR   apt base URL to use (empty = keep the image's sources)
 #   PICK_DOCKER_APT      "upstream" | <mirror URL> | "distro" (Ubuntu's docker.io packages)
 #   PICK_HUB_MIRRORS     space-separated registry-mirrors for dockerd (may be empty)
+#   PICK_APK_MIRROR      Alpine base URL for the mail image build (empty = dl-cdn)
 # Inputs: MIRRORS=auto|iran|none and the explicit overrides UBUNTU_APT_MIRROR, DOCKER_APT_MIRROR,
 # DOCKER_HUB_MIRRORS (explicit mirrors replace the candidates, and are used only if they pass).
 # Slow = upstream slower than MIRROR_SLOW_MS (default 3000) on the probe request.
 probe_run() {
     local mode="${MIRRORS:-auto}" slow="${MIRROR_SLOW_MS:-3000}" c up_ok up_ms
     probe_reset
-    PICK_UBUNTU_MIRROR="" PICK_DOCKER_APT="upstream" PICK_HUB_MIRRORS=""
+    PICK_UBUNTU_MIRROR="" PICK_DOCKER_APT="upstream" PICK_HUB_MIRRORS="" PICK_APK_MIRROR=""
 
     # --- Ubuntu apt
     up_ok=0
@@ -286,6 +290,20 @@ probe_run() {
         PICK_HUB_MIRRORS="${hub_ok[*]:-}"
     elif [ "$mode" = iran ] || { [ "$mode" = auto ] && { [ $up_ok = 0 ] || [ "$up_ms" -gt "$slow" ]; }; }; then
         PICK_HUB_MIRRORS="${hub_ok[*]:-}"
+    fi
+
+    # --- Alpine apk (the mail image): upstream unless it fails or is slow, or mirrors are forced
+    up_ok=0
+    probe_url alpine-upstream "$ALPINE_UPSTREAM/latest-stable/main/x86_64/APKINDEX.tar.gz" any && up_ok=1
+    up_ms="$(_probe_ms alpine-upstream)"
+    local apk_pick=""
+    for c in $ALPINE_MIRROR_CANDIDATES; do
+        if probe_url alpine-mirror "$c/latest-stable/main/x86_64/APKINDEX.tar.gz" any; then
+            [ -z "$apk_pick" ] && apk_pick="$c"
+        fi
+    done
+    if [ "$mode" = iran ] || { [ "$mode" = auto ] && { [ $up_ok = 0 ] || [ "$up_ms" -gt "$slow" ]; }; }; then
+        PICK_APK_MIRROR="$apk_pick"
     fi
 
     # --- Raayti registry, GitHub (for --repo clones), the ACME CA, public-IP echo services
