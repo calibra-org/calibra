@@ -24,6 +24,7 @@
 }
 
 @import "./tokens.css";
+@import "../hero/stage.css";
 
 /* -------------------------------------------------------------------------- */
 /*  Tailwind v4 theme map, copied verbatim from admin globals.css:545-690       */

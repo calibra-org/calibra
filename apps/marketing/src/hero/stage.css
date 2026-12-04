@@ -1,0 +1,450 @@
+/**
+ * The hero stage (PLAN §3.2, craft §3.1–§3.4): the bezel frame, its light, and the story's state
+ * model. Imported by `styles/globals.css`, so it lands in the page's one stylesheet.
+ *
+ * ## State model
+ *
+ * The DOM holds both the calm "before" dashboard and everything the story changes. The director (P3)
+ * only ever sets `data-step` on `[data-hero]`; every beat is a 0 → 1 switch derived from it here
+ * (`--s1` … `--s6`), cumulative, so `data-step="s4"` also has `--s1` … `--s3b` on. Components never
+ * test a step: an element names its beat with `data-beat`, which sets `--on`, and reads `--on`
+ * through the helpers below (`[data-v]` swaps, `.hx-fade`, `.hx-reveal`). A value that goes there and
+ * back (the fulfilment queue ۱۱ → ۱۲ → ۱۱) uses a window beat (`s3-s6`: on from S3 until S6).
+ *
+ * - No step (server render, no JS): the calm "before" dashboard.
+ * - `data-step="end"`, `prefers-reduced-motion: reduce`, or Save-Data (`[data-save-data]`): the final
+ *   state, every beat on.
+ *
+ * P2 ships the states; P3 adds the transitions between them (durations and easings per beat).
+ */
+
+/* -------------------------------------------------------------------------- */
+/*  Beats                                                                      */
+/* -------------------------------------------------------------------------- */
+[data-hero] {
+    --s1: 0;
+    --s1b: 0;
+    --s2: 0;
+    --s3: 0;
+    --s3b: 0;
+    --s4: 0;
+    --s5: 0;
+    --s5b: 0;
+    --s5c: 0;
+    --s5d: 0;
+    --s6: 0;
+}
+
+[data-hero]:is(
+    [data-step="s1"],
+    [data-step="s1b"],
+    [data-step="s2"],
+    [data-step="s3"],
+    [data-step="s3b"],
+    [data-step="s4"],
+    [data-step="s5"],
+    [data-step="s5b"],
+    [data-step="s5c"],
+    [data-step="s5d"],
+    [data-step="s6"],
+    [data-step="end"]
+) {
+    --s1: 1;
+}
+[data-hero]:is(
+    [data-step="s1b"],
+    [data-step="s2"],
+    [data-step="s3"],
+    [data-step="s3b"],
+    [data-step="s4"],
+    [data-step="s5"],
+    [data-step="s5b"],
+    [data-step="s5c"],
+    [data-step="s5d"],
+    [data-step="s6"],
+    [data-step="end"]
+) {
+    --s1b: 1;
+}
+[data-hero]:is(
+    [data-step="s2"],
+    [data-step="s3"],
+    [data-step="s3b"],
+    [data-step="s4"],
+    [data-step="s5"],
+    [data-step="s5b"],
+    [data-step="s5c"],
+    [data-step="s5d"],
+    [data-step="s6"],
+    [data-step="end"]
+) {
+    --s2: 1;
+}
+[data-hero]:is(
+    [data-step="s3"],
+    [data-step="s3b"],
+    [data-step="s4"],
+    [data-step="s5"],
+    [data-step="s5b"],
+    [data-step="s5c"],
+    [data-step="s5d"],
+    [data-step="s6"],
+    [data-step="end"]
+) {
+    --s3: 1;
+}
+[data-hero]:is(
+    [data-step="s3b"],
+    [data-step="s4"],
+    [data-step="s5"],
+    [data-step="s5b"],
+    [data-step="s5c"],
+    [data-step="s5d"],
+    [data-step="s6"],
+    [data-step="end"]
+) {
+    --s3b: 1;
+}
+[data-hero]:is(
+    [data-step="s4"],
+    [data-step="s5"],
+    [data-step="s5b"],
+    [data-step="s5c"],
+    [data-step="s5d"],
+    [data-step="s6"],
+    [data-step="end"]
+) {
+    --s4: 1;
+}
+[data-hero]:is([data-step="s5"], [data-step="s5b"], [data-step="s5c"], [data-step="s5d"], [data-step="s6"], [data-step="end"]) {
+    --s5: 1;
+}
+[data-hero]:is([data-step="s5b"], [data-step="s5c"], [data-step="s5d"], [data-step="s6"], [data-step="end"]) {
+    --s5b: 1;
+}
+[data-hero]:is([data-step="s5c"], [data-step="s5d"], [data-step="s6"], [data-step="end"]) {
+    --s5c: 1;
+}
+[data-hero]:is([data-step="s5d"], [data-step="s6"], [data-step="end"]) {
+    --s5d: 1;
+}
+[data-hero]:is([data-step="s6"], [data-step="end"]) {
+    --s6: 1;
+}
+
+/** The final state without a director: Save-Data, and reduced motion (no story, no transitions). */
+:where([data-save-data]) [data-hero],
+[data-hero][data-save-data] {
+    --s1: 1;
+    --s1b: 1;
+    --s2: 1;
+    --s3: 1;
+    --s3b: 1;
+    --s4: 1;
+    --s5: 1;
+    --s5b: 1;
+    --s5c: 1;
+    --s5d: 1;
+    --s6: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-hero] {
+        --s1: 1;
+        --s1b: 1;
+        --s2: 1;
+        --s3: 1;
+        --s3b: 1;
+        --s4: 1;
+        --s5: 1;
+        --s5b: 1;
+        --s5c: 1;
+        --s5d: 1;
+        --s6: 1;
+    }
+
+    /** The pause / replay control has nothing to control (§3.2); it keeps its row so nothing shifts. */
+    [data-hero-control] {
+        visibility: hidden;
+    }
+}
+
+/** Each element names the beat it follows; `--on` is that beat's switch. */
+[data-beat="s1"] {
+    --on: var(--s1);
+}
+[data-beat="s1b"] {
+    --on: var(--s1b);
+}
+[data-beat="s2"] {
+    --on: var(--s2);
+}
+[data-beat="s3"] {
+    --on: var(--s3);
+}
+[data-beat="s4"] {
+    --on: var(--s4);
+}
+[data-beat="s5"] {
+    --on: var(--s5);
+}
+[data-beat="s5b"] {
+    --on: var(--s5b);
+}
+[data-beat="s5c"] {
+    --on: var(--s5c);
+}
+[data-beat="s5d"] {
+    --on: var(--s5d);
+}
+[data-beat="s6"] {
+    --on: var(--s6);
+}
+/** The toast: in at S1, out at S3b. */
+[data-beat="s1-s3b"] {
+    --on: calc(var(--s1) - var(--s3b));
+}
+/** The sidebar chip: the order joins the processing queue at S1b and leaves it at S6. */
+[data-beat="s1b-s6"] {
+    --on: calc(var(--s1b) - var(--s6));
+}
+/** The «در انتظار ارسال» tile: ۱۱ → ۱۲ at S3, back to ۱۱ at S6. */
+[data-beat="s3-s6"] {
+    --on: calc(var(--s3) - var(--s6));
+}
+/** The new row's arrival wash: on at S2, faded by the time the KPIs move (S3). */
+[data-beat="s2-s3"] {
+    --on: calc(var(--s2) - var(--s3));
+}
+
+/* -------------------------------------------------------------------------- */
+/*  State helpers                                                              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A before / after pair stacked in one grid cell: both values always take part in layout, so the
+ * box is as wide as the wider one and a swap never shifts its neighbours (CLS 0).
+ */
+.hx-swap {
+    display: inline-grid;
+}
+
+.hx-swap > * {
+    grid-area: 1 / 1;
+}
+
+[data-v="before"] {
+    opacity: calc(1 - var(--on, 0));
+}
+
+[data-v="after"] {
+    opacity: var(--on, 0);
+}
+
+/** Present only while the beat is on (the toast, the bell's dot, the scrim). */
+.hx-fade {
+    opacity: var(--on, 0);
+}
+
+/** The toast rises 8px into place. */
+.hx-toast {
+    opacity: var(--on, 0);
+    translate: 0 calc((1 - var(--on, 0)) * -8px);
+}
+
+/** The bell's unread dot pops in. */
+.hx-dot {
+    opacity: var(--on, 0);
+    scale: var(--on, 0);
+}
+
+/** The scrim behind the order preview: the admin's `--overlay`, at 40% (§3.2 S4). */
+.hx-scrim {
+    opacity: calc(var(--on, 0) * 0.4);
+}
+
+/** The order preview sheet, parked past the inline-end edge until S4 slides it in. */
+.hx-sheet {
+    translate: calc(var(--mk-dir) * (1 - var(--on, 0)) * 100%) 0;
+}
+
+/**
+ * A list that makes room for a new first entry: the entry sits above the visible area, and the
+ * list slides down by its height when the beat turns on (recent orders S2: 44px; the order history
+ * S5d). The parent clips; only `transform` moves.
+ */
+.hx-push {
+    translate: 0 calc((var(--on, 0) - 1) * var(--hx-push));
+}
+
+/** The arriving row's wash (`--selected`), then the open row's selection once its preview is up (S4). */
+.hx-arrival {
+    background-color: hsl(var(--selected) / clamp(0, var(--on, 0) + var(--s4), 1));
+}
+
+/** The history's lead dot: violet while it is the newest entry, the quiet grey once S5d adds one above it. */
+.hx-lead-dot {
+    background-color: color-mix(in srgb, hsl(var(--border-strong)) calc(var(--on, 0) * 100%), hsl(var(--primary)));
+}
+
+/** The pressed confirm (S5): the primary's hover fill. */
+.hx-press {
+    background-color: color-mix(in srgb, hsl(var(--primary-hover)) calc(var(--on, 0) * 100%), hsl(var(--primary)));
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Admin chrome the utilities cannot express                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A table header cell's paint, copied from `packages/panel-kit/src/table-head.css`: the tinted band,
+ * the 1px rule at its foot and an inset separator tick on the inline-end edge (none after the last).
+ */
+.hx-th {
+    --hx-separator-to: to left;
+    background-color: hsl(var(--table-header));
+    background-image:
+        linear-gradient(to top, hsl(var(--table-rule)) 1px, transparent 1px),
+        linear-gradient(var(--hx-separator-to), hsl(var(--table-separator)) 1px, transparent 1px);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size:
+        100% 100%,
+        100% 50%;
+}
+
+[dir="rtl"] .hx-th {
+    --hx-separator-to: to right;
+}
+
+.hx-th:last-child {
+    background-size:
+        100% 100%,
+        0 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  The stage: shade, floor light, bezel, shine, bottom dissolve               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The hero band's canvas shade (craft §3.2 layer 1): the centre reads lit because the edges sit about
+ * 2% darker. It fades out before the band ends, so the next section meets plain canvas, never an edge.
+ */
+.mk-hero {
+    position: relative;
+    isolation: isolate;
+}
+
+.mk-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: var(--mk-hero-shade);
+    mask-image: linear-gradient(to bottom, #000 70%, transparent);
+    pointer-events: none;
+}
+
+/** H1 lines carry a bleed so neither the entrance blur nor the dots of پ ی گ ever clip (§3.2). */
+.mk-hero-line {
+    display: block;
+    padding: 0.25em 0.4em;
+    margin: -0.25em -0.4em;
+}
+
+/**
+ * The stage: the frame's own box, fixed at 1200×720 (CLS 0). Narrower viewports keep the true size and
+ * crop at the inline-end (the frame starts at the inline-start edge and overflows away from it).
+ */
+.mk-hero-stage {
+    position: relative;
+    inline-size: var(--mk-frame-w);
+    block-size: var(--mk-frame-h);
+    margin-inline: auto;
+}
+
+/**
+ * The floor light (craft §3.2 layer 2): a pool of white under the frame's lower half with a faint
+ * violet core, one of the page's two sanctioned non-action violets. It sits behind the frame and
+ * outside the bottom dissolve, so the pool stays under the fade.
+ */
+.mk-hero-floor {
+    position: absolute;
+    inset: 30% -18% -28%;
+    z-index: -1;
+    background: var(--mk-hero-floor);
+    pointer-events: none;
+}
+
+/**
+ * The bottom dissolve (§3.2: 160px): a mask layer padded past the frame so the frame's shadow sits
+ * inside it and fades with the frame, instead of being cut at the frame's edge.
+ */
+.mk-hero-dissolve {
+    --hx-pad-x: 200px;
+    --hx-pad-top: 48px;
+    --hx-pad-bottom: 220px;
+    --hx-fade: 160px;
+    position: absolute;
+    inset: calc(var(--hx-pad-top) * -1) calc(var(--hx-pad-x) * -1) calc(var(--hx-pad-bottom) * -1);
+    padding: var(--hx-pad-top) var(--hx-pad-x) var(--hx-pad-bottom);
+    mask-image: linear-gradient(
+        to bottom,
+        #000 calc(100% - var(--hx-pad-bottom) - var(--hx-fade)),
+        transparent calc(100% - var(--hx-pad-bottom))
+    );
+    pointer-events: none;
+}
+
+/**
+ * The bezel (craft §3.1): a 6px gray-3 rim, 14px outside / 8px inside, a `--border` hairline and the
+ * inset white top highlight, under the frame shadow.
+ */
+.mk-hero-frame {
+    position: relative;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: var(--mk-frame-bezel);
+    border-radius: var(--mk-radius-frame);
+    background-color: hsl(var(--gray-3));
+    box-shadow:
+        var(--mk-frame-highlight),
+        inset 0 0 0 1px hsl(var(--border)),
+        var(--mk-shadow-frame);
+}
+
+/** The app inside the bezel: the admin shell at true size, clipped to the inner radius. */
+.mk-hero-app {
+    position: relative;
+    display: flex;
+    block-size: 100%;
+    overflow: hidden;
+    border-radius: var(--mk-radius-frame-inner);
+    background-color: hsl(var(--background));
+    box-shadow: 0 0 0 1px hsl(var(--border-subtle));
+    contain: layout paint;
+}
+
+/**
+ * The parked shine (craft §3.2 layer 3): a 1px violet-8 edge revealed through a radial mask at the
+ * frame's top-start corner (the right in RTL), at 30% strength. P3's E4 sweeps it in from the far
+ * corner; at rest it stays here, the other sanctioned non-action violet.
+ */
+.mk-hero-shine {
+    --mx: calc(50% - var(--mk-dir) * 50%);
+    --my: 0%;
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--mk-shine);
+    border-radius: inherit;
+    opacity: 0.3;
+    mask-image: radial-gradient(240px 240px at var(--mx) var(--my), #000, #0009 30%, #0003 50%, transparent 70%);
+    pointer-events: none;
+}
+
+/** The caption row under the frame: the caption at the start, the control at the end. */
+.mk-hero-caption {
+    max-inline-size: var(--mk-frame-w);
+    margin-inline: auto;
+}
