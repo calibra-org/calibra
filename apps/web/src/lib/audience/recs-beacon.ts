@@ -1,4 +1,5 @@
 import { isBotUserAgent, isPrefetchRequest } from "#/lib/audience/user-agent";
+import { prefersNoTracking } from "#/lib/audience/visit";
 import { REC_WIDGETS, type RecBeaconVariant, type RecSource, type RecWidget } from "#/lib/recs/measure";
 
 /**
@@ -6,6 +7,9 @@ import { REC_WIDGETS, type RecBeaconVariant, type RecSource, type RecWidget } fr
  * (`POST /storefront/rec-events`). Pure: the route handler passes the parsed body and a header
  * getter. Drops speculative loads, bots and automation like every other beacon, then keeps only
  * well-formed entries (closed enums, positive ids, at most 20 of each).
+ *
+ * The arm is never forwarded: the API derives it from the signed visitor id and the GPC / DNT
+ * preference this handler adds (`no_tracking`). Only the page's `eligible` bit goes on, as a hint.
  */
 
 const WIDGETS = new Set<string>(REC_WIDGETS);
@@ -20,7 +24,10 @@ const MAX = 20;
 
 export interface RecEventsPayload {
     visitor_id?: string;
-    arm?: { variant: "treatment" | "holdout"; eligible: boolean; analyzed: boolean };
+    /** The browser asked not to be tracked (GPC / DNT): the API never analyses the visit. */
+    no_tracking?: boolean;
+    /** Only the eligibility hint; the API derives the arm itself. */
+    arm?: { eligible: boolean };
     impressions?: Array<{
         widget: RecWidget;
         source: RecSource;
@@ -74,7 +81,7 @@ export function buildRecEvents(input: {
         typeof arm.eligible === "boolean" &&
         typeof arm.analyzed === "boolean"
     ) {
-        payload.arm = { variant: arm.variant as "treatment" | "holdout", eligible: arm.eligible, analyzed: arm.analyzed };
+        payload.arm = { eligible: arm.eligible };
     }
 
     const impressions: NonNullable<RecEventsPayload["impressions"]> = [];
@@ -121,5 +128,6 @@ export function buildRecEvents(input: {
     if (positiveInt(body.adds, 50)) payload.cart_adds = body.adds;
 
     if (!payload.arm && !payload.impressions && !payload.events && !payload.cart_adds) return { kind: "drop", reason: "empty" };
+    if (prefersNoTracking(input.get)) payload.no_tracking = true;
     return { kind: "record", payload };
 }

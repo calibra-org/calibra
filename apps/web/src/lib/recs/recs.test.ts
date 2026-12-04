@@ -139,7 +139,7 @@ describe("the recommendation beacon (§5.3)", () => {
             kind: "record",
             payload: {
                 visitor_id: "abcdefghijklmnopqrstuv",
-                arm: { variant: "treatment", eligible: false, analyzed: true },
+                arm: { eligible: false },
                 impressions: [{ widget: "deals_for_you", source: "personal", variant: "treatment", viewable: true }],
                 events: [
                     {
@@ -164,6 +164,22 @@ describe("the recommendation beacon (§5.3)", () => {
             "drop",
         );
         assert.equal(buildRecEvents({ body: { k: "r" }, get: noHeaders(ANDROID), visitorId: null }).kind, "drop", "empty");
+    });
+
+    it("never forwards the client's arm; adds the GPC / DNT preference for the API to decide", () => {
+        const forged = buildRecEvents({
+            body: { k: "r", arm: { variant: "holdout", eligible: true, analyzed: true } },
+            get: noHeaders({ ...ANDROID, "sec-gpc": "1" }),
+            visitorId: "abcdefghijklmnopqrstuv",
+        });
+        assert.deepEqual(forged, {
+            kind: "record",
+            payload: { visitor_id: "abcdefghijklmnopqrstuv", arm: { eligible: true }, no_tracking: true },
+        });
+        const dnt = buildRecEvents({ body: { k: "r", adds: 1 }, get: noHeaders({ ...ANDROID, dnt: "1" }), visitorId: null });
+        assert.equal(dnt.kind === "record" ? dnt.payload.no_tracking : null, true);
+        const plain = buildRecEvents({ body: { k: "r", adds: 1 }, get: noHeaders(ANDROID), visitorId: null });
+        assert.equal(plain.kind === "record" ? plain.payload.no_tracking : null, undefined);
     });
 });
 
