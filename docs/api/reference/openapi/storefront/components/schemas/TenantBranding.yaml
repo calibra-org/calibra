@@ -26,7 +26,7 @@ properties:
     logoUrl:
         type: [string, "null"]
         description: Absolute logo URL, or null to render a name-derived monogram.
-        examples: ["https://cdn.raayti.ir/uploads/t1/2026/06/logo.svg"]
+        examples: ["https://cdn.raayti.com/uploads/t1/2026/06/logo.svg"]
     faviconUrl:
         type: [string, "null"]
         description: Absolute favicon URL, or null.

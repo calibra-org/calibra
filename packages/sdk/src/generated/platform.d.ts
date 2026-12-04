@@ -2143,7 +2143,7 @@ export interface components {
             temporary_password: string;
             /**
              * Format: uri
-             * @example https://aurora.admin.raayti.ir
+             * @example https://aurora.admin.raayti.com
              */
             admin_url: string;
         };
@@ -2163,7 +2163,7 @@ export interface components {
             /**
              * Format: uri
              * @description The tenant's admin panel URL to open with the impersonation token.
-             * @example https://aurora.admin.raayti.ir
+             * @example https://aurora.admin.raayti.com
              */
             admin_url: string;
         };

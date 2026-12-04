@@ -28,15 +28,15 @@ info:
           paired `get:` operation with an empty body.
     contact:
         name: Raayti Backend Team
-        url: https://raayti.ir/support
-        email: support@raayti.ir
+        url: https://raayti.com/support
+        email: support@raayti.com
     license:
         name: "UNLICENSED (Proprietary)"
 
 servers:
     - url: http://localhost:3333
       description: Local development
-    - url: https://api.raayti.ir
+    - url: https://api.raayti.com
       description: Production
 
 tags:
