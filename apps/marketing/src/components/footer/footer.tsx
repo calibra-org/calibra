@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import type { CSSProperties } from "react";
 
 import { LogoSlot } from "#/components/brand/logo-slot";
 import { NAV_ITEMS } from "#/components/header/nav-items";
@@ -14,6 +15,12 @@ import { anchorHref } from "#/lib/anchors";
  * (درباره ما، تماس) and «حقوقی» (قوانین و مقررات، حریم خصوصی) arrive with their pages in P5, and
  * «پشتیبانی» only with the owner's real channels (owner input #8): a footer link that goes nowhere
  * is worse than no link. The 120×120 enamad seal joins the bottom row once it is issued (#14).
+ *
+ * The grid sizes its tracks from the columns that actually render (`--mk-footer-cols`): the brand
+ * takes the slack, each link column is as wide as its longest link, so the last one sits flush at
+ * the inline-end (under the header CTA's edge) instead of a lone «محصول» in the second of four
+ * equal tracks. The brand stack's `gap-3` puts the tagline on the first link row's line (logo 24 + 12 ≈
+ * heading + `mt-4`).
  */
 export async function Footer() {
     const t = await getTranslations("footer");
@@ -29,8 +36,11 @@ export async function Footer() {
     return (
         <footer>
             <Keyline />
-            <Container className="grid gap-x-8 gap-y-12 pt-24 pb-16 max-lg:pt-18 max-md:pt-12 max-md:pb-10 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-                <div className="flex flex-col items-start gap-4">
+            <Container
+                style={{ "--mk-footer-cols": columns.length } as CSSProperties}
+                className="grid gap-x-16 gap-y-12 pt-24 pb-16 max-lg:pt-18 max-md:pt-12 max-md:pb-10 md:grid-cols-[minmax(0,1fr)_repeat(var(--mk-footer-cols),max-content)]"
+            >
+                <div className="flex flex-col items-start gap-3">
                     <LogoSlot />
                     <p className="max-w-[22rem] text-mk-small text-muted-foreground">{t("line")}</p>
                 </div>

@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import estedad from "../src/fonts/estedad/ranges.json";
+
 import fa from "./fa.json";
 
 /**
@@ -134,6 +136,34 @@ describe("no third-party origins in src", () => {
         const strays = sourceFiles(SRC)
             .filter((file) => file !== join("lib", "site.ts") && !/\.test\.tsx?$/.test(file))
             .filter((file) => /https?:\/\//.test(readFileSync(join(SRC, file), "utf8")));
+        expect(strays).toEqual([]);
+    });
+});
+
+/**
+ * Messages drawn in `font-display` (Estedad 600): the logo word, the H1, the manifesto, every
+ * chapter title, the FAQ title and the final CTA. Estedad is a subset, and a character outside it
+ * falls through to Vazirmatn mid-line, so display copy must stay inside the face's `unicode-range`.
+ */
+const DISPLAY_PATH = /^(?:brand\.name|hero\.title|manifesto\.(?:lead|rest)|ch\.[^.]+\.title|faq\.title|final\.title)$/;
+
+/** Whether `cp` is inside a CSS `unicode-range` list. */
+function inUnicodeRange(range: string, cp: number): boolean {
+    return range.split(",").some((part) => {
+        const [a, b = a] = part.replace("U+", "").split("-");
+        return cp >= Number.parseInt(a!, 16) && cp <= Number.parseInt(b!, 16);
+    });
+}
+
+describe("display copy", () => {
+    it("draws every character in Estedad, never a fallback face", () => {
+        const display = MESSAGES.filter(([path]) => DISPLAY_PATH.test(path));
+        expect(display.length).toBeGreaterThan(0);
+        const strays = display.flatMap(([path, value]) =>
+            [...value.replace(/<\/?bdi>/g, "").replace(/\{[^{}]*\}/g, "")]
+                .filter((ch) => !inUnicodeRange(estedad.display, ch.codePointAt(0)!))
+                .map((ch) => `${path}: U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}`),
+        );
         expect(strays).toEqual([]);
     });
 });

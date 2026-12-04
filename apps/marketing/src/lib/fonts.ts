@@ -13,8 +13,13 @@ import localFont from "next/font/local";
  *
  * **Estedad 600** draws the display lines (`font-display`: H1, H2, the final CTA). One static
  * instance subset by `scripts/build-estedad-subset.mjs` (`src/fonts/estedad/ranges.json`). Preloaded:
- * it carries the LCP element, the hero H1. `adjustFontFallback: "Arial"` makes `next/font` emit a
- * metric-matched Arial face, so the swap from fallback to Estedad does not move the H1.
+ * it carries the LCP element, the hero H1. `adjustFontFallback: false` on purpose: with a metric
+ * fallback `next/font` puts an `"Estedad Fallback"` face (a local Arial, no `unicode-range`) straight
+ * after Estedad, so every character outside the subset (©, U+2212, Latin Extended…) and, while the
+ * file loads, the whole line would draw in Arial (Arial's own Arabic on Windows). Without it the next
+ * family in `--font-display` is Vazirmatn, also preloaded, which draws Persian correctly. The cost is
+ * a possible reflow of the H1 on the Estedad swap; both files are preloaded, so the window is short.
+ * `messages/fa.test.ts` keeps display copy inside the subset, so after the swap nothing falls back.
  *
  * Each call is named after the family on purpose: `next/font` names a call's CSS variable value and
  * its fallback face after the binding (`"Vazirmatn", "Vazirmatn Fallback"`), whatever `font-family`
@@ -74,7 +79,7 @@ const Estedad = localFont({
     style: "normal",
     display: "swap",
     preload: true,
-    adjustFontFallback: "Arial",
+    adjustFontFallback: false,
     variable: "--font-estedad",
     declarations: [
         { prop: "font-family", value: "Estedad" },

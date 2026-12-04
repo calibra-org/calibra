@@ -527,12 +527,13 @@ html[lang="fa"] {
     --mk-fade-end: linear-gradient(to right, #000 calc(100% - 400px), transparent);
 
     /**
-     * Page hairlines (§3.3): 1px, and 0.5px on 2× screens (Linear's `--border-hairline`). A half-pixel
-     * line in `--border-subtle` vanishes on `#FAFAFB`, so the thin line steps up to `--border`.
-     * Inside `[data-admin-mock]` borders stay the admin's own 1px.
+     * Page hairlines (§3.3, §3.3b): 1px, and 0.5px on 2× screens (Linear's `--border-hairline`), in
+     * `--border` at both densities. `--border-subtle` all but vanishes on `#FAFAFB`, and the header's
+     * edge must stay visible when dark copy scrolls under its glass. Inside `[data-admin-mock]`
+     * borders stay the admin's own 1px.
      */
     --mk-hairline: 1px;
-    --mk-hairline-colour: var(--border-subtle);
+    --mk-hairline-colour: var(--border);
     /** The engraved divider: an ink hairline with a white one under it, full bleed (Linear). */
     --mk-keyline: linear-gradient(
         hsl(var(--mk-hairline-colour)) 0 var(--mk-hairline),
@@ -589,7 +590,11 @@ html[lang="fa"] {
     --mk-shop-accent: 30 100% 43.5%;
 }
 
-:where([dir="rtl"]) {
+/**
+ * Right-to-left flips the sign and the inline-end mask. `:root:where(…)` keeps `:root`'s specificity
+ * and wins by source order; a bare `:where([dir="rtl"])` is (0,0,0) and loses to the block above.
+ */
+:root:where([dir="rtl"]) {
     --mk-dir: -1;
     --mk-fade-end: linear-gradient(to left, #000 calc(100% - 400px), transparent);
 }
@@ -597,7 +602,6 @@ html[lang="fa"] {
 @media (min-resolution: 2dppx) {
     :root {
         --mk-hairline: 0.5px;
-        --mk-hairline-colour: var(--border);
     }
 }
 

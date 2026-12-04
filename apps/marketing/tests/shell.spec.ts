@@ -126,6 +126,13 @@ test.describe("shell", () => {
         await expect(page.locator("html")).toHaveAttribute("lang", "fa");
         await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
         await expect(page.locator("meta[name='color-scheme']")).toHaveAttribute("content", "only light");
+        /** The RTL token block must beat `:root`'s, or every signed translate and end-mask points the wrong way. */
+        const direction = await page.evaluate(() => {
+            const style = getComputedStyle(document.documentElement);
+            return { dir: style.getPropertyValue("--mk-dir").trim(), fade: style.getPropertyValue("--mk-fade-end") };
+        });
+        expect(direction.dir).toBe("-1");
+        expect(direction.fade).toContain("to left");
         await expect(page.locator("main#main")).toHaveCount(1);
         await expect(page.locator("h1")).toHaveCount(1);
         /** One main nav in the accessibility tree: the bar's from 768 up, the sheet's (once open) below. */
