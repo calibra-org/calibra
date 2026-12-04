@@ -120,12 +120,11 @@ export function useAudienceVitals(win: Pick<ReportWindow, "from" | "to">) {
 }
 
 export type RecommendationsReport = S["RecommendationsReport"];
-export type RecsExperimentRead = S["RecsExperimentRead"];
 
 /**
  * The Recommendations card (Deals for you, `docs/recommendations-reference.md`): the shop's impressions,
- * clicks, CTR and orders that involved a recommendation for the window, plus the gain measured across
- * all shops. Refreshed by the API's 15-minute recommendations rollup.
+ * clicks, CTR and orders that involved a recommendation for the window, and whether personal
+ * recommendations are on. Refreshed by the API's 15-minute recommendations rollup.
  */
 export function useRecommendationsReport(win: Pick<ReportWindow, "from" | "to">) {
     const locale = useLocale() as Locale;

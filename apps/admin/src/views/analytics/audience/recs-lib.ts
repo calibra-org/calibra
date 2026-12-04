@@ -1,37 +1,11 @@
-import type { RecsExperimentRead, RecommendationsReport } from "#/lib/queries/audience";
+import type { RecommendationsReport } from "#/lib/queries/audience";
 
 /**
- * Pure rules of the Recommendations card (`docs/recommendations-reference.md`, D20).
- *
- * - A gain is shown only when the read says `ok`; `collecting` (too few holdout visitors, or under
- *   14 days) and `srm` (the 90/10 split is off: a measurement problem, never a result) say so in words.
- * - Percents are in percent units for `formatPercent` / `formatSignedDelta` (0.123 → 12.3).
+ * Pure rules of the Recommendations card (`docs/recommendations-reference.md`, D20). Percents are in
+ * percent units for `formatPercent` (0.123 → 12.3).
  */
 
-export type GainView =
-    | { kind: "collecting" }
-    | { kind: "paused" }
-    | { kind: "ok"; lift: number; low: number; high: number; positive: boolean; uncertain: boolean };
-
-/** How to show one experiment read. */
-export function gainView(read: RecsExperimentRead | null | undefined): GainView {
-    if (!read || read.status === "collecting") return { kind: "collecting" };
-    if (read.status === "srm") return { kind: "paused" };
-    if (read.lift === null || read.ci_low === null || read.ci_high === null) return { kind: "collecting" };
-    const low = read.ci_low * 100;
-    const high = read.ci_high * 100;
-    return {
-        kind: "ok",
-        lift: read.lift * 100,
-        low,
-        high,
-        positive: low > 0,
-        /** The interval crosses zero: no measurable gain or loss yet. */
-        uncertain: low <= 0 && high >= 0,
-    };
-}
-
-/** Where personal recommendations stand for this shop: off by the owner, waiting for the rollout, or live. */
+/** Where personal recommendations stand for this shop: off by the owner, not switched on for it yet, or live. */
 export type RecsState = "off" | "rollout" | "live";
 
 export function recsState(personalization: RecommendationsReport["personalization"] | undefined): RecsState {

@@ -7116,7 +7116,7 @@
             "stock": "Stock as it stands right now; no date range.",
             "audience": "Who your visitors are, which devices they use and where they come from.",
             "map": "Orders, sales and customers per province. Click a province for its counties and best sellers.",
-            "recommendations": "Impressions, clicks and orders that involved a recommendation, per section, with the gain measured across all shops."
+            "recommendations": "Impressions, clicks and orders that involved a recommendation, per section."
         },
         "recommendations": {
             "title": "Personal recommendations",
@@ -7125,7 +7125,7 @@
             "retry": "Try again",
             "state": {
                 "off": "Personal recommendations are off for this shop; every shopper sees the deals band in your order.",
-                "rollout": "Personal recommendations are rolling out shop by shop and will reach this shop soon.",
+                "rollout": "Personal recommendations will turn on for this shop soon.",
                 "settings": "Recommendation settings"
             },
             "tiles": {
@@ -7137,17 +7137,6 @@
                 "fallback": "{share} of impressions showed the usual band",
                 "orders": "Orders that involved a recommendation",
                 "assisted": "{count} orders in the same visit after a click"
-            },
-            "gain": {
-                "platform": "Measured gain across all shops",
-                "platformNote": "A platform figure, not your shop alone: adds to cart of visitors who saw recommendations, compared with the 10% who saw the usual band.",
-                "shop": "Gain in your shop",
-                "shopNote": "Your shop only; the interval narrows with more visits.",
-                "shopTooSmall": "Not enough visits yet for a shop-level estimate.",
-                "collecting": "Collecting data; shown after at least 14 days and enough visits.",
-                "paused": "Measurement is paused while we check how visitors were split.",
-                "value": "{lift} adds to cart (95% interval: {low} to {high})",
-                "uncertain": "No measurable gain or loss yet."
             },
             "notes": {
                 "involved": "“Involved” means a recommendation was clicked in the same visit, not that it caused the order; many of these orders would have happened anyway.",
@@ -7162,8 +7151,8 @@
                 "ctrHint": "Clicks per impression seen on screen",
                 "orders": "Orders that involved a recommendation",
                 "assisted": "{count} orders in the same visit after a click",
-                "gain": "Measured gain across all shops",
-                "gainHint": "A platform figure"
+                "adds": "Added to cart after a click",
+                "addsHint": "From a recommendation, in the same visit"
             },
             "series": "Recommendation clicks, day by day",
             "seriesLabel": "Clicks",
@@ -7196,7 +7185,7 @@
                     "trending": "Trending this week",
                     "category_shortcuts": "Category page shortcuts"
                 },
-                "fallbackNote": "“Fallback shown” means the section showed its public content (too little data, or the visitor was in the comparison group). A high share means the shop needs more data."
+                "fallbackNote": "“Fallback shown” means the section showed its public content because there was not enough data for a personal list yet. A high share means the shop needs more data."
             },
             "products": {
                 "title": "Most clicked recommended products",
