@@ -41,7 +41,6 @@ export function CouponStatusTabs({ value, onChange, counts, locale, t }: CouponS
             value={value}
             onChange={onChange}
             locale={locale}
-            listClassName="gap-6"
             tabs={TAB_ORDER.map((key) => ({ key, label: t(`tabs.${key}`), count: tabCount(counts, key) }))}
         />
     );

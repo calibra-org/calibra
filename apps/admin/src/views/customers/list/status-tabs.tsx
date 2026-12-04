@@ -49,7 +49,6 @@ export function CustomerStatusTabs({ value, onChange, counts, locale, t }: Custo
             value={value}
             onChange={onChange}
             locale={locale}
-            listClassName="gap-6"
             tabs={TAB_ORDER.map((key) => ({ key, label: t(`tabs.${key}`), count: tabCount(counts, key) }))}
         />
     );

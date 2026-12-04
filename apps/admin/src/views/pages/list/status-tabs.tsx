@@ -24,7 +24,6 @@ export function PageStatusTabs({
             value={value}
             onChange={onChange}
             locale={locale}
-            listClassName="gap-6"
             aria-label={t("tabsLabel")}
             tabs={PAGE_TABS.map((key) => ({ key, label: t(`tabs.${key}`), count: counts?.[key] }))}
         />

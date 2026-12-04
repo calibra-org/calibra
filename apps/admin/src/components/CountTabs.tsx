@@ -8,7 +8,6 @@ import { TabCount, useStableCounts } from "#/components/ui/tab-count";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { formatNumber } from "#/lib/format";
 import { useHydrated } from "#/lib/hooks/use-hydrated";
-import { cn } from "#/lib/utils";
 
 export interface CountTab<K extends string> {
     key: K;
@@ -23,8 +22,6 @@ interface CountTabsProps<K extends string> {
     onChange: (next: K) => void;
     locale: Locale;
     "aria-label"?: string;
-    /** Extra classes for the `TabsList` (gap, height, `w-max` inside a scroll wrapper …). */
-    listClassName?: string;
     /** Use the list's own sideways scroll + edge fades (off when a parent wrapper scrolls). */
     scrollable?: boolean;
     /**
@@ -60,7 +57,6 @@ export function CountTabs<K extends string>({
     onChange,
     locale,
     "aria-label": ariaLabel,
-    listClassName,
     scrollable = true,
     placement = "page",
     trailing,
@@ -72,7 +68,7 @@ export function CountTabs<K extends string>({
     const strip = (
         <Tabs value={value} onValueChange={(next) => onChange(next as K)} variant="line" aria-label={ariaLabel}>
             {/** The line variant as-is (36px tabs, `px-2.5`, the dark underline): the same tabs as the analytics reports. */}
-            <TabsList scrollable={scrollable} withBorder={false} className={cn("w-full justify-start", listClassName)}>
+            <TabsList scrollable={scrollable} withBorder={false} className="w-full justify-start">
                 {tabs.map((tab) => (
                     <TabsTrigger key={tab.key} value={tab.key}>
                         <span>{tab.label}</span>
