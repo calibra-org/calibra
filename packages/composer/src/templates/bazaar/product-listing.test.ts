@@ -29,8 +29,37 @@ describe("product page", () => {
     it("defaults to today's blocks in today's order", () => {
         const doc = fresh();
         expect(types(zone(doc, "product", "details"))).toEqual(["pdp_description", "pdp_specs", "pdp_reviews"]);
-        expect(types(zone(doc, "product", "rails"))).toEqual(["pdp_related", "pdp_more_from_brand", "pdp_recently_viewed"]);
+        expect(types(zone(doc, "product", "rails"))).toEqual([
+            "pdp_related",
+            "pdp_bought_together",
+            "pdp_more_from_brand",
+            "pdp_recently_viewed",
+        ]);
         expect(doc.pages.product!.settings).toEqual({ key_features: true });
+    });
+
+    it("recommendation rails: similar by default, also-viewed as a second rail, goes-with 2–8 (§3.4 W1–W3)", () => {
+        const doc = fresh();
+        const related = zone(doc, "product", "rails").find((s) => s.type === "bazaar.pdp_related")!;
+        expect(related.settings).toMatchObject({ source: "auto", count: 12, title: null });
+        const together = zone(doc, "product", "rails").find((s) => s.type === "bazaar.pdp_bought_together")!;
+        expect(together.settings).toMatchObject({ count: 4, title: null });
+
+        const second = ok(insert(doc, "product", "rails", "pdp_related", 2));
+        const alsoViewed = added(doc, second, "product", "rails");
+        alsoViewed.settings.source = "also_viewed";
+        expect(codes(second)).toEqual([]);
+        expect(insert(second, "product", "rails", "pdp_related").ok).toBe(false);
+
+        const bad = fresh();
+        zone(bad, "product", "rails").find((s) => s.type === "bazaar.pdp_related")!.settings.source = "trending";
+        expect(codes(bad)).toContain("setting_invalid");
+        const tooMany = fresh();
+        zone(tooMany, "product", "rails").find((s) => s.type === "bazaar.pdp_bought_together")!.settings.count = 9;
+        expect(codes(tooMany)).toContain("setting_invalid");
+        const tooFew = fresh();
+        zone(tooFew, "product", "rails").find((s) => s.type === "bazaar.pdp_bought_together")!.settings.count = 1;
+        expect(codes(tooFew)).toContain("setting_invalid");
     });
 
     it("keeps the description, specs and reviews (hide only), never the buy box", () => {

@@ -186,10 +186,42 @@ export const PDP_NOTE = details("pdp_note", {
     hints: [emptyWhen("pdp_note", "body", (s) => isEmptyText(s.body))],
 });
 
+/**
+ * Similar items (`docs/recommendations.md` §3.4 W1, W2): the product's similar list (merchant picks,
+ * then behaviour blended with catalog similarity; else the same category by popularity under its own
+ * title). `source: also_viewed` shows "Shoppers who viewed this also viewed" instead (gated co-views
+ * only); a page may hold one of each.
+ */
 export const PDP_RELATED = rails("pdp_related", {
     group: "products",
     icon: "Layers",
-    settings: [titleField("pdp_related"), countField(4, 12, 12)],
+    limits: { maxPerPage: 2, duplicable: true },
+    settings: [
+        titleField("pdp_related"),
+        {
+            key: "source",
+            kind: "select",
+            label: key("pdp_related", "fields.source"),
+            help: key("pdp_related", "fields.source_help"),
+            group: "content",
+            options: [
+                { value: "auto", label: key("pdp_related", "options.auto") },
+                { value: "also_viewed", label: key("pdp_related", "options.also_viewed") },
+            ],
+            default: "auto",
+        },
+        countField(4, 12, 12),
+    ],
+});
+
+/**
+ * Goes well with this / Frequently bought together (`docs/recommendations.md` §3.4 W3): the merchant's
+ * cross-sells, then products bought or carted together. Never padded: it hides below 2 items.
+ */
+export const PDP_BOUGHT_TOGETHER = rails("pdp_bought_together", {
+    group: "products",
+    icon: "Package",
+    settings: [titleField("pdp_bought_together"), countField(2, 8, 4)],
 });
 
 export const PDP_MORE_FROM_BRAND = rails("pdp_more_from_brand", {
@@ -231,6 +263,7 @@ export const PRODUCT_SECTIONS: SectionDefinition[] = [
     PDP_BADGES,
     PDP_NOTE,
     PDP_RELATED,
+    PDP_BOUGHT_TOGETHER,
     PDP_MORE_FROM_BRAND,
     PDP_RECENTLY_VIEWED,
     PDP_COLLECTION,
@@ -256,7 +289,9 @@ export const PRODUCT_PAGE: PageDefinition = {
             key: "rails",
             label: "composer.zones.rails",
             locked: false,
-            accepts: [PDP_RELATED, PDP_MORE_FROM_BRAND, PDP_RECENTLY_VIEWED, PDP_COLLECTION, PDP_TRUST].map((s) => s.type),
+            accepts: [PDP_RELATED, PDP_BOUGHT_TOGETHER, PDP_MORE_FROM_BRAND, PDP_RECENTLY_VIEWED, PDP_COLLECTION, PDP_TRUST].map(
+                (s) => s.type,
+            ),
             max: 8,
         },
     ],
@@ -280,6 +315,7 @@ export const PRODUCT_PAGE: PageDefinition = {
             ],
             rails: [
                 instance("p_related", PDP_RELATED),
+                instance("p_goes_with", PDP_BOUGHT_TOGETHER),
                 instance("p_more_brand", PDP_MORE_FROM_BRAND),
                 instance("p_recent", PDP_RECENTLY_VIEWED),
             ],

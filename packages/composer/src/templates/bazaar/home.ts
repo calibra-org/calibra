@@ -332,6 +332,37 @@ export const OFFER_GRIDS = home("offer_grids", {
             step: 1,
             default: 4,
         },
+        /**
+         * Personal mode (`docs/recommendations.md` §3.4 W5, W6, W8 card; D13): for a shopper with
+         * browsing evidence the cards become "{category} picks for you" (sub-category or product
+         * tiles), "Keep shopping for {category}" and one "Deals for you" card. Default on; it reaches
+         * a shop only through the platform rollout and the shop's own switch. Leftover slots keep
+         * today's cards, so the section never changes size.
+         */
+        {
+            key: "personalize",
+            kind: "toggle",
+            label: field("personalize"),
+            help: field("personalize_cards_help"),
+            group: "content",
+            default: true,
+        },
+        {
+            key: "keep_shopping",
+            kind: "toggle",
+            label: field("keep_shopping"),
+            help: field("keep_shopping_help"),
+            group: "content",
+            default: true,
+        },
+        {
+            key: "deals_card",
+            kind: "toggle",
+            label: field("deals_card"),
+            help: field("deals_card_help"),
+            group: "content",
+            default: true,
+        },
         ...dividerFields,
     ],
 });
@@ -466,6 +497,44 @@ export const COLLECTION_RAIL = defineSection("collection_rail", {
         pickerEmpty("collection", empty("pick_collection")),
         collectionHasProducts,
         samePickTwice("collection", hint("same_collection")),
+    ],
+});
+
+/**
+ * "Related to items you viewed" (`docs/recommendations.md` §3.4 W9, §6.9): a personal rail from the
+ * shopper's newest views and their neighbours, over a public fallback rail (best sellers or new
+ * arrivals) under the fallback's own title. Gallery-only until its holdout read is positive; only the
+ * `browsing` source exists today (the others are Phase 2, behind the offline harness).
+ */
+export const FOR_YOU_RAIL = home("for_you_rail", {
+    group: "products",
+    icon: "Sparkles",
+    limits: { maxPerPage: 1 },
+    settings: [
+        {
+            key: "source",
+            kind: "select",
+            label: field("for_you_source"),
+            group: "content",
+            options: [{ value: "browsing", label: option("for_you_source", "browsing") }],
+            default: "browsing",
+        },
+        title(),
+        count(6, 24, 12),
+        {
+            key: "fallback",
+            kind: "select",
+            label: field("for_you_fallback"),
+            help: field("for_you_fallback_help"),
+            group: "content",
+            options: [
+                { value: "best_selling", label: option("for_you_fallback", "best_selling") },
+                { value: "newest", label: option("for_you_fallback", "newest") },
+            ],
+            default: "best_selling",
+        },
+        cardField("plain"),
+        ...dividerFields,
     ],
 });
 
@@ -631,7 +700,14 @@ export const HOME_CLASSIC_SECTIONS: SectionDefinition[] = [
 ];
 
 /** The gallery-only types the home adds (two of them shared with the product and listing pages). */
-export const HOME_NEW_SECTIONS: SectionDefinition[] = [COLLECTION_RAIL, CATEGORY_RAIL, CATEGORY_SPOTLIGHT, STORY, SERVICE_BADGES];
+export const HOME_NEW_SECTIONS: SectionDefinition[] = [
+    COLLECTION_RAIL,
+    CATEGORY_RAIL,
+    CATEGORY_SPOTLIGHT,
+    STORY,
+    SERVICE_BADGES,
+    FOR_YOU_RAIL,
+];
 
 /** Every non-banner section type the home catalogue registers. */
 export const HOME_SECTIONS: SectionDefinition[] = [...HOME_CLASSIC_SECTIONS, ...HOME_NEW_SECTIONS];
