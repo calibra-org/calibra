@@ -59,3 +59,16 @@ export function compactMillions(rial: number): { amount: string; unit: string } 
         unit: adminString("Dashboard.scale.million", { symbol: "تومان" }),
     };
 }
+
+const fixedDecimal = new Intl.NumberFormat("fa-IR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/**
+ * The figures a headline amount passes through on its way from `beforeRial` to `afterRial`, `steps`
+ * evenly spaced and ending on `afterRial` (craft §3.4 S3: «درآمد امروز» counts up in six text steps).
+ * Always one decimal (`۴۷٫۰`, not `۴۷`), so every step is as wide as the figure it replaces.
+ */
+export function compactMillionsSteps(beforeRial: number, afterRial: number, steps: number): string[] {
+    return Array.from({ length: steps }, (_, index) =>
+        fixedDecimal.format((beforeRial + ((afterRial - beforeRial) * (index + 1)) / steps) / RIAL_PER_TOMAN / 1_000_000),
+    );
+}

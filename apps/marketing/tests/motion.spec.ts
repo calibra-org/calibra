@@ -27,7 +27,7 @@ async function openPlaying(page: Page) {
 async function pause(page: Page) {
     await control(page).click();
     await page.mouse.move(8, 8);
-    await expect(control(page)).toHaveAttribute("aria-pressed", "true");
+    await expect(control(page)).toHaveText("ادامه");
 }
 
 /**
@@ -52,7 +52,7 @@ async function pauseOn(page: Page, step: string) {
         step,
     );
     await page.mouse.move(8, 8);
-    await expect(control(page)).toHaveAttribute("aria-pressed", "true");
+    await expect(control(page)).toHaveText("ادامه");
 }
 
 test.describe("hero motion", () => {
@@ -62,10 +62,10 @@ test.describe("hero motion", () => {
         await expect(hero(page)).toHaveAttribute("data-step", /.+/, { timeout: 6_000 });
         await expect(hero(page)).toHaveAttribute("data-step", "end", { timeout: 12_000 });
         await expect(control(page)).toHaveText("پخش دوباره");
-        await expect(control(page)).not.toHaveAttribute("aria-pressed");
+        await expect(control(page)).toHaveAccessibleName("پخش دوباره انیمیشن پنل نمونه");
         await control(page).click();
         await expect(hero(page)).not.toHaveAttribute("data-step", /.+/);
-        await expect(control(page)).toHaveAttribute("aria-pressed", "false");
+        await expect(control(page)).toHaveText("توقف");
         await expect(hero(page)).toHaveAttribute("data-step", /^s1b?$/, { timeout: 2_000 });
     });
 
@@ -92,16 +92,17 @@ test.describe("hero motion", () => {
         await expect(hero(page)).not.toHaveAttribute("data-step", /.+/);
     });
 
-    test("the control works from the keyboard and names itself by its visible label", async ({ page }, testInfo) => {
+    test("the control works from the keyboard and its name, not aria-pressed, carries the state", async ({ page }, testInfo) => {
         test.skip(isReduced(testInfo), "reduced motion hides the control");
         await openPlaying(page);
         await control(page).focus();
         await expect(control(page)).toHaveAccessibleName("توقف انیمیشن پنل نمونه");
+        await expect(control(page)).not.toHaveAttribute("aria-pressed");
         await page.keyboard.press("Space");
-        await expect(control(page)).toHaveAttribute("aria-pressed", "true");
         await expect(control(page)).toHaveAccessibleName("ادامه انیمیشن پنل نمونه");
+        await expect(control(page)).not.toHaveAttribute("aria-pressed");
         await page.keyboard.press("Enter");
-        await expect(control(page)).toHaveAttribute("aria-pressed", "false");
+        await expect(control(page)).toHaveAccessibleName("توقف انیمیشن پنل نمونه");
     });
 
     test("reduced motion shows the final state with the control hidden and no story", async ({ page }, testInfo) => {
@@ -121,6 +122,14 @@ test.describe("hero motion", () => {
         });
         await openReady(page);
         await expect(page.locator("html")).toHaveAttribute("data-save-data", "", { timeout: 3_000 });
+        const moving = await page.evaluate(
+            () =>
+                document
+                    .querySelector("[data-hero]")!
+                    .getAnimations({ subtree: true })
+                    .filter((animation) => animation instanceof CSSTransition).length,
+        );
+        expect(moving, "Save-Data snaps to the final state; no beat transitions").toBe(0);
         await expect(control(page)).toHaveCSS("visibility", "hidden");
         const kpi = page.locator(".mk-hero-app .text-kpi").first().locator("[data-v='after']");
         await expect(kpi).toHaveCSS("opacity", "1");

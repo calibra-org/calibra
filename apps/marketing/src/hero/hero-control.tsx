@@ -32,11 +32,13 @@ function whenIdle(run: () => void): () => void {
  * (nothing to control without JS); at idle time it checks the motion gate, loads the director as its
  * own chunk and hands it the frame.
  *
- * While the story plays or is paused it is a pause toggle: `aria-pressed` says whether the story is
- * paused, and the visible label names what a press does next («توقف», then «ادامه»). Its accessible
- * name starts with that label and adds what it acts on («توقف انیمیشن پنل نمونه»), so a voice
- * command for the visible word finds it (WCAG 2.5.3). Once the story holds it becomes a plain
- * «پخش دوباره» button: replay is an action, not a state, so it drops `aria-pressed`.
+ * It is a plain button whose label names what a press does next: «توقف» while the story plays,
+ * «ادامه» while it is paused, «پخش دوباره» once it holds. The label carries the state, so there is
+ * no `aria-pressed`: a toggle whose name also changes would announce «ادامه …, pressed», and
+ * "pressed" would contradict the name (the APG toggle-button rule; P2's frame doc made the same call
+ * and PLAN §3.2's "`aria-pressed`" is set aside for it). Its accessible name starts with the visible
+ * label and adds what it acts on («توقف انیمیشن پنل نمونه»), so a voice command for the visible word
+ * finds it (WCAG 2.5.3).
  *
  * Under reduced motion or Save-Data the stylesheet hides it (keeping its row, so nothing shifts) and
  * the director is never fetched.
@@ -73,7 +75,6 @@ export function HeroControl({ labels }: { labels: HeroControlLabels }) {
             disabled={phase === "waiting"}
             data-hero-control=""
             aria-label={`${action} ${labels.label}`}
-            aria-pressed={phase === "done" ? undefined : phase === "paused"}
             onClick={() => director.current?.toggle()}
             className="mk-focus-ring inline-flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-full px-3 text-mk-caption text-muted-foreground transition-[background-color,color,scale] duration-(--mk-hover-out) ease-mk-hover active:scale-[.97] active:duration-(--mk-hover-in) disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none mk-hover:bg-accent mk-hover:text-foreground mk-hover:duration-(--mk-hover-in)"
         >

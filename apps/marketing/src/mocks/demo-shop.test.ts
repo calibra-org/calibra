@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compactMillions, money, num, orderNo, shopTimeLabel, signedDelta } from "./dashboard-format";
+import { compactMillions, compactMillionsSteps, money, num, orderNo, shopTimeLabel, signedDelta } from "./dashboard-format";
 import {
     deltaPercent,
     incomingOrder,
@@ -112,5 +112,16 @@ describe("demo shop arithmetic", () => {
 
     it("keeps every product name short enough to show whole in the sheet and top products", () => {
         for (const product of Object.values(products)) expect([...product.name].length).toBeLessThanOrEqual(22);
+    });
+});
+
+describe("the revenue count (craft §3.4 S3)", () => {
+    it("counts ۴۵٫۸ → ۴۷٫۶ in six one-decimal steps, each as wide as the figure", () => {
+        const { before, after } = kpis.revenueToday.value;
+        const steps = compactMillionsSteps(before, after, 6);
+        expect(compactMillions(before).amount).toBe("۴۵٫۸");
+        expect(steps).toEqual(["۴۶٫۱", "۴۶٫۴", "۴۶٫۷", "۴۷٫۰", "۴۷٫۳", "۴۷٫۶"]);
+        expect(steps.at(-1)).toBe(compactMillions(after).amount);
+        for (const step of steps) expect([...step]).toHaveLength([...compactMillions(after).amount].length);
     });
 });

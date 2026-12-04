@@ -4,9 +4,10 @@
  * `hero-control.tsx` as its own chunk at idle time, so it never weighs on first load.
  *
  * It owns two attributes on the frame root (`[data-hero]`) and nothing else: `data-step`, which
- * `stage.css` turns into every visual state and transition, and `data-paused`. The one thing CSS
- * cannot do is roll a digit column by column, so the counters (S1b, S3, S6) are WAAPI animations
- * started here on top of the state CSS already shows.
+ * `stage.css` turns into every visual state and transition, and `data-paused`. The two things CSS
+ * cannot do are roll a digit column by column and count a figure up through values the markup does
+ * not hold, so the counters (the rolls at S1b, S3, S6; the revenue's count at S3) are WAAPI
+ * animations started here on top of the state CSS already shows.
  *
  * Clock rule: the E-beats are CSS, timed from first paint. The S-beats are timed from here, and S1
  * fires at `max(start, 3200 ms after navigation)`, so the calm dashboard has always finished fading
@@ -57,6 +58,15 @@ const ROLL_DISTANCE = 8;
 const ROLL_STAGGER = 60;
 const ROLL_EASE = "cubic-bezier(0.215, 0.61, 0.355, 1)";
 const ROLL_MS: Readonly<Record<string, number>> = { s1b: 250, s3: 600, s6: 600 };
+/**
+ * While a column rolls its cell fades out at the top and bottom edge, so the 8px travel leaves and
+ * arrives through a soft window instead of a hard cut (`.hx-roll` clips it to its line box). Only
+ * while the roll runs: a digit at rest is never faded.
+ */
+const ROLL_MASK = "linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%)";
+
+/** The revenue's count (craft §3.4 S3): six text steps over the beat's 900ms. */
+const COUNT_MS = 900;
 
 /** What the control shows: the story running, paused by the visitor, or held at its end. */
 export type Phase = "playing" | "paused" | "done";
@@ -96,6 +106,7 @@ function roll(root: HTMLElement, step: string): void {
         if (before === null || after === null) continue;
         const [leaving, arriving] = sign > 0 ? [before, after] : [after, before];
         const timing: KeyframeAnimationOptions = { duration, delay, easing: ROLL_EASE, fill: "backwards" };
+        column.animate([{ maskImage: ROLL_MASK }, { maskImage: ROLL_MASK }], { duration, delay });
         leaving.animate(
             [
                 { opacity: 1, translate: "0 0" },
@@ -110,6 +121,56 @@ function roll(root: HTMLElement, step: string): void {
             ],
             timing,
         );
+    }
+}
+
+/** Shown only while the animation's progress sits in `[from, to)` (offsets 0–1), hidden otherwise. */
+function shownBetween(from: number, to: number): Keyframe[] {
+    return [
+        { opacity: 0, offset: 0 },
+        { opacity: 0, offset: from },
+        { opacity: 1, offset: from },
+        { opacity: 1, offset: to },
+        { opacity: 0, offset: to },
+        { opacity: 0, offset: 1 },
+    ];
+}
+
+/**
+ * Counts each `.hx-count` figure whose beat turns on at `step` through its `data-count` steps: the
+ * old figure holds for the first sixth, each step in between shows for a sixth, and the stylesheet's
+ * own `after` (the last step) is left showing at the end. The steps in between are stacked into the
+ * same cell for the run and removed when it ends or is cancelled (a replay), so the markup at rest
+ * is the server's. Vazirmatn's tabular ۴ is a pixel wider than its other digits, so the box keeps
+ * its resting width for the run and a step in between centres in it rather than widening it (the
+ * unit after the figure never moves). Being WAAPI, a pause freezes the count with everything else.
+ */
+function count(root: HTMLElement, step: string): void {
+    for (const box of root.querySelectorAll<HTMLElement>(`.hx-count[data-beat="${step}"]`)) {
+        const before = box.querySelector<HTMLElement>('[data-v="before"]');
+        const after = box.querySelector<HTMLElement>('[data-v="after"]');
+        const values = (box.dataset.count ?? "").split(" ").filter(Boolean);
+        if (before === null || after === null || values.length < 2) continue;
+        const slice = 1 / values.length;
+        const timing: KeyframeAnimationOptions = { duration: COUNT_MS, easing: "linear" };
+        before.animate(shownBetween(0, slice), timing);
+        after.animate([{ opacity: 0 }, { opacity: 0 }], timing);
+        const between = values.slice(0, -1);
+        let pending = between.length;
+        box.style.inlineSize = getComputedStyle(box).inlineSize;
+        between.forEach((value, index) => {
+            const frame = document.createElement("span");
+            frame.textContent = value;
+            frame.style.opacity = "0";
+            frame.style.justifySelf = "center";
+            box.append(frame);
+            const remove = () => {
+                frame.remove();
+                pending -= 1;
+                if (pending === 0) box.style.inlineSize = "";
+            };
+            frame.animate(shownBetween((index + 1) * slice, (index + 2) * slice), timing).finished.then(remove, remove);
+        });
     }
 }
 
@@ -156,6 +217,7 @@ export function createDirector(
         next += 1;
         root.dataset.step = beat.step;
         roll(root, beat.step);
+        count(root, beat.step);
         if (beat.step === "end") {
             done = true;
             publish();

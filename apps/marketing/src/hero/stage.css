@@ -43,85 +43,34 @@
     --s6: 0;
 }
 
-[data-hero]:is(
-    [data-step="s1"],
-    [data-step="s1b"],
-    [data-step="s2"],
-    [data-step="s3"],
-    [data-step="s3b"],
-    [data-step="s4"],
-    [data-step="s5"],
-    [data-step="s5b"],
-    [data-step="s5c"],
-    [data-step="s5d"],
-    [data-step="s6"],
-    [data-step="end"]
-) {
+/**
+ * Each beat is on from its own step to the end. A beat in the first half names the steps before it
+ * (and `rewind`) as the ones it is off for; a beat in the second half names the steps it is on for:
+ * whichever list is shorter.
+ */
+[data-hero][data-step]:not([data-step="rewind"]) {
     --s1: 1;
 }
-[data-hero]:is(
-    [data-step="s1b"],
-    [data-step="s2"],
-    [data-step="s3"],
-    [data-step="s3b"],
-    [data-step="s4"],
-    [data-step="s5"],
-    [data-step="s5b"],
-    [data-step="s5c"],
-    [data-step="s5d"],
-    [data-step="s6"],
-    [data-step="end"]
-) {
+[data-hero][data-step]:not([data-step="s1"], [data-step="rewind"]) {
     --s1b: 1;
 }
-[data-hero]:is(
-    [data-step="s2"],
-    [data-step="s3"],
-    [data-step="s3b"],
-    [data-step="s4"],
-    [data-step="s5"],
-    [data-step="s5b"],
-    [data-step="s5c"],
-    [data-step="s5d"],
-    [data-step="s6"],
-    [data-step="end"]
-) {
+[data-hero][data-step]:not([data-step="s1"], [data-step="s1b"], [data-step="rewind"]) {
     --s2: 1;
 }
-[data-hero]:is(
-    [data-step="s3"],
-    [data-step="s3b"],
-    [data-step="s4"],
-    [data-step="s5"],
-    [data-step="s5b"],
-    [data-step="s5c"],
-    [data-step="s5d"],
-    [data-step="s6"],
-    [data-step="end"]
-) {
+[data-hero][data-step]:not([data-step="s1"], [data-step="s1b"], [data-step="s2"], [data-step="rewind"]) {
     --s3: 1;
 }
-[data-hero]:is(
-    [data-step="s3b"],
-    [data-step="s4"],
-    [data-step="s5"],
-    [data-step="s5b"],
-    [data-step="s5c"],
-    [data-step="s5d"],
-    [data-step="s6"],
-    [data-step="end"]
-) {
+[data-hero][data-step]:not([data-step="s1"], [data-step="s1b"], [data-step="s2"], [data-step="s3"], [data-step="rewind"]) {
     --s3b: 1;
 }
-[data-hero]:is(
-    [data-step="s4"],
-    [data-step="s5"],
-    [data-step="s5b"],
-    [data-step="s5c"],
-    [data-step="s5d"],
-    [data-step="s6"],
-    [data-step="end"]
-) {
+[data-hero][data-step]:not(
+        [data-step="s1"],
+        [data-step="s1b"],
+        [data-step="s2"],
+        [data-step="s3"],
+        [data-step="s3b"],
+        [data-step="rewind"]
+    ) {
     --s4: 1;
 }
 [data-hero]:is([data-step="s5"], [data-step="s5b"], [data-step="s5c"], [data-step="s5d"], [data-step="s6"], [data-step="end"]) {
@@ -264,6 +213,17 @@
 
 .hx-swap > * {
     grid-area: 1 / 1;
+}
+
+/**
+ * A rolling digit column clips to its own line box, so the 8px roll never shows past it (an odometer
+ * window); the director fades its edges with a mask while it rolls. The block padding keeps Persian
+ * digits' dots inside the clip and the negative margin gives the room back, so nothing moves.
+ */
+.hx-roll {
+    overflow: clip;
+    padding-block: 0.12em;
+    margin-block: -0.12em;
 }
 
 [data-v="before"] {
@@ -854,8 +814,11 @@
         transition-delay: var(--hx-delay);
     }
 
-    /** The digit columns roll in the director's WAAPI animations, which a transition would override. */
-    [data-hero] .hx-roll > [data-v] {
+    /**
+     * The digit columns roll and the revenue counts in the director's WAAPI animations, which a
+     * running transition would override.
+     */
+    [data-hero] :is(.hx-roll, .hx-count) > [data-v] {
         transition: none;
     }
 
@@ -901,10 +864,14 @@
 
 /**
  * Jumps, not moves: `rewind` snaps back for a replay, and `end` is either the hold (nothing left to
- * move: S6's rolls are WAAPI) or the screenshot hook's jump straight to the final state.
+ * move: S6's rolls are WAAPI) or the screenshot hook's jump straight to the final state. Save-Data
+ * jumps too: the gate marks `<html>` at idle time, after the calm frame has painted, and the final
+ * state must land as a still, not as every beat moving at once.
  */
 [data-hero]:is([data-step="rewind"], [data-step="end"]),
-[data-hero]:is([data-step="rewind"], [data-step="end"]) * {
+[data-hero]:is([data-step="rewind"], [data-step="end"]) *,
+:where([data-save-data]) [data-hero],
+:where([data-save-data]) [data-hero] * {
     transition: none !important;
 }
 

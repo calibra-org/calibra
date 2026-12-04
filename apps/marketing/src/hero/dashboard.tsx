@@ -1,13 +1,13 @@
 import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
-import { compactMillions, num, signedDelta } from "#/mocks/dashboard-format";
+import { compactMillions, compactMillionsSteps, num, signedDelta } from "#/mocks/dashboard-format";
 import { deltaPercent, kpis, today } from "#/mocks/demo-shop";
 
 import { buttonClass, StatusBadge, Swap } from "./admin-ui";
 import { HeroIcon } from "./hero-icon";
 import { KpiTile } from "./kpi-tile";
 import { RecentOrders } from "./recent-orders";
-import { RollingNumber } from "./rolling-number";
+import { CountingNumber, RollingNumber } from "./rolling-number";
 import { Sparkline } from "./sparkline";
 import { RANGE_DAYS, TopProducts } from "./top-products";
 
@@ -75,7 +75,14 @@ function KpiRow() {
             <KpiTile
                 label={adminString("Dashboard.kpi.revenueToday")}
                 icon="wallet"
-                value={<RollingNumber beat="s3" before={revenueBefore.amount} after={revenueAfter.amount} />}
+                value={
+                    <CountingNumber
+                        beat="s3"
+                        before={revenueBefore.amount}
+                        after={revenueAfter.amount}
+                        steps={compactMillionsSteps(revenue.value.before, revenue.value.after, 6)}
+                    />
+                }
                 unit={revenueBefore.unit}
                 delta={
                     <Swap

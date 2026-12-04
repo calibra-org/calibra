@@ -47,3 +47,31 @@ export function RollingNumber({
         </span>
     );
 }
+
+/**
+ * Money arriving (craft §3.4 S3): a figure that counts up in text steps instead of rolling. The
+ * markup is a plain before / after swap in a left-to-right, `tabular-nums` box, so without the
+ * director (no JS, reduced motion, Save-Data, `?hero=final`) it is just the final figure. `steps`
+ * are the figures in between, ending on `after`, each as wide as it (`compactMillionsSteps`); the
+ * director stacks them in the same cell at the beat and shows one at a time, so the box never resizes.
+ */
+export function CountingNumber({
+    beat,
+    before,
+    after,
+    steps,
+    className,
+}: {
+    beat: Beat;
+    before: string;
+    after: string;
+    steps: readonly string[];
+    className?: string;
+}) {
+    return (
+        <span dir="ltr" data-beat={beat} data-count={steps.join(" ")} className={cn("hx-swap hx-count tabular-nums", className)}>
+            <span data-v="before">{before}</span>
+            <span data-v="after">{after}</span>
+        </span>
+    );
+}
