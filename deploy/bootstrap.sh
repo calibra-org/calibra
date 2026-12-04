@@ -996,6 +996,9 @@ configure_mail_env() {
     fi
 }
 
+# Each retry re-reads the token from the file; a piped password would be spent by the first attempt.
+registry_login() { timeout 60 docker login "$1" --username "$2" --password-stdin <"$3"; }
+
 step_registry() {
     local reg host user pass=""
     reg="$(env_get "$ENV_FILE" RAAYTI_REGISTRY)"
@@ -1019,8 +1022,13 @@ step_registry() {
     fi
     ok "registry $host answers ($(_probe_ms raayti-registry) ms)"
     if [ -n "$user" ] && [ -n "$pass" ]; then
-        printf '%s' "$pass" | x retry 3 5 timeout 60 docker login "$host" --username "$user" --password-stdin ||
-            fail "$EXIT_REGISTRY" "docker login to $host as $user failed (wrong token, or the token lacks read:packages)"
+        local pass_file rc=0
+        pass_file="$(mktemp)"
+        chmod 600 "$pass_file"
+        printf '%s' "$pass" >"$pass_file"
+        x retry 3 5 registry_login "$host" "$user" "$pass_file" || rc=$?
+        rm -f "$pass_file"
+        [ "$rc" = 0 ] || fail "$EXIT_REGISTRY" "docker login to $host as $user failed (wrong token, or the token lacks read:packages)"
         ok "logged in to $host as $user (read-only token recommended)"
     else
         info "no registry credentials given — assuming a public registry or an existing docker login"
