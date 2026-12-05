@@ -115,6 +115,37 @@
 }
 
 /**
+ * The caret behind the shop name the signup's building screen types into the brand cell
+ * (`components/signup/shop-name-slot.tsx`): 1px of the text colour, blinking while the name types,
+ * gone once it is whole. Reduced motion never shows it (the name is simply there).
+ */
+.mk-signup-caret {
+    display: inline-block;
+    inline-size: 1px;
+    block-size: 1em;
+    margin-inline-start: 1px;
+    vertical-align: -0.15em;
+    background-color: currentColor;
+    animation: mk-signup-caret 0.8s steps(1) infinite;
+}
+
+.mk-signup-caret[data-done] {
+    display: none;
+}
+
+@keyframes mk-signup-caret {
+    50% {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mk-signup-caret {
+        display: none;
+    }
+}
+
+/**
  * The lead form (`components/lead/lead-form.tsx`). The honeypot is moved off-screen, not
  * `display: none`: bots that skip hidden fields would skip it too. It is `aria-hidden` and out of
  * the tab order, so no person meets it.

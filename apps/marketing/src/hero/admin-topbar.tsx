@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
 import { shop } from "#/mocks/demo-shop";
@@ -24,7 +26,10 @@ const STOREFRONT_ACTION = "text-muted-foreground [&_svg]:text-faint";
  * (nothing has happened yet) and no avatar (the demo owner's initial is not theirs). Its frame is
  * narrower than 960 below 1024, so there the storefront actions give way to the search field.
  */
-export function AdminTopbar({ variant = "demo", shopName = shop.name }: { variant?: "demo" | "empty"; shopName?: string } = {}) {
+export function AdminTopbar({
+    variant = "demo",
+    shopName = shop.name,
+}: { variant?: "demo" | "empty"; shopName?: ReactNode } = {}) {
     const empty = variant === "empty";
     return (
         <div className="flex h-13 shrink-0 select-none items-center gap-2 border-sidebar-border border-b bg-sidebar px-5 max-md:gap-1 max-md:px-3">

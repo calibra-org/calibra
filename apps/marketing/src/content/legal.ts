@@ -19,3 +19,9 @@ export type LegalPage = keyof typeof legal;
  * exists; an empty box on a public page reads as broken.
  */
 export const enamad: { href: string; imageSrc: string; id: string } | null = null;
+
+/**
+ * The terms the signup page asks a visitor to accept, sent with E5 as `terms_version` and kept on the
+ * shop's signup record. A Jalali year and month: bump it in the same commit that changes `/terms`.
+ */
+export const termsVersion = "1405-09";

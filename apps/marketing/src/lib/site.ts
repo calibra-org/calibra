@@ -27,6 +27,13 @@ export const indexable = siteUrl.origin === productionOrigin;
 export const signupOpen = process.env.NEXT_PUBLIC_SIGNUP_OPEN === "true";
 
 /**
+ * The shop admins' URL template when `ADMIN_URL_TEMPLATE` is unset: `https://<slug>.admin.<site
+ * host>`, the layout production and staging share (`admin.<RAAYTI_DOMAIN>`, deploy/compose.yaml).
+ * The signup flow builds and checks admin links with it (`#/lib/signup/flow`).
+ */
+export const adminUrlTemplateFor = (host: string) => `https://{slug}.admin.${host}`;
+
+/**
  * The messengers' public link bases for the support channels (`src/content/support.ts`), kept here
  * because this is the one file that may spell an absolute URL. Links to them are plain navigations
  * the visitor chooses; the page itself never requests either origin.

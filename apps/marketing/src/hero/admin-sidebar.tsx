@@ -83,8 +83,8 @@ interface AdminSidebarProps {
      * 13): the brand cell names the visitor's shop and nothing is counted yet, so no chip, no dot.
      */
     variant?: "demo" | "empty";
-    /** The brand cell's name; the demo shop's by default. */
-    shopName?: string;
+    /** The brand cell's name; the demo shop's by default. A node, so the signup's building screen can type into it. */
+    shopName?: ReactNode;
 }
 
 export function AdminSidebar({ variant = "demo", shopName = shop.name }: AdminSidebarProps = {}) {

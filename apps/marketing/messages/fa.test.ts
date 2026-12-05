@@ -43,7 +43,7 @@ const OWNER_GATED_EMPTY = new Set(["support.sub", "faq.payouts.a"]);
  * Latin text outside `<bdi>` that cannot be wrapped, because it renders where markup cannot (an
  * input placeholder). Each entry is a whole message path, never a pattern.
  */
-const LATIN_ALLOWED = new Set(["lead.shopPlaceholder"]);
+const LATIN_ALLOWED = new Set(["lead.shopPlaceholder", "signup.shop.slugPlaceholder"]);
 
 /** Verb forms most often typed without the ZWNJ after «می» (`میشود` for «می‌شود»). */
 const JOINED_MI =
@@ -151,7 +151,7 @@ describe("no third-party origins in src", () => {
  * falls through to Vazirmatn mid-line, so display copy must stay inside the face's `unicode-range`.
  */
 const DISPLAY_PATH =
-    /^(?:brand\.name|hero\.title|manifesto\.(?:lead|rest)|dm\.title|ch\.[^.]+\.title|faq\.title|final\.title|continuity\.title|support\.title|lead\.title|notFound\.title|error\.title|legal\.[^.]+\.title)$/;
+    /^(?:brand\.name|hero\.title|manifesto\.(?:lead|rest)|dm\.title|ch\.[^.]+\.title|faq\.title|final\.title|continuity\.title|support\.title|lead\.title|notFound\.title|error\.title|legal\.[^.]+\.title|signup\.[^.]+\.title)$/;
 
 /** Whether `cp` is inside a CSS `unicode-range` list. */
 function inUnicodeRange(range: string, cp: number): boolean {
