@@ -1,6 +1,7 @@
 import { PauseCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { Suspense } from "react";
 
 import { BrandMark } from "#/components/layout/brand";
 import { PAUSED_SHOP_HEADER } from "#/lib/tenant/constants";
@@ -33,12 +34,8 @@ async function pausedShop(): Promise<PausedShop | null> {
     }
 }
 
-/**
- * An active shop in maintenance (the API answered 503 `reason: maintenance`): waiting for signup
- * review, its trial ended unpaid, or an operator paused it. It shows the shop's own name and logo and
- * says «موقتاً بسته است», with no word about why and nothing of Raayti's.
- */
-export default async function ShopPausedPage() {
+/** The card itself: the shop's own mark and name when the proxy sent them, else the anonymous one. */
+async function PausedCard() {
     const shop = await pausedShop();
     const icon = shop ? (
         <BrandMark name={shop.name} logoUrl={shop.logoUrl} className="size-14 text-2xl" />
@@ -46,4 +43,18 @@ export default async function ShopPausedPage() {
         <PauseCircle aria-hidden="true" className="size-9" />
     );
     return <PlatformState state="paused" icon={icon} heading={shop?.name} body={shop?.message ?? undefined} />;
+}
+
+/**
+ * An active shop in maintenance (the API answered 503 `reason: maintenance`): waiting for signup
+ * review, its trial ended unpaid, or an operator paused it. It shows the shop's own name and logo and
+ * says «موقتاً بسته است», with no word about why and nothing of Raayti's. The request headers are
+ * read inside a Suspense boundary (Cache Components), the anonymous card standing in until they are.
+ */
+export default function ShopPausedPage() {
+    return (
+        <Suspense fallback={<PlatformState state="paused" icon={<PauseCircle aria-hidden="true" className="size-9" />} />}>
+            <PausedCard />
+        </Suspense>
+    );
 }
