@@ -14,7 +14,10 @@
             "otp_locked": "Too many wrong codes. Please try again later.",
             "otp_rate_limited": "Too many codes requested. Please try again later.",
             "forbidden_admin": "Only the shop's owners can use the admin.",
-            "tenant_mismatch": "Account does not belong to this shop."
+            "tenant_mismatch": "Account does not belong to this shop.",
+            "signup_handoff_invalid": "This sign-in link is not valid. Sign in with your mobile number.",
+            "signup_handoff_expired": "This sign-in link has expired. Sign in with your mobile number.",
+            "otp_not_customer": "This number belongs to the shop's admin. Sign in on the shop's admin panel instead."
         },
         "coupons": {
             "not_found": "Coupon code not found.",

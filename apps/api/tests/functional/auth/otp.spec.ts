@@ -2,6 +2,7 @@ import hash from "@adonisjs/core/services/hash";
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
+import { randomInt } from "node:crypto";
 
 import User from "#models/user";
 import { TEST_TENANT_ID, TEST_TENANT_SLUG } from "#tests/helpers/tenant";
@@ -178,5 +179,112 @@ test.group("Auth OTP", (group) => {
         const response = await client.post("/api/v1/auth/login").json({ email: "otp-login@raayti.dev", password: "Passw0rd1!" });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
+    });
+});
+
+/** A live owner of the test shop with a random normalised mobile. */
+async function createOwnerWithPhone(): Promise<{ id: number; phone: string }> {
+    const phone = `093${randomInt(10_000_000, 99_999_999)}`;
+    const now = DateTime.utc().toSQL()!;
+    const [row] = await db
+        .connection("postgres_admin")
+        .table("users")
+        .insert({
+            tenant_id: TEST_TENANT_ID,
+            email: `otp-owner-${phone}@raayti.dev`,
+            phone,
+            password_hash: "x",
+            role: "admin",
+            locale: "fa",
+            created_at: now,
+            updated_at: now,
+        })
+        .returning(["id"]);
+    return { id: Number(row.id), phone };
+}
+
+async function codeRows(identifier: string): Promise<number> {
+    const rows = await db.connection("postgres_admin").from("otp_codes").where("identifier", identifier);
+    return rows.length;
+}
+
+/** P8.5 E7: the admin's mobile sign-in, and the storefront never signing in a shop owner. */
+test.group("Auth OTP — admin audience", (group) => {
+    group.each.setup(async () => {
+        await db.connection("postgres_admin").from("otp_codes").delete();
+    });
+
+    test("request texts a live owner and nobody else, with one answer for both", async ({ client, assert }) => {
+        const owner = await createOwnerWithPhone();
+        const stranger = `093${randomInt(10_000_000, 99_999_999)}`;
+
+        const known = await client
+            .post("/api/v1/auth/otp/request")
+            .json({ identifier: `+98${owner.phone.slice(1)}`, channel: "sms", audience: "admin" });
+        known.assertStatus(200);
+        known.assertAgainstApiSpec();
+        const unknown = await client
+            .post("/api/v1/auth/otp/request")
+            .json({ identifier: stranger, channel: "sms", audience: "admin" });
+        unknown.assertStatus(200);
+        assert.deepEqual(unknown.body(), known.body());
+
+        assert.equal(await codeRows(owner.phone), 1);
+        assert.equal(await codeRows(stranger), 0);
+    });
+
+    test("verify signs a live owner in with an owner token", async ({ client, assert }) => {
+        const owner = await createOwnerWithPhone();
+        await seedOtp(TEST_TENANT_ID, owner.phone, "246810");
+
+        const res = await client
+            .post("/api/v1/auth/otp/verify")
+            .json({ identifier: owner.phone, code: "246810", audience: "admin" });
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        assert.equal(Number(res.body().data.user.id), owner.id);
+        const me = await client.get("/api/v1/auth/me").bearerToken(res.body().data.token.value as string);
+        me.assertStatus(200);
+        assert.isTrue(me.body().is_shop_owner);
+    });
+
+    test("verify never creates a user: a valid code for a phone with no owner is 422", async ({ client, assert }) => {
+        const stranger = `093${randomInt(10_000_000, 99_999_999)}`;
+        await seedOtp(TEST_TENANT_ID, stranger, "135790");
+
+        const res = await client
+            .post("/api/v1/auth/otp/verify")
+            .json({ identifier: stranger, code: "135790", audience: "admin" });
+        res.assertStatus(422);
+        assert.equal(res.body().errors[0].code, "E_INVALID_OTP");
+        const users = await db
+            .connection("postgres_admin")
+            .from("users")
+            .where("tenant_id", TEST_TENANT_ID)
+            .where("phone", stranger);
+        assert.lengthOf(users, 0);
+    });
+
+    test("a customer's phone cannot sign in to the admin", async ({ client }) => {
+        const shopper = `093${randomInt(10_000_000, 99_999_999)}`;
+        await seedOtp(TEST_TENANT_ID, shopper, "112233");
+        (await client.post("/api/v1/auth/otp/verify").json({ identifier: shopper, code: "112233" })).assertStatus(200);
+
+        await seedOtp(TEST_TENANT_ID, shopper, "445566");
+        const res = await client.post("/api/v1/auth/otp/verify").json({ identifier: shopper, code: "445566", audience: "admin" });
+        res.assertStatus(422);
+    });
+
+    test("the storefront refuses an owner's phone: 409 E_STAFF_ACCOUNT and no token", async ({ client, assert }) => {
+        const owner = await createOwnerWithPhone();
+        await seedOtp(TEST_TENANT_ID, owner.phone, "998877");
+
+        const res = await client.post("/api/v1/auth/otp/verify").json({ identifier: owner.phone, code: "998877" });
+        res.assertStatus(409);
+        res.assertAgainstApiSpec();
+        assert.equal(res.body().errors[0].code, "E_STAFF_ACCOUNT");
+        assert.notProperty(res.body(), "data");
+        const tokens = await db.connection("postgres_admin").from("auth_access_tokens").where("tokenable_id", owner.id);
+        assert.lengthOf(tokens, 0);
     });
 });

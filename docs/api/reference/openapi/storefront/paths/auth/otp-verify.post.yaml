@@ -3,7 +3,10 @@ summary: Verify a one-time code and mint a token
 description: >
     Verifies the 6-digit `code` for the `identifier`. On success, finds or creates the shopper within
     the current tenant (two tenants with the same phone get two distinct users) and returns a fresh
-    bearer token. An invalid or expired code returns 422 with `code: E_INVALID_OTP`.
+    bearer token. An invalid or expired code returns 422 with `code: E_INVALID_OTP`. The customer
+    audience (the default) never signs in a shop owner: a phone or email of an admin account is 409
+    `E_STAFF_ACCOUNT` with no token. `audience: admin` signs in only a live owner of this shop with
+    that mobile and never creates a user (no owner → the same 422 `E_INVALID_OTP`).
 tags: [Auth]
 security: []
 
@@ -25,6 +28,13 @@ requestBody:
                         minLength: 6
                         maxLength: 6
                         examples: ["123456"]
+                    audience:
+                        type: string
+                        enum: [customer, admin]
+                        default: customer
+                        description: >
+                            `customer` (the storefront) or `admin` (the shop admin's mobile sign-in,
+                            live owners of this shop only).
 
 responses:
     "200":
@@ -36,6 +46,8 @@ responses:
                     required: [data]
                     properties:
                         data: { $ref: "../../components/schemas/AuthSession.yaml" }
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
     "422":
         $ref: "../../../common/components/responses/ValidationError.yaml"
     "429":

@@ -83,8 +83,17 @@ export const otpService = {
      * Issue an OTP for `identifier` on `channel`. Succeeds identically for unknown identifiers (no
      * enumeration). Throws {@link OtpThrottledError} when the identifier is locked or has requested
      * too many codes in the window.
+     *
+     * `deliver: false` runs the same lock and budget checks (so the answer, the 429s and their
+     * timing stay identical) but stores and sends nothing: the admin audience uses it for a phone
+     * that owns no account, where a code could never be redeemed.
      */
-    async request(identifier: string, channel: OtpChannel, purpose: OtpPurpose = "login"): Promise<{ expiresIn: number }> {
+    async request(
+        identifier: string,
+        channel: OtpChannel,
+        purpose: OtpPurpose = "login",
+        options: { deliver?: boolean } = {},
+    ): Promise<{ expiresIn: number }> {
         const k = keys(identifier);
         const failures = failureBucket();
         if (await failures.isBlocked(k.failure)) {
@@ -96,6 +105,7 @@ export const otpService = {
         } catch {
             throw new OtpThrottledError("E_OTP_RATE_LIMITED", await requests.availableIn(k.request));
         }
+        if (options.deliver === false) return { expiresIn: OTP_TTL_MINUTES * 60 };
 
         const code = generateCode();
         const otp = new OtpCode();
