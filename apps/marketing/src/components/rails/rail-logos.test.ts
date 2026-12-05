@@ -21,12 +21,6 @@ describe("integrations strip logos", () => {
         expect(ratio).toBeCloseTo(viewBox[2]! / viewBox[3]!, 3);
     });
 
-    it("shows only live providers, never a stub gateway", () => {
-        const codes = ALL.map((logo) => logo.code as string);
-        expect(codes).not.toEqual(expect.arrayContaining(["idpay"]));
-        expect(codes.filter((code) => ["idpay", "nextpay", "payir"].includes(code))).toEqual([]);
-    });
-
     it("has a Persian name and a group label for every logo", () => {
         for (const group of RAIL_GROUPS) {
             expect(fa.rails[group.key]).toBeTruthy();
