@@ -319,7 +319,18 @@ export async function loginWithOtpAction(_state: OtpLoginState, formData: FormDa
         return result.step === "code" && Number.isFinite(sentAt) && sentAt > 0 ? { ...result, sentAt } : result;
     }
     if (intent === "edit") return { ok: false, step: "phone", phone: String(formData.get("phone") ?? ""), error: null };
-    return requestLoginCode(formData, locale);
+    const result = await requestLoginCode(formData, locale);
+    /**
+     * A resend (the form carries `sent_at`) that fails on a rate limit or a send error keeps the
+     * code step and the code already sent, which is likely still valid; only a number that no longer
+     * parses goes back to the phone step.
+     */
+    const sentAt = Number(formData.get("sent_at"));
+    const isResend = Number.isFinite(sentAt) && sentAt > 0;
+    if (isResend && result.step === "phone" && result.error !== null && normalizeIranianMobile(result.phone) !== null) {
+        return { ...result, step: "code", sentAt };
+    }
+    return result;
 }
 
 /**

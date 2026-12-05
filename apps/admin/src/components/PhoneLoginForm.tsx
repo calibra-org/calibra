@@ -52,6 +52,9 @@ export function PhoneLoginForm({ locale }: { locale: string }) {
 
     const shownPhone = locale === "fa" ? toPersianDigits(state.phone) : state.phone;
     const errorId = "login-phone-error";
+    const codeSentId = "login-code-sent";
+    /** The code field announces which number the code went to, then the error when there is one. */
+    const codeDescribedBy = state.error !== null ? `${codeSentId} ${errorId}` : codeSentId;
 
     return (
         <form action={formAction} className="flex flex-col gap-5" noValidate>
@@ -61,7 +64,9 @@ export function PhoneLoginForm({ locale }: { locale: string }) {
                 <>
                     <input type="hidden" name="phone" value={state.phone} />
                     <input type="hidden" name="sent_at" value={state.sentAt ?? ""} />
-                    <p className="text-muted-foreground text-ui">{t("codeSent", { phone: `⁦${shownPhone}⁩` })}</p>
+                    <p id={codeSentId} className="text-muted-foreground text-ui">
+                        {t("codeSent", { phone: `⁦${shownPhone}⁩` })}
+                    </p>
                     <div className="flex flex-col gap-1.5 text-ui">
                         <Label htmlFor="login-code">{t("code")}</Label>
                         <Input
@@ -75,7 +80,7 @@ export function PhoneLoginForm({ locale }: { locale: string }) {
                             maxLength={6}
                             required
                             aria-invalid={state.error !== null}
-                            aria-describedby={state.error !== null ? errorId : undefined}
+                            aria-describedby={codeDescribedBy}
                             className="text-center tabular-nums"
                         />
                     </div>
@@ -121,22 +126,24 @@ export function PhoneLoginForm({ locale }: { locale: string }) {
                     <div className="flex items-center justify-between gap-2 text-ui">
                         <Button
                             variant="ghost"
-                            size="sm"
+                            size="md"
                             type="submit"
                             name="intent"
                             value="edit"
                             formNoValidate
+                            className="pointer-coarse:h-11"
                             disabled={pending}
                         >
                             {t("editNumber")}
                         </Button>
                         <Button
                             variant="ghost"
-                            size="sm"
+                            size="md"
                             type="submit"
                             name="intent"
                             value="request"
                             formNoValidate
+                            className="pointer-coarse:h-11"
                             disabled={pending || secondsLeft > 0}
                         >
                             {secondsLeft > 0
