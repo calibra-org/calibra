@@ -364,6 +364,37 @@ export function recordLeadOutcome(outcome: LeadOutcome): void {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Self-serve signup — codes sent / dropped / refused, and shop creates.        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * `sent` went to the SMS provider, `test_phone` was a staging fixed code (no SMS), `honeypot` /
+ * `too_fast` were silent bot drops, `sms_failed` / `sms_unavailable` answered 503, `breaker` hit the
+ * platform-wide hourly cap.
+ */
+export type SignupOtpOutcome = "sent" | "test_phone" | "honeypot" | "too_fast" | "sms_failed" | "sms_unavailable" | "breaker";
+
+const signupOtpTotal = metricsRegistry.counter({
+    name: "raayti_signup_otp_total",
+    help: "Signup OTP requests by outcome (sent, test_phone, honeypot, too_fast, sms_failed, sms_unavailable, breaker).",
+    labelNames: ["outcome"],
+});
+
+export function recordSignupOtp(outcome: SignupOtpOutcome): void {
+    signupOtpTotal.inc({ outcome });
+}
+
+const signupTotal = metricsRegistry.counter({
+    name: "raayti_signup_total",
+    help: "Self-serve shop creates by result (`completed`, `replayed`, or the refusal's E_* code).",
+    labelNames: ["result"],
+});
+
+export function recordSignupResult(result: string): void {
+    signupTotal.inc({ result });
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Imports / exports — rows processed + error rows per direction.              */
 /* -------------------------------------------------------------------------- */
 

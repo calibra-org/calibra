@@ -244,3 +244,60 @@ export function leadBuckets() {
 export function leadSmsBucket() {
     return limiter.use({ requests: env.get("LEAD_SMS_PER_HOUR") ?? LEAD_SMS_PER_HOUR_DEFAULT, duration: "1 hour" });
 }
+
+/**
+ * Self-serve signup budgets (design 05 §3.5). Like the lead form's, they are consumed inside the
+ * signup services and controllers rather than as route middleware, so a refusal carries the
+ * signup's own `E_*` code and `retry_after` instead of the limiter's bare 429, and the order of
+ * checks (mode gate, bot drop, phone format, then budgets) stays explicit.
+ *
+ * Per client IP (the browser's, forwarded by the marketing server; Iranian carriers put many mobile
+ * users behind CGNAT, so these stay generous and the phone is the real gate):
+ * - `signupSlugCheck`: 30 slug checks a minute (the form debounces at 300 ms).
+ * - `signupOtpIp` / `signupOtpIpDay`: 10 codes an hour, 30 a day.
+ * - `signupVerify`: 20 verify attempts per 10 minutes (each code also dies after 5 guesses).
+ * - `signupCreate` / `signupCreateDay`: 5 shops an hour, 10 a day.
+ *
+ * Per normalised phone: one code a minute, 3 per 10 minutes, 6 a day; 10 wrong codes in 15 minutes
+ * lock the phone (request and verify) for 15 minutes. Platform-wide: `SIGNUP_SMS_HOURLY_CAP`
+ * (default 300) signup SMS an hour, after which the breaker stays open for 30 minutes.
+ */
+export const SIGNUP_LIMITS = {
+    slugCheckPerMinute: 30,
+    otpIpPerHour: 10,
+    otpIpPerDay: 30,
+    verifyIpPer10Minutes: 20,
+    createIpPerHour: 5,
+    createIpPerDay: 10,
+    otpPhonePerMinute: 1,
+    otpPhonePer10Minutes: 3,
+    otpPhonePerDay: 6,
+    failuresBeforeLock: 10,
+    failureWindow: "15 minutes",
+    lock: "15 minutes",
+    breakerOpenFor: "30 minutes",
+} as const;
+
+export function signupBuckets() {
+    return {
+        signupSlugCheck: limiter.use({ requests: SIGNUP_LIMITS.slugCheckPerMinute, duration: "1 minute" }),
+        signupOtpIp: limiter.use({ requests: SIGNUP_LIMITS.otpIpPerHour, duration: "1 hour" }),
+        signupOtpIpDay: limiter.use({ requests: SIGNUP_LIMITS.otpIpPerDay, duration: "1 day" }),
+        signupVerify: limiter.use({ requests: SIGNUP_LIMITS.verifyIpPer10Minutes, duration: "10 minutes" }),
+        signupCreate: limiter.use({ requests: SIGNUP_LIMITS.createIpPerHour, duration: "1 hour" }),
+        signupCreateDay: limiter.use({ requests: SIGNUP_LIMITS.createIpPerDay, duration: "1 day" }),
+        otpPhoneMinute: limiter.use({ requests: SIGNUP_LIMITS.otpPhonePerMinute, duration: "1 minute" }),
+        otpPhone10Minutes: limiter.use({ requests: SIGNUP_LIMITS.otpPhonePer10Minutes, duration: "10 minutes" }),
+        otpPhoneDay: limiter.use({ requests: SIGNUP_LIMITS.otpPhonePerDay, duration: "1 day" }),
+        failures: limiter.use({
+            requests: SIGNUP_LIMITS.failuresBeforeLock,
+            duration: SIGNUP_LIMITS.failureWindow,
+            blockDuration: SIGNUP_LIMITS.lock,
+        }),
+    };
+}
+
+/** The platform-wide signup SMS breaker: `cap` sends an hour, then blocked for 30 minutes. */
+export function signupSmsBreaker(cap: number) {
+    return limiter.use({ requests: cap, duration: "1 hour", blockDuration: SIGNUP_LIMITS.breakerOpenFor });
+}
