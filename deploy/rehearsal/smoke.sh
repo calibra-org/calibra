@@ -128,6 +128,8 @@ else
 fi
 req https "api.$DOMAIN" /api/v1/leads
 check "the lead endpoint is refused on the public api host" '[ "$STATUS" = 404 ]'
+req https "api.$DOMAIN" /api/v1/signup/otp
+check "the signup endpoints are refused on the public api host" '[ "$STATUS" = 404 ]'
 req https "www.$DOMAIN" /
 check "www.$DOMAIN redirects to the apex" '[ "$STATUS" = 301 ] && grep -qi "^location: https://$DOMAIN/" "$HDRS"'
 if [ "$SHOP_DOMAIN" != "$DOMAIN" ]; then
