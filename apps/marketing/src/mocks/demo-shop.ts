@@ -409,3 +409,172 @@ export const order1046 = {
 
 /** What the refund dialog sends back: one French press, Rial. */
 export const order1046Refund = products.frenchPress.price * order1046.refund.quantity;
+
+/** A shipping method's delivery mode (`Shipping.modes.*` in the admin). */
+export type DeliveryMode = "carrier" | "scheduled";
+
+export interface ShippingMethod {
+    /** The provider-logo code (`@raayti/shared/provider-logos`); `own_courier` draws the truck tile. */
+    logo: "tipax" | "chapar" | "own_courier";
+    title: string;
+    /** The method's machine code, as the admin's code column prints it (Latin, left to right). */
+    code: string;
+    mode: DeliveryMode;
+    /** Transit range in working days (carrier methods only). */
+    transit?: { min: number; max: number };
+    /** Days to prepare an order before it leaves (carrier methods only). */
+    handlingDays?: number;
+    /** The dispatch cutoff, `HH:mm` (carrier methods only). */
+    cutoff?: string;
+    zones: number;
+}
+
+/**
+ * Chapter 3's shipping methods (`shipping-methods-view.tsx`): two nationwide carriers with their
+ * transit promise, and the shop's own courier in Tehran, where the customer books a day and a time
+ * window. Carriers are live integrations with logos in the registry (analysis 08 §4); Iran Post is
+ * left out until its logo is a vector (README "Heavy PNG logos").
+ */
+export const shippingMethods: readonly ShippingMethod[] = [
+    {
+        logo: "tipax",
+        title: "تیپاکس",
+        code: "tipax",
+        mode: "carrier",
+        transit: { min: 1, max: 3 },
+        handlingDays: 1,
+        cutoff: "14:00",
+        zones: 2,
+    },
+    { logo: "chapar", title: "چاپار", code: "chapar", mode: "carrier", transit: { min: 2, max: 4 }, handlingDays: 1, zones: 1 },
+    { logo: "own_courier", title: "پیک دانه و دم", code: "courier_tehran", mode: "scheduled", zones: 1 },
+];
+
+/** Why a day or window cannot be booked (`delivery.reasons.*` in the storefront). */
+export type SlotReason = "closed" | "full";
+
+export interface SlotDay {
+    weekday: string;
+    /** Day of the month in آذر. */
+    day: number;
+    /** The day's "from" price, Rial; absent when nothing can be booked. */
+    price?: number;
+    reason?: SlotReason;
+}
+
+/**
+ * The checkout's day cards for the shop's courier, the five days after the demo's «today» (Tuesday
+ * 14 Azar): Wednesday is fully booked, Friday is the weekly holiday the shipping calendar closes,
+ * Thursday is the first open day (picked by default) and the customer moves to Saturday.
+ */
+export const slotDays: readonly SlotDay[] = [
+    { weekday: "چهارشنبه", day: 15, reason: "full" },
+    { weekday: "پنجشنبه", day: 16, price: toman(45_000) },
+    { weekday: "جمعه", day: 17, reason: "closed" },
+    { weekday: "شنبه", day: 18, price: toman(45_000) },
+    { weekday: "یکشنبه", day: 19, price: toman(45_000) },
+];
+
+/** Index of the day the checkout opens on (the first bookable), and of the one the customer picks. */
+export const slotDayDefault = 1;
+export const slotDayPicked = 3;
+
+export interface SlotWindow {
+    /** Whole hours, 24-hour clock. */
+    from: number;
+    to: number;
+    /** On the picked day: seats left when few, or why it cannot be booked. */
+    remaining?: number;
+    reason?: SlotReason;
+}
+
+/** The picked day's windows: the evening is full, the afternoon nearly so, and the customer takes the noon window. */
+export const slotWindows: readonly SlotWindow[] = [
+    { from: 9, to: 12 },
+    { from: 12, to: 15 },
+    { from: 15, to: 18, remaining: 2 },
+    { from: 18, to: 21, reason: "full" },
+];
+
+/** Index of the window the customer books. */
+export const slotWindowPicked = 1;
+
+/** A delivery state in the messages log (`Messages.status.*`). */
+export type MessageStatus = "queued" | "delivered";
+
+export interface ShopMessage {
+    time: string;
+    type: "order_placed" | "order_shipped" | "product_back_in_stock";
+    /** Masked, as the API sends it, in Persian digits (the log's rule); rendered left to right inside `<bdi>`. */
+    recipient: string;
+    status: MessageStatus;
+}
+
+/**
+ * The messages log strip under chapter 3's shot, newest first: this morning's shipping SMS for
+ * order #1048 (the hero's story ends with it), and an older one. `incomingMessage` lands on top when
+ * the customer books her slot: the order confirmation, queued, then delivered.
+ */
+export const shopMessages: readonly ShopMessage[] = [
+    { time: order1048.shipping.time, type: "order_shipped", recipient: "۰۹۱۲•••۴۵۶۷", status: "delivered" },
+    { time: "09:58", type: "order_shipped", recipient: "۰۹۱۷•••۲۲۱۰", status: "delivered" },
+];
+
+export const incomingMessage: ShopMessage = {
+    time: "11:06",
+    type: "order_placed",
+    recipient: "۰۹۳۵•••۷۷۸۱",
+    status: "queued",
+};
+
+/**
+ * Chapter 4's orders map: every order «دانه و دم» has taken (all time, the 78 of chapter 2's «همه»
+ * tab) by the customer's province, ISO 3166-2:IR code → orders and Toman revenue. Order #1048 from
+ * Tehran is the last one in: the script adds it (Tehran ۲۱ → ۲۲, total ۷۷ → ۷۸). Fourteen
+ * provinces have no order yet and stay grey; the spread gives the admin's quantile legend all five
+ * bands.
+ */
+export const provinceOrders: Readonly<Record<string, { orders: number; revenue: number }>> = {
+    "IR-24": { orders: 22, revenue: toman(26_480_000) },
+    "IR-11": { orders: 9, revenue: toman(9_870_000) },
+    "IR-08": { orders: 8, revenue: toman(9_150_000) },
+    "IR-10": { orders: 5, revenue: toman(4_960_000) },
+    "IR-31": { orders: 5, revenue: toman(5_210_000) },
+    "IR-04": { orders: 4, revenue: toman(4_380_000) },
+    "IR-03": { orders: 4, revenue: toman(3_920_000) },
+    "IR-02": { orders: 3, revenue: toman(2_940_000) },
+    "IR-07": { orders: 3, revenue: toman(3_260_000) },
+    "IR-26": { orders: 3, revenue: toman(2_530_000) },
+    "IR-22": { orders: 3, revenue: toman(3_410_000) },
+    "IR-09": { orders: 2, revenue: toman(1_870_000) },
+    "IR-14": { orders: 2, revenue: toman(1_980_000) },
+    "IR-01": { orders: 2, revenue: toman(1_660_000) },
+    "IR-05": { orders: 1, revenue: toman(1_120_000) },
+    "IR-19": { orders: 1, revenue: toman(1_340_000) },
+    "IR-28": { orders: 1, revenue: toman(1_050_000) },
+};
+
+/** Persian names of the provinces chapter 4 lists by name (the side list and the tooltip). */
+export const provinceNames: Readonly<Record<string, string>> = {
+    "IR-24": "تهران",
+    "IR-11": "اصفهان",
+    "IR-08": "فارس",
+    "IR-10": "خراسان رضوی",
+    "IR-31": "البرز",
+    "IR-04": "آذربایجان شرقی",
+};
+
+/** The province order #1048 came from, and the order count it had before. */
+export const mapIncoming = { code: "IR-24", ordersBefore: 21 } as const;
+
+/** Distinct customers behind the 78 orders (the map's third KPI tile). */
+export const mapCustomers = 61;
+
+/**
+ * The craft band's back-in-stock card: the handmade mug, out of stock, with customers waiting on it.
+ * Saving a restock of 12 notifies them by SMS.
+ */
+export const restock = { product: products.mug, waiting: 7, added: 12 } as const;
+
+/** The craft band's smart-date card: what the operator types, and the range the panel resolves it to (the Jalali week before «today»). */
+export const smartDate = { typed: ["هفتهٔ", "پیش"], range: "۴ تا ۱۰ آذر" } as const;

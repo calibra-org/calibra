@@ -1,0 +1,294 @@
+/**
+ * Chapter 4's orders map (`map-shot.tsx`, `map-canvas.tsx`; beats in `beats.ts`). Imported by
+ * `styles/globals.css`.
+ *
+ * Each played step (`data-seen` on the stage) turns a 0 → 1 switch on `.map` (`--fill`, `--order`,
+ * `--tip`). No step (server render, no JS): every province at `--map-zero`, the totals before #1048.
+ * Reduced motion or Save-Data: filled, the totals after, the tooltip shown, no pulse.
+ */
+.map {
+    --fill: 0;
+    --order: 0;
+    --tip: 0;
+}
+[data-seen~="fill"] .map {
+    --fill: 1;
+}
+[data-seen~="order"] .map {
+    --order: 1;
+}
+[data-seen~="tip"] .map {
+    --tip: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+    .map {
+        --fill: 1;
+        --order: 1;
+        --tip: 1;
+    }
+}
+:where([data-save-data]) .map {
+    --fill: 1;
+    --order: 1;
+    --tip: 1;
+}
+
+/** The ramp step's colour (`--chart-seq-1…5`), on the province paths and the legend swatches. */
+.map [data-step="0"] {
+    --c: var(--map-zero);
+}
+.map [data-step="1"] {
+    --c: var(--chart-seq-1);
+}
+.map [data-step="2"] {
+    --c: var(--chart-seq-2);
+}
+.map [data-step="3"] {
+    --c: var(--chart-seq-3);
+}
+.map [data-step="4"] {
+    --c: var(--chart-seq-4);
+}
+.map [data-step="5"] {
+    --c: var(--chart-seq-5);
+}
+
+/** The KPI tiles and the card keep to the start 1080px (the inline end dissolves under the fade). */
+.map-kpis,
+.map-card {
+    max-inline-size: 1080px;
+}
+.map-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+    padding: 12px;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px hsl(var(--border));
+}
+.map-card {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    block-size: 480px;
+    overflow: clip;
+}
+
+/** The map well: the country centred, 440px tall. */
+.map-area {
+    display: grid;
+    place-items: center;
+    padding: 16px;
+}
+.map-box {
+    block-size: 440px;
+}
+.map-canvas,
+.map-canvas > svg {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+}
+
+/**
+ * A province: `--map-zero` until `fill`, then its step's colour, staggered by rank (`--i`). The
+ * card-coloured stroke is the admin's gap between regions (borders read as cut-outs, not lines).
+ */
+.map-canvas path {
+    fill: color-mix(in oklab, hsl(var(--c)) calc(var(--fill) * 100%), hsl(var(--map-zero)));
+    stroke: hsl(var(--card));
+    stroke-width: 0.75;
+    stroke-linejoin: round;
+}
+.map-canvas path[data-step="0"] {
+    fill: hsl(var(--map-zero));
+}
+
+/** The pin over Tehran: a dot, and a ring that pulses once when #1048 lands. */
+.map-pin {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    inline-size: 8px;
+    block-size: 8px;
+    margin: -4px;
+    border-radius: 9999px;
+    background-color: hsl(var(--card));
+    box-shadow: 0 0 0 2px hsl(var(--chart-seq-5));
+    opacity: var(--order);
+}
+.map-pin::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+    box-shadow: 0 0 0 2px hsl(var(--chart-seq-4));
+    opacity: 0;
+}
+
+/** The tooltip (`map-tooltip.tsx`): a small popover card above and beside the pin. */
+.map-tip {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background-color: hsl(var(--popover));
+    box-shadow:
+        0 0 0 1px hsl(var(--border)),
+        var(--shadow-popover-value);
+    font-size: var(--text-meta);
+    white-space: nowrap;
+    opacity: var(--tip);
+    translate: 16px calc(-100% - 12px + (1 - var(--tip)) * 4px);
+}
+/** The kpi tile's label (`data-label`), muted and smaller, over the figure. */
+.map-kpi::before {
+    content: attr(data-label);
+    color: hsl(var(--muted-foreground));
+    font-size: var(--text-meta);
+    font-weight: 500;
+    line-height: var(--text-meta--line-height);
+}
+
+/** The tooltip's name is its text; the two figure lines are its pseudo-elements, after it. */
+.map-tip {
+    color: hsl(var(--foreground));
+    font-weight: 500;
+}
+.map-tip::before,
+.map-tip::after {
+    order: 1;
+    color: hsl(var(--muted-foreground));
+    font-weight: 400;
+}
+.map-tip::before {
+    content: attr(data-orders);
+}
+.map-tip::after {
+    content: attr(data-revenue);
+    order: 2;
+}
+
+/** Legend rows (`map-legend.tsx`): a 16px swatch, then the band. */
+.map-legend > li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--text-meta);
+}
+.map-legend > li::before {
+    content: "";
+    inline-size: 16px;
+    block-size: 16px;
+    border-radius: 3px;
+    background-color: hsl(var(--c));
+}
+
+/** The ranked list (`TopProvinceList`): name and count over a 4px bar of the province's share of the top. */
+.map-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 8px;
+    padding: 6px;
+    font-size: var(--text-meta);
+    font-variant-numeric: tabular-nums;
+}
+.map-list > li::after {
+    content: "";
+    flex-basis: 100%;
+    block-size: 4px;
+    border-radius: 9999px;
+    /** The bar grows from the inline start: `--mk-dir` puts it at the right edge in RTL. */
+    background: linear-gradient(hsl(var(--chart-1)), hsl(var(--chart-1))) calc(50% - var(--mk-dir) * 50%) 0 /
+        calc(var(--share) * 100%) 100% no-repeat hsl(var(--muted));
+}
+
+.map-swap > * {
+    grid-area: 1 / 1;
+}
+.map-swap > :first-child {
+    opacity: calc(1 - var(--order));
+}
+.map-swap > :last-child {
+    opacity: var(--order);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .map-canvas path {
+        transition: fill 400ms var(--ease-out) calc(var(--i, 0) * 25ms);
+    }
+    .map-pin,
+    .map-swap > * {
+        transition: opacity 200ms var(--ease-out);
+    }
+    .map-tip {
+        transition:
+            opacity 200ms var(--ease-out),
+            translate 200ms var(--ease-out);
+    }
+    [data-seen~="order"] .map-pin::after {
+        animation: map-pulse 1200ms var(--ease-out) 1;
+    }
+}
+
+@keyframes map-pulse {
+    from {
+        opacity: 0.5;
+        scale: 1;
+    }
+    to {
+        opacity: 0;
+        scale: 2.4;
+    }
+}
+
+/** 768–1023: the card fits the column, so the panel ends at its own edge; the list narrows. */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .mk-shot-stage:has(.map) {
+        --shot-fade-end: 0px;
+    }
+    .map-card {
+        grid-template-columns: minmax(0, 1fr) 220px;
+    }
+    .map-box {
+        block-size: 360px;
+    }
+}
+
+/**
+ * Under 768: one card, the map over its legend in a wrapped row. The KPI tiles, the ranked list and
+ * the tooltip drop out (the pin stays).
+ */
+@media (max-width: 767px) {
+    .map-kpis,
+    .map-list,
+    .map-tip,
+    .map-side > p {
+        display: none;
+    }
+    .map-card {
+        grid-template-columns: minmax(0, 1fr);
+        block-size: auto;
+    }
+    .map-area {
+        padding: 12px 8px 4px;
+    }
+    .map-box {
+        block-size: auto;
+        inline-size: 100%;
+    }
+    .map-side {
+        border-inline-start: 0;
+    }
+    .map-legend {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+    }
+}

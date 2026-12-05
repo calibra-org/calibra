@@ -1,0 +1,320 @@
+/**
+ * Chapter 3's shipping shot and slot card (`shipping-shot.tsx`, `slot-card.tsx`; beats in `beats.ts`).
+ * Imported by `styles/globals.css`.
+ *
+ * Each played step (`data-seen` on the stage) turns a 0 → 1 switch on `.ship` and `.slot`. No step
+ * (server render, no JS): Thursday open with its windows, the log without the new message. Reduced
+ * motion or Save-Data: the held state at once (Saturday's noon window booked, the SMS delivered).
+ */
+.ship,
+.slot {
+    --day: 0;
+    --windows: 0;
+    --pick: 0;
+    --sms: 0;
+    --delivered: 0;
+}
+[data-seen~="day"] :is(.ship, .slot) {
+    --day: 1;
+}
+[data-seen~="windows"] :is(.ship, .slot) {
+    --windows: 1;
+}
+[data-seen~="pick"] :is(.ship, .slot) {
+    --pick: 1;
+}
+[data-seen~="sms"] :is(.ship, .slot) {
+    --sms: 1;
+}
+[data-seen~="delivered"] :is(.ship, .slot) {
+    --delivered: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+    :is(.ship, .slot) {
+        --day: 1;
+        --windows: 1;
+        --pick: 1;
+        --sms: 1;
+        --delivered: 1;
+    }
+}
+:where([data-save-data]) :is(.ship, .slot) {
+    --day: 1;
+    --windows: 1;
+    --pick: 1;
+    --sms: 1;
+    --delivered: 1;
+}
+
+/** The slot card floats below the header's add button, its top edge on the table head: no control is cut. */
+.mk-shot-float:has(> .slot) {
+    inset-block-start: 96px;
+}
+
+/** The sub-tabs (`SubTabs`, line variant): the active one dark with its 2px underline. */
+.ship-tabs > span {
+    position: relative;
+    padding: 6px 10px 8px;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--text-ui);
+    font-weight: 500;
+}
+.ship-tabs > [data-active] {
+    color: hsl(var(--foreground));
+}
+.ship-tabs > [data-active]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -1px;
+    block-size: 2px;
+    border-radius: 9999px;
+    background-color: hsl(var(--foreground));
+}
+
+/** The methods table: method 280, delivery 320, code 160, zones the rest; two-line rows of 60px. */
+.ship-grid {
+    grid-template-columns: 280px 320px 160px minmax(0, 1fr);
+    font-size: var(--text-ui);
+}
+.ship-grid > * > * {
+    padding-inline: 16px;
+}
+.ship-head {
+    block-size: 36px;
+    align-items: center;
+    background-color: hsl(var(--table-header));
+    box-shadow: inset 0 -1px hsl(var(--table-rule));
+    color: hsl(var(--table-header-foreground));
+    font-weight: 500;
+}
+.ship-row {
+    justify-items: start;
+    block-size: 60px;
+    box-shadow: inset 0 -1px hsl(var(--border-subtle));
+}
+
+/** A two-line cell (`CellStack`): the second line, muted and smaller, from `data-sub`. */
+.ship-two::after {
+    content: attr(data-sub);
+    display: block;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--text-meta);
+    font-weight: 400;
+}
+
+/** The provider tile (panel-kit `ProviderLogo`): white, a hairline ring, the logo contained. */
+.ship-logo {
+    flex-shrink: 0;
+    border-radius: 6px;
+    background-color: hsl(var(--card));
+    box-shadow: 0 0 0 1px hsl(var(--border));
+    object-fit: contain;
+}
+
+/** The code column's monospace chip, left to right. */
+.ship-code {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background-color: hsl(var(--inset));
+}
+
+/**
+ * The messages log: time 96, provider 160, type 160, recipient 168, status the rest; rows of 44px.
+ * The first row is the incoming message: before `sms` the rows sit one row up, the new row clipped
+ * above the card's top edge; at `sms` they push down 44px and the new row fades in (the hero's S2).
+ */
+.ship-log-rows {
+    translate: 0 calc((1 - var(--sms)) * -44px);
+}
+.ship-msg {
+    display: grid;
+    grid-template-columns: 96px 160px 160px 168px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    block-size: 44px;
+    padding-inline: 16px;
+    box-shadow: inset 0 -1px hsl(var(--border-subtle));
+    font-size: var(--text-ui);
+}
+.ship-msg[data-incoming] {
+    opacity: var(--sms);
+    background-color: color-mix(in oklab, hsl(var(--selected)) calc((1 - var(--delivered)) * 100%), hsl(var(--card)));
+}
+.ship-pill > * {
+    grid-area: 1 / 1;
+}
+.ship-pill > :first-child {
+    opacity: calc(1 - var(--delivered));
+}
+.ship-pill > :last-child {
+    opacity: var(--delivered);
+}
+
+/**
+ * The slot card in the storefront's look (bazaar `slot-picker.tsx`): 64px day cards with the weekday,
+ * the date and a soft chip; the checked card takes a foreground edge and ring. Closed days stay
+ * visible at half opacity with their reason in the chip.
+ */
+.slot {
+    font-size: 13px;
+    line-height: 1.7;
+    color: hsl(var(--foreground));
+}
+.slot-day {
+    --on: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 4px 5px;
+    border-radius: 10px;
+    background-color: hsl(var(--card));
+    box-shadow:
+        0 0 0 1px color-mix(in oklab, hsl(var(--foreground)) calc(var(--on) * 100%), hsl(var(--border))),
+        0 0 0 calc(var(--on) * 2px) hsl(var(--foreground));
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+}
+.slot-day::before {
+    content: attr(data-weekday);
+    color: hsl(var(--muted-foreground));
+    font-size: 11.5px;
+    font-weight: 400;
+}
+.slot-day[data-slot="default"] {
+    --on: calc(1 - var(--day));
+}
+.slot-day[data-slot="picked"] {
+    --on: var(--day);
+}
+.slot-day[data-closed] {
+    opacity: 0.5;
+}
+.slot-chip {
+    align-self: stretch;
+    margin-block-start: 2px;
+    padding-block: 2px;
+    border-radius: 6px;
+    background-color: hsl(var(--muted));
+    font-size: 10.5px;
+    font-weight: 500;
+}
+.slot-day[data-closed] .slot-chip {
+    background-color: transparent;
+    color: hsl(var(--muted-foreground));
+    font-weight: 400;
+}
+
+.slot-head-before {
+    opacity: calc(1 - var(--day));
+}
+.slot-head-after {
+    opacity: var(--day);
+}
+
+/**
+ * A window row (bazaar `RadioGroup`): the radio as `::before`, the label, the note at the end. The
+ * rows read Thursday (all open) until `day`, fade out, and come back as Saturday's at `windows`:
+ * notes in, the full one disabled. `--shown` is 1 before `day` and after `windows`.
+ */
+.slot-window {
+    --shown: calc(1 - var(--day) + var(--windows));
+    --full: var(--windows);
+    --chosen: var(--pick);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    block-size: 40px;
+    padding-inline: 12px;
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px hsl(var(--border));
+    opacity: var(--shown);
+    translate: 0 calc((1 - var(--shown)) * 8px);
+}
+.slot-window::before {
+    content: "";
+    flex-shrink: 0;
+    inline-size: 16px;
+    block-size: 16px;
+    border-radius: 9999px;
+    box-shadow: inset 0 0 0 1.5px hsl(var(--control));
+}
+.slot-window[data-picked] {
+    box-shadow: 0 0 0 calc(1px + var(--chosen) * 0.5px)
+        color-mix(in oklab, hsl(var(--mk-shop-accent)) calc(var(--chosen) * 100%), hsl(var(--border)));
+    background-color: color-mix(in oklab, hsl(var(--mk-shop-accent-subtle)) calc(var(--chosen) * 100%), hsl(var(--card)));
+}
+.slot-window[data-picked]::before {
+    box-shadow: inset 0 0 0 calc(1.5px + var(--chosen) * 3px)
+        color-mix(in oklab, hsl(var(--mk-shop-accent)) calc(var(--chosen) * 100%), hsl(var(--control)));
+}
+.slot-window[data-full] {
+    color: color-mix(in oklab, hsl(var(--muted-foreground)) calc(var(--full) * 100%), hsl(var(--foreground)));
+}
+.slot-window[data-full]::before {
+    opacity: calc(1 - var(--full) * 0.5);
+}
+.slot-note {
+    margin-inline-start: auto;
+    color: hsl(var(--muted-foreground));
+    font-size: 12px;
+    opacity: var(--windows);
+}
+.slot-window:not([data-full]) .slot-note {
+    color: hsl(var(--warning));
+    font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .slot-day {
+        transition: box-shadow 150ms var(--ease-out);
+    }
+    .slot-head-before,
+    .slot-head-after,
+    .slot-note,
+    .ship-pill > * {
+        transition: opacity 200ms var(--ease-out);
+    }
+    .slot-window {
+        transition:
+            opacity 160ms var(--ease-out),
+            translate 160ms var(--ease-out),
+            color 200ms var(--ease-out),
+            box-shadow 150ms var(--ease-out),
+            background-color 150ms var(--ease-out);
+    }
+    /** Coming back in (Saturday's windows) they rise one after another, on the house spring. */
+    [data-seen~="windows"] .slot-window {
+        transition-duration: var(--mk-spring-duration), var(--mk-spring-duration), 200ms, 150ms, 150ms;
+        transition-timing-function: var(--mk-spring), var(--mk-spring), var(--ease-out), var(--ease-out), var(--ease-out);
+        transition-delay: calc(var(--i) * var(--stagger));
+    }
+    .slot-window::before {
+        transition: box-shadow 150ms var(--ease-out);
+    }
+    .ship-log-rows {
+        transition: translate 450ms var(--ease-out);
+    }
+    .ship-msg[data-incoming] {
+        transition:
+            opacity 300ms var(--ease-out) 150ms,
+            background-color 1500ms var(--ease-out);
+    }
+}
+
+/** 768–1023: the table drops the code column so method, promise and zones fit the cropped panel. */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .ship-grid {
+        grid-template-columns: 240px 300px minmax(0, 1fr);
+    }
+    .ship-head > :nth-child(3),
+    .ship-code {
+        display: none;
+    }
+    .mk-shot-float:has(> .slot) {
+        inset-block: auto 24px;
+    }
+}

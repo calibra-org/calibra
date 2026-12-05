@@ -70,14 +70,18 @@ export async function Chapter({
     const items = features.map((key) => (
         <li
             key={key}
-            className="flex items-start gap-3 border-border border-t py-3 text-mk-title-sm text-foreground before:mt-[calc(0.5lh-2px)] before:size-1 before:shrink-0 before:rounded-full before:bg-faint lg:py-2.5"
+            className="border-border border-t py-3 ps-4 text-mk-title-sm text-foreground before:-ms-4 before:me-3 before:inline-block before:size-1 before:rounded-full before:bg-faint before:align-middle lg:py-2.5"
         >
-            <span>{t.rich(`features.${key}`, richTags)}</span>
+            {t.rich(`features.${key}`, richTags)}
         </li>
     ));
 
     return (
-        <section id={id} aria-labelledby={titleId} className="mk-deferred py-(--mk-section-y) [--mk-cis:1240px]">
+        <section
+            id={id}
+            aria-labelledby={titleId}
+            className="mk-deferred py-(--mk-section-y) [--mk-cis:1360px] max-lg:[--mk-cis:1300px] max-md:[--mk-cis:860px]"
+        >
             <Container>
                 <header className="grid gap-x-12 gap-y-6 lg:grid-cols-2 lg:items-end">
                     <div>

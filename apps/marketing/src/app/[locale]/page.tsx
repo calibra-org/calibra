@@ -1,7 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Chapter } from "#/components/chapter/chapter";
-import { ShotPlaceholder } from "#/components/chapter/shot-placeholder";
+import { CraftBand } from "#/components/craft/craft-band";
 import { StartLink } from "#/components/cta/start-link";
 import { DmSection } from "#/components/dm/dm-section";
 import { Hero } from "#/components/hero/hero";
@@ -15,9 +15,14 @@ import type { MarketingLocale } from "#/lib/i18n/routing";
 import { COMPOSER_BEATS, COMPOSER_FLIP_STEP } from "#/mocks/composer/beats";
 import { ComposerShot } from "#/mocks/composer/composer-shot";
 import { ThemeCard } from "#/mocks/composer/theme-card";
+import { MAP_BEATS } from "#/mocks/map/beats";
+import { MapShot } from "#/mocks/map/map-shot";
 import { ORDERS_BEATS } from "#/mocks/orders/beats";
 import { OrdersShot } from "#/mocks/orders/orders-shot";
 import { RefundDialog } from "#/mocks/orders/refund-dialog";
+import { SHIPPING_BEATS } from "#/mocks/shipping/beats";
+import { ShippingShot } from "#/mocks/shipping/shipping-shot";
+import { SlotCard } from "#/mocks/shipping/slot-card";
 
 /**
  * The landing is prerendered whole at build time: any request-time read (cookies, headers,
@@ -30,10 +35,10 @@ interface PageProps {
 }
 
 /**
- * The landing, top to bottom in PLAN §3.1 order: hero, integrations, manifesto, the DM section and the
- * four chapters (chapters 3 and 4 keep neutral placeholder shots until their mocks land), then the FAQ and the final CTA
- * (P5 replaces both previews). Keylines per §3.3a: after the manifesto, between the DM section and
- * each chapter, and before the FAQ (the footer draws the seventh).
+ * The landing, top to bottom in PLAN §3.1 order: hero, integrations, manifesto, the DM section, the
+ * four chapters and the craft band, then the FAQ and the final CTA (P5 replaces both previews).
+ * Keylines per §3.3a: after the manifesto, between the DM section and each chapter, and before the
+ * FAQ (the footer draws the seventh); none between chapter 4 and the craft band.
  */
 export default async function HomePage({ params }: PageProps) {
     const { locale } = await params;
@@ -70,9 +75,18 @@ export default async function HomePage({ params }: PageProps) {
                 beats={ORDERS_BEATS}
             />
             <Keyline />
-            <Chapter chapter="ship" shot={<ShotPlaceholder />} />
+            <Chapter
+                chapter="ship"
+                shot={<ShippingShot />}
+                floating={<SlotCard />}
+                mobileFocus="float"
+                clearTop={60}
+                heights={{ lg: 620, sm: 392 }}
+                beats={SHIPPING_BEATS}
+            />
             <Keyline />
-            <Chapter chapter="know" shot={<ShotPlaceholder />} />
+            <Chapter chapter="know" shot={<MapShot />} heights={{ lg: 620, md: 560, sm: 460 }} beats={MAP_BEATS} />
+            <CraftBand />
             <Keyline />
 
             <Section id={anchors.faq} aria-labelledby="faq-title" className="mk-deferred [--mk-cis:480px]">

@@ -1,0 +1,278 @@
+/**
+ * The craft band's cards and their three mocks (`components/craft/craft-band.tsx`,
+ * `craft-mocks.tsx`; beats in `beats.ts`). Imported by `styles/globals.css`.
+ *
+ * Each card's stage is its own script root: a played step turns a 0 → 1 switch on the mock. No step
+ * (no JS): the calm first state. Reduced motion or Save-Data: the last state, at once.
+ */
+.craft-stage {
+    display: grid;
+    place-items: center;
+    block-size: 200px;
+    padding: 24px;
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+    background-color: hsl(var(--background));
+    box-shadow: inset 0 -1px hsl(var(--border-subtle));
+}
+
+/** The mock's paper: a white admin surface, 1px border, the admin's 8px radius. */
+.craft-autosave,
+.craft-date,
+.craft-restock {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    inline-size: min(100%, 340px);
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background-color: hsl(var(--card));
+    box-shadow: inset 0 0 0 1px hsl(var(--border));
+    font-size: var(--text-ui);
+}
+
+.craft-two::after {
+    content: attr(data-sub);
+    display: block;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--text-meta);
+    font-weight: 400;
+}
+
+/**
+ * Settle-then-persist: `--sw` is the switch (on, off, on again), `--pending` the debounce line
+ * (from the first flip until it saves), `--saved` the one write.
+ */
+.craft-autosave {
+    --sw: 0;
+    --pending: 0;
+    --saved: 0;
+}
+[data-seen~="on"] .craft-autosave {
+    --sw: 1;
+    --pending: 1;
+}
+[data-seen~="off"] .craft-autosave {
+    --sw: 0;
+}
+[data-seen~="again"] .craft-autosave {
+    --sw: 1;
+}
+[data-seen~="saved"] .craft-autosave {
+    --pending: 0;
+    --saved: 1;
+}
+
+/** The switch (panel-kit `Switch`, 28 × 16): the track fills with primary, the thumb slides to the end. */
+.craft-switch {
+    position: relative;
+    flex-shrink: 0;
+    inline-size: 28px;
+    block-size: 16px;
+    margin-block-start: 3px;
+    border-radius: 9999px;
+    background-color: color-mix(in oklab, hsl(var(--primary)) calc(var(--sw) * 100%), hsl(var(--control)));
+}
+.craft-switch::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 9999px;
+    background-color: hsl(var(--control-thumb));
+    box-shadow: var(--shadow-xs-value);
+    translate: calc(var(--mk-dir) * var(--sw) * 12px) 0;
+}
+.craft-save {
+    display: grid;
+}
+.craft-save::before,
+.craft-save::after {
+    grid-area: 1 / 1;
+}
+.craft-save::before {
+    content: attr(data-pending);
+    color: hsl(var(--faint));
+    opacity: var(--pending);
+}
+.craft-save::after {
+    content: attr(data-saved);
+    color: hsl(var(--success));
+    opacity: var(--saved);
+}
+
+/** The smart date field: the words land one by one, then the resolved range chip (`--resolved`). */
+.craft-date {
+    --resolved: 0;
+}
+[data-seen~="resolved"] .craft-date {
+    --resolved: 1;
+}
+.craft-field {
+    display: flex;
+    align-items: center;
+    block-size: 32px;
+    padding-inline: 12px;
+    border-radius: 6px;
+    background-color: hsl(var(--field));
+    box-shadow:
+        inset 0 0 0 1px hsl(var(--ring)),
+        0 0 0 2px hsl(var(--ring) / 0.2);
+    color: hsl(var(--foreground));
+}
+/**
+ * The words are typed whole: each takes part in layout only once typed, so the caret after them
+ * moves as they land (a discrete step, like typing; no transition to cut).
+ */
+.craft-field > * {
+    display: none;
+}
+.craft-field > :last-child {
+    margin-inline-start: 0.25em;
+}
+[data-seen~="word1"] .craft-field > :first-child,
+[data-seen~="word2"] .craft-field > :last-child {
+    display: inline;
+}
+/** The caret, after the last word typed. */
+.craft-field::after {
+    content: "";
+    inline-size: 1px;
+    block-size: 16px;
+    margin-inline-start: 1px;
+    background-color: hsl(var(--foreground));
+}
+.craft-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    block-size: 24px;
+    padding-inline: 8px;
+    border-radius: 6px;
+    background-color: hsl(var(--selected));
+    color: hsl(var(--foreground));
+    font-size: var(--text-meta);
+    font-weight: 500;
+    opacity: var(--resolved);
+    translate: 0 calc((1 - var(--resolved)) * 4px);
+}
+
+/** Back in stock: `--stock` takes the field ۰ → ۱۲, `--sms` brings the message row, `--delivered` its pill. */
+.craft-restock {
+    --stock: 0;
+    --sms: 0;
+    --delivered: 0;
+}
+[data-seen~="stock"] .craft-restock {
+    --stock: 1;
+}
+[data-seen~="sms"] .craft-restock {
+    --sms: 1;
+}
+[data-seen~="delivered"] .craft-restock {
+    --delivered: 1;
+}
+.craft-stock {
+    display: grid;
+    flex-shrink: 0;
+    align-items: center;
+    inline-size: 64px;
+    block-size: 32px;
+    padding-inline: 10px;
+    border-radius: 6px;
+    background-color: hsl(var(--field));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, hsl(var(--ring)) calc(var(--stock) * 100%), hsl(var(--input)));
+    font-variant-numeric: tabular-nums;
+}
+.craft-stock::before,
+.craft-stock::after {
+    grid-area: 1 / 1;
+}
+.craft-stock::before {
+    content: attr(data-before);
+    opacity: calc(1 - var(--stock));
+}
+.craft-stock::after {
+    content: attr(data-after);
+    opacity: var(--stock);
+}
+.craft-sms {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-block-start: 10px;
+    box-shadow: inset 0 1px hsl(var(--border-subtle));
+    opacity: var(--sms);
+    translate: 0 calc((1 - var(--sms)) * 6px);
+}
+.craft-logo {
+    flex-shrink: 0;
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px hsl(var(--border));
+}
+.craft-pill > * {
+    grid-area: 1 / 1;
+}
+.craft-pill > :first-child {
+    opacity: calc(1 - var(--delivered));
+}
+.craft-pill > :last-child {
+    opacity: var(--delivered);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .craft-field > * {
+        display: inline;
+    }
+    .craft-autosave,
+    .craft-date,
+    .craft-restock {
+        --sw: 1;
+        --pending: 0;
+        --saved: 1;
+        --resolved: 1;
+        --stock: 1;
+        --sms: 1;
+        --delivered: 1;
+    }
+}
+:where([data-save-data]) .craft-field > * {
+    display: inline;
+}
+:where([data-save-data]) :is(.craft-autosave, .craft-date, .craft-restock) {
+    --sw: 1;
+    --pending: 0;
+    --saved: 1;
+    --resolved: 1;
+    --stock: 1;
+    --sms: 1;
+    --delivered: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .craft-switch {
+        transition: background-color 150ms var(--ease-out);
+    }
+    .craft-switch::before {
+        transition: translate 150ms var(--ease-out);
+    }
+    .craft-save::before,
+    .craft-save::after,
+    .craft-stock::before,
+    .craft-stock::after,
+    .craft-pill > * {
+        transition: opacity 150ms var(--ease-out);
+    }
+    .craft-stock {
+        transition: box-shadow 200ms var(--ease-out);
+    }
+    .craft-chip,
+    .craft-sms {
+        transition:
+            opacity var(--mk-spring-duration) var(--mk-spring),
+            translate var(--mk-spring-duration) var(--mk-spring);
+    }
+}

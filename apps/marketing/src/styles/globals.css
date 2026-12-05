@@ -29,6 +29,9 @@
 @import "../mocks/storefront-card/storefront-card.css";
 @import "../mocks/composer/composer.css";
 @import "../mocks/orders/orders.css";
+@import "../mocks/shipping/shipping.css";
+@import "../mocks/map/map.css";
+@import "../mocks/craft/craft.css";
 
 /* -------------------------------------------------------------------------- */
 /*  Tailwind v4 theme map, copied verbatim from admin globals.css:545-690       */
