@@ -18,7 +18,7 @@ export async function TrialPausedBanner() {
             <span className="font-medium">{t("trialExpired")}</span>
             <Link
                 href={routes.subscription.generate()}
-                className="rounded-md border border-warning-foreground px-2.5 py-1 font-medium text-warning-foreground transition-colors hover:bg-warning-solid-hover pointer-coarse:py-1.5"
+                className="inline-flex items-center rounded-md border border-warning-foreground px-2.5 py-1 font-medium text-warning-foreground transition-colors hover:bg-warning-solid-hover pointer-coarse:min-h-11 pointer-coarse:px-3.5"
             >
                 {t("pay")}
             </Link>

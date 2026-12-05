@@ -30,7 +30,18 @@ const STATUS_TONE: Record<string, StatusTone> = {
     active: "success",
     past_due: "warning",
     canceled: "neutral",
+    trial_expired: "warning",
 };
+
+/**
+ * The status the owner reads: a trial the job has closed reads as ended (warning), not as the raw
+ * `trialing` the subscription still carries until the post-trial invoice is paid.
+ */
+function displayStatus(subscription: ShopSubscription | null): string | null {
+    if (!subscription) return null;
+    if (subscription.paused_reason === "trial_expired") return "trial_expired";
+    return subscription.status;
+}
 
 /** A `YYYY-MM-DD` billing date as a calendar date (read at noon, so no timezone moves the day). */
 function day(date: string | null, locale: Locale): string | null {
@@ -76,13 +87,13 @@ function Ltr({ children }: { children: string }) {
 
 /**
  * The shop's own subscription (PLAN 8.6): status, trial end, the trial pause, the open invoices and
- * how to pay them. Read-only and server-rendered. Online payment is not built yet (8.6b), so «پرداخت
- * اشتراک» calls the platform's support phone and an operator records the payment in the console,
+ * how to pay them. Read-only and server-rendered. Online payment is not built yet (8.6b), so the
+ * pay button calls the platform's support phone (its number shown beside it for desktop) and an operator records the payment in the console,
  * which reopens a storefront the trial end closed.
  */
 export async function SubscriptionView({ subscription, locale }: { subscription: ShopSubscription | null; locale: Locale }) {
     const t = await getTranslations("Subscription");
-    const status = subscription?.status ?? null;
+    const status = displayStatus(subscription);
     const invoices = subscription?.open_invoices ?? [];
     const payTo = subscription?.pay_to;
     const supportPhone = payTo?.support_phone?.trim() || null;
@@ -159,12 +170,17 @@ export async function SubscriptionView({ subscription, locale }: { subscription:
                     description={t("pay.body")}
                     footer={
                         supportPhone ? (
-                            <Button asChild variant="primary" size="sm">
-                                <a href={`tel:${supportPhone.replace(/[^\d+]/g, "")}`}>
-                                    <Phone aria-hidden="true" />
-                                    {t("pay.action")}
-                                </a>
-                            </Button>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                                <Button asChild variant="primary" size="sm">
+                                    <a href={`tel:${supportPhone.replace(/[^\d+]/g, "")}`}>
+                                        <Phone aria-hidden="true" />
+                                        {t("pay.action")}
+                                    </a>
+                                </Button>
+                                <span className="text-ui text-foreground">
+                                    <Ltr>{digits(supportPhone, locale)}</Ltr>
+                                </span>
+                            </div>
                         ) : (
                             <p className="text-ui text-muted-foreground">{t("pay.noSupport")}</p>
                         )

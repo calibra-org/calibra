@@ -8695,7 +8695,7 @@
         },
         "paused": {
             "title": "The shop is closed to customers",
-            "body": "Your trial has ended and the subscription invoice is unpaid. Once the payment is recorded, the shop opens to customers again. This admin stays available and no data is deleted."
+            "body": "Your trial has ended and the subscription invoice is unpaid. Once the payment is recorded, the shop opens to customers again. This admin stays available."
         },
         "overview": {
             "title": "Subscription status",
@@ -8710,6 +8710,7 @@
             "active": "Active",
             "past_due": "Past due",
             "canceled": "Canceled",
+            "trial_expired": "Trial ended",
             "none": "No subscription"
         },
         "invoices": {
@@ -8729,7 +8730,7 @@
             "holder": "Account holder",
             "bank": "Bank",
             "support": "Support phone",
-            "action": "Pay subscription",
+            "action": "Call support to record the payment",
             "noSupport": "The support number isn't set yet. Please check back later.",
             "noDetails": "Payment details aren't set yet."
         }
