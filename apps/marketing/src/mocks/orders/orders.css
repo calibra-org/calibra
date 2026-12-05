@@ -1,0 +1,252 @@
+/**
+ * Chapter 2's orders shot and refund dialog (`orders-shot.tsx`, `refund-dialog.tsx`; beats in
+ * `beats.ts`). Imported by `styles/globals.css`.
+ *
+ * Each played step (`data-seen` on the stage) turns a 0 → 1 switch on `.ord` and `.ord-dialog`
+ * (`--select`, `--open`, `--pick`). No step (server render, no JS): the list alone, the dialog
+ * not yet open. Reduced motion or Save-Data: the held state at once, the dialog open and filled.
+ */
+@property --ord-refund {
+    syntax: "<integer>";
+    inherits: true;
+    initial-value: 0;
+}
+
+.ord,
+.ord-dialog {
+    --select: 0;
+    --open: 0;
+    --pick: 0;
+    --ord-refund: 0;
+}
+
+[data-seen~="select"] :is(.ord, .ord-dialog) {
+    --select: 1;
+}
+[data-seen~="open"] :is(.ord, .ord-dialog) {
+    --open: 1;
+}
+[data-seen~="pick"] :is(.ord, .ord-dialog) {
+    --pick: 1;
+    --ord-refund: var(--ord-refund-to);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(.ord, .ord-dialog) {
+        --select: 1;
+        --open: 1;
+        --pick: 1;
+        --ord-refund: var(--ord-refund-to);
+    }
+}
+
+:where([data-save-data]) :is(.ord, .ord-dialog) {
+    --select: 1;
+    --open: 1;
+    --pick: 1;
+    --ord-refund: var(--ord-refund-to);
+}
+
+/**
+ * The grid (`views/orders/list/columns.tsx` widths): number 116, date 140, status 144, customer 188,
+ * total 160, payment takes the rest. The header band is the panel-kit table head's tinted fill and
+ * rule; rows are 48px (the admin's comfortable density) on a subtle rule.
+ */
+.ord-grid {
+    grid-template-columns: 116px 140px 144px 188px 160px minmax(0, 1fr);
+    font-size: var(--text-ui);
+}
+.ord-grid > * > * {
+    padding-inline: 16px;
+}
+.ord-head {
+    block-size: 36px;
+    align-items: center;
+    background-color: hsl(var(--table-header));
+    box-shadow: inset 0 -1px hsl(var(--table-rule));
+    color: hsl(var(--table-header-foreground));
+    font-weight: 500;
+}
+.ord-row {
+    /** Cells hug their content, so the status pill (the third cell, no wrapper) keeps its pill width. */
+    justify-items: start;
+    block-size: 48px;
+    box-shadow: inset 0 -1px hsl(var(--border-subtle));
+}
+.ord-row[data-order="refund"] {
+    background-color: color-mix(in oklab, hsl(var(--selected)) calc(var(--select) * 100%), hsl(var(--card)));
+}
+
+/** The active tab's dark underline (the line variant), and every tab's count from `data-count`. */
+.ord-tab::after {
+    content: attr(data-count);
+    min-inline-size: 1rem;
+    color: hsl(var(--faint));
+    font-size: var(--text-micro);
+    font-variant-numeric: tabular-nums;
+}
+.ord-tab[data-active]::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -1px;
+    block-size: 2px;
+    border-radius: 9999px;
+    background-color: hsl(var(--foreground));
+}
+
+/**
+ * The dialog's entrance: the floating card (`.mk-shot-float`, which carries the modal shadow) rises
+ * 8px and fades in, as the admin's modal popup does.
+ */
+.mk-shot-float:has(> .ord-dialog) {
+    --open: 0;
+    opacity: var(--open);
+    translate: 0 calc((1 - var(--open)) * 8px);
+}
+:where([data-seen~="open"]) .mk-shot-float:has(> .ord-dialog) {
+    --open: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+    .mk-shot-float:has(> .ord-dialog) {
+        --open: 1;
+    }
+}
+:where([data-save-data]) .mk-shot-float:has(> .ord-dialog) {
+    --open: 1;
+}
+
+.ord-qty {
+    border-color: color-mix(in oklab, hsl(var(--ring)) calc(var(--pick) * 100%), hsl(var(--input)));
+    box-shadow: 0 0 0 calc(var(--pick) * 2px) hsl(var(--ring) / 0.2);
+}
+.ord-qty-before {
+    opacity: calc(1 - var(--pick));
+    translate: 0 calc(var(--pick) * -4px);
+}
+.ord-qty-after {
+    opacity: var(--pick);
+    translate: 0 calc((1 - var(--pick)) * 4px);
+}
+
+/** The restock switch (panel-kit `Switch`): the track fills with primary, the thumb slides to the end. */
+.ord-switch {
+    background-color: color-mix(in oklab, hsl(var(--primary)) calc(var(--pick) * 100%), hsl(var(--control)));
+}
+.ord-switch::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 9999px;
+    background-color: hsl(var(--control-thumb));
+    box-shadow: var(--shadow-xs-value);
+    translate: calc(var(--mk-dir) * var(--pick) * 12px) 0;
+}
+
+/** The refund amount: «۰ تومان» until a line is picked, then the count in thousands of Toman. */
+.ord-zero {
+    opacity: calc(1 - var(--pick));
+}
+.ord-count {
+    opacity: var(--pick);
+    counter-reset: refund var(--ord-refund);
+}
+.ord-count::before {
+    content: counter(refund, persian) "٬۰۰۰";
+}
+
+.ord-submit-idle {
+    opacity: calc(1 - var(--pick));
+}
+.ord-submit-ready {
+    opacity: var(--pick);
+}
+.ord-submit {
+    opacity: calc(0.5 + 0.5 * var(--pick));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ord-row[data-order="refund"],
+    .ord-qty,
+    .ord-switch {
+        transition:
+            background-color 200ms var(--ease-out),
+            border-color 200ms var(--ease-out),
+            box-shadow 200ms var(--ease-out);
+    }
+
+    .mk-shot-float:has(> .ord-dialog) {
+        transition:
+            opacity 260ms var(--ease-overlay),
+            translate 260ms var(--ease-overlay);
+    }
+
+    .ord-qty-before,
+    .ord-qty-after {
+        transition:
+            opacity 200ms var(--ease-out),
+            translate 200ms var(--ease-out);
+    }
+
+    .ord-switch::before {
+        transition: translate 150ms var(--ease-out);
+    }
+
+    .ord-zero,
+    .ord-submit-idle,
+    .ord-submit-ready,
+    .ord-submit {
+        transition: opacity 150ms var(--ease-out);
+    }
+
+    .ord-count {
+        transition:
+            opacity 120ms var(--ease-out),
+            --ord-refund 900ms var(--ease-out);
+    }
+}
+
+/**
+ * Under 768: one card, the title and the first three orders, each on two lines (number and total
+ * over customer and status). The tabs, header actions, column heads, date and payment drop out.
+ */
+@media (max-width: 767px) {
+    .ord-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ord-head,
+    .ord-date,
+    .ord-pay,
+    .ord-row:nth-child(n + 5) {
+        display: none;
+    }
+
+    .ord-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "no total"
+            "customer status";
+        row-gap: 4px;
+        block-size: auto;
+        padding-block: 12px;
+    }
+
+    .ord-no {
+        grid-area: no;
+    }
+    .ord-total {
+        grid-area: total;
+    }
+    .ord-customer {
+        grid-area: customer;
+        color: hsl(var(--muted-foreground));
+    }
+    .ord-row > :nth-child(3) {
+        grid-area: status;
+        justify-self: end;
+    }
+}

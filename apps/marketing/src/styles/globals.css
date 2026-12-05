@@ -27,6 +27,8 @@
 @import "../hero/stage.css";
 @import "./shot.css";
 @import "../mocks/storefront-card/storefront-card.css";
+@import "../mocks/composer/composer.css";
+@import "../mocks/orders/orders.css";
 
 /* -------------------------------------------------------------------------- */
 /*  Tailwind v4 theme map, copied verbatim from admin globals.css:545-690       */
@@ -194,6 +196,12 @@
     --color-mk-shop-accent-subtle: hsl(var(--mk-shop-accent-subtle));
     --color-mk-on-swatch-track: hsl(var(--mk-on-swatch-track));
     --color-mk-shop-scrim: hsl(var(--mk-shop-scrim));
+    --color-mk-preset-teal-market: hsl(var(--mk-preset-teal-market));
+    --color-mk-preset-amber-light: hsl(var(--mk-preset-amber-light));
+    --color-mk-preset-violet-fashion: hsl(var(--mk-preset-violet-fashion));
+    --color-mk-preset-terracotta-beauty: hsl(var(--mk-preset-terracotta-beauty));
+    --color-mk-preset-forest-organic: hsl(var(--mk-preset-forest-organic));
+    --color-mk-preset-mono-minimal: hsl(var(--mk-preset-mono-minimal));
     /** The logo tile (never a CTA: white on it is 4.37:1) and the text link's hover ink (§3.3c). */
     --color-brand-purple: hsl(var(--brand-purple));
     --color-link-hover: hsl(var(--violet-12));

@@ -54,6 +54,28 @@ export const productArt: Readonly<Record<ProductKey, string | null>> = {
     v60: null,
 };
 
+/** The storefront banner (PLAN §5 R2): the owner's photo lands in `public/art/`; `null` keeps the neutral placeholder. */
+export const bannerArt: string | null = null;
+
+/**
+ * «دانه و دم»'s home page as the Composer canvas shows it (chapter 1): the banner's own words (the
+ * shop's, not Raayti's), the header's menu and the products each home section lists.
+ */
+export const storefrontHome = {
+    menu: ["قهوه", "ابزار دم", "ماگ و فنجان"],
+    banner: { title: "قهوهٔ تازه‌برشت، هر هفته", sub: "از مزرعه تا فنجان شما، با ارسال به سراسر ایران", cta: "خرید قهوه" },
+    /** «پیشنهاد شگفت‌انگیز» ends in this long (a fixed label, never a running clock). */
+    dealsEndIn: "02:14:36",
+    deals: ["capsules", "mug", "v60", "frenchPress"],
+    bestSellers: ["coffee", "capsules", "frenchPress", "mug"],
+} as const satisfies {
+    menu: readonly string[];
+    banner: { title: string; sub: string; cta: string };
+    dealsEndIn: string;
+    deals: readonly ProductKey[];
+    bestSellers: readonly ProductKey[];
+};
+
 export interface Product {
     key: ProductKey;
     name: string;
@@ -97,6 +119,8 @@ export const customers = {
     amir: { name: "امیر حسینی", city: "مشهد" },
     maryam: { name: "مریم رضایی", city: "تبریز" },
     ali: { name: "علی موسوی", city: "رشت" },
+    zahra: { name: "زهرا کاظمی", city: "قم" },
+    hossein: { name: "حسین نوری", city: "کرج" },
 } as const satisfies Record<string, Customer>;
 
 /** A shop-relative time label: which day, and the time with Persian digits. */
@@ -319,3 +343,69 @@ export const timeline = {
     before: readonly { status: OrderStatus; time: string; note: string }[];
     added: { status: OrderStatus; time: string; note: string; sms: string };
 };
+
+/** How an order was paid: the two live gateways, or cash on delivery (analysis 08 §0.2: no stub PSP). */
+export type PaymentMethod = "zarinpal" | "zibal" | "cod";
+
+/** The orders grid's payment states (`PaymentStatus.short.*` in the admin). */
+export type PaymentState = "paid" | "awaiting_payment" | "awaiting_collection";
+
+/** How each of the dashboard's recent orders was paid; #1045 is cash on delivery, still to collect. */
+const RECENT_PAYMENTS: Readonly<Record<number, OrdersListRow["payment"]>> = {
+    1047: { method: "zarinpal", state: "awaiting_payment" },
+    1046: { method: "zarinpal", state: "paid" },
+    1045: { method: "cod", state: "awaiting_collection" },
+    1044: { method: "zibal", state: "paid" },
+    1043: { method: "zarinpal", state: "paid" },
+};
+
+export interface OrdersListRow extends OrderSummary {
+    payment: { method: PaymentMethod; state: PaymentState };
+}
+
+/**
+ * Chapter 2's orders list: the eight newest orders, after the hero's story (#1048 paid and shipped,
+ * so «تکمیل‌شده»). #1047–#1043 are the dashboard's recent orders, same customers, times, statuses and
+ * totals; #1042 and #1041 come from the day before. The payment column tells the chapter's claims
+ * apart: ZarinPal and Zibal paid online, and cash on delivery still to collect.
+ */
+export const ordersList: readonly OrdersListRow[] = [
+    { ...incomingOrder, status: order1048.status.after, payment: { method: "zarinpal", state: "paid" } },
+    ...recentOrders.map((order): OrdersListRow => ({ ...order, payment: RECENT_PAYMENTS[order.number] })),
+    {
+        number: 1042,
+        customer: customers.zahra,
+        placed: { day: "yesterday", time: "15:26" },
+        status: "processing",
+        total: toman(760_000),
+        payment: { method: "zibal", state: "paid" },
+    },
+    {
+        number: 1041,
+        customer: customers.hossein,
+        placed: { day: "yesterday", time: "12:09" },
+        status: "completed",
+        total: toman(1_120_000),
+        payment: { method: "zarinpal", state: "paid" },
+    },
+];
+
+/**
+ * Order #1046 (نگار احمدی, شیراز), the one chapter 2 refunds: two glass French presses and two
+ * boxes of capsules, Tipax shipping on top. One press arrived broken, so the shop refunds one
+ * unit of that line through ZarinPal. Its lines plus shipping equal the dashboard's total.
+ */
+export const order1046 = {
+    number: 1046,
+    lines: [
+        { product: products.frenchPress, quantity: 2 },
+        { product: products.capsules, quantity: 2 },
+    ] satisfies OrderLine[],
+    shippingTotal: toman(130_000),
+    gateway: "zarinpal",
+    /** The line and quantity the refund picks. */
+    refund: { product: "frenchPress", quantity: 1 },
+} as const;
+
+/** What the refund dialog sends back: one French press, Rial. */
+export const order1046Refund = products.frenchPress.price * order1046.refund.quantity;

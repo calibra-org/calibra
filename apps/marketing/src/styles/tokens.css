@@ -600,6 +600,18 @@ html[lang="fa"] {
      * the admin's near-black `--overlay`, so the paid checkout above the sheet still reads in a still frame.
      */
     --mk-shop-scrim: 240 7% 16% / 0.14;
+
+    /**
+     * The bazaar template's six theme presets (packages/composer/src/templates/bazaar/theme.ts
+     * `presets[].values.brand_color`, oklch converted to HSL triples), for chapter 1's theme card and
+     * the Composer canvas. «کهربایی گرم» is the demo shop's own amber, so it is the shop accent.
+     */
+    --mk-preset-teal-market: 175 100% 28%;
+    --mk-preset-amber-light: var(--mk-shop-accent);
+    --mk-preset-violet-fashion: 258 68.2% 55.7%;
+    --mk-preset-terracotta-beauty: 6 73.1% 52.3%;
+    --mk-preset-forest-organic: 158 100% 26.6%;
+    --mk-preset-mono-minimal: 217 13.7% 23.9%;
 }
 
 /**

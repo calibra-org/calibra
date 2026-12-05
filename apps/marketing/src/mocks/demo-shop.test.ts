@@ -5,8 +5,12 @@ import {
     deltaPercent,
     incomingOrder,
     kpis,
+    linesTotal,
+    order1046,
+    order1046Refund,
     order1048,
     order1048Total,
+    ordersList,
     orderTabs,
     processingChip,
     products,
@@ -123,5 +127,30 @@ describe("the revenue count (craft §3.4 S3)", () => {
         expect(steps).toEqual(["۴۶٫۱", "۴۶٫۴", "۴۶٫۷", "۴۷٫۰", "۴۷٫۳", "۴۷٫۶"]);
         expect(steps.at(-1)).toBe(compactMillions(after).amount);
         for (const step of steps) expect([...step]).toHaveLength([...compactMillions(after).amount].length);
+    });
+});
+
+describe("chapter 2's orders list", () => {
+    it("lists eight orders, newest first, with #1048 already shipped", () => {
+        expect(ordersList.map((order) => order.number)).toEqual([1048, 1047, 1046, 1045, 1044, 1043, 1042, 1041]);
+        expect(ordersList[0]).toMatchObject({ total: order1048Total, status: order1048.status.after });
+    });
+
+    it("agrees with the dashboard's recent orders on every shared row", () => {
+        for (const recent of recentOrders) {
+            expect(ordersList.find((order) => order.number === recent.number)).toMatchObject(recent);
+        }
+    });
+
+    it("pays only through the live gateways or cash on delivery (analysis 08 §0.2)", () => {
+        for (const { payment } of ordersList) expect(["zarinpal", "zibal", "cod"]).toContain(payment.method);
+        expect(ordersList.find((order) => order.payment.method === "cod")?.payment.state).toBe("awaiting_collection");
+    });
+
+    it("#1046's lines plus shipping equal its total, and the refund is one French press", () => {
+        const total = recentOrders.find((order) => order.number === 1046)?.total;
+        expect(linesTotal(order1046.lines) + order1046.shippingTotal).toBe(total);
+        expect(order1046Refund).toBe(720_000 * RIAL_PER_TOMAN);
+        expect(money(order1046Refund)).toBe("۷۲۰٬۰۰۰\u00a0تومان");
     });
 });

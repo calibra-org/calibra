@@ -9,24 +9,32 @@ import * as chevronDown from "lucide-react/icons/chevron-down";
 import * as chevronLeft from "lucide-react/icons/chevron-left";
 import * as chevronRight from "lucide-react/icons/chevron-right";
 import * as circleCheck from "lucide-react/icons/circle-check";
+import * as clock from "lucide-react/icons/clock";
 import * as creditCard from "lucide-react/icons/credit-card";
+import * as download from "lucide-react/icons/download";
+import * as gripVertical from "lucide-react/icons/grip-vertical";
 import * as info from "lucide-react/icons/info";
 import * as layoutDashboard from "lucide-react/icons/layout-dashboard";
+import * as lock from "lucide-react/icons/lock";
 import * as menu from "lucide-react/icons/menu";
 import * as minus from "lucide-react/icons/minus";
+import * as monitor from "lucide-react/icons/monitor";
 import * as packageIcon from "lucide-react/icons/package";
 import * as palette from "lucide-react/icons/palette";
 import * as plus from "lucide-react/icons/plus";
 import * as receiptText from "lucide-react/icons/receipt-text";
+import * as redo2 from "lucide-react/icons/redo-2";
 import * as refreshCw from "lucide-react/icons/refresh-cw";
 import * as history from "lucide-react/icons/rotate-ccw-clock";
 import * as search from "lucide-react/icons/search";
 import * as settings from "lucide-react/icons/settings";
 import * as shieldCheck from "lucide-react/icons/shield-check";
 import * as shoppingBag from "lucide-react/icons/shopping-bag";
+import * as smartphone from "lucide-react/icons/smartphone";
 import * as store from "lucide-react/icons/store";
 import * as trendingUp from "lucide-react/icons/trending-up";
 import * as truck from "lucide-react/icons/truck";
+import * as undo2 from "lucide-react/icons/undo-2";
 import * as userPlus from "lucide-react/icons/user-plus";
 import * as wallet from "lucide-react/icons/wallet";
 import * as x from "lucide-react/icons/x";
@@ -128,7 +136,7 @@ export function glyphPath(icon: unknown): string {
 }
 
 /**
- * The glyphs the hero mock draws. Direction-bearing ones are stored as lucide draws them (pointing
+ * The glyphs the hero and the chapter mocks draw. Direction-bearing ones are stored as lucide draws them (pointing
  * left-to-right); the caller marks them `data-rtl-flip`, as the logical aliases in `directional.tsx` do.
  */
 export const GLYPH_PATHS = {
@@ -143,24 +151,32 @@ export const GLYPH_PATHS = {
     chevronEnd: glyphPath(chevronRight),
     chevronStart: glyphPath(chevronLeft),
     circleCheck: glyphPath(circleCheck),
+    clock: glyphPath(clock),
     creditCard: glyphPath(creditCard),
+    download: glyphPath(download),
+    gripVertical: glyphPath(gripVertical),
     history: glyphPath(history),
     info: glyphPath(info),
     layoutDashboard: glyphPath(layoutDashboard),
+    lock: glyphPath(lock),
     menu: glyphPath(menu),
     minus: glyphPath(minus),
+    monitor: glyphPath(monitor),
     package: glyphPath(packageIcon),
     palette: glyphPath(palette),
     plus: glyphPath(plus),
     receipt: glyphPath(receiptText),
+    redo: glyphPath(redo2),
     refresh: glyphPath(refreshCw),
     search: glyphPath(search),
     settings: glyphPath(settings),
     shieldCheck: glyphPath(shieldCheck),
     shoppingBag: glyphPath(shoppingBag),
+    smartphone: glyphPath(smartphone),
     store: glyphPath(store),
     trendingUp: glyphPath(trendingUp),
     truck: glyphPath(truck),
+    undo: glyphPath(undo2),
     userPlus: glyphPath(userPlus),
     wallet: glyphPath(wallet),
     x: glyphPath(x),

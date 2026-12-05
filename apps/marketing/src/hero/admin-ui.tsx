@@ -205,7 +205,7 @@ export function ProductThumb({ product, kind }: { product: ProductKey; kind: "li
  * A provider's official logo (`packages/panel-kit/src/provider-logo`, size `xs`): the bundled asset
  * from `@raayti/shared/provider-logos` on a white tile with a hairline ring.
  */
-export function ProviderLogo({ code }: { code: "zarinpal" | "tipax" | "kavenegar" }) {
+export function ProviderLogo({ code }: { code: "zarinpal" | "zibal" | "tipax" | "kavenegar" }) {
     const asset = providerBrands[code]?.logo as LogoAsset;
     return (
         <span className="inline-flex size-4 shrink-0 select-none items-center justify-center overflow-hidden rounded-[4px] bg-card ring-1 ring-border">
