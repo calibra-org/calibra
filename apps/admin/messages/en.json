@@ -325,7 +325,8 @@
         "welcome": {
             "title": "Welcome to {shop}",
             "body": "This shop was created with {phone}. If that isn't your number, sign out.",
-            "bodyNoPhone": "This shop was just created. If you didn't create it, sign out."
+            "bodyNoPhone": "This shop was just created. If you didn't create it, sign out.",
+            "signOut": "Sign out"
         }
     },
     "ProductsExport": {

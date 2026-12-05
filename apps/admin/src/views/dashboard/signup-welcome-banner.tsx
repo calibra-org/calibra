@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 
 import { Sparkles } from "#/icons";
 
+import { SignupWelcomeSignOut } from "./signup-welcome-sign-out";
+
 /**
  * The first dashboard view after self-serve signup (`/dashboard?welcome=1`, set by the signup
  * handoff). Names the shop and the masked number it was created with, so a person who was handed a
@@ -20,6 +22,7 @@ export async function SignupWelcomeBanner({ shop, phone, locale }: { shop: strin
                 <p className="text-muted-foreground">
                     {shownPhone === null ? t("bodyNoPhone") : t("body", { phone: shownPhone })}
                 </p>
+                <SignupWelcomeSignOut label={t("signOut")} />
             </div>
         </div>
     );
