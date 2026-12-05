@@ -1,13 +1,15 @@
 import { expect, type Page, test, type TestInfo } from "@playwright/test";
 
-import { openReady } from "./ready";
+import { HIDE_HEADER, heroStageClip, openReady } from "./ready";
 
 /**
  * The hero motion's ACCEPTANCE probes (PLAN §4 P3): the story walks to its hold and replays, a pause
  * freezes the frame mid-beat, the control works from the keyboard, and reduced motion and Save-Data
  * show the final state with the control hidden. The `@visual` block pins one frame per timeline point
  * (§3.2's t ≈ 0, 3.6, 5.0, 7.5, 9.8 s as the steps they land on): each is caught by pausing on its
- * step, so the baseline never depends on how fast the runner is.
+ * step, so the baseline never depends on how fast the runner is. Each frame is clipped to the part of
+ * the stage on screen with the header hidden (`heroStageClip`): at 768–1295 the stage is wider than
+ * the viewport, and a locator capture would add the cropped-off canvas and whatever sits over it.
  */
 
 const hero = (page: Page) => page.locator("[data-hero]");
@@ -161,7 +163,9 @@ test.describe("hero timeline @visual", () => {
             } else {
                 await pauseOn(page, point.step);
             }
-            await expect(page.locator(".mk-hero-stage")).toHaveScreenshot(`hero-${point.name}.png`);
+            await page.addStyleTag({ content: HIDE_HEADER });
+            const clip = await heroStageClip(page);
+            await expect(page).toHaveScreenshot(`hero-${point.name}.png`, { clip });
         });
     }
 });

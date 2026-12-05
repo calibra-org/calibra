@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { capture } from "./audit";
-import { isPhone, openReady, revealDeferred } from "./ready";
+import { HIDE_HEADER, heroStageClip, isPhone, openReady, revealDeferred } from "./ready";
 
 /**
  * The RTL review checklist (PLAN §4 P10.6), the parts a machine can decide, in the three motion
@@ -74,7 +74,52 @@ test.describe("RTL checklist", () => {
         await expect(page.locator("[data-hero]")).toHaveAttribute("data-step", "end");
         const dir = await page.locator("[data-hero]").evaluate((el) => getComputedStyle(el).getPropertyValue("--mk-dir").trim());
         expect(dir).toBe("-1");
-        await capture(page.locator(".mk-hero-stage"), testInfo, "rtl-02-hero-final");
+        /**
+         * The entrance (E1–E4) and the last beat's transitions finish before anything is measured or
+         * captured (the scroll shine runs on a view timeline and never "finishes").
+         */
+        await expect(page.locator(".mk-hero-frame")).toHaveCSS("opacity", "1");
+        await expect(page.locator(".mk-hero-app")).toHaveCSS("opacity", "1", { timeout: 5_000 });
+        await page.waitForFunction(() =>
+            document
+                .querySelector(".mk-hero-stage")!
+                .getAnimations({ subtree: true })
+                .every(
+                    (animation) =>
+                        animation.playState !== "running" ||
+                        !(animation.timeline instanceof DocumentTimeline) ||
+                        animation.effect?.getTiming().iterations === Infinity,
+                ),
+        );
+        if (!isPhone(page)) {
+            /**
+             * Where the pieces actually sit, against the part of the frame on screen (at 768–1295 the
+             * frame is cropped at the inline end): the toast's resting place is in its left half (the
+             * toast has left by the hold, so its box is read for position only), and, where the full
+             * story runs (1024 up; under it the story holds after S3 with the sheet parked), the open
+             * order sheet lies inside the frame, in its left half.
+             */
+            const geometry = await page.evaluate(() => {
+                const frame = document.querySelector(".mk-hero-frame")!.getBoundingClientRect();
+                const left = Math.max(0, frame.left);
+                const right = Math.min(document.documentElement.clientWidth, frame.right);
+                const sheet = document.querySelector(".hx-sheet")!.getBoundingClientRect();
+                const toast = document.querySelector(".hx-toast")!.getBoundingClientRect();
+                return {
+                    left,
+                    middle: (left + right) / 2,
+                    sheet: { left: sheet.left, centre: sheet.left + sheet.width / 2 },
+                    toast: toast.left + toast.width / 2,
+                };
+            });
+            expect(geometry.toast, "the toast sits in the frame's left half").toBeLessThan(geometry.middle);
+            if ((page.viewportSize()?.width ?? 0) >= 1024) {
+                expect(geometry.sheet.left, "the order sheet is open inside the frame").toBeGreaterThanOrEqual(geometry.left);
+                expect(geometry.sheet.centre, "the order sheet sits in the frame's left half").toBeLessThan(geometry.middle);
+            }
+        }
+        const clip = await heroStageClip(page);
+        await capture(page, testInfo, "rtl-02-hero-final", { clip, style: HIDE_HEADER });
     });
 
     test("shot masks fade on the left, at 1440, 1024 and 768", async ({ page }, testInfo) => {
@@ -110,7 +155,8 @@ test.describe("RTL checklist", () => {
             .locator(".mk-hero-shine")
             .evaluate((el) => getComputedStyle(el).getPropertyValue("--mk-dir").trim());
         expect(shine, "--mx = 50% − dir × 50% = 100% (the right edge)").toBe("-1");
-        await capture(page.locator(".mk-hero-stage"), testInfo, "rtl-04-hero-shine");
+        const clip = await heroStageClip(page);
+        await capture(page, testInfo, "rtl-04-hero-shine", { clip, style: HIDE_HEADER });
     });
 
     test("floating cards hang off the left edge of their shot", async ({ page }, testInfo) => {

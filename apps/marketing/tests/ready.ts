@@ -42,3 +42,33 @@ export async function walkPage(page: Page): Promise<void> {
     await page.waitForTimeout(5_500);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 }
+
+/** Hides the fixed header for a capture, so it never lands over the part being pinned. */
+export const HIDE_HEADER = "body > header{visibility:hidden}";
+
+/** A screenshot clip in viewport pixels. */
+export interface Clip {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+/**
+ * Scrolls the hero stage to the middle of the viewport and returns the part of it that is on screen.
+ * From 768 to the 1296 crop band the stage is the true 1200×720 canvas, wider than the viewport and
+ * cropped at the inline end; a locator capture would grab the off-screen remainder as blank canvas.
+ * The clip is the stage's box intersected with the viewport, so a capture holds only the visible frame.
+ */
+export async function heroStageClip(page: Page): Promise<Clip> {
+    const stage = page.locator(".mk-hero-stage");
+    await stage.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    return stage.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const left = Math.max(0, Math.ceil(box.left));
+        const top = Math.max(0, Math.ceil(box.top));
+        const right = Math.min(document.documentElement.clientWidth, Math.floor(box.right));
+        const bottom = Math.min(window.innerHeight, Math.floor(box.bottom));
+        return { x: left, y: top, width: right - left, height: bottom - top };
+    });
+}
