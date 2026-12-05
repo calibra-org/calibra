@@ -92,6 +92,8 @@ test.describe("accessibility (structure)", () => {
     test("every Tab stop on the home page shows a visible focus ring", async ({ page }) => {
         test.setTimeout(90_000);
         await openReady(page);
+        /** The ring's end state is what counts: a transition would make either read land on its start value. */
+        await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
         const seen = new Set<string>();
         const bare: string[] = [];
         for (let i = 0; i < 120; i++) {
@@ -99,16 +101,58 @@ test.describe("accessibility (structure)", () => {
             const stop = await page.evaluate(() => {
                 const el = document.activeElement as HTMLElement | null;
                 if (!el || el === document.body) return null;
-                const style = getComputedStyle(el);
-                const ring = (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2) || style.boxShadow !== "none";
+                /** The alpha of a computed colour (`rgb()`, `rgba()`, `oklch(… / a)`, `color(… / a)`, `transparent`). */
+                const alpha = (colour: string) => {
+                    if (colour === "transparent") return 0;
+                    const slash = /\/\s*([\d.]+)(%?)\s*\)/.exec(colour);
+                    if (slash) return Number(slash[1]) / (slash[2] ? 100 : 1);
+                    const rgba = /^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/.exec(colour);
+                    return rgba ? Number(rgba[1]) : 1;
+                };
+                /** Whether a computed `box-shadow` list paints anything: a layer with colour and a blur or a spread. */
+                const paints = (shadow: string) =>
+                    shadow !== "none" &&
+                    shadow.split(/,(?![^(]*\))/).some((layer) => {
+                        const colour =
+                            /(?:rgba?|oklch|oklab|lab|lch|color|hsla?)\([^)]*\)|transparent/.exec(layer)?.[0] ?? "rgb(0 0 0)";
+                        const lengths =
+                            layer
+                                .replace(colour, "")
+                                .match(/-?[\d.]+px/g)
+                                ?.map(parseFloat) ?? [];
+                        const [, , blur = 0, spread = 0] = lengths;
+                        return alpha(colour) > 0 && (blur > 0 || spread > 0);
+                    });
+                const read = () => {
+                    const style = getComputedStyle(el);
+                    return {
+                        outline: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`,
+                        outlineVisible:
+                            style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2 && alpha(style.outlineColor) > 0,
+                        shadow: style.boxShadow,
+                    };
+                };
+                const focused = read();
+                /** The same element at rest, then focused again so the walk carries on from it. */
+                el.blur();
+                const rest = read();
+                el.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+                const outlineRing = focused.outlineVisible && focused.outline !== rest.outline;
+                const haloRing = focused.shadow !== rest.shadow && paints(focused.shadow);
                 const path = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}[${(el.textContent ?? el.getAttribute("aria-label") ?? "").trim().slice(0, 24)}]`;
-                return { path, ring, key: `${path}@${Math.round(el.getBoundingClientRect().top + window.scrollY)}` };
+                return {
+                    path,
+                    ring: outlineRing || haloRing,
+                    refocused: document.activeElement === el && el.matches(":focus-visible"),
+                    key: `${path}@${Math.round(el.getBoundingClientRect().top + window.scrollY)}`,
+                };
             });
             if (stop === null || seen.has(stop.key)) break;
+            expect(stop.refocused, `${stop.path} takes focus back, still :focus-visible`).toBe(true);
             seen.add(stop.key);
             if (!stop.ring) bare.push(stop.path);
         }
         expect(seen.size, "the walk reached the footer").toBeGreaterThan(10);
-        expect(bare, "Tab stops without a 2px outline or a halo").toEqual([]);
+        expect(bare, "Tab stops whose focus shows no new 2px outline or painted halo").toEqual([]);
     });
 });

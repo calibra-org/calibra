@@ -28,7 +28,7 @@ Last machine run: 2026-12-05, local build of `feat/marketing-landing`. 399 tests
 - [x] Exactly one `h1` on each page. `tests/a11y.spec.ts` (structure)
 - [x] Landmarks: one `banner`, one `main`, one `contentinfo`, all top-level, with unique labels. These are axe's `landmark-*` rules.
 - [x] Skip link: the first Tab stop, visible when focused, pointing at `#main`. `tests/shell.spec.ts` (Tab walk)
-- [x] Every Tab stop on `/`, from the skip link to the footer's last link, shows a 2px outline or the focus halo. `tests/a11y.spec.ts` (structure)
+- [x] Every Tab stop on `/`, from the skip link to the footer's last link, shows a 2px outline or the focus halo that its resting state does not have (a visible outline colour, or a box-shadow that differs from the resting one and paints). `tests/a11y.spec.ts` (structure)
 - [x] The lead dialog: Esc closes it, focus returns to the CTA that opened it, and focus lands on the phone field. `tests/lead.spec.ts`
 - [x] The phone menu: Esc closes it and focus returns to the trigger. `tests/shell.spec.ts`
 - [x] The hero control works from the keyboard, and its name («توقف» / «ادامه» / «پخش دوباره») carries the state. `tests/motion.spec.ts`
@@ -67,7 +67,7 @@ Every row runs in the 390 and 1440 reduced-motion projects (`tests/reduced-motio
 `tests/rtl.spec.ts`, in the three motion projects. Evidence captures are named `rtl-NN-*.png`.
 
 - [x] The document is `dir="rtl"`, and every directional icon (`ArrowEnd`, `ChevronEnd`, …) is mirrored. No sideways lucide arrow outside the product mocks bypasses the logical aliases. `rtl-01-hero-actions-arrow`
-- [x] The hero's slide-ins (toast, order sheet) are signed by `--mk-dir: -1`, so they enter from the inline end. `rtl-02-hero-final`. The hero timeline baselines (`hero-t*.png`) pin the frames themselves.
+- [x] The hero's slide-ins (toast, order sheet) are signed by `--mk-dir: -1`, so they enter from the inline end, and their boxes are measured: the toast's resting place, and from 1024 up the open sheet, sit in the visible frame's left half. `rtl-02-hero-final`. The hero timeline baselines (`hero-t*.png`) pin the frames themselves.
 - [x] Shot masks fade toward the left (inline end) at 1440, 1024 and 768. Under 768 a shot is one focal card with a bottom fade only. `rtl-03-mask-{1440,1024,768}`
 - [x] Lit corners (`--edge-x: 100%`) and the parked hero shine (`--mx` = 100%) sit top right. `rtl-04-hero-shine`
 - [x] Floating cards (theme, refund, slot) hang past the shot's left edge from 1024 up. `rtl-05-float-{1,2,3}`
