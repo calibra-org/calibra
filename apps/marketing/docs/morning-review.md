@@ -131,7 +131,7 @@ I found no small, safe visual defect worth a commit.
 | **Support details**: landline, hours, Bale/Telegram handles, response time | `src/content/support.ts` | no support section, no «پشتیبانی» footer column, no Bale nudge on the lead success line |
 | **Legal entity**: name, address, postcode, landline, email; a lawyer for `/terms` and `/privacy` | `src/content/legal.ts` → `final` | pages stay «پیش‌نویس» + `noindex`, out of the sitemap |
 | **Bale bot** token + chat id (or an ops mobile for SMS) for new-lead alerts | API env `OPS_BALE_BOT_TOKEN`, `OPS_BALE_CHAT_ID` (or `OPS_SMS_TO`) | leads appear only in the console list |
-| **SMS provider** (Kavenegar or SMS.ir), OTP template approval | P8 blocker | signup stays closed; the lead form continues |
+| **SMS provider** (Kavenegar or SMS.ir), OTP template approval | P8 blocker; then API `SIGNUP_MODE` and admin `ADMIN_PHONE_LOGIN=true` | signup stays closed; the lead form continues; the shop admin's login is email only (no mobile tab) |
 | **Enamad** for raayti.com + embed terms | footer slot; add its origin to the CSP in `deploy/caddy/Caddyfile` **and** to `check-no-third-party.mjs --allow` | no seal slot rendered |
 | «پول فروش کجا واریز می‌شود؟» answer; retention policy after the trial | `messages/fa.json` | the FAQ item and «چیزی پاک نمی‌شود» are omitted |
 | Confirm «دانه و دم» is not a real shop | `src/mocks/demo-shop.ts` (one place) | — |

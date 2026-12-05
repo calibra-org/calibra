@@ -17,6 +17,11 @@ interface LoginFormProps {
     locale: string;
     /** The tab shown first: `mobile` after a signup handoff that could not sign the owner in. */
     defaultMethod?: LoginMethod;
+    /**
+     * Offer the mobile tab at all (`ADMIN_PHONE_LOGIN`, off until SMS delivery is set up). Without
+     * it the card is the email form alone, as before mobile sign-in existed.
+     */
+    phoneLogin?: boolean;
 }
 
 const initialState: { ok: boolean; error: string | null; redirectTo?: string } = { ok: false, error: null };
@@ -27,10 +32,12 @@ const DEV_PREFILL =
 
 /**
  * The admin's sign-in card body: a mobile tab (phone + one-time code, owners only) and an email tab
- * (email + password). Each tab is its own form and server action.
+ * (email + password), or the email form alone while phone login is off. Each tab is its own form
+ * and server action.
  */
-export function LoginForm({ locale, defaultMethod = "email" }: LoginFormProps) {
+export function LoginForm({ locale, defaultMethod = "email", phoneLogin = false }: LoginFormProps) {
     const t = useTranslations("Login");
+    if (!phoneLogin) return <EmailLoginForm locale={locale} />;
     return (
         <Tabs defaultValue={defaultMethod}>
             <TabsList className="w-full" aria-label={t("methodLabel")}>

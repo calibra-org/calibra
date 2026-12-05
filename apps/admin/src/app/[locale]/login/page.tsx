@@ -8,6 +8,7 @@ import { ThemeToggle } from "#/components/ThemeToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { Link } from "#/lib/i18n/navigation";
+import { phoneLoginEnabled } from "#/lib/phone-login";
 import { routes } from "#/lib/routes";
 
 interface PageProps {
@@ -29,6 +30,7 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
     const { locale } = await params;
     setRequestLocale(locale);
     const fromSignup = (await searchParams).from === "signup";
+    const phoneLogin = phoneLoginEnabled();
     const t = await getTranslations("Login");
     const tForgot = await getTranslations("ForgotPassword");
 
@@ -52,10 +54,10 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
                             <CardDescription>{t("subtitle")}</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {fromSignup && (
+                            {fromSignup && phoneLogin && (
                                 <p className="mb-5 rounded-md bg-info-subtle px-3 py-2 text-info text-ui">{t("fromSignup")}</p>
                             )}
-                            <LoginForm locale={locale} defaultMethod={fromSignup ? "mobile" : "email"} />
+                            <LoginForm locale={locale} phoneLogin={phoneLogin} defaultMethod={fromSignup ? "mobile" : "email"} />
                             <div className="mt-4 text-center">
                                 <Link
                                     href={routes.forgotPassword.generate()}
