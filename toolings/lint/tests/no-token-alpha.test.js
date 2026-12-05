@@ -13,6 +13,7 @@ ruleTester.run("no-token-alpha", rule, {
         '<div className="bg-[url(/hero.png)] w-1/2 translate-x-1/2 inset-x-1/3" />',
         /** A raw palette step is `semantic-tokens`' business, not this rule's. */
         '<div className="bg-black/40" />',
+        '<div className="bg-mk-shop-accent-subtle border-mk-on-swatch-track" />',
         /** A partial token against a template expression is not judged. */
         "const c = `bg-${tone}/10 p-2`;",
         'const copy = "about 3/4 of orders";',
@@ -40,5 +41,8 @@ ruleTester.run("no-token-alpha", rule, {
         },
         { code: '<input className="focus-visible:ring-focus-halo/40" />', errors: [{ messageId: "alpha" }] },
         { code: "const c = `p-2 ring-primary/40 ${extra}`;", errors: [{ messageId: "alpha" }] },
+        /** The marketing site's `--mk-*` tokens carry their alpha inside the token too. */
+        { code: '<div className="bg-mk-shop-accent/5" />', errors: [{ messageId: "alpha" }] },
+        { code: '<span className="border-mk-on-swatch-track/40" />', errors: [{ messageId: "alpha" }] },
     ],
 });

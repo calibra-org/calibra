@@ -58,6 +58,8 @@ const SEMANTIC_TOKEN = [
     "avatar(?:-foreground)?",
     "hero-accent",
     "sparkline",
+    /** The marketing site's own tokens (`apps/marketing/src/styles/tokens.css`, `--mk-*`). */
+    "mk-[a-z0-9-]+",
 ].join("|");
 
 /** `bg-muted/40`, `text-muted-foreground/[0.7]` — a whole utility, its variants already stripped. */
