@@ -47,4 +47,5 @@ export const middleware = router.named({
     idempotency: () => import("#middleware/idempotency_middleware"),
     webhookSignature: () => import("#middleware/webhook_signature_middleware"),
     storefrontBeacon: () => import("#middleware/storefront_beacon_middleware"),
+    requireTenant: () => import("#middleware/require_tenant_middleware"),
 });

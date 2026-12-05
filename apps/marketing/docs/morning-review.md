@@ -238,7 +238,7 @@ Order matters: **API first, then the landing.** In the other order, the signup p
 4. **The trial pause uses tenant maintenance plus `attributes.pause.reason`.** There is no new column. This is what PLAN 8.6 describes.
 5. **The live end-to-end test is opt-in** (`SIGNUP_LIVE_API`). The default flag-on run uses a scripted API stand-in. The live run against a worktree API with the mock SMS driver was run during P9.
 6. **The landing stylesheet grows 0.8 KB** with the flag off (see above). `apps/marketing/AGENTS.md` now says so instead of "byte-for-byte".
-7. **Not fixed, already in the existing code:** `POST /auth/handoff/exchange` (like the existing `/auth/otp/*`) answers 500 rather than 404 when called with no shop host or tenant header. The admin always sends one, so no real request hits it. It remains a small hardening item.
+7. **Fixed after the review:** `POST /auth/handoff/exchange` and the existing `/auth/otp/*` answered 500 when no shop resolved; a `requireTenant` route guard now answers 404 `E_TENANT_NOT_FOUND`, with a test for each.
 
 ### Fixed in the final review
 

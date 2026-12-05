@@ -171,6 +171,16 @@ test.group("Auth signup handoff (E6)", (group) => {
         assert.equal(Number(own.body().data.user.id), owner.id);
     });
 
+    test("a request no shop resolves for is 404, not a server error", async ({ client, assert }) => {
+        const res = await client
+            .post("/api/v1/auth/handoff/exchange")
+            .header("X-Raayti-Tenant", "")
+            .header("Host", "no-shop.invalid")
+            .json({ code: "x" });
+        assert.equal(res.status(), 404);
+        assert.equal(res.body().errors[0].code, "E_TENANT_NOT_FOUND");
+    });
+
     test("a prefetch request is 204 and does not consume the code", async ({ client, assert }) => {
         const owner = await createOwner(TEST_TENANT_ID);
         const code = await seedCode(TEST_TENANT_ID, owner.id);

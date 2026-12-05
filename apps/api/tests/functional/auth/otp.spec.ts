@@ -64,6 +64,18 @@ test.group("Auth OTP", (group) => {
         await db.connection("postgres_admin").from("otp_codes").delete();
     });
 
+    test("request and verify are 404 when no shop resolves, not a server error", async ({ client, assert }) => {
+        for (const path of ["/api/v1/auth/otp/request", "/api/v1/auth/otp/verify"]) {
+            const res = await client
+                .post(path)
+                .header("X-Raayti-Tenant", "")
+                .header("Host", "no-shop.invalid")
+                .json({ identifier: "09120000000", code: "11111" });
+            assert.equal(res.status(), 404, path);
+            assert.equal(res.body().errors[0].code, "E_TENANT_NOT_FOUND");
+        }
+    });
+
     test("request returns 200 for an unknown identifier (no enumeration)", async ({ client, assert }) => {
         const response = await client.post("/api/v1/auth/otp/request").json({ identifier: "09120009999", channel: "sms" });
         response.assertStatus(200);
