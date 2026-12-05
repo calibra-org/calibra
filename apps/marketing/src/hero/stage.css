@@ -1125,8 +1125,9 @@
     display: none;
 }
 
+/** The admin's sub-row is a block link that fills its row after the `ms-6` indent; a button shrinks to its label, so its width is set outright. */
 .hx-nav-sub {
-    @apply ms-6 w-auto ps-2 pe-2;
+    @apply ms-6 w-[calc(100%-1.5rem)] ps-2 pe-2;
 }
 
 /** A closed group that holds the active page wears the active pill, as in the admin. */
