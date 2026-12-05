@@ -79,12 +79,19 @@ Enforced in CI from P7 (`scripts/perf/budgets/marketing.json`, `tests/sections.s
 
 Rulings made by the build lead on 2026-12-05 (P5), for the owner to confirm or overturn. The owner prefers quality over CSS size (the admin's CSS may grow to 200 KB), so polish is never stripped to meet a number:
 
-| Budget | PLAN §1 | Ruling | Measured after the polish pass (P5 in brackets) | Why |
+| Budget | PLAN §1 | Ruling | Measured after the HTML trim (P5 in brackets) | Why |
 |---|---|---|---|---|
-| CSS | 50 KB raw | **135 KB raw** | 117.4 KB raw sheet + 2.7 KB font-face sheet, 23.6 KB gzip together (P5: 116.3 + 2.7 KB, 23.3 KB gzip) | the measured size rounded up plus 15% headroom; gzip is what travels. Dead CSS removed on the way (`.hx-fade`, unused since P3) |
+| CSS | 50 KB raw | **135 KB raw** | 117.6 KB raw sheet + 2.7 KB font-face sheet, 23.7 KB gzip together (P5: 116.3 + 2.7 KB, 23.3 KB gzip) | the measured size rounded up plus 15% headroom; gzip is what travels. Dead CSS removed on the way (`.hx-fade`, unused since P3) |
 | Shared first-load JS | 135 KB gzip | **140 KB gzip** | 138.9 KB (138.7 KB) | the lead form and dialog islands; the error pages are kept free of `cn` and the route table, which had cost 12 KB |
-| DOM | 1,500 nodes, after a full scroll | **2,000 elements in the server HTML of `/`**, hero ≤ 500 | 1,786, hero 478 (1,750, hero 478; ~1,790 live after a full scroll) | what a crawler and the first paint get; the map's paths and the islands' client nodes come later |
-| HTML | 60 KB compressed | unchanged | 58.3 KB gzip, 47.4 KB zstd | the closest line to its limit: the next section that adds server markup should trim some first |
+| DOM | 1,500 nodes, after a full scroll | **2,000 elements in the server HTML of `/`**, hero ≤ 500 | 1,765, hero 478 (1,750, hero 478; ~1,790 live after a full scroll) | what a crawler and the first paint get; the map's paths and the islands' client nodes come later |
+| HTML | 60 KB compressed | unchanged | 57.4 KB gzip, 46.9 KB zstd (58.3 KB gzip before the trim) | still the closest line to its limit; the trim below bought 0.9 KB, and P6 must stay inside 60 KB without a ruling change |
+
+The HTML trim before P6 (2026-12-05). Every element costs about twice, once as markup and once in the RSC payload Next inlines for hydration, and that payload sits more than gzip's 32 KB window away from the markup, so gzip cannot fold the two copies together:
+
+- The map's zoom control and three province names (shown only from 1024 up) left the server HTML: the map island (`map-canvas.tsx`) now owns the well and draws them with the paths, from data props. That removed 17 elements.
+- The map's before/after figures are one element each: the two renderings are the cell's `::before`/`::after` (`data-before`/`data-after`), like the KPI labels.
+- `HeroIcon` no longer writes lucide's seven default attributes on each of the page's ~140 icons. `svg[data-g]` in `globals.css` `@layer base` sets them, under the utilities, and a `strokeWidth` prop goes to an inline style. That cut about 29 KB raw.
+- Together: 58.3 → 57.4 KB gzip, 1,786 → 1,765 elements, pixel-identical full-page shots at all three widths (reduced motion). Next levers if P6 needs room: the FAQ JSON-LD, which is also copied in the payload, and long repeated class strings in the mocks. Never the mocks' own content.
 
 Re-measure after every phase that adds UI (`node scripts/perf/marketing-html.mjs`, `node scripts/perf/budgets.mjs --apps marketing`, each alone after a build) and move this table and `budgets/marketing.json` together.
 
