@@ -14,6 +14,7 @@ import { NAV_STATE_COOKIE, parseNavCookie } from "#/components/nav/nav-state";
 import { SheetsHost } from "#/components/sheets-host";
 import { Sidebar } from "#/components/Sidebar";
 import { Topbar } from "#/components/Topbar";
+import { TrialPausedBanner } from "#/components/TrialPausedBanner";
 import { Toaster } from "#/components/ui/toast";
 import { requireSession } from "#/lib/auth";
 import { MoneyFormatProvider } from "#/lib/currency/provider";
@@ -25,6 +26,7 @@ import { ADMIN_SHELL_MESSAGES } from "#/lib/i18n/client-namespaces";
 import { QueryProvider } from "#/lib/queries/QueryProvider";
 import { getShopInfo } from "#/lib/shop/server";
 import { ShopInfoProvider } from "#/lib/shop/shop-info-context";
+import { getShopSubscription } from "#/lib/shop/subscription";
 
 interface LayoutProps {
     children: ReactNode;
@@ -39,11 +41,12 @@ interface LayoutProps {
 export default async function AuthenticatedLayout({ children, params }: LayoutProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    const [{ session, impersonatedBy }, moneyConfig, dateTimeConfig, shop, cookieStore] = await Promise.all([
+    const [{ session, impersonatedBy }, moneyConfig, dateTimeConfig, shop, subscription, cookieStore] = await Promise.all([
         requireSession(locale),
         getMoneyFormatConfig(),
         getDateTimeConfig(),
         getShopInfo(),
+        getShopSubscription(),
         cookies(),
     ]);
     /** The sidebar's saved group state, so the first paint matches and nothing jumps after hydration. */
@@ -100,6 +103,8 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                             {impersonatedBy !== null ? (
                                                 <ImpersonationBanner shopName={session.tenantSlug} />
                                             ) : null}
+                                            {/** The trial ended unpaid: the storefront is closed to customers until a payment is recorded. */}
+                                            {subscription?.paused_reason === "trial_expired" ? <TrialPausedBanner /> : null}
                                             <div className="flex min-h-0 flex-1">
                                                 <Sidebar />
                                                 <div className="flex min-h-0 min-w-0 flex-1 flex-col">

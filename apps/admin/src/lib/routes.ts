@@ -24,6 +24,7 @@ export const routes = {
 
     dashboard: defineRoute("/dashboard"),
     profile: defineRoute("/profile"),
+    subscription: defineRoute("/subscription"),
     design: defineRoute("/design"),
     templates: defineRoute("/templates"),
     messages: defineRoute("/messages"),
