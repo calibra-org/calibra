@@ -81,10 +81,10 @@ Rulings made by the build lead on 2026-12-05 (P5), for the owner to confirm or o
 
 | Budget | PLAN §1 | Ruling | Measured after the HTML trim (P5 in brackets) | Why |
 |---|---|---|---|---|
-| CSS | 50 KB raw | **135 KB raw** | 117.6 KB raw sheet + 2.7 KB font-face sheet, 23.7 KB gzip together (P5: 116.3 + 2.7 KB, 23.3 KB gzip) | the measured size rounded up plus 15% headroom; gzip is what travels. Dead CSS removed on the way (`.hx-fade`, unused since P3) |
-| Shared first-load JS | 135 KB gzip | **140 KB gzip** | 138.9 KB (138.7 KB) | the lead form and dialog islands; the error pages are kept free of `cn` and the route table, which had cost 12 KB |
-| DOM | 1,500 nodes, after a full scroll | **2,000 elements in the server HTML of `/`**, hero ≤ 500 | 1,765, hero 478 (1,750, hero 478; ~1,790 live after a full scroll) | what a crawler and the first paint get; the map's paths and the islands' client nodes come later |
-| HTML | 60 KB compressed | unchanged | 57.4 KB gzip, 46.9 KB zstd (58.3 KB gzip before the trim) | still the closest line to its limit; the trim below bought 0.9 KB, and P6 must stay inside 60 KB without a ruling change |
+| CSS | 50 KB raw | **135 KB raw** | 117.6 KB raw sheet + 2.7 KB font-face sheet, 23.7 KB gzip together, unchanged by P6 (P5: 116.3 + 2.7 KB, 23.3 KB gzip) | the measured size rounded up plus 15% headroom; gzip is what travels. Dead CSS removed on the way (`.hx-fade`, unused since P3) |
+| Shared first-load JS | 135 KB gzip | **140 KB gzip** | 138.9 KB, unchanged by P6 (P5 138.7 KB) | the lead form and dialog islands; the error pages are kept free of `cn` and the route table, which had cost 12 KB |
+| DOM | 1,500 nodes, after a full scroll | **2,000 elements in the server HTML of `/`**, hero ≤ 500 | 1,788 after P6 (its 23 head tags), hero 478 (1,765 before P6; P5 1,750) | what a crawler and the first paint get; the map's paths and the islands' client nodes come later |
+| HTML | 60 KB compressed | unchanged | **59.0 KB gzip, 48.1 KB zstd after P6** (57.4 KB gzip before P6, 58.3 KB before the trim) | the closest line to its limit. P6's head tags and JSON-LD cost 1.6 KB gzip: every head tag is copied into the RSC payload at the end of the document, far past gzip's 32 KB window, so each string is paid twice. 1 KB of headroom is left; the levers are below |
 
 The HTML trim before P6 (2026-12-05). Every element costs about twice, once as markup and once in the RSC payload Next inlines for hydration, and that payload sits more than gzip's 32 KB window away from the markup, so gzip cannot fold the two copies together:
 
@@ -92,6 +92,8 @@ The HTML trim before P6 (2026-12-05). Every element costs about twice, once as m
 - The map's before/after figures are one element each: the two renderings are the cell's `::before`/`::after` (`data-before`/`data-after`), like the KPI labels.
 - `HeroIcon` no longer writes lucide's seven default attributes on each of the page's ~140 icons. `svg[data-g]` in `globals.css` `@layer base` sets them, under the utilities, and a `strokeWidth` prop goes to an inline style. That cut about 29 KB raw.
 - Together: 58.3 → 57.4 KB gzip, 1,786 → 1,765 elements, pixel-identical full-page shots at all three widths (reduced motion). Next levers if P6 needs room: the FAQ JSON-LD, which is also copied in the payload, and long repeated class strings in the mocks. Never the mocks' own content.
+
+P6 (2026-12-05) added only head tags, the crawl files and one JSON-LD block, and kept them lean: no `application-name`, no `og:image:type`, no `description` in the JSON-LD (the meta description says it), and a short Persian `og:image:alt`. Next copies the Open Graph title, description and image into `twitter:*` tags whatever `metadata.twitter` says, so those eight tags cannot be dropped. If a later phase needs room, the levers named above still stand (the FAQ JSON-LD, long repeated class strings in the mocks); never the metadata the share card and search need.
 
 Re-measure after every phase that adds UI (`node scripts/perf/marketing-html.mjs`, `node scripts/perf/budgets.mjs --apps marketing`, each alone after a build) and move this table and `budgets/marketing.json` together.
 
@@ -103,6 +105,15 @@ Re-measure after every phase that adds UI (`node scripts/perf/marketing-html.mjs
 - `/start` is the one blocking route (`instant = false`, no `<Suspense>` hole): a streamed hole needs a script to appear, and this page exists for the visitor without one. It accepts `m` only in the API's masked shape.
 - Owner-gated content lives in `src/content/`: `support.ts` (no channel until real ones exist: the support section, the footer column and the Bale nudge stay hidden), `legal.ts` (each legal page `draft` → banner + `noindex`; the enamad seal `null` → no footer slot). The error pages copy their strings in `src/lib/error-copy.ts` (drift-tested) so the catalog never ships to the browser.
 - Client islands (`"use client"`) and the error pages never import `cn` or the route table: `tailwind-merge` and the routes cost the shared chunk ~12 KB. Use the written-out class constants (`components/cta/button-classes.ts`, `components/link/text-link-classes.ts`) and take strings as props (there is no `NextIntlClientProvider`).
+
+## SEO and the share card (P6)
+
+- **Metadata** is built once, in `#/lib/metadata` (`siteMetadata`), from the `meta` and `brand` strings, and returned by the layout's `generateMetadata`: title, description, the `fa_IR` Open Graph card, `twitter.card`, and `robots` that say `index` only when `indexable` (`#/lib/site`: `NEXT_PUBLIC_SITE_URL` is `https://raayti.com`). There is no canonical in the layout, because every page would inherit it. Each indexable page sets its own with `canonical(routes.x.generate())` (the home page, and the legal pages through `legalMetadata`). No hreflang.
+- **Crawl files**: `src/app/robots.ts` and `src/app/sitemap.ts` are thin wrappers over `#/lib/crawl`. Robots allow everything on the production build and disallow everything elsewhere. The sitemap lists `/` plus each legal page once it is `final` in `content/legal.ts`. `src/app/manifest.ts` is `dir: "rtl"`, `lang: "fa"`, `display: "browser"`.
+- **Icons** are the logo slot's placeholder tile: `src/app/icon.svg` (hand-written, the favicon), plus `src/app/apple-icon.png` (180) and `public/brand/icon-512-maskable.png`, both rendered from it by `scripts/render-icons.mjs` (developer-run, Playwright, no image library). Replace all three, and the logo slot, when the owner's logo lands.
+- **Structured data**: `#/lib/structured-data` (`siteGraph`) is one `@graph` holding the `Organization`, the `WebSite` and the `SoftwareApplication`, rendered at the top of the home page's `main` through `jsonLdText` from `@raayti/shared/json-ld`. It never has `offers` (C17). `Organization.logo` appears only once `brandFiles.logo512` (`content/brand.ts`) names a real file. The FAQ renders its own `FAQPage`.
+- **The share card** is `public/og/home.png`, 1200×630 and ≤ 200 KB, linked as `/og/home.png?v=<hash>` because messengers cache previews per URL. It is a screenshot of the dev-only page `/og-preview` (`notFound()` in production, but still in the route table), taken by `scripts/render-og.mjs`. Run that script against `next dev`, never in a build. It rewrites `src/content/og-image.ts` with the PNG's hash, and `metadata.test.ts` fails if the file and the hash drift apart. The card is DOM only until the owner's R4 art arrives. Persian is rendered by a real browser, never by `next/og`/Satori, which has no bidi.
+- The manual half (owner copy sign-off, Rich Results, OG debuggers, messenger previews, Lighthouse) is `docs/launch-checklist.md`.
 
 ## Art
 
