@@ -164,6 +164,18 @@ export const composerExchangeLimiter = limiter.define("composer_exchange", (ctx)
         .limitExceeded(() => recordRateLimitThrottled("composer_exchange"));
 });
 
+/**
+ * The signup handoff exchange (`POST /api/v1/auth/handoff/exchange`): 10 a minute per IP. The code is
+ * single use, lives 120 seconds and is 32 random bytes, so this only caps guessing noise.
+ */
+export const signupHandoffLimiter = limiter.define("signup_handoff", (ctx) => {
+    return limiter
+        .allowRequests(10)
+        .every("1 minute")
+        .usingKey(`signup_handoff:ip:${ctx.request.ip()}`)
+        .limitExceeded(() => recordRateLimitThrottled("signup_handoff"));
+});
+
 /** The editor session's id when the request carries a live one, else the IP. */
 function composerSubject(ctx: { composer?: { session: { id: unknown } }; request: { ip(): string } }): string {
     return ctx.composer ? `session:${String(ctx.composer.session.id)}` : `ip:${ctx.request.ip()}`;

@@ -1,0 +1,57 @@
+operationId: authHandoffExchange
+summary: Exchange a signup handoff code for an owner token
+description: >
+    Called server-side by the new shop's admin (`/api/signup-handoff`) right after self-serve signup,
+    with the shop from its own Host in `X-Raayti-Tenant`. Consumes the one-time `sgh_` code (single
+    use, 120 seconds, bound to the shop that minted it), re-checks that its user is still a live owner
+    of this shop and returns a normal 30-day owner token. A code of another shop is 404
+    `E_SIGNUP_HANDOFF_INVALID`; a spent or expired one is 410 `E_SIGNUP_HANDOFF_EXPIRED`; a removed
+    owner is 403. A request carrying `Sec-Purpose: prefetch` (or `Purpose: prefetch`) is answered 204
+    and consumes nothing. Limit: 10 a minute per IP.
+tags: [Auth]
+security: []
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [code]
+                properties:
+                    code:
+                        type: string
+                        maxLength: 80
+                        examples: ["sgh_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG"]
+responses:
+    "200":
+        description: Code consumed; the owner is signed in.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/SignupHandoffSession.yaml" }
+    "204":
+        description: A prefetch request; nothing was consumed.
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "410":
+        description: Gone — the code was already used or has expired.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../../common/components/schemas/BasicMessage.yaml" }
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
+    "429":
+        $ref: "../../../common/components/responses/TooManyRequests.yaml"

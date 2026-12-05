@@ -1,7 +1,7 @@
 import router from "@adonisjs/core/services/router";
 
 import { middleware } from "#start/kernel";
-import { authLimiter, loginEmailLimiter } from "#start/limiter";
+import { authLimiter, loginEmailLimiter, signupHandoffLimiter } from "#start/limiter";
 
 const RegisterController = () => import("#controllers/auth/register_controller");
 const LoginController = () => import("#controllers/auth/login_controller");
@@ -9,6 +9,7 @@ const LogoutController = () => import("#controllers/auth/logout_controller");
 const PasswordForgotController = () => import("#controllers/auth/password_forgot_controller");
 const PasswordResetController = () => import("#controllers/auth/password_reset_controller");
 const OtpController = () => import("#controllers/auth/otp_controller");
+const SignupHandoffController = () => import("#controllers/auth/signup_handoff_controller");
 const ImpersonationStopController = () => import("#controllers/auth/impersonation_stop_controller");
 const MeController = () => import("#controllers/account/me_controller");
 
@@ -19,6 +20,11 @@ router
         /** Phone/email OTP — the primary storefront flow (tenant-scoped via tenant_context_middleware). */
         router.post("/otp/request", [OtpController, "request"]).as("auth.otp.request").use(authLimiter);
         router.post("/otp/verify", [OtpController, "verify"]).as("auth.otp.verify").use(authLimiter);
+        /** The new shop's admin exchanges the one-time signup handoff code for an owner token (P8.5, E6). */
+        router
+            .post("/handoff/exchange", [SignupHandoffController, "store"])
+            .as("auth.handoff.exchange")
+            .use(signupHandoffLimiter);
         router.post("/password/forgot", [PasswordForgotController, "handle"]).as("auth.password.forgot").use(authLimiter);
         router.post("/password/reset", [PasswordResetController, "handle"]).as("auth.password.reset").use(authLimiter);
 
