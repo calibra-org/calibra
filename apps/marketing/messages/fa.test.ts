@@ -145,7 +145,7 @@ describe("no third-party origins in src", () => {
  * chapter title, the FAQ title and the final CTA. Estedad is a subset, and a character outside it
  * falls through to Vazirmatn mid-line, so display copy must stay inside the face's `unicode-range`.
  */
-const DISPLAY_PATH = /^(?:brand\.name|hero\.title|manifesto\.(?:lead|rest)|ch\.[^.]+\.title|faq\.title|final\.title)$/;
+const DISPLAY_PATH = /^(?:brand\.name|hero\.title|manifesto\.(?:lead|rest)|dm\.title|ch\.[^.]+\.title|faq\.title|final\.title)$/;
 
 /** Whether `cp` is inside a CSS `unicode-range` list. */
 function inUnicodeRange(range: string, cp: number): boolean {
