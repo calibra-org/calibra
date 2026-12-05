@@ -9,9 +9,10 @@ import { signupOpen } from "#/lib/site";
 
 /**
  * The H1's two lines: the title breaks after its first «، » so the clause «ساخته‌شده برای بازار ایران.»
- * stays whole on its own line. A title without that comma renders as one line.
+ * stays whole on its own line. A title without that comma renders as one line. The share card
+ * (`og-preview`) breaks it the same way.
  */
-function titleLines(title: string): string[] {
+export function titleLines(title: string): string[] {
     const cut = title.indexOf("، ");
     return cut === -1 ? [title] : [title.slice(0, cut + 2), title.slice(cut + 2)];
 }

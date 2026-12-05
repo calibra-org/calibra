@@ -37,7 +37,7 @@ function offenders(test: (value: string) => boolean): string[] {
  * Owner-gated strings (PLAN §6) that stay empty until the owner supplies them; their sections or
  * items are not rendered while empty. Anything else empty is an unfinished string.
  */
-const OWNER_GATED_EMPTY = new Set(["meta.description", "support.sub", "faq.payouts.a"]);
+const OWNER_GATED_EMPTY = new Set(["support.sub", "faq.payouts.a"]);
 
 /**
  * Latin text outside `<bdi>` that cannot be wrapped, because it renders where markup cannot (an
