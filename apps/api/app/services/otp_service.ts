@@ -84,9 +84,11 @@ export const otpService = {
      * enumeration). Throws {@link OtpThrottledError} when the identifier is locked or has requested
      * too many codes in the window.
      *
-     * `deliver: false` runs the same lock and budget checks (so the answer, the 429s and their
-     * timing stay identical) but stores and sends nothing: the admin audience uses it for a phone
-     * that owns no account, where a code could never be redeemed.
+     * `deliver: false` runs the same lock and budget checks (so the answer and the 429s are the
+     * same) but stores and sends nothing: the admin audience uses it for a phone that owns no
+     * account, where a code could never be redeemed. It still pays for one code hash, the slow step,
+     * and throws it away, so the two branches differ only by the row insert and the outbox enqueue
+     * (a few milliseconds of database work, inside ordinary network jitter) instead of by the hash.
      */
     async request(
         identifier: string,
@@ -105,7 +107,10 @@ export const otpService = {
         } catch {
             throw new OtpThrottledError("E_OTP_RATE_LIMITED", await requests.availableIn(k.request));
         }
-        if (options.deliver === false) return { expiresIn: OTP_TTL_MINUTES * 60 };
+        if (options.deliver === false) {
+            await hash.make(generateCode());
+            return { expiresIn: OTP_TTL_MINUTES * 60 };
+        }
 
         const code = generateCode();
         const otp = new OtpCode();
