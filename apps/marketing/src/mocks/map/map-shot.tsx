@@ -52,16 +52,13 @@ const bandLabel = (from: number, to: number) => (from === to ? num(from) : `${nu
  * (`map-canvas.tsx`, fetched near the viewport); everything else is server markup. Order #1048
  * lands in Tehran during the script, and a tooltip pins there (`beats.ts`, `map.css`).
  *
- * The content keeps to the start (right) 1080px so the inline-end fade dissolves empty panel, not
- * the list. Under 768 it is one card: the map over its legend.
+ * The content fills the panel at every width (the stage keeps its fades to a narrow edge band), so
+ * the list is never cropped. Under 768 it is one card: the map over its legend.
  */
 export function MapShot() {
     const tehranRow = provinceOrders[incomingProvince.code];
     return (
-        <div
-            data-admin-mock=""
-            className="map flex h-full w-[1344px] flex-col gap-4 bg-card px-8 pt-7 max-lg:w-full max-md:px-4 max-md:pt-4"
-        >
+        <div data-admin-mock="" className="map flex h-full w-full flex-col gap-4 bg-card px-8 pt-7 max-md:px-4 max-md:pt-4">
             <div className="map-kpis grid grid-cols-3 gap-4">
                 <KpiTile label="OrdersMap.totalOrders">
                     <Swap before={num(mapTotals.orders.before)} after={num(mapTotals.orders.after)} />

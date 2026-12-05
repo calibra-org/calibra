@@ -4,12 +4,13 @@
  *
  * Each played step (`data-seen` on the stage) turns a 0 → 1 switch on `.map` (`--fill`, `--order`,
  * `--tip`). No step (server render, no JS): every province at `--map-zero`, the totals before #1048.
- * Reduced motion or Save-Data: filled, the totals after, the tooltip shown, no pulse.
+ * Reduced motion or Save-Data (`--mk-held`, `tokens.css`): filled, the totals after, the tooltip
+ * shown, no pulse.
  */
 .map {
-    --fill: 0;
-    --order: 0;
-    --tip: 0;
+    --fill: var(--mk-held, 0);
+    --order: var(--mk-held, 0);
+    --tip: var(--mk-held, 0);
 }
 [data-seen~="fill"] .map {
     --fill: 1;
@@ -18,18 +19,6 @@
     --order: 1;
 }
 [data-seen~="tip"] .map {
-    --tip: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-    .map {
-        --fill: 1;
-        --order: 1;
-        --tip: 1;
-    }
-}
-:where([data-save-data]) .map {
-    --fill: 1;
-    --order: 1;
     --tip: 1;
 }
 
@@ -53,10 +42,15 @@
     --c: var(--chart-seq-5);
 }
 
-/** The KPI tiles and the card keep to the start 1080px (the inline end dissolves under the fade). */
-.map-kpis,
-.map-card {
-    max-inline-size: 1080px;
+/**
+ * The map's own dissolve: the whole country is the subject, so the fades stay an edge band (as the
+ * Composer's do) instead of the stage's default 300px bottom and 400px side. The KPI tiles and the
+ * card run the panel's full width; the 64px side band only takes the card's end border and padding,
+ * never the list's figures, and the country ends 30px above the bottom band (`.map-box`).
+ */
+.mk-shot-stage:has(.map) {
+    --shot-fade-b: 96px;
+    --shot-fade-end: 64px;
 }
 .map-kpi {
     display: flex;
@@ -73,14 +67,17 @@
     overflow: clip;
 }
 
-/** The map well: the country centred, 440px tall. */
+/**
+ * The map well: the country centred across, from the top, 400px tall, so its southern coast stays
+ * clear of the bottom fade (stage 660: the box ends at 534, the fade starts at 564).
+ */
 .map-area {
     display: grid;
-    place-items: center;
+    place-items: start center;
     padding: 16px;
 }
 .map-box {
-    block-size: 440px;
+    block-size: 400px;
 }
 .map-canvas,
 .map-canvas > svg {
@@ -126,7 +123,12 @@
     opacity: 0;
 }
 
-/** The tooltip (`map-tooltip.tsx`): a small popover card above and beside the pin. */
+/**
+ * The tooltip (`map-tooltip.tsx`): a small popover card hung below and east of the pin, over the
+ * empty Semnan and Dasht-e Kavir greys, not the provinces the fill just coloured. The map is
+ * geography, never mirrored, so the offset is physical. Its corner at the pin is tightened to 2px,
+ * so the card reads as pointing at it.
+ */
 .map-tip {
     position: absolute;
     left: var(--x);
@@ -136,6 +138,7 @@
     gap: 2px;
     padding: 8px 10px;
     border-radius: 8px;
+    border-top-left-radius: 2px;
     background-color: hsl(var(--popover));
     box-shadow:
         0 0 0 1px hsl(var(--border)),
@@ -143,7 +146,7 @@
     font-size: var(--text-meta);
     white-space: nowrap;
     opacity: var(--tip);
-    translate: 16px calc(-100% - 12px + (1 - var(--tip)) * 4px);
+    translate: 10px calc(10px + (1 - var(--tip)) * 4px);
 }
 /** The kpi tile's label (`data-label`), muted and smaller, over the figure. */
 .map-kpi::before {

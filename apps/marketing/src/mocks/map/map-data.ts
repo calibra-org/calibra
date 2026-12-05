@@ -72,10 +72,10 @@ export const provinceFills: Readonly<Record<string, { step: number; rank: number
 /** How many provinces have orders (the rest stay `--map-zero`). */
 export const activeProvinces = entries.length;
 
-/** The side list: the five provinces with the most orders, best first, with each bar's share of the top. */
+/** The side list: the four provinces with the most orders, best first, with each bar's share of the top. */
 export const topProvinces = [...entries]
     .sort(([, a], [, b]) => b.orders - a.orders)
-    .slice(0, 5)
+    .slice(0, 4)
     .map(([code, row], _, all) => ({
         code,
         name: provinceNames[code] ?? code,

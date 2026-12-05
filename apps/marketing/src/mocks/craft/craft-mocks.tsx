@@ -15,7 +15,7 @@ import { restock, smartDate } from "#/mocks/demo-shop";
  */
 
 /**
- * «بدون دکمهٔ ذخیره»: a row of the notifications settings (`views/settings/notifications`), the
+ * «کلیدها خودشان ذخیره می‌شوند»: a row of the notifications settings (`views/settings/notifications`), the
  * shipping SMS with its switch, and the save line under it: «به‌زودی ذخیره می‌شود…» while the
  * switch is being flipped, then «ذخیره شد» once it settles (`use-settle-mutation.ts`).
  */

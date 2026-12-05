@@ -623,6 +623,21 @@ html[lang="fa"] {
     --mk-fade-end: linear-gradient(to left, #000 calc(100% - 400px), transparent);
 }
 
+/**
+ * `--mk-held`: `1` when the page shows every script's final state at once (reduced motion, or
+ * Save-Data via `<html data-save-data>`), unset otherwise. A shot's 0 → 1 switches default to it
+ * (`--fill: var(--mk-held, 0)`), so each shot states its held state once instead of repeating it in
+ * a media block and a Save-Data block.
+ */
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --mk-held: 1;
+    }
+}
+:root[data-save-data] {
+    --mk-held: 1;
+}
+
 @media (min-resolution: 2dppx) {
     :root {
         --mk-hairline: 0.5px;

@@ -4,15 +4,16 @@
  *
  * Each played step (`data-seen` on the stage) turns a 0 → 1 switch on `.ship` and `.slot`. No step
  * (server render, no JS): Thursday open with its windows, the log without the new message. Reduced
- * motion or Save-Data: the held state at once (Saturday's noon window booked, the SMS delivered).
+ * motion or Save-Data (`--mk-held`, `tokens.css`): the held state at once (Saturday's noon window
+ * booked, the SMS delivered).
  */
 .ship,
 .slot {
-    --day: 0;
-    --windows: 0;
-    --pick: 0;
-    --sms: 0;
-    --delivered: 0;
+    --day: var(--mk-held, 0);
+    --windows: var(--mk-held, 0);
+    --pick: var(--mk-held, 0);
+    --sms: var(--mk-held, 0);
+    --delivered: var(--mk-held, 0);
 }
 [data-seen~="day"] :is(.ship, .slot) {
     --day: 1;
@@ -29,26 +30,15 @@
 [data-seen~="delivered"] :is(.ship, .slot) {
     --delivered: 1;
 }
-@media (prefers-reduced-motion: reduce) {
-    :is(.ship, .slot) {
-        --day: 1;
-        --windows: 1;
-        --pick: 1;
-        --sms: 1;
-        --delivered: 1;
-    }
-}
-:where([data-save-data]) :is(.ship, .slot) {
-    --day: 1;
-    --windows: 1;
-    --pick: 1;
-    --sms: 1;
-    --delivered: 1;
-}
 
-/** The slot card floats below the header's add button, its top edge on the table head: no control is cut. */
+/**
+ * The slot card floats below the header's add button, its top edge on the table head: no control is
+ * cut. It overhangs the column by 24px (the stage default is 32), so its edge sits on a deliberate
+ * step from the page margin rather than 16px from the viewport.
+ */
 .mk-shot-float:has(> .slot) {
     inset-block-start: 96px;
+    inset-inline-end: max(-24px, calc(16px - var(--mk-gutter)));
 }
 
 /** The sub-tabs (`SubTabs`, line variant): the active one dark with its 2px underline. */
@@ -305,12 +295,21 @@
     }
 }
 
-/** 768–1023: the table drops the code column so method, promise and zones fit the cropped panel. */
+/**
+ * 768–1023: the table keeps method and zones (code and delivery drop out), so the slot card, which
+ * covers the panel's end half here, lays over the zone counts instead of cutting the delivery
+ * promises mid-word. The panel ends at its own edge (no side fade), so the add button stays opaque.
+ */
 @media (min-width: 768px) and (max-width: 1023px) {
-    .ship-grid {
-        grid-template-columns: 240px 300px minmax(0, 1fr);
+    .mk-shot-stage:has(.ship) {
+        --shot-fade-end: 0px;
     }
+    .ship-grid {
+        grid-template-columns: 240px minmax(0, 1fr);
+    }
+    .ship-head > :nth-child(2),
     .ship-head > :nth-child(3),
+    .ship-row > :nth-child(2),
     .ship-code {
         display: none;
     }

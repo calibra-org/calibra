@@ -3,7 +3,8 @@
  * `craft-mocks.tsx`; beats in `beats.ts`). Imported by `styles/globals.css`.
  *
  * Each card's stage is its own script root: a played step turns a 0 → 1 switch on the mock. No step
- * (no JS): the calm first state. Reduced motion or Save-Data: the last state, at once.
+ * (no JS): the calm first state. Reduced motion or Save-Data (`--mk-held`, `tokens.css`): the last
+ * state, at once.
  */
 .craft-stage {
     display: grid;
@@ -44,9 +45,9 @@
  * (from the first flip until it saves), `--saved` the one write.
  */
 .craft-autosave {
-    --sw: 0;
+    --sw: var(--mk-held, 0);
     --pending: 0;
-    --saved: 0;
+    --saved: var(--mk-held, 0);
 }
 [data-seen~="on"] .craft-autosave {
     --sw: 1;
@@ -105,7 +106,7 @@
 
 /** The smart date field: the words land one by one, then the resolved range chip (`--resolved`). */
 .craft-date {
-    --resolved: 0;
+    --resolved: var(--mk-held, 0);
 }
 [data-seen~="resolved"] .craft-date {
     --resolved: 1;
@@ -162,9 +163,9 @@
 
 /** Back in stock: `--stock` takes the field ۰ → ۱۲, `--sms` brings the message row, `--delivered` its pill. */
 .craft-restock {
-    --stock: 0;
-    --sms: 0;
-    --delivered: 0;
+    --stock: var(--mk-held, 0);
+    --sms: var(--mk-held, 0);
+    --delivered: var(--mk-held, 0);
 }
 [data-seen~="stock"] .craft-restock {
     --stock: 1;
@@ -223,33 +224,14 @@
     opacity: var(--delivered);
 }
 
+/** Reduced motion or Save-Data: the date field's segments read inline (the switches come from `--mk-held`). */
 @media (prefers-reduced-motion: reduce) {
     .craft-field > * {
         display: inline;
     }
-    .craft-autosave,
-    .craft-date,
-    .craft-restock {
-        --sw: 1;
-        --pending: 0;
-        --saved: 1;
-        --resolved: 1;
-        --stock: 1;
-        --sms: 1;
-        --delivered: 1;
-    }
 }
 :where([data-save-data]) .craft-field > * {
     display: inline;
-}
-:where([data-save-data]) :is(.craft-autosave, .craft-date, .craft-restock) {
-    --sw: 1;
-    --pending: 0;
-    --saved: 1;
-    --resolved: 1;
-    --stock: 1;
-    --sms: 1;
-    --delivered: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
