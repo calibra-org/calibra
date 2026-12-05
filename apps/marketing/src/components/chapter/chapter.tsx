@@ -21,6 +21,8 @@ interface ChapterProps {
     floating?: ReactNode;
     /** Which piece is the single card under 768. */
     mobileFocus?: "shot" | "float";
+    /** From 1024 up, the shot's top band kept clear of the side fade (`ShotStage`'s `clearTop`). */
+    clearTop?: number;
     /** The stage's fixed heights; Linear's 620 by default, 320 on a phone. */
     heights?: ShotHeights;
     /** The shot's in-view script, ≤ 5 s. */
@@ -56,6 +58,7 @@ export async function Chapter({
     shot,
     floating,
     mobileFocus,
+    clearTop,
     heights = DEFAULT_HEIGHTS,
     beats,
     flipOn,
@@ -87,7 +90,14 @@ export async function Chapter({
                 </header>
 
                 <div className="mt-(--mk-chapter-gap)">
-                    <ShotStage heights={heights} floating={floating} mobileFocus={mobileFocus} beats={beats} flipOn={flipOn}>
+                    <ShotStage
+                        heights={heights}
+                        floating={floating}
+                        mobileFocus={mobileFocus}
+                        clearTop={clearTop}
+                        beats={beats}
+                        flipOn={flipOn}
+                    >
                         {shot}
                     </ShotStage>
                 </div>

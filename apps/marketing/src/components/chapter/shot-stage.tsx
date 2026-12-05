@@ -27,6 +27,12 @@ interface ShotStageProps {
     fade?: "both" | "bottom";
     /** Which piece is the single card under 768: the masked shot (default) or the floating card. */
     mobileFocus?: "shot" | "float";
+    /**
+     * From 1024 up, the top band (in px from the panel's top) that stays clear of the side fade: a
+     * shot whose acting controls sit in its top bar at the inline end (the Composer's «انتشار», the
+     * orders header's buttons) keeps them legible instead of dissolving them.
+     */
+    clearTop?: number;
     /** The shot's in-view script (ascending, ≤ 5 s). Omit for a still shot (no island hydrates). */
     beats?: readonly ScriptBeat[];
     /** The beat at which the shot's `[data-flip]` pieces reorder and glide (WAAPI FLIP). */
@@ -55,6 +61,7 @@ export function ShotStage({
     variant = "shot",
     fade = "both",
     mobileFocus = "shot",
+    clearTop,
     beats,
     flipOn,
     className,
@@ -64,6 +71,7 @@ export function ShotStage({
         "--shot-h": `${heights.lg}px`,
         "--shot-h-md": `${heights.md ?? heights.lg}px`,
         "--shot-h-sm": `${heights.sm}px`,
+        ...(clearTop === undefined ? {} : { "--shot-clear-top": `${clearTop}px` }),
     } as CSSProperties;
     const props = {
         className: cn("mk-shot-stage", className),
@@ -71,6 +79,7 @@ export function ShotStage({
         "data-variant": variant,
         "data-fade": variant === "card" ? "bottom" : fade,
         "data-mobile": mobileFocus,
+        "data-clear-top": clearTop === undefined ? undefined : "",
         "aria-hidden": true,
         inert: true,
     } as const;

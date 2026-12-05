@@ -54,6 +54,7 @@ export default async function HomePage({ params }: PageProps) {
                 id={anchors.features}
                 shot={<ComposerShot />}
                 floating={<ThemeCard />}
+                clearTop={56}
                 heights={{ lg: 620, sm: 360 }}
                 beats={COMPOSER_BEATS}
                 flipOn={COMPOSER_FLIP_STEP}
@@ -64,6 +65,7 @@ export default async function HomePage({ params }: PageProps) {
                 id={anchors.paymentShipping}
                 shot={<OrdersShot />}
                 floating={<RefundDialog />}
+                clearTop={76}
                 heights={{ lg: 620, sm: 300 }}
                 beats={ORDERS_BEATS}
             />

@@ -36,6 +36,26 @@
 }
 
 /**
+ * From 1024 up, a stage with `clearTop` adds a third layer: an opaque band over the panel's top
+ * `--shot-clear-top` px that softens out over 64px, added onto the two intersected fades. The top
+ * bar's inline-end controls stay at full colour while the body still dissolves; the soft step sits
+ * behind the floating card.
+ */
+@media (min-width: 1024px) {
+    .mk-shot-stage[data-clear-top][data-fade="both"] .mk-shot-mask {
+        mask-image:
+            linear-gradient(
+                to bottom,
+                #000 calc(var(--shot-pad) + var(--shot-clear-top)),
+                transparent calc(var(--shot-pad) + var(--shot-clear-top) + 64px)
+            ),
+            linear-gradient(to bottom, #000 calc(100% - var(--shot-fade-b)), transparent),
+            linear-gradient(calc(var(--mk-dir) * 90deg), #000 calc(100% - var(--shot-fade-end)), transparent);
+        mask-composite: add, intersect, intersect;
+    }
+}
+
+/**
  * The shot's paper: white, Linear's open-bottom panel (`--mk-radius-shot`), the light shot shadow,
  * and `overflow: clip` (never `hidden`: an RTL scroll container shifts its origin when content
  * overflows the inline end, see the hero notes). Content keeps its desktop pixel size and is cropped

@@ -75,7 +75,7 @@ export function OrdersShot() {
     return (
         <div
             data-admin-mock=""
-            className="ord flex h-full w-[1344px] flex-col bg-card px-8 pt-7 max-md:w-full max-md:px-4 max-md:pt-4"
+            className="ord relative flex h-full w-[1344px] flex-col bg-card px-8 pt-7 max-md:w-full max-md:px-4 max-md:pt-4"
         >
             <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-0.5">
