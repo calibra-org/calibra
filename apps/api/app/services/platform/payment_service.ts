@@ -10,6 +10,7 @@ import { BillingNotifier } from "#services/platform/billing_notifier";
 import { BillingSettingsService } from "#services/platform/billing_settings_service";
 import { BillingStateService } from "#services/platform/billing_state_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
+import { liftTrialPauseAfterPayment } from "#services/platform/trial_service";
 
 function admin() {
     return db.connection("postgres_admin");
@@ -47,6 +48,8 @@ export class PaymentService {
         if (!acquired) throw new PlatformError(409, "E_BUSY", "Another change to this invoice is in progress");
         /** Receipt mail after commit; best-effort (the notifier never throws). */
         await new BillingNotifier().paymentReceived(result.paymentId);
+        /** A paid invoice reopens a storefront the trial job paused (and only that pause; never throws). */
+        if (result.fullyPaid) await liftTrialPauseAfterPayment(result.tenantId);
         return result;
     }
 
@@ -136,7 +139,7 @@ export class PaymentService {
             );
             const { balance } = await BillingStateService.reconcile(trx, tenantId, { today: this.todayOverride, settings });
             const suggestRestore = await this.shouldSuggestRestore(trx, tenantId, balance);
-            return { paymentId, invoiceId, tenantId, suggestRestore };
+            return { paymentId, invoiceId, tenantId, suggestRestore, fullyPaid };
         });
     }
 

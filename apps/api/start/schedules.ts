@@ -6,6 +6,9 @@ import logger from "@adonisjs/core/services/logger";
  * in the worker process (`node ace queue:work`) and never under tests. Each schedule has a stable id,
  * so re-registering on every worker boot updates the row instead of duplicating it.
  *
+ *   trial-lifecycle  40 0 * * *  TrialLifecycleJob (self-serve trial reminders 3 d / 1 d out, then the
+ *                                storefront pause; before billing-renew, which converts a trial whose
+ *                                post-trial invoice is missing)
  *   billing-renew    0 1 * * *   BillingRenewJob
  *   billing-dunning  0 9 * * *   BillingDunningJob
  *   usage-rollup     30 0 * * *  UsageRollupJob
@@ -35,6 +38,8 @@ const isWorker = app.getEnvironment() === "console" && process.argv.includes("qu
 
 if (isWorker && !app.inTest) {
     const register = async () => {
+        const { default: TrialLifecycleJob } = await import("#jobs/trial_lifecycle_job");
+        await TrialLifecycleJob.schedule({}).id("trial-lifecycle").cron("40 0 * * *").timezone("Asia/Tehran").run();
         const { default: BillingRenewJob } = await import("#jobs/billing_renew_job");
         const { default: BillingDunningJob } = await import("#jobs/billing_dunning_job");
         await BillingRenewJob.schedule({}).id("billing-renew").cron("0 1 * * *").timezone("Asia/Tehran").run();

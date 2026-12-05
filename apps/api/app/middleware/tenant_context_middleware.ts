@@ -5,6 +5,7 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { performance } from "node:perf_hooks";
 
 import { resolveTenantConnection } from "#config/database";
+import { pausedShopFace } from "#services/paused_shop_face";
 import { tenantRequestStats } from "#services/platform/tenant_request_stats";
 import { currentRequestStats } from "#services/request_stats";
 import { runWithLazyTenant, runWithTenant } from "#services/tenant_context";
@@ -137,6 +138,11 @@ export default class TenantContextMiddleware {
                 const seconds = Math.ceil((new Date(tenant.maintenanceUntil).getTime() - Date.now()) / 1000);
                 if (seconds > 0) ctx.response.header("Retry-After", String(seconds));
             }
+            /**
+             * A shop in maintenance is only paused (signup review, an expired trial, an operator), so the
+             * storefront shows its own name and logo; a suspended or archived shop stays anonymous.
+             */
+            const face = gate === "maintenance" ? await pausedShopFace(tenant.id, tenant.name) : null;
             return ctx.response.status(503).send({
                 errors: [
                     {
@@ -146,6 +152,7 @@ export default class TenantContextMiddleware {
                         ...(gate === "maintenance" && tenant.maintenanceMessage
                             ? { maintenance_message: tenant.maintenanceMessage }
                             : {}),
+                        ...face,
                     },
                 ],
             });
