@@ -12,6 +12,7 @@ import { shopHostFor } from "#services/platform/domain_suffixes";
 import FleetMetricsService from "#services/platform/fleet_metrics_service";
 import { OwnerCredentialsService } from "#services/platform/owner_credentials_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
+import { awaitingReviewSql, selfServeSql, SignupConsoleService } from "#services/platform/signup_console_service";
 import { SubscriptionService } from "#services/platform/subscription_service";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 import { loadTenant } from "#services/platform/tenant_presenter";
@@ -36,11 +37,9 @@ function provisionFailure(ctx: HttpContext, err: unknown) {
         });
     }
     if (err instanceof ProvisioningError) {
-        return ctx.response
-            .status(422)
-            .send({
-                errors: [{ message: localizedProvisioningMessage(ctx, err), code: "E_PROVISION_FAILED", field: err.field }],
-            });
+        return ctx.response.status(422).send({
+            errors: [{ message: localizedProvisioningMessage(ctx, err), code: "E_PROVISION_FAILED", field: err.field }],
+        });
     }
     const message = err instanceof Error ? err.message : "Provisioning failed";
     /** An untyped database refusal (bad input syntax, a duplicate elsewhere) stays the 422 it always was. */
@@ -48,8 +47,12 @@ function provisionFailure(ctx: HttpContext, err: unknown) {
     return ctx.response.status(refused ? 422 : 500).send({ errors: [{ message, code: "E_PROVISION_FAILED" }] });
 }
 
-/** Lifecycle tabs. `live` (the default) hides archived shops; `all` includes them. */
-const TABS = ["live", "active", "suspended", "archived", "all"] as const;
+/**
+ * Lifecycle tabs. `live` (the default) hides archived shops; `all` includes them. `review` is the
+ * signup review queue: self-serve shops still held in maintenance with `attributes.pause.reason =
+ * signup_review` (approve = maintenance off, reject = archive, both through the lifecycle endpoints).
+ */
+const TABS = ["live", "active", "suspended", "archived", "all", "review"] as const;
 type Tab = (typeof TABS)[number];
 
 /** Free-text `q` search across slug + name and the lifecycle `tab`, layered on the TableView grammar (strict mode). */
@@ -59,14 +62,34 @@ const tenantsListValidator = platformTenantsView.compileStrict({
         tab: vine.enum(TABS).optional(),
         /** Billing quick filters: anything overdue, or flagged "due for suspension". */
         billing: vine.enum(["overdue", "flagged"] as const).optional(),
+        /** Where the shop came from: self-serve signup (`attributes.signup`) or the console. */
+        source: vine.enum(["self_serve", "console"] as const).optional(),
         /** Health band; `unknown` also matches shops never scored (`health_band IS NULL`). */
         health: vine.enum(["healthy", "warning", "critical", "unknown"] as const).optional(),
     },
 });
 
-function applyTab(builder: { whereIn: (c: string, v: string[]) => unknown; where: (c: string, v: string) => unknown }, tab: Tab) {
-    if (tab === "live") builder.whereIn("status", ["active", "suspended"]);
-    else if (tab !== "all") builder.where("status", tab);
+function applyTab(
+    builder: {
+        whereIn: (c: string, v: string[]) => unknown;
+        where: (c: string, v: string) => unknown;
+        whereRaw: (sql: string) => unknown;
+    },
+    tab: Tab,
+) {
+    if (tab === "live") {
+        builder.whereIn("status", ["active", "suspended"]);
+    } else if (tab === "review") {
+        builder.where("status", "active");
+        builder.whereRaw(awaitingReviewSql());
+    } else if (tab !== "all") {
+        builder.where("status", tab);
+    }
+}
+
+function applySource(builder: { whereRaw: (sql: string) => unknown }, source: "self_serve" | "console" | undefined) {
+    if (source === "self_serve") builder.whereRaw(selfServeSql());
+    if (source === "console") builder.whereRaw(`NOT (${selfServeSql()})`);
 }
 
 function admin() {
@@ -92,7 +115,14 @@ export default class PlatformTenantsController {
             tab = "live",
             billing,
             health,
-        } = parsed as { q?: string; tab?: Tab; billing?: "overdue" | "flagged"; health?: string };
+            source,
+        } = parsed as {
+            q?: string;
+            tab?: Tab;
+            billing?: "overdue" | "flagged";
+            health?: string;
+            source?: "self_serve" | "console";
+        };
         const q = rawQ?.trim();
 
         const builder = Tenant.query({ client: admin() }).whereNull("deleted_at").preload("plan").preload("domains");
@@ -100,13 +130,14 @@ export default class PlatformTenantsController {
             builder.where((b) => b.whereILike("slug", `%${q}%`).orWhereILike("name", `%${q}%`));
         }
         applyTab(builder, tab);
+        applySource(builder, source);
         if (billing === "overdue") builder.whereNotNull("billing_overdue_since");
         if (billing === "flagged") builder.whereNotNull("billing_flagged_at");
         if (health === "unknown") builder.where((b) => b.whereNull("health_band").orWhere("health_band", "unknown"));
         else if (health) builder.where("health_band", health);
 
         const { data, meta } = await platformTenantsView.run(builder, parsed);
-        const tabCounts = await this.tabCounts(q);
+        const tabCounts = await this.tabCounts(q, source);
         const tenants = data as Tenant[];
         const kpis = await new FleetMetricsService().headlineKpis(tenants.map((t) => Number(t.id)));
         const subs = await this.subscriptionSummaries(tenants.map((t) => Number(t.id)));
@@ -132,15 +163,34 @@ export default class PlatformTenantsController {
     }
 
     /** Per-tab counts for the lifecycle tabs, honouring the free-text search (one grouped query). */
-    private async tabCounts(q: string | undefined): Promise<Record<Tab, number>> {
-        const query = admin().from("tenants").whereNull("deleted_at").groupBy("status").select("status").count("* as n");
+    private async tabCounts(q: string | undefined, source: "self_serve" | "console" | undefined): Promise<Record<Tab, number>> {
+        const query = admin()
+            .from("tenants")
+            .whereNull("deleted_at")
+            .groupBy("status")
+            .select("status")
+            .count("* as n")
+            .select(admin().raw(`COUNT(*) FILTER (WHERE ${awaitingReviewSql()})::int AS review`));
         if (q) query.where((b) => b.whereILike("slug", `%${q}%`).orWhereILike("name", `%${q}%`));
-        const rows = (await query) as Array<{ status: string; n: string | number }>;
+        applySource(query, source);
+        const rows = (await query) as Array<{ status: string; n: string | number; review: number }>;
         const by = (s: string) => Number(rows.find((r) => r.status === s)?.n ?? 0);
         const active = by("active");
         const suspended = by("suspended");
         const archived = by("archived");
-        return { live: active + suspended, active, suspended, archived, all: active + suspended + archived };
+        const review = Number(rows.find((r) => r.status === "active")?.review ?? 0);
+        return { live: active + suspended, active, suspended, archived, all: active + suspended + archived, review };
+    }
+
+    /** `GET /tenants/:id/signup` — the self-serve signup card; 404 `E_NOT_SELF_SERVE` for a console shop. */
+    async signup(ctx: HttpContext) {
+        const detail = await SignupConsoleService.detail(Number(ctx.params.id));
+        if (!detail) {
+            return ctx.response
+                .status(404)
+                .send({ errors: [{ message: "This shop was not created by self-serve signup", code: "E_NOT_SELF_SERVE" }] });
+        }
+        return { data: detail };
     }
 
     /** Tenant detail: profile, domains, plan + limits vs current usage. */

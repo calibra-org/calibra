@@ -20,8 +20,15 @@ parameters:
     - name: tab
       in: query
       required: false
-      description: Lifecycle tab. `live` (default) = active + suspended; `all` includes archived shops.
-      schema: { type: string, enum: [live, active, suspended, archived, all] }
+      description: >
+          Lifecycle tab. `live` (default) = active + suspended; `all` includes archived shops; `review` =
+          self-serve shops held in maintenance for signup review.
+      schema: { type: string, enum: [live, active, suspended, archived, all, review] }
+    - name: source
+      in: query
+      required: false
+      description: "`self_serve` = created by self-serve signup; `console` = provisioned by an operator."
+      schema: { type: string, enum: [self_serve, console] }
     - name: billing
       in: query
       required: false

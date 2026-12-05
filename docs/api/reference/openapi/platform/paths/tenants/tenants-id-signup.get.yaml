@@ -1,0 +1,28 @@
+operationId: platformTenantsSignup
+summary: A self-serve shop's signup card
+description: >
+    When and under which mode the shop signed up, the verified owner phone, attribution (ref, UTM,
+    terms version), the trial end, the owner's first sign-in, its product count, and how many other
+    shops signed up from the same network within a day. 404 `E_NOT_SELF_SERVE` for a console shop.
+tags: [Platform Signup]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+responses:
+    "200":
+        description: The signup card.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformSignupDetail.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

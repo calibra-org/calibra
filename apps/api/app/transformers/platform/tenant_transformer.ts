@@ -3,6 +3,7 @@ import type Tenant from "#models/tenant";
 import type TenantDomain from "#models/tenant_domain";
 import { toIsoDate } from "#services/platform/billing_dates";
 import type { HeadlineKpis, TenantUsage } from "#services/platform/fleet_metrics_service";
+import { pauseReasonOf, signupSummaryOf } from "#services/platform/signup_console_service";
 
 /**
  * Wire shapes for the control-plane tenant endpoints. Plain functions (no Adonis transformer
@@ -46,6 +47,10 @@ function lifecycleOf(tenant: Tenant) {
         maintenance_mode: tenant.maintenanceMode,
         maintenance_message: tenant.maintenanceMessage ?? null,
         maintenance_until: tenant.maintenanceUntil?.toISO() ?? null,
+        /** Why the system holds the shop in maintenance (`signup_review`, `trial_expired`); null for an operator's. */
+        pause_reason: pauseReasonOf(tenant.attributes, tenant.maintenanceMode),
+        /** Self-serve provenance (`attributes.signup`); null for a shop provisioned in the console. */
+        signup: signupSummaryOf(tenant.attributes),
     };
 }
 

@@ -1,0 +1,19 @@
+title: PlatformSignupSettings
+type: object
+description: >
+    The self-serve signup settings the api runs with. Env-only (`SIGNUP_MODE`, `SIGNUP_TRIAL_DAYS`,
+    `SIGNUP_MAX_SHOPS_PER_PHONE`, `SIGNUP_SMS_HOURLY_CAP`, `SIGNUP_BLOCKED_SLUGS`, `SIGNUP_TEST_PHONES`,
+    `SMS_DRIVER`, `RAAYTI_ENV`): changing one is a server edit and an api restart.
+required: [mode, environment, trial_days, max_shops_per_phone, sms_hourly_cap, sms_driver, blocked_slugs, test_phones]
+properties:
+    mode:
+        type: string
+        enum: [closed, review, open]
+        description: "`closed` (the default) refuses every signup; `review` creates shops held for approval; `open` creates live shops."
+    environment: { type: string, enum: [production, staging] }
+    trial_days: { type: integer }
+    max_shops_per_phone: { type: integer }
+    sms_hourly_cap: { type: integer }
+    sms_driver: { type: string, enum: [log, mock, kavenegar, smsir, ghasedak] }
+    blocked_slugs: { type: integer, description: Labels added to the code's blocked list by `SIGNUP_BLOCKED_SLUGS`. }
+    test_phones: { type: integer, description: Staging test phones in effect (always 0 outside staging). }

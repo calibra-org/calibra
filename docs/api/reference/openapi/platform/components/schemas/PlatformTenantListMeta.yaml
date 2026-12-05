@@ -12,5 +12,6 @@ allOf:
                   suspended: { type: integer }
                   archived: { type: integer }
                   all: { type: integer }
-              required: [live, active, suspended, archived, all]
+                  review: { type: integer, description: Self-serve shops waiting in the signup review queue. }
+              required: [live, active, suspended, archived, all, review]
       required: [tab_counts]

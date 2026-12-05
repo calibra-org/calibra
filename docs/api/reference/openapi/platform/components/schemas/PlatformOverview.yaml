@@ -27,4 +27,5 @@ properties:
         items: { $ref: "./PlatformRevenueSeries.yaml" }
     billing: { $ref: "./PlatformOverviewBilling.yaml" }
     health: { $ref: "./PlatformOverviewHealth.yaml" }
-required: [billing, health, shops, revenue_30d, orders_30d, customers_total, storage_bytes, revenue_series]
+    signup: { $ref: "./PlatformOverviewSignup.yaml" }
+required: [billing, health, signup, shops, revenue_30d, orders_30d, customers_total, storage_bytes, revenue_series]

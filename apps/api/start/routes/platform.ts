@@ -28,6 +28,7 @@ const InfrastructureController = () => import("#controllers/platform/infrastruct
 const PlatformVitalsController = () => import("#controllers/platform/vitals_controller");
 const TemplatesController = () => import("#controllers/platform/templates_controller");
 const LeadsController = () => import("#controllers/platform/leads_controller");
+const SignupSettingsController = () => import("#controllers/platform/signup_settings_controller");
 
 router
     .group(() => {
@@ -78,6 +79,8 @@ router
                 router.get("/tenants/:id/usage", [InfrastructureController, "tenantUsage"]).as("platform.tenants.usage");
                 router.get("/tenants/:id/vitals", [PlatformVitalsController, "tenant"]).as("platform.tenants.vitals");
                 router.get("/tenants/:id/health", [HealthController, "show"]).as("platform.tenants.health.show");
+                router.get("/tenants/:id/signup", [TenantsController, "signup"]).as("platform.tenants.signup");
+                router.get("/signup/settings", [SignupSettingsController, "show"]).as("platform.signup.settings");
                 router
                     .post("/tenants/:id/health/recompute", [HealthController, "recompute"])
                     .as("platform.tenants.health.recompute");

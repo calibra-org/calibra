@@ -1,0 +1,21 @@
+operationId: platformSignupSettings
+summary: The self-serve signup settings in effect
+description: >
+    Read-only: signup is switched by env on the server (`SIGNUP_MODE` defaults to `closed`), so the
+    console shows the mode, the trial length, the per-phone shop cap, the SMS breaker and driver, and
+    how many blocked slugs and staging test phones are in effect.
+tags: [Platform Signup]
+security:
+    - PlatformAuth: []
+responses:
+    "200":
+        description: The signup settings.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformSignupSettings.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"

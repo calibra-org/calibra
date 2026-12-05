@@ -51,6 +51,10 @@ tags:
       description: Per-shop health score (domains & SSL, activity, errors & jobs, plan limits).
     - name: Platform Leads
       description: Marketing leads from raayti.com's "leave your number" form, with status and notes.
+    - name: Platform Signup
+      description: >
+          Self-serve signup as the operator sees it: a shop's signup card, the settings in effect (env-only,
+          closed by default). The review queue is the fleet list's `tab=review`; the funnel is on the overview.
     - name: Platform Infrastructure
       description: Read-only view of the box — host, containers (read-only Docker proxy), Postgres, Redis,
           queues, media storage, backups and the running build, plus 7 days of sampled time series.
@@ -162,6 +166,16 @@ paths:
     /api/v1/platform/tenants/{id}/health:
         get:
             $ref: "./platform/paths/tenants/tenants-id-health.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/tenants/{id}/signup:
+        get:
+            $ref: "./platform/paths/tenants/tenants-id-signup.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/signup/settings:
+        get:
+            $ref: "./platform/paths/signup/signup-settings.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/tenants/{id}/health/recompute:

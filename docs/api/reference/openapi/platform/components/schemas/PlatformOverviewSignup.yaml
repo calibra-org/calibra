@@ -1,0 +1,22 @@
+title: PlatformOverviewSignup
+type: object
+description: Self-serve signup on the console home.
+required: [mode, new_24h, new_7d, awaiting_review, funnel]
+properties:
+    mode: { type: string, enum: [closed, review, open] }
+    new_24h: { type: integer, description: Self-serve shops created in the last 24 hours. }
+    new_7d: { type: integer }
+    awaiting_review: { type: integer, description: Self-serve shops waiting in the review queue. }
+    funnel:
+        type: object
+        description: >
+            Over the last `window_days`: phones sent a code → phones that verified one → shops created →
+            shops whose owner signed in → shops with at least one product.
+        required: [window_days, otp_sent, verified, created, first_login, first_product]
+        properties:
+            window_days: { type: integer }
+            otp_sent: { type: integer }
+            verified: { type: integer }
+            created: { type: integer }
+            first_login: { type: integer }
+            first_product: { type: integer }

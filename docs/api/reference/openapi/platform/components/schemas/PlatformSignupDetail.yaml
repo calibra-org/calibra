@@ -1,0 +1,28 @@
+title: PlatformSignupDetail
+type: object
+description: A self-serve shop's signup card on the console's shop page.
+required:
+    [at, mode, ref, utm, terms_version, phone, phone_masked, email, network_shops_24h, subscription_status, trial_ends_at, first_login_at, products, pause_reason]
+properties:
+    at: { type: [string, "null"], format: date-time }
+    mode: { type: [string, "null"], enum: [review, open, null] }
+    ref: { type: [string, "null"], description: The signup ledger reference. }
+    utm:
+        type: [object, "null"]
+        additionalProperties: { type: string }
+        description: The campaign tags the visitor arrived with.
+    terms_version: { type: [string, "null"] }
+    phone: { type: [string, "null"], description: The verified owner phone (local `09…` form). }
+    phone_masked: { type: [string, "null"] }
+    email: { type: [string, "null"] }
+    network_shops_24h:
+        type: integer
+        description: Other self-serve shops created from the same network (hashed IP) within a day of this one.
+    subscription_status: { type: [string, "null"], enum: [trialing, active, past_due, canceled, null] }
+    trial_ends_at: { type: [string, "null"], format: date }
+    first_login_at:
+        type: [string, "null"]
+        format: date-time
+        description: The owner's first sign-in (the signup handoff), else the last seen admin activity.
+    products: { type: integer }
+    pause_reason: { type: [string, "null"], enum: [signup_review, trial_expired, null] }

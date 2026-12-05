@@ -13,6 +13,14 @@ properties:
     maintenance_mode: { type: boolean }
     maintenance_message: { type: [string, "null"], maxLength: 500 }
     maintenance_until: { type: [string, "null"], format: date-time }
+    pause_reason:
+        type: [string, "null"]
+        enum: [signup_review, trial_expired, null]
+        description: >
+            Why the system holds the shop in maintenance: `signup_review` (a self-serve shop waiting
+            for approval) or `trial_expired` (the trial ended unpaid; a recorded payment lifts it).
+            `null` when the shop is open or in an operator's own maintenance.
+    signup: { $ref: "./PlatformSignupSummary.yaml" }
     db_tier: { type: string, enum: [shared, dedicated] }
     currency_code: { type: string }
     primary_locale: { type: string, examples: ["fa"] }
@@ -44,4 +52,4 @@ properties:
             owners: { type: integer, description: Live owner accounts (the shop's only admin accounts). }
             storage_bytes: { type: integer, format: int64 }
         required: [products, orders_total, orders_this_month, customers_total, owners, storage_bytes]
-required: [billing, health, last_admin_activity_at, id, slug, name, status, status_reason, suspended_at, archived_at, maintenance_mode, maintenance_message, maintenance_until, db_tier, currency_code, primary_locale, template_key, created_at, updated_at, plan, domains, usage]
+required: [billing, health, last_admin_activity_at, id, slug, name, status, status_reason, suspended_at, archived_at, maintenance_mode, maintenance_message, maintenance_until, pause_reason, signup, db_tier, currency_code, primary_locale, template_key, created_at, updated_at, plan, domains, usage]

@@ -3,11 +3,12 @@ import type { HttpContext } from "@adonisjs/core/http";
 import { BillingOverviewService } from "#services/platform/billing_overview_service";
 import FleetMetricsService from "#services/platform/fleet_metrics_service";
 import { HealthOverviewService } from "#services/platform/health_overview_service";
+import { SignupConsoleService } from "#services/platform/signup_console_service";
 import { toOverview } from "#transformers/platform/metrics_transformer";
 
 /**
  * GET /api/v1/platform/overview — fleet rollup for the console home (shop status counts, 30-day GMV
- * per currency, 30-day orders, total customers, total storage). Cross-tenant; runs on the admin
+ * per currency, 30-day orders, total customers, total storage, the self-serve signup tiles and funnel). Cross-tenant; runs on the admin
  * connection (RULE A). Guarded by `platformAuth`.
  */
 export default class PlatformOverviewController {
@@ -18,6 +19,7 @@ export default class PlatformOverviewController {
                 ...toOverview(overview),
                 billing: await BillingOverviewService.kpis(),
                 health: await HealthOverviewService.distribution(),
+                signup: await SignupConsoleService.overview(),
             },
         };
     }
