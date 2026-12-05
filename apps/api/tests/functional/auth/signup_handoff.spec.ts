@@ -13,7 +13,7 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
  * consumed), a removed owner (403) and a malformed code (404).
  */
 
-const OTHER_TENANT_ID = 100_094;
+const OTHER_TENANT_ID = 100_097;
 const OTHER_TENANT_SLUG = "handoff-other";
 
 const admin = () => db.connection("postgres_admin");
