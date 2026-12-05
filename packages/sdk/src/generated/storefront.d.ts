@@ -3074,7 +3074,8 @@ export interface paths {
         /**
          * Leave a number on raayti.com
          * @description The marketing site's "leave your number" form (Phase 1, before self-serve signup). Tenant-less: no `X-Raayti-Tenant`, no shop context. Called only by the marketing server over the internal network, which forwards the browser's IP; the public `api.` host answers it 404.
-         *     The phone accepts Persian or Arabic digits, spaces and dashes, and the `+98` / `0098` / `98` prefixes; anything that is not an Iranian mobile is 422 `E_LEAD_PHONE_INVALID` (localized from `Accept-Language`). A repeat of a number already on file updates that lead (shop name, submit count) instead of adding a row. A filled `website` honeypot, or a submit less than 2 s after `form_started_at`, is dropped silently with the same 200. A new lead notifies an operator on the configured channels after the response. Rate-limited to 5 an hour per IP and 3 a day per phone (429 with `Retry-After`).
+         *     The phone accepts Persian or Arabic digits, spaces and dashes, and the `+98` / `0098` / `98` prefixes; anything that is not an Iranian mobile is 422 `E_LEAD_PHONE_INVALID` (localized from `Accept-Language`). A repeat of a number already on file updates that lead (shop name, submit count) instead of adding a row. A filled `website` honeypot, or a submit less than 2 s after `form_started_at`, gets the same 200 and is kept only as a `spam` lead (no alert) an operator can recover. A new lead notifies an operator on the configured channels after the response.
+         *     Limits: valid submits are limited per client IP (`LEAD_IP_PER_HOUR`, default 5 an hour; 429 with `Retry-After`). Past 3 accepted submits a day for one phone the answer is still the same 200 receipt (the number is already on file) and the lead is not rewritten. Invalid numbers have their own looser per-IP cap (30 an hour, then 429). A 429 always means the client IP's budget is spent, never the phone's; `Retry-After` says when to try again. The caller forwards the browser's IP as `X-Forwarded-For` and its user agent as `X-Client-User-Agent`.
          */
         post: operations["leadsStore"];
         delete?: never;
@@ -11127,7 +11128,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Received (new lead, repeat, or silently dropped bot). */
+            /** @description Received (new lead, repeat, a phone over its daily budget, or a silently dropped bot). */
             200: {
                 headers: {
                     [name: string]: unknown;

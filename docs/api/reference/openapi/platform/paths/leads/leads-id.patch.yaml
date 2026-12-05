@@ -5,7 +5,8 @@ description: >
     holds are ignored; when nothing changes the call is a no-op that answers 200 with the current
     lead, `changed: false`, and writes no audit row. A real change writes one `lead.update` audit row.
     The first move to `contacted` stamps `contacted_at` / `contacted_by`. Moving a `spam` lead back
-    while another open lead has the same phone is 409 `E_LEAD_DUPLICATE`.
+    while another open lead has the same phone is 409 `E_LEAD_DUPLICATE`, carrying that open lead's id
+    as `duplicate_id` so the console can link to it.
 tags: [Platform Leads]
 security:
     - PlatformAuth: []
@@ -45,6 +46,24 @@ responses:
     "404":
         $ref: "../../../common/components/responses/NotFound.yaml"
     "409":
-        $ref: "../../../common/components/responses/Conflict.yaml"
+        description: Another open lead already has this phone (`E_LEAD_DUPLICATE`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items:
+                                type: object
+                                required: [message, code]
+                                properties:
+                                    message: { type: string }
+                                    code: { type: string, enum: [E_LEAD_DUPLICATE] }
+                                    field: { type: string, enum: [status] }
+                                    duplicate_id:
+                                        type: [integer, "null"]
+                                        description: The open lead with the same phone; follow up on that one.
     "422":
         $ref: "../../../common/components/responses/ValidationError.yaml"

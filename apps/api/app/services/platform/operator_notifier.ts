@@ -1,8 +1,11 @@
 import logger from "@adonisjs/core/services/logger";
+import { errors as limiterErrors } from "@adonisjs/limiter";
 
 import { maskRecipient, normalizeIranianMobile } from "#services/messaging/phone";
 import { smsProvider } from "#services/messaging/sms_registry";
+import { recordRateLimitThrottled } from "#services/metrics/domain_metrics";
 import env from "#start/env";
+import { leadSmsBucket } from "#start/limiter";
 
 /** Bale's Telegram-compatible bot API. Reachable from the Iranian VPS, unlike `api.telegram.org`. */
 export const BALE_API_BASE = "https://tapi.bale.ai";
@@ -70,6 +73,27 @@ async function sendBale(channel: NonNullable<OperatorChannels["bale"]>, text: st
     if (!response.ok) throw new Error(`Bale sendMessage answered ${response.status}`);
 }
 
+/**
+ * Takes one slot from the global lead-SMS budget (`LEAD_SMS_PER_HOUR`). `false` once it is spent:
+ * the SMS is skipped, logged and counted, so a flood of fresh valid numbers cannot run up the SMS
+ * bill or have the platform text strangers. The ops alert asks before the auto-reply, so it keeps
+ * priority within the hour. If the counter store itself fails, the SMS is skipped too (cost first).
+ */
+async function takeSmsSlot(leadId: number, channel: string): Promise<boolean> {
+    try {
+        await leadSmsBucket().consume("lead_sms:global");
+        return true;
+    } catch (error) {
+        if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS) {
+            recordRateLimitThrottled("lead_sms");
+            logger.warn({ leadId, channel }, "lead sms skipped: hourly cap reached");
+        } else {
+            logger.warn({ leadId, channel, err: String(error) }, "lead sms skipped: cap store unavailable");
+        }
+        return false;
+    }
+}
+
 async function sendSms(to: string, text: string): Promise<void> {
     await smsProvider().sendText({ to, from: env.get("SMS_FROM") ?? null, text });
 }
@@ -78,7 +102,8 @@ async function sendSms(to: string, text: string): Promise<void> {
  * Tells an operator about a new lead, on every configured channel, and optionally texts the lead a
  * confirmation. Best-effort by design: each channel fails on its own, failures are logged (with the
  * phone masked) and swallowed, and nothing here ever reaches the HTTP response. With no channel
- * configured (the default), the console list is the only place a lead shows up.
+ * configured (the default), the console list is the only place a lead shows up. Both SMS channels
+ * share the global hourly cap (see `takeSmsSlot`); Bale is uncapped.
  */
 export async function notifyNewLead(lead: NewLeadAlert, channels: OperatorChannels = operatorChannels()): Promise<void> {
     const text = leadAlertText(lead);
@@ -87,11 +112,11 @@ export async function notifyNewLead(lead: NewLeadAlert, channels: OperatorChanne
         const bale = channels.bale;
         jobs.push({ channel: "bale", run: () => sendBale(bale, text) });
     }
-    if (channels.smsTo) {
+    if (channels.smsTo && (await takeSmsSlot(lead.id, "ops_sms"))) {
         const to = channels.smsTo;
         jobs.push({ channel: "ops_sms", run: () => sendSms(to, text) });
     }
-    if (channels.autoReply) {
+    if (channels.autoReply && (await takeSmsSlot(lead.id, "autoreply_sms"))) {
         jobs.push({ channel: "autoreply_sms", run: () => sendSms(lead.phone, LEAD_AUTOREPLY_TEXT) });
     }
     const results = await Promise.allSettled(jobs.map((job) => job.run()));

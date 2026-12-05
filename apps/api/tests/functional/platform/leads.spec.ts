@@ -150,10 +150,15 @@ test.group("Platform leads", (group) => {
 
         const spam = await seedLead({ status: "spam" });
         (await client.patch(`/api/v1/platform/leads/${spam}`).headers(auth).json({ status: "bogus" })).assertStatus(422);
-        await seedLead();
-        const clash = await client.patch(`/api/v1/platform/leads/${spam}`).headers(auth).json({ status: "new" });
+        const open = await seedLead();
+        const clash = await client
+            .patch(`/api/v1/platform/leads/${spam}`)
+            .headers({ ...auth, "Accept-Language": "fa" })
+            .json({ status: "new" });
         clash.assertStatus(409);
         assert.equal(clash.body().errors[0].code, "E_LEAD_DUPLICATE");
+        assert.equal(clash.body().errors[0].duplicate_id, open);
+        assert.include(clash.body().errors[0].message, "پیگیری");
         assert.lengthOf(await leadAudits(spam), 0);
     });
 });

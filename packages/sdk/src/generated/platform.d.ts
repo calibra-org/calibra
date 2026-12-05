@@ -1633,7 +1633,7 @@ export interface paths {
         head?: never;
         /**
          * Update a lead's status or note
-         * @description The console's status select (settle-then-persist) and note. Values equal to what the lead already holds are ignored; when nothing changes the call is a no-op that answers 200 with the current lead, `changed: false`, and writes no audit row. A real change writes one `lead.update` audit row. The first move to `contacted` stamps `contacted_at` / `contacted_by`. Moving a `spam` lead back while another open lead has the same phone is 409 `E_LEAD_DUPLICATE`.
+         * @description The console's status select (settle-then-persist) and note. Values equal to what the lead already holds are ignored; when nothing changes the call is a no-op that answers 200 with the current lead, `changed: false`, and writes no audit row. A real change writes one `lead.update` audit row. The first move to `contacted` stamps `contacted_at` / `contacted_by`. Moving a `spam` lead back while another open lead has the same phone is 409 `E_LEAD_DUPLICATE`, carrying that open lead's id as `duplicate_id` so the console can link to it.
          */
         patch: operations["platformLeadsUpdate"];
         trace?: never;
@@ -5875,7 +5875,25 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            /** @description Another open lead already has this phone (`E_LEAD_DUPLICATE`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_LEAD_DUPLICATE";
+                            /** @enum {string} */
+                            field?: "status";
+                            /** @description The open lead with the same phone; follow up on that one. */
+                            duplicate_id?: number | null;
+                        }[];
+                    };
+                };
+            };
             422: components["responses"]["ValidationError"];
         };
     };

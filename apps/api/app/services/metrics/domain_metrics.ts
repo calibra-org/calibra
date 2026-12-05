@@ -351,11 +351,11 @@ export function recordRateLimitThrottled(limiter: LimiterName | string): void {
 /* -------------------------------------------------------------------------- */
 
 /** `created` / `repeat` were stored; `invalid` got a 422; `honeypot` / `too_fast` were silently dropped. */
-export type LeadOutcome = "created" | "repeat" | "invalid" | "honeypot" | "too_fast";
+export type LeadOutcome = "created" | "repeat" | "invalid" | "honeypot" | "too_fast" | "throttled_phone";
 
 const leadsTotal = metricsRegistry.counter({
     name: "raayti_leads_total",
-    help: "Marketing lead form submits by outcome (created, repeat, invalid, honeypot, too_fast).",
+    help: "Marketing lead form submits by outcome (created, repeat, invalid, honeypot, too_fast, throttled_phone).",
     labelNames: ["outcome"],
 });
 

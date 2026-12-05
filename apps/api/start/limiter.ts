@@ -1,8 +1,8 @@
 import limiter from "@adonisjs/limiter/services/main";
 
-import { normalizeIranianMobile } from "#services/messaging/phone";
 import { recordRateLimitThrottled } from "#services/metrics/domain_metrics";
 import { maybeTenantId } from "#services/tenant_context";
+import env from "#start/env";
 
 /**
  * Named limiters applied to routes via `.use(throttle)`. Each one returns an `HttpLimiter`
@@ -206,29 +206,41 @@ export const composerMediaLimiter = limiter.define("composer_media", (ctx) => {
         .limitExceeded(() => recordRateLimitThrottled("composer_media"));
 });
 
-/**
- * The public lead form (`POST /api/v1/leads`): 5 an hour per client IP. Only the marketing server
- * calls it, handing over the browser's address as `X-Forwarded-For` (trusted through `TRUST_PROXY`),
- * so the bucket is per visitor, not per marketing container.
- */
-export const leadIpLimiter = limiter.define("lead_ip", (ctx) => {
-    return limiter
-        .allowRequests(5)
-        .every("1 hour")
-        .usingKey(`lead:ip:${ctx.request.ip()}`)
-        .limitExceeded(() => recordRateLimitThrottled("lead_ip"));
-});
+/** The lead form's per-IP budget an hour when `LEAD_IP_PER_HOUR` is unset (PLAN §3.1). */
+export const LEAD_IP_PER_HOUR_DEFAULT = 5;
+/** Accepted submits a day per normalised phone; past it the receipt is still a 200, with no write. */
+export const LEAD_PHONE_PER_DAY = 3;
+/** Invalid-number (422) submits an hour per IP, apart from the real budget so typos never spend it. */
+export const LEAD_INVALID_IP_PER_HOUR = 30;
+/** Bot-dropped submits an hour per IP that are still stored as `spam` rows; past it they are discarded. */
+export const LEAD_DROP_IP_PER_HOUR = 20;
+/** Lead SMS (ops alert + auto-reply together) an hour across every lead when `LEAD_SMS_PER_HOUR` is unset. */
+export const LEAD_SMS_PER_HOUR_DEFAULT = 30;
 
 /**
- * ... and 3 a day per phone, keyed on the normalised number so `۰۹۱۲…`, `0912 …` and `+98912…` share
- * one bucket, and a script cannot keep rewriting one lead's row all day.
+ * The public lead form's buckets (`POST /api/v1/leads`). They are not route middleware: `LeadService`
+ * consumes them after the number is normalised and the bot check ran, so only a real, valid submit
+ * spends the per-IP budget, and a bot cannot burn a real person's phone budget.
+ *
+ * - `ip`: `LEAD_IP_PER_HOUR` (default 5) per client IP, a real 429 + `Retry-After`. Iranian carriers
+ *   put many mobile users behind CGNAT, so raise it from env if `raayti_rate_limit_throttled{limiter="lead_ip"}`
+ *   climbs during a campaign. The IP is the browser's because the marketing server forwards it as
+ *   `X-Forwarded-For` (trusted through `TRUST_PROXY`).
+ * - `invalidIp`: a looser cap on 422s so a script cannot hammer the validator for free.
+ * - `dropIp`: caps how many bot-dropped submits become `spam` rows.
+ * - `phone`: 3 a day per normalised number (`۰۹۱۲…`, `0912 …` and `+98912…` share one bucket), so a
+ *   script cannot keep rewriting one lead's row; over it the person still gets the 200 receipt.
  */
-export const leadPhoneLimiter = limiter.define("lead_phone", (ctx) => {
-    const raw = String(ctx.request.input("phone", ""));
-    const phone = normalizeIranianMobile(raw) ?? raw.trim().slice(0, 32);
-    return limiter
-        .allowRequests(3)
-        .every("1 day")
-        .usingKey(`lead:phone:${phone}`)
-        .limitExceeded(() => recordRateLimitThrottled("lead_phone"));
-});
+export function leadBuckets() {
+    return {
+        ip: limiter.use({ requests: env.get("LEAD_IP_PER_HOUR") ?? LEAD_IP_PER_HOUR_DEFAULT, duration: "1 hour" }),
+        invalidIp: limiter.use({ requests: LEAD_INVALID_IP_PER_HOUR, duration: "1 hour" }),
+        dropIp: limiter.use({ requests: LEAD_DROP_IP_PER_HOUR, duration: "1 hour" }),
+        phone: limiter.use({ requests: LEAD_PHONE_PER_DAY, duration: "1 day" }),
+    };
+}
+
+/** The global brake on paid lead SMS (`LEAD_SMS_PER_HOUR`, default 30 an hour across all leads). */
+export function leadSmsBucket() {
+    return limiter.use({ requests: env.get("LEAD_SMS_PER_HOUR") ?? LEAD_SMS_PER_HOUR_DEFAULT, duration: "1 hour" });
+}

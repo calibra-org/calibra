@@ -1,12 +1,16 @@
 import { test } from "@japa/runner";
 
+import { smsProvider } from "#services/messaging/sms_registry";
+import { LEAD_DROP_NOTES } from "#services/platform/lead_service";
 import { LEAD_AUTOREPLY_TEXT, notifyNewLead, setOperatorNotifierFetch } from "#services/platform/operator_notifier";
+import { LEAD_SMS_PER_HOUR_DEFAULT } from "#start/limiter";
 import { admin } from "#tests/helpers/platform";
 
 /**
  * `POST /api/v1/leads`: raayti.com's "leave your number" form. Tenant-less, upserts one row per
- * normalised Iranian mobile, drops bots silently, stores only HMACs of the client IP / UA, and is
- * limited per IP and per phone. Also covers the operator notifier being best-effort.
+ * normalised Iranian mobile, keeps bot drops as recoverable spam rows behind a silent 200, stores only
+ * HMACs of the client IP / UA, and is limited per IP (429) and per phone (200 receipt, no write). Also
+ * covers the operator notifier being best-effort and its global SMS cap.
  */
 const ENDPOINT = "/api/v1/leads";
 
@@ -97,26 +101,66 @@ test.group("Public leads", (group) => {
         res.assertStatus(422);
     });
 
-    test("a filled honeypot is dropped silently with the same 200", async ({ client, assert }) => {
-        const res = await client.post(ENDPOINT).json({ phone: "09121234567", website: "https://spam.example" });
+    test("a filled honeypot gets the same 200 and is kept as a spam lead with a note", async ({ client, assert }) => {
+        const res = await client.post(ENDPOINT).json({ phone: "09121234567", website: "https://spam.example", ref: "hero" });
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.deepEqual(res.body().data, { received: true, phone_masked: "0912****567" });
-        assert.lengthOf(await leadRows(), 0);
+        const rows = await leadRows();
+        assert.lengthOf(rows, 1);
+        assert.equal(rows[0].status, "spam");
+        assert.equal(rows[0].note, LEAD_DROP_NOTES.honeypot);
+        assert.equal(rows[0].source_ref, "hero");
+
+        (await client.post(ENDPOINT).json({ phone: "09121234567", website: "x" })).assertStatus(200);
+        const again = await leadRows();
+        assert.lengthOf(again, 1, "a repeat drop within a day bumps the same spam row");
+        assert.equal(again[0].submit_count, 2);
     });
 
-    test("a form sent under 2 s after it was rendered is dropped silently (seconds or milliseconds)", async ({
-        client,
-        assert,
-    }) => {
+    test("a form sent under 2 s after it was rendered is kept as spam (seconds or milliseconds)", async ({ client, assert }) => {
         (await client.post(ENDPOINT).json({ phone: "09121234567", form_started_at: Date.now() })).assertStatus(200);
         (await client.post(ENDPOINT).json({ phone: "09121234567", form_started_at: Math.floor(Date.now() / 1000) })).assertStatus(
             200,
         );
-        assert.lengthOf(await leadRows(), 0);
+        const spam = await leadRows();
+        assert.lengthOf(spam, 1);
+        assert.equal(spam[0].status, "spam");
+        assert.equal(spam[0].note, LEAD_DROP_NOTES.too_fast);
 
         (await client.post(ENDPOINT).json({ phone: "09121234567", form_started_at: Date.now() - 10_000 })).assertStatus(200);
-        assert.lengthOf(await leadRows(), 1);
+        const rows = await leadRows();
+        assert.lengthOf(rows, 2, "the real submit opens a live lead beside the spam row");
+        assert.equal(rows[1].status, "new");
+        assert.equal(rows[1].submit_count, 1);
+
+        (await client.post(ENDPOINT).json({ phone: "09121234567", website: "x" })).assertStatus(200);
+        assert.lengthOf(await leadRows(), 2, "a drop for a number with an open lead stores nothing");
+    });
+
+    test("a drop with an invalid number stores nothing and spends no budget", async ({ client, assert }) => {
+        for (let i = 0; i < 8; i += 1) {
+            (await client.post(ENDPOINT).json({ phone: "+14155552671", website: "x" })).assertStatus(200);
+        }
+        assert.lengthOf(await leadRows(), 0);
+        (await client.post(ENDPOINT).json({ phone: "09121234567" })).assertStatus(200);
+    });
+
+    test("hashes the forwarded X-Client-User-Agent over the caller's own User-Agent", async ({ client, assert }) => {
+        (
+            await client
+                .post(ENDPOINT)
+                .header("User-Agent", "node")
+                .header("X-Client-User-Agent", "Mozilla/5.0 browser")
+                .json({ phone: "09121234567" })
+        ).assertStatus(200);
+        (await client.post(ENDPOINT).header("User-Agent", "Mozilla/5.0 browser").json({ phone: "09121234568" })).assertStatus(
+            200,
+        );
+        (await client.post(ENDPOINT).header("User-Agent", "node").json({ phone: "09121234569" })).assertStatus(200);
+        const rows = await leadRows();
+        assert.equal(rows[0].ua_hash, rows[1].ua_hash);
+        assert.notEqual(rows[0].ua_hash, rows[2].ua_hash);
     });
 
     test("stores HMACs of the client IP and user agent, never the raw values", async ({ client, assert }) => {
@@ -129,18 +173,29 @@ test.group("Public leads", (group) => {
         assert.notInclude(serialized, "lead-spec/1.0");
     });
 
-    test("3 submits a day per phone, the 4th is 429 with Retry-After", async ({ client, assert }) => {
+    test("past 3 submits a day per phone the receipt is still a 200 and the row is not rewritten", async ({ client, assert }) => {
         for (let i = 0; i < 3; i += 1) {
             (await client.post(ENDPOINT).json({ phone: i === 1 ? "۰۹۱۲۱۲۳۴۵۶۷" : "09121234567" })).assertStatus(200);
         }
-        const overflow = await client.post(ENDPOINT).json({ phone: "+989121234567" });
-        overflow.assertStatus(429);
-        assert.isAbove(Number(overflow.header("retry-after")), 0);
+        const overflow = await client.post(ENDPOINT).json({ phone: "+989121234567", shop_name: "Rewrite" });
+        overflow.assertStatus(200);
+        overflow.assertAgainstApiSpec();
+        assert.deepEqual(overflow.body().data, { received: true, phone_masked: "0912****567" });
         const [row] = await leadRows();
         assert.equal(row.submit_count, 3);
+        assert.notEqual(row.shop_name, "Rewrite");
     });
 
-    test("5 submits an hour per IP, the 6th is 429 with Retry-After", async ({ client, assert }) => {
+    test("a bot drop does not spend the real person's phone budget", async ({ client, assert }) => {
+        for (let i = 0; i < 4; i += 1) {
+            (await client.post(ENDPOINT).json({ phone: "09121234567", website: "x" })).assertStatus(200);
+        }
+        (await client.post(ENDPOINT).json({ phone: "09121234567" })).assertStatus(200);
+        const live = (await leadRows()).filter((row) => row.status !== "spam");
+        assert.lengthOf(live, 1);
+    });
+
+    test("5 valid submits an hour per IP, the 6th is 429 with Retry-After", async ({ client, assert }) => {
         for (let i = 0; i < 5; i += 1) {
             (await client.post(ENDPOINT).json({ phone: `0912000000${i}` })).assertStatus(200);
         }
@@ -148,6 +203,46 @@ test.group("Public leads", (group) => {
         overflow.assertStatus(429);
         assert.isAbove(Number(overflow.header("retry-after")), 0);
         assert.lengthOf(await leadRows(), 5);
+    });
+
+    test("422 typos do not spend the per-IP budget, but have their own looser cap", async ({ client, assert }) => {
+        for (let i = 0; i < 6; i += 1) {
+            (await client.post(ENDPOINT).json({ phone: "0912123" })).assertStatus(422);
+        }
+        for (let i = 0; i < 5; i += 1) {
+            (await client.post(ENDPOINT).json({ phone: `0912000000${i}` })).assertStatus(200);
+        }
+        assert.lengthOf(await leadRows(), 5);
+
+        for (let i = 6; i < 30; i += 1) {
+            (await client.post(ENDPOINT).json({ phone: "0912123" })).assertStatus(422);
+        }
+        const capped = await client.post(ENDPOINT).json({ phone: "0912123" });
+        capped.assertStatus(429);
+        assert.isAbove(Number(capped.header("retry-after")), 0);
+    });
+
+    test("the ops alert and auto-reply SMS share one global hourly cap", async ({ assert }) => {
+        const sent: string[] = [];
+        const provider = smsProvider();
+        const original = provider.sendText.bind(provider);
+        provider.sendText = (async (message: { to: string }) => {
+            sent.push(message.to);
+            return original(message as never);
+        }) as typeof provider.sendText;
+        try {
+            const channels = { bale: null, smsTo: "09351234567", autoReply: true };
+            const leads = Math.ceil(LEAD_SMS_PER_HOUR_DEFAULT / 2) + 2;
+            for (let i = 0; i < leads; i += 1) {
+                await notifyNewLead(
+                    { id: i, phone: `0913000${String(i).padStart(4, "0")}`, shopName: null, sourceRef: null },
+                    channels,
+                );
+            }
+            assert.lengthOf(sent, LEAD_SMS_PER_HOUR_DEFAULT);
+        } finally {
+            provider.sendText = original;
+        }
     });
 
     test("the operator notifier posts to Bale and never throws when a channel fails", async ({ assert }) => {

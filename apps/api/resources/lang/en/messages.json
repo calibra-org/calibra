@@ -172,7 +172,7 @@
             "E_OWNER_NOT_FOUND": "Owner not found.",
             "E_LAST_OWNER": "A shop keeps at least one owner. Add another owner before removing this one.",
             "E_LEAD_NOT_FOUND": "Lead not found.",
-            "E_LEAD_DUPLICATE": "Another open lead already has this phone number. Close that one first."
+            "E_LEAD_DUPLICATE": "This number already has an open lead. Follow up on that one instead."
         },
         "account": {
             "email_taken": "This email is already used by another account.",
