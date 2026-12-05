@@ -1,0 +1,191 @@
+/**
+ * The product-shot stage (PLAN §3.3 "Product-shot masking", "Edge light", "Mobile shots"), owned once
+ * by `#/components/chapter/shot-stage` so no chapter re-implements it. Imported by `globals.css`.
+ *
+ *   .mk-shot-stage            fixed block size per breakpoint (`--shot-h`, `--shot-h-md`, `--shot-h-sm`): CLS 0
+ *     .mk-shot-mask           the dissolve: a bottom fade intersected with an inline-end fade
+ *       .mk-shot-panel        the shot's paper, open at the bottom, with the static lit corner
+ *     .mk-shot-float          a floating card outside the mask, so it stays crisp
+ *
+ * The mask layer is padded past the panel (top and both sides) so the panel's shadow sits inside it
+ * and dissolves with the panel instead of being cut at its edge (the hero's `.mk-hero-dissolve`
+ * trick). `--mk-dir` turns the side fade toward the inline end: the left edge in RTL.
+ */
+.mk-shot-stage {
+    --shot-pad: 24px;
+    --shot-fade-b: 300px;
+    --shot-fade-end: 400px;
+    position: relative;
+    block-size: var(--shot-h);
+    /** Layout only: paint containment would clip the floating card that sits past the column. */
+    contain: layout;
+}
+
+.mk-shot-mask {
+    position: absolute;
+    inset: calc(var(--shot-pad) * -1) calc(var(--shot-pad) * -1) 0;
+    padding: var(--shot-pad) var(--shot-pad) 0;
+    mask-image:
+        linear-gradient(to bottom, #000 calc(100% - var(--shot-fade-b)), transparent),
+        linear-gradient(calc(var(--mk-dir) * 90deg), #000 calc(100% - var(--shot-fade-end)), transparent);
+    mask-composite: intersect;
+}
+
+.mk-shot-stage[data-fade="bottom"] .mk-shot-mask {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--shot-fade-b)), transparent);
+}
+
+/**
+ * The shot's paper: white, Linear's open-bottom panel (`--mk-radius-shot`), the light shot shadow,
+ * and `overflow: clip` (never `hidden`: an RTL scroll container shifts its origin when content
+ * overflows the inline end, see the hero notes). Content keeps its desktop pixel size and is cropped
+ * by the column at narrower widths, behind the side fade.
+ */
+.mk-shot-panel {
+    position: relative;
+    block-size: 100%;
+    border-radius: var(--mk-radius-shot);
+    background-color: hsl(var(--card));
+    box-shadow: var(--mk-shadow-shot);
+    overflow: clip;
+}
+
+/**
+ * The static lit corner (Linear's edge highlight, zero JS): a 1px white inner highlight around the
+ * paper, plus a 1px `--border-strong` edge that only shows near the top-start corner, faded out by a
+ * radial mask (`--edge-x` is the start side: 0 in LTR, 100% in RTL). It is light, not motion, so it
+ * stays under reduced motion.
+ */
+.mk-shot-edge {
+    --edge-x: 0%;
+    --edge-plateau: 0%;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px hsl(0 0% 100%);
+    pointer-events: none;
+}
+
+.mk-shot-edge::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid hsl(var(--border-strong));
+    border-radius: inherit;
+    mask-image: radial-gradient(ellipse 120px 120px at var(--edge-x) 0, #000 var(--edge-plateau), transparent 90%);
+}
+
+:where([dir="rtl"]) .mk-shot-edge {
+    --edge-x: 100%;
+}
+
+/**
+ * A card that overlaps the shot (the refund dialog, the checkout slot card): outside the mask so it
+ * stays crisp, past the column's inline-end edge by 32px (24 under 1024), with the admin modal's
+ * shadow. Its lit corner holds a 16% plateau before it fades.
+ */
+.mk-shot-float {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 48px;
+    inset-inline-end: -32px;
+    border-radius: calc(var(--radius) + 4px);
+    background-color: hsl(var(--card));
+    box-shadow: var(--mk-shadow-float);
+}
+
+.mk-shot-float > .mk-shot-edge {
+    --edge-plateau: 16%;
+}
+
+/** The DM storefront card: a 360-wide phone-like card, radius 24 (the one ≥ 16 on the page). */
+.mk-shot-stage[data-variant="card"] {
+    /** Wide enough that the frame shadow's 120px blur fades out before the mask box cuts it. */
+    --shot-pad: 128px;
+    --shot-fade-b: 96px;
+    inline-size: min(100%, 360px);
+}
+
+.mk-shot-stage[data-variant="card"] .mk-shot-panel {
+    border-radius: var(--mk-radius-card-phone);
+    box-shadow: var(--mk-shadow-frame);
+}
+
+@media (max-width: 1023px) {
+    .mk-shot-stage {
+        --shot-fade-end: 240px;
+        block-size: var(--shot-h-md, var(--shot-h));
+    }
+
+    .mk-shot-float {
+        inset-inline-end: -24px;
+    }
+}
+
+/**
+ * Under 768 a shot never scales (PLAN §3.3): the shot restyles its own DOM to one admin-size card
+ * (its `max-md:` classes), and the stage drops the side fade for a short bottom fade at the phone's
+ * fixed height. A floating card hides, unless it is the shot's focal card (`data-mobile="float"`):
+ * then it takes the masked panel's place, in flow and centred, 358 wide.
+ */
+@media (max-width: 767px) {
+    .mk-shot-stage {
+        --shot-fade-b: 96px;
+        block-size: var(--shot-h-sm);
+    }
+
+    .mk-shot-mask {
+        mask-image: linear-gradient(to bottom, #000 calc(100% - var(--shot-fade-b)), transparent);
+    }
+
+    .mk-shot-float {
+        display: none;
+    }
+
+    .mk-shot-stage[data-mobile="float"] .mk-shot-mask {
+        display: none;
+    }
+
+    .mk-shot-stage[data-mobile="float"] .mk-shot-float {
+        display: block;
+        inset-block-start: 0;
+        inset-inline: 0;
+        inline-size: min(100%, 358px);
+        margin-inline: auto;
+    }
+}
+
+/**
+ * Below the hero every band defers its rendering until it nears the viewport (PLAN §4 P4.8):
+ * `content-visibility: auto` skips layout and paint off screen, and `contain-intrinsic-size` holds
+ * the band's last rendered height (`auto`), starting from an estimate per band (`--mk-cis`), so the
+ * scrollbar and anchor jumps stay steady.
+ */
+@utility mk-deferred {
+    content-visibility: auto;
+    contain-intrinsic-size: auto var(--mk-cis, 960px);
+}
+
+/**
+ * The chapter feature list (`chapter.tsx`): folded behind its «همهٔ امکانات» summary under 768, open
+ * with no summary from 768 up. `content-visibility: visible` on `::details-content` overrides the
+ * closed state's hidden slot without the `open` attribute, so a phone still starts folded. Behind
+ * `@supports`: elsewhere the summary stays, a working disclosure at every width.
+ */
+@supports selector(::details-content) {
+    @media (min-width: 768px) {
+        .mk-features > summary {
+            display: none;
+        }
+
+        .mk-features::details-content {
+            content-visibility: visible;
+        }
+    }
+}
+
+/** A script's frozen moments: while the clock is paused, CSS animations in flight freeze too. */
+[data-script][data-paused] * {
+    animation-play-state: paused !important;
+}
