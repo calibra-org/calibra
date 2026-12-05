@@ -17,31 +17,26 @@
         "build": {
             "dependsOn": ["^build"],
             "env": ["RAAYTI_TAG", "RAAYTI_CACHE_HANDLERS"],
-            "cache": false
+            "outputs": [".next/**", "!.next/cache/**", "dist/**", ".cache/tsbuildinfo.json"]
         },
         "typecheck": {
             "dependsOn": ["^build"],
-            "cache": false
+            "outputs": [".cache/tsbuildinfo.json"]
         },
         "dev": {
             "cache": false,
             "persistent": true
         },
         "format": {
-            "outputLogs": "new-only",
-            "cache": false
+            "outputLogs": "new-only"
         },
         "test:e2e": {
             "dependsOn": ["^build"],
-            "passThroughEnv": ["PLAYWRIGHT_*"],
-            "cache": false
+            "passThroughEnv": ["PLAYWRIGHT_*"]
         },
-        "lint:fix": {
-            "cache": false
-        },
+        "lint:fix": {},
         "test": {
-            "dependsOn": ["^test"],
-            "cache": false
+            "dependsOn": ["^test"]
         },
         "test:watch": {
             "cache": false,
