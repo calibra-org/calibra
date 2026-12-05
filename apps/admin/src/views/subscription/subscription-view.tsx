@@ -46,6 +46,25 @@ function money(minor: number, locale: Locale): string {
     return formatMoney(minor, { ...PLATFORM_MONEY, symbol: "Toman", thousandSep: ",", decimalSep: "." }, { locale });
 }
 
+/** A card number in groups of four (`6037 9918 …`), the way it is printed on the card. */
+function groupCard(value: string): string {
+    return value.replace(/\D/g, "").replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
+type Invoice = ShopSubscription["open_invoices"][number];
+
+/** The invoice's second line: its period and its due date, whichever it has, joined by a dot. */
+function invoiceMeta(invoice: Invoice, locale: Locale, t: Awaited<ReturnType<typeof getTranslations<"Subscription">>>): string {
+    const parts: string[] = [];
+    if (invoice.period_start && invoice.period_end) {
+        parts.push(
+            t("invoices.period", { start: day(invoice.period_start, locale) ?? "", end: day(invoice.period_end, locale) ?? "" }),
+        );
+    }
+    if (invoice.due_at) parts.push(t("invoices.due", { date: day(invoice.due_at, locale) ?? "" }));
+    return parts.join(" · ");
+}
+
 /** A Latin-script value (card number, IBAN) isolated left to right inside Persian text. */
 function Ltr({ children }: { children: string }) {
     return (
@@ -119,17 +138,7 @@ export async function SubscriptionView({ subscription, locale }: { subscription:
                                                 ? t("invoices.number", { number: digits(invoice.number, locale) })
                                                 : t("invoices.draftNumber")}
                                         </span>
-                                        <span className="text-meta text-muted-foreground">
-                                            {invoice.period_start && invoice.period_end
-                                                ? t("invoices.period", {
-                                                      start: day(invoice.period_start, locale) ?? "",
-                                                      end: day(invoice.period_end, locale) ?? "",
-                                                  })
-                                                : null}
-                                            {invoice.due_at
-                                                ? ` · ${t("invoices.due", { date: day(invoice.due_at, locale) ?? "" })}`
-                                                : null}
-                                        </span>
+                                        <span className="text-meta text-muted-foreground">{invoiceMeta(invoice, locale, t)}</span>
                                     </div>
                                     <span
                                         className="text-ui font-medium tabular-nums text-foreground"
@@ -164,7 +173,10 @@ export async function SubscriptionView({ subscription, locale }: { subscription:
                     {hasBankDetails ? (
                         <>
                             {payTo?.bank_card_number ? (
-                                <InfoRow label={t("pay.card")} value={<Ltr>{digits(payTo.bank_card_number, locale)}</Ltr>} />
+                                <InfoRow
+                                    label={t("pay.card")}
+                                    value={<Ltr>{digits(groupCard(payTo.bank_card_number), locale)}</Ltr>}
+                                />
                             ) : null}
                             {payTo?.bank_iban ? <InfoRow label={t("pay.iban")} value={<Ltr>{payTo.bank_iban}</Ltr>} /> : null}
                             {payTo?.bank_account_holder ? (
