@@ -1,8 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { type CSSProperties, useEffect } from "react";
 
 import { ERROR_COPY, ERROR_HOME_HREF } from "#/lib/error-copy";
+import { reloadOnceIfStaleAction } from "#/lib/stale-action";
 
 /**
  * The colours of the copied Calm Neutral tokens (`src/styles/tokens.css`), as literals: this page
@@ -43,9 +44,13 @@ const button: CSSProperties = {
  * The last-resort error page (PLAN P5.11), for a failure in the root layout itself. Self-contained
  * by necessity: its own `<html lang="fa" dir="rtl">`, the system font stack, inline styles, the copy
  * from `ERROR_COPY`, and «دوباره امتحان کنید» (`retry`) plus a plain link home (a full page load:
- * the router may be what failed).
+ * the router may be what failed). The header's lead dialog lives in the layout, so a stale action
+ * from it lands here and reloads once (`reloadOnceIfStaleAction`), as on the page-level boundary.
  */
-export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
+export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
+    useEffect(() => {
+        reloadOnceIfStaleAction(error);
+    }, [error]);
     return (
         <html lang="fa" dir="rtl">
             <body style={page}>

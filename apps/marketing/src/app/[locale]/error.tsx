@@ -1,8 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
+
 import { plainButtonClasses } from "#/components/cta/button-classes";
 import { TEXT_LINK_CLASSES } from "#/components/link/text-link-classes";
 import { ERROR_COPY, ERROR_HOME_HREF } from "#/lib/error-copy";
+import { reloadOnceIfStaleAction } from "#/lib/stale-action";
 
 /**
  * The page-level error boundary (PLAN P5.11): a render failure under the layout keeps the header and
@@ -10,10 +13,16 @@ import { ERROR_COPY, ERROR_HOME_HREF } from "#/lib/error-copy";
  * again) and a way home. It names no error detail: production messages are generic anyway, and the
  * digest belongs in the server log, not on the page.
  *
+ * A lead form posted from a page of an older image (Next's "Server Action not found") reloads once
+ * instead (`reloadOnceIfStaleAction`): «دوباره امتحان کنید» would post the same unknown action id.
+ *
  * The markup repeats `SubPage`'s shell with plain class strings instead of importing it: this chunk
  * loads on every page, and `SubPage`'s `Container` would bring `cn` (`tailwind-merge`) with it.
  */
-export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
+export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
+    useEffect(() => {
+        reloadOnceIfStaleAction(error);
+    }, [error]);
     return (
         <main
             id="main"

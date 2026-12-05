@@ -53,6 +53,40 @@ test.describe("lead form", () => {
         await expect(phone).toBeFocused();
     });
 
+    test("a lead posted from an older deploy's page reloads once, then shows the error page", async ({ page }, info) => {
+        test.skip(info.project.name !== "1440", "one project is enough");
+        /** What a new container answers for an action id it does not have (Next 16's unrecognized action). */
+        await page.route("**/*", (route) =>
+            route.request().method() === "POST" && route.request().headers()["next-action"]
+                ? route.fulfill({
+                      status: 404,
+                      headers: { "x-nextjs-action-not-found": "1", "content-type": "text/plain" },
+                      body: "",
+                  })
+                : route.fallback(),
+        );
+        /** The dialog opens only once the page has hydrated, so the submit is the in-place one. */
+        const hydrated = async () => {
+            await openReady(page);
+            await page.locator("main a[data-ref=hero]").click();
+            await expect(page.locator(".mk-lead-dialog")).toHaveJSProperty("open", true);
+        };
+        await hydrated();
+        await page.locator("#lead-dialog-phone").fill("09121234567");
+        const reloaded = page.waitForEvent("load");
+        await page.locator(".mk-lead-dialog button[type=submit]").click();
+        await reloaded;
+        const navigation = () => (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).type;
+        expect(await page.evaluate(navigation)).toBe("reload");
+        /** A second stale action within the minute (the page's own form) leaves the error page instead of looping. */
+        await hydrated();
+        await page.keyboard.press("Escape");
+        await page.locator("#lead-phone").fill("09121234567");
+        await page.locator("#lead-phone").press("Enter");
+        await expect(page.getByRole("heading", { level: 1, name: "مشکلی پیش آمد." })).toBeVisible();
+        expect(await page.evaluate(navigation)).toBe("navigate");
+    });
+
     test("the dialog's form_started_at is the page's hydration, not the moment it opened", async ({ page }, info) => {
         test.skip(info.project.name !== "1440", "one project is enough");
         await openReady(page);
