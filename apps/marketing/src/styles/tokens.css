@@ -588,8 +588,18 @@ html[lang="fa"] {
      * storefront card and the Composer canvas wear it: "your brand, not ours", so never violet.
      */
     --mk-shop-accent: 30 100% 43.5%;
-    /** Text and marks on the shop's amber fill (its buttons, the cart badge): white, as the template draws them. */
-    --mk-shop-accent-foreground: 0 0% 100%;
+    /**
+     * The selected payment row's wash: the amber at 5%, its alpha inside the token (no opacity
+     * modifier on a token). Text and marks on the amber fill use the admin's `--on-swatch` (white).
+     */
+    --mk-shop-accent-subtle: 30 100% 43.5% / 0.05;
+    /** The pay button spinner's track: `--on-swatch` (white) at 40% over the amber. */
+    --mk-on-swatch-track: 0 0% 100% / 0.4;
+    /**
+     * The storefront card's scrim behind its success sheet: a light ink wash (`--gray-12` at 14%), not
+     * the admin's near-black `--overlay`, so the paid checkout above the sheet still reads in a still frame.
+     */
+    --mk-shop-scrim: 240 7% 16% / 0.14;
 }
 
 /**

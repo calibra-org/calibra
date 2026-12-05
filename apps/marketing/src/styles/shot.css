@@ -63,7 +63,7 @@
     inset: 0;
     z-index: 3;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 1px hsl(0 0% 100%);
+    box-shadow: inset 0 0 0 1px hsl(var(--card));
     pointer-events: none;
 }
 
@@ -82,14 +82,15 @@
 
 /**
  * A card that overlaps the shot (the refund dialog, the checkout slot card): outside the mask so it
- * stays crisp, past the column's inline-end edge by 32px (24 under 1024), with the admin modal's
+ * stays crisp, past the column's inline-end edge by up to 32px (clamped 16px inside the viewport), with the admin modal's
  * shadow. Its lit corner holds a 16% plateau before it fades.
  */
 .mk-shot-float {
     position: absolute;
     z-index: 2;
     inset-block-start: 48px;
-    inset-inline-end: -32px;
+    /** 32px past the column where the gutter allows it, but never closer than 16px to the viewport. */
+    inset-inline-end: max(-32px, calc(16px - var(--mk-gutter)));
     border-radius: calc(var(--radius) + 4px);
     background-color: hsl(var(--card));
     box-shadow: var(--mk-shadow-float);
@@ -116,10 +117,6 @@
     .mk-shot-stage {
         --shot-fade-end: 240px;
         block-size: var(--shot-h-md, var(--shot-h));
-    }
-
-    .mk-shot-float {
-        inset-inline-end: -24px;
     }
 }
 

@@ -22,14 +22,14 @@ export function StorefrontCard({ orderPlaced }: { orderPlaced: string }) {
         <div className="sf" data-sf="">
             <header className="flex h-14 shrink-0 items-center justify-between border-border-subtle border-b px-4">
                 <span className="flex items-center gap-2">
-                    <span className="grid size-7 place-items-center rounded-lg bg-mk-shop-accent font-semibold text-[13px] text-mk-shop-accent-foreground">
+                    <span className="grid size-7 place-items-center rounded-lg bg-mk-shop-accent font-semibold text-[13px] text-on-swatch">
                         {shop.name.slice(0, 1)}
                     </span>
                     <span className="font-semibold text-[15px] text-foreground">{shop.name}</span>
                 </span>
                 <span className="relative grid size-9 place-items-center rounded-full text-foreground">
                     <HeroIcon name="shoppingBag" className="size-5" strokeWidth={1.75} />
-                    <span className="sf-badge absolute -end-0.5 -top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-mk-shop-accent px-1 font-semibold text-[11px] text-mk-shop-accent-foreground tabular-nums leading-none">
+                    <span className="sf-badge absolute -end-0.5 -top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-mk-shop-accent px-1 font-semibold text-[11px] text-on-swatch tabular-nums leading-none">
                         <span className="sf-badge-before col-start-1 row-start-1">
                             {num(order1048Units - COFFEE_LINE.quantity)}
                         </span>
@@ -40,7 +40,7 @@ export function StorefrontCard({ orderPlaced }: { orderPlaced: string }) {
             <div className="relative min-h-0 flex-1">
                 <ProductScreen />
                 <CheckoutScreen />
-                <div className="sf-scrim absolute inset-0 bg-overlay" />
+                <div className="sf-scrim absolute inset-0 bg-mk-shop-scrim backdrop-blur-[1px]" />
                 <SuccessSheet title={orderPlaced} />
             </div>
         </div>

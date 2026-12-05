@@ -51,7 +51,7 @@ export function ProductScreen() {
                     <span className="w-3 text-center font-semibold text-[15px] tabular-nums">{num(COFFEE_LINE.quantity)}</span>
                     <HeroIcon name="minus" className="size-4 text-faint" />
                 </span>
-                <span className="sf-add relative grid h-12 flex-1 place-items-center overflow-clip rounded-xl bg-mk-shop-accent font-semibold text-[14px] text-mk-shop-accent-foreground">
+                <span className="sf-add relative grid h-12 flex-1 place-items-center overflow-clip rounded-xl bg-mk-shop-accent font-semibold text-[14px] text-on-swatch">
                     <span className="sf-add-idle col-start-1 row-start-1">{storefrontString("product.addToCart")}</span>
                     <span className="sf-add-done col-start-1 row-start-1 flex items-center gap-1.5">
                         <HeroIcon name="check" className="size-4" />

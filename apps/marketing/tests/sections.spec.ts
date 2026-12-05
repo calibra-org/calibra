@@ -89,6 +89,17 @@ test.describe("chapter shell", () => {
         await expect(chapter.locator("details li").first()).toBeVisible({ visible: !isPhone(page) });
     });
 
+    test("from 768 up each chapter's features reach assistive technology as a plain six-item list", async ({ page }) => {
+        test.skip(isPhone(page), "folded behind its summary on a phone by design");
+        await openReady(page);
+        for (const chapter of await page.locator("main > section[aria-labelledby^='ch-']").all()) {
+            await chapter.scrollIntoViewIfNeeded();
+            await expect(chapter.getByRole("list")).toHaveCount(1);
+            await expect(chapter.getByRole("list").getByRole("listitem")).toHaveCount(6);
+            await expect(chapter.getByRole("button", { expanded: false })).toHaveCount(0);
+        }
+    });
+
     test("every section below the hero defers its rendering", async ({ page }) => {
         await openReady(page);
         const eager = await page

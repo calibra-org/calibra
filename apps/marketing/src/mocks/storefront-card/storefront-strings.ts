@@ -22,12 +22,14 @@ export const STOREFRONT_STRINGS = {
     "cart.free": "رایگان",
     "result.retryWith": "پرداخت با",
     "paymentStatus.paid": "پرداخت‌شده",
+    "result.viewOrder": "مشاهده سفارش",
     "bazaar/checkout:stepCart": "سبد خرید",
     "bazaar/checkout:stepDelivery": "آدرس و زمان ارسال",
     "bazaar/checkout:stepPayment": "پرداخت",
     "bazaar/checkout:payable": "مبلغ قابل پرداخت",
     "bazaar/checkout:gatewayHint": "پرداخت در صفحه امن بانک",
     "bazaar/checkout:result.total": "مبلغ کل",
+    "bazaar/checkout:result.nextPaid": "فروشگاه سفارش شما را آماده می‌کند و هر مرحله را پیامک می‌کند.",
     "bazaar/cart:itemsPrice": "قیمت کالاها ({formatted})",
 } as const;
 

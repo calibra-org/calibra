@@ -96,7 +96,7 @@
 }
 
 .sf-otp {
-    border-color: color-mix(in oklab, hsl(var(--green-solid)) calc(var(--verified) * 100%), hsl(var(--border)));
+    border-color: color-mix(in oklab, hsl(var(--success-dot)) calc(var(--verified) * 100%), hsl(var(--border)));
 }
 .sf-otp-digit {
     opacity: var(--otp);
@@ -127,7 +127,7 @@
     inline-size: 24px;
     block-size: 24px;
     border-radius: 9999px;
-    background-color: hsl(0 0% 100%);
+    background-color: hsl(var(--on-swatch));
     opacity: 0;
     pointer-events: none;
 }

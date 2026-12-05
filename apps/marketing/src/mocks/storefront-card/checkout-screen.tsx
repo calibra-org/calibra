@@ -73,7 +73,7 @@ export function CheckoutScreen() {
                     <span className="tabular-nums">{money(order1048Total)}</span>
                 </div>
             </div>
-            <div className="flex items-center gap-2.5 rounded-xl border border-mk-shop-accent bg-mk-shop-accent/5 p-3">
+            <div className="flex items-center gap-2.5 rounded-xl border border-mk-shop-accent bg-mk-shop-accent-subtle p-3">
                 <span className="grid size-4 shrink-0 place-items-center rounded-full border-[5px] border-mk-shop-accent" />
                 <span className="grid size-7 shrink-0 place-items-center rounded-md bg-card ring-1 ring-border">
                     {/* oxlint-disable-next-line nextjs/no-img-element -- a bundled brand logo in a fixed tile, as the storefront draws it; next/image adds a loader for no gain */}
@@ -84,8 +84,8 @@ export function CheckoutScreen() {
                     <span className="text-[11px] text-faint">{storefrontString("bazaar/checkout:gatewayHint")}</span>
                 </span>
             </div>
-            <span className="sf-pay relative grid h-12 shrink-0 place-items-center overflow-clip rounded-xl bg-mk-shop-accent font-semibold text-[14px] text-mk-shop-accent-foreground">
-                <span className="sf-spinner absolute start-4 size-4 rounded-full border-2 border-mk-shop-accent-foreground/40 border-t-mk-shop-accent-foreground" />
+            <span className="sf-pay relative grid h-12 shrink-0 place-items-center overflow-clip rounded-xl bg-mk-shop-accent font-semibold text-[14px] text-on-swatch">
+                <span className="sf-spinner absolute start-4 size-4 rounded-full border-2 border-mk-on-swatch-track border-t-on-swatch" />
                 <span>
                     {storefrontString("result.retryWith")} {zarinpal?.name.fa}
                 </span>

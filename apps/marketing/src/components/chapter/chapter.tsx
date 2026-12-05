@@ -56,7 +56,7 @@ export async function Chapter({ chapter, id, shot, floating, mobileFocus, height
     const items = features.map((key) => (
         <li
             key={key}
-            className="flex items-center gap-3 border-border border-t py-3 text-mk-body text-foreground before:size-1 before:shrink-0 before:rounded-full before:bg-faint lg:py-2"
+            className="flex items-start gap-3 border-border border-t py-3 text-mk-title-sm text-foreground before:mt-[calc(0.5lh-2px)] before:size-1 before:shrink-0 before:rounded-full before:bg-faint lg:py-2.5"
         >
             <span>{t.rich(`features.${key}`, richTags)}</span>
         </li>

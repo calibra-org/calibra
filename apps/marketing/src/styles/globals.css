@@ -191,7 +191,9 @@
     --shadow-mk-shot: var(--mk-shadow-shot);
     --shadow-mk-float: var(--mk-shadow-float);
     --color-mk-shop-accent: hsl(var(--mk-shop-accent));
-    --color-mk-shop-accent-foreground: hsl(var(--mk-shop-accent-foreground));
+    --color-mk-shop-accent-subtle: hsl(var(--mk-shop-accent-subtle));
+    --color-mk-on-swatch-track: hsl(var(--mk-on-swatch-track));
+    --color-mk-shop-scrim: hsl(var(--mk-shop-scrim));
     /** The logo tile (never a CTA: white on it is 4.37:1) and the text link's hover ink (§3.3c). */
     --color-brand-purple: hsl(var(--brand-purple));
     --color-link-hover: hsl(var(--violet-12));

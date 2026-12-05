@@ -8,14 +8,16 @@ import { storefrontString } from "./storefront-strings";
 
 /**
  * The card's last frame (`done`): a sheet rising over the dimmed checkout with a green check,
- * «سفارش #۱۰۴۸ ثبت شد» (the hero's order, closing the loop), the paid ZarinPal chip and the total.
- * Its content sits in the sheet's top half, clear of the card's bottom dissolve. This is the state
- * reduced motion and Save-Data show from the start.
+ * «سفارش #۱۰۴۸ ثبت شد» (the hero's order, closing the loop), the paid ZarinPal chip, the total, the
+ * storefront result page's next-step line and its «مشاهده سفارش» outline button. The sheet is
+ * content-height, pinned to the card's bottom; its bottom padding is the card's 96px dissolve plus
+ * air, so the fade lands on padding and never on content. This is the state reduced motion and
+ * Save-Data show from the start.
  */
 export function SuccessSheet({ title }: { title: string }) {
     const zarinpal = providerBrands.zarinpal;
     return (
-        <div className="sf-sheet absolute inset-x-0 top-[42%] bottom-0 flex flex-col items-center gap-3 rounded-t-3xl bg-card px-5 pt-7 text-center shadow-modal">
+        <div className="sf-sheet absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 rounded-t-3xl bg-card px-5 pt-7 pb-28 text-center shadow-mk-float">
             <span className="sf-check grid size-12 place-items-center rounded-full bg-success-subtle text-success">
                 <HeroIcon name="check" className="size-6" strokeWidth={2.5} />
             </span>
@@ -29,6 +31,12 @@ export function SuccessSheet({ title }: { title: string }) {
                 <span className="text-muted-foreground">{storefrontString("bazaar/checkout:result.total")}</span>
                 <span className="font-semibold text-foreground tabular-nums">{money(order1048Total)}</span>
             </div>
+            <p className="w-full border-border-subtle border-t pt-3 text-start text-[13px] text-muted-foreground">
+                {storefrontString("bazaar/checkout:result.nextPaid")}
+            </p>
+            <span className="grid h-11 w-full place-items-center rounded-xl border border-mk-shop-accent font-semibold text-[14px] text-mk-shop-accent">
+                {storefrontString("result.viewOrder")}
+            </span>
         </div>
     );
 }

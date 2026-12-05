@@ -15,7 +15,8 @@ const BASE_HEIGHT = 28;
  * with today, in place of the customer logo wall a new product cannot have. A small caption, then
  * three labelled groups (پرداخت · ارسال · پیامک) of official SVG logos in full colour (recognition
  * beats monochrome, and a phone has no hover to reveal colour). One row at 1440, separated by
- * hairlines; from 1023 down each group is its own centred row and wraps. No marquee, no motion, no
+ * hairlines; from 1023 down each group is its own centred row, and under 768 each group's logos sit
+ * in a two-column grid so four marks make an even 2×2 block rather than a 3 + 1 wrap. No marquee, no motion, no
  * hover: the logos are not links.
  *
  * Logos are lazy, same-origin files from the shared registry, each with its box reserved (no shift)
@@ -41,7 +42,7 @@ export async function Rails() {
                             </span>
                             <ul
                                 aria-labelledby={`rails-${group.key}`}
-                                className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 max-md:gap-x-6"
+                                className="grid grid-cols-2 justify-items-center gap-x-8 gap-y-4 md:flex md:flex-wrap md:items-center md:justify-center"
                             >
                                 {group.logos.map((logo) => (
                                     <li key={logo.code} className="flex h-7 items-center gap-2 max-md:h-6">
