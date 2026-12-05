@@ -77,8 +77,11 @@ function diff(draft: Draft, saved: Draft): BillingSettingsInput {
  * Billing settings (§6.9) as a settings page: each section is a label / description column beside
  * its controls, and one sticky save bar appears as soon as anything differs from the saved values
  * (only the changed fields are sent; server field errors render inline).
+ *
+ * `after` renders below the billing form in the same column: the page passes the read-only signup
+ * section there, so this module (which the invoice print page also imports) does not pull it in.
  */
-export function SettingsView() {
+export function SettingsView({ after }: { after?: ReactNode } = {}) {
     const t = useTranslations("Settings");
     const tc = useTranslations("Common");
     const settings = useBillingSettings();
@@ -111,6 +114,7 @@ export function SettingsView() {
             <Page className="max-w-5xl">
                 <PageHeader title={t("title")} description={t("subtitle")} />
                 <SettingsForm key={settings.data.updated_at} settings={settings.data} />
+                {after ? <div className="border-border-subtle border-t">{after}</div> : null}
             </Page>
         </Reveal>
     );

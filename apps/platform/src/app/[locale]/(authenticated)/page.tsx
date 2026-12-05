@@ -7,7 +7,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ local
     const { locale } = await params;
     setRequestLocale(locale);
     return (
-        <ClientMessages namespaces={["Attention", "Overview", "Tenants"]}>
+        <ClientMessages namespaces={["Attention", "Overview", "Signup", "Tenants"]}>
             <OverviewView />
         </ClientMessages>
     );

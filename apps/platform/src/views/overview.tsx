@@ -10,7 +10,8 @@ import { PageHeader } from "#/components/PageHeader";
 import { Page, Panel, SectionHeader } from "#/components/Panel";
 import { Reveal } from "#/components/Reveal";
 import { ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
-import { BalanceCell, ShopNameCell, ShopStatusCell } from "#/components/shop/ShopCells";
+import { BalanceCell, SelfServeChip, ShopNameCell, ShopStatusCell } from "#/components/shop/ShopCells";
+import { SignupFunnelPanel } from "#/components/SignupFunnelPanel";
 import { StatGrid, StatTile } from "#/components/StatTile";
 import { bandLabel, HealthScore } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
@@ -244,6 +245,12 @@ export function OverviewView() {
                 </Reveal>
             )}
 
+            {overview.data ? (
+                <Reveal delay={0.075}>
+                    <SignupFunnelPanel signup={overview.data.signup} />
+                </Reveal>
+            ) : null}
+
             <Reveal delay={0.1}>
                 <section className="flex flex-col gap-3">
                     <SectionHeader
@@ -295,13 +302,19 @@ export function OverviewView() {
                                     tenants.data.data.slice(0, 8).map((shop) => (
                                         <TableRow key={shop.id} className="transition-colors hover:bg-accent">
                                             <TableCell>
-                                                <ShopNameCell id={shop.id} name={shop.name} slug={shop.slug} />
+                                                <ShopNameCell
+                                                    id={shop.id}
+                                                    name={shop.name}
+                                                    slug={shop.slug}
+                                                    badge={shop.signup ? <SelfServeChip /> : undefined}
+                                                />
                                             </TableCell>
                                             <TableCell>
                                                 <ShopStatusCell
                                                     status={shop.status}
                                                     maintenance={shop.maintenance_mode}
                                                     maintenanceMessage={shop.maintenance_message}
+                                                    pauseReason={shop.pause_reason}
                                                 />
                                             </TableCell>
                                             <TableCell className="text-muted-foreground">{shop.plan.name}</TableCell>

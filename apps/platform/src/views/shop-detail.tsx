@@ -23,6 +23,8 @@ import { OwnersPanel } from "#/components/shop/OwnersPanel";
 import { PlanUsageCard } from "#/components/shop/PlanUsageCard";
 import { ResetCredentialsDialog } from "#/components/shop/ResetCredentialsDialog";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
+import { SelfServeChip } from "#/components/shop/ShopCells";
+import { SignupCard } from "#/components/shop/SignupCard";
 import { SpeedTab } from "#/components/shop/SpeedTab";
 import { UsageTab } from "#/components/shop/UsageTab";
 import { StatTile } from "#/components/StatTile";
@@ -203,6 +205,14 @@ export function ShopDetailView({ id }: { id: string }) {
                 />
             ) : null}
 
+            {shop.signup ? (
+                <SignupCard
+                    shop={shop}
+                    onApprove={() => setAction({ action: "maintenance", shop })}
+                    onReject={() => setAction({ action: "archive", shop })}
+                />
+            ) : null}
+
             <TabStrip
                 label={t("tabsLabel")}
                 value={tab}
@@ -332,10 +342,11 @@ function Header({
                             <StatusPill tone="warning">
                                 <span className="inline-flex items-center gap-1">
                                     <Wrench className="size-3" aria-hidden="true" />
-                                    {tl("maintenancePill")}
+                                    {shop.pause_reason ? tl(`pause_${shop.pause_reason}`) : tl("maintenancePill")}
                                 </span>
                             </StatusPill>
                         ) : null}
+                        {shop.signup ? <SelfServeChip /> : null}
                     </>
                 }
                 description={

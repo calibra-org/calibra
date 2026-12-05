@@ -12,7 +12,7 @@ import { Money } from "#/components/Money";
 import { PageHeader } from "#/components/PageHeader";
 import { FilterBar, Page } from "#/components/Panel";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
-import { BalanceCell, ShopNameCell, ShopStatusCell } from "#/components/shop/ShopCells";
+import { BalanceCell, SelfServeChip, ShopNameCell, ShopStatusCell } from "#/components/shop/ShopCells";
 import { Sparkline } from "#/components/Sparkline";
 import { bandLabel, HealthScore } from "#/components/StatusPill";
 import { TabStrip } from "#/components/TabStrip";
@@ -52,7 +52,16 @@ import { Link, useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { usePlans, useTenants } from "#/lib/queries";
 import { routes } from "#/lib/routes";
-import { HEALTH_FILTERS, parseSort, type Sort, type SortField, TENANT_TABS, tenantsUrlState } from "#/lib/tenants-url-state";
+import {
+    HEALTH_FILTERS,
+    parseSort,
+    SHOP_SOURCES,
+    type ShopSource,
+    type Sort,
+    type SortField,
+    TENANT_TABS,
+    tenantsUrlState,
+} from "#/lib/tenants-url-state";
 import type { TenantListItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -166,6 +175,7 @@ export function TenantsListView() {
         billing: url.billing ?? undefined,
         health: url.health ?? undefined,
         maintenance: url.maintenance ?? undefined,
+        source: url.source ?? undefined,
     });
     const [columns, setColumn] = useColumnPrefs("platform.tenants.columns", OPTIONAL_COLUMNS);
     const colCount = 9 + (columns.domain ? 1 : 0) + (columns.storage ? 1 : 0);
@@ -311,6 +321,18 @@ export function TenantsListView() {
                     }
                     options={HEALTH_FILTERS.map((band) => ({ value: band, label: bandLabel(thl, band) }))}
                 />
+                <FilterSelect
+                    label={t("filterSource")}
+                    allLabel={t("sourceAll")}
+                    value={url.source ?? ""}
+                    onChange={(next) =>
+                        void setUrl({
+                            source: (SHOP_SOURCES as readonly string[]).includes(next) ? (next as ShopSource) : null,
+                            page: null,
+                        })
+                    }
+                    options={SHOP_SOURCES.map((source) => ({ value: source, label: t(`source_${source}`) }))}
+                />
                 <label className="inline-flex h-9 items-center gap-2 rounded-md px-1 text-muted-foreground text-sm">
                     <Switch
                         checked={url.maintenance === true}
@@ -438,13 +460,19 @@ function ShopRow({
             className={cn("transition-colors hover:bg-accent", selected && "bg-selected hover:bg-selected-hover")}
         >
             <TableCell>
-                <ShopNameCell id={shop.id} name={shop.name} slug={shop.slug} />
+                <ShopNameCell
+                    id={shop.id}
+                    name={shop.name}
+                    slug={shop.slug}
+                    badge={shop.signup ? <SelfServeChip /> : undefined}
+                />
             </TableCell>
             <TableCell>
                 <ShopStatusCell
                     status={shop.status}
                     maintenance={shop.maintenance_mode}
                     maintenanceMessage={shop.maintenance_message}
+                    pauseReason={shop.pause_reason}
                 />
             </TableCell>
             <TableCell>
