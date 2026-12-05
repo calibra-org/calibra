@@ -26,6 +26,7 @@ export async function leadStrings(): Promise<LeadStrings> {
         honeypot: t("honeypot"),
         successTitle: t("successTitle"),
         success: t.raw("success") as string,
+        successNoNumber: t("successNoNumber"),
         successBale: support.bale ? t("successBale") : undefined,
         again: t("again"),
         againHref: routes.start.generate(),

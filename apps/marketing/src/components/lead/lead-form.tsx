@@ -26,6 +26,8 @@ export interface LeadStrings {
     successTitle: string;
     /** «به‌زودی با شمارهٔ <bdi>{masked}</bdi> تماس می‌گیریم.», raw: the form fills the `<bdi>`. */
     success: string;
+    /** «به‌زودی با شما تماس می‌گیریم.», for a success without a masked number (no-JS redirect without `m`, an API reply without `phone_masked`). */
+    successNoNumber: string;
     /** The Bale nudge, only when the owner has published a Bale handle (support content). */
     successBale?: string;
     again: string;
@@ -63,12 +65,13 @@ export interface LeadValues {
 
 /**
  * The success sentence with the masked number isolated left to right: the catalog holds it as
- * `…<bdi>{masked}</bdi>…`, and a client island has no `t.rich`, so the form splits it here.
+ * `…<bdi>{masked}</bdi>…`, and a client island has no `t.rich`, so the form splits it here. Without a
+ * number it renders the catalog's own sentence (`fallback`), never the template with a hole in it.
  */
-function SuccessLine({ template, masked }: { template: string; masked?: string }) {
+function SuccessLine({ template, fallback, masked }: { template: string; fallback: string; masked?: string }) {
     const token = "<bdi>{masked}</bdi>";
     const at = template.indexOf(token);
-    if (at === -1 || !masked) return <>{template.replace(token, "").replace(/\s+/g, " ")}</>;
+    if (at === -1 || !masked) return <>{fallback}</>;
     return (
         <>
             {template.slice(0, at)}
@@ -237,7 +240,13 @@ function Form({
                 aria-live="polite"
                 className={ok ? "mt-1 text-mk-body text-muted-foreground" : "mt-3 text-mk-small text-danger empty:hidden"}
             >
-                {ok ? <SuccessLine template={strings.success} masked={state.masked} /> : formError ? strings.unavailable : ""}
+                {ok ? (
+                    <SuccessLine template={strings.success} fallback={strings.successNoNumber} masked={state.masked} />
+                ) : formError ? (
+                    strings.unavailable
+                ) : (
+                    ""
+                )}
                 {ok && strings.successBale ? ` ${strings.successBale}` : null}
             </p>
 

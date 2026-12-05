@@ -134,6 +134,16 @@ test.describe("pages", () => {
         });
     }
 
+    test("/start's success line names the masked number, and reads whole without one", async ({ page }, info) => {
+        test.skip(info.project.name !== "1440", "one project is enough");
+        await openReady(page, "/start?s=ok&m=0912****567");
+        await expect(page.locator("#lead-start-status bdi")).toHaveText("۰۹۱۲****۵۶۷");
+        await expect(page.locator("#lead-start-status")).toContainText("به‌زودی با شمارهٔ");
+        await openReady(page, "/start?s=ok");
+        await expect(page.locator("#lead-start-status")).toContainText("به‌زودی با شما تماس می‌گیریم.");
+        await expect(page.locator("#lead-start-status")).not.toContainText("با شمارهٔ");
+    });
+
     test("an unknown path answers 404 inside the site's layout", async ({ page }) => {
         const response = await page.goto("/no-such-page");
         expect(response?.status()).toBe(404);
