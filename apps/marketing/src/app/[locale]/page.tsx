@@ -85,7 +85,7 @@ export default async function HomePage({ params }: PageProps) {
                 beats={SHIPPING_BEATS}
             />
             <Keyline />
-            <Chapter chapter="know" shot={<MapShot />} heights={{ lg: 660, md: 620, sm: 460 }} beats={MAP_BEATS} />
+            <Chapter chapter="know" shot={<MapShot />} heights={{ lg: 700, md: 620, sm: 460 }} beats={MAP_BEATS} />
             <CraftBand />
             <Continuity />
             <Keyline />

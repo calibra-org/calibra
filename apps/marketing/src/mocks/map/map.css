@@ -63,13 +63,13 @@
 }
 .map-card {
     grid-template-columns: minmax(0, 1fr) 300px;
-    block-size: 480px;
+    block-size: 520px;
     overflow: clip;
 }
 
 /**
- * The map well: the country centred across, from the top, 400px tall, so its southern coast stays
- * clear of the bottom fade (stage 660: the box ends at 534, the fade starts at 564).
+ * The map well: the country centred across, from the top, 440px tall, so its southern coast stays
+ * clear of the bottom fade (stage 700: the box ends at about 574, the fade starts at 604).
  */
 .map-area {
     display: grid;
@@ -77,7 +77,26 @@
     padding: 16px;
 }
 .map-box {
-    block-size: 400px;
+    block-size: 440px;
+}
+
+/**
+ * A ranked province's name at its centroid, centred on it, in the card's white over the ramp's dark
+ * end (the three it names are all on step 5, as the admin's contrast pass would pick). It fills in
+ * with the map, so before `fill` (and without JavaScript) the grey country carries no names.
+ */
+.map-label {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    translate: calc(-50% + var(--dx, 0px)) calc(-50% + var(--dy, 0px));
+    color: hsl(var(--card));
+    font-size: var(--text-meta);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: var(--fill);
 }
 .map-canvas,
 .map-canvas > svg {
@@ -230,6 +249,10 @@
     .map-swap > * {
         transition: opacity 200ms var(--ease-out);
     }
+    /** The names arrive once the last fills (25 provinces × 25ms) have mostly landed. */
+    .map-label {
+        transition: opacity 300ms var(--ease-out) 500ms;
+    }
     .map-tip {
         transition:
             opacity 200ms var(--ease-out),
@@ -251,16 +274,27 @@
     }
 }
 
-/** 768–1023: the card fits the column, so the panel ends at its own edge; the list narrows. */
+/**
+ * 768–1023: the card fits the column, so the panel ends at its own edge; the list narrows. The map
+ * then fills its well's width, so the zoom control would sit on Azerbaijan and the names crowd the
+ * provinces: both drop out.
+ */
 @media (min-width: 768px) and (max-width: 1023px) {
     .mk-shot-stage:has(.map) {
         --shot-fade-end: 0px;
     }
     .map-card {
         grid-template-columns: minmax(0, 1fr) 220px;
+        block-size: 480px;
     }
     .map-box {
         block-size: 360px;
+    }
+}
+@media (max-width: 1023px) {
+    .map-zoom,
+    .map-label {
+        display: none;
     }
 }
 
