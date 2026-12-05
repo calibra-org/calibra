@@ -25,13 +25,18 @@ const CARDS: readonly { key: CraftKey; mock: ReactNode; beats: readonly ScriptBe
  * It absorbs chapter 5 (Grow, C19) through the back-in-stock card and replaces the command palette
  * card, a desktop power-user feature, with settle-then-persist. No keyline after it: the next one
  * sits before the FAQ (§3.3a).
+ *
+ * Its top is tighter than the chapter rhythm (80 / 64 / 48 instead of 128 / 96 / 64): chapter 4 ends
+ * on its feature list with no keyline between them (§3.3a), and the full 128 + 128 read as an empty
+ * gap where every other band boundary has a keyline at its middle (final review P4, item 6).
  */
 export async function CraftBand() {
     const t = await getTranslations("craft");
     return (
         <Section
             aria-labelledby="craft-title"
-            className="mk-deferred [--mk-cis:720px] max-lg:[--mk-cis:980px] max-md:[--mk-cis:1200px]"
+            spacing="none"
+            className="mk-deferred pt-20 pb-(--mk-section-y) [--mk-cis:720px] max-lg:pt-16 max-lg:[--mk-cis:980px] max-md:pt-12 max-md:[--mk-cis:1200px]"
         >
             <h2 id="craft-title" className="max-w-[16em] font-display text-mk-display-3 text-foreground-heading">
                 {t("title")}
