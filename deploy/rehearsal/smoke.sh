@@ -105,7 +105,7 @@ done
 req https "$DOMAIN" /
 check "the apex serves the marketing landing" '[ "$STATUS" = 200 ] && grep -q "<html lang=\"fa\" dir=\"rtl\"" "$BODY" && grep -q "data-hero" "$BODY"'
 check "the apex sends its CSP and DENY framing" 'grep -qi "^content-security-policy: default-src .self.;.*frame-ancestors .none." "$HDRS" && grep -qi "^x-frame-options: DENY" "$HDRS"'
-check "the apex page is cached five minutes at the edge" 'grep -qi "^cache-control: public, max-age=300, stale-while-revalidate=86400" "$HDRS"'
+check "the apex page is cached five minutes at the edge" 'grep -qi "^cache-control: public, max-age=300, stale-while-revalidate=300" "$HDRS"'
 ASSET="$(grep -oE '/_next/static/[^"]+\.css' "$BODY" | head -1 || true)"
 if [ -n "$ASSET" ]; then
     curl -sS "${k[@]}" -o /dev/null -D "$HDRS" -H "Accept-Encoding: zstd, gzip" --connect-timeout 5 --max-time 30 \

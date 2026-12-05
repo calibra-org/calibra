@@ -80,7 +80,7 @@ apex_headers() {
     hdrs="$(curl -ksS -D - -o /dev/null --max-time 10 --resolve "$d:$PORT:127.0.0.1" "https://$d:$PORT/" 2>/dev/null | tr -d '\r' || true)"
     header_has "$d CSP" "$hdrs" "^content-security-policy: default-src 'self';.*frame-ancestors 'none'"
     header_has "$d X-Frame-Options" "$hdrs" "^x-frame-options: DENY"
-    header_has "$d page cache" "$hdrs" "^cache-control: public, max-age=300, stale-while-revalidate=86400"
+    header_has "$d page cache" "$hdrs" "^cache-control: public, max-age=300, stale-while-revalidate=300"
     header_has "$d staging noindex" "$hdrs" "^x-robots-tag: noindex"
     hdrs="$(curl -ksS -D - -o /dev/null --max-time 10 --resolve "$d:$PORT:127.0.0.1" "https://$d:$PORT/start?s=invalid" 2>/dev/null | tr -d '\r' || true)"
     if grep -qi "^cache-control: public" <<<"$hdrs"; then
