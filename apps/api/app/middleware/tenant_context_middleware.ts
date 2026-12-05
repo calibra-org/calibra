@@ -100,6 +100,7 @@ export default class TenantContextMiddleware {
         const path = ctx.request.url();
         if (
             path.startsWith("/api/v1/platform") ||
+            path === "/api/v1/leads" ||
             path.startsWith("/health") ||
             path === "/metrics" ||
             path.startsWith("/api/v1/webhooks/sms/") ||

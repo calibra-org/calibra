@@ -170,7 +170,9 @@
             "E_OWNER_EXISTS": "This email is already an owner of the shop.",
             "E_EMAIL_IS_SHOPPER": "This email belongs to a shopper account in this shop. Use another email.",
             "E_OWNER_NOT_FOUND": "Owner not found.",
-            "E_LAST_OWNER": "A shop keeps at least one owner. Add another owner before removing this one."
+            "E_LAST_OWNER": "A shop keeps at least one owner. Add another owner before removing this one.",
+            "E_LEAD_NOT_FOUND": "Lead not found.",
+            "E_LEAD_DUPLICATE": "Another open lead already has this phone number. Close that one first."
         },
         "account": {
             "email_taken": "This email is already used by another account.",
@@ -278,6 +280,9 @@
             "too_large": "This design is too large to save.",
             "version_not_found": "Version not found.",
             "seal_unrecognized": "This doesn't look like the seal's official code. Paste the code the provider gave you, or type the identifiers."
+        },
+        "lead": {
+            "phone_invalid": "This number doesn't look right. Enter an Iranian mobile number."
         }
     },
     "order": {

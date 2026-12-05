@@ -1,5 +1,6 @@
 import limiter from "@adonisjs/limiter/services/main";
 
+import { normalizeIranianMobile } from "#services/messaging/phone";
 import { recordRateLimitThrottled } from "#services/metrics/domain_metrics";
 import { maybeTenantId } from "#services/tenant_context";
 
@@ -203,4 +204,31 @@ export const composerMediaLimiter = limiter.define("composer_media", (ctx) => {
         .every("1 minute")
         .usingKey(`composer_media:${composerSubject(ctx)}`)
         .limitExceeded(() => recordRateLimitThrottled("composer_media"));
+});
+
+/**
+ * The public lead form (`POST /api/v1/leads`): 5 an hour per client IP. Only the marketing server
+ * calls it, handing over the browser's address as `X-Forwarded-For` (trusted through `TRUST_PROXY`),
+ * so the bucket is per visitor, not per marketing container.
+ */
+export const leadIpLimiter = limiter.define("lead_ip", (ctx) => {
+    return limiter
+        .allowRequests(5)
+        .every("1 hour")
+        .usingKey(`lead:ip:${ctx.request.ip()}`)
+        .limitExceeded(() => recordRateLimitThrottled("lead_ip"));
+});
+
+/**
+ * ... and 3 a day per phone, keyed on the normalised number so `۰۹۱۲…`, `0912 …` and `+98912…` share
+ * one bucket, and a script cannot keep rewriting one lead's row all day.
+ */
+export const leadPhoneLimiter = limiter.define("lead_phone", (ctx) => {
+    const raw = String(ctx.request.input("phone", ""));
+    const phone = normalizeIranianMobile(raw) ?? raw.trim().slice(0, 32);
+    return limiter
+        .allowRequests(3)
+        .every("1 day")
+        .usingKey(`lead:phone:${phone}`)
+        .limitExceeded(() => recordRateLimitThrottled("lead_phone"));
 });

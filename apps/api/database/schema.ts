@@ -2358,6 +2358,39 @@ export class PlatformAuditLogSchema extends BaseModel {
   declare tenantId: bigint | number | null
 }
 
+export class PlatformLeadSchema extends BaseModel {
+  static $columns = ['contactedAt', 'contactedBy', 'createdAt', 'id', 'ipHash', 'lastSubmittedAt', 'note', 'phone', 'shopName', 'sourceRef', 'status', 'submitCount', 'uaHash', 'updatedAt'] as const
+  $columns = PlatformLeadSchema.$columns
+  @column.dateTime()
+  declare contactedAt: DateTime | null
+  @column()
+  declare contactedBy: bigint | number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ipHash: string | null
+  @column.dateTime()
+  declare lastSubmittedAt: DateTime
+  @column()
+  declare note: string | null
+  @column()
+  declare phone: string
+  @column()
+  declare shopName: string | null
+  @column()
+  declare sourceRef: string | null
+  @column()
+  declare status: string
+  @column()
+  declare submitCount: number
+  @column()
+  declare uaHash: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class PlatformUserSchema extends BaseModel {
   static $columns = ['createdAt', 'deletedAt', 'email', 'id', 'lastLoginAt', 'name', 'passwordHash', 'role', 'updatedAt'] as const
   $columns = PlatformUserSchema.$columns

@@ -3062,6 +3062,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave a number on raayti.com
+         * @description The marketing site's "leave your number" form (Phase 1, before self-serve signup). Tenant-less: no `X-Raayti-Tenant`, no shop context. Called only by the marketing server over the internal network, which forwards the browser's IP; the public `api.` host answers it 404.
+         *     The phone accepts Persian or Arabic digits, spaces and dashes, and the `+98` / `0098` / `98` prefixes; anything that is not an Iranian mobile is 422 `E_LEAD_PHONE_INVALID` (localized from `Accept-Language`). A repeat of a number already on file updates that lead (shop name, submit count) instead of adding a row. A filled `website` honeypot, or a submit less than 2 s after `form_started_at`, is dropped silently with the same 200. A new lead notifies an operator on the configured channels after the response. Rate-limited to 5 an hour per IP and 3 a day per phone (429 with `Retry-After`).
+         */
+        post: operations["leadsStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/orders": {
         parameters: {
             query?: never;
@@ -6413,6 +6434,20 @@ export interface components {
             /** Format: date-time */
             cancelled_at: string | null;
             product: components["schemas"]["Product"] | null;
+        };
+        /**
+         * LeadReceipt
+         * @description What the lead form shows after a submit. The same shape answers a new lead, a repeat of a number already on file, and a silently dropped bot, so the response never tells a script which it was.
+         * @example {
+         *       "received": true,
+         *       "phone_masked": "0912****567"
+         *     }
+         */
+        LeadReceipt: {
+            /** @enum {boolean} */
+            received: true;
+            /** @description The number as the success state shows it, middle masked (`0912****567`). */
+            phone_masked: string;
         };
         /**
          * ShipmentInfo
@@ -11057,6 +11092,52 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    leadsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @example ۰۹۱۲۱۲۳۴۵۶۷
+                     * @example 0912 123 4567
+                     * @example +989121234567
+                     */
+                    phone: string;
+                    /** @description Shop name or Instagram handle, as typed. */
+                    shop_name?: string | null;
+                    /** @description The CTA the form was opened from (`hero`, `header`, `final`, `start`, `faq`); anything else is stored as null. */
+                    ref?: string | null;
+                    /** @description Honeypot. Hidden from people; must stay empty. */
+                    website?: string | null;
+                    /** @description When the form was rendered, in Unix seconds or milliseconds. */
+                    form_started_at?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Received (new lead, repeat, or silently dropped bot). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LeadReceipt"];
+                    };
+                };
+            };
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
         };

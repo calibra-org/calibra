@@ -1,0 +1,15 @@
+title: LeadReceipt
+description: >
+    What the lead form shows after a submit. The same shape answers a new lead, a repeat of a number
+    already on file, and a silently dropped bot, so the response never tells a script which it was.
+type: object
+properties:
+    received:
+        type: boolean
+        enum: [true]
+    phone_masked:
+        type: string
+        description: The number as the success state shows it, middle masked (`0912****567`).
+required: [received, phone_masked]
+examples:
+    - { received: true, phone_masked: "0912****567" }

@@ -347,6 +347,23 @@ export function recordRateLimitThrottled(limiter: LimiterName | string): void {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Marketing leads — every submit of the raayti.com lead form, by outcome.     */
+/* -------------------------------------------------------------------------- */
+
+/** `created` / `repeat` were stored; `invalid` got a 422; `honeypot` / `too_fast` were silently dropped. */
+export type LeadOutcome = "created" | "repeat" | "invalid" | "honeypot" | "too_fast";
+
+const leadsTotal = metricsRegistry.counter({
+    name: "raayti_leads_total",
+    help: "Marketing lead form submits by outcome (created, repeat, invalid, honeypot, too_fast).",
+    labelNames: ["outcome"],
+});
+
+export function recordLeadOutcome(outcome: LeadOutcome): void {
+    leadsTotal.inc({ outcome });
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Imports / exports — rows processed + error rows per direction.              */
 /* -------------------------------------------------------------------------- */
 

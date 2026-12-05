@@ -77,6 +77,17 @@ export class AccountRuleException extends DomainException {
 }
 
 /**
+ * A marketing-lead rule the public lead form runs into (`E_LEAD_PHONE_INVALID`). Same wire shape as
+ * {@link CartRuleException}; the global handler localizes the message from `messages.errors.lead.*`.
+ */
+export class LeadRuleException extends DomainException {
+    constructor(code: string, message: string, status = 422, meta?: Record<string, unknown>) {
+        super(message, { status, code });
+        this.meta = meta;
+    }
+}
+
+/**
  * An address-book rule the request breaks (`E_ADDRESS_LIMIT_REACHED`, `E_ADDRESS_NOT_FOUND`). Same
  * envelope as {@link CartRuleException}: a stable `E_*` code the storefront maps to its own copy,
  * plus the already-localized message.

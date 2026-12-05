@@ -64,6 +64,10 @@ tags:
       description: >
           The on-site storefront customizer's editor surface, reached only through the shop's editor
           BFF with an editor session (`X-Raayti-Editor`). Drafts never leave this surface.
+    - name: Leads
+      description: >
+          raayti.com's own "leave your number" form. Tenant-less, and reached only through the
+          marketing server; the public `api.` host refuses it.
 
 components:
     securitySchemes:
@@ -535,6 +539,9 @@ paths:
     /api/v1/product-alerts/unsubscribe:
         post:
             $ref: "./storefront/paths/product-alerts/unsubscribe.post.yaml"
+    /api/v1/leads:
+        post:
+            $ref: "./storefront/paths/leads/leads.post.yaml"
     /api/v1/account/orders:
         get:
             $ref: "./storefront/paths/account/orders.get.yaml"

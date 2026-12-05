@@ -46,6 +46,7 @@ router.get("/metrics", async ({ response }) => {
 await import("./routes/catalog.js");
 await import("./routes/auth.js");
 await import("./routes/platform.js");
+await import("./routes/public.js");
 await import("./routes/account.js");
 await import("./routes/shopper_lists.js");
 await import("./routes/cart.js");

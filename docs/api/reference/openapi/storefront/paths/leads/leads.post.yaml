@@ -1,0 +1,63 @@
+operationId: leadsStore
+summary: Leave a number on raayti.com
+description: >
+    The marketing site's "leave your number" form (Phase 1, before self-serve signup). Tenant-less:
+    no `X-Raayti-Tenant`, no shop context. Called only by the marketing server over the internal
+    network, which forwards the browser's IP; the public `api.` host answers it 404.
+
+    The phone accepts Persian or Arabic digits, spaces and dashes, and the `+98` / `0098` / `98`
+    prefixes; anything that is not an Iranian mobile is 422 `E_LEAD_PHONE_INVALID` (localized from
+    `Accept-Language`). A repeat of a number already on file updates that lead (shop name, submit
+    count) instead of adding a row. A filled `website` honeypot, or a submit less than 2 s after
+    `form_started_at`, is dropped silently with the same 200. A new lead notifies an operator on the
+    configured channels after the response. Rate-limited to 5 an hour per IP and 3 a day per phone
+    (429 with `Retry-After`).
+tags: [Leads]
+security: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [phone]
+                properties:
+                    phone:
+                        type: string
+                        maxLength: 32
+                        examples: ["۰۹۱۲۱۲۳۴۵۶۷", "0912 123 4567", "+989121234567"]
+                    shop_name:
+                        type: [string, "null"]
+                        maxLength: 120
+                        description: Shop name or Instagram handle, as typed.
+                    ref:
+                        type: [string, "null"]
+                        maxLength: 32
+                        description: The CTA the form was opened from (`hero`, `header`, `final`, `start`, `faq`); anything else is stored as null.
+                    website:
+                        type: [string, "null"]
+                        maxLength: 500
+                        description: Honeypot. Hidden from people; must stay empty.
+                    form_started_at:
+                        type: [number, "null"]
+                        minimum: 0
+                        description: When the form was rendered, in Unix seconds or milliseconds.
+
+responses:
+    "200":
+        description: Received (new lead, repeat, or silently dropped bot).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/LeadReceipt.yaml" }
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
+    "429":
+        $ref: "../../../common/components/responses/TooManyRequests.yaml"
