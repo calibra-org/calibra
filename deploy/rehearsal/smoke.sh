@@ -101,10 +101,39 @@ for label in admin mail staging status grafana ns1 postmaster; do
     req https "$label.$SHOP_DOMAIN" /
     check "reserved label $label.$SHOP_DOMAIN is refused at the edge (404, no storefront)" '[ "$STATUS" = 404 ] && ! grep -qi "<html" "$BODY"'
 done
+# The apex is raayti.com, the marketing landing; www. and a separate shop apex 301 to it.
+req https "$DOMAIN" /
+check "the apex serves the marketing landing" '[ "$STATUS" = 200 ] && grep -q "<html lang=\"fa\" dir=\"rtl\"" "$BODY" && grep -q "data-hero" "$BODY"'
+check "the apex sends its CSP and DENY framing" 'grep -qi "^content-security-policy: default-src .self.;.*frame-ancestors .none." "$HDRS" && grep -qi "^x-frame-options: DENY" "$HDRS"'
+check "the apex page is cached five minutes at the edge" 'grep -qi "^cache-control: public, max-age=300, stale-while-revalidate=86400" "$HDRS"'
+ASSET="$(grep -oE '/_next/static/[^"]+\.css' "$BODY" | head -1 || true)"
+if [ -n "$ASSET" ]; then
+    curl -sS "${k[@]}" -o /dev/null -D "$HDRS" -H "Accept-Encoding: zstd, gzip" --connect-timeout 5 --max-time 30 \
+        --resolve "$DOMAIN:$HTTPS_PORT:$EDGE_IP" "https://$DOMAIN:$HTTPS_PORT$ASSET" 2>>"$LOG" || true
+    log "  GET https://$DOMAIN$ASSET (Accept-Encoding: zstd, gzip)"
+fi
+check "the landing's hashed assets are immutable and zstd-encoded" '[ -n "$ASSET" ] && grep -qi "^cache-control:.*immutable" "$HDRS" && grep -qi "^content-encoding: zstd" "$HDRS"'
+req https "$DOMAIN" /api/health
+check "marketing health through the apex" '[ "$STATUS" = 200 ]'
+req https "$DOMAIN" /robots.txt
+if [ "$STAGING" = 1 ]; then
+    check "staging apex robots.txt disallows everything" '[ "$STATUS" = 200 ] && grep -qx "Disallow: /" <(tr -d "\r" <"$BODY")'
+    req https "$DOMAIN" /
+    check "staging apex sends X-Robots-Tag: noindex" 'grep -qi "^x-robots-tag: *noindex" "$HDRS"'
+else
+    # A marketing image built for another origin serves noindex and staging canonicals on production.
+    check "production robots.txt does not disallow the site" '[ "$STATUS" = 200 ] && ! grep -qx "Disallow: /" <(tr -d "\r" <"$BODY")'
+    req https "$DOMAIN" /
+    check "the home canonical is https://$DOMAIN" 'grep -qE "<link rel=\"canonical\" href=\"https://$DOMAIN/?\"" "$BODY"'
+fi
+req https "api.$DOMAIN" /api/v1/leads
+check "the lead endpoint is refused on the public api host" '[ "$STATUS" = 404 ]'
 req https "www.$DOMAIN" /
-check "www.$DOMAIN redirects to the console" '[[ "$STATUS" =~ ^30[1278]$ ]] && grep -qi "^location: https://console.$DOMAIN" "$HDRS"'
-req https "$SHOP_DOMAIN" /
-check "the shop apex is not a shop (redirects to the console)" '[[ "$STATUS" =~ ^30[1278]$ ]] && grep -qi "^location: https://console.$DOMAIN" "$HDRS"'
+check "www.$DOMAIN redirects to the apex" '[ "$STATUS" = 301 ] && grep -qi "^location: https://$DOMAIN/" "$HDRS"'
+if [ "$SHOP_DOMAIN" != "$DOMAIN" ]; then
+    req https "$SHOP_DOMAIN" /
+    check "the shop apex redirects to the apex" '[ "$STATUS" = 301 ] && grep -qi "^location: https://$DOMAIN/" "$HDRS"'
+fi
 
 req https "media.$DOMAIN" /raayti-media/smoke-missing-object
 check "media bucket is publicly readable by key (404 for a missing key, not 403)" '[ "$STATUS" = 404 ]'

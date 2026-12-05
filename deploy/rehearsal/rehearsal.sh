@@ -6,7 +6,7 @@
 #   rehearsal.sh all          edge layouts → build (if needed) → up → probe test → bootstrap → mail
 #                             checks → re-run → smoke (incl. mail delivery + DKIM) → down
 #   rehearsal.sh edge-layouts the Caddyfile's host routing, one apex and two (edge-layouts.sh)
-#   rehearsal.sh build [--rebuild] [api|platform|admin|web …]   build the images (staging domains baked
+#   rehearsal.sh build [--rebuild] [api|platform|admin|web|marketing …]   build the images (staging domains baked
 #                             in) and push them; names limit a rebuild to those images
 #   rehearsal.sh up           registry, mirror, fake mirrors, mail catcher (the test domain's "MX"),
 #                             VPS container (sshd on 127.0.0.1:14022)
@@ -99,7 +99,7 @@ cmd_build() {
     sha="$(git -C "$REPO" rev-parse --short HEAD)"
     total_start=$(date +%s)
     mkdir -p "$STATE"
-    for name in api platform admin web; do
+    for name in api platform admin web marketing; do
         if [ -n "$only" ] && [[ " $only " != *" $name "* ]]; then
             registry_has "$name" || die "raayti-$name:$TAG is missing — build it too"
             continue
@@ -118,6 +118,7 @@ cmd_build() {
             web) args+=(--build-arg "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN" --build-arg "NEXT_PUBLIC_SHOPS_ROOT=$SHOP_DOMAIN"
                 --build-arg "NEXT_PUBLIC_SITE_URL=https://$SHOP_DOMAIN" --build-arg "NEXT_PUBLIC_MEDIA_URL=https://media.$DOMAIN"
                 --build-arg "RAAYTI_TAG=$TAG-$sha") ;;
+            marketing) args+=(--build-arg "NEXT_PUBLIC_SITE_URL=https://$DOMAIN" --build-arg "RAAYTI_TAG=$TAG-$sha") ;;
         esac
         start=$(date +%s)
         docker build --progress=plain -f "$REPO/apps/$name/Dockerfile" "${args[@]}" \
@@ -131,7 +132,7 @@ cmd_build() {
 }
 
 cmd_up() {
-    for name in api platform admin web; do registry_has "$name" || die "raayti-$name:$TAG missing — run rehearsal.sh build first"; done
+    for name in api platform admin web marketing; do registry_has "$name" || die "raayti-$name:$TAG missing — run rehearsal.sh build first"; done
     ensure_registry
     mkdir -p "$STATE"
     [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N '' -C raayti-rehearsal -f "$KEY"

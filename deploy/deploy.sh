@@ -42,7 +42,8 @@ trap log_seal EXIT
 set_tag() { env_set .env RAAYTI_TAG "$1"; }
 
 # Liveness through the real edge (-k: this checks routing, not certificate trust — cert expiry is
-# watched by Uptime Kuma) plus api readiness (DB + Redis) from inside the container.
+# watched by Uptime Kuma) plus api readiness (DB + Redis) from inside the container, and the
+# marketing landing on the apex.
 health() {
     local domain port
     domain="$(env_get .env RAAYTI_DOMAIN)"
@@ -51,7 +52,8 @@ health() {
     for _ in $(seq 1 30); do
         if docker compose exec -T api node -e "fetch('http://127.0.0.1:3333/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null &&
             curl -kfsS --connect-timeout 5 --max-time 10 --resolve "api.$domain:$port:127.0.0.1" "https://api.$domain:$port/health/live" >/dev/null &&
-            curl -kfsS --connect-timeout 5 --max-time 10 --resolve "console.$domain:$port:127.0.0.1" "https://console.$domain:$port/api/health" >/dev/null; then
+            curl -kfsS --connect-timeout 5 --max-time 10 --resolve "console.$domain:$port:127.0.0.1" "https://console.$domain:$port/api/health" >/dev/null &&
+            curl -kfsS --connect-timeout 5 --max-time 10 --resolve "$domain:$port:127.0.0.1" "https://$domain:$port/api/health" >/dev/null; then
             return 0
         fi
         sleep 5
@@ -73,8 +75,32 @@ up() {
     local extra
     extra="$(docker compose config --services 2>/dev/null | grep -xE 'minio|meilisearch' | tr '\n' ' ')" || true
     # shellcheck disable=SC2086 # one word per service
-    docker compose up -d --remove-orphans --wait --wait-timeout 180 api worker recs-worker scheduler platform admin web cache-redis caddy docker-socket-proxy $extra ||
+    docker compose up -d --remove-orphans --wait --wait-timeout 180 api worker recs-worker scheduler platform admin web marketing cache-redis caddy docker-socket-proxy $extra ||
         log "WARNING: compose reports a service not healthy yet — the health gate decides"
+}
+
+# The marketing image bakes its origin in at build time (apps/marketing/AGENTS.md "One image per
+# origin"). A staging image on production would serve noindex, a disallow-all robots.txt and staging
+# canonicals with every probe green, so production checks what the apex actually says. Staging
+# (RAAYTI_ENV=staging) is noindex on purpose and is skipped.
+marketing_origin() {
+    local domain port body
+    [ "$(env_get .env RAAYTI_ENV)" = staging ] && return 0
+    domain="$(env_get .env RAAYTI_DOMAIN)"
+    port="$(env_get .env HTTPS_PORT)"
+    port="${port:-443}"
+    body="$(curl -kfsS --connect-timeout 5 --max-time 10 --resolve "$domain:$port:127.0.0.1" "https://$domain:$port/robots.txt")" ||
+        { log "marketing: /robots.txt did not answer"; return 1; }
+    if grep -qx 'Disallow: /' <<<"${body//$'\r'/}"; then
+        log "marketing: production /robots.txt disallows everything: the image was built for another origin (NEXT_PUBLIC_SITE_URL)"
+        return 1
+    fi
+    body="$(curl -kfsS --connect-timeout 5 --max-time 10 --resolve "$domain:$port:127.0.0.1" "https://$domain:$port/")" ||
+        { log "marketing: / did not answer"; return 1; }
+    if ! grep -qE "<link rel=\"canonical\" href=\"https://$domain/?\"" <<<"$body"; then
+        log "marketing: the home canonical is not https://$domain: the image was built for another origin (NEXT_PUBLIC_SITE_URL)"
+        return 1
+    fi
 }
 
 # Storefront page shells are keyed by the build, so a new web image starts with an empty page cache
@@ -110,7 +136,7 @@ if [ "${1:-}" = "--rollback" ]; then
     [ -n "$previous" ] || die "no previous release recorded"
     log "rolling back $current → $previous"
     set_tag "$previous"
-    docker compose pull --quiet api platform admin web
+    docker compose pull --quiet api platform admin web marketing
     up
     health || die "rollback is unhealthy too — investigate (docker compose logs api)"
     echo "$previous" >.release
@@ -122,7 +148,7 @@ fi
 tag="${1:?usage: ./deploy.sh <tag> | --rollback}"
 log "deploying $tag (current: ${current:-none})"
 set_tag "$tag"
-docker compose pull --quiet api platform admin web
+docker compose pull --quiet api platform admin web marketing
 
 # Database first, on the BYPASSRLS admin connection. The worker keeps running old code meanwhile —
 # fine as long as migrations are additive.
@@ -136,7 +162,7 @@ docker compose run --rm --no-deps -T api node ace db:seed:system || log "WARNING
 
 log "starting $tag"
 up
-if health; then
+if health && marketing_origin; then
     [ -n "$current" ] && [ "$current" != "$tag" ] && echo "$current" >.release.previous
     echo "$tag" >.release
     log "deployed $tag"

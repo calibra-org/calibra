@@ -169,8 +169,9 @@ Staging is the same stack with `RAAYTI_ENV=staging`:
 - Without `MEDIA_S3_*`, media goes to an on-box MinIO (compose profile `objectstore`, public reads at
   `https://media.<domain>/raayti-media`, needs a `media.<domain>` DNS record). Production refuses
   this unless you pass `--objectstore minio`.
-- Its own image set: the admin/web images bake the staging domains in, so build them through the
-  `staging` GitHub environment and deploy `<sha>-staging`.
+- Its own image set: the admin/web/marketing images bake the staging domains in, so build them
+  through the `staging` GitHub environment and deploy `<sha>-staging`. The staging apex
+  (`staging.raayti.com`) serves the landing with `noindex`, as staging should.
 - Mail goes out through the on-box MTA from `no-reply@<staging domain>` (its own SPF / DKIM / DMARC,
   separate from production's), HELO `mail.<staging domain>`. A staging server needs its own PTR
   like production; until then expect spam folders. SMS stays the `log` driver until you add `SMS_*`.
@@ -211,7 +212,7 @@ both keys into the config (0600).
   `deploy/remote.sh` reaches it over real ssh (127.0.0.1:14022, a throwaway key in
   `deploy/rehearsal/.state/`) and runs the real `bootstrap.sh`, which installs Docker from Docker's
   apt repo, writes `daemon.json` and brings the stack up inside it.
-- `raayti-rehearsal-registry` (registry:2 on 127.0.0.1:14500): the four images are built once with
+- `raayti-rehearsal-registry` (registry:2 on 127.0.0.1:14500): the five images are built once with
   the staging domain (`staging.raayti.localhost`, one apex like `staging.raayti.com`: shops at
   `<slug>.staging.raayti.localhost` beside `api.` / `console.`) and pushed
   there; the VPS pulls them like the real server pulls from the real registry.
@@ -292,7 +293,9 @@ project's `IRAN-MIRRORS.md`). **Re-measure: mirrors decay.** `bootstrap.sh probe
 
 | Host | Service | Notes |
 |---|---|---|
-| `api.<domain>` | `api` (AdonisJS, :3333) | `/metrics`, `/health/ready`, `/internal/*` refused at the edge |
+| `<domain>` (the apex) | `marketing` (Next, :3003) | raayti.com, the landing: CSP, `X-Frame-Options: DENY`, pages cached 5 min |
+| `www.<domain>`, `<shop-domain>`, `www.<shop-domain>` | Caddy | 301 to `https://<domain>` |
+| `api.<domain>` | `api` (AdonisJS, :3333) | `/metrics`, `/health/ready`, `/internal/*` refused at the edge; so are `/api/v1/leads` and `/api/v1/signup` (only the marketing server calls them, over `http://api:3333`) |
 | `console.<domain>` | `platform` (Next, :3002) | Agency control plane |
 | `<slug>.admin.<domain>` | `admin` (Next, :3001) | Shop admin, one wildcard |
 | `<slug>.<shop-domain>` | `web` (Next, :3000) | Storefront, one wildcard |
@@ -300,7 +303,15 @@ project's `IRAN-MIRRORS.md`). **Re-measure: mirrors decay.** `bootstrap.sh probe
 
 `<domain>` is the apex (`RAAYTI_DOMAIN`): `raayti.com` in production, `staging.raayti.com` on
 staging. `<shop-domain>` is the same apex unless `RAAYTI_SHOP_DOMAIN` names a separate one. The apex
-and `www.` redirect to the console; `media.<domain>` is the on-box MinIO (objectstore profile).
+serves the marketing landing (`apps/marketing`), and `www.` (plus, with two apexes, the shop apex and
+its `www.`) 301 to it; `media.<domain>` is the on-box MinIO (objectstore profile).
+
+The marketing image bakes its origin in at build time: only `NEXT_PUBLIC_SITE_URL=https://raayti.com`
+builds an indexable site. Build production's marketing image from the production environment and
+never retag a staging one for production: it would answer 200 everywhere while serving `noindex`, a
+disallow-all `robots.txt` and staging canonicals. `deploy.sh` checks this on production
+(`marketing_origin`: the apex `robots.txt` must not disallow `/`, the home canonical must be
+`https://<domain>`) and rolls back when it fails.
 
 On one apex the shop wildcard `*.<domain>` also matches `api.`, `console.`, `media.`, `mail.`, …
 They are kept apart in three layers:
@@ -416,8 +427,9 @@ Point all of these at the VPS IP (A records, plus AAAA if you have IPv6):
 Production (`raayti.com`):
 
 ```
-raayti.com                   A  <prod-ip>     apex → redirects to console.
-www.raayti.com               A  <prod-ip>
+raayti.com                   A  <prod-ip>     apex → the marketing landing
+www.raayti.com               A  <prod-ip>     → 301 to raayti.com
+raayti.com                   TXT "google-site-verification=…"   Search Console (domain property), once
 api.raayti.com               A  <prod-ip>
 console.raayti.com           A  <prod-ip>
 *.admin.raayti.com           A  <prod-ip>     <slug>.admin.raayti.com, shop admins
@@ -637,7 +649,7 @@ docker compose run --rm api node ace platform:operator:create --email=ops@<domai
 
 ## Routine deploy
 
-1. Merge to `main`. The **Images** workflow pushes `raayti-{api,admin,platform,web}:<sha>` and `:main`.
+1. Merge to `main`. The **Images** workflow pushes `raayti-{api,admin,platform,web,marketing}:<sha>` and `:main`.
 2. Deploy that sha:
 
    ```sh
@@ -650,7 +662,9 @@ docker compose run --rm api node ace platform:operator:create --email=ops@<domai
 2. Runs migrations on `postgres_admin`. If they fail, it stops before anything restarts.
 3. Runs `db:seed:system`, which is idempotent.
 4. Restarts api, worker, scheduler, apps, `cache-redis` and edge.
-5. Health-gates: API readiness (DB + Redis) and edge liveness for api + console.
+5. Health-gates: API readiness (DB + Redis) and edge liveness for api, console and the marketing apex;
+   on production also the apex's origin (`marketing_origin`: `robots.txt` allows the site and the home
+   canonical is `https://<domain>`).
 6. Records `.release` / `.release.previous`.
 7. Warms the storefront: page shells are keyed by the build, so the new image renders every active
    shop's home and listing once from inside `web` (best effort; a skipped warm-up only means slower
@@ -676,6 +690,10 @@ Deploy outside the shops' busy hours. The worker drains in-flight jobs on SIGTER
 ./deploy.sh --rollback          # previous recorded tag
 ./deploy.sh <older-sha>         # or any earlier tag still in the registry
 ```
+
+Rolling back to a tag from before the marketing service existed (no `raayti-marketing:<tag>`) leaves
+the `marketing` container on its old image or, on a fresh box, absent: the apex answers 502 until a
+tag with the image is deployed. Every other host is unaffected.
 
 Data rollback means a point-in-time restore from backup (below). It is a last resort, because it
 loses every order since that backup.
@@ -896,6 +914,9 @@ api process reports exceptions; the worker logs them.
 Uptime Kuma monitors to create (`status.<domain>`):
 
 - HTTP `https://api.<domain>/health/live`, `https://console.<domain>/api/health`, `https://<slug>.<shop-domain>/`
+- HTTP `https://<domain>/` (the marketing apex): add it by hand once the landing is live. Kuma keeps
+  its monitors in the `uptime_kuma_data` volume, not in this repo, so this step is the record of it.
+  Keyword monitor on `رایتی` so a blank page or an error page does not read as up
 - HTTP `http://api:3333/health/ready` (Kuma is on the internal network): DB + Redis readiness
 - Certificate expiry on each hostname (needed in `files` mode)
 - Docker container checks for `worker` and `scheduler` (mount the docker socket read-only if you want these)

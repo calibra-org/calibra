@@ -4,7 +4,8 @@
 #   console.{$RAAYTI_DOMAIN}         → platform:3002  (control plane)
 #   *.admin.{$RAAYTI_DOMAIN}         → admin:3001     (per-shop admin panel)
 #   *.{$RAAYTI_SHOP_DOMAIN}          → web:3000       (per-shop storefront; reserved platform labels → 404)
-#   apex + www of both               → redirect       (console login until a marketing site exists)
+#   {$RAAYTI_DOMAIN} (the apex)      → marketing:3003 (raayti.com, the landing; CSP below)
+#   www. + the shop apex and its www → 301 to the apex
 #   any other host (custom domains)  → web:3000       (on-demand TLS, gated by the api's tenant_domains)
 #
 # One apex or two. The reference layout is ONE apex: RAAYTI_SHOP_DOMAIN defaults to RAAYTI_DOMAIN
@@ -116,6 +117,19 @@ Disallow: /
 	}
 }
 
+# The same disallow-all for the marketing apex, whose `handle` block runs before baseline's `respond`.
+(apex-robots-production) {
+}
+
+(apex-robots-staging) {
+	@apex_robots_txt path /robots.txt
+	respond @apex_robots_txt 200 {
+		body "User-agent: *
+Disallow: /
+"
+	}
+}
+
 # ---------------------------------------------------------------------------- shared snippets
 
 (baseline) {
@@ -205,9 +219,10 @@ api.{$RAAYTI_DOMAIN} {
 	@beacons path /api/v1/storefront/visits /api/v1/storefront/visits/* /api/v1/storefront/vitals /api/v1/storefront/vitals/* /api/v1/storefront/recs/* /api/v1/storefront/rec-events /api/v1/storefront/rec-events/*
 	respond @beacons 404
 
-	# The raayti.com lead form posts through the marketing server (api:3333 on the edge network, with
-	# the browser's IP); the public api host never takes it, so nobody scripts leads around that page.
-	@marketing_only path /api/v1/leads /api/v1/leads/*
+	# The raayti.com lead form (and, from P9, signup) posts through the marketing server (api:3333 on
+	# the edge network, with the browser's IP); the public api host never takes either, so nobody
+	# scripts around that page's honeypot and minimum-fill gates.
+	@marketing_only path /api/v1/leads /api/v1/leads/* /api/v1/signup /api/v1/signup/*
 	respond @marketing_only 404
 
 	# Imports (CSV) and media uploads; the api's own bodyparser cap is 20mb, media per-tenant.
@@ -270,13 +285,60 @@ console.{$RAAYTI_DOMAIN} {
 	import storefront
 }
 
-# The apexes and www have no product yet — send them to the console login until a marketing site
-# exists. One block for both apexes: with a single domain the two pairs are the same hosts (Caddy merges
-# them), with two the shop apex lands on the console too.
+# The apex is raayti.com, the marketing landing (apps/marketing). www., and with two apexes the shop
+# apex and its www, 301 to it. One block for all four: with a single domain the two pairs are the same
+# hosts (Caddy merges them), so the apex is told apart by host inside the block.
 {$RAAYTI_DOMAIN}, www.{$RAAYTI_DOMAIN}, {$RAAYTI_SHOP_DOMAIN}, www.{$RAAYTI_SHOP_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
+	# Compression, HSTS and, on staging, the noindex header + disallow-all robots.txt.
 	import baseline
-	redir https://console.{$RAAYTI_DOMAIN}{uri} 302
+
+	@apex host {$RAAYTI_DOMAIN}
+	handle @apex {
+		# Baseline's staging robots.txt is a `respond`, which runs after `handle`, so it never
+		# reaches the apex: the handle answers it itself (staging only; production serves the
+		# landing's own robots.txt).
+		import apex-robots-{$RAAYTI_ENV:production}
+		import block-internal
+		# The landing loads nothing from another origin (fonts self-hosted, no analytics). Next's
+		# inline bootstrap and JSON-LD scripts and the hero's inline styles need 'unsafe-inline'.
+		# Not `import no-framing`: that snippet sets its own Content-Security-Policy on the same field.
+		header {
+			Content-Security-Policy "default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
+			X-Frame-Options "DENY"
+		}
+		# Pages: five minutes fresh, a day stale while revalidating. Only the static documents: the
+		# lead form's POST and redirect, and /start (which echoes the visitor's own number after a
+		# failed submit), keep the private headers Next sends. `/_next/static` keeps Next's immutable.
+		@pages {
+			method GET HEAD
+			not path /_next/* /api/* /start /start/* /og/* /brand/* /icon* /apple-icon*
+		}
+		header @pages {
+			Cache-Control "public, max-age=300, stale-while-revalidate=86400"
+			defer
+		}
+		# The share card and icons are versioned by query string or replaced rarely: a day.
+		@brand_assets path /og/* /brand/* /icon* /apple-icon*
+		header @brand_assets {
+			Cache-Control "public, max-age=86400"
+			defer
+		}
+		# A lead form post is a few hundred bytes.
+		request_body {
+			max_size 64KB
+		}
+		# The lead form's server action hands the API this address as the visitor's (per-IP limits,
+		# apps/api/AGENTS.md caller contract), never a client-sent header. Without it every limiter
+		# would key on the marketing container.
+		reverse_proxy marketing:3003 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	handle {
+		redir https://{$RAAYTI_DOMAIN}{uri} 301
+	}
 }
 
 # On-demand TLS gate (loopback only). A shop admin host <slug>.admin.<domain> is approved exactly
@@ -303,7 +365,8 @@ http://127.0.0.1:5555 {
 	}
 }
 
-# Opt-in extra sites (observability UIs, a marketing site, …): drop `*.caddy` files into caddy/sites/.
+# Opt-in extra sites (observability UIs, …): drop `*.caddy` files into caddy/sites/. Not for the
+# apex: the block above claims it, and a second site with the same address does not load.
 import /etc/caddy/sites/*.caddy
 
 # Custom shop domains (CNAME → <slug>.{$RAAYTI_SHOP_DOMAIN}). Certificates are issued on the first

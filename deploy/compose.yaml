@@ -284,6 +284,20 @@ services:
             api:
                 condition: service_healthy
 
+    # raayti.com, the marketing landing (the apex in the Caddyfile). Static pages plus one server
+    # action, the lead form, which calls the api over the internal network with the browser's IP
+    # (Caddy's X-Real-IP); its dynamic `edge` address is inside EDGE_IP_RANGE, so the api's
+    # TRUST_PROXY accepts the forwarded address. No depends_on: the landing stays up when the api
+    # is down, and the form then shows its "try again later" copy.
+    marketing:
+        image: ${RAAYTI_REGISTRY}/raayti-marketing:${RAAYTI_TAG}
+        restart: unless-stopped
+        logging: *logging
+        environment:
+            API_BASE_URL: ${PANEL_API_BASE_URL:-http://api:3333}
+        mem_limit: 256m
+        networks: [edge]
+
     # Storefront. Its shop pages are prerendered shells cached per shop (apps/web/docs/performance.md
     # §8): every replica shares them, the cached API data and one tag ledger through `cache-redis`, and
     # the api busts them after each write (signed POST to http://web:3000/internal/revalidate, which

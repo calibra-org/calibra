@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Host routing of the production Caddyfile, in both domain layouts, in seconds: the real
-# deploy/caddy/Caddyfile in front of four stub upstreams (api, platform, admin, web) that answer with
+# deploy/caddy/Caddyfile in front of five stub upstreams (api, platform, admin, web, marketing) that answer with
 # their own name, on a throwaway docker network. Each request is sent with --resolve, so no DNS is
 # needed; TLS is Caddy's internal CA (curl -k: this checks routing, not trust).
 #
@@ -19,7 +19,7 @@ PORT="${EDGE_PORT:-14943}"
 pass=0 fail=0
 
 cleanup() {
-    docker rm -f raayti-edge-caddy raayti-edge-api raayti-edge-platform raayti-edge-admin raayti-edge-web >/dev/null 2>&1 || true
+    docker rm -f raayti-edge-caddy raayti-edge-api raayti-edge-platform raayti-edge-admin raayti-edge-web raayti-edge-marketing >/dev/null 2>&1 || true
     docker network rm "$NET" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -27,7 +27,7 @@ trap cleanup EXIT
 stubs() {
     docker network create "$NET" >/dev/null
     local name port
-    for pair in api:3333 platform:3002 admin:3001 web:3000; do
+    for pair in api:3333 platform:3002 admin:3001 web:3000 marketing:3003; do
         name="${pair%%:*}" port="${pair##*:}"
         docker run -d --name "raayti-edge-$name" --network "$NET" --network-alias "$name" "$IMAGE" \
             caddy respond --listen ":$port" --body "app=$name" >/dev/null
@@ -72,6 +72,54 @@ expect() {
     fi
 }
 
+# apex_headers <apex>: the landing's edge contract. The CSP and DENY framing on its pages, the stub's
+# answer cached for five minutes (but never /start), the lead endpoints refused on the public api host, and (the edge
+# runs with RAAYTI_ENV=staging) the disallow-all robots.txt answered by Caddy, not the upstream.
+apex_headers() {
+    local d="$1" hdrs body
+    hdrs="$(curl -ksS -D - -o /dev/null --max-time 10 --resolve "$d:$PORT:127.0.0.1" "https://$d:$PORT/" 2>/dev/null | tr -d '\r' || true)"
+    header_has "$d CSP" "$hdrs" "^content-security-policy: default-src 'self';.*frame-ancestors 'none'"
+    header_has "$d X-Frame-Options" "$hdrs" "^x-frame-options: DENY"
+    header_has "$d page cache" "$hdrs" "^cache-control: public, max-age=300, stale-while-revalidate=86400"
+    header_has "$d staging noindex" "$hdrs" "^x-robots-tag: noindex"
+    hdrs="$(curl -ksS -D - -o /dev/null --max-time 10 --resolve "$d:$PORT:127.0.0.1" "https://$d:$PORT/start?s=invalid" 2>/dev/null | tr -d '\r' || true)"
+    if grep -qi "^cache-control: public" <<<"$hdrs"; then
+        fail=$((fail + 1))
+        printf 'FAIL %-40s → /start must keep its private headers\n' "$d/start"
+    else
+        pass=$((pass + 1))
+        printf 'PASS %-40s\n' "$d/start not publicly cached"
+    fi
+    body="$(curl -ksS --max-time 10 --resolve "$d:$PORT:127.0.0.1" "https://$d:$PORT/robots.txt" 2>/dev/null || true)"
+    header_has "$d staging robots.txt" "$body" "^Disallow: /$"
+    expect_path "api.$d" /api/v1/leads 404
+    expect_path "api.$d" /api/v1/signup/otp 404
+}
+
+# header_has <label> <text> <extended regex>: one case-insensitive line match.
+header_has() {
+    if grep -qiE "$3" <<<"$2"; then
+        pass=$((pass + 1))
+        printf 'PASS %-40s\n' "$1"
+    else
+        fail=$((fail + 1))
+        printf 'FAIL %-40s → no line matching %s\n' "$1" "$3"
+    fi
+}
+
+# expect_path <host> <path> <status>
+expect_path() {
+    local code
+    code="$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 10 --resolve "$1:$PORT:127.0.0.1" "https://$1:$PORT$2" 2>/dev/null || true)"
+    if [ "$code" = "$3" ]; then
+        pass=$((pass + 1))
+        printf 'PASS %-40s → %s\n' "$1$2" "$3"
+    else
+        fail=$((fail + 1))
+        printf 'FAIL %-40s → want %s, got %s\n' "$1$2" "$3" "$code"
+    fi
+}
+
 single() {
     local d=raayti.test
     echo "== one apex: platform and shops on $d"
@@ -81,8 +129,9 @@ single() {
     expect "aurora.admin.$d" app=admin
     expect "aurora.$d" app=web
     expect "demo-shop.$d" app=web
-    expect "$d" "redirect:https://console.$d"
-    expect "www.$d" "redirect:https://console.$d"
+    expect "$d" app=marketing
+    expect "www.$d" "redirect:https://$d/"
+    apex_headers "$d"
     for label in admin mail media staging status errors grafana search storage s3 ns1 mx autodiscover postmaster no-reply demo test checkout raayti; do
         expect "$label.$d" 404
     done
@@ -96,9 +145,10 @@ split() {
     expect "console.$d" app=platform
     expect "aurora.admin.$d" app=admin
     expect "aurora.$s" app=web
-    expect "$d" "redirect:https://console.$d"
-    expect "$s" "redirect:https://console.$d"
-    expect "www.$s" "redirect:https://console.$d"
+    expect "$d" app=marketing
+    expect "www.$d" "redirect:https://$d/"
+    expect "$s" "redirect:https://$d/"
+    expect "www.$s" "redirect:https://$d/"
     expect "mail.$s" 404
     expect "admin.$s" 404
 }
