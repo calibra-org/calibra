@@ -220,9 +220,9 @@
  * utility follows. Sizes are fluid between the 390 and 1440 values of the table (`clamp()` with
  * the slope through both points), so 768 gets a size between them instead of a jump.
  *
- *   display-1 68 / 38   Estedad 600   H1, final CTA
- *   display-2 48 / 28   Estedad 600   chapter and section H2, manifesto
- *   display-3 34 / 24   Estedad 600   craft band, FAQ, support H2
+ *   display-1 68 / 38   Estedad 800   H1, final CTA
+ *   display-2 48 / 28   Estedad 800   chapter and section H2, manifesto
+ *   display-3 34 / 24   Estedad 800   craft band, FAQ, support H2
  *   title     22 / 19   Vazirmatn 600 card titles
  *   title-sm  19 / 17   Vazirmatn 600 FAQ questions, feature items
  *   lede      20 / 17   Vazirmatn 400 hero sub, chapter descriptions
@@ -232,7 +232,7 @@
  *   caption   13        Vazirmatn 500 frame caption, control
  *   button-lg 15 · button-sm 13, Vazirmatn 600
  *
- * Persian line heights grow the text, never the gaps (analysis 07 §5). Weights stop at 600. The
+ * Persian line heights grow the text, never the gaps (analysis 07 §5). Body weights stop at 600; the display lines are Estedad's extra bold 800 (the owner's call, 2026-12-05). The
  * admin scale (`text-micro … text-kpi`, tokens.css) is for `[data-admin-mock]` only (C1).
  */
 @theme {
@@ -241,13 +241,13 @@
 
     --text-mk-display-1: clamp(2.375rem, 1.6786rem + 2.8571vw, 4.25rem);
     --text-mk-display-1--line-height: 1.28;
-    --text-mk-display-1--font-weight: 600;
+    --text-mk-display-1--font-weight: 800;
     --text-mk-display-2: clamp(1.75rem, 1.2857rem + 1.9048vw, 3rem);
     --text-mk-display-2--line-height: 1.36;
-    --text-mk-display-2--font-weight: 600;
+    --text-mk-display-2--font-weight: 800;
     --text-mk-display-3: clamp(1.5rem, 1.2679rem + 0.9524vw, 2.125rem);
     --text-mk-display-3--line-height: 1.42;
-    --text-mk-display-3--font-weight: 600;
+    --text-mk-display-3--font-weight: 800;
     --text-mk-title: clamp(1.1875rem, 1.1179rem + 0.2857vw, 1.375rem);
     --text-mk-title--line-height: 1.55;
     --text-mk-title--font-weight: 600;

@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
- * Builds the landing's display face, `src/fonts/estedad/estedad-600.woff2`, from the upstream
+ * Builds the landing's display face, `src/fonts/estedad/estedad-800.woff2`, from the upstream
  * Estedad release (PLAN §4 P1.5). A local tool, not part of any build: the committed `.woff2` is what
  * `src/lib/fonts.ts` loads, so nothing here runs in CI.
  *
  *   node apps/marketing/scripts/build-estedad-subset.mjs [--work <dir>]
  *
  * Needs `uvx` (it runs fonttools 4.60.1, `varLib.instancer` and `pyftsubset`, without installing
- * them) and network access to GitHub. Source: Estedad 8.5, the variable `Estedad[wght].ttf` of the
- * release zip, and `OFL.txt` from the same tag; both are pinned by sha256 below. Estedad is under the
+ * them) and network access to GitHub. Source: Estedad 8.5, the variable `fonts/Estedad[wght].ttf` at
+ * the 8.5 tag (upstream removed the release zip), and `OFL.txt` from the same tag; both are pinned by
+ * sha256 below. Estedad is under the
  * SIL Open Font License 1.1 with no Reserved Font Name, so a subset may keep the name.
  *
  * Output (one static instance, one file):
- * - `estedad-600.woff2`: the weight axis pinned at 600 (README decision C2: one static weight is
- *   smaller and safer than the variable font), cut to what a display line draws: the Persian copy
+ * - `estedad-800.woff2`: the weight axis pinned at 800, extra bold (the owner's call, 2026-12-05;
+ *   README decision C2: one static weight is smaller and safer than the variable font), cut to what a display line draws: the Persian copy
  *   ranges the storefront's Vazirmatn build defines (`FA_RANGES`, imported, so the two families
  *   cover the same letters), Basic Latin, «», the no-break space and the general punctuation block
  *   (dashes, quotes, ellipsis). The rest of Latin-1 and the Arabic-only letters stay out: Arabic-only
@@ -35,12 +36,12 @@ import path from "node:path";
 import { FA_RANGES, toUnicodeRange } from "../../web/scripts/build-vazirmatn-subset.mjs";
 
 const VERSION = "8.5";
-const ZIP_URL = `https://github.com/aminabedi68/Estedad/releases/download/${VERSION}/Estedad-v${VERSION}.zip`;
-const ZIP_SHA256 = "e780f2c9527e9d9f673b61f1e093c17d6e217c1e4be15a957bb287e13344728e";
+const SOURCE_URL = `https://raw.githubusercontent.com/aminabedi68/Estedad/${VERSION}/fonts/Estedad%5Bwght%5D.ttf`;
+const SOURCE_SHA256 = "3134e31a27d58e615967e714c7799fbfa2de952876f8597b33dc57ffe0e99d03";
 const OFL_URL = `https://raw.githubusercontent.com/aminabedi68/Estedad/${VERSION}/OFL.txt`;
 const OFL_SHA256 = "b0672e6521cd32ca77db2127e23c134719efb0e5d0cf11c2dfc2b23d05b365ce";
 const FONTTOOLS = "fonttools[woff]==4.60.1";
-const WEIGHT = 600;
+const WEIGHT = 800;
 /** The file's budget (PLAN §4 P1.5); the three critical fonts together stay ≤ 84 KB. */
 const MAX_BYTES = 30 * 1024;
 
@@ -77,12 +78,9 @@ function main() {
     mkdirSync(work, { recursive: true });
     mkdirSync(outDir, { recursive: true });
 
-    const zip = path.join(work, `Estedad-v${VERSION}.zip`);
-    fetchPinned(ZIP_URL, zip, ZIP_SHA256);
+    const source = path.join(work, `Estedad-v${VERSION}[wght].ttf`);
+    fetchPinned(SOURCE_URL, source, SOURCE_SHA256);
     fetchPinned(OFL_URL, path.join(outDir, "OFL.txt"), OFL_SHA256);
-    /** `unzip` reads `[…]` as a wildcard, so the brackets are escaped. */
-    run("unzip", ["-o", "-q", zip, `Estedad-v${VERSION}/Estedad\\[wght\\].ttf`, "-d", work]);
-    const source = path.join(work, `Estedad-v${VERSION}`, "Estedad[wght].ttf");
 
     const instance = path.join(work, `Estedad-${WEIGHT}.ttf`);
     run("uvx", ["--from", FONTTOOLS, "fonttools", "varLib.instancer", source, `wght=${WEIGHT}`, "--static", "-o", instance]);

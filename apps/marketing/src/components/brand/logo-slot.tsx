@@ -19,7 +19,7 @@ export async function LogoSlot({ className }: { className?: string }) {
             >
                 <Box className="size-3.5" />
             </span>
-            <span className="font-display text-[1.25rem] leading-none font-semibold text-foreground-heading">{t("name")}</span>
+            <span className="font-display text-[1.25rem] leading-none font-extrabold text-foreground-heading">{t("name")}</span>
         </span>
     );
 }

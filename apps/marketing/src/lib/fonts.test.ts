@@ -60,9 +60,9 @@ describe("font faces", () => {
     it("preload Vazirmatn's fa + latin files and Estedad, and keep them under budget", () => {
         expect(size("vazirmatn/vazirmatn-fa.woff2")).toBeLessThanOrEqual(24 * 1024);
         expect(size("vazirmatn/vazirmatn-latin.woff2")).toBeLessThanOrEqual(32 * 1024);
-        expect(size("estedad/estedad-600.woff2")).toBeLessThanOrEqual(30 * 1024);
+        expect(size("estedad/estedad-800.woff2")).toBeLessThanOrEqual(30 * 1024);
         const critical =
-            size("vazirmatn/vazirmatn-fa.woff2") + size("vazirmatn/vazirmatn-latin.woff2") + size("estedad/estedad-600.woff2");
+            size("vazirmatn/vazirmatn-fa.woff2") + size("vazirmatn/vazirmatn-latin.woff2") + size("estedad/estedad-800.woff2");
         expect(critical).toBeLessThanOrEqual(84 * 1024);
         /** `rest` is the only face that opts out of preloading. */
         expect(source.match(/preload: false/g)).toHaveLength(1);

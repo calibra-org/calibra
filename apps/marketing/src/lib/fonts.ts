@@ -11,7 +11,7 @@ import localFont from "next/font/local";
  * below in step with it), weight axis 400–900. `fa` and `latin` are preloaded; `rest` (Arabic-only
  * letters, Latin Extended) is downloaded only by a page that draws one of its characters.
  *
- * **Estedad 600** draws the display lines (`font-display`: H1, H2, the final CTA). One static
+ * **Estedad 800** (extra bold) draws the display lines (`font-display`: H1, H2, the final CTA). One static
  * instance subset by `scripts/build-estedad-subset.mjs` (`src/fonts/estedad/ranges.json`). Preloaded:
  * it carries the LCP element, the hero H1. `adjustFontFallback: false` on purpose: with a metric
  * fallback `next/font` puts an `"Estedad Fallback"` face (a local Arial, no `unicode-range`) straight
@@ -74,8 +74,8 @@ const vazirmatnRest = localFont({
 });
 
 const Estedad = localFont({
-    src: "../fonts/estedad/estedad-600.woff2",
-    weight: "600",
+    src: "../fonts/estedad/estedad-800.woff2",
+    weight: "800",
     style: "normal",
     display: "swap",
     preload: true,

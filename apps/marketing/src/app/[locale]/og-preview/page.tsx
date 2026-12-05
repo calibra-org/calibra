@@ -81,7 +81,7 @@ export default async function OgPreviewPage({ params }: { params: Promise<{ loca
                         <LogoSlot />
                     </div>
                     <h1
-                        className="grid font-display font-semibold text-foreground-heading"
+                        className="grid font-display font-extrabold text-foreground-heading"
                         style={{ marginTop: 36, fontSize: CARD.titleSize, lineHeight: 1.28 }}
                     >
                         {lines.map((line) => (
