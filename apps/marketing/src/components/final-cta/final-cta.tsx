@@ -59,7 +59,7 @@ export async function FinalCta() {
                 </div>
                 <p className="sr-only">{t("cropLabel")}</p>
 
-                {signupOpen ? (
+                {process.env.NEXT_PUBLIC_SIGNUP_OPEN === "true" ? (
                     <div className="mt-8">
                         <StartLink from="final" />
                     </div>

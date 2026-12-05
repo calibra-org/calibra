@@ -55,7 +55,10 @@ interface LayoutProps {
  * the page's own `main#main`, `footer`. Every page renders its `<main id="main">`.
  *
  * After the footer, the closed lead dialog (`lead-dialog.tsx`): every page's «شروع رایگان» opens it
- * once the island hydrates, and links to the home page's inline form until then.
+ * once the island hydrates, and links to the home page's inline form until then. With
+ * `NEXT_PUBLIC_SIGNUP_OPEN=true` the CTAs go to `/signup` and no dialog is mounted. The flag is read
+ * straight from `process.env` here, not through `#/lib/site`, so the build folds the branch and the
+ * dialog's island leaves every page's first-load JavaScript (PLAN P9 ACCEPTANCE).
  */
 export default async function LocaleLayout({ children, params }: LayoutProps) {
     const { locale } = await params;
@@ -70,12 +73,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
                 <Header />
                 {children}
                 <Footer />
-                <LeadDialog
-                    strings={await leadStrings()}
-                    title={lead("title")}
-                    intro={lead("intro")}
-                    closeLabel={lead("close")}
-                />
+                {process.env.NEXT_PUBLIC_SIGNUP_OPEN === "true" ? null : (
+                    <LeadDialog
+                        strings={await leadStrings()}
+                        title={lead("title")}
+                        intro={lead("intro")}
+                        closeLabel={lead("close")}
+                    />
+                )}
             </body>
         </html>
     );
