@@ -9,13 +9,14 @@ import { enamad } from "#/content/legal";
 import { supportChannels } from "#/content/support";
 import { homeAnchorHref } from "#/lib/anchors";
 import { routes } from "#/lib/routes";
+import { signupOpen } from "#/lib/site";
 
 interface FooterLink {
     href: string;
     label: string;
     /** Left to right (a phone number, a handle), isolated with `<bdi>`. */
     ltr?: boolean;
-    /** A «شروع رایگان» link: the dialog island opens the form for it (`data-ref`). */
+    /** A «شروع رایگان» link (`data-ref`): the dialog island opens the form for it, or it goes to `/signup` once signup is open. */
     lead?: boolean;
 }
 
@@ -54,7 +55,11 @@ export async function Footer() {
             title: t("company"),
             links: [
                 { href: routes.contact.generate(), label: t("contact") },
-                { href: homeAnchorHref("start"), label: nav("start"), lead: true },
+                {
+                    href: signupOpen ? routes.signup.generate(undefined, { ref: "footer" }) : homeAnchorHref("start"),
+                    label: nav("start"),
+                    lead: true,
+                },
             ],
         },
         {
