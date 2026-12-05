@@ -112,13 +112,15 @@ P7 (2026-12-05) added no UI: the numbers above are re-measured on the P7 build a
 
 P10 (2026-12-05) added tests, checklists and one markup fix: `IsolatedText` wraps «V60» in `<bdi>` in the hero's top products and the Composer, which costs 2 elements and 0.1 KB gzip. Re-measured on the P10 build: **1,790 elements, hero 479; HTML 59.1 KB gzip, 48.1 KB zstd; shared JS 139.4 KB; CSS 117.5 KB raw, 23.1 KB gzip**, all within the rulings, so the limits are unchanged. A build with `NEXT_PUBLIC_HERO_TEST_HOOK=1` (the visual workflow's build) measures the same. The rulings stand for the owner to confirm or overturn: CSS = the measured size rounded up plus 15% headroom (136 KB raw, gzip reported beside it); DOM = 2,000 elements on the server HTML of `/` with the hero ≤ 500; shared first-load JS = 140 KB gzip. No dead CSS was found in this pass, and no polish was stripped.
 
+**Shared JS lever applied (2026-12-05):** the lead dialog imports its form on demand (prefetched at idle), so the form left the shared chunk: shared first-load JS 139.4 → **137.5 KB** (2.5 KB left under 140).
+
 **Owner ruling (2026-12-05): the HTML limit is 70 KB gzip** — `check.yml` and `marketing-visual.yml` pass `--max-gzip-kb 70`. Shared JS stays at 140 KB until the owner rules on it.
 
 **Headroom after P10, and an open decision for the owner (raised now, before a red CI run forces it).** Re-measured after the P10 fixes (the `/start` no-number success sentence adds one catalog string, under 0.1 KB): unchanged at the figures above. What is left under each limit:
 
 | Budget | Measured | Limit | Left |
 |---|---|---|---|
-| Shared first-load JS | 139.4 KB gzip | 140 KB | **0.6 KB** |
+| Shared first-load JS | 137.5 KB gzip (lazy lead form) | 140 KB | **2.5 KB** |
 | HTML of `/` | 59.1 KB gzip | 70 KB (owner, 2026-12-05) | **10.9 KB** |
 | DOM, server HTML of `/` | 1,790 elements (hero 479) | 2,000 (hero 500) | 210 (hero 21) |
 | CSS | 117.5 KB raw (23.1 gzip) | 136 KB raw | 18.5 KB |

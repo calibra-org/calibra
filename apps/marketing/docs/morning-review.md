@@ -52,7 +52,7 @@ The build lead made these rulings tonight. They are recorded in `apps/marketing/
 | Budget | PLAN §1 | Ruling | Measured on tonight's final build |
 |---|---|---|---|
 | CSS | 50 KB raw | **136 KB raw** (measured size rounded up + 15%), gzip reported beside it | **117.5 KB raw / 23.1 KB gzip** |
-| Shared first-load JS | 135 KB gzip | **140 KB gzip** | **139.4 KB** (0.6 KB left) |
+| Shared first-load JS | 135 KB gzip | **140 KB gzip** | **137.5 KB** after the lazy lead form (2.5 KB left) |
 | `/` first-load JS | 150 KB gzip | unchanged | within (`budgets.mjs` passes) |
 | DOM | 1,500 nodes after a full scroll | **2,000 elements in the server HTML of `/`**, hero ≤ 500 | **1,790 elements, hero 479** (about 1,840 live after a full scroll) |
 | HTML of `/` | 60 KB compressed | **70 KB gzip (owner, 2026-12-05)** | **59.1 KB gzip, 48.1 KB zstd** (10.9 KB left) |

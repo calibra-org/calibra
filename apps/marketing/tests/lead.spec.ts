@@ -18,6 +18,16 @@ test.describe("lead form", () => {
         expect(await page.locator("#lead-dialog-phone").evaluate((el) => getComputedStyle(el).direction)).toBe("ltr");
     });
 
+    test("opens the dialog on a page without the inline form, whose form module loads on demand", async ({ page }) => {
+        await openReady(page, "/terms");
+        const link = page.locator("header a[data-ref=header]");
+        await link.click();
+        await expect(page.locator(".mk-lead-dialog")).toHaveJSProperty("open", true);
+        await expect(page.locator("#lead-dialog-phone")).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(link).toBeFocused();
+    });
+
     for (const ref of ["header", "hero"]) {
         test(`opens the dialog from the ${ref} CTA, Esc closes it and focus returns`, async ({ page }) => {
             await openReady(page);
