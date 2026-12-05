@@ -30,6 +30,7 @@
         "packages/sdk/src/generated/**",
         "apps/api/database/schema.ts",
         "apps/api/database/data/**/*.json",
+        "apps/marketing/public/data/**",
         "**/*.md",
         "**/*.mdx",
         "**/*.yaml",
