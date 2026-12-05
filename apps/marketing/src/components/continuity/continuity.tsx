@@ -38,13 +38,18 @@ function ExportTray({ label }: { label: string }) {
     );
 }
 
-/** Card 2's picture: the certificate's two automatic steps, said as checks, centred in the well. */
-function CertificateSteps({ steps }: { steps: string[] }) {
+/**
+ * Card 2's picture: the domain's three automatic steps as checks, built like the export tray (a
+ * caption, then three 40px rows) so the two cards read as a pair rather than a list beside a lone
+ * icon. The caption carries the shield.
+ */
+function CertificateSteps({ label, steps }: { label: string; steps: string[] }) {
     return (
-        <div className={`${WELL} flex flex-col justify-center gap-3 p-4`} aria-hidden="true">
-            <span className="grid size-10 place-items-center rounded-lg border border-border-subtle bg-card">
-                <ShieldCheck className="size-5 text-success" strokeWidth={1.75} />
-            </span>
+        <div className={`${WELL} p-3`} aria-hidden="true">
+            <p className="flex items-center gap-1.5 px-1 pb-2 text-mk-caption text-faint">
+                <ShieldCheck className="size-3.5 shrink-0 text-success" strokeWidth={2} />
+                {label}
+            </p>
             <ul className="flex flex-col gap-1.5">
                 {steps.map((step) => (
                     <li
@@ -73,7 +78,8 @@ function Card({ title, body, visual }: { title: ReactNode; body: ReactNode; visu
 /**
  * «خیالتان راحت» (PLAN §3.1 row 10, Trust §10): the shop and its data belong to the owner. The same
  * header as a chapter (eyebrow, display-2 H2), then hairline cards, each a small static picture over
- * its title and line: the export files, and the certificate issued and renewed on its own.
+ * its title and line: the export files, and the domain connected with its certificate issued and
+ * renewed on its own.
  *
  * The third card, «اگر اشتراک را ادامه ندهید؟», describes the trial's end, which exists only once
  * self-serve signup opens (P9), so it renders with `NEXT_PUBLIC_SIGNUP_OPEN` and the grid goes from
@@ -111,7 +117,7 @@ export async function Continuity() {
                 <Card
                     title={t.rich("domain.title", richTags)}
                     body={t("domain.body")}
-                    visual={<CertificateSteps steps={[t("issued"), t("renewed")]} />}
+                    visual={<CertificateSteps label={t("domainTray")} steps={[t("connected"), t("issued"), t("renewed")]} />}
                 />
                 {signupOpen ? <Card title={t("lapse.title")} body={t("lapse.body")} visual={null} /> : null}
             </ul>
