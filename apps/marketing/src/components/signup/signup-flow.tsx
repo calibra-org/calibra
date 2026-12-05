@@ -293,7 +293,7 @@ function PhoneStep({
                     aria-invalid={field === "terms" ? true : undefined}
                     aria-describedby={field === "terms" ? "signup-terms-error" : undefined}
                     onChange={field === "terms" ? onEdit : undefined}
-                    className="mt-0.5 size-5 shrink-0 accent-foreground mk-focus-ring"
+                    className="size-6 shrink-0 accent-foreground mk-focus-ring"
                 />
                 <label htmlFor="signup-terms" className="text-mk-small text-muted-foreground">
                     <a href={strings.termsHref} target="_blank" rel="noopener" className={TEXT_LINK_CLASSES}>
