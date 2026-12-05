@@ -18,7 +18,8 @@ test.describe("signup against the live API", () => {
 
     test("number, the texted code, shop, then the handoff with a one-time sgh_ code", async ({ page }) => {
         const phone = `0935${String(Date.now()).slice(-7)}`;
-        const slug = `live-${Date.now().toString(36)}`;
+        /** `cp-` so the API's Japa fixtures sweep the shop out of the shared test database afterwards. */
+        const slug = `cp-live-${Date.now().toString(36)}`;
         await openReady(page, "/signup?ref=hero&utm_source=e2e");
         /** The API silently drops a number sent under 2 s after the page hydrated (its bot check); a person is slower. */
         await page.waitForTimeout(2_100);
