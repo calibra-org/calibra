@@ -28,6 +28,7 @@ export async function leadStrings(): Promise<LeadStrings> {
         success: t.raw("success") as string,
         successBale: support.bale ? t("successBale") : undefined,
         again: t("again"),
+        againHref: routes.start.generate(),
         invalid: t("invalid"),
         unavailable: t("unavailable"),
     };

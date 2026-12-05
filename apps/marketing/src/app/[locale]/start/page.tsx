@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { cookies } from "next/headers";
 
 import { SubPage } from "#/components/layout/sub-page";
 import { LeadForm } from "#/components/lead/lead-form";
-import { type LeadState, readLeadStatus } from "#/components/lead/lead-state";
+import { LEAD_FLASH_COOKIE, type LeadState, decodeLeadFlash, readLeadStatus } from "#/components/lead/lead-state";
 import { leadStrings } from "#/components/lead/lead-strings";
 import { TextLink } from "#/components/link/text-link";
 import { anchors } from "#/lib/anchors";
@@ -38,7 +39,8 @@ export const instant = false;
  * native submit with a 303 here (`?s=ok&m=…`, `?s=invalid`, `?s=down`), so a refresh never posts
  * again; `/` is prerendered and cannot read a query itself. It shows the same form in the matching
  * state: the success panel with the masked number, or the form with its error line, ready to try
- * again. Opened plainly it is just the form. `m` is the API's masked receipt, accepted only in its
+ * again, the typed number and shop name put back from the action's one-minute flash cookie. Opened
+ * plainly it is just the form. `m` is the API's masked receipt, accepted only in its
  * exact shape (`readMaskedPhone`), so the page never echoes arbitrary text from its address.
  */
 export default async function StartPage({ params, searchParams }: StartPageProps) {
@@ -52,6 +54,9 @@ export default async function StartPage({ params, searchParams }: StartPageProps
     const state: LeadState | undefined = status
         ? { status, masked: status === "ok" ? (readMaskedPhone(first(query.m)) ?? undefined) : undefined }
         : undefined;
+    /** A failed submit's values, from the action's flash cookie, so the number comes back to be fixed. */
+    const values =
+        status === "invalid" || status === "down" ? decodeLeadFlash((await cookies()).get(LEAD_FLASH_COOKIE)?.value) : undefined;
 
     return (
         <SubPage title={lead("title")} lead={lead("intro")}>
@@ -59,7 +64,7 @@ export default async function StartPage({ params, searchParams }: StartPageProps
                 id={anchors.start}
                 className="mt-10 scroll-mt-[calc(var(--mk-header-h)+48px)] rounded-xl border border-border bg-card p-8 max-md:mt-8 max-md:p-5"
             >
-                <LeadForm strings={strings} from="start" idPrefix="lead-start" initialState={state} />
+                <LeadForm strings={strings} from="start" idPrefix="lead-start" initialState={state} initialValues={values} />
             </div>
             <p className="mt-8">
                 <TextLink href={routes.home.generate()} className="text-mk-small">

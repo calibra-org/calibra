@@ -24,11 +24,13 @@ export interface LeadStrings {
     sending: string;
     honeypot: string;
     successTitle: string;
-    /** «ثبت شد. با شمارهٔ <bdi>{masked}</bdi> تماس می‌گیریم.», raw: the form fills the `<bdi>`. */
+    /** «به‌زودی با شمارهٔ <bdi>{masked}</bdi> تماس می‌گیریم.», raw: the form fills the `<bdi>`. */
     success: string;
     /** The Bale nudge, only when the owner has published a Bale handle (support content). */
     successBale?: string;
     again: string;
+    /** «ثبت شمارهٔ دیگر» is a real link to `/start`, so it works before (or without) hydration. */
+    againHref: string;
     invalid: string;
     unavailable: string;
 }
@@ -43,6 +45,20 @@ interface LeadFormProps {
     initialState?: LeadState;
     /** Lays the two fields side by side from 768px (the final CTA's wide card). */
     wide?: boolean;
+    /**
+     * When the page hydrated (ms since epoch), for a form that mounts later than that: the dialog's
+     * form mounts on open, and the API's 2 s bot check must measure from the page, not the click
+     * (`apps/api/AGENTS.md`, caller contract). Without it the form stamps its own mount time.
+     */
+    startedAt?: number;
+    /** What the no-JS result page puts back in the fields after a failed submit, so nothing is retyped. */
+    initialValues?: LeadValues;
+}
+
+/** The submitted values `/start` carries back after an invalid or failed no-JS submit. */
+export interface LeadValues {
+    phone?: string;
+    shop?: string;
 }
 
 /**
@@ -76,10 +92,20 @@ function Label({ htmlFor, text, optional }: { htmlFor: string; text: string; opt
 const FIELD =
     "mt-2 block h-11 w-full rounded-lg border border-input bg-field px-3.5 text-base text-foreground placeholder:text-faint mk-focus-ring transition-colors duration-(--mk-hover-out) ease-mk-hover mk-hover:border-input-hover motion-reduce:transition-none aria-invalid:border-danger";
 
-function Form({ strings, from, idPrefix, initialState, wide, onAgain }: LeadFormProps & { onAgain: () => void }) {
+function Form({
+    strings,
+    from,
+    idPrefix,
+    initialState,
+    wide,
+    startedAt,
+    initialValues,
+    onAgain,
+}: LeadFormProps & { onAgain: () => void }) {
     const [state, formAction, pending] = useActionState(submitLead, initialState ?? LEAD_IDLE);
-    /** When the form hydrated: the API's 2 s bot check measures from it (its caller contract). */
+    /** When the form hydrated: the API's 2 s bot check measures from it unless `startedAt` is earlier. */
     const mountedAt = useRef(0);
+    const phoneRef = useRef<HTMLInputElement>(null);
     /** Whether this form submitted in place, so the success panel takes focus only after a submit, never on load. */
     const submitted = useRef(false);
     /** The result the visitor has started correcting: editing the number clears that result's error. */
@@ -94,6 +120,14 @@ function Form({ strings, from, idPrefix, initialState, wide, onAgain }: LeadForm
     useEffect(() => {
         if (ok && submitted.current) successRef.current?.focus();
     }, [ok]);
+    /**
+     * After an in-place submit that came back invalid, focus returns to the number (it is
+     * `aria-invalid` and described by its error). On "down" the submit button keeps focus: it is never
+     * `disabled`, so a keyboard user is never dropped to `<body>` while the request runs.
+     */
+    useEffect(() => {
+        if (submitted.current && state.status === "invalid") phoneRef.current?.focus();
+    }, [state]);
 
     /**
      * With JavaScript the island submits itself: it adds `js=1` (answer with state, not a redirect)
@@ -102,19 +136,18 @@ function Form({ strings, from, idPrefix, initialState, wide, onAgain }: LeadForm
      */
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        if (pending) return;
         const data = new FormData(event.currentTarget);
         data.set(LEAD_FIELDS.js, "1");
-        if (mountedAt.current > 0) data.set(LEAD_FIELDS.startedAt, String(mountedAt.current));
+        const stamp = startedAt && startedAt > 0 ? startedAt : mountedAt.current;
+        if (stamp > 0) data.set(LEAD_FIELDS.startedAt, String(stamp));
         submitted.current = true;
         startTransition(() => formAction(data));
     };
 
     const id = (name: string) => `${idPrefix}-${name}`;
-    const message = (() => {
-        if (state.status === "invalid") return strings.invalid;
-        if (state.status === "down") return strings.unavailable;
-        return "";
-    })();
+    const fieldError = showError && state.status === "invalid";
+    const formError = showError && state.status === "down";
 
     /** Leaving the field shows a valid number the way the placeholder groups it; anything else is left as typed. */
     const tidyPhone = (event: FocusEvent<HTMLInputElement>) => {
@@ -144,12 +177,17 @@ function Form({ strings, from, idPrefix, initialState, wide, onAgain }: LeadForm
                             required
                             maxLength={32}
                             placeholder={strings.phonePlaceholder}
-                            aria-invalid={showError && state.status === "invalid" ? true : undefined}
-                            aria-describedby={showError ? id("status") : undefined}
+                            ref={phoneRef}
+                            defaultValue={initialValues?.phone}
+                            aria-invalid={fieldError ? true : undefined}
+                            aria-describedby={fieldError ? id("phone-error") : undefined}
                             onBlur={tidyPhone}
                             onInput={() => setEditedState(state)}
                             className={`${FIELD} text-end tabular-nums`}
                         />
+                        <p id={id("phone-error")} aria-live="polite" className="mt-2 text-mk-small text-danger empty:hidden">
+                            {fieldError ? strings.invalid : ""}
+                        </p>
                     </div>
                     <div>
                         <Label htmlFor={id("shop")} text={strings.shop} optional={strings.optional} />
@@ -159,6 +197,7 @@ function Form({ strings, from, idPrefix, initialState, wide, onAgain }: LeadForm
                             type="text"
                             autoComplete="organization"
                             maxLength={120}
+                            defaultValue={initialValues?.shop}
                             placeholder={strings.shopPlaceholder}
                             className={FIELD}
                         />
@@ -180,8 +219,8 @@ function Form({ strings, from, idPrefix, initialState, wide, onAgain }: LeadForm
                     </p>
                     <button
                         type="submit"
-                        disabled={pending}
-                        className={`${plainButtonClasses()} max-md:w-full ${wide ? "" : "w-full"}`}
+                        aria-disabled={pending ? true : undefined}
+                        className={`${plainButtonClasses()} aria-disabled:opacity-60 max-md:w-full ${wide ? "" : "w-full"}`}
                     >
                         {pending ? strings.sending : strings.submit}
                     </button>
@@ -198,14 +237,21 @@ function Form({ strings, from, idPrefix, initialState, wide, onAgain }: LeadForm
                 aria-live="polite"
                 className={ok ? "mt-1 text-mk-body text-muted-foreground" : "mt-3 text-mk-small text-danger empty:hidden"}
             >
-                {ok ? <SuccessLine template={strings.success} masked={state.masked} /> : showError ? message : ""}
+                {ok ? <SuccessLine template={strings.success} masked={state.masked} /> : formError ? strings.unavailable : ""}
                 {ok && strings.successBale ? ` ${strings.successBale}` : null}
             </p>
 
             {ok ? (
-                <button type="button" onClick={onAgain} className={`${TEXT_LINK_CLASSES} mt-4 text-mk-small`}>
+                <a
+                    href={strings.againHref}
+                    onClick={(event) => {
+                        event.preventDefault();
+                        onAgain();
+                    }}
+                    className={`${TEXT_LINK_CLASSES} mt-4 inline-block text-mk-small`}
+                >
                     {strings.again}
-                </button>
+                </a>
             ) : null}
         </div>
     );
@@ -219,9 +265,10 @@ function Form({ strings, from, idPrefix, initialState, wide, onAgain }: LeadForm
  *
  * It renders in the server HTML and works with no JavaScript: the browser posts it to the server
  * action, which answers with a 303 to `/start` (post/redirect/get). Once hydrated it submits in
- * place through `useActionState` (`submit`); the result replaces the form (success, focus moved to it) or
- * lands in the `aria-live="polite"` line under it (invalid number, API down). «ثبت شمارهٔ دیگر»
- * remounts a fresh form.
+ * place through `useActionState` (`submit`); the result replaces the form (success, focus moved to it)
+ * or lands in an `aria-live="polite"` line: a mistyped number right under its field (focus goes back
+ * to the field), the API being down under the button (focus stays on it). «ثبت شمارهٔ دیگر» is a
+ * link to `/start` that, once hydrated, remounts a fresh form in place instead.
  *
  * A hidden honeypot field and the hydration time feed the API's silent bot drop; a person never
  * sees either. Class strings are written out (`plainButtonClasses`, `TEXT_LINK_CLASSES`) so
@@ -235,6 +282,7 @@ export function LeadForm(props: LeadFormProps) {
             {...props}
             idPrefix={round === 0 ? props.idPrefix : `${props.idPrefix}-${round}`}
             initialState={round === 0 ? props.initialState : undefined}
+            initialValues={round === 0 ? props.initialValues : undefined}
             onAgain={() => setRound((value) => value + 1)}
         />
     );

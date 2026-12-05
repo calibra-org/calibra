@@ -43,12 +43,15 @@
 
 /**
  * The final CTA's day-one dashboard (`components/final-cta/final-cta.tsx`, PLAN §3.1 row 13): the
- * hero's bezel at 960×380 (PLAN's 960×360 plus the 20px the empty card's line needs above the
- * fade), its bottom dissolving into the page.
+ * hero's bezel at 960×410 (PLAN's 960×360 plus the 50px the KPI tiles' day-one foot lines and the
+ * empty card's line need to sit clear of the deepest fade), its bottom dissolving into the page.
  *
- * `.mk-final-crop` is the mask layer. It reaches past the frame on three sides (padding, pulled back
- * by negative margins) so the frame's shadow sits inside the box the mask clips to, and its height
- * stops at 380px of frame: the frame itself runs taller, so its bottom edge is always past the fade.
+ * `.mk-final-crop` is the mask layer. It reaches past the frame on three sides (padding) so the
+ * frame's shadow sits inside the box the mask clips to. Only the inline padding is pulled back by
+ * negative margins: the block-start padding stays, and the element's own top margin in
+ * `final-cta.tsx` is the rhythm minus it (56 − 32, 40 − 24 under 768), so this unlayered rule never
+ * overrides the layered `mt-*` utilities. Its height
+ * stops at 410px of frame: the frame itself runs taller, so its bottom edge is always past the fade.
  * Under 1024 the frame takes the column's width and the admin lays itself out for it instead of
  * being cropped (a crop would fade the empty card's centred line): 768–1023 the sidebar stays and the
  * KPI row keeps two tiles; under 768 the phone layout (no sidebar, the top bar names the shop).
@@ -57,14 +60,14 @@
 .mk-final-crop {
     --fc-pad-x: 48px;
     --fc-pad-top: 32px;
-    --fc-height: 380px;
+    --fc-height: 410px;
     --fc-fade: 110px;
     box-sizing: content-box;
     inline-size: 960px;
     max-inline-size: 100%;
     block-size: var(--fc-height);
     padding: var(--fc-pad-top) var(--fc-pad-x) 0;
-    margin: calc(var(--fc-pad-top) * -1) calc(var(--fc-pad-x) * -1) 0;
+    margin-inline: calc(var(--fc-pad-x) * -1);
     mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fc-fade)), transparent);
     text-align: start;
     pointer-events: none;
@@ -237,6 +240,11 @@
             scale: none;
         }
     }
+}
+
+/** Once the number is taken, the dialog's intro («…شماره‌تان را بگذارید…») no longer asks for it. */
+.mk-lead-dialog:has(.mk-lead-success:not([hidden])) .mk-lead-intro {
+    display: none;
 }
 
 html:has(.mk-lead-dialog[open]) {

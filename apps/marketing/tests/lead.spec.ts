@@ -42,12 +42,30 @@ test.describe("lead form", () => {
             await expect(phone).toHaveValue("۰۹۱۲ ۱۲۳ ۴۵۶۷");
         }
         await phone.fill("12345");
-        await page.locator(".mk-lead-dialog button[type=submit]").click();
-        const status = page.locator("#lead-dialog-status");
-        await expect(status).toHaveAttribute("aria-live", "polite");
-        await expect(status).toHaveText("این شماره درست به نظر نمی‌رسد. یک شمارهٔ موبایل ایرانی وارد کنید.");
+        await page.locator(".mk-lead-dialog button[type=submit]").press("Enter");
+        const error = page.locator("#lead-dialog-phone-error");
+        await expect(error).toHaveAttribute("aria-live", "polite");
+        await expect(error).toHaveText("این شماره درست به نظر نمی‌رسد. یک شمارهٔ موبایل ایرانی وارد کنید.");
         await expect(phone).toHaveAttribute("aria-invalid", "true");
+        await expect(phone).toHaveAttribute("aria-describedby", "lead-dialog-phone-error");
         await expect(phone).toHaveValue("12345");
+        /** Focus goes back to the field it describes, never to `<body>`. */
+        await expect(phone).toBeFocused();
+    });
+
+    test("the dialog's form_started_at is the page's hydration, not the moment it opened", async ({ page }, info) => {
+        test.skip(info.project.name !== "1440", "one project is enough");
+        await openReady(page);
+        await page.waitForTimeout(1500);
+        const openedAt = await page.evaluate(() => Date.now());
+        await page.locator("main a[data-ref=hero]").click();
+        await page.locator("#lead-dialog-phone").fill("09121234567");
+        const post = page.waitForRequest((request) => request.method() === "POST");
+        await page.locator(".mk-lead-dialog button[type=submit]").click();
+        const body = (await post).postData() ?? "";
+        const stamp = Number(/form_started_at"\r\n\r\n(\d+)/.exec(body)?.[1]);
+        expect(stamp).toBeGreaterThan(0);
+        expect(stamp).toBeLessThan(openedAt - 1000);
     });
 
     test("without JavaScript, a submit redirects to /start and a refresh does not post again", async ({ browser }, info) => {
@@ -62,7 +80,10 @@ test.describe("lead form", () => {
         await page.fill("#lead-phone", "12345");
         await page.click("#start button[type=submit]");
         await page.waitForURL(/\/start\?s=invalid/);
-        await expect(page.locator("#lead-start-status")).toContainText("این شماره درست به نظر نمی‌رسد.");
+        await expect(page.locator("#lead-start-phone-error")).toContainText("این شماره درست به نظر نمی‌رسد.");
+        /** The mistyped number comes back to be fixed (a flash cookie), never in the address. */
+        await expect(page.locator("#lead-start-phone")).toHaveValue("12345");
+        expect(page.url()).not.toContain("12345");
         await page.reload();
         expect(posts).toHaveLength(1);
         await context.close();

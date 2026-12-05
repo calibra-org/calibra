@@ -41,3 +41,32 @@ export const LEAD_FIELDS = {
     /** `1`, added by the island on submit: the action then answers with state instead of redirecting. */
     js: "js",
 } as const;
+
+/** The flash cookie that carries a failed no-JS submit's values to `/start` (the server action sets it). */
+export const LEAD_FLASH_COOKIE = "mk_lead_flash";
+
+/** The field caps (the inputs' `maxLength`): the flash never carries more than a field can hold. */
+const FLASH_CAPS = { phone: 32, shop: 120 } as const;
+
+/** The submitted values as the flash cookie's JSON, capped; `null` when there is nothing to keep. */
+export function encodeLeadFlash(values: { phone?: string; shop?: string }): string | null {
+    const phone = values.phone?.slice(0, FLASH_CAPS.phone);
+    const shop = values.shop?.slice(0, FLASH_CAPS.shop);
+    if (!phone && !shop) return null;
+    return JSON.stringify({ p: phone, s: shop });
+}
+
+/** The flash cookie read back: only strings, capped again; anything malformed reads as nothing. */
+export function decodeLeadFlash(raw: string | undefined): { phone?: string; shop?: string } | undefined {
+    if (!raw) return undefined;
+    try {
+        const parsed: unknown = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return undefined;
+        const { p, s } = parsed as Record<string, unknown>;
+        const phone = typeof p === "string" ? p.slice(0, FLASH_CAPS.phone) : undefined;
+        const shop = typeof s === "string" ? s.slice(0, FLASH_CAPS.shop) : undefined;
+        return phone || shop ? { phone, shop } : undefined;
+    } catch {
+        return undefined;
+    }
+}

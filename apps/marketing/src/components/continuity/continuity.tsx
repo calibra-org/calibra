@@ -9,10 +9,16 @@ import { signupOpen } from "#/lib/site";
 /** The files the export card lists: the three exports the admin ships today (`docs/claims.md`). */
 const EXPORT_FILES = ["products.csv", "orders.csv", "coupons.csv"] as const;
 
-/** Card 1's picture: the export files on an inset tray, as the admin hands them over. */
+/**
+ * The two pictures' shared well: one block size (the export tray's natural height), so the cards'
+ * titles and lines start on the same line in the two-up grid whatever each picture holds.
+ */
+const WELL = "min-h-[11.5rem] rounded-lg bg-inset";
+
+/** Card 1's picture: the export files on an inset tray, as the admin hands them over; each row reads file, name, then download. */
 function ExportTray({ label }: { label: string }) {
     return (
-        <div className="rounded-lg bg-inset p-3" aria-hidden="true">
+        <div className={`${WELL} p-3`} aria-hidden="true">
             <p className="px-1 pb-2 text-mk-caption text-faint">{label}</p>
             <ul className="flex flex-col gap-1.5">
                 {EXPORT_FILES.map((file) => (
@@ -21,10 +27,10 @@ function ExportTray({ label }: { label: string }) {
                         className="flex h-10 items-center gap-2.5 rounded-md border border-border-subtle bg-card ps-3 pe-2.5"
                     >
                         <FileText className="size-4 shrink-0 text-faint" strokeWidth={1.75} />
-                        <bdi dir="ltr" lang="en" className="flex-1 text-start text-mk-small text-foreground tabular-nums">
+                        <bdi dir="ltr" lang="en" className="text-mk-small text-foreground tabular-nums">
                             {file}
                         </bdi>
-                        <Download className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                        <Download className="ms-auto size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
                     </li>
                 ))}
             </ul>
@@ -32,10 +38,10 @@ function ExportTray({ label }: { label: string }) {
     );
 }
 
-/** Card 2's picture: the certificate's two automatic steps, said as checks. */
+/** Card 2's picture: the certificate's two automatic steps, said as checks, centred in the well. */
 function CertificateSteps({ steps }: { steps: string[] }) {
     return (
-        <div className="flex flex-col gap-3 rounded-lg bg-inset p-4" aria-hidden="true">
+        <div className={`${WELL} flex flex-col justify-center gap-3 p-4`} aria-hidden="true">
             <span className="grid size-10 place-items-center rounded-lg border border-border-subtle bg-card">
                 <ShieldCheck className="size-5 text-success" strokeWidth={1.75} />
             </span>

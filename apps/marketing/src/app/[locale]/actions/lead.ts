@@ -1,10 +1,17 @@
 "use server";
 
 import { toEnglishDigits } from "@raayti/shared/digits";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { LEAD_FIELDS, type LeadState, type LeadStatus, readLeadRef } from "#/components/lead/lead-state";
+import {
+    LEAD_FIELDS,
+    LEAD_FLASH_COOKIE,
+    type LeadState,
+    type LeadStatus,
+    encodeLeadFlash,
+    readLeadRef,
+} from "#/components/lead/lead-state";
 import { normalizeIranianMobile, readMaskedPhone } from "#/lib/phone";
 import { routes } from "#/lib/routes";
 
@@ -104,5 +111,27 @@ export async function submitLead(_previous: LeadState, form: FormData): Promise<
     const phone = normalizeIranianMobile(field(form, LEAD_FIELDS.phone));
     const state: LeadState = phone ? await send(form, phone) : { status: "invalid" satisfies LeadStatus };
     if (field(form, LEAD_FIELDS.js) === "1") return state;
+    if (state.status !== "ok") await keepValues(form);
     redirect(resultPath(state));
+}
+
+/**
+ * After a failed native submit, the typed values ride to `/start` in a one-minute, `httpOnly` flash
+ * cookie (never in the address, where a number would land in history and logs), so the visitor
+ * fixes the number instead of retyping it. Capped as the fields are; `/start` reads it only with
+ * `?s=invalid` or `?s=down`.
+ */
+async function keepValues(form: FormData) {
+    const value = encodeLeadFlash({
+        phone: field(form, LEAD_FIELDS.phone) ?? undefined,
+        shop: field(form, LEAD_FIELDS.shop) ?? undefined,
+    });
+    if (!value) return;
+    (await cookies()).set(LEAD_FLASH_COOKIE, value, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60,
+    });
 }
