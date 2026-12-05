@@ -89,6 +89,15 @@ x-api-env: &api-env
     LEAD_AUTOREPLY_SMS: ${LEAD_AUTOREPLY_SMS:-false}
     LEAD_SMS_PER_HOUR: ${LEAD_SMS_PER_HOUR:-30}
     LEAD_IP_PER_HOUR: ${LEAD_IP_PER_HOUR:-5}
+    # Self-serve signup ships closed (every /api/v1/signup endpoint answers E_SIGNUP_PAUSED) until an
+    # operator sets SIGNUP_MODE=review|open with a real SMS_DRIVER. RAAYTI_ENV gates staging-only test phones.
+    SIGNUP_MODE: ${SIGNUP_MODE:-closed}
+    SIGNUP_TRIAL_DAYS: ${SIGNUP_TRIAL_DAYS:-14}
+    SIGNUP_MAX_SHOPS_PER_PHONE: ${SIGNUP_MAX_SHOPS_PER_PHONE:-2}
+    SIGNUP_SMS_HOURLY_CAP: ${SIGNUP_SMS_HOURLY_CAP:-300}
+    SIGNUP_BLOCKED_SLUGS: ${SIGNUP_BLOCKED_SLUGS:-}
+    SIGNUP_TEST_PHONES: ${SIGNUP_TEST_PHONES:-}
+    RAAYTI_ENV: ${RAAYTI_ENV:-production}
     API_PUBLIC_URL: https://api.${RAAYTI_DOMAIN}
     MEDIA_S3_ENDPOINT: ${MEDIA_S3_ENDPOINT:?MEDIA_S3_ENDPOINT is required}
     MEDIA_S3_REGION: ${MEDIA_S3_REGION:?MEDIA_S3_REGION is required}
