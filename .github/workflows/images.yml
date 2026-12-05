@@ -7,8 +7,9 @@ name: Images
 # Repository / environment configuration (Settings → Secrets and variables → Actions):
 #   vars.IMAGE_REGISTRY         registry + namespace, e.g. registry.example.ir/raayti or ghcr.io/<org>
 #                               (unset → ghcr.io/<owner>, authenticated with GITHUB_TOKEN)
-#   vars.RAAYTI_DOMAIN          the apex baked into the Next images (api./console./<slug>.admin., and shops
-#                               at <slug>.<it>), e.g. raayti.com (staging environment: staging.raayti.com)
+#   vars.RAAYTI_DOMAIN          the apex baked into the Next images (api./console./<slug>.admin., shops at
+#                               <slug>.<it>, and the marketing site on the apex itself), e.g. raayti.com
+#                               (staging environment: staging.raayti.com)
 #   vars.RAAYTI_SHOP_DOMAIN     optional separate shop apex for the web image (unset → RAAYTI_DOMAIN)
 #   vars.NODE_IMAGE             optional base-image override (an in-country mirror of node:26.3.0-alpine)
 #   vars.NPM_REGISTRY           optional npm mirror used during image builds
@@ -19,7 +20,10 @@ name: Images
 #   secrets.REGISTRY_PASSWORD   registry password / token (not needed for GHCR)
 #
 # Tags: the full git sha (immutable — deploy this) and the branch name (`main`, moving).
-# NEXT_PUBLIC_* values are compiled into admin/platform/web, so one image set = one domain. For a
+# NEXT_PUBLIC_* values are compiled into admin/platform/web/marketing, so one image set = one domain.
+# The marketing image is the strictest case: only NEXT_PUBLIC_SITE_URL=https://raayti.com builds an
+# indexable site, so a staging marketing image must never be retagged or promoted to production
+# (apps/marketing/AGENTS.md "One image per origin"); build production's from the production environment. For a
 # staging domain, run this workflow manually against a `staging` GitHub environment whose
 # variables point at the staging domain (deploy/RUNBOOK.md §GitHub staging environment). Any
 # environment other than production gets its name as a tag suffix (`<sha>-staging`,
@@ -52,7 +56,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                image: [api, admin, platform, web, caddy]
+                image: [api, admin, platform, web, marketing, caddy]
         env:
             REGISTRY: ${{ vars.IMAGE_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
             DOMAIN: ${{ vars.RAAYTI_DOMAIN }}
@@ -109,6 +113,10 @@ jobs:
                               echo "NEXT_PUBLIC_SHOPS_ROOT=$SHOP_DOMAIN"
                               echo "NEXT_PUBLIC_SITE_URL=https://$SHOP_DOMAIN"
                               [ -n "${{ vars.MEDIA_PUBLIC_URL }}" ] && echo "NEXT_PUBLIC_MEDIA_URL=${{ vars.MEDIA_PUBLIC_URL }}"
+                              echo "RAAYTI_TAG=${{ github.sha }}"
+                              ;;
+                          marketing)
+                              echo "NEXT_PUBLIC_SITE_URL=https://$DOMAIN"
                               echo "RAAYTI_TAG=${{ github.sha }}"
                               ;;
                           caddy)

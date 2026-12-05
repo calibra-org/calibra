@@ -6,6 +6,9 @@
  *
  * Per app: `build.mjs` (cold production build, median of `--build-runs`, + bundle stats) → `runtime-*.mjs` (`next start` + browser) →
  * `dev-loop.mjs` (`next dev`; it removes only `.next/dev`, so the production build survives).
+ * `--apps marketing` runs the build step only: the runtime and dev-loop probes drive a signed-in panel
+ * or a shop against the API, which the static landing has neither of. Its page is measured by
+ * `marketing-html.mjs`, `budgets.mjs` and `apps/marketing/tests` instead.
  * The perf stack (database copy, env files, API) is brought up first if `<out>/stack.json` has no
  * database yet (or with `--fresh-db`), and the API is (re)started from a fresh `node ace build`.
  * The stack is left running for follow-up runs; `node scripts/perf/stack.mjs down --out <dir>` drops it.
@@ -31,6 +34,7 @@ if (args["fresh-db"] || !readJson(path.join(out, "stack.json"))?.db) run("stack.
 run("stack.mjs", "api-up", "--build");
 for (const app of apps) {
     if (steps.has("build")) run("build.mjs", "--app", app, "--runs", String(args["build-runs"] ?? 3));
+    if (app === "marketing") continue;
     if (steps.has("runtime"))
         run(app === "web" ? "runtime-web.mjs" : "runtime-panel.mjs", ...(app === "web" ? [] : ["--app", app]));
     if (steps.has("dev")) run("dev-loop.mjs", "--app", app);

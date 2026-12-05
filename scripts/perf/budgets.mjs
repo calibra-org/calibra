@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * Per-route JavaScript budgets for the three Next apps (docs/performance-round-2.md §7.1). Reads a
+ * Per-route JavaScript budgets for the four Next apps (docs/performance-round-2.md §7.1). Reads a
  * finished production build and fails when a route ships more first-load JavaScript than its limit.
  *
- *   node scripts/perf/budgets.mjs [--check] [--apps admin,platform,web]   # CI: after `pnpm run build`
+ *   node scripts/perf/budgets.mjs [--check] [--apps admin,platform,web,marketing]   # CI: after `pnpm run build`
  *   node scripts/perf/budgets.mjs --update [--apps …]                    # limits := current size × 1.03
  *
  * What it measures is exactly what `build.mjs` measures, from `.next/diagnostics/route-bundle-stats.json`:
  * per route, gzip level 9 over the union of its first-load chunks; the chunks every route shares; and
- * the raw size of every CSS file under `.next/static`. `/_not-found` and `/_global-error` are left out.
- * Sizes are KB (1024 bytes).
+ * the raw size of every CSS file under `.next/static` (the limit; their gzip size is printed beside it,
+ * since that is what travels). `/_not-found` and `/_global-error` are left out. Sizes are KB (1024 bytes).
  *
  * The limits live in `scripts/perf/budgets/<app>.json`, one file per app so each owner ratchets its own:
  *
@@ -43,7 +43,7 @@ const option = (name) => {
     if (i === -1) return undefined;
     return argv[i].includes("=") ? argv[i].split("=")[1] : argv[i + 1];
 };
-const apps = String(option("apps") ?? "admin,platform,web").split(",");
+const apps = String(option("apps") ?? "admin,platform,web,marketing").split(",");
 const update = flag("update");
 
 const kb = (bytes) => Math.round((bytes / 1024) * 10) / 10;
@@ -88,13 +88,16 @@ function measure(app) {
         (acc, r) => (acc === null ? new Set(r.firstLoadChunkPaths) : new Set(r.firstLoadChunkPaths.filter((c) => acc.has(c)))),
         null,
     );
-    const css = walk(path.join(dir, ".next/static"), ".css").reduce((sum, f) => sum + statSync(f).size, 0);
+    const cssFiles = walk(path.join(dir, ".next/static"), ".css");
+    const css = cssFiles.reduce((sum, f) => sum + statSync(f).size, 0);
+    const cssGzip = cssFiles.reduce((sum, f) => sum + gzipSync(readFileSync(f), { level: 9 }).length, 0);
     const allChunks = walk(path.join(dir, ".next/static/chunks"), ".js");
     return {
         app,
         routes: Object.fromEntries(routes.map((r) => [r.route, kb(size(r.firstLoadChunkPaths))])),
         shared: kb(size([...(shared ?? [])])),
         css: kb(css),
+        cssGzip: kb(cssGzip),
         /** Whether `marker` appears in a route's first-load chunks, and anywhere in the app's chunks. */
         firstLoadWith(marker) {
             return routes.filter((r) => r.firstLoadChunkPaths.some((f) => read(f).includes(marker))).map((r) => r.route);
@@ -162,7 +165,7 @@ for (const app of apps) {
     const rows = check(measured, budget);
     failures.push(...rows);
     console.log(
-        `${app}: ${Object.keys(measured.routes).length} routes, shared ${measured.shared} KB, CSS ${measured.css} KB: ${rows.length ? `${rows.length} over budget` : "within budget"}`,
+        `${app}: ${Object.keys(measured.routes).length} routes, shared ${measured.shared} KB, CSS ${measured.css} KB raw (${measured.cssGzip} KB gzip): ${rows.length ? `${rows.length} over budget` : "within budget"}`,
     );
 }
 

@@ -56,7 +56,7 @@ jobs:
 
     test-frontend:
         runs-on: ubuntu-latest
-        timeout-minutes: 4
+        timeout-minutes: 6
         steps:
             - uses: actions/checkout@v4
             - uses: pnpm/action-setup@v4
@@ -70,7 +70,7 @@ jobs:
             - name: Build the tested apps' workspace dependencies
               # Some workspace packages (e.g. @raayti/links) are imported from their built dist/.
               run: pnpm --filter "@raayti/admin^..." --filter "@raayti/spin^..." run build
-            - run: pnpm --filter @raayti/sdk --filter @raayti/admin --filter @raayti/spin run test
+            - run: pnpm --filter @raayti/sdk --filter @raayti/admin --filter @raayti/spin --filter @raayti/marketing run test
 
     test-api:
         runs-on: ubuntu-latest
@@ -150,7 +150,9 @@ jobs:
 
     build:
         runs-on: ubuntu-latest
-        timeout-minutes: 6
+        # Four Next builds (admin, platform, web, marketing) plus Chromium for the marketing
+        # third-party check. 6 minutes fit three builds; re-measure after the first runs.
+        timeout-minutes: 12
         steps:
             - uses: actions/checkout@v4
             - uses: pnpm/action-setup@v4
@@ -164,6 +166,15 @@ jobs:
             - run: pnpm run build
             - name: Per-route JS budgets (scripts/perf/budgets/*.json)
               run: node scripts/perf/budgets.mjs --check
+            - name: Marketing document budget (server HTML of /, apps/marketing/AGENTS.md "Budgets")
+              run: node scripts/perf/marketing-html.mjs --max-gzip-kb 60 --max-elements 2000 --selector ".mk-hero-frame" --max-selector-elements 500
+            - name: Install Chromium for the marketing third-party check
+              run: pnpm --filter @raayti/marketing exec playwright install --with-deps chromium
+            - name: No request leaves raayti.com
+              run: |
+                  pnpm --filter @raayti/marketing start > /tmp/marketing.log 2>&1 &
+                  for _ in $(seq 1 60); do curl -sf http://localhost:3003/api/health > /dev/null && break; sleep 1; done
+                  node scripts/check-no-third-party.mjs --url http://localhost:3003/ || { tail -40 /tmp/marketing.log; exit 1; }
             - name: Assert the spin panel bundles React (no CDN)
               run: |
                   test -s packages/spin/dist/agent/client.js

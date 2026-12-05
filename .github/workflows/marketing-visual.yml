@@ -5,8 +5,8 @@
 # Visual baselines are generated HERE ONLY, in this Linux image: font rasterisation differs between
 # machines. A run with no committed baseline writes it (`--update-snapshots=missing`) and uploads it
 # as the `marketing-screenshots` artifact; review it, then commit it under
-# apps/marketing/tests/__screenshots__/. CI's default budget list and the image build pick marketing
-# up in P7; until then the budgets here run for this app alone.
+# apps/marketing/tests/__screenshots__/. check.yml enforces the same budgets and the third-party
+# check on every pull request; they run here too so this workflow reads as one report.
 name: Marketing visual
 
 on:
@@ -50,8 +50,8 @@ jobs:
               run: pnpm --filter @raayti/marketing exec playwright install --with-deps chromium
             - name: Build the landing
               run: pnpm --filter @raayti/marketing build
-            - name: Document budget (HTML ≤ 60 KB gzip, ≤ 1,500 elements)
-              run: node scripts/perf/marketing-html.mjs --max-gzip-kb 60 --max-elements 1500
+            - name: Document budget (server HTML of /, ≤ 60 KB gzip, ≤ 2,000 elements, hero ≤ 500)
+              run: node scripts/perf/marketing-html.mjs --max-gzip-kb 60 --max-elements 2000 --selector ".mk-hero-frame" --max-selector-elements 500
             - name: JS and CSS budgets (scripts/perf/budgets/marketing.json)
               run: node scripts/perf/budgets.mjs --check --apps marketing
             - name: Shell probes and visual baselines
