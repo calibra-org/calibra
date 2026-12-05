@@ -38,13 +38,15 @@ import { TenantProvisioningService } from "#services/tenant_provisioning_service
  * 1. A per-token lock (`signup:<sha256(token)>`, 30 s): a second concurrent submit is 409
  *    `E_SIGNUP_IN_PROGRESS`.
  * 2. Idempotency: an `Idempotency-Key` that already completed for the same verification replays the
- *    stored shop with a **fresh** handoff code (the first may be spent). A failed attempt does not
+ *    stored shop with a **fresh** handoff code (the first may be spent), but only while the `svt_`
+ *    token's TTL lasts; after that it is 410 `E_VERIFICATION_EXPIRED` (sign in with the phone). A failed attempt does not
  *    burn its key, so a retry after `E_SLUG_TAKEN` with the same key and a new slug works.
  * 3. Checks before any write: the token (unknown / expired → 410 `E_VERIFICATION_EXPIRED`, spent by
  *    another key → 409 `E_VERIFICATION_USED` + `existing_shops`), the slug rules (the E2 answer), and
  *    the per-phone cap (`SIGNUP_MAX_SHOPS_PER_PHONE` live self-serve shops, counted across tenants)
  *    → 403 `E_SIGNUP_SHOP_CAP` + `existing_shops`.
- * 4. One `postgres_admin` transaction: consume the `svt_` token (conditional update) →
+ * 4. One `postgres_admin` transaction: a per-phone advisory lock and a re-count of the cap (two live
+ *    tokens of one phone cannot both slip past it) → consume the `svt_` token (conditional update) →
  *    `provisionInTrx` on the default plan with `trialDays = SIGNUP_TRIAL_DAYS`, `setupFee: 0` (no
  *    day-one invoice) and the owner phone **from the token's row, never the body** → the ledger row
  *    → `tenants.attributes.signup` (and, in `review` mode, maintenance on with
@@ -141,9 +143,17 @@ async function verificationUsed(phone: string): Promise<SignupError> {
     });
 }
 
+/** 403 `E_SIGNUP_SHOP_CAP` with the shops the phone can sign in to instead. */
+async function shopCapRefusal(phone: string, limit: number): Promise<SignupError> {
+    return new SignupError(403, "E_SIGNUP_SHOP_CAP", "This phone already has the most shops it can open.", {
+        limit,
+        existing_shops: await existingShopsFor(phone),
+    });
+}
+
 /** Live self-serve shops whose owner has this phone, across every tenant. */
-async function selfServeShopCount(phone: string): Promise<number> {
-    const row = (await admin()
+async function selfServeShopCount(phone: string, client: TransactionClientContract | null = null): Promise<number> {
+    const row = (await (client ?? admin())
         .from("tenants")
         .join("users", "users.tenant_id", "tenants.id")
         .where("users.phone", phone)
@@ -228,6 +238,14 @@ export const SignupService = {
             .first()) as CompletedSignup | null;
         if (previous) {
             if (verification && Number(previous.verification_id) === verification.id && previous.tenant_id !== null) {
+                /**
+                 * The replay is for the double-click / retry window only: once the token's 20-minute
+                 * TTL is over, a stale token + key must not keep minting owner logins.
+                 */
+                if (verification.tokenExpired) {
+                    recordSignupResult("E_VERIFICATION_EXPIRED");
+                    throw expired();
+                }
                 return this.replay(Number(previous.tenant_id), previous.phone);
             }
             throw new SignupError(409, "E_IDEMPOTENCY_CONFLICT", "This request key belongs to another signup.");
@@ -256,11 +274,9 @@ export const SignupService = {
 
         const config = signupConfig();
         if ((await selfServeShopCount(phone)) >= config.maxShopsPerPhone) {
-            await recordFailure(input, phone, verification.id, "E_SIGNUP_SHOP_CAP");
-            throw new SignupError(403, "E_SIGNUP_SHOP_CAP", "This phone already has the most shops it can open.", {
-                limit: config.maxShopsPerPhone,
-                existing_shops: await existingShopsFor(phone),
-            });
+            const refusal = await shopCapRefusal(phone, config.maxShopsPerPhone);
+            await recordFailure(input, phone, verification.id, refusal.code);
+            throw refusal;
         }
 
         const planKey = await signupPlanKey();
@@ -271,7 +287,15 @@ export const SignupService = {
         }
 
         try {
-            return await this.provision(input, { ...verification, phone }, verdict.slug, planKey, mode, config.trialDays);
+            return await this.provision(
+                input,
+                { ...verification, phone },
+                verdict.slug,
+                planKey,
+                mode,
+                config.trialDays,
+                config.maxShopsPerPhone,
+            );
         } catch (error) {
             if (error instanceof SignupError) {
                 await recordFailure(input, phone, verification.id, error.code);
@@ -294,6 +318,7 @@ export const SignupService = {
         planKey: string,
         mode: SignupMode,
         trialDays: number,
+        maxShopsPerPhone: number,
     ): Promise<SignupCreateResult> {
         const email = input.email?.trim().toLowerCase() || null;
         const shopName = input.shopName.trim();
@@ -303,6 +328,15 @@ export const SignupService = {
         const ref = leadSourceRef(input.ref);
 
         const outcome = await admin().transaction(async (trx) => {
+            /**
+             * The per-token lock does not stop two live tokens of one phone racing past the cap
+             * pre-check, so the cap is re-counted under a per-phone transaction lock.
+             */
+            await trx.rawQuery("SELECT pg_advisory_xact_lock(hashtext(?))", [`signup:phone:${verification.phone}`]);
+            if ((await selfServeShopCount(verification.phone, trx)) >= maxShopsPerPhone) {
+                throw await shopCapRefusal(verification.phone, maxShopsPerPhone);
+            }
+
             const consumed = await trx
                 .from("signup_verifications")
                 .where("id", verification.id)

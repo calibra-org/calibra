@@ -161,6 +161,22 @@ test.group("Signup / create a shop", (group) => {
         assert.lengthOf(await admin().from("signup_handoff_tokens").where("tenant_id", first.body().data.tenant.id), 2);
     });
 
+    test("a replay after the token's TTL is 410 E_VERIFICATION_EXPIRED and mints no handoff", async ({ client, assert }) => {
+        const phone = freshPhone();
+        const token = await verifiedToken(client, sms, phone);
+        const key = idempotencyKey();
+        const first = await create(client, { token, key });
+        first.assertStatus(201);
+        await admin()
+            .from("signup_verifications")
+            .where("phone", phone)
+            .update({ token_expires_at: new Date(Date.now() - 1000) });
+        const late = await create(client, { token, key });
+        late.assertStatus(410);
+        assert.equal(late.body().errors[0].code, "E_VERIFICATION_EXPIRED");
+        assert.lengthOf(await admin().from("signup_handoff_tokens").where("tenant_id", first.body().data.tenant.id), 1);
+    });
+
     test("a double submit creates one shop", async ({ client, assert }) => {
         const token = await verifiedToken(client, sms, freshPhone());
         const key = idempotencyKey();
@@ -263,6 +279,27 @@ test.group("Signup / create a shop", (group) => {
 
         const verification = await admin().from("signup_verifications").where("phone", phone).orderBy("id", "desc").firstOrFail();
         assert.isNull(verification.token_consumed_at, "a refused create leaves the token usable");
+    });
+
+    test("two live tokens of one phone racing at the cap minus one: one 201 and one 403", async ({ client, assert }) => {
+        setSignupEnv({ SIGNUP_MAX_SHOPS_PER_PHONE: 2 });
+        const phone = freshPhone();
+        (await create(client, { token: await verifiedToken(client, sms, phone) })).assertStatus(201);
+        await signupBuckets().otpPhoneMinute.delete(`signup:otp:phone:1m:${phone}`);
+        const a = await verifiedToken(client, sms, phone);
+        await signupBuckets().otpPhoneMinute.delete(`signup:otp:phone:1m:${phone}`);
+        const b = await verifiedToken(client, sms, phone);
+
+        const results = await Promise.all([create(client, { token: a }), create(client, { token: b })]);
+        assert.deepEqual(results.map((res) => res.status()).sort(), [201, 403]);
+        assert.equal(results.find((res) => res.status() === 403)!.body().errors[0].code, "E_SIGNUP_SHOP_CAP");
+        const owned = await admin()
+            .from("users")
+            .where("phone", phone)
+            .where("is_shop_owner", true)
+            .countDistinct("tenant_id as total")
+            .firstOrFail();
+        assert.equal(Number(owned.total), 2);
     });
 
     test("a provisioning failure rolls everything back and leaves the token and key reusable", async ({ client, assert }) => {
