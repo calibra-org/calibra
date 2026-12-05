@@ -1,4 +1,6 @@
-import { setRequestLocale } from "next-intl/server";
+import { jsonLdText } from "@raayti/shared/json-ld";
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Chapter } from "#/components/chapter/chapter";
 import { Continuity } from "#/components/continuity/continuity";
@@ -13,6 +15,10 @@ import { Rails } from "#/components/rails/rails";
 import { Support } from "#/components/support/support";
 import { anchors } from "#/lib/anchors";
 import type { MarketingLocale } from "#/lib/i18n/routing";
+import { canonical } from "#/lib/metadata";
+import { routes } from "#/lib/routes";
+import { siteUrl } from "#/lib/site";
+import { siteGraph } from "#/lib/structured-data";
 import { COMPOSER_BEATS, COMPOSER_FLIP_STEP } from "#/mocks/composer/beats";
 import { ComposerShot } from "#/mocks/composer/composer-shot";
 import { ThemeCard } from "#/mocks/composer/theme-card";
@@ -31,6 +37,9 @@ import { SlotCard } from "#/mocks/shipping/slot-card";
  */
 export const ensureStatic = "navigation";
 
+/** The landing is the site's canonical root; title, description and card come from the layout. */
+export const metadata: Metadata = canonical(routes.home.generate());
+
 interface PageProps {
     params: Promise<{ locale: MarketingLocale }>;
 }
@@ -39,15 +48,19 @@ interface PageProps {
  * The landing, top to bottom in PLAN §3.1 order: hero, integrations, manifesto, the DM section, the
  * four chapters and the craft band, continuity, support (owner-gated: renders nothing until the
  * owner's channels exist), the FAQ and the final CTA with the inline lead form at `#start`.
+ * The site's structured data (`Organization`, `WebSite`, `SoftwareApplication`) opens `main`.
  * Keylines per §3.3a: after the manifesto, between the DM section and each chapter, and before
  * support / the FAQ (the footer draws the seventh); none between chapter 4 and the craft band.
  */
 export default async function HomePage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
+    const brand = await getTranslations("brand");
+    const graph = siteGraph({ base: siteUrl, name: brand("name") });
 
     return (
         <main id={anchors.main}>
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }} />
             <Hero />
             <Rails />
             <Manifesto />

@@ -10,10 +10,10 @@ Mocks show demo data for «دانه و دم» (`src/mocks/demo-shop.ts`), labell
 
 | ✓ | Claim | Where | Evidence |
 |---|---|---|---|
-| ☐ | ZarinPal works from day one; Zibal too (strip) | `hero.sub`, `rails` | `apps/api/app/services/payments/providers/zarinpal_provider.ts:58`, `zibal_provider.ts:51` (both `live`); refusal of stubs `apps/api/app/services/payment_adapter_registry.ts:78-111` |
-| ☐ | Tipax, Chapar, Snapp Box, Alopeyk are ready carriers | `hero.sub`, `rails` | `apps/api/app/services/shipping/carriers.ts:37-95` |
-| ☐ | SMS through Kavenegar or SMS.ir | `hero.sub`, `rails`, hero S5d | `apps/api/app/services/messaging/sms_registry.ts:12,63-64` |
-| ☐ | Jalali calendar throughout | `hero.sub`, manifesto | `apps/admin/src/components/ui/date-picker/smart/parse-smart.ts:17-38`; `apps/api/app/services/shipping/delivery_estimate.ts:6-10` |
+| ☐ | ZarinPal works from day one; Zibal too (strip) | `hero.sub`, `rails`, `meta.description` | `apps/api/app/services/payments/providers/zarinpal_provider.ts:58`, `zibal_provider.ts:51` (both `live`); refusal of stubs `apps/api/app/services/payment_adapter_registry.ts:78-111` |
+| ☐ | Tipax, Chapar, Snapp Box, Alopeyk are ready carriers | `hero.sub`, `rails`, `meta.description` | `apps/api/app/services/shipping/carriers.ts:37-95` |
+| ☐ | SMS through Kavenegar or SMS.ir | `hero.sub`, `rails`, hero S5d, `meta.description` | `apps/api/app/services/messaging/sms_registry.ts:12,63-64` |
+| ☐ | Jalali calendar throughout | `hero.sub`, manifesto, `meta.description` | `apps/admin/src/components/ui/date-picker/smart/parse-smart.ts:17-38`; `apps/api/app/services/shipping/delivery_estimate.ts:6-10` |
 | ☐ | An order arrives, is paid, ships with a tracking code and the customer gets an SMS (hero story) | hero mock | `apps/api/app/services/payments/providers/zarinpal_provider.ts:58`; tracking `apps/admin/messages/fa.json` → `Orders.list.preview.shipping.tracking`; shipped SMS `apps/admin/messages/fa.json` → `Settings.notificationsPage.sms.order_shipped` |
 
 ## Manifesto and DM section

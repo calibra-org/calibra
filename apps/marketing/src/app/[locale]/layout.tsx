@@ -11,18 +11,22 @@ import { LeadDialog } from "#/components/lead/lead-dialog";
 import { leadStrings } from "#/components/lead/lead-strings";
 import { fontVariables } from "#/lib/fonts";
 import { type MarketingLocale, routing } from "#/lib/i18n/routing";
-import { siteUrl } from "#/lib/site";
+import { siteMetadata } from "#/lib/metadata";
+import { indexable, siteUrl } from "#/lib/site";
 import "#/styles/globals.css";
 
 /**
- * Placeholder metadata; P6 replaces it with `generateMetadata` (title, description, OG, canonical).
- * `formatDetection.telephone: false` keeps iOS from turning order numbers and prices into dial links.
+ * The metadata every page inherits (PLAN P6.1, `#/lib/metadata`): title, description, the `fa_IR`
+ * share card, and `index` on the production build only. Pages add their own canonical and title.
  */
-export const metadata: Metadata = {
-    metadataBase: siteUrl,
-    title: "رایتی",
-    formatDetection: { telephone: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations({ locale: routing.defaultLocale, namespace: "meta" });
+    const brand = await getTranslations({ locale: routing.defaultLocale, namespace: "brand" });
+    return siteMetadata(
+        { title: t("title"), description: t("description"), ogAlt: t("ogAlt"), siteName: brand("name") },
+        { base: siteUrl, indexable },
+    );
+}
 
 /**
  * Light only (C29): `only light` opts the page out of Chromium's auto-dark, and the browser chrome
