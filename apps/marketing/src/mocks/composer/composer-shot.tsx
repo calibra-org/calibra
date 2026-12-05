@@ -47,11 +47,11 @@ function ProductCard({ product }: { product: ProductKey }) {
     const item = products[product];
     return (
         <div className="flex min-w-0 flex-col gap-1.5 max-md:[&:nth-child(n+3)]:hidden">
-            <div className="grid h-28 place-items-center rounded-md bg-inset">
+            <div className="grid h-24 place-items-center rounded-md bg-inset max-md:h-20">
                 <HeroIcon name="package" className="size-6 text-disabled" strokeWidth={1.25} />
             </div>
             <p className="truncate text-foreground text-ui">{item.name}</p>
-            <p className="font-semibold text-foreground text-ui tabular-nums">{money(item.price)}</p>
+            <p className="font-semibold text-foreground text-ui">{money(item.price)}</p>
         </div>
     );
 }
@@ -74,7 +74,7 @@ function CanvasSection({
     chip?: string;
 }) {
     return (
-        <section data-flip="" className={cn("cmp-section relative flex flex-col gap-3 px-6 py-4 max-md:px-4", className)}>
+        <section data-flip="" className={cn("cmp-section relative flex flex-col gap-3 px-6 pt-6 pb-4 max-md:px-4", className)}>
             {chip !== undefined && <span className="cmp-chip">{chip}</span>}
             <div className="flex items-center gap-3">
                 <h3 className="font-semibold text-body text-foreground-heading">{composerString(title)}</h3>
@@ -157,7 +157,7 @@ export function ComposerShot() {
                     </ol>
                 </div>
 
-                <div className="min-w-0 flex-1 bg-muted p-6 max-md:p-0">
+                <div className="min-w-0 flex-1 bg-muted px-6 pt-4 max-md:p-0">
                     <div className="cmp-page flex flex-col rounded-t-lg bg-background shadow-xs max-md:rounded-none">
                         <div className="flex h-12 shrink-0 items-center gap-6 border-border-subtle border-b px-6 max-md:px-4">
                             <span className="flex items-center gap-2 font-semibold text-body text-foreground">
@@ -175,13 +175,13 @@ export function ComposerShot() {
                         </div>
 
                         <div className="flex flex-col">
-                            <div className="cmp-banner relative order-1 mx-6 mt-5 mb-1 flex h-40 flex-col items-start justify-center gap-2 rounded-lg bg-inset px-8 max-md:mx-3 max-md:h-36 max-md:px-5">
+                            <div className="cmp-banner relative order-1 mx-6 mt-4 mb-1 flex h-32 flex-col items-start justify-center gap-1.5 rounded-lg bg-inset px-8 max-md:mx-3 max-md:mt-3 max-md:h-24 max-md:gap-1 max-md:px-5">
                                 <span className="cmp-chip">{composerString("banners:hero.label")}</span>
                                 <p className="font-semibold text-[22px] text-foreground-heading leading-9 max-md:text-[18px]">
                                     {banner.title}
                                 </p>
                                 <p className="text-muted-foreground text-ui max-md:hidden">{banner.sub}</p>
-                                <span className="cmp-accent-fill mt-1 rounded-md px-4 py-1.5 font-semibold text-on-swatch text-ui">
+                                <span className="cmp-accent-fill mt-1 rounded-md max-md:mt-0 px-4 py-1.5 font-semibold text-on-swatch text-ui">
                                     {banner.cta}
                                 </span>
                                 {bannerArt === null ? null : (

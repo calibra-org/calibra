@@ -50,7 +50,7 @@ export function RefundDialog() {
                             <li key={line.product.key} className="flex items-center gap-3 py-2">
                                 <span className="flex min-w-0 flex-1 flex-col">
                                     <span className="truncate text-foreground text-ui">{line.product.name}</span>
-                                    <span className="text-meta text-muted-foreground">
+                                    <span className="ord-unit text-meta text-muted-foreground">
                                         {adminString("Orders.record.refundDialog.unitPrice", {
                                             amount: money(line.product.price),
                                         })}
@@ -95,7 +95,7 @@ export function RefundDialog() {
             <div className="flex flex-col gap-1 rounded-md bg-inset px-3 py-2.5">
                 <span className="flex items-baseline justify-between gap-3">
                     <span className="text-muted-foreground text-ui">{adminString("Orders.record.refundDialog.total")}</span>
-                    <span className="grid font-semibold text-body text-foreground tabular-nums">
+                    <span className="grid font-semibold text-body text-foreground">
                         <span className="ord-zero col-start-1 row-start-1">{money(0)}</span>
                         <span className="ord-count col-start-1 row-start-1">{UNIT}</span>
                     </span>

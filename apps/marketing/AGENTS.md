@@ -75,6 +75,8 @@ Links come from `routes` in `#/lib/routes` (`routes.home.generate()`), never a p
 
 Enforced in CI from P7 (`scripts/perf/budgets/marketing.json`): `/` ≤ 150 KB gzip first-load JS, CSS ≤ 50 KB raw, HTML ≤ 60 KB compressed, ≤ 1,500 DOM nodes, lab LCP ≤ 1.8 s on a throttled Pixel 7, CLS ≤ 0.02, and no request leaves `raayti.com` (fonts are self-hosted through `next/font/local`; never Google Fonts).
 
+Open for P7 (owner decision): the built CSS is ~92 KB raw against the 50 KB line above. Either raise the budget (as the admin's was, quality over CSS budget) or trim (e.g. fold each shot's repeated reduced-motion / Save-Data held-state blocks); never strip polish to meet it. The number here and `budgets/marketing.json` must agree before sign-off.
+
 ## Art
 
 Raster art lives in `public/art/` (owner-generated; neutral placeholders until delivered). The prompt for every file is kept in the research plan (`.claude/research/PLAN.md` §5), not in `public/`, so it is never served.

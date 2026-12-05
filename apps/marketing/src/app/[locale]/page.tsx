@@ -55,7 +55,7 @@ export default async function HomePage({ params }: PageProps) {
                 shot={<ComposerShot />}
                 floating={<ThemeCard />}
                 clearTop={56}
-                heights={{ lg: 620, sm: 360 }}
+                heights={{ lg: 672, sm: 432 }}
                 beats={COMPOSER_BEATS}
                 flipOn={COMPOSER_FLIP_STEP}
             />

@@ -103,22 +103,28 @@
 .cmp-section::after {
     inset: 4px 12px;
 }
+/**
+ * The chip hangs centred on the outline's top edge (the banner's at 0, a section's at its 4px inset),
+ * so the section's own heading below clears it; a section's `pt-6` keeps 10px between the two.
+ */
 .cmp-chip {
     position: absolute;
     z-index: 1;
-    inset-block-start: -10px;
+    inset-block-start: 0;
     inset-inline-start: 12px;
+    block-size: 20px;
     border-radius: 4px;
-    padding: 1px 8px;
+    padding-inline: 8px;
     background-color: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
-    font-size: var(--text-micro);
+    font-size: var(--text-meta);
     font-weight: 600;
-    line-height: 18px;
+    line-height: 20px;
+    translate: 0 -50%;
     opacity: 0;
 }
 .cmp-section > .cmp-chip {
-    inset-block-start: -6px;
+    inset-block-start: 4px;
     inset-inline-start: 24px;
 }
 .cmp-banner::after,
@@ -225,9 +231,31 @@
     }
 }
 
+/**
+ * The Composer's own dissolve: the selected section is the chapter's subject, so the fades stay an
+ * edge band past it instead of the stage's default 300px bottom and 400px side. From 1024 up a short
+ * bottom fade and a 96px side band (the ring sits 60px into the mask, so it stays legible); at
+ * 768–1023, where the column crops the canvas, a hard crop at the panel edge (no side fade) so the
+ * selection ring is cut cleanly, never ghosted; on phones a 64px bottom fade below the prices.
+ */
+.mk-shot-stage:has(.cmp) {
+    --shot-fade-b: 140px;
+    --shot-fade-end: 96px;
+}
+
 /** 768–1023: the cropped column has no room for the theme card beside the banner (`composer-shot.tsx`). */
 @media (max-width: 1023px) {
     .mk-shot-float:has(> .cmp-theme) {
         display: none;
+    }
+
+    .mk-shot-stage:has(.cmp) {
+        --shot-fade-end: 0px;
+    }
+}
+
+@media (max-width: 767px) {
+    .mk-shot-stage:has(.cmp) {
+        --shot-fade-b: 64px;
     }
 }

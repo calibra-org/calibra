@@ -68,14 +68,15 @@ function PaymentCell({ payment }: { payment: OrdersListRow["payment"] }) {
  * in six columns: number, date, status, customer, total, payment (gateway logo + pill). The refund
  * dialog floats over it (`refund-dialog.tsx`); `orders.css` holds the states and the phone restyle.
  *
- * Under 768 the same DOM is one card: the title and the first three orders, each on two lines
+ * From 768 to 1023 the list fits the column in four columns (number, status, total, payment) and the
+ * dialog narrows over the payment column. Under 768 the same DOM is one card: the title and the first three orders, each on two lines
  * (PLAN §3.3 "Mobile shots": orders grid → 3 stacked rows). Server markup, decorative.
  */
 export function OrdersShot() {
     return (
         <div
             data-admin-mock=""
-            className="ord relative flex h-full w-[1344px] flex-col bg-card px-8 pt-7 max-md:w-full max-md:px-4 max-md:pt-4"
+            className="ord relative flex h-full w-[1344px] flex-col bg-card px-8 pt-7 max-lg:w-full max-md:px-4 max-md:pt-4"
         >
             <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-0.5">
@@ -110,7 +111,7 @@ export function OrdersShot() {
                         {adminString(tab.label)}
                     </span>
                 ))}
-                <span className={cn(buttonClass("ghost", "sm"), "ms-1 text-muted-foreground")}>
+                <span className={cn(buttonClass("ghost", "sm"), "ms-1 text-muted-foreground max-lg:hidden")}>
                     {adminString("Orders.list.tabs.more")}
                     <HeroIcon name="chevronDown" className="size-3.5" />
                 </span>
@@ -132,7 +133,7 @@ export function OrdersShot() {
                         <span className="ord-date text-muted-foreground">{shopTimeLabel(order.placed)}</span>
                         <OrderStatusBadge status={order.status} />
                         <span className="ord-customer truncate text-foreground">{order.customer.name}</span>
-                        <span className="ord-total font-medium text-foreground tabular-nums">{money(order.total)}</span>
+                        <span className="ord-total font-medium text-foreground">{money(order.total)}</span>
                         <PaymentCell payment={order.payment} />
                     </div>
                 ))}

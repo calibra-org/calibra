@@ -177,8 +177,16 @@
     opacity: var(--pick);
     counter-reset: refund var(--ord-refund);
 }
+/**
+ * Proportional figures, as the dialog's prose amounts print them (Vazirmatn's dot-sized «۰» gaps
+ * under `tnum`); the box holds 7ch so the unit beside it does not jitter while the count ticks.
+ */
 .ord-count::before {
     content: counter(refund, persian) "٬۰۰۰";
+    display: inline-block;
+    min-inline-size: 7ch;
+    font-variant-numeric: normal;
+    text-align: end;
 }
 
 .ord-submit-idle {
@@ -237,14 +245,42 @@
 }
 
 /**
- * 768–1023: the column crops the list at its inline end, so a dialog pinned there would cut through
- * whichever pill lands under its edge. Anchor it from the start side instead, its edge on the date
- * and status boundary (32 + 116 + 140 = 288px in), so the number and date columns stay whole beside it.
+ * 768–1023: the list fits the column in four columns (number, status, total, payment; date and
+ * customer drop out), and the dialog narrows to 320, loses the per-line price sublines and sits low
+ * at the inline end, over the payment column only, so number, status and total stay readable.
  */
 @media (min-width: 768px) and (max-width: 1023px) {
+    /** The list fits the column now, so the panel ends at its own edge instead of a side fade. */
+    .mk-shot-stage:has(.ord) {
+        --shot-fade-end: 0px;
+    }
+
+    .ord-tab {
+        white-space: nowrap;
+    }
+
+    .ord-grid {
+        grid-template-columns: 96px 132px 140px minmax(0, 1fr);
+    }
+
+    .ord-head > :nth-child(2),
+    .ord-head > :nth-child(4),
+    .ord-date,
+    .ord-customer {
+        display: none;
+    }
+
     .mk-shot-float:has(> .ord-dialog) {
-        inset-inline-start: 288px;
-        inset-inline-end: auto;
+        inset-block: auto 24px;
+        inset-inline-end: max(-16px, calc(16px - var(--mk-gutter)));
+    }
+
+    .mk-shot-float > .ord-dialog {
+        inline-size: 320px;
+    }
+
+    .ord-unit {
+        display: none;
     }
 }
 
@@ -279,6 +315,7 @@
     }
     .ord-total {
         grid-area: total;
+        justify-self: end;
     }
     .ord-customer {
         grid-area: customer;
