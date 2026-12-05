@@ -1,15 +1,16 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { useActionState, useEffect } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { loginAction } from "#/lib/auth-actions";
 
-import { PhoneLoginForm } from "./PhoneLoginForm";
+/** Loaded only when phone login is on, so the default login page ships the email form alone. */
+const LoginMethodTabs = dynamic(() => import("./LoginMethodTabs").then((module) => module.LoginMethodTabs));
 
 export type LoginMethod = "mobile" | "email";
 
@@ -36,26 +37,8 @@ const DEV_PREFILL =
  * and server action.
  */
 export function LoginForm({ locale, defaultMethod = "email", phoneLogin = false }: LoginFormProps) {
-    const t = useTranslations("Login");
     if (!phoneLogin) return <EmailLoginForm locale={locale} />;
-    return (
-        <Tabs defaultValue={defaultMethod}>
-            <TabsList className="w-full" aria-label={t("methodLabel")}>
-                <TabsTrigger value="mobile" className="flex-1">
-                    {t("tabMobile")}
-                </TabsTrigger>
-                <TabsTrigger value="email" className="flex-1">
-                    {t("tabEmail")}
-                </TabsTrigger>
-            </TabsList>
-            <TabsContent value="mobile">
-                <PhoneLoginForm locale={locale} />
-            </TabsContent>
-            <TabsContent value="email">
-                <EmailLoginForm locale={locale} />
-            </TabsContent>
-        </Tabs>
-    );
+    return <LoginMethodTabs locale={locale} defaultMethod={defaultMethod} emailForm={<EmailLoginForm locale={locale} />} />;
 }
 
 function EmailLoginForm({ locale }: { locale: string }) {
