@@ -28,7 +28,15 @@ pnpm --filter @raayti/marketing exec playwright test --grep-invert @visual   # s
 node scripts/check-no-third-party.mjs --url http://localhost:3003/      # no request leaves the origin (needs a running server)
 ```
 
-Visual baselines (`tests/visual.spec.ts`, `@visual`) are generated only by the `Marketing visual` workflow in CI's Linux image, never on a laptop.
+Committed visual baselines (`tests/visual.spec.ts` and the hero timeline in `tests/motion.spec.ts`, tagged `@visual`) come only from the `Marketing visual` workflow in CI's Linux image. A run outside CI compares against `tests/__screenshots__/local/<project>/`, which is git-ignored, so a laptop can generate and check its own set (`--update-snapshots=missing` the first time) without touching the committed ones. Build with `NEXT_PUBLIC_HERO_TEST_HOOK=1` for any Playwright run: the hero probes, the hero baseline and the axe pass open `/?hero=final`.
+
+## QA (P10)
+
+- **Projects** (`playwright.config.ts`): 390 (touch), 390 reduced motion, 768, 1440, 1440 reduced motion. A check that applies to one width or one motion mode skips itself elsewhere; `test.skip(({ reducedMotion }) => …)` is the pattern.
+- **Specs**: `visual` (each section's final state, opened under reduced motion so no baseline depends on timing; the hero through `?hero=final`; overlays; result pages), `a11y` (axe-core with WCAG 2.2 A/AA plus best practice, zero violations; one `h1`; a focus ring on every Tab stop), `reduced-motion` (one test and one capture per row of PLAN §3.5), `rtl` (the P10.6 checklist), `console` (no error on any page). `tests/ready.ts` has `openReady`, `revealDeferred` (renders the `content-visibility: auto` bands) and `walkPage` (scrolls so every in-view script plays, then waits it out).
+- **Evidence captures**: `capture()` in `tests/audit.ts` attaches a PNG to the report and, when `MK_AUDIT_DIR` is set, also writes it to `$MK_AUDIT_DIR/<project>/`. These captures are evidence for a person, not baselines.
+- **Checklists**: `docs/a11y-checklist.md` (accessibility, reduced motion, RTL) and `docs/launch-checklist.md` (CI gates, cut-over, SEO, share cards). A machine-checked line is ticked and names its spec. A person's line stays unticked until the owner does it.
+- **Demo data with Latin** (a model name such as «V60») renders through `IsolatedText` (`src/mocks/isolated-text.tsx`), which wraps each Latin run in `<bdi lang="en" dir="ltr">`; `tests/rtl.spec.ts` fails on any visible Latin letter or ASCII digit outside an isolated run.
 
 ## Rendering: static only
 
@@ -101,6 +109,8 @@ Two lines are nearly full after P6: HTML has 1.0 KB gzip left (59.0/60) and shar
 - **Shared JS**: keep `cn`/`tailwind-merge` and the route table out of every client island and the error pages (the 12 KB already won); move any new client-only behaviour into a route-level or lazily imported island (`next/dynamic` or an `import()` on first interaction, as the lead dialog's form could be) instead of the layout; prefer native elements (`<dialog>`, `<details>`, CSS `:target`/`:has()`) over JS state; check `node scripts/perf/budgets.mjs --apps marketing` after any new `"use client"` import, since a single shared helper lands in every page's first load.
 
 P7 (2026-12-05) added no UI: the numbers above are re-measured on the P7 build and unchanged, apart from the CSS limit, recomputed from the measured size by the ruling's own formula. The rulings stand for the owner to confirm or overturn: CSS 136 KB raw (owner prefers quality over size; the admin may reach 200 KB), DOM 2,000 elements on the server HTML of `/` with the hero ≤ 500, shared first-load JS 140 KB gzip.
+
+P10 (2026-12-05) added tests, checklists and one markup fix: `IsolatedText` wraps «V60» in `<bdi>` in the hero's top products and the Composer, which costs 2 elements and 0.1 KB gzip. Re-measured on the P10 build: **1,790 elements, hero 479; HTML 59.1 KB gzip, 48.1 KB zstd; shared JS 139.4 KB; CSS 117.5 KB raw, 23.1 KB gzip**, all within the rulings, so the limits are unchanged. A build with `NEXT_PUBLIC_HERO_TEST_HOOK=1` (the visual workflow's build) measures the same. The rulings stand for the owner to confirm or overturn: CSS = the measured size rounded up plus 15% headroom (136 KB raw, gzip reported beside it); DOM = 2,000 elements on the server HTML of `/` with the hero ≤ 500; shared first-load JS = 140 KB gzip. No dead CSS was found in this pass, and no polish was stripped.
 
 Re-measure after every phase that adds UI (`node scripts/perf/marketing-html.mjs`, `node scripts/perf/budgets.mjs --apps marketing`, each alone after a build) and move this table and `budgets/marketing.json` together.
 
