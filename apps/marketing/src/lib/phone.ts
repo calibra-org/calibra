@@ -1,28 +1,15 @@
 import { toEnglishDigits, toPersianDigits } from "@raayti/shared/digits";
 
 /**
- * The lead form's phone rules, copied from the API's `apps/api/app/services/messaging/phone.ts`
+ * The lead form's phone rules, following the API's `apps/api/app/services/messaging/phone.ts`
  * (`normalizeIranianMobile`), which stays the authority: the server action checks a number here
  * first only so an obvious typo answers at once instead of costing a round trip. `phone.test.ts`
  * runs the three formats the PLAN's acceptance names («۰۹۱۲۱۲۳۴۵۶۷», «0912 123 4567»,
  * «+989121234567») plus the API's own cases.
  */
 
-/**
- * The local `09xxxxxxxxx` form of an Iranian mobile typed any way (Persian, Arabic-Indic or Latin
- * digits; spaces, dashes, brackets; `+98`, `0098`, `98` or no prefix), or `null` when it is not one.
- */
-export function normalizeIranianMobile(input: string | null | undefined): string | null {
-    if (typeof input !== "string") return null;
-    let digits = toEnglishDigits(input).replace(/[\s\-().]/g, "");
-    if (digits.startsWith("+")) digits = digits.slice(1);
-    if (!/^\d+$/.test(digits)) return null;
-    if (digits.startsWith("0098")) digits = digits.slice(4);
-    else if (digits.startsWith("98") && digits.length === 12) digits = digits.slice(2);
-    else if (digits.startsWith("0")) digits = digits.slice(1);
-    if (!/^9\d{9}$/.test(digits)) return null;
-    return `0${digits}`;
-}
+/** The shared copy of the API's rule (`@raayti/shared/phone`). */
+export { normalizeIranianMobile } from "@raayti/shared/phone";
 
 /**
  * A normalised mobile as the field shows it once the visitor leaves it: Persian digits in the

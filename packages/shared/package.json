@@ -19,6 +19,10 @@
             "types": "./src/digits.ts",
             "import": "./src/digits.ts"
         },
+        "./phone": {
+            "types": "./src/phone.ts",
+            "import": "./src/phone.ts"
+        },
         "./money": {
             "types": "./src/money.ts",
             "import": "./src/money.ts"
