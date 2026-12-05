@@ -5,6 +5,17 @@
  */
 export const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3003");
 
+/** The production origin: the one deployment search engines may index. */
+export const productionOrigin = "https://raayti.com";
+
+/**
+ * Whether this build may be indexed (PLAN P6.1: "index in production only"). Only a build whose
+ * `NEXT_PUBLIC_SITE_URL` is the production origin says `index` and serves an allowing `robots.txt`;
+ * a laptop, a spin or a staging build says `noindex` and disallows everything. Staging's Caddy sends
+ * `X-Robots-Tag: noindex` on top (P7), for the case where one image is promoted from staging.
+ */
+export const indexable = siteUrl.origin === productionOrigin;
+
 /** Whether self-serve signup is open (P9): every «شروع رایگان» then links to `/signup`, not `#start`. */
 export const signupOpen = process.env.NEXT_PUBLIC_SIGNUP_OPEN === "true";
 
