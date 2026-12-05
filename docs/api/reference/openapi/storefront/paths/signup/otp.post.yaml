@@ -1,0 +1,83 @@
+operationId: signupOtpRequest
+summary: Send a signup code to an Iranian mobile
+description: >
+    Sends a 5-digit code (valid 120 s; another may be asked for after 60 s) through the platform SMS
+    provider. The SMS ends with the WebOTP line `@<domain> #<code>`. The answer is identical whether
+    or not the phone already owns shops. A filled `website` honeypot or a submit under 2 s after
+    `form_started_at` gets the same 200 with nothing sent. Limits: 10 codes an hour and 30 a day per
+    IP; one a minute, 3 per 10 minutes and 6 a day per phone (429 `E_SIGNUP_OTP_RATE_LIMITED`); a phone
+    locked after 10 wrong codes is 429 `E_OTP_LOCKED`; the platform-wide hourly SMS breaker
+    (`SIGNUP_SMS_HOURLY_CAP`) is 503 `E_SIGNUP_PAUSED`; a provider failure, or the `log` driver, is
+    503 `E_SIGNUP_SMS_UNAVAILABLE`. On staging (`RAAYTI_ENV=staging`) `SIGNUP_TEST_PHONES` get their
+    fixed code and no SMS.
+
+    Signup ships closed: with `SIGNUP_MODE` unset or `closed` every signup route answers 503
+    `E_SIGNUP_PAUSED`. Tenant-less, and called only by the marketing server over the internal network
+    (forwarding the browser IP as `X-Forwarded-For`); the public `api.` host answers 404.
+tags: [Signup]
+security: []
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [phone]
+                properties:
+                    phone:
+                        type: string
+                        maxLength: 32
+                        examples: ["۰۹۱۲۱۲۳۴۵۶۷", "+989121234567"]
+                    website:
+                        type: [string, "null"]
+                        maxLength: 500
+                        description: Honeypot. Hidden from people; must stay empty.
+                    form_started_at:
+                        type: [number, "null"]
+                        minimum: 0
+                        description: When the form was rendered, in Unix seconds or milliseconds.
+responses:
+    "200":
+        description: Code sent (or a silently dropped bot).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/SignupCodeSent.yaml" }
+    "422":
+        description: Not an Iranian mobile (`E_PHONE_INVALID`), or a malformed body.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }
+    "429":
+        description: A per-IP or per-phone budget is spent, or the phone is locked (`Retry-After`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }
+    "503":
+        description: Signup closed or SMS breaker open (`E_SIGNUP_PAUSED`), or the code could not be sent (`E_SIGNUP_SMS_UNAVAILABLE`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }

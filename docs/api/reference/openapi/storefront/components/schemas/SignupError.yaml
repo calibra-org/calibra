@@ -1,0 +1,37 @@
+title: SignupError
+description: >
+    A refusal from a signup endpoint. `message` is localized (Persian by default); `code` is stable.
+    Rate limits also carry `retry_after` (seconds, same as the `Retry-After` header); slug refusals
+    carry `field`, `slug`, `reason` and `suggestions`; `E_VERIFICATION_USED` and `E_SIGNUP_SHOP_CAP`
+    carry `existing_shops`.
+type: object
+properties:
+    message: { type: string }
+    code:
+        type: string
+        enum:
+            - E_SIGNUP_PAUSED
+            - E_SIGNUP_SMS_UNAVAILABLE
+            - E_SIGNUP_OTP_RATE_LIMITED
+            - E_SIGNUP_RATE_LIMITED
+            - E_PHONE_INVALID
+            - E_INVALID_OTP
+            - E_OTP_LOCKED
+            - E_VERIFICATION_EXPIRED
+            - E_VERIFICATION_USED
+            - E_IDEMPOTENCY_CONFLICT
+            - E_IDEMPOTENCY_KEY_REQUIRED
+            - E_SIGNUP_IN_PROGRESS
+            - E_SLUG_TAKEN
+            - E_SLUG_RESERVED
+            - E_SLUG_BLOCKED
+            - E_SLUG_INVALID
+            - E_SIGNUP_SHOP_CAP
+            - E_PLAN_ARCHIVED
+    retry_after: { type: integer }
+    field: { type: string }
+    existing_shops:
+        type: array
+        items: { $ref: "./SignupExistingShop.yaml" }
+required: [message, code]
+additionalProperties: true

@@ -1,0 +1,15 @@
+title: SignupCodeSent
+description: >
+    The answer to a signup code request. The same shape answers a phone with or without shops and a
+    silently dropped bot, so it never tells a script which it was.
+type: object
+properties:
+    expires_in:
+        type: integer
+        description: Seconds the code stays valid (120).
+    resend_in:
+        type: integer
+        description: Seconds before another code may be asked for (60).
+required: [expires_in, resend_in]
+examples:
+    - { expires_in: 120, resend_in: 60 }

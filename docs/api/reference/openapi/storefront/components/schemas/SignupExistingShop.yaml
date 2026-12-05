@@ -1,0 +1,10 @@
+title: SignupExistingShop
+description: A shop the verified phone already owns, for the "sign in instead" choice.
+type: object
+properties:
+    slug: { type: string }
+    name: { type: string }
+    admin_url:
+        type: string
+        format: uri
+required: [slug, name, admin_url]

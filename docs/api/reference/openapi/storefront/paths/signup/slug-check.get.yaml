@@ -1,0 +1,54 @@
+operationId: signupSlugCheck
+summary: Check a shop address for self-serve signup
+description: >
+    Normalises the typed address and answers whether it can be had, why not, and up to three free
+    alternatives. 3–30 characters, lowercase letters, digits and single dashes; no platform label, no
+    big Iranian brand, bank or government name (code list + `SIGNUP_BLOCKED_SLUGS`), no punycode, no
+    run of four digits. Always 200 for a judged slug. 30 checks a minute per IP (429
+    `E_SIGNUP_RATE_LIMITED`).
+
+    Signup ships closed: with `SIGNUP_MODE` unset or `closed` every signup route answers 503
+    `E_SIGNUP_PAUSED`. Tenant-less, and called only by the marketing server over the internal network
+    (forwarding the browser IP as `X-Forwarded-For`); the public `api.` host answers 404.
+tags: [Signup]
+security: []
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: slug
+      in: query
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 100 }
+responses:
+    "200":
+        description: The verdict.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/SlugAvailability.yaml" }
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
+    "429":
+        description: Over the per-IP budget (`E_SIGNUP_RATE_LIMITED`, `Retry-After`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }
+    "503":
+        description: Signup is closed (`E_SIGNUP_PAUSED`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }

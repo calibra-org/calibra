@@ -1,0 +1,19 @@
+title: SignupVerification
+description: >
+    A proved phone: a single-use `svt_` verification token (20 minutes) that the create call spends,
+    and the shops the phone already owns (listed only after proof).
+type: object
+properties:
+    verification_token:
+        type: string
+        pattern: "^svt_[A-Za-z0-9_-]{43}$"
+    expires_at:
+        type: string
+        format: date-time
+    phone:
+        type: string
+        description: The normalised mobile (`09…`).
+    existing_shops:
+        type: array
+        items: { $ref: "./SignupExistingShop.yaml" }
+required: [verification_token, expires_at, phone, existing_shops]

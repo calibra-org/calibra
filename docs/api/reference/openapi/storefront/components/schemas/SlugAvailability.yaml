@@ -1,0 +1,24 @@
+title: SlugAvailability
+description: >
+    Whether a shop address can be had on self-serve signup. `slug` is the normalised form (Persian
+    digits to ASCII, spaces / underscores / dots to dashes, lowercased) the form should show. Slugs are
+    public DNS labels, so a taken one is no secret.
+type: object
+properties:
+    slug:
+        type: string
+    available:
+        type: boolean
+    reason:
+        type: [string, "null"]
+        enum: [invalid, too_short, too_long, reserved, blocked, taken, null]
+        description: Why the slug cannot be had; null when it is available.
+    suggestions:
+        type: array
+        maxItems: 3
+        items: { type: string }
+        description: Up to three free alternatives that pass every rule; empty when available.
+required: [slug, available, reason, suggestions]
+examples:
+    - { slug: "gol-shop", available: true, reason: null, suggestions: [] }
+    - { slug: "bahar", available: false, reason: "taken", suggestions: ["bahar-shop", "bahar-store", "bahar-online"] }

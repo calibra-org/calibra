@@ -1,0 +1,350 @@
+import type { ApiClient } from "@japa/api-client";
+import { test } from "@japa/runner";
+import { DateTime } from "luxon";
+import { createHash } from "node:crypto";
+
+import { PlanArchived } from "#exceptions/provisioning_errors";
+import { TenantProvisioningService } from "#services/tenant_provisioning_service";
+import { signupBuckets } from "#start/limiter";
+import { admin, resetPlatformFixtures } from "#tests/helpers/platform";
+import {
+    clearSignupEnv,
+    type FakeSignupSms,
+    freshPhone,
+    idempotencyKey,
+    installFakeSms,
+    resetSignupTables,
+    setSignupEnv,
+    signupSlug,
+    verifiedToken,
+} from "#tests/helpers/signup";
+
+/**
+ * E5 `POST /api/v1/signup` (PLAN P8.3/P8.4, design 05 §3.3, §6, §8 Phase 1): the provisioned
+ * self-serve shop (trialing, today + 14, no invoice, normalised owner phone from the token,
+ * `attributes.signup`, audit row, handoff), idempotent replay with a fresh handoff, spent / expired
+ * tokens, the slug race, the per-phone cap, typed provisioning failures, a forced failure that rolls
+ * everything back and leaves the token reusable, review mode, and the closed gate.
+ */
+const ENDPOINT = "/api/v1/signup";
+
+interface CreateOptions {
+    token: string;
+    slug?: string;
+    key?: string;
+    extra?: Record<string, unknown>;
+}
+
+function create(client: ApiClient, options: CreateOptions) {
+    return client
+        .post(ENDPOINT)
+        .header("Idempotency-Key", options.key ?? idempotencyKey())
+        .header("X-Client-User-Agent", "signup-spec/1.0")
+        .json({
+            verification_token: options.token,
+            shop_name: "گل‌فروشی بهار",
+            slug: options.slug ?? signupSlug(),
+            accept_terms: true,
+            terms_version: "1405-09",
+            ref: "hero",
+            ...options.extra,
+        });
+}
+
+function sha256(value: string): string {
+    return createHash("sha256").update(value, "utf8").digest("hex");
+}
+
+function handoffCode(url: string): string {
+    return new URL(url).searchParams.get("code") ?? "";
+}
+
+test.group("Signup / create a shop", (group) => {
+    let sms: FakeSignupSms;
+    group.each.setup(async () => {
+        await resetPlatformFixtures();
+        await resetSignupTables();
+        clearSignupEnv();
+        setSignupEnv({ SIGNUP_MODE: "open" });
+        const fake = installFakeSms();
+        sms = fake.sms;
+        return () => {
+            fake.restore();
+            clearSignupEnv();
+        };
+    });
+
+    test("provisions a trialing shop for the verified phone with a one-time handoff", async ({ client, assert }) => {
+        const phone = freshPhone();
+        const token = await verifiedToken(client, sms, phone);
+        const slug = signupSlug();
+        const key = idempotencyKey();
+        const res = await create(client, { token, slug, key, extra: { phone: "09350000000", email: "Owner@Example.com" } });
+        res.assertStatus(201);
+        res.assertAgainstApiSpec();
+        const data = res.body().data;
+        assert.equal(data.tenant.slug, slug);
+        assert.equal(data.tenant.name, "گل‌فروشی بهار");
+        assert.equal(data.status, "active");
+        assert.isFalse(data.replayed);
+        assert.match(
+            data.handoff_url,
+            new RegExp(`^https://${slug}\\.admin\\.raayti\\.com/api/signup-handoff\\?code=sgh_[A-Za-z0-9_-]{43}$`),
+        );
+        const handoffTtl = new Date(data.handoff_expires_at).getTime() - Date.now();
+        assert.isAbove(handoffTtl, 100_000);
+        assert.isAtMost(handoffTtl, 120_000);
+
+        const tenant = await admin().from("tenants").where("id", data.tenant.id).firstOrFail();
+        assert.equal(tenant.status, "active");
+        assert.isFalse(tenant.maintenance_mode);
+        assert.equal(tenant.attributes.signup.source, "self_serve");
+        assert.equal(tenant.attributes.signup.ref, "hero");
+        assert.equal(tenant.attributes.signup.terms_version, "1405-09");
+        assert.match(tenant.attributes.signup.ip_hash, /^[0-9a-f]{64}$/);
+        assert.notProperty(tenant.attributes, "pause");
+
+        const domain = await admin().from("tenant_domains").where("tenant_id", data.tenant.id).firstOrFail();
+        assert.equal(domain.domain, `${slug}.raayti.com`);
+
+        const subscription = await admin().from("subscriptions").where("tenant_id", data.tenant.id).firstOrFail();
+        assert.equal(subscription.status, "trialing");
+        const trialEnd = DateTime.fromJSDate(subscription.trial_ends_at).toISODate();
+        assert.equal(data.trial_ends_at, trialEnd);
+        assert.oneOf(trialEnd, [
+            DateTime.utc().plus({ days: 14 }).toISODate(),
+            DateTime.now().setZone("Asia/Tehran").plus({ days: 14 }).toISODate(),
+        ]);
+        assert.lengthOf(await admin().from("invoices").where("tenant_id", data.tenant.id), 0, "no day-one invoice");
+
+        const owner = await admin().from("users").where("tenant_id", data.tenant.id).firstOrFail();
+        assert.equal(owner.phone, phone, "the owner phone comes from the verification, never the body");
+        assert.equal(owner.email, "owner@example.com");
+        assert.isTrue(owner.is_shop_owner);
+        assert.equal(owner.role, "admin");
+
+        const ledger = await admin().from("signups").where("idempotency_key", key).firstOrFail();
+        assert.equal(ledger.status, "completed");
+        assert.equal(Number(ledger.tenant_id), data.tenant.id);
+        assert.equal(ledger.phone, phone);
+        assert.equal(ledger.ref, "hero");
+        assert.match(ledger.ua_hash, /^[0-9a-f]{64}$/);
+
+        const verification = await admin().from("signup_verifications").where("phone", phone).firstOrFail();
+        assert.isNotNull(verification.token_consumed_at);
+
+        const handoffs = await admin().from("signup_handoff_tokens").where("tenant_id", data.tenant.id);
+        assert.lengthOf(handoffs, 1);
+        assert.equal(handoffs[0].token_hash, sha256(handoffCode(data.handoff_url)));
+        assert.equal(Number(handoffs[0].user_id), Number(owner.id));
+        assert.isNull(handoffs[0].consumed_at);
+
+        const audit = await admin().from("platform_audit_log").where("action", "tenant.signup").firstOrFail();
+        assert.equal(Number(audit.entity_id), data.tenant.id);
+        assert.isNull(audit.actor_platform_user_id);
+        assert.isNull(audit.ip_address);
+    });
+
+    test("the same Idempotency-Key replays the same shop with a fresh handoff", async ({ client, assert }) => {
+        const token = await verifiedToken(client, sms, freshPhone());
+        const key = idempotencyKey();
+        const slug = signupSlug();
+        const first = await create(client, { token, slug, key });
+        first.assertStatus(201);
+        const second = await create(client, { token, slug, key });
+        second.assertStatus(201);
+        second.assertAgainstApiSpec();
+        assert.isTrue(second.body().data.replayed);
+        assert.equal(second.body().data.tenant.id, first.body().data.tenant.id);
+        assert.notEqual(handoffCode(second.body().data.handoff_url), handoffCode(first.body().data.handoff_url));
+        assert.lengthOf(await admin().from("tenants").where("slug", slug), 1);
+        assert.lengthOf(await admin().from("signup_handoff_tokens").where("tenant_id", first.body().data.tenant.id), 2);
+    });
+
+    test("a double submit creates one shop", async ({ client, assert }) => {
+        const token = await verifiedToken(client, sms, freshPhone());
+        const key = idempotencyKey();
+        const slug = signupSlug();
+        const results = await Promise.all([create(client, { token, slug, key }), create(client, { token, slug, key })]);
+        const statuses = results.map((res) => res.status()).sort();
+        assert.include(statuses, 201);
+        for (const res of results) {
+            if (res.status() !== 201) assert.equal(res.body().errors[0].code, "E_SIGNUP_IN_PROGRESS");
+        }
+        assert.lengthOf(await admin().from("tenants").where("slug", slug), 1);
+    });
+
+    test("a spent token under another key is 409 E_VERIFICATION_USED with the shop to sign in to", async ({ client, assert }) => {
+        const token = await verifiedToken(client, sms, freshPhone());
+        const slug = signupSlug();
+        (await create(client, { token, slug })).assertStatus(201);
+        const res = await create(client, { token });
+        res.assertStatus(409);
+        assert.equal(res.body().errors[0].code, "E_VERIFICATION_USED");
+        assert.equal(res.body().errors[0].existing_shops[0].slug, slug);
+    });
+
+    test("an expired or unknown token is 410 E_VERIFICATION_EXPIRED", async ({ client, assert }) => {
+        const phone = freshPhone();
+        const token = await verifiedToken(client, sms, phone);
+        await admin()
+            .from("signup_verifications")
+            .where("phone", phone)
+            .update({ token_expires_at: new Date(Date.now() - 1000) });
+        const expired = await create(client, { token });
+        expired.assertStatus(410);
+        assert.equal(expired.body().errors[0].code, "E_VERIFICATION_EXPIRED");
+
+        const unknown = await create(client, { token: `svt_${"a".repeat(43)}` });
+        unknown.assertStatus(410);
+        assert.equal(unknown.body().errors[0].code, "E_VERIFICATION_EXPIRED");
+        assert.lengthOf(await admin().from("tenants").whereILike("slug", "cp-%"), 0);
+    });
+
+    test("two signups racing for one slug: exactly one 201 and one 409 E_SLUG_TAKEN", async ({ client, assert }) => {
+        const a = await verifiedToken(client, sms, freshPhone());
+        const b = await verifiedToken(client, sms, freshPhone());
+        const slug = signupSlug();
+        const results = await Promise.all([create(client, { token: a, slug }), create(client, { token: b, slug })]);
+        const statuses = results.map((res) => res.status()).sort();
+        assert.deepEqual(statuses, [201, 409]);
+        const loser = results.find((res) => res.status() === 409)!;
+        assert.equal(loser.body().errors[0].code, "E_SLUG_TAKEN");
+        assert.equal(loser.body().errors[0].field, "slug");
+        assert.lengthOf(await admin().from("tenants").where("slug", slug), 1);
+    });
+
+    test("slug refusals keep the key usable: reserved, then taken with suggestions, then a free one", async ({
+        client,
+        assert,
+    }) => {
+        const token = await verifiedToken(client, sms, freshPhone());
+        const key = idempotencyKey();
+
+        const reserved = await create(client, { token, key, slug: "admin" });
+        reserved.assertStatus(422);
+        assert.equal(reserved.body().errors[0].code, "E_SLUG_RESERVED");
+        assert.equal(reserved.body().errors[0].field, "slug");
+
+        const other = await verifiedToken(client, sms, freshPhone());
+        const takenSlug = signupSlug();
+        (await create(client, { token: other, slug: takenSlug })).assertStatus(201);
+        const taken = await create(client, { token, key, slug: takenSlug });
+        taken.assertStatus(409);
+        assert.equal(taken.body().errors[0].code, "E_SLUG_TAKEN");
+        assert.isAbove(taken.body().errors[0].suggestions.length, 0);
+
+        const blocked = await create(client, { token, key, slug: "digikala" });
+        blocked.assertStatus(422);
+        assert.equal(blocked.body().errors[0].code, "E_SLUG_BLOCKED");
+
+        const ledger = await admin().from("signups").where("idempotency_key", key).firstOrFail();
+        assert.equal(ledger.status, "failed");
+        assert.equal(ledger.error_code, "E_SLUG_BLOCKED");
+
+        (await create(client, { token, key })).assertStatus(201);
+        assert.equal((await admin().from("signups").where("idempotency_key", key).firstOrFail()).status, "completed");
+    });
+
+    test("past SIGNUP_MAX_SHOPS_PER_PHONE live self-serve shops: 403 E_SIGNUP_SHOP_CAP", async ({ client, assert }) => {
+        setSignupEnv({ SIGNUP_MAX_SHOPS_PER_PHONE: 1 });
+        const phone = freshPhone();
+        const first = await verifiedToken(client, sms, phone);
+        const slug = signupSlug();
+        (await create(client, { token: first, slug })).assertStatus(201);
+
+        await signupBuckets().otpPhoneMinute.delete(`signup:otp:phone:1m:${phone}`);
+        const second = await verifiedToken(client, sms, phone);
+        const res = await create(client, { token: second });
+        res.assertStatus(403);
+        assert.equal(res.body().errors[0].code, "E_SIGNUP_SHOP_CAP");
+        assert.equal(res.body().errors[0].limit, 1);
+        assert.equal(res.body().errors[0].existing_shops[0].slug, slug);
+
+        const verification = await admin().from("signup_verifications").where("phone", phone).orderBy("id", "desc").firstOrFail();
+        assert.isNull(verification.token_consumed_at, "a refused create leaves the token usable");
+    });
+
+    test("a provisioning failure rolls everything back and leaves the token and key reusable", async ({ client, assert }) => {
+        const phone = freshPhone();
+        const token = await verifiedToken(client, sms, phone);
+        const key = idempotencyKey();
+        const slug = signupSlug();
+        const original = TenantProvisioningService.prototype.provisionInTrx;
+        TenantProvisioningService.prototype.provisionInTrx = async function (trx, input) {
+            await original.call(this, trx, input);
+            throw new Error("forced failure after provisioning");
+        };
+        try {
+            (await create(client, { token, key, slug })).assertStatus(500);
+        } finally {
+            TenantProvisioningService.prototype.provisionInTrx = original;
+        }
+        assert.lengthOf(await admin().from("tenants").where("slug", slug), 0);
+        const verification = await admin().from("signup_verifications").where("phone", phone).firstOrFail();
+        assert.isNull(verification.token_consumed_at);
+        const failed = await admin().from("signups").where("idempotency_key", key).firstOrFail();
+        assert.equal(failed.status, "failed");
+        assert.equal(failed.error_code, "E_PROVISION_FAILED");
+
+        const retry = await create(client, { token, key, slug });
+        retry.assertStatus(201);
+        assert.lengthOf(await admin().from("tenants").where("slug", slug), 1);
+    });
+
+    test("a plan archived under the request is 422 E_PLAN_ARCHIVED", async ({ client, assert }) => {
+        const token = await verifiedToken(client, sms, freshPhone());
+        const original = TenantProvisioningService.prototype.provisionInTrx;
+        TenantProvisioningService.prototype.provisionInTrx = async (_trx, input) => {
+            throw new PlanArchived(input.planKey);
+        };
+        try {
+            const res = await create(client, { token });
+            res.assertStatus(422);
+            assert.equal(res.body().errors[0].code, "E_PLAN_ARCHIVED");
+        } finally {
+            TenantProvisioningService.prototype.provisionInTrx = original;
+        }
+    });
+
+    test("review mode provisions the shop with the storefront paused for review", async ({ client, assert }) => {
+        setSignupEnv({ SIGNUP_MODE: "review" });
+        const token = await verifiedToken(client, sms, freshPhone());
+        const res = await create(client, { token });
+        res.assertStatus(201);
+        res.assertAgainstApiSpec();
+        assert.equal(res.body().data.status, "pending_review");
+        const tenant = await admin().from("tenants").where("id", res.body().data.tenant.id).firstOrFail();
+        assert.equal(tenant.status, "active");
+        assert.isTrue(tenant.maintenance_mode);
+        assert.equal(tenant.attributes.pause.reason, "signup_review");
+        assert.equal(tenant.attributes.signup.mode, "review");
+        const event = await admin()
+            .from("tenant_lifecycle_events")
+            .where("tenant_id", tenant.id)
+            .where("kind", "maintenance_on")
+            .first();
+        assert.exists(event);
+    });
+
+    test("closing signup refuses a create even with a live token", async ({ client, assert }) => {
+        const token = await verifiedToken(client, sms, freshPhone());
+        setSignupEnv({ SIGNUP_MODE: "closed" });
+        const res = await create(client, { token });
+        res.assertStatus(503);
+        assert.equal(res.body().errors[0].code, "E_SIGNUP_PAUSED");
+    });
+
+    test("an Idempotency-Key is required and the terms must be accepted", async ({ client, assert }) => {
+        const token = await verifiedToken(client, sms, freshPhone());
+        const missing = await client
+            .post(ENDPOINT)
+            .json({ verification_token: token, shop_name: "Shop", slug: signupSlug(), accept_terms: true });
+        missing.assertStatus(422);
+        assert.equal(missing.body().errors[0].code, "E_IDEMPOTENCY_KEY_REQUIRED");
+
+        (await create(client, { token, extra: { accept_terms: false } })).assertStatus(422);
+        (await create(client, { token, extra: { shop_name: "x" } })).assertStatus(422);
+        assert.lengthOf(await admin().from("tenants").whereILike("slug", "cp-%"), 0);
+    });
+});

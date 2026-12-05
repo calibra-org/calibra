@@ -287,6 +287,26 @@
         },
         "lead": {
             "phone_invalid": "This number doesn't look right. Enter an Iranian mobile number."
+        },
+        "signup": {
+            "E_SIGNUP_PAUSED": "Signup is paused right now. Check back soon or contact support.",
+            "E_SIGNUP_SMS_UNAVAILABLE": "We could not send the code right now. Try again in a few minutes or contact support.",
+            "E_SIGNUP_OTP_RATE_LIMITED": "Too many codes were requested for this number. Try again later.",
+            "E_SIGNUP_RATE_LIMITED": "Too many requests. Try again later.",
+            "E_PHONE_INVALID": "This number doesn't look right. Enter an Iranian mobile number.",
+            "E_INVALID_OTP": "The code is wrong or has expired.",
+            "E_OTP_LOCKED": "Too many wrong codes. Try again later.",
+            "E_VERIFICATION_EXPIRED": "Your phone verification expired. Please start again.",
+            "E_VERIFICATION_USED": "A shop was already created with this verification.",
+            "E_IDEMPOTENCY_CONFLICT": "This request doesn't match the signup it belongs to. Refresh the page and try again.",
+            "E_IDEMPOTENCY_KEY_REQUIRED": "The request was incomplete. Refresh the page and try again.",
+            "E_SIGNUP_IN_PROGRESS": "Your shop is being created. Give it a moment.",
+            "E_SLUG_TAKEN": "This address is taken. Try one of the suggestions.",
+            "E_SLUG_RESERVED": "This address is reserved for Raayti itself. Pick another one.",
+            "E_SLUG_BLOCKED": "This address can't be used. Pick another one.",
+            "E_SLUG_INVALID": "Use 3–30 lowercase English letters, digits and dashes.",
+            "E_SIGNUP_SHOP_CAP": "This number already has {limit} shops, the most it can open. Sign in to your shops instead.",
+            "E_PLAN_ARCHIVED": "This plan is no longer offered. Refresh the page."
         }
     },
     "order": {

@@ -68,6 +68,11 @@ tags:
       description: >
           raayti.com's own "leave your number" form. Tenant-less, and reached only through the
           marketing server; the public `api.` host refuses it.
+    - name: Signup
+      description: >
+          Self-serve signup on raayti.com/signup: slug check, phone code, verify, create. Ships closed
+          (`SIGNUP_MODE` unset answers 503 `E_SIGNUP_PAUSED`); tenant-less, reached only through the
+          marketing server; the public `api.` host refuses it.
 
 components:
     securitySchemes:
@@ -542,6 +547,20 @@ paths:
     /api/v1/leads:
         post:
             $ref: "./storefront/paths/leads/leads.post.yaml"
+    /api/v1/signup/slug-check:
+        get:
+            $ref: "./storefront/paths/signup/slug-check.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/signup/otp:
+        post:
+            $ref: "./storefront/paths/signup/otp.post.yaml"
+    /api/v1/signup/otp/verify:
+        post:
+            $ref: "./storefront/paths/signup/otp-verify.post.yaml"
+    /api/v1/signup:
+        post:
+            $ref: "./storefront/paths/signup/signup.post.yaml"
     /api/v1/account/orders:
         get:
             $ref: "./storefront/paths/account/orders.get.yaml"

@@ -1,0 +1,72 @@
+operationId: signupOtpVerify
+summary: Verify a signup code
+description: >
+    Checks the code against the phone's latest live code only. A wrong, expired, spent or
+    never-issued code is one answer, 422 `E_INVALID_OTP`; each code dies after 5 guesses and 10 wrong
+    codes in 15 minutes lock the phone for 15 minutes (429 `E_OTP_LOCKED`). 20 attempts per 10 minutes
+    per IP. Success answers a single-use `svt_` verification token (20 minutes) and the shops the phone
+    already owns.
+
+    Signup ships closed: with `SIGNUP_MODE` unset or `closed` every signup route answers 503
+    `E_SIGNUP_PAUSED`. Tenant-less, and called only by the marketing server over the internal network
+    (forwarding the browser IP as `X-Forwarded-For`); the public `api.` host answers 404.
+tags: [Signup]
+security: []
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [phone, code]
+                properties:
+                    phone: { type: string, maxLength: 32 }
+                    code:
+                        type: string
+                        maxLength: 12
+                        description: 5 digits; Persian or Arabic digits are accepted.
+responses:
+    "200":
+        description: Phone proved.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/SignupVerification.yaml" }
+    "422":
+        description: Wrong or expired code (`E_INVALID_OTP`), not an Iranian mobile (`E_PHONE_INVALID`), or a malformed body.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }
+    "429":
+        description: Phone locked (`E_OTP_LOCKED`) or per-IP budget spent (`E_SIGNUP_RATE_LIMITED`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }
+    "503":
+        description: Signup is closed (`E_SIGNUP_PAUSED`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }
