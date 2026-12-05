@@ -1,0 +1,40 @@
+# Build context is the repo root; BuildKit picks this file up because it sits next to the
+# Dockerfile (a plain `.dockerignore` here would be ignored). turbo prune narrows the workspace
+# inside the image — this list only keeps the upload small and secrets / local state out.
+**/node_modules
+**/.next
+**/build
+**/dist
+**/.turbo
+**/.cache
+**/coverage
+**/test-results
+**/playwright-report
+**/storage
+**/tmp
+**/.env
+**/.env.*
+!**/.env.example
+**/*.log
+.git
+.github
+.vscode
+.claude
+.spin
+deploy
+docker
+docs
+packages/spin
+toolings/lint
+apps/api
+apps/admin
+apps/web
+apps/platform
+packages/panel-kit
+packages/sdk
+packages/composer
+packages/links
+# The landing's own non-build files: browser tests and their output, developer-run scripts
+apps/marketing/tests
+apps/marketing/scripts
+apps/marketing/docs
