@@ -55,7 +55,7 @@ export interface paths {
         put?: never;
         /**
          * Request a one-time login code
-         * @description Issues a one-time code to the given `identifier` over the chosen `channel` (SMS or email). The response is identical whether or not the identifier is registered — a new shopper is created on verify, not here — so the endpoint never leaks account-existence signal. Tenant-scoped: the code is bound to the tenant resolved from `X-Raayti-Tenant`.
+         * @description Issues a one-time code to the given `identifier` over the chosen `channel` (SMS or email). The response is identical whether or not the identifier is registered — a new shopper is created on verify, not here — so the endpoint never leaks account-existence signal. Tenant-scoped: the code is bound to the tenant resolved from `X-Raayti-Tenant`. With `audience: admin` an SMS goes only to a live owner of this shop; any other identifier gets the same 200 (after the same rate-limit checks) and nothing is sent.
          */
         post: operations["authOtpRequest"];
         delete?: never;
@@ -75,9 +75,29 @@ export interface paths {
         put?: never;
         /**
          * Verify a one-time code and mint a token
-         * @description Verifies the 6-digit `code` for the `identifier`. On success, finds or creates the shopper within the current tenant (two tenants with the same phone get two distinct users) and returns a fresh bearer token. An invalid or expired code returns 422 with `code: E_INVALID_OTP`.
+         * @description Verifies the 6-digit `code` for the `identifier`. On success, finds or creates the shopper within the current tenant (two tenants with the same phone get two distinct users) and returns a fresh bearer token. An invalid or expired code returns 422 with `code: E_INVALID_OTP`. The customer audience (the default) never signs in a shop owner: a phone or email of an admin account is 409 `E_STAFF_ACCOUNT` with no token. `audience: admin` signs in only a live owner of this shop with that mobile and never creates a user (no owner → the same 422 `E_INVALID_OTP`).
          */
         post: operations["authOtpVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/handoff/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a signup handoff code for an owner token
+         * @description Called server-side by the new shop's admin (`/api/signup-handoff`) right after self-serve signup, with the shop from its own Host in `X-Raayti-Tenant`. Consumes the one-time `sgh_` code (single use, 120 seconds, bound to the shop that minted it), re-checks that its user is still a live owner of this shop and returns a normal 30-day owner token. A code of another shop is 404 `E_SIGNUP_HANDOFF_INVALID`; a spent or expired one is 410 `E_SIGNUP_HANDOFF_EXPIRED`; a removed owner is 403. A request carrying `Sec-Purpose: prefetch` (or `Purpose: prefetch`) is answered 204 and consumes nothing. Limit: 10 a minute per IP.
+         */
+        post: operations["authHandoffExchange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4203,6 +4223,22 @@ export interface components {
             token: components["schemas"]["BearerToken"];
         };
         /**
+         * SignupHandoffSession
+         * @description The `data` envelope of `POST /auth/handoff/exchange`: the new owner's identity, a normal 30-day bearer token, and the shop name plus the masked owner phone, which the admin's welcome banner shows so a person handed a link to someone else's shop notices.
+         */
+        SignupHandoffSession: {
+            user: components["schemas"]["AuthUser"];
+            token: components["schemas"]["BearerToken"];
+            shop: {
+                /** @example bahar */
+                slug: string;
+                /** @example گل‌فروشی بهار */
+                name: string;
+            };
+            /** @example 0912****567 */
+            owner_phone_masked: string | null;
+        };
+        /**
          * ImpersonationStopResult
          * @description The `data` envelope returned by `POST /auth/impersonation/stop` — confirms the session ended.
          */
@@ -7130,19 +7166,8 @@ export interface components {
                 };
             };
         };
-        /** @description Unauthorized (401) — the request did not include a valid bearer token, or the token has been revoked. */
-        Unauthorized: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    errors: components["schemas"]["BasicMessage"][];
-                };
-            };
-        };
-        /** @description Not found (404) — the path is well-formed but the referenced resource does not exist (or has been soft-deleted). */
-        NotFound: {
+        /** @description Conflict (409) — the request collides with current server state. Examples: submitting a draft after its prices changed (`E_PRICE_CHANGED`), refunding a fully-refunded order (`E_ORDER_ALREADY_REFUNDED`), or exhausting a coupon's usage limit (`E_COUPON_LIMIT_EXHAUSTED`) on parallel submits. */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -7163,8 +7188,19 @@ export interface components {
                 };
             };
         };
-        /** @description Conflict (409) — the request collides with current server state. Examples: submitting a draft after its prices changed (`E_PRICE_CHANGED`), refunding a fully-refunded order (`E_ORDER_ALREADY_REFUNDED`), or exhausting a coupon's usage limit (`E_COUPON_LIMIT_EXHAUSTED`) on parallel submits. */
-        Conflict: {
+        /** @description Not found (404) — the path is well-formed but the referenced resource does not exist (or has been soft-deleted). */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    errors: components["schemas"]["BasicMessage"][];
+                };
+            };
+        };
+        /** @description Unauthorized (401) — the request did not include a valid bearer token, or the token has been revoked. */
+        Unauthorized: {
             headers: {
                 [name: string]: unknown;
             };
@@ -7334,6 +7370,12 @@ export interface operations {
                      * @enum {string}
                      */
                     channel: "sms" | "email";
+                    /**
+                     * @description `customer` (the storefront) or `admin` (the shop admin's mobile sign-in, live owners of this shop only).
+                     * @default customer
+                     * @enum {string}
+                     */
+                    audience?: "customer" | "admin";
                 };
             };
         };
@@ -7367,6 +7409,12 @@ export interface operations {
                     identifier: string;
                     /** @example 123456 */
                     code: string;
+                    /**
+                     * @description `customer` (the storefront) or `admin` (the shop admin's mobile sign-in, live owners of this shop only).
+                     * @default customer
+                     * @enum {string}
+                     */
+                    audience?: "customer" | "admin";
                 };
             };
         };
@@ -7379,6 +7427,61 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AuthSession"];
+                    };
+                };
+            };
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    authHandoffExchange: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example sgh_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Code consumed; the owner is signed in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupHandoffSession"];
+                    };
+                };
+            };
+            /** @description A prefetch request; nothing was consumed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Gone — the code was already used or has expired. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["BasicMessage"][];
                     };
                 };
             };
