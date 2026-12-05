@@ -3,6 +3,7 @@ import db from "@adonisjs/lucid/services/db";
 import vine from "@vinejs/vine";
 import { DateTime } from "luxon";
 
+import { PlanArchived, ProvisioningError } from "#exceptions/provisioning_errors";
 import Plan from "#models/plan";
 import Tenant from "#models/tenant";
 import { CacheInvalidation } from "#services/cache_invalidation";
@@ -20,6 +21,30 @@ import { toTenantDetail, toTenantListItem } from "#transformers/platform/tenant_
 import { createTenantValidator, updateTenantValidator } from "#validators/platform/tenant_validator";
 
 /** Suffix the auto-provisioned primary subdomain uses; also the CNAME target for custom domains. */
+
+/**
+ * The console's answer to a failed provisioning, unchanged since before the typed errors: a slug
+ * that is taken, reserved or malformed is a 422 `E_PROVISION_FAILED` tagged `field: "slug"` so the
+ * form shows it inline; an archived plan is the same 422 `E_PLAN_ARCHIVED` the pre-check sends; an
+ * unknown plan or a missing owner contact is a 422 on its field. An untyped error keeps the old
+ * message match (422 for a refusal, 500 for the rest).
+ */
+function provisionFailure(ctx: HttpContext, err: unknown) {
+    if (err instanceof PlanArchived) {
+        return ctx.response.status(422).send({
+            errors: [{ message: "This plan is archived", code: "E_PLAN_ARCHIVED", field: "plan_key" }],
+        });
+    }
+    if (err instanceof ProvisioningError) {
+        return ctx.response
+            .status(422)
+            .send({ errors: [{ message: err.message, code: "E_PROVISION_FAILED", field: err.field }] });
+    }
+    const message = err instanceof Error ? err.message : "Provisioning failed";
+    /** An untyped database refusal (bad input syntax, a duplicate elsewhere) stays the 422 it always was. */
+    const refused = /invalid|duplicate|unique/i.test(message);
+    return ctx.response.status(refused ? 422 : 500).send({ errors: [{ message, code: "E_PROVISION_FAILED" }] });
+}
 
 /** Lifecycle tabs. `live` (the default) hides archived shops; `all` includes them. */
 const TABS = ["live", "active", "suspended", "archived", "all"] as const;
@@ -164,13 +189,7 @@ export default class PlatformTenantsController {
                 },
             });
         } catch (err) {
-            const message = err instanceof Error ? err.message : "Provisioning failed";
-            const conflict = /reserved|invalid|already|duplicate|unique/i.test(message);
-            /** Slug clashes / reserved slugs are the common 422 — tag the field so the form can show it inline. */
-            const field = /slug|tenants_slug/i.test(message) ? { field: "slug" } : {};
-            return ctx.response
-                .status(conflict ? 422 : 500)
-                .send({ errors: [{ message, code: "E_PROVISION_FAILED", ...(conflict ? field : {}) }] });
+            return provisionFailure(ctx, err);
         }
 
         const tenant = await loadTenant(result.id);

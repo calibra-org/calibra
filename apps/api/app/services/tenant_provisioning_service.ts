@@ -2,7 +2,16 @@ import db from "@adonisjs/lucid/services/db";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 
+import {
+    OwnerContactMissing,
+    PlanArchived,
+    PlanNotFound,
+    SlugInvalid,
+    SlugReserved,
+    SlugTaken,
+} from "#exceptions/provisioning_errors";
 import User from "#models/user";
+import { normalizeIranianMobile } from "#services/messaging/phone";
 import type { BillingCycle } from "#services/platform/billing_dates";
 import { shopDomainSuffix } from "#services/platform/domain_suffixes";
 import { InvoiceService } from "#services/platform/invoice_service";
@@ -62,6 +71,57 @@ export interface ProvisionResult {
     generatedPassword: string | null;
 }
 
+/** The slug format every shop label follows (same rule as `tenant_validator`). */
+const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** The unique indexes a racing create of the same slug hits. */
+const SLUG_UNIQUE_CONSTRAINTS = new Set(["tenants_slug_unique", "tenant_domains_domain_unique"]);
+
+/** The plan columns provisioning reads. */
+interface PlanRow {
+    id: number | string;
+    db_tier: string;
+    trial_days?: number | string | null;
+    setup_fee?: number | string | null;
+}
+
+/** What {@link TenantProvisioningService.provisionInTrx} has checked before it writes anything. */
+interface CheckedProvision {
+    slug: string;
+    domain: string;
+    ownerEmail: string | null;
+    ownerPhone: string | null;
+    ownerPassword: string;
+    generatedPassword: string | null;
+    plan: PlanRow;
+    now: string;
+}
+
+/**
+ * The canonical slug and owner contact, or a typed error. Emails are lowercased; phones are stored
+ * in the local `09…` form when they are an Iranian mobile (so phone login finds the owner however
+ * the operator typed it), else as typed.
+ */
+export function normalizeProvisionInput(input: ProvisionInput): {
+    slug: string;
+    ownerEmail: string | null;
+    ownerPhone: string | null;
+} {
+    const slug = input.slug.toLowerCase().trim();
+    if (isReservedSlug(slug)) throw new SlugReserved(slug);
+    if (!SLUG_FORMAT.test(slug)) throw new SlugInvalid(slug);
+    const ownerEmail = input.ownerEmail?.trim().toLowerCase() || null;
+    const typedPhone = input.ownerPhone?.trim() || null;
+    const ownerPhone = typedPhone ? (normalizeIranianMobile(typedPhone) ?? typedPhone) : null;
+    if (!ownerEmail && !ownerPhone) throw new OwnerContactMissing();
+    return { slug, ownerEmail, ownerPhone };
+}
+
+function isSlugUniqueViolation(err: unknown): boolean {
+    const pg = err as { code?: string; constraint?: string } | null;
+    return pg?.code === "23505" && SLUG_UNIQUE_CONSTRAINTS.has(pg.constraint ?? "");
+}
+
 /**
  * Creates a tenant end-to-end: the `tenants` row, its primary subdomain, per-tenant defaults (Iran
  * tax class + 9% VAT rate, a fallback shipping zone + an Iran Post (Pishtaz) carrier method with
@@ -79,17 +139,25 @@ export class TenantProvisioningService {
         return isReservedSlug(slug);
     }
 
+    /**
+     * Provisions a shop in its own `postgres_admin` transaction (console, CLI, seeders). Throws the
+     * typed errors of `#exceptions/provisioning_errors`; any other error is a real failure.
+     */
     async provision(input: ProvisionInput): Promise<ProvisionResult> {
-        const slug = input.slug.toLowerCase().trim();
-        if (TenantProvisioningService.isReservedSlug(slug)) {
-            throw new Error(`Tenant slug "${slug}" is reserved.`);
-        }
-        if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
-            throw new Error(`Tenant slug "${slug}" is invalid (lowercase alphanumerics + single dashes only).`);
-        }
-        if (!input.ownerEmail && !input.ownerPhone) {
-            throw new Error("Tenant owner needs an email or a phone.");
-        }
+        normalizeProvisionInput(input);
+        return db.connection("postgres_admin").transaction((trx) => this.provisionInTrx(trx, input));
+    }
+
+    /**
+     * Provisions a shop on the caller's `postgres_admin` transaction, so a caller can bind more writes
+     * to the same commit (self-serve signup consumes its verification token, writes its ledger row
+     * and mints the admin handoff in the one transaction). On return the transaction carries
+     * `app.current_tenant` = the new tenant, so a tenant-scoped insert that follows gets its
+     * `tenant_id` default. Throws the typed errors of `#exceptions/provisioning_errors`; the caller
+     * must let the transaction roll back on any throw (a unique violation has already aborted it).
+     */
+    async provisionInTrx(trx: TransactionClientContract, input: ProvisionInput): Promise<ProvisionResult> {
+        const { slug, ownerEmail, ownerPhone } = normalizeProvisionInput(input);
 
         /**
          * No caller-supplied password → a random one (never a shared default). Seeders and the CLI may
@@ -98,86 +166,117 @@ export class TenantProvisioningService {
         const generatedPassword = input.ownerPassword ? null : generateTemporaryPassword();
         const ownerPassword = input.ownerPassword ?? (generatedPassword as string);
 
-        return db.connection("postgres_admin").transaction(async (trx) => {
-            const now = DateTime.utc().toSQL()!;
-            const plan = await trx.from("plans").where("key", input.planKey).first();
-            if (!plan) {
-                throw new Error(`Plan "${input.planKey}" not found — seed plans first.`);
-            }
+        const now = DateTime.utc().toSQL()!;
+        const plan = (await trx.from("plans").where("key", input.planKey).first()) as (PlanRow & { archived_at: unknown }) | null;
+        if (!plan) throw new PlanNotFound(input.planKey);
+        if (plan.archived_at) throw new PlanArchived(input.planKey);
 
-            const tenantRows = await trx
-                .table("tenants")
-                .insert({
-                    slug,
-                    name: input.name,
-                    status: "active",
-                    plan_id: plan.id,
-                    db_tier: plan.db_tier,
-                    template_key: input.templateKey ?? DEFAULT_STOREFRONT_TEMPLATE,
-                    currency_code: input.currencyCode,
-                    primary_locale: input.primaryLocale ?? "fa",
-                    created_at: now,
-                    updated_at: now,
-                })
-                .returning(["id"]);
-            const tenantId = Number(tenantRows[0].id);
+        const suffix = input.domainSuffix ?? shopDomainSuffix();
+        const domain = `${slug}.${suffix}`;
+        const taken = await trx
+            .from("tenants")
+            .where("slug", slug)
+            .select(trx.raw("1"))
+            .union((sub) => sub.from("tenant_domains").where("domain", domain).select(trx.raw("1")))
+            .first();
+        if (taken) throw new SlugTaken(slug);
 
-            const suffix = input.domainSuffix ?? shopDomainSuffix();
-            await trx.table("tenant_domains").insert({
-                tenant_id: tenantId,
-                domain: `${slug}.${suffix}`,
-                kind: "subdomain",
-                is_primary: true,
-                tls_status: "pending",
+        try {
+            return await this.insertTenant(trx, input, {
+                slug,
+                domain,
+                ownerEmail,
+                ownerPhone,
+                ownerPassword,
+                generatedPassword,
+                plan,
+                now,
+            });
+        } catch (err) {
+            /** A create that raced past the check above: one of the two unique slug/subdomain indexes fired. */
+            if (isSlugUniqueViolation(err)) throw new SlugTaken(slug);
+            throw err;
+        }
+    }
+
+    /** The writes of {@link provisionInTrx} once the input and the plan have been checked. */
+    private async insertTenant(
+        trx: TransactionClientContract,
+        input: ProvisionInput,
+        p: CheckedProvision,
+    ): Promise<ProvisionResult> {
+        const { slug, domain, ownerEmail, ownerPhone, ownerPassword, generatedPassword, plan, now } = p;
+        const tenantRows = await trx
+            .table("tenants")
+            .insert({
+                slug,
+                name: input.name,
+                status: "active",
+                plan_id: plan.id,
+                db_tier: plan.db_tier,
+                template_key: input.templateKey ?? DEFAULT_STOREFRONT_TEMPLATE,
+                currency_code: input.currencyCode,
+                primary_locale: input.primaryLocale ?? "fa",
                 created_at: now,
                 updated_at: now,
-            });
+            })
+            .returning(["id"]);
+        const tenantId = Number(tenantRows[0].id);
 
-            await trx.table("tenant_lifecycle_events").insert({
-                tenant_id: tenantId,
-                kind: "provisioned",
-                to_status: "active",
-                occurred_at: now,
-            });
-
-            const billing = input.billing ?? {};
-            const subscription = await new SubscriptionService().create(trx, {
-                tenantId,
-                planId: Number(plan.id),
-                billingCycle: billing.billingCycle,
-                trialDays: billing.trialDays ?? Number(plan.trial_days ?? 0),
-                priceOverride: billing.priceOverride ?? null,
-                billingEmail: billing.billingEmail ?? input.ownerEmail?.toLowerCase() ?? null,
-                billingName: billing.billingName ?? null,
-                billingPhone: billing.billingPhone ?? null,
-            });
-
-            const setupInvoiceId = await new InvoiceService().issueSetupInvoice(
-                trx,
-                tenantId,
-                billing.setupFee ?? Number(plan.setup_fee ?? 0),
-                subscription.id,
-            );
-
-            await trx.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenantId)]);
-            await this.seedDefaults(trx, tenantId, now, input.branding ?? {}, input.name);
-
-            const ownerUserId = await runWithTenant(BigInt(tenantId), trx, async () => {
-                const user = new User();
-                user.tenantId = tenantId;
-                if (input.ownerEmail) user.email = input.ownerEmail.toLowerCase();
-                if (input.ownerPhone) user.phone = input.ownerPhone;
-                user.passwordHash = ownerPassword;
-                user.role = "admin";
-                /** The provisioned admin is the shop's first owner (more are added from the console). */
-                user.isShopOwner = true;
-                user.locale = "fa";
-                await user.save();
-                return Number(user.id);
-            });
-
-            return { id: tenantId, slug, ownerUserId, subscriptionId: subscription.id, setupInvoiceId, generatedPassword };
+        await trx.table("tenant_domains").insert({
+            tenant_id: tenantId,
+            domain,
+            kind: "subdomain",
+            is_primary: true,
+            tls_status: "pending",
+            created_at: now,
+            updated_at: now,
         });
+
+        await trx.table("tenant_lifecycle_events").insert({
+            tenant_id: tenantId,
+            kind: "provisioned",
+            to_status: "active",
+            occurred_at: now,
+        });
+
+        const billing = input.billing ?? {};
+        const subscription = await new SubscriptionService().create(trx, {
+            tenantId,
+            planId: Number(plan.id),
+            billingCycle: billing.billingCycle,
+            trialDays: billing.trialDays ?? Number(plan.trial_days ?? 0),
+            priceOverride: billing.priceOverride ?? null,
+            billingEmail: billing.billingEmail ?? ownerEmail,
+            billingName: billing.billingName ?? null,
+            billingPhone: billing.billingPhone ?? null,
+        });
+
+        const setupInvoiceId = await new InvoiceService().issueSetupInvoice(
+            trx,
+            tenantId,
+            billing.setupFee ?? Number(plan.setup_fee ?? 0),
+            subscription.id,
+        );
+
+        await trx.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenantId)]);
+        await this.seedDefaults(trx, tenantId, now, input.branding ?? {}, input.name);
+
+        const ownerUserId = await runWithTenant(BigInt(tenantId), trx, async () => {
+            const user = new User();
+            user.tenantId = tenantId;
+            if (ownerEmail) user.email = ownerEmail;
+            if (ownerPhone) user.phone = ownerPhone;
+            user.passwordHash = ownerPassword;
+            user.role = "admin";
+            /** The provisioned admin is the shop's first owner (more are added from the console). */
+            user.isShopOwner = true;
+            user.locale = "fa";
+            await user.save();
+            return Number(user.id);
+        });
+
+        return { id: tenantId, slug, ownerUserId, subscriptionId: subscription.id, setupInvoiceId, generatedPassword };
     }
 
     /**
