@@ -16,6 +16,9 @@ name: Images
 #   vars.CADDY_DNS_MODULE       optional caddy-dns module; set to also build raayti-caddy
 #                               (ArvanCloud DNS: github.com/caddy-dns/arvancloud)
 #   vars.MEDIA_PUBLIC_URL       optional media origin baked into the web image for next/image
+#   vars.SIGNUP_OPEN            "true" opens raayti.com/signup and points every start CTA at it
+#                               (marketing NEXT_PUBLIC_SIGNUP_OPEN); unset or anything else keeps
+#                               the lead form. Pair it with the api's SIGNUP_MODE (closed by default).
 #   secrets.REGISTRY_USERNAME   registry login (not needed for GHCR)
 #   secrets.REGISTRY_PASSWORD   registry password / token (not needed for GHCR)
 #
@@ -117,6 +120,7 @@ jobs:
                               ;;
                           marketing)
                               echo "NEXT_PUBLIC_SITE_URL=https://$DOMAIN"
+                              echo "NEXT_PUBLIC_SIGNUP_OPEN=${{ vars.SIGNUP_OPEN == 'true' && 'true' || 'false' }}"
                               echo "RAAYTI_TAG=${{ github.sha }}"
                               ;;
                           caddy)
