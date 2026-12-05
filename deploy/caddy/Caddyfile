@@ -205,6 +205,11 @@ api.{$RAAYTI_DOMAIN} {
 	@beacons path /api/v1/storefront/visits /api/v1/storefront/visits/* /api/v1/storefront/vitals /api/v1/storefront/vitals/* /api/v1/storefront/recs/* /api/v1/storefront/rec-events /api/v1/storefront/rec-events/*
 	respond @beacons 404
 
+	# The raayti.com lead form posts through the marketing server (api:3333 on the edge network, with
+	# the browser's IP); the public api host never takes it, so nobody scripts leads around that page.
+	@marketing_only path /api/v1/leads /api/v1/leads/*
+	respond @marketing_only 404
+
 	# Imports (CSV) and media uploads; the api's own bodyparser cap is 20mb, media per-tenant.
 	request_body {
 		max_size 25MB
