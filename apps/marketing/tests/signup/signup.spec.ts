@@ -14,6 +14,8 @@ import { openReady } from "../ready";
  */
 
 const STUB = `http://127.0.0.1:${process.env.STUB_PORT ?? "3434"}`;
+
+test.skip(Boolean(process.env.SIGNUP_LIVE_API), "the scripted cases need the stand-in API, not a live one");
 const ADMIN = /^http:\/\/([a-z0-9-]+)\.admin\.localhost:3435\//;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa", "best-practice"];
 

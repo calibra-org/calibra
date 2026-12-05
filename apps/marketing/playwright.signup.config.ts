@@ -11,8 +11,9 @@ import base from "./playwright.config";
  * It starts the scripted API stand-in (`tests/signup/api-stub.mjs`, :3434) and `next start` on :3003
  * pointed at it, with the admin template on :3435, whose handoff route each test answers itself. The
  * stub scripts every refusal the page has copy for, so each error state renders from a real server
- * action round trip; a happy path against the real API and its mock SMS gateway is the owner-run
- * staging check (`docs/launch-checklist.md`). One heavy job at a time: never next to a build.
+ * action round trip. With `SIGNUP_LIVE_API` set, the marketing server talks to that API instead and
+ * only `live.spec.ts` runs (the stub still serves the admin stand-in on :3435). One heavy job at a
+ * time: never next to a build.
  */
 const PORT = process.env.MARKETING_PORT ?? "3003";
 const STUB_PORT = process.env.STUB_PORT ?? "3434";
@@ -36,7 +37,10 @@ export default defineConfig({
             command: `pnpm exec next start -p ${PORT}`,
             url: `http://localhost:${PORT}/api/health`,
             reuseExistingServer: false,
-            env: { API_BASE_URL: `http://127.0.0.1:${STUB_PORT}`, ADMIN_URL_TEMPLATE: ADMIN_TEMPLATE },
+            env: {
+                API_BASE_URL: process.env.SIGNUP_LIVE_API ?? `http://127.0.0.1:${STUB_PORT}`,
+                ADMIN_URL_TEMPLATE: ADMIN_TEMPLATE,
+            },
             timeout: 120_000,
         },
     ],
