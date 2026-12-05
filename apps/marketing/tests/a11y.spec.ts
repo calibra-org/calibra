@@ -74,3 +74,41 @@ test.describe("accessibility (axe)", () => {
         });
     }
 });
+
+test.describe("accessibility (structure)", () => {
+    test("one h1 per page, and the hero's story is read once", async ({ page }) => {
+        for (const path of ["/", "/start", "/contact", "/privacy", "/terms", "/no-such-page"]) {
+            await page.goto(path, { waitUntil: "load" });
+            await expect(page.locator("h1"), path).toHaveCount(1);
+        }
+        await openReady(page);
+        await expect(page.locator(".mk-hero-frame")).toHaveAttribute("aria-hidden", "true");
+        const summaries = await page
+            .locator("section[aria-labelledby='hero-title'] .sr-only")
+            .evaluateAll((els) => els.filter((el) => !el.closest("[aria-hidden='true']")).length);
+        expect(summaries, "one screen-reader summary of the hero story, outside the hidden frame").toBe(1);
+    });
+
+    test("every Tab stop on the home page shows a visible focus ring", async ({ page }) => {
+        test.setTimeout(90_000);
+        await openReady(page);
+        const seen = new Set<string>();
+        const bare: string[] = [];
+        for (let i = 0; i < 120; i++) {
+            await page.keyboard.press("Tab");
+            const stop = await page.evaluate(() => {
+                const el = document.activeElement as HTMLElement | null;
+                if (!el || el === document.body) return null;
+                const style = getComputedStyle(el);
+                const ring = (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2) || style.boxShadow !== "none";
+                const path = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}[${(el.textContent ?? el.getAttribute("aria-label") ?? "").trim().slice(0, 24)}]`;
+                return { path, ring, key: `${path}@${Math.round(el.getBoundingClientRect().top + window.scrollY)}` };
+            });
+            if (stop === null || seen.has(stop.key)) break;
+            seen.add(stop.key);
+            if (!stop.ring) bare.push(stop.path);
+        }
+        expect(seen.size, "the walk reached the footer").toBeGreaterThan(10);
+        expect(bare, "Tab stops without a 2px outline or a halo").toEqual([]);
+    });
+});
