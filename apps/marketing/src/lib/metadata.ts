@@ -27,7 +27,7 @@ export const ogImageUrl = `${ogImage.path}?v=${ogImage.version}`;
  * the `fa_IR` Open Graph card with the 1200×630 image, the large Twitter card type, and `index` only
  * on the production build. No tag a reader can do without (no `application-name`, no
  * `og:image:type`): every head tag is also copied into the RSC payload, far past gzip's window, and
- * the home page's HTML is the budget closest to its limit (60 KB compressed).
+ * the home page's HTML is the budget closest to its limit (70 KB compressed, owner ruling 2026-12-05).
  *
  * No `alternates` here: a canonical set in the layout would be inherited by every page and mark
  * `/terms` a copy of `/`, so each indexable page names its own (`canonical` below). No hreflang

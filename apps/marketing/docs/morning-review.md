@@ -39,7 +39,7 @@ Production-like check (each step alone; the build is heavy):
 ```sh
 NEXT_PUBLIC_HERO_TEST_HOOK=1 pnpm --filter @raayti/marketing build
 node scripts/perf/budgets.mjs --check --apps marketing
-node scripts/perf/marketing-html.mjs --max-gzip-kb 60 --max-elements 2000 --selector ".mk-hero-frame" --max-selector-elements 500
+node scripts/perf/marketing-html.mjs --max-gzip-kb 70 --max-elements 2000 --selector ".mk-hero-frame" --max-selector-elements 500
 pnpm --filter @raayti/marketing start                       # :3003, then in another shell:
 node scripts/check-no-third-party.mjs --url http://localhost:3003/
 pnpm --filter @raayti/marketing exec playwright test --grep-invert @visual   # reuses the server on :3003
@@ -55,7 +55,7 @@ The build lead made these rulings tonight. They are recorded in `apps/marketing/
 | Shared first-load JS | 135 KB gzip | **140 KB gzip** | **139.4 KB** (0.6 KB left) |
 | `/` first-load JS | 150 KB gzip | unchanged | within (`budgets.mjs` passes) |
 | DOM | 1,500 nodes after a full scroll | **2,000 elements in the server HTML of `/`**, hero ≤ 500 | **1,790 elements, hero 479** (about 1,840 live after a full scroll) |
-| HTML of `/` | 60 KB compressed | unchanged | **59.1 KB gzip, 48.1 KB zstd** (0.9 KB left) |
+| HTML of `/` | 60 KB compressed | **70 KB gzip (owner, 2026-12-05)** | **59.1 KB gzip, 48.1 KB zstd** (10.9 KB left) |
 | Third-party requests | none | unchanged | **none** (54 requests, all same-origin) |
 | Lab LCP ≤ 1.8 s, CLS ≤ 0.02, Lighthouse | PLAN | unchanged | not measured tonight: needs staging (`docs/launch-checklist.md`) |
 
@@ -136,7 +136,7 @@ I found no small, safe visual defect worth a commit.
 | «پول فروش کجا واریز می‌شود؟» answer; retention policy after the trial | `messages/fa.json` | the FAQ item and «چیزی پاک نمی‌شود» are omitted |
 | Confirm «دانه و دم» is not a real shop | `src/mocks/demo-shop.ts` (one place) | — |
 | Copy sign-off of `messages/fa.json`; tick `docs/claims.md`; person half of `docs/a11y-checklist.md` | — | — |
-| Budget rulings (§3) and the deviations (§6) | `apps/marketing/AGENTS.md` "Budgets" | CI holds JS 140 / HTML 60 |
+| Budget rulings (§3) and the deviations (§6) | `apps/marketing/AGENTS.md` "Budgets" | CI holds JS 140 / HTML 70 |
 
 ## 8. Merge and deploy to staging, once you approve
 

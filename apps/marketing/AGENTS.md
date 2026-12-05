@@ -92,7 +92,7 @@ Rulings made by the build lead on 2026-12-05 (P5), for the owner to confirm or o
 | CSS | 50 KB raw | **136 KB raw** (P7; 135 in P5) | P7, as `budgets.mjs` counts it (KiB, both sheets summed): **117.5 KB raw, 23.1 KB gzip** (the page sheet 114.9 KB raw / 22.0 KB gzip, the font-face sheet 2.6 / 1.0). Earlier rows said 117.6 + 2.7 KB: those were thousands of bytes, not KiB | the measured size rounded up plus 15% headroom (118 × 1.15 = 135.7 → 136); the limit is raw, `budgets.mjs` now prints the gzip size beside it because that is what travels. Dead CSS removed on the way (`.hx-fade`, unused since P3); a P7 sweep of every custom class in `src/**/*.css` against the components found none left |
 | Shared first-load JS | 135 KB gzip | **140 KB gzip** | **139.4 KB** after the P7 fix (138.9 through P6 and P7, P5 138.7 KB) | the lead form and dialog islands; the error pages are kept free of `cn` and the route table, which had cost 12 KB. The P7 fix's stale-action reload (`src/lib/stale-action.ts`, see "Deploy, edge and spin") is inlined in both error chunks: +0.5 KB. 0.6 KB left: levers below |
 | DOM | 1,500 nodes, after a full scroll | **2,000 elements in the server HTML of `/`**, hero ≤ 500 | 1,788 after P6 and P7 (P6's 23 head tags), hero 478 (1,765 before P6; P5 1,750) | what a crawler and the first paint get; the map's paths and the islands' client nodes come later |
-| HTML | 60 KB compressed | unchanged | **59.0 KB gzip, 48.1 KB zstd after P6 and P7** (57.4 KB gzip before P6, 58.3 KB before the trim) | the closest line to its limit. P6's head tags and JSON-LD cost 1.6 KB gzip: every head tag is copied into the RSC payload at the end of the document, far past gzip's 32 KB window, so each string is paid twice. 1 KB of headroom is left; the levers are below |
+| HTML | 60 KB compressed | **70 KB gzip (owner ruling, 2026-12-05)** | **59.0 KB gzip, 48.1 KB zstd after P6 and P7** (57.4 KB gzip before P6, 58.3 KB before the trim) | the closest line to its limit. P6's head tags and JSON-LD cost 1.6 KB gzip: every head tag is copied into the RSC payload at the end of the document, far past gzip's 32 KB window, so each string is paid twice. 1 KB of headroom is left; the levers are below |
 
 The HTML trim before P6 (2026-12-05). Every element costs about twice, once as markup and once in the RSC payload Next inlines for hydration, and that payload sits more than gzip's 32 KB window away from the markup, so gzip cannot fold the two copies together:
 
@@ -112,12 +112,14 @@ P7 (2026-12-05) added no UI: the numbers above are re-measured on the P7 build a
 
 P10 (2026-12-05) added tests, checklists and one markup fix: `IsolatedText` wraps «V60» in `<bdi>` in the hero's top products and the Composer, which costs 2 elements and 0.1 KB gzip. Re-measured on the P10 build: **1,790 elements, hero 479; HTML 59.1 KB gzip, 48.1 KB zstd; shared JS 139.4 KB; CSS 117.5 KB raw, 23.1 KB gzip**, all within the rulings, so the limits are unchanged. A build with `NEXT_PUBLIC_HERO_TEST_HOOK=1` (the visual workflow's build) measures the same. The rulings stand for the owner to confirm or overturn: CSS = the measured size rounded up plus 15% headroom (136 KB raw, gzip reported beside it); DOM = 2,000 elements on the server HTML of `/` with the hero ≤ 500; shared first-load JS = 140 KB gzip. No dead CSS was found in this pass, and no polish was stripped.
 
+**Owner ruling (2026-12-05): the HTML limit is 70 KB gzip** — `check.yml` and `marketing-visual.yml` pass `--max-gzip-kb 70`. Shared JS stays at 140 KB until the owner rules on it.
+
 **Headroom after P10, and an open decision for the owner (raised now, before a red CI run forces it).** Re-measured after the P10 fixes (the `/start` no-number success sentence adds one catalog string, under 0.1 KB): unchanged at the figures above. What is left under each limit:
 
 | Budget | Measured | Limit | Left |
 |---|---|---|---|
 | Shared first-load JS | 139.4 KB gzip | 140 KB | **0.6 KB** |
-| HTML of `/` | 59.1 KB gzip | 60 KB | **0.9 KB** |
+| HTML of `/` | 59.1 KB gzip | 70 KB (owner, 2026-12-05) | **10.9 KB** |
 | DOM, server HTML of `/` | 1,790 elements (hero 479) | 2,000 (hero 500) | 210 (hero 21) |
 | CSS | 117.5 KB raw (23.1 gzip) | 136 KB raw | 18.5 KB |
 

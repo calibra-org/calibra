@@ -5,7 +5,7 @@ PLAN P6's and P10's launch items. Lines ticked `[x]` are machine-checked on ever
 ## Machine-checked gates (CI)
 
 - [x] JS and CSS budgets: shared first-load JS ≤ 140 KB gzip, `/` ≤ 150 KB, CSS ≤ 136 KB raw (gzip printed beside it). `check.yml` → `budgets.mjs --check`; the rulings are in `AGENTS.md` "Budgets".
-- [x] Document budget: the server HTML of `/` is ≤ 60 KB gzip and ≤ 2,000 elements, with the hero frame ≤ 500. `check.yml` → `marketing-html.mjs`
+- [x] Document budget: the server HTML of `/` is ≤ 70 KB gzip and ≤ 2,000 elements, with the hero frame ≤ 500. `check.yml` → `marketing-html.mjs`
 - [x] No request leaves the origin from `/`, walked with every island and the map fetch. `check-no-third-party.mjs` (`check.yml`), `tests/shell.spec.ts`
 - [x] No console error and no uncaught exception on any page. `tests/console.spec.ts`
 - [x] axe-core reports zero WCAG 2.2 A/AA or best-practice violations in every project. `tests/a11y.spec.ts`
@@ -39,11 +39,11 @@ Tick each line on staging (`staging.raayti.com`) before the apex goes live, and 
 
 ### Owner sign-off
 
-- [ ] **Meta description** (`messages/fa.json` → `meta.description`). Drafted from PLAN P6.1's brief (Iranian gateways, shipping, SMS, "start with your number"), 145 characters:
+- [x] **Meta description** — approved by the owner as drafted (2026-12-05). (`messages/fa.json` → `meta.description`). Drafted from PLAN P6.1's brief (Iranian gateways, shipping, SMS, "start with your number"), 145 characters:
   > فروشگاه اینترنتی خود را با درگاه زرین‌پال و زیبال، ارسال با تیپاکس و چاپار، پیامک و تقویم شمسی راه بیندازید. شماره‌تان را بگذارید تا خبرتان کنیم.
 
   It makes no "free" or trial claim while signup is closed. When signup opens (P9), revisit it: «شماره‌تان را بگذارید» no longer describes the CTA. Keep it 120–160 characters (the unit test fails otherwise).
-- [ ] **Title** (`meta.title`): «فروشگاه‌ساز اینترنتی برای فروش در ایران | رایتی» (47 characters). After a month in Search Console, check which queries it wins and adjust.
+- [x] **Title** (`meta.title`) — approved by the owner (2026-12-05): «فروشگاه‌ساز اینترنتی برای فروش در ایران | رایتی» (47 characters). After a month in Search Console, check which queries it wins and adjust.
 - [ ] **Share-card alt text** (`meta.ogAlt`): «پنل مدیریت رایتی با داده‌های نمونهٔ فروشگاه «دانه و دم»».
 - [ ] **Share card** (`public/og/home.png`): eyeball the PNG. Persian should be joined and read right to left, with nothing cut off. It is DOM only for now: the R4 background (PLAN §5) has not been delivered.
 - [ ] **Centre square**: crop `public/og/home.png` to x 285–915 (630×630), the part WhatsApp's compact preview and Instagram DM's thumbnail show. The logo and the whole headline must be inside it. Repeat after every re-render, including the R4 one below.
