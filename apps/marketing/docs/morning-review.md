@@ -120,7 +120,7 @@ I found no small, safe visual defect worth a commit.
 5. **Craft card 1 title** reads «روشن و خاموش، بی‌دکمهٔ ذخیره» instead of «بدون دکمهٔ ذخیره», so it claims only what the toggles do.
 6. **Visual baselines are not committed yet.** By design they come only from CI's Linux image. The first `Marketing visual` run writes them to the `marketing-screenshots` artifact for you to review and commit.
 7. **`motion` (approved) is not used** in v1. The hero is CSS plus a small WAAPI director.
-8. **Not built:** P8–P9 (self-serve signup, OTP, trial, CTA flip). Continuity card 3 («اگر اشتراک را ادامه ندهید؟») and the FAQ day-15 item wait for P9, as the plan says.
+8. **P8–P9 (self-serve signup, OTP, trial, CTA flip) are now built and ship switched off.** See §9. Continuity card 3 («اگر اشتراک را ادامه ندهید؟») and the FAQ day-15 item appear only in a build with signup turned on.
 
 ## 7. Waiting on you
 
@@ -164,3 +164,102 @@ You merge yourself, straight to `main`, no PR (your workflow). The branch is bas
    `deploy.sh` migrates (the new `platform_leads` table, additive), restarts, gates the commerce release, then gates the landing on its own (`/api/health`). Optional lead alerts: add `OPS_BALE_BOT_TOKEN` / `OPS_BALE_CHAT_ID` (and `LEAD_SMS_PER_HOUR`, `LEAD_IP_PER_HOUR` if you want non-defaults) to the server's `.env` before deploying.
 7. **Check staging**: `DOMAIN=staging.raayti.com deploy/rehearsal/smoke.sh`. Then open `https://staging.raayti.com/` and confirm it says `noindex` and `/robots.txt` disallows everything (correct for staging). Submit a real number through the form and see it in the console's leads page. Then work through the "Staging" and "Messenger previews" parts of `docs/launch-checklist.md` and run Lighthouse (median of 3, mobile).
 8. **Production** comes later and is a separate image build from the production environment (never promote the staging image). The cut-over steps are in `docs/launch-checklist.md` → "DNS and cut-over".
+
+## 9. Signup (P8–P9)
+
+Self-serve signup is built end to end and **ships switched off at both ends**. With default settings nothing a visitor does can create a shop, and the landing behaves exactly as described above.
+
+### What was built
+
+- **API (P8).** Four signup endpoints: slug check, send code, verify code, create shop. They sit behind `SIGNUP_MODE`, which defaults to `closed`.
+  - **Phone proof.** 5-digit codes that live 120 s, stored HMAC'd and compared in constant time. Five guesses per code, then a 15-minute phone lock. Per-phone and per-IP budgets. A platform-wide SMS breaker (300 an hour). The text ends with a WebOTP line. SMS goes through the existing platform `smsProvider()`, so Kavenegar, SMS.ir, Ghasedak or the mock gateway plug in by env alone.
+  - **Shop creation.** One transaction: default plan, 14-day trial, no day-one invoice, the owner's phone taken from the verified code (never from the form). An idempotent replay with a fresh handoff. A cap of 2 live shops per phone, safe under concurrent requests. Review mode closes the storefront until an operator approves. The result is a 120-second one-time handoff code into the new shop's admin.
+  - **Tables.** The global tables go through `postgres_admin`. The handoff table uses FORCE RLS like the composer's handoff table. A nightly prune clears old rows.
+  - **Edge.** The public `api.` host answers every signup route 404 (`@marketing_only`, plus a smoke check).
+- **Owner sign-in.** The admin's handoff route signs the new owner in once and shows a welcome banner (shop name, masked phone, one-tap sign-out). There is also a mobile one-time-code tab for shop owners, hidden until `ADMIN_PHONE_LOGIN=true`. The storefront's OTP refuses owner phones. Existing owner phones were normalised so phone sign-in finds them.
+- **Trial lifecycle (8.6).**
+  - **Reminders.** SMS reminders 3 days and 1 day before the trial ends.
+  - **Pause.** On the end date, an unpaid trial closes the storefront (`attributes.pause.reason = trial_expired`). This happens even where the renew job would have converted the trial.
+  - **Lift.** The pause lifts only when an operator records the post-trial invoice as paid. Review and operator pauses are never lifted by a payment.
+  - **Paused storefront.** It shows the shop's own name and logo on «موقتاً بسته است».
+  - **Admin side.** A trial-ended banner, plus a `/subscription` page with the open invoice, bank details and a pay button that calls support.
+- **Console.**
+  - **Fleet list.** A self-serve chip and a source filter.
+  - **Review.** A review queue tab, and a signup card on each shop with approve and reject.
+  - **Elsewhere.** A signup funnel on the overview, and read-only signup settings.
+- **Landing (P9).** `/signup` has phone, code, existing-shops, shop and building steps. Every step is a real form that works without JavaScript. Everything sits behind the build-time flag `NEXT_PUBLIC_SIGNUP_OPEN`, which defaults to false.
+  - **Flag on.** Every «شروع رایگان» goes to `/signup?ref=<cta>`, the trial copy appears, and the lead dialog is not mounted.
+  - **Lead form.** It stays at `/start` as the fallback for a paused signup or an SMS outage.
+
+### Ship-closed, proven on this tree
+
+- **API with default env** (worktree API on :3433, no `SIGNUP_*` set):
+  - Slug check, send code, verify and create each answered `503 E_SIGNUP_PAUSED` with the Persian message, before any budget or row was touched.
+  - Japa's `otp.spec.ts` asserts the same for `SIGNUP_MODE` unset.
+  - `deploy/compose.yaml` defaults `SIGNUP_MODE` to `closed` and `ADMIN_PHONE_LOGIN` to `false`.
+- **Landing built with the flag unset:**
+  - `/signup` and `/signup?ref=hero` are 404. `/fa/signup` redirects to that 404.
+  - The home page has no `/signup` link. Every start CTA points to `/#start`, and the lead dialog is mounted.
+  - `/start` serves the lead form, and the sitemap has no signup URL.
+  - The third-party check passed: 54 requests, all on the origin.
+  - The server HTML of `/` matched a build of the last pre-P9 commit (`805c2de0`) except for Next's build id.
+  - The single stylesheet is 0.8 KB raw larger (the signup rules; 117.5 → 118.3 KB, limit 136). Shared JS is unchanged at 139.4 KB.
+
+### How to turn it on
+
+Order matters: **API first, then the landing.** In the other order, the signup page answers every submit with «ثبت‌نام آنلاین فعلاً بسته است».
+
+1. **Staging API `.env`.** Set these:
+   - `SMS_DRIVER=kavenegar|smsir|ghasedak`, `SMS_API_KEY`, `SMS_FROM`, and `SMS_TEMPLATE_OTP` (the approved OTP template).
+   - Or, for staging before a provider exists: `RAAYTI_ENV=staging` with `SIGNUP_TEST_PHONES=09120000001:11111,…` (fixed codes, no SMS, ignored outside staging).
+   - **`SIGNUP_MODE=review`**. Every new shop waits in the console's review tab with its storefront closed (PLAN §6 #16).
+   - Optional, defaults shown: `SIGNUP_MAX_SHOPS_PER_PHONE=2`, `SIGNUP_TRIAL_DAYS=14`, `SIGNUP_SMS_HOURLY_CAP=300`, `SIGNUP_BLOCKED_SLUGS=` (extra labels on top of the code's brand list).
+2. **Admin.** Once SMS works, `ADMIN_PHONE_LOGIN=true` on the admin service shows owners the mobile sign-in tab.
+3. **Deploy**, then check the endpoints from inside the network. The public `api.` host must keep answering 404.
+4. **Landing.** Set the GitHub environment variable `SIGNUP_OPEN=true` (`images.yml` passes it as the build arg `NEXT_PUBLIC_SIGNUP_OPEN`), rebuild the marketing image, and deploy. The flag is baked in at build time: turning signup off again means a rebuild with it unset.
+5. **Staging run.** Number → SMS code → shop → signed in to the new admin with the welcome banner → approve the shop in the review tab. Then work through `docs/launch-checklist.md` → "Signup".
+6. **Later.** `SIGNUP_MODE=open` once review mode has run cleanly.
+
+### What you must supply
+
+| What | Where | Until then |
+|---|---|---|
+| **SMS provider** credentials and an approved OTP template (PLAN §6 #15) | API `SMS_DRIVER`, `SMS_API_KEY`, `SMS_FROM`, `SMS_TEMPLATE_OTP` | signup stays `closed`, the admin has no mobile tab, and trial reminders are not sent |
+| **Staging test phones** | API `SIGNUP_TEST_PHONES` + `RAAYTI_ENV=staging` | staging cannot run the flow without a real provider |
+| **Seller phone** in the console's billing settings | console → billing settings | the subscription page's pay button shows «no support number» instead of a call link |
+| **ZarinPal merchant** for subscription payments (§6 #17, 8.6b) | future `PLATFORM_PSP_*` | the pay button calls support, and an operator records the payment, which lifts the pause |
+| Final blocked-slug list (§6 #16) | `SIGNUP_BLOCKED_SLUGS`, or the list in the code | the code's built-in brand list applies |
+
+### Deviations
+
+1. **Closed means 503, not 404.** With `SIGNUP_MODE` closed the endpoints answer 503 `E_SIGNUP_PAUSED`, so the landing can tell the visitor «فعلاً بسته است» and offer the lead form. The 404s are on the public `api.` host and on the landing's `/signup` while the flag is off.
+2. **No E1 plan catalogue.** It would publish prices you keep off the site. Shop creation uses the default plan on the server.
+3. **8.6b online payment is not built.** As instructed, the pay button opens the support phone.
+4. **The trial pause uses tenant maintenance plus `attributes.pause.reason`.** There is no new column. This is what PLAN 8.6 describes.
+5. **The live end-to-end test is opt-in** (`SIGNUP_LIVE_API`). The default flag-on run uses a scripted API stand-in. The live run against a worktree API with the mock SMS driver was run during P9.
+6. **The landing stylesheet grows 0.8 KB** with the flag off (see above). `apps/marketing/AGENTS.md` now says so instead of "byte-for-byte".
+7. **Not fixed, already in the existing code:** `POST /auth/handoff/exchange` (like the existing `/auth/otp/*`) answers 500 rather than 404 when called with no shop host or tenant header. The admin always sends one, so no real request hits it. It remains a small hardening item.
+
+### Fixed in the final review
+
+- **Six-digit copy.** The code step said «شش‌رقمی», but the API sends 5-digit codes. It is back to «پنج‌رقمی».
+- **Test-data leak.** The live e2e named its shops `live-…`, which no fixture sweeps. They leaked into the test database and broke three Japa cases that count self-serve shops. The shops are now named `cp-live-…`, and the two leftover rows were swept.
+- **Admin nav test.** It flagged `/subscription` for lighting no nav link. The page is now listed as banner-only.
+
+### Test results (final review, each run alone)
+
+- **Japa.**
+  - Every signup, handoff, trial, leads and owner-OTP spec, plus provisioning, platform console and RLS isolation (15 files): **215 passed**.
+  - The whole `functional/platform` and `functional/auth` folders: **282 passed**.
+- **Vitest.** Admin **2,484 passed** after the nav-test fix (1 failed before it). Platform **155 passed**. Marketing **445 passed**.
+- **Typecheck.** Admin, platform and marketing passed. Root `pnpm typecheck`: 14/14 tasks.
+- **Lint and format.** `pnpm lint` passed with warnings only, none new in signup code (the warnings in touched files were already on `integration/dashboard`). `pnpm format` is clean.
+- **Marketing build, flag unset.**
+  - Budgets: shared 139.4 KB, CSS 118.3 KB raw (23.2 gzip), within budget.
+  - HTML probe: 59.1 KB gzip, 1,790 elements, hero 479.
+  - Playwright `signup-closed` + `lead`: 50 passed, 20 skipped by design.
+- **Marketing build, `NEXT_PUBLIC_SIGNUP_OPEN=true`.**
+  - Budgets: shared 138.7 KB, CSS 118.3 KB, within budget.
+  - HTML probe: 59.5 KB gzip, 1,769 elements, hero 479.
+  - `playwright.signup.config.ts` against the API stand-in: 34 passed, 5 skipped (the live spec, which needs `SIGNUP_LIVE_API`).
+- **Screenshots** for the signup chunks are under `.claude/research/build/{p8c,p8c-fix1,p8d,p8d-fix1,p9,p9-fix1}/` in your checkout.
