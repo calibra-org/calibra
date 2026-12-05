@@ -1,6 +1,7 @@
 import { adminString } from "#/mocks/admin-strings";
 import { num } from "#/mocks/dashboard-format";
 import { lowStockBestsellers, topProducts } from "#/mocks/demo-shop";
+import { IsolatedText } from "#/mocks/isolated-text";
 
 import { AdminCard, ProductThumb } from "./admin-ui";
 import { HeroIcon } from "./hero-icon";
@@ -27,7 +28,9 @@ export function TopProducts({ className }: { className?: string }) {
                         <ProductThumb product={product.key} kind="list" />
                         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                             <div className="flex items-center gap-2 text-ui">
-                                <span className="truncate font-medium text-foreground">{product.name}</span>
+                                <span className="truncate font-medium text-foreground">
+                                    <IsolatedText text={product.name} />
+                                </span>
                                 <span className="ms-auto shrink-0 text-faint tabular-nums">
                                     {adminString("Dashboard.topProducts.units", { count: num(product.units) })}
                                 </span>

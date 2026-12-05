@@ -6,6 +6,7 @@ import { HeroIcon, type HeroIconName } from "#/hero/hero-icon";
 import { cn } from "#/lib/cn";
 import { money } from "#/mocks/dashboard-format";
 import { bannerArt, products, type ProductKey, shop, storefrontHome } from "#/mocks/demo-shop";
+import { IsolatedText } from "#/mocks/isolated-text";
 
 import { type ComposerStringKey, composerString } from "./composer-strings";
 
@@ -50,7 +51,9 @@ function ProductCard({ product }: { product: ProductKey }) {
             <div className="grid h-24 place-items-center rounded-md bg-inset max-md:h-20">
                 <HeroIcon name="package" className="size-6 text-disabled" strokeWidth={1.25} />
             </div>
-            <p className="truncate text-foreground text-ui">{item.name}</p>
+            <p className="truncate text-foreground text-ui">
+                <IsolatedText text={item.name} />
+            </p>
             <p className="font-semibold text-foreground text-ui">{money(item.price)}</p>
         </div>
     );

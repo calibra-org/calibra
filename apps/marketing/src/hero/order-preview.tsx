@@ -6,6 +6,7 @@ import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
 import { money, num, orderNo, shopTimeLabel } from "#/mocks/dashboard-format";
 import { order1048, order1048Total, order1048Units, timeline } from "#/mocks/demo-shop";
+import { IsolatedText } from "#/mocks/isolated-text";
 
 import { buttonClass, OrderStatusBadge, ProductThumb, ProviderLogo, StatusBadge, Swap } from "./admin-ui";
 import { HeroIcon, type HeroIconName } from "./hero-icon";
@@ -172,7 +173,9 @@ export function OrderPreview() {
                                 <ProductThumb product={line.product.key} kind="line" />
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                                     <div className="flex items-start justify-between gap-3">
-                                        <p className="truncate font-medium text-ui leading-snug">{line.product.name}</p>
+                                        <p className="truncate font-medium text-ui leading-snug">
+                                            <IsolatedText text={line.product.name} />
+                                        </p>
                                         <span className="shrink-0 font-medium text-ui tabular-nums">
                                             {money(line.product.price * line.quantity)}
                                         </span>

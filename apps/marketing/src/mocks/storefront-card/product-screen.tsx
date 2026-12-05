@@ -1,6 +1,7 @@
 import { HeroIcon } from "#/hero/hero-icon";
 import { money, num } from "#/mocks/dashboard-format";
 import { customers, order1048, productArt } from "#/mocks/demo-shop";
+import { IsolatedText } from "#/mocks/isolated-text";
 
 import { storefrontString } from "./storefront-strings";
 
@@ -34,7 +35,9 @@ export function ProductScreen() {
                 )}
             </div>
             <div className="flex flex-col gap-1.5">
-                <p className="font-semibold text-[17px] text-foreground leading-7">{COFFEE_LINE.product.name}</p>
+                <p className="font-semibold text-[17px] text-foreground leading-7">
+                    <IsolatedText text={COFFEE_LINE.product.name} />
+                </p>
                 <div className="flex items-center justify-between">
                     <span className="font-semibold text-[17px] text-foreground tabular-nums">
                         {money(COFFEE_LINE.product.price)}

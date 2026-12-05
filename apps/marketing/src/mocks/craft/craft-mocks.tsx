@@ -5,6 +5,7 @@ import { HeroIcon } from "#/hero/hero-icon";
 import { adminString } from "#/mocks/admin-strings";
 import { num } from "#/mocks/dashboard-format";
 import { restock, smartDate } from "#/mocks/demo-shop";
+import { IsolatedText } from "#/mocks/isolated-text";
 
 /**
  * The craft band's three small mocks (PLAN §3.1 row 9, §4 P4.7), admin pieces at the admin's size,
@@ -73,7 +74,7 @@ export function RestockMock() {
                     className="craft-two font-medium text-foreground text-ui"
                     data-sub={`${adminString("Products.record.waitlist.stock")}: ${num(restock.waiting)}`}
                 >
-                    {restock.product.name}
+                    <IsolatedText text={restock.product.name} />
                 </span>
                 <span className="craft-stock" data-before={num(0)} data-after={num(restock.added)} />
             </div>

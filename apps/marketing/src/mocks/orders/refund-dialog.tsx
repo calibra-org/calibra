@@ -6,6 +6,7 @@ import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
 import { money, num } from "#/mocks/dashboard-format";
 import { order1046, order1046Refund, recentOrders, RIAL_PER_TOMAN } from "#/mocks/demo-shop";
+import { IsolatedText } from "#/mocks/isolated-text";
 
 /** The amount's unit as `money()` prints it (a no-break space, then «تومان»), after the figure. */
 const UNIT = money(0).slice(num(0).length);
@@ -49,7 +50,9 @@ export function RefundDialog() {
                         return (
                             <li key={line.product.key} className="flex items-center gap-3 py-2">
                                 <span className="flex min-w-0 flex-1 flex-col">
-                                    <span className="truncate text-foreground text-ui">{line.product.name}</span>
+                                    <span className="truncate text-foreground text-ui">
+                                        <IsolatedText text={line.product.name} />
+                                    </span>
                                     <span className="ord-unit text-meta text-muted-foreground">
                                         {adminString("Orders.record.refundDialog.unitPrice", {
                                             amount: money(line.product.price),
