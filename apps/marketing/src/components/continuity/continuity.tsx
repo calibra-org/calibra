@@ -1,0 +1,114 @@
+import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+
+import { Section } from "#/components/layout/section";
+import { Check, Download, FileText, ShieldCheck } from "#/icons";
+import { richTags } from "#/lib/i18n/rich";
+import { signupOpen } from "#/lib/site";
+
+/** The files the export card lists: the three exports the admin ships today (`docs/claims.md`). */
+const EXPORT_FILES = ["products.csv", "orders.csv", "coupons.csv"] as const;
+
+/** Card 1's picture: the export files on an inset tray, as the admin hands them over. */
+function ExportTray({ label }: { label: string }) {
+    return (
+        <div className="rounded-lg bg-inset p-3" aria-hidden="true">
+            <p className="px-1 pb-2 text-mk-caption text-faint">{label}</p>
+            <ul className="flex flex-col gap-1.5">
+                {EXPORT_FILES.map((file) => (
+                    <li
+                        key={file}
+                        className="flex h-10 items-center gap-2.5 rounded-md border border-border-subtle bg-card ps-3 pe-2.5"
+                    >
+                        <FileText className="size-4 shrink-0 text-faint" strokeWidth={1.75} />
+                        <bdi dir="ltr" lang="en" className="flex-1 text-start text-mk-small text-foreground tabular-nums">
+                            {file}
+                        </bdi>
+                        <Download className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+/** Card 2's picture: the certificate's two automatic steps, said as checks. */
+function CertificateSteps({ steps }: { steps: string[] }) {
+    return (
+        <div className="flex flex-col gap-3 rounded-lg bg-inset p-4" aria-hidden="true">
+            <span className="grid size-10 place-items-center rounded-lg border border-border-subtle bg-card">
+                <ShieldCheck className="size-5 text-success" strokeWidth={1.75} />
+            </span>
+            <ul className="flex flex-col gap-1.5">
+                {steps.map((step) => (
+                    <li
+                        key={step}
+                        className="flex h-10 items-center gap-2.5 rounded-md border border-border-subtle bg-card px-3 text-mk-small text-foreground"
+                    >
+                        <Check className="size-4 shrink-0 text-success" strokeWidth={2} />
+                        {step}
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function Card({ title, body, visual }: { title: ReactNode; body: ReactNode; visual: ReactNode }) {
+    return (
+        <li className="flex flex-col rounded-xl border border-border bg-card p-3">
+            {visual}
+            <h3 className="px-3 pt-5 text-mk-title text-foreground-heading">{title}</h3>
+            <p className="px-3 pt-1 pb-3 text-mk-body text-muted-foreground">{body}</p>
+        </li>
+    );
+}
+
+/**
+ * «خیالتان راحت» (PLAN §3.1 row 10, Trust §10): the shop and its data belong to the owner. The same
+ * header as a chapter (eyebrow, display-2 H2), then hairline cards, each a small static picture over
+ * its title and line: the export files, and the certificate issued and renewed on its own.
+ *
+ * The third card, «اگر اشتراک را ادامه ندهید؟», describes the trial's end, which exists only once
+ * self-serve signup opens (P9), so it renders with `NEXT_PUBLIC_SIGNUP_OPEN` and the grid goes from
+ * two cards to three. «چیزی پاک نمی‌شود» stays out until the owner confirms retention (PLAN §6 #10).
+ *
+ * It follows the craft band with no keyline between them, so its top padding is half the section
+ * rhythm: the two bands' full paddings would leave 256px of bare canvas at 1440.
+ *
+ * The pictures are static (cut order §3.6 item 4 trims the continuity motion before anything else),
+ * so the band adds no script.
+ */
+export async function Continuity() {
+    const t = await getTranslations("continuity");
+    return (
+        <Section
+            aria-labelledby="continuity-title"
+            className="mk-deferred pt-[calc(var(--mk-section-y)/2)] [--mk-cis:760px] max-md:[--mk-cis:1100px]"
+        >
+            <p className="text-mk-label text-faint">{t("eyebrow")}</p>
+            <h2 id="continuity-title" className="mt-3 max-w-[16em] font-display text-mk-display-2 text-foreground-heading">
+                {t("title")}
+            </h2>
+            <ul
+                className={
+                    signupOpen
+                        ? "mt-16 grid gap-4 max-lg:mt-12 max-md:mt-8 md:grid-cols-2 lg:grid-cols-3"
+                        : "mt-16 grid gap-4 max-lg:mt-12 max-md:mt-8 md:grid-cols-2"
+                }
+            >
+                <Card
+                    title={t("export.title")}
+                    body={t.rich("export.body", richTags)}
+                    visual={<ExportTray label={t("exportTray")} />}
+                />
+                <Card
+                    title={t.rich("domain.title", richTags)}
+                    body={t("domain.body")}
+                    visual={<CertificateSteps steps={[t("issued"), t("renewed")]} />}
+                />
+                {signupOpen ? <Card title={t("lapse.title")} body={t("lapse.body")} visual={null} /> : null}
+            </ul>
+        </Section>
+    );
+}

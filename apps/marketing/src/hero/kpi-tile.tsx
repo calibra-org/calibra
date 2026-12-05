@@ -28,6 +28,11 @@ interface KpiTileProps {
      * out: at the mock's ~186px of content width the overdue pill and a 72px line do not both fit.
      */
     chart?: ReactNode;
+    /**
+     * Whether the third line (delta or context, and the sparkline) is drawn. The final CTA's empty
+     * dashboard has nothing to compare yet, so its tiles are the label and the «۰» only.
+     */
+    foot?: boolean;
 }
 
 /**
@@ -41,7 +46,7 @@ interface KpiTileProps {
  * 72px line cannot either, and the 520px frame needs the height for the order rows S2 lands in.
  * On the narrowest phones (under 340px) the icon chip goes too, so the label keeps its whole width.
  */
-export function KpiTile({ label, icon, value, unit, delta, comparison, context, chart }: KpiTileProps) {
+export function KpiTile({ label, icon, value, unit, delta, comparison, context, chart, foot = true }: KpiTileProps) {
     return (
         <div className={`${CARD} h-full gap-1 p-4 max-md:p-3`}>
             <div className="flex min-w-0 items-start justify-between gap-2">
@@ -59,20 +64,22 @@ export function KpiTile({ label, icon, value, unit, delta, comparison, context, 
                     </>
                 )}
             </span>
-            <div className="mt-1.5 flex min-h-6 min-w-0 items-center gap-1.5 text-meta max-md:hidden">
-                {delta === undefined ? (
-                    <span className="flex min-w-0 overflow-hidden">{context}</span>
-                ) : (
-                    <>
-                        <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-positive tabular-nums">
-                            <HeroIcon name="trendingUp" className="size-3" />
-                            {delta}
-                        </span>
-                        {comparison !== undefined && <span className="truncate text-faint">{comparison}</span>}
-                    </>
-                )}
-                {chart}
-            </div>
+            {foot ? (
+                <div className="mt-1.5 flex min-h-6 min-w-0 items-center gap-1.5 text-meta max-md:hidden">
+                    {delta === undefined ? (
+                        <span className="flex min-w-0 overflow-hidden">{context}</span>
+                    ) : (
+                        <>
+                            <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-positive tabular-nums">
+                                <HeroIcon name="trendingUp" className="size-3" />
+                                {delta}
+                            </span>
+                            {comparison !== undefined && <span className="truncate text-faint">{comparison}</span>}
+                        </>
+                    )}
+                    {chart}
+                </div>
+            ) : null}
         </div>
     );
 }

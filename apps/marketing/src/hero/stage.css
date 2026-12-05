@@ -8,7 +8,7 @@
  * only ever sets `data-step` on `[data-hero]`; every beat is a 0 → 1 switch derived from it here
  * (`--s1` … `--s6`), cumulative, so `data-step="s4"` also has `--s1` … `--s3b` on. Components never
  * test a step: an element names its beat with `data-beat`, which sets `--on`, and reads `--on`
- * through the helpers below (`[data-v]` swaps, `.hx-fade`, `.hx-reveal`). A value that goes there and
+ * through the helpers below (`[data-v]` swaps and the per-element rules: `.hx-toast`, `.hx-dot`, …). A value that goes there and
  * back (the fulfilment queue ۱۱ → ۱۲ → ۱۱) uses a window beat (`s3-s6`: on from S3 until S6).
  *
  * - No step (server render, no JS): the calm "before" dashboard.
@@ -231,11 +231,6 @@
 }
 
 [data-v="after"] {
-    opacity: var(--on, 0);
-}
-
-/** Present only while the beat is on (the toast, the bell's dot, the scrim). */
-.hx-fade {
     opacity: var(--on, 0);
 }
 
@@ -806,8 +801,7 @@
         --hx-ease: var(--mk-spring);
     }
 
-    [data-hero]
-        :is(.hx-swap > [data-v], svg [data-v], .hx-fade, .hx-dot, .hx-scrim, .hx-sheet, .hx-push, .hx-press, .hx-lead-dot) {
+    [data-hero] :is(.hx-swap > [data-v], svg [data-v], .hx-dot, .hx-scrim, .hx-sheet, .hx-push, .hx-press, .hx-lead-dot) {
         transition-property: opacity, translate, scale, background-color;
         transition-duration: var(--hx-dur);
         transition-timing-function: var(--hx-ease);

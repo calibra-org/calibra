@@ -1,15 +1,16 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { Chapter } from "#/components/chapter/chapter";
+import { Continuity } from "#/components/continuity/continuity";
 import { CraftBand } from "#/components/craft/craft-band";
-import { StartLink } from "#/components/cta/start-link";
 import { DmSection } from "#/components/dm/dm-section";
+import { Faq } from "#/components/faq/faq";
+import { FinalCta } from "#/components/final-cta/final-cta";
 import { Hero } from "#/components/hero/hero";
-import { Container } from "#/components/layout/container";
 import { Keyline } from "#/components/layout/keyline";
-import { Section } from "#/components/layout/section";
 import { Manifesto } from "#/components/manifesto/manifesto";
 import { Rails } from "#/components/rails/rails";
+import { Support } from "#/components/support/support";
 import { anchors } from "#/lib/anchors";
 import type { MarketingLocale } from "#/lib/i18n/routing";
 import { COMPOSER_BEATS, COMPOSER_FLIP_STEP } from "#/mocks/composer/beats";
@@ -36,15 +37,14 @@ interface PageProps {
 
 /**
  * The landing, top to bottom in PLAN §3.1 order: hero, integrations, manifesto, the DM section, the
- * four chapters and the craft band, then the FAQ and the final CTA (P5 replaces both previews).
- * Keylines per §3.3a: after the manifesto, between the DM section and each chapter, and before the
- * FAQ (the footer draws the seventh); none between chapter 4 and the craft band.
+ * four chapters and the craft band, continuity, support (owner-gated: renders nothing until the
+ * owner's channels exist), the FAQ and the final CTA with the inline lead form at `#start`.
+ * Keylines per §3.3a: after the manifesto, between the DM section and each chapter, and before
+ * support / the FAQ (the footer draws the seventh); none between chapter 4 and the craft band.
  */
 export default async function HomePage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    const faq = await getTranslations("faq");
-    const final = await getTranslations("final");
 
     return (
         <main id={anchors.main}>
@@ -87,31 +87,12 @@ export default async function HomePage({ params }: PageProps) {
             <Keyline />
             <Chapter chapter="know" shot={<MapShot />} heights={{ lg: 660, md: 620, sm: 460 }} beats={MAP_BEATS} />
             <CraftBand />
+            <Continuity />
             <Keyline />
 
-            <Section id={anchors.faq} aria-labelledby="faq-title" className="mk-deferred [--mk-cis:480px]">
-                <h2 id="faq-title" className="font-display text-mk-display-3 text-foreground-heading">
-                    {faq("title")}
-                </h2>
-                <h3 className="mt-10 text-mk-title-sm text-foreground">{faq("enamad.q")}</h3>
-                <p className="mt-3 max-w-[38rem] text-mk-body text-muted-foreground">{faq("enamad.a")}</p>
-            </Section>
-
-            <section
-                id={anchors.start}
-                aria-labelledby="final-title"
-                className="mk-deferred my-56 text-center max-lg:my-40 max-md:my-24 [--mk-cis:400px]"
-            >
-                <Container className="flex flex-col items-center">
-                    <h2 id="final-title" className="font-display text-mk-display-1 text-foreground-heading">
-                        {final("title")}
-                    </h2>
-                    <p className="mt-5 max-w-[36rem] text-mk-lede text-muted-foreground">{final("subLead")}</p>
-                    <div className="mt-8">
-                        <StartLink from="final" />
-                    </div>
-                </Container>
-            </section>
+            <Support />
+            <Faq />
+            <FinalCta />
         </main>
     );
 }

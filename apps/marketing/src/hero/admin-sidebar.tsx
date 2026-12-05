@@ -77,7 +77,18 @@ function SubRow({ label, chip }: { label: string; chip?: ReactNode }) {
     );
 }
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+    /**
+     * `demo` is the hero's busy «دانه و دم»; `empty` is the final CTA's day-one shop (PLAN §3.1 row
+     * 13): the brand cell names the visitor's shop and nothing is counted yet, so no chip, no dot.
+     */
+    variant?: "demo" | "empty";
+    /** The brand cell's name; the demo shop's by default. */
+    shopName?: string;
+}
+
+export function AdminSidebar({ variant = "demo", shopName = shop.name }: AdminSidebarProps = {}) {
+    const empty = variant === "empty";
     return (
         <div className="flex h-full w-60 shrink-0 select-none flex-col border-sidebar-border border-e bg-sidebar text-sidebar-foreground max-md:hidden">
             <div className="flex h-13 shrink-0 items-center border-sidebar-border border-b px-4">
@@ -85,7 +96,7 @@ export function AdminSidebar() {
                     <div className="grid size-6 shrink-0 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
                         <HeroIcon name="box" className="size-3.5" />
                     </div>
-                    <span className="truncate font-semibold text-foreground text-ui">{shop.name}</span>
+                    <span className="truncate font-semibold text-foreground text-ui">{shopName}</span>
                 </div>
             </div>
 
@@ -104,20 +115,22 @@ export function AdminSidebar() {
                                 <SubRow
                                     label={adminString("Nav.orders")}
                                     chip={
-                                        <RollingNumber
-                                            beat="s1b-s6"
-                                            before={num(processingChip.before)}
-                                            after={num(processingChip.peak)}
-                                        />
+                                        empty ? undefined : (
+                                            <RollingNumber
+                                                beat="s1b-s6"
+                                                before={num(processingChip.before)}
+                                                after={num(processingChip.peak)}
+                                            />
+                                        )
                                     }
                                 />
-                                <SubRow label={adminString("Nav.returns")} chip={num(returnsRequested)} />
+                                <SubRow label={adminString("Nav.returns")} chip={empty ? undefined : num(returnsRequested)} />
                                 <SubRow label={adminString("Nav.customers")} />
                             </ul>
                         </div>
                     </li>
                     <li className="mt-1.5">
-                        <GroupRow icon="package" label={adminString("Nav.catalog")} expanded={false} pending />
+                        <GroupRow icon="package" label={adminString("Nav.catalog")} expanded={false} pending={!empty} />
                     </li>
                     <li className="mt-1.5">
                         <GroupRow icon="badgePercent" label={adminString("Nav.marketing")} expanded={false} />
