@@ -3,7 +3,7 @@ import db from "@adonisjs/lucid/services/db";
 import vine from "@vinejs/vine";
 import { DateTime } from "luxon";
 
-import { PlanArchived, ProvisioningError } from "#exceptions/provisioning_errors";
+import { localizedProvisioningMessage, PlanArchived, PlanNotFound, ProvisioningError } from "#exceptions/provisioning_errors";
 import Plan from "#models/plan";
 import Tenant from "#models/tenant";
 import { CacheInvalidation } from "#services/cache_invalidation";
@@ -26,19 +26,21 @@ import { createTenantValidator, updateTenantValidator } from "#validators/platfo
  * The console's answer to a failed provisioning, unchanged since before the typed errors: a slug
  * that is taken, reserved or malformed is a 422 `E_PROVISION_FAILED` tagged `field: "slug"` so the
  * form shows it inline; an archived plan is the same 422 `E_PLAN_ARCHIVED` the pre-check sends; an
- * unknown plan or a missing owner contact is a 422 on its field. An untyped error keeps the old
- * message match (422 for a refusal, 500 for the rest).
+ * unknown plan or a missing owner contact is a 422 on its field. The message is localized by the
+ * typed error's code. An untyped error keeps the old message match (422 for a refusal, 500 for the rest).
  */
 function provisionFailure(ctx: HttpContext, err: unknown) {
     if (err instanceof PlanArchived) {
         return ctx.response.status(422).send({
-            errors: [{ message: "This plan is archived", code: "E_PLAN_ARCHIVED", field: "plan_key" }],
+            errors: [{ message: localizedProvisioningMessage(ctx, err), code: "E_PLAN_ARCHIVED", field: "plan_key" }],
         });
     }
     if (err instanceof ProvisioningError) {
         return ctx.response
             .status(422)
-            .send({ errors: [{ message: err.message, code: "E_PROVISION_FAILED", field: err.field }] });
+            .send({
+                errors: [{ message: localizedProvisioningMessage(ctx, err), code: "E_PROVISION_FAILED", field: err.field }],
+            });
     }
     const message = err instanceof Error ? err.message : "Provisioning failed";
     /** An untyped database refusal (bad input syntax, a duplicate elsewhere) stays the 422 it always was. */
@@ -163,7 +165,13 @@ export default class PlatformTenantsController {
         const plan = await Plan.query({ client: admin() }).where("key", payload.plan_key).first();
         if (plan?.archivedAt) {
             return ctx.response.status(422).send({
-                errors: [{ message: "This plan is archived", code: "E_PLAN_ARCHIVED", field: "plan_key" }],
+                errors: [
+                    {
+                        message: localizedProvisioningMessage(ctx, new PlanArchived(payload.plan_key)),
+                        code: "E_PLAN_ARCHIVED",
+                        field: "plan_key",
+                    },
+                ],
             });
         }
 
@@ -283,12 +291,24 @@ export default class PlatformTenantsController {
             const plan = await Plan.query({ client: admin() }).where("key", payload.plan_key).first();
             if (!plan) {
                 return ctx.response.status(422).send({
-                    errors: [{ message: `Plan "${payload.plan_key}" not found`, code: "E_PLAN_NOT_FOUND", field: "plan_key" }],
+                    errors: [
+                        {
+                            message: localizedProvisioningMessage(ctx, new PlanNotFound(payload.plan_key)),
+                            code: "E_PLAN_NOT_FOUND",
+                            field: "plan_key",
+                        },
+                    ],
                 });
             }
             if (plan.archivedAt && Number(plan.id) !== Number(tenant.planId)) {
                 return ctx.response.status(422).send({
-                    errors: [{ message: "This plan is archived", code: "E_PLAN_ARCHIVED", field: "plan_key" }],
+                    errors: [
+                        {
+                            message: localizedProvisioningMessage(ctx, new PlanArchived(payload.plan_key)),
+                            code: "E_PLAN_ARCHIVED",
+                            field: "plan_key",
+                        },
+                    ],
                 });
             }
             await new SubscriptionService().update(ctx, Number(tenant.id), { plan_id: Number(plan.id), effective: "now" });

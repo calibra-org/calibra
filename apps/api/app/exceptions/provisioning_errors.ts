@@ -1,10 +1,13 @@
+import type { HttpContext } from "@adonisjs/core/http";
+
 /**
  * Typed failures of `TenantProvisioningService`. Each caller maps them to its own wire contract:
  * the console keeps its 422 `E_PROVISION_FAILED` + `field: "slug"` answer, self-serve signup answers
  * 409 `E_SLUG_TAKEN` / 422 `E_SLUG_RESERVED` and friends. They are plain errors on purpose (no
  * self-handling), so an unmapped one surfaces as a 500 instead of leaking a half-decided status.
  *
- * The messages are the ones the console has always shown, so its inline slug error reads the same.
+ * The English messages are for logs only: anything shown to a person goes through
+ * `localizedProvisioningMessage`, which reads `messages.errors.platform.<code>` in the request locale.
  */
 export abstract class ProvisioningError extends Error {
     /** Stable machine code (`E_SLUG_TAKEN`, …). */
@@ -71,4 +74,14 @@ export class OwnerContactMissing extends ProvisioningError {
         super("Tenant owner needs an email or a phone.");
         this.name = "OwnerContactMissing";
     }
+}
+
+/**
+ * The person-facing text of a provisioning failure in the request's locale
+ * (`messages.errors.platform.<code>`), falling back to the English log message when the catalog has
+ * no entry for the code or the request carries no i18n.
+ */
+export function localizedProvisioningMessage(ctx: HttpContext, err: ProvisioningError): string {
+    const key = `messages.errors.platform.${err.code}`;
+    return ctx.i18n?.hasMessage(key) ? ctx.i18n.t(key) : err.message;
 }

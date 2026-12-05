@@ -164,10 +164,12 @@ test.group("Platform console", (group) => {
         const res = await client
             .post("/api/v1/platform/tenants")
             .header("Authorization", `Bearer ${pat}`)
+            .header("Accept-Language", "fa")
             .json({ slug, name: "Again", plan_key: "starter", currency_code: "IRR", owner_email: "again@owner.test" });
         res.assertStatus(422);
         assert.equal(res.body().errors[0].code, "E_PROVISION_FAILED");
         assert.equal(res.body().errors[0].field, "slug");
+        assert.equal(res.body().errors[0].message, "این نشانی پیش‌تر ثبت شده است. نشانی دیگری انتخاب کنید.");
     });
 
     test("provision requires an owner email or phone (422)", async ({ client }) => {
