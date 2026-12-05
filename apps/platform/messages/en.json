@@ -159,6 +159,7 @@
         "repeat": "Submitted {count} times",
         "copyPhone": "Copy full number {phone}",
         "copyPhoneShort": "Copy full number",
+        "callPhone": "Call {phone}",
         "copied": "Number copied",
         "copyFailed": "Couldn't copy. Check clipboard permission.",
         "openInstagram": "Open Instagram profile",

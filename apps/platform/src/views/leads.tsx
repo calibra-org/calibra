@@ -3,7 +3,7 @@
 import { SettledTableBody } from "@raayti/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
-import { useCallback, useState } from "react";
+import { type FocusEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { DebouncedSearch, Pager } from "#/components/billing/ListParts";
 import { Code } from "#/components/Code";
@@ -20,7 +20,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { Copy, ExternalLink, Inbox, TriangleAlert } from "#/icons";
 import { copyText } from "#/lib/clipboard";
-import { formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
+import { formatDateTime, formatNumber, formatRelativeTime, localizeDigits } from "#/lib/format";
 import { instagramHandle, isKnownRef, leadStatusTone, normalizeNote } from "#/lib/leads";
 import { LEAD_STATUSES, LEAD_TABS, useLeads, useUpdateLeadNote, useUpdateLeadStatus } from "#/lib/queries";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
@@ -40,9 +40,15 @@ type LeadsT = ReturnType<typeof useTranslations<"Leads">>;
 /**
  * Console → Leads: the phones left on raayti.com's lead form. Status tabs with counts, a search over
  * phone digits and shop names, and one row per phone: when it arrived (and how often it came back),
- * the masked number with a copy button, the shop name or Instagram handle, which CTA it came from,
- * the status select (settle-then-persist, one PATCH per settled change) and a free-text note saved
- * on blur.
+ * the masked number as a call link with a copy button, the shop name or Instagram handle, which CTA
+ * it came from, the status select (settle-then-persist, one PATCH per settled change) and a
+ * free-text note. When the panel is narrower than 56rem (a phone, or a tablet beside the sidebar) the same rows
+ * restack into cards (`.leads-table` in `globals.css`), so
+ * the status and note stay in reach on a phone without a second copy of every control.
+ *
+ * The "new leads in 24 h" count lives in the page subtitle rather than as an overview KPI tile
+ * (PLAN P5 task 8): a seventh tile would orphan in the overview grid. Recorded in AGENTS.md for the
+ * owner to decide.
  */
 export function LeadsView() {
     const t = useTranslations("Leads");
@@ -54,6 +60,7 @@ export function LeadsView() {
     const meta = list.data?.meta;
     const onSearch = useCallback((next: string) => void setUrl({ q: next || null, page: null }), [setUrl]);
     const filtered = q !== "" || tab !== "all";
+    const keepFocus = useRowFocusKeeper(rows);
 
     return (
         <Page fill>
@@ -92,8 +99,8 @@ export function LeadsView() {
                         description={filtered ? undefined : t("emptyBody")}
                     />
                 ) : (
-                    <div className="mission-panel overflow-hidden">
-                        <Table className="console-table">
+                    <div className="@container mission-panel overflow-hidden" onFocus={keepFocus.onFocus}>
+                        <Table className="console-table leads-table">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead className="w-40">{t("colTime")}</TableHead>
@@ -108,7 +115,7 @@ export function LeadsView() {
                                 {list.isPending
                                     ? ["r1", "r2", "r3", "r4", "r5", "r6"].map((k) => (
                                           <TableRow key={k}>
-                                              <TableCell colSpan={COLUMNS}>
+                                              <TableCell colSpan={COLUMNS} data-cell="skeleton">
                                                   <Skeleton className="h-5 w-full" />
                                               </TableCell>
                                           </TableRow>
@@ -136,8 +143,11 @@ export function LeadsView() {
 function LeadRow({ lead, locale, t }: { lead: Lead; locale: string; t: LeadsT }) {
     return (
         <TableRow data-lead={lead.id} className="transition-colors hover:bg-accent">
-            <TableCell>
-                <div className="flex flex-col gap-0.5" title={formatDateTime(lead.created_at, locale)}>
+            <TableCell data-cell="time">
+                <div
+                    className="flex flex-col gap-0.5 @max-4xl:flex-row @max-4xl:gap-2"
+                    title={formatDateTime(lead.created_at, locale)}
+                >
                     <span className="truncate">{formatRelativeTime(lead.created_at, locale)}</span>
                     {lead.submit_count > 1 ? (
                         <span className="truncate text-muted-foreground text-xs">
@@ -146,36 +156,47 @@ function LeadRow({ lead, locale, t }: { lead: Lead; locale: string; t: LeadsT })
                     ) : null}
                 </div>
             </TableCell>
-            <TableCell>
-                <PhoneCell lead={lead} t={t} />
+            <TableCell data-cell="phone">
+                <PhoneCell lead={lead} locale={locale} t={t} />
             </TableCell>
-            <TableCell className="max-w-64">
+            <TableCell data-cell="shop" className="max-w-64 @max-4xl:max-w-none">
                 <ShopCell shopName={lead.shop_name} t={t} />
             </TableCell>
-            <TableCell>
+            <TableCell data-cell="ref">
                 <RefCell refCode={lead.source_ref} t={t} />
             </TableCell>
-            <TableCell>
+            <TableCell data-cell="status">
                 <StatusSelect lead={lead} t={t} />
             </TableCell>
-            <TableCell>
+            <TableCell data-cell="note">
                 <NoteInput lead={lead} t={t} />
             </TableCell>
         </TableRow>
     );
 }
 
-/** The masked number (what the list shows) and a copy button that copies the full one for a call back. */
-function PhoneCell({ lead, t }: { lead: Lead; t: LeadsT }) {
+/**
+ * The masked number (what the list shows, in the locale's digits) as a `tel:` link that dials the
+ * full number, and a copy button that copies the full number in Latin digits for a dialer or chat.
+ */
+function PhoneCell({ lead, locale, t }: { lead: Lead; locale: string; t: LeadsT }) {
+    const shown = localizeDigits(lead.phone_masked, locale);
     return (
         <span className="inline-flex items-center gap-1">
-            <bdi dir="ltr" className="font-mono text-[0.8125rem] tabular-nums">
-                {lead.phone_masked}
-            </bdi>
+            <a
+                href={`tel:${lead.phone}`}
+                dir="ltr"
+                aria-label={t("callPhone", { phone: shown })}
+                className="rounded-sm text-foreground underline-offset-4 hover:underline @max-4xl:py-1 @max-4xl:text-[0.9375rem]"
+            >
+                <bdi dir="ltr" className="font-mono text-[0.8125rem] tabular-nums @max-4xl:text-[0.9375rem]">
+                    {shown}
+                </bdi>
+            </a>
             <IconButton
                 variant="ghost"
                 size="xs"
-                aria-label={t("copyPhone", { phone: lead.phone_masked })}
+                aria-label={t("copyPhone", { phone: shown })}
                 title={t("copyPhoneShort")}
                 onClick={() => void copyText(lead.phone, t("copied"), t("copyFailed"))}
             >
@@ -233,11 +254,12 @@ function StatusSelect({ lead, t }: { lead: Lead; t: LeadsT }) {
         committedValue: lead.status,
         mutate: (next: LeadStatus) => update.mutateAsync({ id: lead.id, status: next }),
     });
+    useFlushOnUnmount(settle.isDebouncing, settle.flush);
     const items = LEAD_STATUSES.map((status) => ({ value: status, label: t(`status_${status}`) }));
     return (
         <Select value={settle.pending} onValueChange={(next) => settle.setPending(next as LeadStatus)} items={items}>
             <SelectTrigger
-                className="h-7 w-36 gap-1.5"
+                className="h-7 w-36 gap-1.5 @max-4xl:h-9 @max-4xl:w-full"
                 loading={settle.isSaving}
                 aria-busy={settle.isSaving}
                 aria-label={t("statusFor", { phone: lead.phone_masked })}
@@ -261,7 +283,8 @@ function StatusSelect({ lead, t }: { lead: Lead; t: LeadsT }) {
 
 /**
  * The note is typed, not toggled, so it is a discrete save: on blur or Enter, and only when the
- * trimmed text differs from the stored note. Escape restores the stored note.
+ * trimmed text differs from the stored note. Escape restores the stored note. Enter saves in place
+ * and keeps focus; the field goes read-only (not disabled, which would drop focus) while it saves.
  */
 function NoteInput({ lead, t }: { lead: Lead; t: LeadsT }) {
     const update = useUpdateLeadNote(t("noteSaved"));
@@ -274,6 +297,7 @@ function NoteInput({ lead, t }: { lead: Lead; t: LeadsT }) {
     }
 
     function save() {
+        if (update.isPending) return;
         const next = normalizeNote(draft);
         if (next === lead.note) return;
         update.mutate({ id: lead.id, note: next });
@@ -286,14 +310,65 @@ function NoteInput({ lead, t }: { lead: Lead; t: LeadsT }) {
             onChange={(event) => setDraft(event.target.value)}
             onBlur={save}
             onKeyDown={(event) => {
-                if (event.key === "Enter") event.currentTarget.blur();
+                if (event.key === "Enter") save();
                 if (event.key === "Escape") setDraft(lead.note ?? "");
             }}
             placeholder={t("notePlaceholder")}
             aria-label={t("noteFor", { phone: lead.phone_masked })}
             title={draft || undefined}
-            disabled={update.isPending}
-            className="h-7 border-transparent bg-transparent text-ui hover:border-input focus-visible:bg-field"
+            readOnly={update.isPending}
+            aria-busy={update.isPending || undefined}
+            className="h-7 border-transparent bg-transparent text-ui hover:border-input focus-visible:bg-field @max-4xl:h-9 @max-4xl:border-input @max-4xl:bg-field"
         />
     );
+}
+
+/**
+ * Saves a status the operator picked but that has not settled yet when the row unmounts: a tab,
+ * page or search change inside the 1.2 s window would otherwise drop it with nothing on screen to
+ * say so. `useSettleMutation` leaves save-on-unmount to its caller; a failed write still reaches the
+ * global error toast.
+ */
+function useFlushOnUnmount(isDebouncing: boolean, flush: () => Promise<void>) {
+    const latest = useRef({ isDebouncing, flush });
+    useEffect(() => {
+        latest.current = { isDebouncing, flush };
+    }, [isDebouncing, flush]);
+    useEffect(
+        () => () => {
+            if (latest.current.isDebouncing) latest.current.flush().catch(() => undefined);
+        },
+        [],
+    );
+}
+
+/**
+ * Keeps keyboard focus on the list when the focused row leaves it: a status change on a filtered
+ * tab refetches the page without that row, and its focused select would otherwise drop focus to
+ * `<body>`. Focus moves to the status select of the row that took its place (or the new last row),
+ * or to the active tab when the page is empty.
+ */
+function useRowFocusKeeper(rows: Lead[]) {
+    const last = useRef<{ id: number; index: number } | null>(null);
+    useEffect(() => {
+        const seen = last.current;
+        if (seen === null || rows.some((lead) => lead.id === seen.id)) return;
+        last.current = null;
+        const active = document.activeElement;
+        if (active !== null && active !== document.body) return;
+        const next = rows[Math.min(seen.index, rows.length - 1)];
+        const target = next
+            ? document.querySelector<HTMLElement>(`[data-lead="${next.id}"] [data-slot=select-trigger]`)
+            : document.querySelector<HTMLElement>("[role=tab][aria-selected=true]");
+        target?.focus();
+    }, [rows]);
+    const onFocus = useCallback(
+        (event: FocusEvent<HTMLElement>) => {
+            const id = Number(event.target.closest<HTMLElement>("[data-lead]")?.dataset.lead);
+            const index = rows.findIndex((lead) => lead.id === id);
+            last.current = index === -1 ? null : { id, index };
+        },
+        [rows],
+    );
+    return { onFocus };
 }

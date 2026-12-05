@@ -886,6 +886,69 @@ html[lang="fa"] {
 }
 
 /*
+ * The leads list in a panel narrower than 56rem (a phone, or a tablet beside the sidebar): each row restacks into a card instead of a sideways-scrolling table,
+ * so the status select and the note (the two things an operator does on that page, usually from a
+ * phone while calling people back) stay on screen. Same DOM as the table, so every control exists
+ * once. Card order: time and repeat count, the phone, shop or Instagram beside the source on one
+ * muted line, then a full-width status select and note. Cells say where they go with `data-cell`.
+ */
+@container (width < 56rem) {
+    .leads-table,
+    .leads-table tbody {
+        display: block;
+    }
+    .leads-table thead {
+        display: none;
+    }
+    .console-table.leads-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "time time"
+            "phone phone"
+            "shop ref"
+            "status status"
+            "note note";
+        column-gap: 0.75rem;
+        row-gap: 0.375rem;
+        height: auto;
+        padding: 0.875rem 1rem;
+    }
+    .console-table.leads-table tbody td {
+        display: block;
+        padding: 0;
+    }
+    .leads-table td[data-cell="time"] {
+        grid-area: time;
+        font-size: 0.75rem;
+        color: hsl(var(--muted-foreground));
+    }
+    .leads-table td[data-cell="phone"] {
+        grid-area: phone;
+    }
+    .leads-table td[data-cell="shop"] {
+        grid-area: shop;
+        min-width: 0;
+        color: hsl(var(--muted-foreground));
+    }
+    .leads-table td[data-cell="ref"] {
+        grid-area: ref;
+        font-size: 0.75rem;
+        align-self: center;
+    }
+    .leads-table td[data-cell="status"] {
+        grid-area: status;
+        margin-block-start: 0.375rem;
+    }
+    .leads-table td[data-cell="note"] {
+        grid-area: note;
+    }
+    .leads-table td[data-cell="skeleton"] {
+        grid-column: 1 / -1;
+    }
+}
+
+/*
  * Overflow cue for the scrolling tab strip (`TabStrip`): whichever edge still has tabs beyond it
  * fades out over 24px, so a clipped last tab reads as "more this way" instead of a cut word. Same
  * scroll-timeline trick as the tables — the fades go to 0 at each end and never show when the strip
