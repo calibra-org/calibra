@@ -13,7 +13,7 @@ import { isPhone, openReady, revealDeferred } from "./ready";
  * baseline never depends on how fast the runner scrolled. The hero is pinned through `?hero=final`
  * in the motion projects (control reads «پخش دوباره») and as served in the reduced ones (control
  * hidden). The deferred bands are rendered and the fixed header hidden, so a section's capture is the
- * section alone.
+ * section alone, full width, with `FRAME_MARGIN` above and below.
  */
 
 const SECTIONS = [
@@ -29,6 +29,14 @@ const SECTIONS = [
     { name: "faq", selector: "section[aria-labelledby='faq-title']" },
     { name: "final", selector: "section[aria-labelledby='final-title']" },
 ] as const;
+
+/**
+ * The margin a section's capture keeps above and below its box. Glyphs and controls may sit on the
+ * box edge (the display heading's ascenders rise past its line box; the rails' last logo row and the
+ * final form card end on the bottom edge), so a capture cut at the box would slice them and miss a
+ * regression in them.
+ */
+const FRAME_MARGIN = 32;
 
 /** Whether the run is a reduced-motion project. */
 const isReduced = (testInfo: TestInfo) => testInfo.project.use.reducedMotion === "reduce";
@@ -75,7 +83,13 @@ test.describe("sections @visual", () => {
             await openSettled(page);
             const band = page.locator(section.selector);
             await band.scrollIntoViewIfNeeded();
-            await expect(band).toHaveScreenshot(`section-${section.name}.png`, { timeout: 15_000 });
+            const clip = await band.evaluate((el, margin) => {
+                const box = el.getBoundingClientRect();
+                const top = Math.max(0, Math.floor(box.top + window.scrollY - margin));
+                const bottom = Math.ceil(box.bottom + window.scrollY + margin);
+                return { x: 0, y: top, width: document.documentElement.clientWidth, height: bottom - top };
+            }, FRAME_MARGIN);
+            await expect(page).toHaveScreenshot(`section-${section.name}.png`, { fullPage: true, clip, timeout: 15_000 });
         });
     }
 });
@@ -101,7 +115,7 @@ test.describe("overlays @visual", () => {
 
 test.describe("pages @visual", () => {
     for (const [name, path] of [
-        ["start-ok", "/start?s=ok"],
+        ["start-ok", "/start?s=ok&m=0912****567"],
         ["start-down", "/start?s=down"],
         ["not-found", "/no-such-page"],
     ] as const) {
