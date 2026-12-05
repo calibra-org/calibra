@@ -31,6 +31,15 @@ PLAN P6's and P10's launch items. Lines ticked `[x]` are machine-checked on ever
 - [ ] **Lab performance on production** (Lighthouse, mobile, throttled, median of 3 runs): Performance ≥ 95, Accessibility 100, SEO 100, LCP ≤ 1.8 s, CLS ≤ 0.02, tap INP ≤ 200 ms during hydration. Field vitals are deferred, because v1 has no client analytics.
 - [ ] **Search Console**: add the TXT verification record for `raayti.com`, verify the property, then submit the sitemap (see "Production" below).
 
+## Opening self-serve signup (owner, later)
+
+Signup ships switched off at both ends: the marketing image is built with `NEXT_PUBLIC_SIGNUP_OPEN=false` (the `SIGNUP_OPEN` environment variable in `images.yml`, unset = false), so `/signup` is a 404 and every «شروع رایگان» opens the lead form; and the API's `SIGNUP_MODE` is `closed` unless set. Machine-checked: `tests/signup-closed.spec.ts` (flag off) and `tests/signup/signup.spec.ts` (`playwright.signup.config.ts`, flag on, against the scripted API stand-in: the happy path, every refusal, no JavaScript, axe).
+
+- [ ] **Platform SMS provider** connected on the API (PLAN §6 #15): `SMS_DRIVER` + key, the OTP template approved (`SMS_TEMPLATE_OTP`). On staging, `SIGNUP_TEST_PHONES` with `RAAYTI_ENV=staging` instead.
+- [ ] **API first, then the landing**: set `SIGNUP_MODE=review` on the API (the PLAN §6 #16 fallback: every new shop waits in the console's review tab), deploy, then set the GitHub environment's `SIGNUP_OPEN=true` and build the marketing image. The other order shows a signup page whose every submit answers «ثبت‌نام آنلاین فعلاً بسته است».
+- [ ] **Live happy path on staging**: number → the SMS code → shop → the new admin, signed in, with the welcome banner. Locally the same run is `SIGNUP_LIVE_API=<api> pnpm --filter @raayti/marketing exec playwright test -c playwright.signup.config.ts live` against an API with `SIGNUP_MODE=open` and the mock SMS driver.
+- [ ] **Meta description** revisited (it says «شماره‌تان را بگذارید»; see below).
+
 ## SEO, share cards, crawl files
 
 The manual half of PLAN P6's ACCEPTANCE. The automated half runs on every build: `src/lib/metadata.test.ts` (title ≤ 60, description 120–160, `fa_IR`, no hreflang, the card's size, weight and version), `src/lib/structured-data.test.ts` (no `offers`), `src/lib/crawl.test.ts`, `messages/fa.test.ts` (copy hygiene, which covers the `meta` strings) and `tests/seo.spec.ts` against the built server. Everything below needs a human, a real staging URL, or the owner.
