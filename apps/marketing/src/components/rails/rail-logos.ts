@@ -2,7 +2,7 @@
  * The integrations strip's logos (PLAN §3.1 row 2, README "Logo colour" / "Heavy PNG logos"): live
  * providers only (analysis 08 §0.2), grouped پرداخت / ارسال / پیامک, each an SVG from the shared
  * registry (`@raayti/shared/provider-logos`). Iran Post, Mahex and Amadast wait for vector files;
- * IDPay, NextPay and Pay.ir are stubs and never appear.
+ * the registry's three stub gateways are refused at payment time and never appear (analysis 08 §0.2).
  *
  * `ratio` is the SVG's viewBox width ÷ height, so the `<img>` reserves its exact box before the
  * lazy file arrives (`rail-logos.test.ts` reads each file and keeps it true). A `mark` is an emblem
