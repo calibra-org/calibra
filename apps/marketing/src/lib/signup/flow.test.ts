@@ -25,6 +25,7 @@ const FLOW: SignupFlow = { phone: "09121234567", sentAt: 1_700_000_000_000, ref:
 const TOKEN = { token: "svt_abcdefghijklmnop", key: "7d1c2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b" };
 const WAIT = { seconds: "{n} ثانیهٔ دیگر", minutes: "{n} دقیقهٔ دیگر", hours: "{n} ساعت دیگر", soon: "کمی بعد" };
 const ORIGIN = "https://bahar.admin.raayti.com";
+const shopOrigin = (slug: string) => adminOriginFor(slug, undefined, "raayti.com");
 
 describe("the signup cookie", () => {
     it("is __Host- prefixed only on an https origin", () => {
@@ -40,7 +41,7 @@ describe("the signup cookie", () => {
             cap: 2,
             fresh: true,
         };
-        expect(decodeFlow(encodeFlow(flow))).toEqual(flow);
+        expect(decodeFlow(encodeFlow(flow), shopOrigin)).toEqual(flow);
     });
 
     it.each([
@@ -48,7 +49,7 @@ describe("the signup cookie", () => {
         ["a foreign phone", JSON.stringify({ ...FLOW, phone: "+15551234567" })],
         ["no send time", JSON.stringify({ ...FLOW, sentAt: "soon" })],
     ])("reads %s as no flow", (_label, raw) => {
-        expect(decodeFlow(raw)).toBeNull();
+        expect(decodeFlow(raw, shopOrigin)).toBeNull();
     });
 
     it("drops a malformed token or key, an unknown ref and a shop with a bad slug", () => {
@@ -60,8 +61,17 @@ describe("the signup cookie", () => {
                 key: TOKEN.key,
                 shops: [{ slug: "Bad Slug", name: "x", adminUrl: "javascript:alert(1)" }],
             }),
+            shopOrigin,
         );
         expect(flow).toEqual({ ...FLOW, ref: null });
+    });
+
+    it("rebuilds a shop's admin link from its slug, never the stored one", () => {
+        const flow = decodeFlow(
+            JSON.stringify({ ...FLOW, ...TOKEN, shops: [{ slug: "gol", name: "گل", adminUrl: "https://evil.example" }] }),
+            shopOrigin,
+        );
+        expect(flow?.shops).toEqual([{ slug: "gol", name: "گل", adminUrl: "https://gol.admin.raayti.com" }]);
     });
 });
 

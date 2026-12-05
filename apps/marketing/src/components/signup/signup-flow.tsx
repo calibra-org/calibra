@@ -626,7 +626,7 @@ function RestartForm({ strings, action, onSubmit }: Pick<StepProps, "strings" | 
     );
 }
 
-/** The form-level line under the card: refusals that belong to no single field, with their next action. */
+/** The form-level line under the step, above «شروع دوباره»: refusals that belong to no single field, with their next action. */
 function StatusLine({ strings, error }: { strings: SignupStrings; error: SignupError | undefined }) {
     const formLevel =
         error && errorField(error.code) === null && error.code !== "E_SIGNUP_PAUSED" && error.code !== "E_HANDOFF"
@@ -710,6 +710,12 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, building }: 
     const step: StepProps = { strings, action: formAction, onSubmit, busy, error, onEdit: () => setDismissed(state) };
     const view: SignupView =
         pending && intent === "create" ? { step: "building", shopName: submittedName, handoffUrl: "" } : state.view;
+    const isBuilding = view.step === "building";
+
+    /** The building screen replaces the focused submit button, so focus (and the announcement) moves to its heading. */
+    useEffect(() => {
+        if (isBuilding) headingRef.current?.focus();
+    }, [isBuilding]);
 
     if (view.step === "building") {
         return (
@@ -754,6 +760,7 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, building }: 
     let title = strings.phone.title;
     let lede: ReactNode = strings.phone.lede;
     let body: ReactNode = null;
+    let restart = false;
     if (view.step === "phone") {
         body = <PhoneStep {...step} view={view} from={from} utm={utm} />;
     } else if (view.step === "code") {
@@ -763,21 +770,13 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, building }: 
     } else if (view.step === "existing") {
         title = strings.existing.title;
         lede = strings.existing.lede;
-        body = (
-            <>
-                <ExistingStep {...step} view={view} shopHost={shopHost} />
-                <RestartForm {...step} />
-            </>
-        );
+        body = <ExistingStep {...step} view={view} shopHost={shopHost} />;
+        restart = true;
     } else {
         title = strings.shop.title;
         lede = strings.shop.lede;
-        body = (
-            <>
-                <ShopStep key={`${state.n ?? 0}-${view.slug ?? ""}`} {...step} view={view} shopHost={shopHost} />
-                <RestartForm {...step} />
-            </>
-        );
+        body = <ShopStep key={`${state.n ?? 0}-${view.slug ?? ""}`} {...step} view={view} shopHost={shopHost} />;
+        restart = true;
     }
 
     return (
@@ -786,6 +785,7 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, building }: 
             <div className="mt-10 max-w-[40rem] rounded-xl border border-border bg-card p-8 max-md:mt-8 max-md:p-5">
                 {body}
                 <StatusLine strings={strings} error={error} />
+                {restart ? <RestartForm {...step} /> : null}
             </div>
         </div>
     );

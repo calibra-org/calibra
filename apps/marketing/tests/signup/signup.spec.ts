@@ -113,9 +113,20 @@ test.describe("signup with JavaScript", () => {
         await expect(page.locator("#signup-slug-preview bdi")).toHaveText(`${slug}.localhost:3003`);
         await shot(page, info, "signup-04-shop");
 
+        /** The double click's second press lands on the building screen and blurs, so focus moves are recorded as they happen. */
+        await page.evaluate(() => {
+            const seen: string[] = [];
+            (window as unknown as { focusedHeadings: string[] }).focusedHeadings = seen;
+            document.addEventListener("focusin", (event) => {
+                if (event.target instanceof HTMLHeadingElement) seen.push(event.target.textContent ?? "");
+            });
+        });
         const handoff = page.waitForURL(ADMIN);
         await page.getByRole("button", { name: "ساخت فروشگاه" }).click({ clickCount: 2 });
         await expect(heading(page)).toHaveText(COPY.buildingTitle);
+        expect(await page.evaluate(() => (window as unknown as { focusedHeadings: string[] }).focusedHeadings)).toContain(
+            COPY.buildingTitle,
+        );
         await page.waitForTimeout(250);
         await shot(page, info, "signup-05-building");
         await handoff;
@@ -227,6 +238,7 @@ test.describe("signup with JavaScript", () => {
         await expect(heading(page)).toHaveText(COPY.existingTitle);
         await expect(page.locator("#signup-status")).toContainText("به سقف ۲ فروشگاه رسیده‌اید");
         await expect(page.getByRole("button", { name: "ساخت فروشگاه تازه" })).toHaveCount(0);
+        await expect(page.locator("#signup-status + form button[value=restart]")).toHaveCount(1);
         await shot(page, info, "signup-err-shop-cap");
     });
 

@@ -62,12 +62,13 @@ export default async function SignupPage({ params, searchParams }: SignupPagePro
     const jar = await cookies();
     const error = readErrorSearch(get);
     const template = process.env.ADMIN_URL_TEMPLATE;
+    const adminOrigin = (slug: string) => adminOriginFor(slug, template, siteUrl.host);
     const view = initialView({
-        flow: decodeFlow(jar.get(signupCookieName(siteUrl.protocol === "https:"))?.value),
+        flow: decodeFlow(jar.get(signupCookieName(siteUrl.protocol === "https:"))?.value, adminOrigin),
         error,
         flash: decodeFlash(jar.get(SIGNUP_FLASH_COOKIE)?.value),
         readySlug: get("s"),
-        adminOrigin: (slug) => adminOriginFor(slug, template, siteUrl.host),
+        adminOrigin,
     });
 
     return (

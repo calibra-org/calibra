@@ -73,7 +73,7 @@ function sent(call = 0) {
     };
 }
 
-const flow = () => decodeFlow(store.get(COOKIE)?.value);
+const flow = () => decodeFlow(store.get(COOKIE)?.value, (slug) => `https://${slug}.admin.localhost:3003`);
 
 /** Runs the action without JavaScript (no `js=1`) and returns where it redirected. */
 async function redirectOf(values: Record<string, string>): Promise<string> {
@@ -264,6 +264,21 @@ describe("the shop step (E5)", () => {
     it("refuses a one-letter name before any call", async () => {
         expect((await signupAction(IDLE, form({ ...CREATE, shop_name: "گ" }))).error).toEqual({ code: "E_SHOP_NAME_INVALID" });
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("counts a name the way the API does, so 31 emoji are refused before any call", async () => {
+        expect((await signupAction(IDLE, form({ ...CREATE, shop_name: "🌸".repeat(31) }))).error).toEqual({
+            code: "E_SHOP_NAME_INVALID",
+        });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["a validation answer on the name", { field: "shop_name", rule: "maxLength" }, "E_SHOP_NAME_INVALID"],
+        ["any other uncoded 4xx", { field: "slug", rule: "required" }, "E_GENERIC"],
+    ])("reads %s as the input's fault, not the API being down", async (_label, meta, code) => {
+        fetchMock.mockResolvedValue(answer(422, { errors: [{ message: "…", ...meta }] }));
+        expect((await signupAction(IDLE, form(CREATE))).error).toEqual({ code });
     });
 
     it("turns the shop cap into the shops screen, with the cap", async () => {

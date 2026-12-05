@@ -82,20 +82,25 @@ export function encodeFlow(flow: SignupFlow): string {
     return JSON.stringify(flow);
 }
 
-/** A shop link back from JSON, only in its exact shape; anything else reads as nothing. */
-function readShop(value: unknown): ShopLink | null {
+/**
+ * A shop link back from JSON, only in its exact shape; anything else reads as nothing. The stored
+ * `adminUrl` is never trusted: the link is rebuilt from the slug with `adminOrigin`.
+ */
+function readShop(value: unknown, adminOrigin: (slug: string) => string): ShopLink | null {
     if (!value || typeof value !== "object") return null;
-    const { slug, name, adminUrl } = value as Record<string, unknown>;
+    const { slug, name } = value as Record<string, unknown>;
     if (typeof slug !== "string" || !SLUG.test(slug) || slug.length > 63) return null;
-    if (typeof name !== "string" || typeof adminUrl !== "string") return null;
-    return { slug, name: name.slice(0, 80), adminUrl: adminUrl.slice(0, 300) };
+    if (typeof name !== "string") return null;
+    return { slug, name: name.slice(0, 80), adminUrl: adminOrigin(slug) };
 }
 
 /**
- * The cookie read back. Every field is checked again, so a hand-edited cookie can only ever change
- * its own visitor's flow, and never smuggles markup or a non-http link into the page.
+ * The cookie read back. Every field is checked again, and each shop's admin link is rebuilt from
+ * its slug with `adminOrigin` (`adminOriginFor` with the runtime template and site host), so a
+ * hand-edited or tossed cookie can only ever change its own visitor's flow, and never smuggles
+ * markup or a foreign link into the page.
  */
-export function decodeFlow(raw: string | undefined): SignupFlow | null {
+export function decodeFlow(raw: string | undefined, adminOrigin: (slug: string) => string): SignupFlow | null {
     if (!raw) return null;
     try {
         const parsed: unknown = JSON.parse(raw);
@@ -118,7 +123,7 @@ export function decodeFlow(raw: string | undefined): SignupFlow | null {
         }
         if (Array.isArray(value.shops)) {
             const shops = value.shops
-                .map(readShop)
+                .map((shop) => readShop(shop, adminOrigin))
                 .filter((shop): shop is ShopLink => shop !== null)
                 .slice(0, 10);
             if (shops.length > 0) flow.shops = shops;
