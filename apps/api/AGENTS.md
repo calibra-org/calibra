@@ -479,6 +479,17 @@ interface SmsProvider {
 - **Simulate any message**: `node ace messages:simulate --tenant=aurora --type=order_shipped --to=09121234567 [--email=a@b.c] [--locale=en]` — prints each delivery's status and the inbox / Mailpit URLs. Under `QUEUE_DRIVER=database` the worker must run with the `messages` queue (`node ace queue:work --queue=imports,exports,messages`, the spin does this).
 - **Admin**: Settings → Notifications (SMS tab: order toggles, quiet hours, SMS account + test send; Email tab: email toggles) and Settings → Sent messages (`GET /api/v1/admin/messages`, masked log, "held until" for quiet-hours holds).
 
+## Marketing leads (raayti.com, Phase 1)
+
+Until self-serve signup opens, every «شروع رایگان» on raayti.com ends in a "leave your number" form. Its rows live in `platform_leads` (global, no RLS, `postgres_admin` only, like `platform_users`).
+
+- **Public write**: `POST /api/v1/leads` (`start/routes/public.ts`, `#controllers/public/leads_controller`). Tenant-less (`tenant_context_middleware` skips it), called only by the marketing server over `api:3333`; the public `api.` host answers it 404 (`deploy/caddy/Caddyfile`, `@marketing_only`). `LeadService.submit` normalises through `#services/messaging/phone` (Iranian mobiles only, else 422 `E_LEAD_PHONE_INVALID`, localized from `messages.errors.lead.*`), and upserts one row per live phone: a repeat updates `shop_name`, bumps `submit_count` and `last_submitted_at`, keeps the first `source_ref`, and never touches `created_at`. The partial unique index skips `spam` rows.
+- **Bots** get the same 200 with nothing stored: a filled `website` honeypot, or a submit under 2 s after `form_started_at` (Unix s or ms; missing / future skips the check). Counted in `raayti_leads_total{outcome}`.
+- **Limits**: `leadIpLimiter` 5/h per IP and `leadPhoneLimiter` 3/day per normalised phone (429 + `Retry-After`). The IP is the browser's only because the marketing server forwards it and `TRUST_PROXY` trusts the edge range.
+- **Privacy**: the client IP and user agent are stored only as `HMAC-SHA256(APP_KEY)` hex (`ip_hash`, `ua_hash`), never raw, and never leave the API.
+- **Console**: `GET /api/v1/platform/leads` (TableView + `q` phone digits or shop name + `status`; meta `status_counts` and `new_last_24h` for the overview KPI) and `PATCH /api/v1/platform/leads/:id` (status / note). A same-value PATCH answers 200 `changed: false` and writes nothing; a change writes one `lead.update` audit row; the first move to `contacted` stamps `contacted_at` / `contacted_by`.
+- **Operator alerts** (`#services/platform/operator_notifier`): after the response, never blocking or failing it. `OPS_BALE_BOT_TOKEN` + `OPS_BALE_CHAT_ID` post to Bale's bot API (`tapi.bale.ai`, reachable from the Iranian VPS; Telegram's API is filtered there), `OPS_SMS_TO` texts an ops mobile, `LEAD_AUTOREPLY_SMS=true` texts the lead. Every channel is off while unset, so by default the console list is the only place a lead shows up. Tests swap the Bale transport with `setOperatorNotifierFetch`.
+
 ## Audience analytics (first-party visits)
 
 Analytics → Audience in the admin (`/api/v1/admin/reports/audience`, `…/audience/sources`, `…/audience/pages`, `…/audience/vitals`) answers "who visits the shop": visitors, visits, device / OS / browser / screen / language, guest vs member, new vs returning, traffic source, landing pages and conversion per slice, and how fast the shop is for real visitors (Web Vitals). Collection is first-party end to end — no third-party script, tracker or service ever sees a visit.
