@@ -1,7 +1,7 @@
 import { formatPercent } from "@raayti/shared/format";
 import type { CSSProperties, ReactNode } from "react";
 
-import { HeroIcon } from "#/hero/hero-icon";
+import { GLYPH_PATHS } from "#/icons/glyph-paths";
 import { adminString, type AdminStringKey } from "#/mocks/admin-strings";
 import { money, num } from "#/mocks/dashboard-format";
 import { provinceNames, provinceOrders } from "#/mocks/demo-shop";
@@ -41,14 +41,12 @@ function labelAt(code: string): CSSProperties {
     return { ...centroidAt(code), "--dx": `${dx}px`, "--dy": `${dy}px` } as CSSProperties;
 }
 
-/** A value the script changes, both renderings stacked in one cell (`map.css` `.map-swap`). */
-function Swap({ before, after }: { before: ReactNode; after: ReactNode }) {
-    return (
-        <span className="map-swap grid">
-            <span>{before}</span>
-            <span>{after}</span>
-        </span>
-    );
+/**
+ * A value the script changes: one cell, the two renderings its stacked pseudo-elements
+ * (`map.css` `.map-swap`), so the pair costs one element. The stage is `aria-hidden`.
+ */
+function Swap({ before, after }: { before: string; after: string }) {
+    return <span className="map-swap grid" data-before={before} data-after={after} />;
 }
 
 /**
@@ -74,7 +72,8 @@ const bandLabel = (from: number, to: number) => (from === to ? num(from) : `${nu
  * (`map-canvas.tsx`, fetched near the viewport); everything else is server markup. Order #1048
  * lands in Tehran during the script, and a tooltip pins there (`beats.ts`, `map.css`). From 1024 up
  * the map well also carries the admin's zoom control (`map-zoom-wrapper.tsx`, at rest at ۱۰۰٪) at its
- * top-end corner and the names of the side list's other three provinces, which fill in with the map.
+ * top-end corner and the names of the side list's other three provinces, which fill in with the map;
+ * the island draws both with the paths, so neither is in the server HTML.
  *
  * The content fills the panel at every width (the stage keeps its fades to a narrow edge band), so
  * the list is never cropped. Under 768 it is one card: the map over its legend.
@@ -94,30 +93,26 @@ export function MapShot() {
             </div>
 
             <div className="map-card grid rounded-lg border border-border">
-                <div className="map-area relative">
-                    <div className="map-box relative" style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}>
-                        <MapCanvas fills={provinceFills} viewBox={geometry.viewBox} />
-                        {mapLabels.map((province) => (
-                            <span key={province.code} className="map-label" style={labelAt(province.code)}>
-                                {province.name}
-                            </span>
-                        ))}
-                        <span className="map-pin" style={pinAt} />
-                        <span
-                            className="map-tip"
-                            style={pinAt}
-                            data-orders={`${adminString("OrdersMap.totalOrders")}: ${num(incomingProvince.after)}`}
-                            data-revenue={`${adminString("OrdersMap.totalRevenue")}: ${money(tehranRow?.revenue ?? 0)}`}
-                        >
-                            {provinceNames[incomingProvince.code]}
-                        </span>
-                    </div>
-                    <span className="map-zoom absolute end-2 top-2 flex h-9 items-center gap-1 rounded-md border border-border bg-background p-1 text-muted-foreground">
-                        <HeroIcon name="minus" className="mx-1.5 size-3.5" />
-                        <span className="px-2 text-micro tabular-nums">{formatPercent(100, "fa", 0)}</span>
-                        <HeroIcon name="plus" className="mx-1.5 size-3.5" />
+                <MapCanvas
+                    fills={provinceFills}
+                    viewBox={geometry.viewBox}
+                    labels={mapLabels.map((province) => ({
+                        code: province.code,
+                        name: province.name,
+                        style: labelAt(province.code),
+                    }))}
+                    zoom={{ label: formatPercent(100, "fa", 0), minus: GLYPH_PATHS.minus, plus: GLYPH_PATHS.plus }}
+                >
+                    <span className="map-pin" style={pinAt} />
+                    <span
+                        className="map-tip"
+                        style={pinAt}
+                        data-orders={`${adminString("OrdersMap.totalOrders")}: ${num(incomingProvince.after)}`}
+                        data-revenue={`${adminString("OrdersMap.totalRevenue")}: ${money(tehranRow?.revenue ?? 0)}`}
+                    >
+                        {provinceNames[incomingProvince.code]}
                     </span>
-                </div>
+                </MapCanvas>
 
                 <div className="map-side flex flex-col gap-3 border-border border-s p-3">
                     <p className="font-medium text-meta text-card-foreground">{adminString("OrdersMap.legendTitle")}</p>

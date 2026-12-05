@@ -231,13 +231,17 @@
         calc(var(--share) * 100%) 100% no-repeat hsl(var(--muted));
 }
 
-.map-swap > * {
+/** A value #1048 changes: its two renderings stacked in one cell, cross-faded on `order`. */
+.map-swap::before,
+.map-swap::after {
     grid-area: 1 / 1;
 }
-.map-swap > :first-child {
+.map-swap::before {
+    content: attr(data-before);
     opacity: calc(1 - var(--order));
 }
-.map-swap > :last-child {
+.map-swap::after {
+    content: attr(data-after);
     opacity: var(--order);
 }
 
@@ -246,7 +250,8 @@
         transition: fill 400ms var(--ease-out) calc(var(--i, 0) * 25ms);
     }
     .map-pin,
-    .map-swap > * {
+    .map-swap::before,
+    .map-swap::after {
         transition: opacity 200ms var(--ease-out);
     }
     /** The names arrive once the last fills (25 provinces × 25ms) have mostly landed. */
