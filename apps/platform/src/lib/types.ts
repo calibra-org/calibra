@@ -38,6 +38,10 @@ export type TenantHealth = S["PlatformTenantHealth"];
 export type HealthSignal = S["PlatformHealthSignal"];
 export type HealthBand = S["PlatformHealthBand"];
 export type OverviewHealth = S["PlatformOverviewHealth"];
+/** Console → Leads: one phone from the raayti.com lead form, and the list's per-status counts. */
+export type Lead = S["PlatformLead"];
+export type LeadListMeta = S["PlatformLeadListMeta"];
+export type LeadStatus = Lead["status"];
 /** The provisioning 201's setup-invoice summary. */
 export interface SetupInvoiceSummary {
     id: number;

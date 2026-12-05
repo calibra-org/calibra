@@ -44,6 +44,11 @@ export function StatusPill({ tone, children }: { tone: PillTone; children: React
     );
 }
 
+/** The pill's dot on its own, for a status shown inside another control (a row's status select). */
+export function ToneDot({ tone, className }: { tone: PillTone; className?: string }) {
+    return <span className={cn("size-1.5 shrink-0 rounded-full", DOT[tone], className)} aria-hidden="true" />;
+}
+
 /** Map a tenant lifecycle status to a pill tone. */
 export function tenantStatusTone(status: string): PillTone {
     if (status === "active") return "success";

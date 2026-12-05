@@ -5,6 +5,7 @@
 export * from "./billing";
 export * from "./health";
 export * from "./invoices";
+export * from "./leads";
 export * from "./lifecycle";
 export * from "./plans";
 export * from "./templates";
