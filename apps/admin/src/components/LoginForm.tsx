@@ -6,10 +6,17 @@ import { useActionState, useEffect } from "react";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { loginAction } from "#/lib/auth-actions";
+
+import { PhoneLoginForm } from "./PhoneLoginForm";
+
+export type LoginMethod = "mobile" | "email";
 
 interface LoginFormProps {
     locale: string;
+    /** The tab shown first: `mobile` after a signup handoff that could not sign the owner in. */
+    defaultMethod?: LoginMethod;
 }
 
 const initialState: { ok: boolean; error: string | null; redirectTo?: string } = { ok: false, error: null };
@@ -18,7 +25,33 @@ const initialState: { ok: boolean; error: string | null; redirectTo?: string } =
 const DEV_PREFILL =
     process.env.NODE_ENV === "development" ? { email: "admin@bulk.raayti.dev", password: "Passw0rd1!" } : undefined;
 
-export function LoginForm({ locale }: LoginFormProps) {
+/**
+ * The admin's sign-in card body: a mobile tab (phone + one-time code, owners only) and an email tab
+ * (email + password). Each tab is its own form and server action.
+ */
+export function LoginForm({ locale, defaultMethod = "email" }: LoginFormProps) {
+    const t = useTranslations("Login");
+    return (
+        <Tabs defaultValue={defaultMethod}>
+            <TabsList className="w-full" aria-label={t("methodLabel")}>
+                <TabsTrigger value="mobile" className="flex-1">
+                    {t("tabMobile")}
+                </TabsTrigger>
+                <TabsTrigger value="email" className="flex-1">
+                    {t("tabEmail")}
+                </TabsTrigger>
+            </TabsList>
+            <TabsContent value="mobile" className="mt-5">
+                <PhoneLoginForm locale={locale} />
+            </TabsContent>
+            <TabsContent value="email" className="mt-5">
+                <EmailLoginForm locale={locale} />
+            </TabsContent>
+        </Tabs>
+    );
+}
+
+function EmailLoginForm({ locale }: { locale: string }) {
     const t = useTranslations("Login");
     const [state, formAction, pending] = useActionState(loginAction, initialState);
 

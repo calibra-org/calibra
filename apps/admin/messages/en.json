@@ -236,7 +236,20 @@
         "highlightSecure": "Secure authentication",
         "highlightBilingual": "Persian + English",
         "highlightTheme": "Light & dark themes",
-        "footerCopyright": "© 2026 Raayti — all rights reserved."
+        "footerCopyright": "© 2026 Raayti — all rights reserved.",
+        "methodLabel": "Sign-in method",
+        "tabMobile": "Mobile",
+        "tabEmail": "Email",
+        "mobile": "Mobile number",
+        "mobilePlaceholder": "0912 123 4567",
+        "sendCode": "Send code",
+        "code": "Sign-in code",
+        "codeSent": "If this number belongs to the shop's owner, a sign-in code was texted to {phone}.",
+        "editNumber": "Edit number",
+        "resend": "Resend code",
+        "resendIn": "Resend in {seconds} seconds",
+        "verify": "Sign in",
+        "fromSignup": "Your shop is ready. Sign in with your mobile number."
     },
     "Dashboard": {
         "title": "Dashboard",
@@ -308,6 +321,11 @@
             "empty": "Nothing sold in this range.",
             "lowStock": "{count} best sellers are running low on stock.",
             "checkStock": "Check stock"
+        },
+        "welcome": {
+            "title": "Welcome to {shop}",
+            "body": "This shop was created with {phone}. If that isn't your number, sign out.",
+            "bodyNoPhone": "This shop was just created. If you didn't create it, sign out."
         }
     },
     "ProductsExport": {

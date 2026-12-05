@@ -14,15 +14,21 @@ interface PageProps {
     params: Promise<{ locale: string }>;
 }
 
+interface LoginPageProps extends PageProps {
+    /** `?from=signup`: the signup handoff could not sign the new owner in (expired or spent code). */
+    searchParams: Promise<{ from?: string | string[] }>;
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { locale } = await params;
     const t = await getTranslations({ locale, namespace: "Login" });
     return { title: t("title") };
 }
 
-export default async function LoginPage({ params }: PageProps) {
+export default async function LoginPage({ params, searchParams }: LoginPageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
+    const fromSignup = (await searchParams).from === "signup";
     const t = await getTranslations("Login");
     const tForgot = await getTranslations("ForgotPassword");
 
@@ -46,7 +52,10 @@ export default async function LoginPage({ params }: PageProps) {
                             <CardDescription>{t("subtitle")}</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <LoginForm locale={locale} />
+                            {fromSignup && (
+                                <p className="mb-5 rounded-md bg-info-subtle px-3 py-2 text-info text-ui">{t("fromSignup")}</p>
+                            )}
+                            <LoginForm locale={locale} defaultMethod={fromSignup ? "mobile" : "email"} />
                             <div className="mt-4 text-center">
                                 <Link
                                     href={routes.forgotPassword.generate()}

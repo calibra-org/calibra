@@ -1,6 +1,8 @@
 "use server";
 
 import { BackendError, createApiClient } from "@raayti/sdk";
+import { toEnglishDigits } from "@raayti/shared/digits";
+import { normalizeIranianMobile } from "@raayti/shared/phone";
 import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 
@@ -133,6 +135,191 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
         maxAge: 60 * 60 * 24 * 7,
     });
     return { ok: true, error: null, redirectTo: getPathname({ href: routes.dashboard.generate(), locale }) };
+}
+
+/** State of the admin's mobile sign-in form ({@link loginWithOtpAction}). */
+export interface OtpLoginState {
+    ok: boolean;
+    error: string | null;
+    /** `phone` until a code was sent, then `code`. */
+    step: "phone" | "code";
+    /** The number the code went to, as typed (kept for the verify step and "edit number"). */
+    phone: string;
+    /** When the last code was sent (epoch ms), so the form can count down to a resend. */
+    sentAt?: number;
+    redirectTo?: string;
+}
+
+/** The shop on this Host, or the "not connected" message. */
+async function loginTenant(locale: string): Promise<{ tenant: string } | { error: string }> {
+    const tenant = await tenantRefFromHeaders();
+    if (tenant !== null) return { tenant };
+    return { error: locale === "fa" ? "این آدرس به هیچ فروشگاهی متصل نیست." : "This address isn't connected to a shop." };
+}
+
+/** Writes the session + CSRF cookies exactly as {@link loginAction} does. */
+async function writeSessionCookies(session: {
+    token: string;
+    userId: number;
+    email: string;
+    displayName: string;
+    tenantSlug: string;
+}) {
+    const store = await cookies();
+    const options = {
+        sameSite: "lax" as const,
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 60 * 60 * 24 * 7,
+    };
+    store.set(SESSION_COOKIE, JSON.stringify(session), { ...options, httpOnly: true });
+    store.set(CSRF_COOKIE, randomUUID(), { ...options, httpOnly: false });
+}
+
+/**
+ * Step 1 of the mobile sign-in: `POST /api/v1/auth/otp/request` with `audience: "admin"`. The API
+ * texts a code only to a live owner of this shop and answers the same for any other number, so this
+ * always moves on to the code step (no owner enumeration); only a malformed number or a rate limit
+ * stays on the phone step.
+ */
+async function requestLoginCode(formData: FormData, locale: string): Promise<OtpLoginState> {
+    const raw = String(formData.get("phone") ?? "");
+    const phone = normalizeIranianMobile(raw);
+    if (phone === null) {
+        return {
+            ok: false,
+            step: "phone",
+            phone: raw,
+            error: locale === "fa" ? "شمارهٔ موبایل معتبر وارد کنید." : "Enter a valid mobile number.",
+        };
+    }
+    const resolved = await loginTenant(locale);
+    if ("error" in resolved) return { ok: false, step: "phone", phone, error: resolved.error };
+
+    const api = createApiClient({
+        baseUrl: apiOrigin(),
+        locale,
+        headers: { [TENANT_HEADER]: resolved.tenant, ...clientIpHeaders(await headers()) },
+    });
+    try {
+        await api.storefront.POST("/api/v1/auth/otp/request", { body: { identifier: phone, channel: "sms", audience: "admin" } });
+    } catch (err) {
+        if (err instanceof BackendError && err.status === 429) {
+            return {
+                ok: false,
+                step: "phone",
+                phone,
+                error:
+                    locale === "fa"
+                        ? "درخواست‌ها زیاد بود. چند دقیقهٔ دیگر دوباره امتحان کنید."
+                        : "Too many requests. Try again in a few minutes.",
+            };
+        }
+        return {
+            ok: false,
+            step: "phone",
+            phone,
+            error: locale === "fa" ? "ارسال کد ممکن نشد. دوباره تلاش کنید." : "We couldn't send the code. Please try again.",
+        };
+    }
+    return { ok: false, step: "code", phone, error: null, sentAt: Date.now() };
+}
+
+/**
+ * Step 2: `POST /api/v1/auth/otp/verify` with `audience: "admin"` (owners only, never creates a
+ * user), then the same cookies as {@link loginAction}.
+ */
+async function verifyLoginCode(formData: FormData, locale: string): Promise<OtpLoginState> {
+    const phone = normalizeIranianMobile(String(formData.get("phone") ?? ""));
+    const code = toEnglishDigits(String(formData.get("code") ?? "")).replace(/\D/g, "");
+    if (phone === null) {
+        return {
+            ok: false,
+            step: "phone",
+            phone: "",
+            error: locale === "fa" ? "شمارهٔ موبایل معتبر وارد کنید." : "Enter a valid mobile number.",
+        };
+    }
+    if (code.length !== 6) {
+        return { ok: false, step: "code", phone, error: locale === "fa" ? "کد ۶ رقمی را وارد کنید." : "Enter the 6-digit code." };
+    }
+    const resolved = await loginTenant(locale);
+    if ("error" in resolved) return { ok: false, step: "code", phone, error: resolved.error };
+
+    const api = createApiClient({
+        baseUrl: apiOrigin(),
+        locale,
+        headers: { [TENANT_HEADER]: resolved.tenant, ...clientIpHeaders(await headers()) },
+    });
+    let session: { token: { value: string }; user: { id: string; email: string | null; role: string } } | undefined;
+    try {
+        const { data } = await api.storefront.POST("/api/v1/auth/otp/verify", {
+            body: { identifier: phone, code, audience: "admin" },
+        });
+        session = data?.data;
+    } catch (err) {
+        if (err instanceof BackendError && err.status === 429) {
+            return {
+                ok: false,
+                step: "code",
+                phone,
+                error:
+                    locale === "fa"
+                        ? "تلاش‌های ناموفق زیاد بود. ۱۵ دقیقهٔ دیگر دوباره امتحان کنید."
+                        : "Too many wrong codes. Try again in 15 minutes.",
+            };
+        }
+        if (err instanceof BackendError && err.status === 422) {
+            return {
+                ok: false,
+                step: "code",
+                phone,
+                error: locale === "fa" ? "کد نادرست است یا منقضی شده." : "The code is wrong or has expired.",
+            };
+        }
+        return {
+            ok: false,
+            step: "code",
+            phone,
+            error: locale === "fa" ? "ورود ناموفق بود. دوباره تلاش کنید." : "Sign-in failed. Please try again.",
+        };
+    }
+    if (!session?.token?.value || session.user.role !== "admin") {
+        return {
+            ok: false,
+            step: "code",
+            phone,
+            error: locale === "fa" ? "ورود ناموفق بود. دوباره تلاش کنید." : "Sign-in failed. Please try again.",
+        };
+    }
+
+    const profileName = await fetchProfileDisplayName(session.token.value, locale, resolved.tenant);
+    await writeSessionCookies({
+        token: session.token.value,
+        userId: Number(session.user.id),
+        email: session.user.email ?? "",
+        displayName: profileName ?? session.user.email ?? phone,
+        tenantSlug: resolved.tenant,
+    });
+    return { ok: true, step: "code", phone, error: null, redirectTo: getPathname({ href: routes.dashboard.generate(), locale }) };
+}
+
+/**
+ * The admin's mobile sign-in, one action for the whole form (`intent`): `request` sends a code (and
+ * re-sends one), `verify` checks it and writes the session cookies, `edit` goes back to the number.
+ * Navigation happens on the client — see the `redirectTo` note on {@link LoginState}.
+ */
+export async function loginWithOtpAction(_state: OtpLoginState, formData: FormData): Promise<OtpLoginState> {
+    const locale = (formData.get("__locale") as string | null) ?? "fa";
+    const intent = formData.get("intent");
+    if (intent === "verify") {
+        const result = await verifyLoginCode(formData, locale);
+        /** A wrong code keeps the resend countdown of the code already sent. */
+        const sentAt = Number(formData.get("sent_at"));
+        return result.step === "code" && Number.isFinite(sentAt) && sentAt > 0 ? { ...result, sentAt } : result;
+    }
+    if (intent === "edit") return { ok: false, step: "phone", phone: String(formData.get("phone") ?? ""), error: null };
+    return requestLoginCode(formData, locale);
 }
 
 /**
