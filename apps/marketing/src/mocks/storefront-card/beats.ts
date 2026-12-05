@@ -27,5 +27,5 @@ export const DM_BEATS: readonly ScriptBeat[] = [
 /** The demo checkout's code, as the storefront sends it (six digits, `otp_service.ts`). */
 export const DM_OTP = "482193";
 
-/** Sara's number on the checkout (the hero masks it as `۰۹۱۲•••۴۵۶۷`), read left to right. */
+/** Sara's number on the checkout (the hero masks it as `۰۹۱۲****۵۶۷`), read left to right. */
 export const DM_PHONE = "0912 345 4567";

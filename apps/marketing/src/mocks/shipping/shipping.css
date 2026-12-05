@@ -153,6 +153,8 @@
 }
 .slot-day {
     --on: 0;
+    min-inline-size: 0;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -196,6 +198,29 @@
     background-color: transparent;
     color: hsl(var(--muted-foreground));
     font-weight: 400;
+}
+
+/** A 390 phone leaves each day card ~62px: tighter cards, and a closed chip's short reason. */
+@media (max-width: 767px) {
+    .slot-day {
+        padding: 6px 2px 4px;
+        font-size: 13px;
+    }
+    .slot-day::before {
+        font-size: 11px;
+    }
+    .slot-chip {
+        font-size: 10px;
+        white-space: nowrap;
+        text-overflow: clip;
+    }
+    .slot-chip[data-short] {
+        font-size: 0;
+    }
+    .slot-chip[data-short]::after {
+        content: attr(data-short);
+        font-size: 10px;
+    }
 }
 
 .slot-head-before {

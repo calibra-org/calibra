@@ -149,7 +149,7 @@ export const order1048 = {
     number: 1048,
     customer: customers.sara,
     /** Masked, as the admin shows a phone in a list; rendered LTR inside `<bdi>`. */
-    phone: "۰۹۱۲•••۴۵۶۷",
+    phone: "۰۹۱۲****۵۶۷",
     placed: { day: "today", time: "10:42" } satisfies ShopTime,
     lines: [
         { product: products.coffee, quantity: 2 },
@@ -516,14 +516,14 @@ export interface ShopMessage {
  * the customer books her slot: the order confirmation, queued, then delivered.
  */
 export const shopMessages: readonly ShopMessage[] = [
-    { time: order1048.shipping.time, type: "order_shipped", recipient: "۰۹۱۲•••۴۵۶۷", status: "delivered" },
-    { time: "09:58", type: "order_shipped", recipient: "۰۹۱۷•••۲۲۱۰", status: "delivered" },
+    { time: order1048.shipping.time, type: "order_shipped", recipient: "۰۹۱۲****۵۶۷", status: "delivered" },
+    { time: "09:58", type: "order_shipped", recipient: "۰۹۱۷****۲۱۰", status: "delivered" },
 ];
 
 export const incomingMessage: ShopMessage = {
     time: "11:06",
     type: "order_placed",
-    recipient: "۰۹۳۵•••۷۷۸۱",
+    recipient: "۰۹۳۵****۷۸۱",
     status: "queued",
 };
 

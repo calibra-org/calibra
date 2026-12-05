@@ -20,6 +20,9 @@ function dayChip(index: number): string {
     return num((day?.price ?? 0) / RIAL_PER_TOMAN);
 }
 
+/** A closed day's chip on a phone, where «ظرفیت تکمیل» would not fit a 62px card: just «تکمیل». */
+const SHORT_REASON: Readonly<Record<string, string>> = { full: "تکمیل" };
+
 /** What a window says at its end on the picked day: seats left when few, or why it is closed. */
 function windowNote(index: number): string | undefined {
     const window = slotWindows[index];
@@ -37,13 +40,14 @@ function windowNote(index: number): string | undefined {
  * booked (`beats.ts`, `shipping.css`).
  *
  * Every card is one element: the weekday comes from `data-weekday` and the chip is its only child.
- * Under 768 this card is the chapter's single card (`mobileFocus="float"`).
+ * Under 768 this card is the chapter's single card (`mobileFocus="float"`): the day cards tighten
+ * and a closed chip shows its short reason (`data-short`) so all five fit a 390 phone.
  */
 export function SlotCard() {
     return (
         <div data-admin-mock="" className="slot flex w-[420px] flex-col gap-4 p-5 max-md:w-full max-md:p-4">
             <p className="font-semibold text-[15px] text-foreground">{storefrontString("delivery.title")}</p>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-[repeat(5,minmax(0,1fr))] gap-1.5 max-md:gap-1">
                 {slotDays.map((day, index) => (
                     <span
                         key={day.day}
@@ -53,7 +57,9 @@ export function SlotCard() {
                         data-slot={index === slotDayDefault ? "default" : index === slotDayPicked ? "picked" : undefined}
                     >
                         {dayMonth(day.day)}
-                        <span className="slot-chip">{dayChip(index)}</span>
+                        <span className="slot-chip" data-short={day.reason === undefined ? undefined : SHORT_REASON[day.reason]}>
+                            {dayChip(index)}
+                        </span>
                     </span>
                 ))}
             </div>
