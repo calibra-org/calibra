@@ -143,3 +143,64 @@ export function notifyNewLeadLater(lead: NewLeadAlert): Promise<void> {
         });
     });
 }
+
+export interface NewSignupAlert {
+    tenantId: number;
+    slug: string;
+    name: string;
+    phone: string;
+    mode: "review" | "open" | "closed";
+    ref: string | null;
+}
+
+/** The operator's message for a self-serve shop: which shop, whose phone, and whether it waits for review. */
+export function signupAlertText(signup: NewSignupAlert): string {
+    const lines = [
+        `فروشگاه تازه با خودثبت‌نام (#${signup.tenantId})`,
+        `نام: ${signup.name}`,
+        `نشانی: ${signup.slug}`,
+        `موبایل: ${signup.phone}`,
+    ];
+    if (signup.mode === "review") lines.push("در انتظار بررسی: ویترین تا تأیید شما بسته است.");
+    if (signup.ref) lines.push(`از: ${signup.ref}`);
+    return lines.join("\n");
+}
+
+/**
+ * Tells an operator about a new self-serve shop on Bale and the ops SMS line, best-effort and after
+ * the response like the lead alert. The ops SMS spends the same global hourly slot as lead SMS.
+ */
+export async function notifyNewSignup(signup: NewSignupAlert, channels: OperatorChannels = operatorChannels()): Promise<void> {
+    const text = signupAlertText(signup);
+    const jobs: Array<{ channel: string; run: () => Promise<void> }> = [];
+    if (channels.bale) {
+        const bale = channels.bale;
+        jobs.push({ channel: "bale", run: () => sendBale(bale, text) });
+    }
+    if (channels.smsTo && (await takeSmsSlot(signup.tenantId, "ops_sms_signup"))) {
+        const to = channels.smsTo;
+        jobs.push({ channel: "ops_sms", run: () => sendSms(to, text) });
+    }
+    const results = await Promise.allSettled(jobs.map((job) => job.run()));
+    results.forEach((result, index) => {
+        if (result.status === "rejected") {
+            logger.warn(
+                { tenantId: signup.tenantId, channel: jobs[index].channel, err: String(result.reason) },
+                "signup notification failed",
+            );
+        }
+    });
+}
+
+/** Schedules {@link notifyNewSignup} for after the response. Returns the promise for tests. */
+export function notifyNewSignupLater(signup: NewSignupAlert): Promise<void> {
+    return new Promise((resolve) => {
+        setImmediate(() => {
+            notifyNewSignup(signup)
+                .catch((error: unknown) =>
+                    logger.warn({ tenantId: signup.tenantId, err: String(error) }, "signup notification failed"),
+                )
+                .finally(resolve);
+        });
+    });
+}
