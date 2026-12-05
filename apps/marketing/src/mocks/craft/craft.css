@@ -258,3 +258,37 @@
             translate var(--mk-spring-duration) var(--mk-spring);
     }
 }
+
+/**
+ * Between 768 and 1024 the band is one column of wide cards (PLAN §3.1 row 9): each mock on the
+ * inline end, its title and line on the start, centred against it, so no card is left alone on a
+ * second row.
+ */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .craft-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: 1fr auto auto 1fr;
+    }
+    .craft-card > .craft-stage {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        block-size: auto;
+        min-block-size: 200px;
+        border-radius: 0;
+        border-start-end-radius: inherit;
+        border-end-end-radius: inherit;
+        box-shadow: inset -1px 0 hsl(var(--border-subtle));
+    }
+    .craft-card > .craft-stage:dir(ltr) {
+        box-shadow: inset 1px 0 hsl(var(--border-subtle));
+    }
+    .craft-card > h3 {
+        grid-column: 1;
+        grid-row: 2;
+    }
+    .craft-card > p {
+        grid-column: 1;
+        grid-row: 3;
+    }
+}

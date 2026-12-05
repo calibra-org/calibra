@@ -81,6 +81,6 @@ Mocks show demo data for «دانه و دم» (`src/mocks/demo-shop.ts`), labell
 
 | ✓ | Claim | Evidence |
 |---|---|---|
-| ☐ | «کلیدها خودشان ذخیره می‌شوند» / «… وقتی دست نگه دارید، فقط انتخاب آخر ذخیره می‌شود»: toggles (not forms, which keep their Save button) save themselves once the operator stops (pending line, one write) | `apps/admin/src/lib/queries/use-settle-mutation.ts:49,64`; `apps/admin/src/views/settings/notifications/notification-toggle-row.tsx:34,52`; AGENTS.md "Settle-then-persist" |
+| ☐ | «روشن و خاموش، بی‌دکمهٔ ذخیره» / «… وقتی دست نگه دارید، فقط انتخاب آخر ذخیره می‌شود»: toggles (not forms, which keep their Save button) save themselves once the operator stops (pending line, one write) | `apps/admin/src/lib/queries/use-settle-mutation.ts:49,64`; `apps/admin/src/views/settings/notifications/notification-toggle-row.tsx:34,52`; AGENTS.md "Settle-then-persist" |
 | ☐ | Type dates in Persian («هفتهٔ پیش», «اول ماه»); the panel finds the Jalali range | `apps/admin/src/components/ui/date-picker/smart/parse-smart.ts:23-25,334,421` |
 | ☐ | Back in stock: waiting customers get an SMS once stock is saved | `apps/api/app/services/product_alerts.ts:59,100-103,259`; `apps/admin/messages/fa.json` → `Products.record.waitlist.hint`, `Messages.type.product_back_in_stock` |

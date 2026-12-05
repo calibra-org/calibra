@@ -12,7 +12,7 @@ export const CRAFT_MAX_MS = 3000;
 export const SETTLE_MS = 1200;
 
 /**
- * «کلیدها خودشان ذخیره می‌شوند»: the switch goes on, off and on again; «به‌زودی ذخیره می‌شود…» shows while the
+ * «روشن و خاموش، بی‌دکمهٔ ذخیره»: the switch goes on, off and on again; «به‌زودی ذخیره می‌شود…» shows while the
  * operator fiddles, and «ذخیره شد» appears once, {@link SETTLE_MS} after the last flip (one write,
  * not three).
  */

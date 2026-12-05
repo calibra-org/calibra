@@ -18,7 +18,7 @@ const CARDS: readonly { key: CraftKey; mock: ReactNode; beats: readonly ScriptBe
 /**
  * The craft band (PLAN §3.1 row 9, craft §2.7; Linear's "designed for speed"): the small things an
  * owner meets every day, proved by three small admin mocks rather than claimed. One `<h2>` at
- * display-3, then three hairline cards (3-up at 1024, 2 + 1 at 768, stacked on a phone), each a mock
+ * display-3, then three hairline cards (3-up at 1024; at 768 one column of wide cards, the mock beside its copy, `craft.css`; stacked on a phone), each a mock
  * over its title and line. Each mock runs its own script once when its card is in view, ≤ 3 s
  * (`ScriptStage`); the cards themselves never animate in (C10).
  *
@@ -36,7 +36,7 @@ export async function CraftBand() {
             <h2 id="craft-title" className="max-w-[16em] font-display text-mk-display-3 text-foreground-heading">
                 {t("title")}
             </h2>
-            <ul className="mt-16 grid gap-4 max-lg:mt-12 max-md:mt-8 md:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-16 grid gap-4 max-lg:mt-12 max-md:mt-8 lg:grid-cols-3">
                 {CARDS.map((card) => (
                     <li key={card.key} className="craft-card flex flex-col rounded-xl border border-border bg-card">
                         <ScriptStage beats={card.beats} aria-hidden inert className="craft-stage">
