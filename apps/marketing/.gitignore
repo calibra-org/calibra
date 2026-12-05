@@ -13,3 +13,4 @@ blob-report
 playwright/.cache
 .playwright-cli
 coverage
+tests/__screenshots__/local/
