@@ -99,13 +99,11 @@ export function PhoneLoginForm({ locale }: { locale: string }) {
                 </div>
             )}
 
-            <div aria-live="polite">
-                {state.error !== null && (
-                    <p id={errorId} role="alert" className="text-danger text-ui">
-                        {state.error}
-                    </p>
-                )}
-            </div>
+            {state.error !== null && (
+                <p id={errorId} role="alert" className="text-danger text-ui">
+                    {state.error}
+                </p>
+            )}
 
             {onCodeStep ? (
                 <div className="flex flex-col gap-3">

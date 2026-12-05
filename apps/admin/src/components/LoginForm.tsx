@@ -41,10 +41,10 @@ export function LoginForm({ locale, defaultMethod = "email" }: LoginFormProps) {
                     {t("tabEmail")}
                 </TabsTrigger>
             </TabsList>
-            <TabsContent value="mobile" className="mt-5">
+            <TabsContent value="mobile">
                 <PhoneLoginForm locale={locale} />
             </TabsContent>
-            <TabsContent value="email" className="mt-5">
+            <TabsContent value="email">
                 <EmailLoginForm locale={locale} />
             </TabsContent>
         </Tabs>
