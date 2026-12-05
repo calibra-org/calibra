@@ -1,0 +1,53 @@
+title: AdminSubscription
+type: object
+description: >
+    The shop's own subscription as its owner sees it: status, trial end, whether the system has paused
+    the storefront, the open invoices and how to pay them. There is no online payment yet: the owner
+    pays by card-to-card or bank transfer to `pay_to` and calls `support_phone`, and an operator records
+    the payment in the console, which reopens a storefront the trial end paused.
+required: [status, plan_name, billing_cycle, trial_ends_at, current_period_end, paused_reason, open_invoices, pay_to]
+properties:
+    status:
+        type: [string, "null"]
+        enum: [trialing, active, past_due, canceled, null]
+        description: The subscription status; `null` for a shop without a subscription.
+    plan_name: { type: [string, "null"] }
+    billing_cycle:
+        type: [string, "null"]
+        enum: [monthly, yearly, null]
+    trial_ends_at:
+        type: [string, "null"]
+        format: date
+        description: The day the trial ends (Tehran calendar date), or `null` without a trial.
+    current_period_end: { type: [string, "null"], format: date }
+    paused_reason:
+        type: [string, "null"]
+        enum: [trial_expired, signup_review, null]
+        description: >
+            Why the system has closed the storefront to customers, while it is closed: `trial_expired`
+            (the trial ended unpaid; paying the open invoice reopens it) or `signup_review` (a new shop
+            waiting for an operator). `null` when open or closed by an operator.
+    open_invoices:
+        type: array
+        description: Issued, unpaid invoices, oldest due date first.
+        items:
+            type: object
+            required: [id, number, total, amount_due, due_at, period_start, period_end]
+            properties:
+                id: { type: integer }
+                number: { type: [string, "null"] }
+                total: { type: integer, description: Rial minor units. }
+                amount_due: { type: integer, description: Rial minor units. }
+                due_at: { type: [string, "null"], format: date }
+                period_start: { type: [string, "null"], format: date }
+                period_end: { type: [string, "null"], format: date }
+    pay_to:
+        type: object
+        description: The platform's payment details from the console's billing settings; any may be unset.
+        required: [support_phone, bank_card_number, bank_iban, bank_account_holder, bank_name]
+        properties:
+            support_phone: { type: [string, "null"] }
+            bank_card_number: { type: [string, "null"] }
+            bank_iban: { type: [string, "null"] }
+            bank_account_holder: { type: [string, "null"] }
+            bank_name: { type: [string, "null"] }

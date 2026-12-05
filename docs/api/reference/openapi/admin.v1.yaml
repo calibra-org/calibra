@@ -98,7 +98,7 @@ tags:
     - name: Admin / Profile
       description: The signed-in admin's own identity fields and password.
     - name: Admin / Shop
-      description: The shop the signed-in owner manages (name, live storefront URL).
+      description: The shop the signed-in owner manages (name, live storefront URL) and its own subscription.
     - name: Admin / Notifications
       description: The signed-in admin's notification bell (live updates over the `notifications/:tenantId/:userId` Transmit channel).
 
@@ -1133,6 +1133,11 @@ paths:
     /api/v1/admin/shop:
         get:
             $ref: "./admin/paths/shop/shop.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/subscription:
+        get:
+            $ref: "./admin/paths/shop/subscription.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/storefront/templates:

@@ -1,0 +1,21 @@
+operationId: adminSubscriptionShow
+summary: Read the shop's own subscription
+description: >
+    Status, trial end, the system pause (`paused_reason`), open invoices and the platform's payment
+    details, for the admin's trial banner and its subscription page. Read-only. Answers during
+    maintenance like every admin route.
+tags: [Admin / Shop]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The subscription.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSubscription.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
