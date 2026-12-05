@@ -112,6 +112,17 @@ P7 (2026-12-05) added no UI: the numbers above are re-measured on the P7 build a
 
 P10 (2026-12-05) added tests, checklists and one markup fix: `IsolatedText` wraps «V60» in `<bdi>` in the hero's top products and the Composer, which costs 2 elements and 0.1 KB gzip. Re-measured on the P10 build: **1,790 elements, hero 479; HTML 59.1 KB gzip, 48.1 KB zstd; shared JS 139.4 KB; CSS 117.5 KB raw, 23.1 KB gzip**, all within the rulings, so the limits are unchanged. A build with `NEXT_PUBLIC_HERO_TEST_HOOK=1` (the visual workflow's build) measures the same. The rulings stand for the owner to confirm or overturn: CSS = the measured size rounded up plus 15% headroom (136 KB raw, gzip reported beside it); DOM = 2,000 elements on the server HTML of `/` with the hero ≤ 500; shared first-load JS = 140 KB gzip. No dead CSS was found in this pass, and no polish was stripped.
 
+**Headroom after P10, and an open decision for the owner (raised now, before a red CI run forces it).** Re-measured after the P10 fixes (the `/start` no-number success sentence adds one catalog string, under 0.1 KB): unchanged at the figures above. What is left under each limit:
+
+| Budget | Measured | Limit | Left |
+|---|---|---|---|
+| Shared first-load JS | 139.4 KB gzip | 140 KB | **0.6 KB** |
+| HTML of `/` | 59.1 KB gzip | 60 KB | **0.9 KB** |
+| DOM, server HTML of `/` | 1,790 elements (hero 479) | 2,000 (hero 500) | 210 (hero 21) |
+| CSS | 117.5 KB raw (23.1 gzip) | 136 KB raw | 18.5 KB |
+
+The JS and HTML lines are effectively full: the next change that adds UI or one client import will fail CI, and the levers above (the FAQ JSON-LD, repeated mock class strings, lazy islands) buy perhaps 1–2 KB once. **Decision needed: should shared JS and HTML get the same treatment as CSS (measured size plus 15% headroom: JS 139.4 × 1.15 → 161 KB gzip, HTML 59.1 × 1.15 → 68 KB gzip), a smaller fixed margin, or stay at 140 / 60 with polish cut to fit?** The lead's recommendation, given the owner's quality-over-size preference: raise both to measured + 15% and keep the lab LCP ≤ 1.8 s and CLS ≤ 0.02 gates, which measure what the visitor feels, unchanged as the real guard. Until the owner rules, `budgets/marketing.json` and the CI flags stay at 140 / 60.
+
 Re-measure after every phase that adds UI (`node scripts/perf/marketing-html.mjs`, `node scripts/perf/budgets.mjs --apps marketing`, each alone after a build) and move this table and `budgets/marketing.json` together.
 
 ## Lead form (P5, until self-serve signup opens)
