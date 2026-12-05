@@ -588,6 +588,8 @@ html[lang="fa"] {
      * storefront card and the Composer canvas wear it: "your brand, not ours", so never violet.
      */
     --mk-shop-accent: 30 100% 43.5%;
+    /** Text and marks on the shop's amber fill (its buttons, the cart badge): white, as the template draws them. */
+    --mk-shop-accent-foreground: 0 0% 100%;
 }
 
 /**

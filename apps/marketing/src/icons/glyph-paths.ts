@@ -4,13 +4,16 @@ import * as bell from "lucide-react/icons/bell";
 import * as box from "lucide-react/icons/box";
 import * as calendarDays from "lucide-react/icons/calendar-days";
 import * as chartColumn from "lucide-react/icons/chart-column";
+import * as check from "lucide-react/icons/check";
 import * as chevronDown from "lucide-react/icons/chevron-down";
 import * as chevronLeft from "lucide-react/icons/chevron-left";
 import * as chevronRight from "lucide-react/icons/chevron-right";
+import * as circleCheck from "lucide-react/icons/circle-check";
 import * as creditCard from "lucide-react/icons/credit-card";
 import * as info from "lucide-react/icons/info";
 import * as layoutDashboard from "lucide-react/icons/layout-dashboard";
 import * as menu from "lucide-react/icons/menu";
+import * as minus from "lucide-react/icons/minus";
 import * as packageIcon from "lucide-react/icons/package";
 import * as palette from "lucide-react/icons/palette";
 import * as plus from "lucide-react/icons/plus";
@@ -19,6 +22,7 @@ import * as refreshCw from "lucide-react/icons/refresh-cw";
 import * as history from "lucide-react/icons/rotate-ccw-clock";
 import * as search from "lucide-react/icons/search";
 import * as settings from "lucide-react/icons/settings";
+import * as shieldCheck from "lucide-react/icons/shield-check";
 import * as shoppingBag from "lucide-react/icons/shopping-bag";
 import * as store from "lucide-react/icons/store";
 import * as trendingUp from "lucide-react/icons/trending-up";
@@ -134,14 +138,17 @@ export const GLYPH_PATHS = {
     bell: glyphPath(bell),
     box: glyphPath(box),
     calendar: glyphPath(calendarDays),
+    check: glyphPath(check),
     chevronDown: glyphPath(chevronDown),
     chevronEnd: glyphPath(chevronRight),
     chevronStart: glyphPath(chevronLeft),
+    circleCheck: glyphPath(circleCheck),
     creditCard: glyphPath(creditCard),
     history: glyphPath(history),
     info: glyphPath(info),
     layoutDashboard: glyphPath(layoutDashboard),
     menu: glyphPath(menu),
+    minus: glyphPath(minus),
     package: glyphPath(packageIcon),
     palette: glyphPath(palette),
     plus: glyphPath(plus),
@@ -149,6 +156,7 @@ export const GLYPH_PATHS = {
     refresh: glyphPath(refreshCw),
     search: glyphPath(search),
     settings: glyphPath(settings),
+    shieldCheck: glyphPath(shieldCheck),
     shoppingBag: glyphPath(shoppingBag),
     store: glyphPath(store),
     trendingUp: glyphPath(trendingUp),

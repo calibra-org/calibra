@@ -1,0 +1,39 @@
+/**
+ * The storefront labels the DM card prints, copied from the storefront's own Persian catalogues
+ * (`apps/web/messages/fa.json`, and `apps/web/messages/bazaar/fa/<file>.json` for keys written
+ * `bazaar/<file>:<path>`), keyed by where they live. The landing ships no storefront catalogue, so
+ * the strings are copied; `storefront-strings.test.ts` reads those files and fails when a key
+ * disappears or its value changes, so a relabel in the shop never leaves a stale mock behind
+ * (the hero's `admin-strings.ts` does the same for the admin).
+ *
+ * ICU arguments (`{place}`, `{formatted}`) stay as written; {@link storefrontString} fills them.
+ */
+export const STOREFRONT_STRINGS = {
+    "product.inStock": "موجود در انبار",
+    "product.addToCart": "افزودن به سبد",
+    "product.added": "به سبد خرید اضافه شد",
+    "delivery.pdpFree": "ارسال رایگان به {place}",
+    "home.perkSecure": "پرداخت امن اینترنتی",
+    "checkout.title": "تسویه حساب",
+    "checkout.verify.title": "تأیید شمارهٔ موبایل",
+    "checkout.verify.phoneLabel": "شمارهٔ موبایل",
+    "checkout.verify.codeLabel": "کد تأیید",
+    "cart.shipping": "هزینه ارسال",
+    "cart.free": "رایگان",
+    "result.retryWith": "پرداخت با",
+    "paymentStatus.paid": "پرداخت‌شده",
+    "bazaar/checkout:stepCart": "سبد خرید",
+    "bazaar/checkout:stepDelivery": "آدرس و زمان ارسال",
+    "bazaar/checkout:stepPayment": "پرداخت",
+    "bazaar/checkout:payable": "مبلغ قابل پرداخت",
+    "bazaar/checkout:gatewayHint": "پرداخت در صفحه امن بانک",
+    "bazaar/checkout:result.total": "مبلغ کل",
+    "bazaar/cart:itemsPrice": "قیمت کالاها ({formatted})",
+} as const;
+
+export type StorefrontStringKey = keyof typeof STOREFRONT_STRINGS;
+
+/** A storefront label, with its ICU `{name}` arguments filled from `values` (already formatted). */
+export function storefrontString(key: StorefrontStringKey, values: Record<string, string> = {}): string {
+    return STOREFRONT_STRINGS[key].replace(/\{(\w+)\}/g, (match, name: string) => values[name] ?? match);
+}

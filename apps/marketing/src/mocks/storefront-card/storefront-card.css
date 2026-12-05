@@ -1,0 +1,225 @@
+/**
+ * The DM storefront card's states (`storefront-card.tsx`, beats in `beats.ts`). Imported by
+ * `styles/globals.css`.
+ *
+ * The script root (`ShotStage`) collects its played steps in `data-seen`; each step here becomes a
+ * 0 → 1 switch on `.sf` (`--cart`, `--checkout`, …) and the pieces read the switches, so a beat stays
+ * on from its step to the end. With no step (server render, no JS) the card is the product page.
+ * Under reduced motion or Save-Data every switch is on from the start: the success sheet over the
+ * paid checkout, with no transition. Motion (transitions, the presses, ripples and pops) lives only
+ * in the `no-preference` block; it animates `opacity`, `translate` and `scale` alone.
+ */
+.sf {
+    --tap: 0;
+    --cart: 0;
+    --checkout: 0;
+    --otp: 0;
+    --verified: 0;
+    --pay: 0;
+    --done: 0;
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    font-size: 13px;
+    line-height: 1.7;
+    color: hsl(var(--foreground));
+}
+
+[data-seen~="tap"] .sf {
+    --tap: 1;
+}
+[data-seen~="cart"] .sf {
+    --cart: 1;
+}
+[data-seen~="checkout"] .sf {
+    --checkout: 1;
+}
+[data-seen~="otp"] .sf {
+    --otp: 1;
+}
+[data-seen~="verified"] .sf {
+    --verified: 1;
+}
+[data-seen~="pay"] .sf {
+    --pay: 1;
+}
+[data-seen~="done"] .sf {
+    --done: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sf {
+        --tap: 1;
+        --cart: 1;
+        --checkout: 1;
+        --otp: 1;
+        --verified: 1;
+        --pay: 1;
+        --done: 1;
+    }
+}
+
+:where([data-save-data]) .sf {
+    --tap: 1;
+    --cart: 1;
+    --checkout: 1;
+    --otp: 1;
+    --verified: 1;
+    --pay: 1;
+    --done: 1;
+}
+
+.sf-badge-before {
+    opacity: calc(1 - var(--cart));
+}
+.sf-badge-after {
+    opacity: var(--cart);
+}
+
+.sf-add-idle {
+    opacity: calc(1 - var(--cart));
+    translate: 0 calc(var(--cart) * -6px);
+}
+.sf-add-done {
+    opacity: var(--cart);
+    translate: 0 calc((1 - var(--cart)) * 6px);
+}
+
+/** Forward navigation: the product page leaves toward the inline start, checkout arrives from the end. */
+.sf-product {
+    opacity: calc(1 - var(--checkout));
+    translate: calc(var(--mk-dir) * -16px * var(--checkout)) 0;
+}
+.sf-checkout {
+    opacity: var(--checkout);
+    translate: calc(var(--mk-dir) * 16px * (1 - var(--checkout))) 0;
+}
+
+.sf-otp {
+    border-color: color-mix(in oklab, hsl(var(--green-solid)) calc(var(--verified) * 100%), hsl(var(--border)));
+}
+.sf-otp-digit {
+    opacity: var(--otp);
+    translate: 0 calc((1 - var(--otp)) * 4px);
+}
+.sf-verified {
+    opacity: var(--verified);
+    scale: calc(0.6 + 0.4 * var(--verified));
+}
+
+.sf-spinner {
+    opacity: calc(var(--pay) * (1 - var(--done)));
+}
+
+.sf-scrim {
+    opacity: var(--done);
+}
+.sf-sheet {
+    opacity: var(--done);
+    translate: 0 calc((1 - var(--done)) * 32px);
+}
+
+/** A tap's ink: a white disc at the button's centre that grows and fades (`no-preference` only). */
+.sf-ripple {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: 9999px;
+    background-color: hsl(0 0% 100%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sf-badge-before,
+    .sf-badge-after,
+    .sf-add-idle,
+    .sf-add-done {
+        transition:
+            opacity 200ms var(--ease-out),
+            translate 200ms var(--ease-out);
+    }
+
+    .sf-product,
+    .sf-checkout {
+        transition:
+            opacity 300ms var(--ease-out),
+            translate 300ms var(--ease-out);
+    }
+
+    .sf-otp {
+        transition: border-color 200ms var(--ease-out) calc(var(--i) * 30ms);
+    }
+    .sf-otp-digit {
+        transition:
+            opacity 160ms var(--ease-out) calc(var(--i) * 80ms),
+            translate 160ms var(--ease-out) calc(var(--i) * 80ms);
+    }
+    .sf-verified {
+        transition:
+            opacity 200ms var(--ease-out),
+            scale var(--mk-spring-duration) var(--mk-spring);
+    }
+
+    .sf-spinner {
+        transition: opacity 150ms var(--ease-out);
+    }
+    [data-seen~="pay"]:not([data-seen~="done"]) .sf-spinner {
+        animation: sf-spin 700ms linear infinite;
+    }
+
+    .sf-scrim {
+        transition: opacity 260ms var(--ease-overlay);
+    }
+    .sf-sheet {
+        transition:
+            opacity 200ms var(--ease-out),
+            translate var(--mk-spring-duration) var(--mk-spring);
+    }
+
+    [data-seen~="tap"] .sf-add,
+    [data-seen~="pay"] .sf-pay {
+        animation: sf-press 260ms var(--ease-out);
+    }
+    [data-seen~="tap"] .sf-add > .sf-ripple,
+    [data-seen~="pay"] .sf-pay > .sf-ripple {
+        animation: sf-ripple 600ms var(--ease-out);
+    }
+    [data-seen~="cart"] .sf-badge {
+        animation: sf-pop var(--mk-spring-duration) var(--mk-spring);
+    }
+    [data-seen~="done"] .sf-check {
+        animation: sf-pop var(--mk-spring-duration) var(--mk-spring) 120ms backwards;
+    }
+}
+
+@keyframes sf-press {
+    40% {
+        scale: 0.97;
+    }
+}
+
+@keyframes sf-ripple {
+    from {
+        scale: 0;
+        opacity: 0.35;
+    }
+    to {
+        scale: 14;
+        opacity: 0;
+    }
+}
+
+@keyframes sf-pop {
+    from {
+        scale: 0.6;
+    }
+}
+
+@keyframes sf-spin {
+    to {
+        rotate: 360deg;
+    }
+}

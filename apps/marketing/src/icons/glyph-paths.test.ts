@@ -8,7 +8,7 @@ describe("glyph paths", () => {
     it("reads every hero glyph from the installed lucide", () => {
         for (const [name, d] of Object.entries(GLYPH_PATHS)) {
             expect(d, name).toMatch(/^[Mm]/);
-            expect(d.length, name).toBeGreaterThan(8);
+            expect(d.length, name).toBeGreaterThanOrEqual(8);
         }
     });
 

@@ -1,0 +1,34 @@
+import { type LogoAsset, logoUrl, providerBrands } from "@raayti/shared/provider-logos";
+
+import { HeroIcon } from "#/hero/hero-icon";
+import { money } from "#/mocks/dashboard-format";
+import { order1048Total } from "#/mocks/demo-shop";
+
+import { storefrontString } from "./storefront-strings";
+
+/**
+ * The card's last frame (`done`): a sheet rising over the dimmed checkout with a green check,
+ * «سفارش #۱۰۴۸ ثبت شد» (the hero's order, closing the loop), the paid ZarinPal chip and the total.
+ * Its content sits in the sheet's top half, clear of the card's bottom dissolve. This is the state
+ * reduced motion and Save-Data show from the start.
+ */
+export function SuccessSheet({ title }: { title: string }) {
+    const zarinpal = providerBrands.zarinpal;
+    return (
+        <div className="sf-sheet absolute inset-x-0 top-[42%] bottom-0 flex flex-col items-center gap-3 rounded-t-3xl bg-card px-5 pt-7 text-center shadow-modal">
+            <span className="sf-check grid size-12 place-items-center rounded-full bg-success-subtle text-success">
+                <HeroIcon name="check" className="size-6" strokeWidth={2.5} />
+            </span>
+            <p className="font-semibold text-[17px] text-foreground">{title}</p>
+            <span className="flex items-center gap-1.5 rounded-full bg-success-subtle px-2.5 py-1 text-[12px] text-success">
+                {/* oxlint-disable-next-line nextjs/no-img-element -- a bundled 14px brand logo inside an inert mock; next/image adds a loader for no gain */}
+                <img src={logoUrl(zarinpal?.logo as LogoAsset)} alt="" width={10} height={14} className="h-3.5 w-auto" />
+                {storefrontString("paymentStatus.paid")} · {zarinpal?.name.fa}
+            </span>
+            <div className="mt-2 flex w-full items-center justify-between border-border-subtle border-t pt-3 text-[13px]">
+                <span className="text-muted-foreground">{storefrontString("bazaar/checkout:result.total")}</span>
+                <span className="font-semibold text-foreground tabular-nums">{money(order1048Total)}</span>
+            </div>
+        </div>
+    );
+}
