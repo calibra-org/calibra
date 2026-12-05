@@ -11,8 +11,15 @@ export const productionOrigin = "https://raayti.com";
 /**
  * Whether this build may be indexed (PLAN P6.1: "index in production only"). Only a build whose
  * `NEXT_PUBLIC_SITE_URL` is the production origin says `index` and serves an allowing `robots.txt`;
- * a laptop, a spin or a staging build says `noindex` and disallows everything. Staging's Caddy sends
- * `X-Robots-Tag: noindex` on top (P7), for the case where one image is promoted from staging.
+ * a laptop, a spin or a staging build says `noindex` and disallows everything.
+ *
+ * This, `siteUrl` and everything built on it (canonicals, `og:image`, the sitemap URL in
+ * `robots.txt`) are fixed at build time, because `NEXT_PUBLIC_*` is inlined. So the marketing image
+ * is built once per origin and never promoted: a staging-built image on production would serve
+ * `noindex, nofollow`, a disallow-all `robots.txt` and staging canonicals, and the site would
+ * silently drop out of search. Production's image is built with
+ * `NEXT_PUBLIC_SITE_URL=https://raayti.com` (P7). Staging's Caddy `X-Robots-Tag: noindex` is a
+ * second guard for staging only, not a fix for a promoted image.
  */
 export const indexable = siteUrl.origin === productionOrigin;
 

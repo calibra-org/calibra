@@ -13,10 +13,11 @@ Tick each line on staging (`staging.raayti.com`) before the apex goes live, and 
 - [ ] **Title** (`meta.title`): «فروشگاه‌ساز اینترنتی برای فروش در ایران | رایتی» (47 characters). After a month in Search Console, check which queries it wins and adjust.
 - [ ] **Share-card alt text** (`meta.ogAlt`): «پنل مدیریت رایتی با داده‌های نمونهٔ فروشگاه «دانه و دم»».
 - [ ] **Share card** (`public/og/home.png`): eyeball the PNG. Persian should be joined and read right to left, with nothing cut off. It is DOM only for now: the R4 background (PLAN §5) has not been delivered.
+- [ ] **Centre square**: crop `public/og/home.png` to x 285–915 (630×630), the part WhatsApp's compact preview and Instagram DM's thumbnail show. The logo and the whole headline must be inside it. Repeat after every re-render, including the R4 one below.
 
 ## When the owner's assets land
 
-- [ ] **R4 background**: save it as `src/app/[locale]/og-preview/og-bg.png`, put it under the floor light in `og-preview/page.tsx`, then run `pnpm --filter @raayti/marketing dev` and `node apps/marketing/scripts/render-og.mjs`. The script rewrites `src/content/og-image.ts` with the new hash, which changes the card's URL. The PNG must stay ≤ 200 KB: if it is over, re-export the art flatter. Do not add `sharp`.
+- [ ] **R4 background**: save it as `src/app/[locale]/og-preview/og-bg.png`, put it under the floor light in `og-preview/page.tsx`, then run `pnpm --filter @raayti/marketing dev` and `node apps/marketing/scripts/render-og.mjs`. The script rewrites `src/content/og-image.ts` with the new hash, which changes the card's URL. Keep the logo and headline inside the centre 630 square (x 285–915). The PNG must stay ≤ 200 KB: if it is over, re-export the art flatter. Do not add `sharp`.
 - [ ] **Logo SVG**: replace `src/app/icon.svg` and `components/brand/logo-slot.tsx`, and point `scripts/render-icons.mjs` at the new mark before rerunning it (`apple-icon.png` 180, `public/brand/icon-512-maskable.png`). Export `public/brand/logo-512.png` and set `brandFiles.logo512` in `src/content/brand.ts`: the `Organization` JSON-LD then carries `logo`. Rerender the share card too, since it shows the logo slot.
 - [ ] **Legal pages final**: flip each one to `final` in `src/content/legal.ts`. That drops its `noindex` and adds it to the sitemap.
 - [ ] **Public profiles** (Instagram, Telegram channel, LinkedIn): add them as `sameAs` on the `Organization` node in `src/lib/structured-data.ts`.
@@ -41,6 +42,7 @@ Telegram and WhatsApp cache a preview per URL. If an old card shows, the `?v=` h
 
 ## Production (right after the apex goes live)
 
+- [ ] The production marketing image was **built** with `NEXT_PUBLIC_SITE_URL=https://raayti.com`, not promoted from staging. The image is built once per origin: a staging image on production would be `noindex` with a disallow-all `robots.txt` and staging canonicals, and nothing would fail.
 - [ ] The production build has `NEXT_PUBLIC_SITE_URL=https://raayti.com`, so the page says `index, follow`, `/robots.txt` allows everything and names `https://raayti.com/sitemap.xml`, and the canonical is `https://raayti.com`.
 - [ ] Submit the sitemap in Google Search Console and Bing Webmaster Tools (owner, VPN for Google).
 - [ ] Lighthouse SEO = 100 on `https://raayti.com/`.
