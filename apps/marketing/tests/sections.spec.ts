@@ -214,8 +214,7 @@ test.describe("chapter shots", () => {
 
 /**
  * P4c probes (PLAN §4 P4 ACCEPTANCE): chapter 4's map geometry is a same-origin file fetched only
- * near the viewport; the craft band's three scripts each play once within three seconds; and the
- * whole page stays within 1,500 elements once every island has hydrated and the map is drawn.
+ * near the viewport; and the craft band's three scripts each play once within three seconds.
  */
 const MAP = "section[aria-labelledby='ch-know-title']";
 const CRAFT = "section[aria-labelledby='craft-title']";
@@ -268,15 +267,23 @@ test.describe("craft band", () => {
     });
 });
 
+/**
+ * The DOM budget (lead ruling, P5; `AGENTS.md` "Budgets"): counted on the server HTML of `/`, what a
+ * crawler and the first paint get, at most 2,000 elements, with the hero frame inside its 500. The
+ * map's 31 paths and the islands' client-only nodes come later and are not part of the count.
+ */
 test.describe("page budget", () => {
-    test("stays within 1,500 elements after a full scroll, every island hydrated and the map drawn", async ({ page }) => {
-        await openReady(page);
-        for (const section of await page.locator("main > section").all()) {
-            await section.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-            await page.waitForTimeout(100);
-        }
-        await centre(page, page.locator(MAP));
-        await expect(page.locator(`${MAP} .map-canvas path`)).toHaveCount(31);
-        expect(await page.evaluate(() => document.querySelectorAll("*").length)).toBeLessThanOrEqual(1500);
+    test("serves / in at most 2,000 elements, the hero frame in at most 500", async ({ page, request }) => {
+        const html = await (await request.get("/")).text();
+        await page.setContent("<!doctype html><title>count</title>");
+        const counts = await page.evaluate((source) => {
+            const doc = new DOMParser().parseFromString(source, "text/html");
+            return {
+                all: doc.querySelectorAll("*").length,
+                hero: doc.querySelectorAll(".mk-hero-frame *").length,
+            };
+        }, html);
+        expect(counts.all).toBeLessThanOrEqual(2000);
+        expect(counts.hero).toBeLessThanOrEqual(500);
     });
 });

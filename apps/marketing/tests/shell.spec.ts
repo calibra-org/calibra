@@ -86,7 +86,7 @@ test.describe("shell", () => {
         expect((await focused()).href).toBe("/");
 
         if (!isPhone(page)) {
-            for (const href of ["#features", "#payment-shipping", "#faq"]) {
+            for (const href of ["/#features", "/#payment-shipping", "/#faq"]) {
                 await page.keyboard.press("Tab");
                 expect((await focused()).href).toBe(href);
             }
@@ -117,7 +117,7 @@ test.describe("shell", () => {
         await expect(trigger).toBeFocused();
 
         await trigger.click();
-        await sheet.locator("a[href='#faq']").click();
+        await sheet.locator("a[href='/#faq']").click();
         await expect(sheet).toBeHidden();
     });
 
