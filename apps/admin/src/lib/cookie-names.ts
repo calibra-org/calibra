@@ -20,6 +20,13 @@ export const SESSION_COOKIE = name("admin_session");
  */
 export const CSRF_COOKIE = name("admin_csrf");
 
+/**
+ * Short-lived (10 minutes), httpOnly: the shop name and masked owner phone the signup handoff
+ * leaves for the dashboard's welcome banner, so a person handed a link to someone else's new shop
+ * notices whose shop they are in.
+ */
+export const WELCOME_COOKIE = name("admin_welcome");
+
 /** Attributes to expire a panel cookie with: a `__Host-` deletion without `Secure` is refused. */
 export function expiredCookie(cookieName: string) {
     return { name: cookieName, value: "", path: "/", secure: SECURE_COOKIES, maxAge: 0 } as const;
