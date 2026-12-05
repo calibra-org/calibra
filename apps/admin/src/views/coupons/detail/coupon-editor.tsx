@@ -1144,14 +1144,20 @@ function RedemptionsCard({ coupon }: { coupon: AdminCoupon }) {
             title={t("cards.redemptions")}
             action={
                 total > 0 ? (
-                    <Button asChild variant="ghost" size="sm">
-                        <Link
-                            href={
-                                routes.orders.list.generate(undefined, { filter: [scopeFilter("coupon_id", coupon.id)] }) as never
-                            }
-                        >
-                            {t("redemptions.all")}
-                        </Link>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        render={
+                            <Link
+                                href={
+                                    routes.orders.list.generate(undefined, {
+                                        filter: [scopeFilter("coupon_id", coupon.id)],
+                                    }) as never
+                                }
+                            />
+                        }
+                    >
+                        {t("redemptions.all")}
                     </Button>
                 ) : undefined
             }

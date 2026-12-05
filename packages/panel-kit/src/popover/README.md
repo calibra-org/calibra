@@ -6,7 +6,7 @@ Tier-2 floating popup primitive. Wraps Base UI's `Popover` parts (`Portal` + `Po
 
 ```tsx
 <Popover>
-    <PopoverTrigger asChild><Button variant="outline">{t("filters.more")}</Button></PopoverTrigger>
+    <PopoverTrigger render={<Button variant="outline" />}>{t("filters.more")}</PopoverTrigger>
     <PopoverContent align="start" sideOffset={6}>
         <FilterPanel filters={filters} />
     </PopoverContent>

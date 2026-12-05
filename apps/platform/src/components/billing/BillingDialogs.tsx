@@ -528,10 +528,16 @@ function InvoiceEditor({
                         <Button variant="outline" onClick={() => onOpenChange(false)}>
                             {tc("dismiss")}
                         </Button>
-                        <Button variant="primary" asChild>
-                            <Link href={routes.billing.invoice.generate({ id: created.id })} onClick={() => onOpenChange(false)}>
-                                {t("view")}
-                            </Link>
+                        <Button
+                            variant="primary"
+                            render={
+                                <Link
+                                    href={routes.billing.invoice.generate({ id: created.id })}
+                                    onClick={() => onOpenChange(false)}
+                                />
+                            }
+                        >
+                            {t("view")}
                         </Button>
                     </div>
                 ) : (

@@ -19,7 +19,7 @@ import { Disclosure } from "#/components/record/disclosure";
 import { Field } from "#/components/record/field";
 import { isSaveShortcut } from "#/components/record/record-form";
 import { Badge } from "#/components/ui/badge";
-import { Button, IconButton } from "#/components/ui/button";
+import { Button, IconButton, Anchor } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Kbd } from "#/components/ui/kbd";
 import { SheetFooter, SheetTitle } from "#/components/ui/sheet";
@@ -280,17 +280,13 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose }: Body
                                 {t("zoom")}
                             </Button>
                         ) : null}
-                        <Button variant="ghost" size="xs" asChild>
-                            <a href={row.url} target="_blank" rel="noreferrer">
-                                <ExternalLink aria-hidden="true" />
-                                {t("openFile")}
-                            </a>
+                        <Button variant="ghost" size="xs" render={<Anchor href={row.url} target="_blank" rel="noreferrer" />}>
+                            <ExternalLink aria-hidden="true" />
+                            {t("openFile")}
                         </Button>
-                        <Button variant="ghost" size="xs" asChild>
-                            <a href={row.url} download={row.filename}>
-                                <Download aria-hidden="true" />
-                                {tFooter("download")}
-                            </a>
+                        <Button variant="ghost" size="xs" render={<Anchor href={row.url} download={row.filename} />}>
+                            <Download aria-hidden="true" />
+                            {tFooter("download")}
                         </Button>
                         <CopyUrlButton url={row.url} label={t("copyUrl")} done={t("copyToast")} />
                     </div>

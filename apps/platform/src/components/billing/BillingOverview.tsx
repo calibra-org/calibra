@@ -176,15 +176,19 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                                                     {t("suspend")}
                                                 </Button>
                                             ) : null}
-                                            <Button size="sm" variant="ghost" asChild>
-                                                <Link
-                                                    href={routes.tenants.detail.generate(
-                                                        { id: shop.tenant.id },
-                                                        { tab: "billing" },
-                                                    )}
-                                                >
-                                                    {t("open")}
-                                                </Link>
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                render={
+                                                    <Link
+                                                        href={routes.tenants.detail.generate(
+                                                            { id: shop.tenant.id },
+                                                            { tab: "billing" },
+                                                        )}
+                                                    />
+                                                }
+                                            >
+                                                {t("open")}
                                             </Button>
                                         </span>
                                     }
@@ -238,12 +242,19 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                                     key={shop.tenant.id}
                                     shop={shop}
                                     actions={
-                                        <Button size="sm" variant="ghost" asChild>
-                                            <Link
-                                                href={routes.tenants.detail.generate({ id: shop.tenant.id }, { tab: "billing" })}
-                                            >
-                                                {t("extend")}
-                                            </Link>
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            render={
+                                                <Link
+                                                    href={routes.tenants.detail.generate(
+                                                        { id: shop.tenant.id },
+                                                        { tab: "billing" },
+                                                    )}
+                                                />
+                                            }
+                                        >
+                                            {t("extend")}
                                         </Button>
                                     }
                                 >

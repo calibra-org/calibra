@@ -1,4 +1,4 @@
-import { Slot } from "@radix-ui/react-slot";
+import { useRender } from "@base-ui/react/use-render";
 import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
@@ -6,8 +6,8 @@ import { cn } from "../lib/cn";
 import { type BadgeVariants, badgeVariants } from "./badge.variants";
 
 export interface BadgeProps extends ComponentProps<"span">, BadgeVariants {
-    /** Render as the child element (Radix Slot). Use to wrap a link / button while preserving badge styling. */
-    asChild?: boolean;
+    /** Render as another element (Base UI `render` prop), e.g. a link, while keeping the badge styling. */
+    render?: useRender.RenderProp;
 }
 
 /**
@@ -18,24 +18,33 @@ export interface BadgeProps extends ComponentProps<"span">, BadgeVariants {
  * `dot` swaps the badge for a compact "● label" pill — used in status columns where the dot
  * carries the tone and the label reads as plain text.
  */
-export function Badge({ className, variant, tone, dot, tinted, asChild = false, children, ...props }: BadgeProps) {
-    const Comp = asChild ? Slot : "span";
+export function Badge({ className, variant, tone, dot, tinted, render, ref, children, ...props }: BadgeProps) {
     const resolvedTone = tone ?? "default";
-    return (
-        <Comp data-slot="badge" className={cn(badgeVariants({ variant, tone, dot, tinted }), className)} {...props}>
-            {dot && (
-                <span
-                    data-slot="badge-dot"
-                    aria-hidden
-                    className={cn(
-                        "inline-block size-1.5 rounded-full",
-                        tinted ? TINTED_DOT_BG_BY_TONE[resolvedTone] : DOT_BG_BY_TONE[resolvedTone],
+    return useRender({
+        render,
+        ref,
+        defaultTagName: "span",
+        props: {
+            ...props,
+            "data-slot": "badge",
+            className: cn(badgeVariants({ variant, tone, dot, tinted }), className),
+            children: (
+                <>
+                    {dot && (
+                        <span
+                            data-slot="badge-dot"
+                            aria-hidden
+                            className={cn(
+                                "inline-block size-1.5 rounded-full",
+                                tinted ? TINTED_DOT_BG_BY_TONE[resolvedTone] : DOT_BG_BY_TONE[resolvedTone],
+                            )}
+                        />
                     )}
-                />
-            )}
-            {children}
-        </Comp>
-    );
+                    {children}
+                </>
+            ),
+        },
+    });
 }
 Badge.displayName = "Badge";
 

@@ -17,7 +17,7 @@ import { type RecordMenuItem, RecordOverflowMenu } from "#/components/record/rec
 import { RecordPage } from "#/components/record/record-page";
 import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 import { RecordLoadError, RecordNotFound } from "#/components/record/record-states";
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
@@ -237,11 +237,20 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                     actions: trashed ? undefined : !composerFirst && page.composable ? (
                         composerButton
                     ) : storeUrl !== null ? (
-                        <Button variant="outline" size="sm" asChild>
-                            <a href={storeUrl} target="_blank" rel="noopener noreferrer" data-testid="page-view-on-store">
-                                <ExternalLink aria-hidden="true" />
-                                {tp("actions.viewOnStore")}
-                            </a>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            render={
+                                <Anchor
+                                    href={storeUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    data-testid="page-view-on-store"
+                                />
+                            }
+                        >
+                            <ExternalLink aria-hidden="true" />
+                            {tp("actions.viewOnStore")}
                         </Button>
                     ) : undefined,
                     primaryAction: composerFirst ? (

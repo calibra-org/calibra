@@ -7,7 +7,7 @@ import { CustomerDisplayName } from "#/components/CustomerDisplayName";
 import { CopyButton } from "#/components/record/copy-field";
 import { RecordCard } from "#/components/record/record-card";
 import { StatusBadge } from "#/components/StatusBadge";
-import { IconButton } from "#/components/ui/button";
+import { IconButton, Anchor } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Mail, MessageSquare, Phone } from "#/icons";
 import { formatPhone, orderCustomerIdentity, phoneHref } from "#/lib/customer-display";
@@ -97,10 +97,8 @@ export function CustomerCard({ order }: { order: AdminOrder }) {
                             </a>
                             <span className="ms-auto flex shrink-0 items-center">
                                 <CopyButton value={phone} label={t("copyPhone")} />
-                                <IconButton size="xs" aria-label={t("sms")} asChild>
-                                    <a href={`sms:${phone}`}>
-                                        <MessageSquare aria-hidden="true" />
-                                    </a>
+                                <IconButton size="xs" aria-label={t("sms")} render={<Anchor href={`sms:${phone}`} />}>
+                                    <MessageSquare aria-hidden="true" />
                                 </IconButton>
                             </span>
                         </li>

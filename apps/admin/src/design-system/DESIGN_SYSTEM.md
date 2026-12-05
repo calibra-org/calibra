@@ -77,7 +77,7 @@ The convenience wrapper is the **default API**; the compound subparts are the **
 
 ```tsx
 <Dialog.Root open={open} onOpenChange={setOpen}>
-    <Dialog.Trigger asChild><Button>Edit</Button></Dialog.Trigger>
+    <Dialog.Trigger render={<Button />}>Edit</Dialog.Trigger>
     <Dialog.Portal>
         <Dialog.Overlay />
         <Dialog.Content>
@@ -160,7 +160,7 @@ One `Button` primitive. The look, the action hierarchy and the one-primary rule 
 - **Sizes:** `xs` 24px, `sm` 28px (top bar, page header, toolbars, card headers), `md` 32px (default: forms, dialog footers), `lg` 36px (signed-out pages and the onboarding wizard only), `icon` / `icon-sm` / `icon-xs` 32 / 28 / 24 squares. A coarse pointer moves each up one step.
 - `Button` writes `data-variant` (`primary`, `secondary`, …, or `destructive` / the tone for a toned fill) next to `data-slot="button"`; the dev-only `PrimaryActionAudit` and Playwright read it.
 - `IconButton` defaults to `ghost`. `ToggleButton` is the pressed / selected control (`aria-pressed`, `bg-selected`) — a selected state is never a primary.
-- Loading via `isLoading` (keeps width, overlays a `<Spinner />`, sets `aria-busy`, blocks pointer events). `asChild` via Radix Slot for polymorphism. **All callers use this `Button`** — no inline `<button class="px-2 py-1 …">` in views.
+- Loading via `isLoading` (keeps width, overlays a `<Spinner />`, sets `aria-busy`, blocks pointer events). `render` (Base UI) for polymorphism: `<Button render={<Link href={…} />}>…</Button>`. **All callers use this `Button`** — no inline `<button class="px-2 py-1 …">` in views.
 
 ### 3.11 No `useEffect` for derived state
 
@@ -292,9 +292,7 @@ import { type ComponentNameVariants, componentName } from "./component-name.vari
 
 export interface ComponentNameRootProps
     extends ComponentProps<typeof BaseComponentName.Root>,
-        ComponentNameVariants {
-    asChild?: boolean;
-}
+        ComponentNameVariants {}
 
 /** First sentence is the contract. Rest is rationale + edge cases. Flows to the showcase props table. */
 export function ComponentNameRoot({ className, variant, size, ...props }: ComponentNameRootProps) {

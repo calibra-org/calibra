@@ -1,6 +1,7 @@
 "use client";
 
 import {
+    Anchor,
     ButtonRoot,
     type ButtonRootProps,
     IconButton,
@@ -21,13 +22,13 @@ export type ButtonProps = ButtonRootProps;
  * </Button>
  * ```
  *
- * For polymorphic rendering (link, anchor, custom element) pass `asChild` and a single child:
+ * For polymorphic rendering (link, anchor, custom element) pass the element as `render`:
  *
  * ```tsx
- * <Button asChild><Link href="/orders">{t("nav.orders")}</Link></Button>
+ * <Button render={<Link href="/orders" />}>{t("nav.orders")}</Button>
  * ```
  */
 export const Button = ButtonRoot;
 
 export type { IconButtonProps, ToggleButtonProps };
-export { ButtonRoot, buttonVariants, IconButton, ToggleButton };
+export { Anchor, ButtonRoot, buttonVariants, IconButton, ToggleButton };

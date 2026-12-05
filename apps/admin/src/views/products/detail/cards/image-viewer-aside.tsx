@@ -7,7 +7,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useUpdateMedia } from "#/components/media-library/queries";
 import { mediaFormat } from "#/components/media-library/references";
 import { formatFileSize } from "#/components/media-library/types";
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
@@ -107,21 +107,31 @@ export function ImageViewerAside({
                 <ActionButton onClick={onReplace} icon={<RefreshCw aria-hidden="true" />}>
                     {t("menu.replace")}
                 </ActionButton>
-                <Button variant="ghost" size="sm" className="justify-start" asChild>
-                    <a href={originalUrl} download={media?.filename ?? true} target="_blank" rel="noreferrer">
-                        <Download aria-hidden="true" />
-                        {t("aside.download")}
-                    </a>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="justify-start"
+                    render={<Anchor href={originalUrl} download={media?.filename ?? true} target="_blank" rel="noreferrer" />}
+                >
+                    <Download aria-hidden="true" />
+                    {t("aside.download")}
                 </Button>
-                <Button variant="ghost" size="sm" className="justify-start" asChild>
-                    <Link
-                        href={routes.media.library.generate(undefined, { sheets: [mediaSheet.entry({ id: mediaId })] }) as never}
-                        target="_blank"
-                        rel="noreferrer"
-                    >
-                        <ExternalLink aria-hidden="true" />
-                        {t("aside.openInLibrary")}
-                    </Link>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="justify-start"
+                    render={
+                        <Link
+                            href={
+                                routes.media.library.generate(undefined, { sheets: [mediaSheet.entry({ id: mediaId })] }) as never
+                            }
+                            target="_blank"
+                            rel="noreferrer"
+                        />
+                    }
+                >
+                    <ExternalLink aria-hidden="true" />
+                    {t("aside.openInLibrary")}
                 </Button>
                 <Button type="button" variant="ghost" size="sm" tone="danger" className="justify-start" onClick={onRemove}>
                     <X aria-hidden="true" />

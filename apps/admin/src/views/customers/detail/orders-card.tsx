@@ -42,8 +42,8 @@ export function CustomerOrdersCard({ customer, locale }: { customer: AdminCustom
             title={t("title")}
             action={
                 total > 0 ? (
-                    <Button asChild variant="ghost" size="sm">
-                        <Link href={allHref as never}>{t("all", { count: formatNumber(total, locale) })}</Link>
+                    <Button variant="ghost" size="sm" render={<Link href={allHref as never} />}>
+                        {t("all", { count: formatNumber(total, locale) })}
                     </Button>
                 ) : undefined
             }

@@ -3,7 +3,7 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import { Languages } from "#/icons";
 import { getPathname, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
@@ -25,11 +25,9 @@ export function LocaleSwitch({ className }: { className?: string }) {
     const { href, label } = useLocaleSwitch();
 
     return (
-        <Button asChild variant="outline" className={cn("px-3", className)}>
-            <a href={href}>
-                <Languages className="size-4" aria-hidden="true" />
-                <span>{label}</span>
-            </a>
+        <Button variant="outline" className={cn("px-3", className)} render={<Anchor href={href} />}>
+            <Languages className="size-4" aria-hidden="true" />
+            <span>{label}</span>
         </Button>
     );
 }

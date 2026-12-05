@@ -16,7 +16,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
-import { Button, IconButton } from "#/components/ui/button";
+import { Button, IconButton, Anchor } from "#/components/ui/button";
 import { DataGridCellDate, DataGridCellEntity, DataGridCellStatus, TypeCircle } from "#/components/ui/data-grid/cells";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -275,16 +275,20 @@ function RowActions({ row, onRollback }: RowActionsProps) {
     const t = useTranslations("ProductsImport.history");
     return (
         <div className="flex shrink-0 items-center justify-end gap-0.5">
-            <IconButton asChild size="xs" aria-label={t("col.view")}>
-                <Link href={routes.products.import.generate(undefined, { id: row.id }) as never}>
-                    <Eye aria-hidden />
-                </Link>
+            <IconButton
+                size="xs"
+                aria-label={t("col.view")}
+                render={<Link href={routes.products.import.generate(undefined, { id: row.id }) as never} />}
+            >
+                <Eye aria-hidden />
             </IconButton>
             {row.has_error_report ? (
-                <IconButton asChild size="xs" aria-label={t("col.download")}>
-                    <a href={importErrorReportUrl(row.id)} download>
-                        <Download aria-hidden />
-                    </a>
+                <IconButton
+                    size="xs"
+                    aria-label={t("col.download")}
+                    render={<Anchor href={importErrorReportUrl(row.id)} download />}
+                >
+                    <Download aria-hidden />
                 </IconButton>
             ) : null}
             {row.is_rollback_eligible ? (

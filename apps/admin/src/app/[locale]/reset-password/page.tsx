@@ -56,8 +56,13 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                                     <ResetPasswordForm locale={locale} token={token} />
                                 </CardContent>
                             </Card>
-                            <Button asChild variant="ghost" size="sm" className="self-center">
-                                <Link href={routes.login.generate()}>{t("backToLogin")}</Link>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="self-center"
+                                render={<Link href={routes.login.generate()} />}
+                            >
+                                {t("backToLogin")}
                             </Button>
                         </>
                     ) : (
@@ -68,8 +73,12 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                                 </div>
                                 <h1 className="font-semibold text-heading">{t("invalidTitle")}</h1>
                                 <p className="text-balance text-muted-foreground text-ui">{t("invalidLink")}</p>
-                                <Button variant="primary" asChild className="mt-2 w-full">
-                                    <Link href={routes.login.generate()}>{t("backToLogin")}</Link>
+                                <Button
+                                    variant="primary"
+                                    className="mt-2 w-full"
+                                    render={<Link href={routes.login.generate()} />}
+                                >
+                                    {t("backToLogin")}
                                 </Button>
                             </CardContent>
                         </Card>

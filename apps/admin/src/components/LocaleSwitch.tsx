@@ -4,7 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { Languages } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import { getPathname, usePathname } from "#/lib/i18n/navigation";
 
 /**
@@ -18,11 +18,9 @@ export function LocaleSwitch() {
     const nextLocale: Locale = locale === "fa" ? "en" : "fa";
 
     return (
-        <Button asChild variant="outline" className="px-3">
-            <a href={getPathname({ href: pathname, locale: nextLocale })}>
-                <Languages className="size-4" aria-hidden="true" />
-                <span>{label}</span>
-            </a>
+        <Button variant="outline" className="px-3" render={<Anchor href={getPathname({ href: pathname, locale: nextLocale })} />}>
+            <Languages className="size-4" aria-hidden="true" />
+            <span>{label}</span>
         </Button>
     );
 }

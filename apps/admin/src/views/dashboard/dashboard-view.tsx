@@ -77,11 +77,9 @@ export function DashboardView() {
                     </>
                 }
                 primaryAction={
-                    <Button asChild variant="primary" size="sm">
-                        <Link href={routes.products.create.generate()}>
-                            <Plus aria-hidden="true" />
-                            {t("addProduct")}
-                        </Link>
+                    <Button variant="primary" size="sm" render={<Link href={routes.products.create.generate()} />}>
+                        <Plus aria-hidden="true" />
+                        {t("addProduct")}
                     </Button>
                 }
             />

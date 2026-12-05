@@ -234,6 +234,6 @@ Some rules ship at `warn` because existing call sites predate them. A warning is
 - Don't write deeply-nested ternary chains. Two-level cascades (`a ? x : b ? y : z`) are fine inline. Three-level or deeper cascades go in a named helper with early-return `if`/`else` branches — the helper reads like a decision table and accepts new branches cleanly.
 - Frontend styling is **Tailwind v4** across both apps. No CSS-in-JS, no Stylex. Compose classes with `cn()` from `@raayti/shared`. `lucide-react` is allowed for icons.
 - **Storefront (`apps/web`) stays pure Tailwind** — no shadcn, no Radix, no class-variance-authority. Components are written by hand.
-- **Admin (`apps/admin`) uses shadcn/ui** (New York style) for primitives. Class-variance-authority + `@radix-ui/*` ship as a result. The admin and storefront are intentionally different design languages — this asymmetry is the rule, not a temporary state.
+- **The operator panels (`apps/admin`, `apps/platform`) use shadcn-style primitives built on Base UI** (`@base-ui/react`, through `@raayti/panel-kit`) plus class-variance-authority. **No Radix** (`@radix-ui/*`, `radix-ui`) anywhere: compose with Base UI's `render` prop (`<Button render={<Link href={…} />}>…</Button>`), never `asChild`. The admin and storefront are intentionally different design languages — this asymmetry is the rule, not a temporary state.
 
 Scope-specific style rules live in each scope's own `AGENTS.md`. Read those before authoring inside the scope.

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { type FileRejection, useDropzone } from "react-dropzone";
 
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import { Label } from "#/components/ui/label";
 import { ChevronDown, Download, FileSpreadsheet, History, TriangleAlert, Upload as UploadIcon } from "#/icons";
 import { formatNumber } from "#/lib/format";
@@ -117,17 +117,13 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                     <p className="text-muted-foreground text-ui">{t("subtitle")}</p>
                 </div>
                 <div className="flex items-center gap-1">
-                    <Button asChild variant="ghost" size="sm">
-                        <a href={importTemplateUrl()} download>
-                            <Download aria-hidden />
-                            {t("downloadTemplate")}
-                        </a>
+                    <Button variant="ghost" size="sm" render={<Anchor href={importTemplateUrl()} download />}>
+                        <Download aria-hidden />
+                        {t("downloadTemplate")}
                     </Button>
-                    <Button asChild variant="ghost" size="sm">
-                        <Link href={routes.products.importHistory.generate() as never}>
-                            <History aria-hidden />
-                            {t("history")}
-                        </Link>
+                    <Button variant="ghost" size="sm" render={<Link href={routes.products.importHistory.generate() as never} />}>
+                        <History aria-hidden />
+                        {t("history")}
                     </Button>
                 </div>
             </header>

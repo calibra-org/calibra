@@ -161,10 +161,13 @@ function PreviewHeader({ order, locale, canNavigate, onNavigate, labels }: Previ
                         <ChevronLeft className="hidden size-4 rtl:inline" aria-hidden="true" />
                     </IconButton>
                     <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-                    <IconButton asChild variant="ghost" size="sm" aria-label={labels.openFull}>
-                        <Link href={routes.orders.detail.generate({ id: order.id }) as never}>
-                            <ExternalLink className="size-4" aria-hidden="true" />
-                        </Link>
+                    <IconButton
+                        variant="ghost"
+                        size="sm"
+                        aria-label={labels.openFull}
+                        render={<Link href={routes.orders.detail.generate({ id: order.id }) as never} />}
+                    >
+                        <ExternalLink className="size-4" aria-hidden="true" />
                     </IconButton>
                     <SheetClose
                         render={(props) => (

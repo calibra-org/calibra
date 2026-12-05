@@ -6,7 +6,7 @@ Tier-2 UI primitive. Canonical clickable affordance for the admin. **Every actio
 
 | Export | Purpose |
 |---|---|
-| `Button` (alias of `ButtonRoot`) | The 90% API: variant + tone + size + `isLoading` + `asChild`. |
+| `Button` (alias of `ButtonRoot`) | The 90% API: variant + tone + size + `isLoading` + `render`. |
 | `ButtonRoot` | Identical to `Button` — exported for symmetry with other compound primitives. |
 | `IconButton` | Square icon-only button with required `aria-label`. |
 | `ToggleButton` | Binary on/off button with `pressed` / `onPressedChange`. |
@@ -42,7 +42,7 @@ Sizes: `xs` (24px) / `sm` (28px — top bar, page header, toolbars) / `md` (32px
 
 ## Accessibility
 
-- Default `type="button"` — never accidentally submits a form. When `asChild` is true the rendered element controls its own `type`.
+- Default `type="button"` — never accidentally submits a form. With `render` the rendered element controls its own `type`.
 - `disabled` and `isLoading` both set the native `disabled` attribute, so keyboard activation + pointer events are blocked.
 - `IconButton` requires `aria-label` at the type level — screen readers depend on it.
 - `ToggleButton` sets `aria-pressed` and a `data-state="on" | "off"` attribute for downstream styling.

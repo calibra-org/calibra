@@ -8,7 +8,7 @@ import { memo, useCallback, useMemo, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import {
     buildDataGridToolbarLabels,
     DataGridToolbar,
@@ -350,26 +350,28 @@ export function CouponsListClient() {
                 title={t("title")}
                 subtitle={t("subtitle")}
                 actions={
-                    <Button asChild variant="outline" size="sm">
-                        <a
-                            href={buildExportUrl({
-                                tab,
-                                q: tv.q,
-                                discountType: facetValues.discount_type,
-                            })}
-                            download
-                        >
-                            <Download aria-hidden="true" />
-                            {t("exportCsv")}
-                        </a>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        render={
+                            <Anchor
+                                href={buildExportUrl({
+                                    tab,
+                                    q: tv.q,
+                                    discountType: facetValues.discount_type,
+                                })}
+                                download
+                            />
+                        }
+                    >
+                        <Download aria-hidden="true" />
+                        {t("exportCsv")}
                     </Button>
                 }
                 primaryAction={
-                    <Button variant="primary" size="sm" asChild>
-                        <Link href={routes.coupons.create.generate()}>
-                            <Plus aria-hidden="true" />
-                            {t("newCoupon")}
-                        </Link>
+                    <Button variant="primary" size="sm" render={<Link href={routes.coupons.create.generate()} />}>
+                        <Plus aria-hidden="true" />
+                        {t("newCoupon")}
                     </Button>
                 }
             />

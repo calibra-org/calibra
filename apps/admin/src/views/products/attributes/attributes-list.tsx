@@ -229,15 +229,16 @@ export function AttributesList({
                                                     onDelete={() => onDelete(row.id)}
                                                 >
                                                     <IconButton
-                                                        asChild
-                                                        type="button"
                                                         size="xs"
                                                         aria-label={tTable("termsAria", { name: rowName })}
+                                                        // oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware
+                                                        render={
+                                                            <Link
+                                                                href={routes.products.attribute.generate({ id: row.id }) as any}
+                                                            />
+                                                        }
                                                     >
-                                                        {/* oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware */}
-                                                        <Link href={routes.products.attribute.generate({ id: row.id }) as any}>
-                                                            <Settings2 aria-hidden="true" />
-                                                        </Link>
+                                                        <Settings2 aria-hidden="true" />
                                                     </IconButton>
                                                 </WorkbenchRowActions>
                                             </td>

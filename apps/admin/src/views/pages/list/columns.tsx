@@ -2,7 +2,7 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 
-import { IconButton } from "#/components/ui/button";
+import { IconButton, Anchor } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef } from "#/components/ui/data-grid";
 import { DataGridCellDate, DataGridCellEntity } from "#/components/ui/data-grid/cells";
@@ -162,16 +162,21 @@ function RowMenu({ row, ctx }: { row: AdminPageSummary; ctx: PageColumnContext }
                 </IconButton>
             ) : null}
             {storeUrl !== null ? (
-                <IconButton variant="ghost" size="sm" asChild aria-label={t("actions.viewOnStoreFor", { title })}>
-                    <a
-                        href={storeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(event) => event.stopPropagation()}
-                        data-testid="page-row-view"
-                    >
-                        <ExternalLink className="size-4" aria-hidden="true" />
-                    </a>
+                <IconButton
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t("actions.viewOnStoreFor", { title })}
+                    render={
+                        <Anchor
+                            href={storeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(event) => event.stopPropagation()}
+                            data-testid="page-row-view"
+                        />
+                    }
+                >
+                    <ExternalLink className="size-4" aria-hidden="true" />
                 </IconButton>
             ) : null}
             <DropdownMenu>

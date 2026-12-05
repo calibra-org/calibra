@@ -8,7 +8,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useEditingLocale } from "#/components/localized";
 import { PageHeader } from "#/components/PageHeader";
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import {
     buildDataGridToolbarLabels,
     DataGridToolbar,
@@ -204,11 +204,9 @@ export function PagesList() {
                 }
                 primaryAction={
                     composable ? (
-                        <Button variant="primary" size="sm" asChild>
-                            <Link href={routes.pages.create.generate() as never}>
-                                <Plus aria-hidden="true" />
-                                {t("newPage")}
-                            </Link>
+                        <Button variant="primary" size="sm" render={<Link href={routes.pages.create.generate() as never} />}>
+                            <Plus aria-hidden="true" />
+                            {t("newPage")}
                         </Button>
                     ) : (
                         // oxlint-disable-next-line raayti/single-primary-action -- the disabled twin of the "New page" link, for templates that cannot be composed
@@ -423,11 +421,13 @@ const PageCard = memo(function PageCard({
                         </Button>
                     ) : null}
                     {storeUrl !== null ? (
-                        <Button variant="ghost" size="sm" asChild>
-                            <a href={storeUrl} target="_blank" rel="noopener noreferrer">
-                                <ExternalLink className="me-1.5 size-3.5" aria-hidden="true" />
-                                {labels.view}
-                            </a>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            render={<Anchor href={storeUrl} target="_blank" rel="noopener noreferrer" />}
+                        >
+                            <ExternalLink className="me-1.5 size-3.5" aria-hidden="true" />
+                            {labels.view}
                         </Button>
                     ) : null}
                 </div>

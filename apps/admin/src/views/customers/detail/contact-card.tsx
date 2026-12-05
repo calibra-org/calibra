@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { CopyButton } from "#/components/record/copy-field";
 import { RecordCard } from "#/components/record/record-card";
-import { IconButton } from "#/components/ui/button";
+import { IconButton, Anchor } from "#/components/ui/button";
 import { Mail, MessageSquare, Phone } from "#/icons";
 import { formatPhone, phoneHref } from "#/lib/customer-display";
 import type { AdminCustomer } from "#/lib/types";
@@ -33,10 +33,15 @@ export function ContactCard({ customer, locale }: { customer: AdminCustomer; loc
                             >
                                 <bdi dir="ltr">{formatPhone(customer.phone, locale)}</bdi>
                             </a>
-                            <IconButton asChild tooltip={false} size="xs" variant="ghost" aria-label={t("sms")} title={t("sms")}>
-                                <a href={`sms:${customer.phone}`}>
-                                    <MessageSquare aria-hidden="true" />
-                                </a>
+                            <IconButton
+                                tooltip={false}
+                                size="xs"
+                                variant="ghost"
+                                aria-label={t("sms")}
+                                title={t("sms")}
+                                render={<Anchor href={`sms:${customer.phone}`} />}
+                            >
+                                <MessageSquare aria-hidden="true" />
                             </IconButton>
                             <CopyButton value={customer.phone} label={t("copyPhone")} />
                         </li>

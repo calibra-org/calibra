@@ -36,7 +36,18 @@
             "rules": {
                 "raayti/semantic-tokens": "error",
                 "raayti/logical-utilities": "warn",
-                "raayti/icons-via-proxy": "warn"
+                "raayti/icons-via-proxy": "warn",
+                "eslint/no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "group": ["@radix-ui/**", "radix-ui", "radix-ui/**"],
+                                "message": "The operator panels are Base UI only: use @base-ui/react (via @raayti/panel-kit) and its `render` prop instead of Radix / asChild."
+                            }
+                        ]
+                    }
+                ]
             }
         },
         {

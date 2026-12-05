@@ -91,11 +91,9 @@ export function ExportHistory(): React.JSX.Element {
                     className="rounded-lg border border-border bg-card"
                     action={
                         /** The one place an empty state keeps a primary: nothing else on this page is primary (spec §5.1 (3)). */
-                        <Button variant="primary" size="sm" asChild>
-                            <Link href={routes.products.export.generate() as never}>
-                                <Plus aria-hidden />
-                                {t("emptyCta")}
-                            </Link>
+                        <Button variant="primary" size="sm" render={<Link href={routes.products.export.generate() as never} />}>
+                            <Plus aria-hidden />
+                            {t("emptyCta")}
                         </Button>
                     }
                 />

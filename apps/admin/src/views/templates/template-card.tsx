@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 
 import { StatusBadge } from "#/components/StatusBadge";
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import { Check, ExternalLink, Eye, Palette } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import type { StorefrontTemplate } from "#/lib/queries/storefront-templates";
@@ -67,19 +67,19 @@ export function TemplateCard({ template, busy, onActivate }: TemplateCardProps) 
                     {current ? (
                         <>
                             {template.composable ? (
-                                <Button size="sm" variant="secondary" asChild>
-                                    <Link href={routes.design.generate()}>
-                                        <Palette aria-hidden="true" />
-                                        {t("customize")}
-                                    </Link>
+                                <Button size="sm" variant="secondary" render={<Link href={routes.design.generate()} />}>
+                                    <Palette aria-hidden="true" />
+                                    {t("customize")}
                                 </Button>
                             ) : null}
                             {template.preview_url !== null ? (
-                                <Button size="sm" variant="ghost" asChild>
-                                    <a href={template.preview_url} target="_blank" rel="noopener noreferrer">
-                                        <ExternalLink aria-hidden="true" />
-                                        {t("viewShop")}
-                                    </a>
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    render={<Anchor href={template.preview_url} target="_blank" rel="noopener noreferrer" />}
+                                >
+                                    <ExternalLink aria-hidden="true" />
+                                    {t("viewShop")}
                                 </Button>
                             ) : null}
                         </>
@@ -95,11 +95,13 @@ export function TemplateCard({ template, busy, onActivate }: TemplateCardProps) 
                                 {t("activate")}
                             </Button>
                             {template.preview_url !== null ? (
-                                <Button size="sm" variant="ghost" asChild>
-                                    <a href={template.preview_url} target="_blank" rel="noopener noreferrer">
-                                        <Eye aria-hidden="true" />
-                                        {t("preview")}
-                                    </a>
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    render={<Anchor href={template.preview_url} target="_blank" rel="noopener noreferrer" />}
+                                >
+                                    <Eye aria-hidden="true" />
+                                    {t("preview")}
                                 </Button>
                             ) : null}
                         </>

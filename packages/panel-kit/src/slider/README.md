@@ -1,6 +1,6 @@
 # `Slider`
 
-Tier-2 single / range slider. Wraps Radix Slider (Base UI 1.4.1 doesn't expose Slider yet; Radix is in the catalog and already used by other primitives).
+Tier-2 single / range slider. Wraps Base UI Slider. Values and callbacks are always arrays; `aria-label` names each thumb.
 
 ```tsx
 {/* Single */}

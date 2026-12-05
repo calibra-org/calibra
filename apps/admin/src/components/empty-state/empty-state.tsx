@@ -143,8 +143,8 @@ function renderAction(action: EmptyStateAction | ReactNode, variant: "secondary"
     if (!isActionObject(action)) return action;
     if (action.href !== undefined) {
         return (
-            <Button variant={variant} size="sm" asChild>
-                <Link href={action.href as never}>{action.label}</Link>
+            <Button variant={variant} size="sm" render={<Link href={action.href as never} />}>
+                {action.label}
             </Button>
         );
     }

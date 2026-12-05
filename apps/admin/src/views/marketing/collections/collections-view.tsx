@@ -86,11 +86,13 @@ export function CollectionsView() {
                 title={t("title")}
                 subtitle={t("subtitle")}
                 primaryAction={
-                    <Button variant="primary" size="sm" asChild>
-                        <Link href={routes.marketing.collection.generate({ id: "new" }) as never}>
-                            <Plus aria-hidden="true" />
-                            {t("add")}
-                        </Link>
+                    <Button
+                        variant="primary"
+                        size="sm"
+                        render={<Link href={routes.marketing.collection.generate({ id: "new" }) as never} />}
+                    >
+                        <Plus aria-hidden="true" />
+                        {t("add")}
                     </Button>
                 }
             />
@@ -169,10 +171,13 @@ export function CollectionsView() {
                         revealOnHover: true,
                         cell: (row) => (
                             <div className="flex justify-end gap-0.5">
-                                <IconButton variant="ghost" size="xs" aria-label={commonT("edit")} asChild>
-                                    <Link href={routes.marketing.collection.generate({ id: row.id }) as never}>
-                                        <Pencil aria-hidden="true" />
-                                    </Link>
+                                <IconButton
+                                    variant="ghost"
+                                    size="xs"
+                                    aria-label={commonT("edit")}
+                                    render={<Link href={routes.marketing.collection.generate({ id: row.id }) as never} />}
+                                >
+                                    <Pencil aria-hidden="true" />
                                 </IconButton>
                                 <IconButton
                                     variant="ghost"

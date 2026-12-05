@@ -87,11 +87,15 @@ function CustomerRecord({ customer, locale }: { customer: AdminCustomer; locale:
                         overflow: actions.overflow,
                         actions: actions.outline,
                         primaryAction: (
-                            <Button asChild variant="primary" size="sm">
-                                <Link href={routes.orders.create.generate(undefined, { customer: customer.id }) as never}>
-                                    <Plus aria-hidden="true" />
-                                    {t("newOrder")}
-                                </Link>
+                            <Button
+                                variant="primary"
+                                size="sm"
+                                render={
+                                    <Link href={routes.orders.create.generate(undefined, { customer: customer.id }) as never} />
+                                }
+                            >
+                                <Plus aria-hidden="true" />
+                                {t("newOrder")}
                             </Button>
                         ),
                     }}

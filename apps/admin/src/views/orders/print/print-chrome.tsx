@@ -20,11 +20,9 @@ export function PrintToolbar({ orderId }: { orderId: number }) {
     const t = useTranslations("Orders.print");
     return (
         <div className="no-print flex items-center justify-between gap-2">
-            <Button variant="ghost" size="sm" asChild>
-                <Link href={routes.orders.detail.generate({ id: orderId }) as never}>
-                    <ArrowStart aria-hidden="true" />
-                    {t("backToOrder")}
-                </Link>
+            <Button variant="ghost" size="sm" render={<Link href={routes.orders.detail.generate({ id: orderId }) as never} />}>
+                <ArrowStart aria-hidden="true" />
+                {t("backToOrder")}
             </Button>
             <Button variant="primary" size="sm" onClick={() => window.print()}>
                 <Printer aria-hidden="true" />

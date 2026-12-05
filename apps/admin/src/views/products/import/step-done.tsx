@@ -14,7 +14,7 @@ import {
     AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Spinner } from "#/components/ui/spinner";
@@ -212,11 +212,9 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                     <header className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:p-5">
                         <h3 className="font-semibold text-heading">{t("errors.title")}</h3>
                         <div className="flex items-center gap-2">
-                            <Button asChild size="sm" variant="outline">
-                                <a href={importErrorReportUrl(row.id)} download>
-                                    <Download className="size-4" aria-hidden />
-                                    {t("errors.download")}
-                                </a>
+                            <Button size="sm" variant="outline" render={<Anchor href={importErrorReportUrl(row.id)} download />}>
+                                <Download className="size-4" aria-hidden />
+                                {t("errors.download")}
                             </Button>
                             {row.failed_count > 0 ? (
                                 <Button size="sm" onClick={handleRetryAll} disabled={retryAllPending}>
@@ -301,11 +299,9 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                     <Upload aria-hidden />
                     {t("actions.importAnother")}
                 </Button>
-                <Button asChild variant="ghost">
-                    <Link href={routes.products.importHistory.generate() as never}>
-                        <History className="size-4" aria-hidden />
-                        {t("actions.history")}
-                    </Link>
+                <Button variant="ghost" render={<Link href={routes.products.importHistory.generate() as never} />}>
+                    <History className="size-4" aria-hidden />
+                    {t("actions.history")}
                 </Button>
             </footer>
             <AlertDialog open={confirmRollback} onOpenChange={setConfirmRollback}>

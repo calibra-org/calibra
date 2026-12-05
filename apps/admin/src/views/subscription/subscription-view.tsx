@@ -6,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { InfoRow } from "#/components/InfoRow";
 import { PageHeader } from "#/components/PageHeader";
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Phone, TriangleAlert } from "#/icons";
 import { formatWithPattern } from "#/lib/format";
@@ -171,11 +171,13 @@ export async function SubscriptionView({ subscription, locale }: { subscription:
                     footer={
                         supportPhone ? (
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                                <Button asChild variant="primary" size="sm">
-                                    <a href={`tel:${supportPhone.replace(/[^\d+]/g, "")}`}>
-                                        <Phone aria-hidden="true" />
-                                        {t("pay.action")}
-                                    </a>
+                                <Button
+                                    variant="primary"
+                                    size="sm"
+                                    render={<Anchor href={`tel:${supportPhone.replace(/[^\d+]/g, "")}`} />}
+                                >
+                                    <Phone aria-hidden="true" />
+                                    {t("pay.action")}
                                 </Button>
                                 <span className="text-ui text-foreground">
                                     <Ltr>{digits(supportPhone, locale)}</Ltr>

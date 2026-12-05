@@ -48,11 +48,9 @@
     "dependencies": {
         "@base-ui/react": "catalog:",
         "@raayti/shared": "workspace:*",
-        "@radix-ui/react-slot": "catalog:",
         "class-variance-authority": "catalog:",
         "lucide-react": "catalog:",
         "next-intl": "catalog:",
-        "radix-ui": "catalog:",
         "tailwind-variants": "catalog:"
     },
     "peerDependencies": {

@@ -9,7 +9,7 @@ Tier-2 status / label pill. The visual primitive for every short labelled state 
 <Badge tone="danger">Out of stock</Badge>             {/* attention pill */}
 <Badge variant="outline" tone="success" dot>Active</Badge> {/* status pill */}
 <Badge variant="primary">3</Badge>                    {/* filled count — notification dots only */}
-<Badge asChild><Link href="/orders/123">#10042</Link></Badge>
+<Badge render={<Link href="/orders/123" />}>#10042</Badge>
 ```
 
 Calm by default (spec `apps/admin/docs/design-system.md` §6.7): colour lives in a 6px dot or a faint tint, never a solid fill.
@@ -25,6 +25,6 @@ Calm by default (spec `apps/admin/docs/design-system.md` §6.7): colour lives in
 
 ## Notes
 
-- `asChild` via Radix Slot — wrap a `<Link>` or `<button>` while inheriting badge styling.
+- `render` (Base UI) — render as a `<Link>` or `<button>` while inheriting badge styling.
 - Tones never spill into `secondary` foreground colour for `variant="secondary" tone="default"` — the variant alone defines the foreground.
 - For inline non-status counts (e.g. "3 unread"), use `<Badge variant="secondary">3</Badge>`.

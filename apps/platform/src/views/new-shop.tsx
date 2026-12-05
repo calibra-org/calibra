@@ -11,7 +11,7 @@ import { OwnerHandoffCard } from "#/components/OwnerHandoffCard";
 import { PageHeader } from "#/components/PageHeader";
 import { FormSection, Page } from "#/components/Panel";
 import { useCurrencyOptions } from "#/components/shop/currency-options";
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -187,20 +187,19 @@ export function NewShopView() {
                     inviteEmail={form.owner_email || null}
                 />
                 <div className="flex justify-center gap-2">
-                    <Button variant="primary" asChild>
-                        <Link href={routes.tenants.detail.generate({ id: created.id })}>{t("viewDetail")}</Link>
+                    <Button variant="primary" render={<Link href={routes.tenants.detail.generate({ id: created.id })} />}>
+                        {t("viewDetail")}
                     </Button>
                     {created.setup_invoice ? (
-                        <Button asChild variant="outline">
-                            <Link href={routes.tenants.detail.generate({ id: created.id }, { tab: "billing" })}>
-                                {t("recordPayment")}
-                            </Link>
+                        <Button
+                            variant="outline"
+                            render={<Link href={routes.tenants.detail.generate({ id: created.id }, { tab: "billing" })} />}
+                        >
+                            {t("recordPayment")}
                         </Button>
                     ) : null}
-                    <Button asChild variant="outline">
-                        <a href={created.shop_url} target="_blank" rel="noopener">
-                            {t("openShop")}
-                        </a>
+                    <Button variant="outline" render={<Anchor href={created.shop_url} target="_blank" rel="noopener" />}>
+                        {t("openShop")}
                     </Button>
                 </div>
             </div>

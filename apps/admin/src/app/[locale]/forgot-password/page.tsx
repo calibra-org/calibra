@@ -51,8 +51,8 @@ export default async function ForgotPasswordPage({ params }: PageProps) {
                             <ForgotPasswordForm locale={locale} />
                         </CardContent>
                     </Card>
-                    <Button asChild variant="ghost" size="sm" className="self-center">
-                        <Link href={routes.login.generate()}>{t("backToLogin")}</Link>
+                    <Button variant="ghost" size="sm" className="self-center" render={<Link href={routes.login.generate()} />}>
+                        {t("backToLogin")}
                     </Button>
                 </div>
             </main>

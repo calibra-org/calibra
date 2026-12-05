@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { Button, Anchor } from "#/components/ui/button";
 import { exportDownloadUrl } from "#/lib/exports/api";
 import type { ProductExportRow } from "#/lib/exports/types";
 import { Link } from "#/lib/i18n/navigation";
@@ -79,16 +79,19 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
 
                 {exportRow.is_downloadable && downloadUrl !== null ? (
                     <div className="mt-6 flex flex-wrap items-center gap-2">
-                        <Button variant="primary" asChild>
-                            <a
-                                href={downloadUrl}
-                                download={
-                                    exportRow.compressed ? `${exportRow.original_filename}.gz` : exportRow.original_filename
-                                }
-                            >
-                                <Download className="size-4" aria-hidden />
-                                {t("download")}
-                            </a>
+                        <Button
+                            variant="primary"
+                            render={
+                                <Anchor
+                                    href={downloadUrl}
+                                    download={
+                                        exportRow.compressed ? `${exportRow.original_filename}.gz` : exportRow.original_filename
+                                    }
+                                />
+                            }
+                        >
+                            <Download className="size-4" aria-hidden />
+                            {t("download")}
                         </Button>
                         <Button variant="outline" onClick={handleCopyLink}>
                             <Copy className="size-4" aria-hidden />
@@ -107,11 +110,9 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
                     <FilePlus className="size-4" aria-hidden />
                     {t("rerun")}
                 </Button>
-                <Button asChild variant="ghost">
-                    <Link href={routes.products.exportHistory.generate() as never}>
-                        <HistoryIcon className="size-4" aria-hidden />
-                        {t("history")}
-                    </Link>
+                <Button variant="ghost" render={<Link href={routes.products.exportHistory.generate() as never} />}>
+                    <HistoryIcon className="size-4" aria-hidden />
+                    {t("history")}
                 </Button>
                 <Button variant="ghost" onClick={onBackToList}>
                     {t("backToProducts")}

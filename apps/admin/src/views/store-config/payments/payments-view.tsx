@@ -123,10 +123,13 @@ export function PaymentsView() {
                         header: <span className="sr-only">{cols.actions}</span>,
                         cell: (row) => (
                             <div className="flex justify-end">
-                                <IconButton asChild variant="ghost" size="xs" aria-label={commonT("edit")}>
-                                    <Link href={routes.payments.gateway.generate({ code: row.code }) as never}>
-                                        <Pencil aria-hidden="true" />
-                                    </Link>
+                                <IconButton
+                                    variant="ghost"
+                                    size="xs"
+                                    aria-label={commonT("edit")}
+                                    render={<Link href={routes.payments.gateway.generate({ code: row.code }) as never} />}
+                                >
+                                    <Pencil aria-hidden="true" />
                                 </IconButton>
                             </div>
                         ),

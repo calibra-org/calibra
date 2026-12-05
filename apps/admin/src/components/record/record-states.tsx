@@ -30,8 +30,8 @@ export function RecordNotFound({ resource, backHref, backLabel }: RecordNotFound
             title={t("title", { resource })}
             description={t("description")}
             action={
-                <Button asChild size="sm">
-                    <Link href={backHref as never}>{backLabel}</Link>
+                <Button size="sm" render={<Link href={backHref as never} />}>
+                    {backLabel}
                 </Button>
             }
         />

@@ -1,6 +1,6 @@
 "use client";
 
-import { Slot } from "@radix-ui/react-slot";
+import { useRender } from "@base-ui/react/use-render";
 import { type ComponentProps, type ReactNode, useCallback, useState } from "react";
 
 import { cn } from "../lib/cn";
@@ -10,8 +10,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip";
 import { buttonRank, type ButtonVariants, buttonVariants } from "./button.variants";
 
 export interface ButtonRootProps extends Omit<ComponentProps<"button">, "disabled">, ButtonVariants {
-    /** Render as the child element (Radix Slot). Use to compose with `<Link>`, `<a>`, etc. */
-    asChild?: boolean;
+    /**
+     * Render the button as another element (Base UI `render` prop) — e.g. `render={<Link href={…} />}`
+     * — while keeping the button's styling and attributes. The button's children become the
+     * element's children.
+     */
+    render?: useRender.RenderProp;
     /**
      * Loading state. While true: keeps the rendered width (children stay in DOM but invisible so
      * the button doesn't collapse), overlays a centred {@link Spinner}, sets `aria-busy`, and
@@ -26,7 +30,7 @@ export interface ButtonRootProps extends Omit<ComponentProps<"button">, "disable
 /**
  * Canonical button primitive. Every clickable affordance in the admin renders through this — no
  * inline `<button>` tags in views. Use {@link ButtonVariants} for variant / tone / size; use
- * `isLoading` for async-action feedback (keeps width, doesn't shift layout); use `asChild` to
+ * `isLoading` for async-action feedback (keeps width, doesn't shift layout); use `render` to
  * compose with `<Link>` or any other element while inheriting the styling + a11y attributes.
  */
 export function ButtonRoot({
@@ -34,58 +38,60 @@ export function ButtonRoot({
     variant,
     tone,
     size,
-    asChild = false,
+    render,
     isLoading = false,
     disabled = false,
     children,
     type,
+    ref,
     ...props
 }: ButtonRootProps) {
-    const Comp = asChild ? Slot : "button";
     const effectiveDisabled = disabled || isLoading;
     /** `data-variant` carries the rank (`primary`, `secondary`, …) for the primary-action audit and e2e. */
     const rank = buttonRank(variant, tone);
     /**
-     * Radix Slot requires exactly one React-element child. When `asChild` is true we therefore
-     * pass `children` through unchanged — loading state is incompatible with `asChild` (you can't
-     * overlay a spinner inside an arbitrary cloned element without breaking its layout) and is
-     * silently ignored in that path. When `asChild` is false we wrap children + the spinner overlay
-     * the way the original primitive did.
+     * With `render` the children pass through unchanged: a spinner overlay inside an arbitrary
+     * element (a link, usually) would break its layout, so `isLoading` only sets `aria-busy` there.
+     * Without it the children sit in a `contents` span the spinner can hide without a width change.
      */
-    if (asChild) {
-        return (
-            <Comp
-                data-slot="button"
-                data-variant={rank}
-                disabled={effectiveDisabled}
-                aria-busy={isLoading || undefined}
-                className={cn(buttonVariants({ variant, tone, size }), className)}
-                {...props}
-            >
-                {children}
-            </Comp>
-        );
-    }
-    return (
-        <Comp
-            data-slot="button"
-            data-variant={rank}
-            type={type ?? "button"}
-            disabled={effectiveDisabled}
-            aria-busy={isLoading || undefined}
-            className={cn(buttonVariants({ variant, tone, size }), isLoading && "relative", className)}
-            {...props}
-        >
-            <span className={cn("contents", isLoading && "invisible")}>{children}</span>
-            {isLoading && (
-                <span className="absolute inset-0 inline-flex items-center justify-center" aria-hidden>
-                    <Spinner />
-                </span>
-            )}
-        </Comp>
-    );
+    return useRender({
+        render,
+        ref,
+        defaultTagName: "button",
+        props: {
+            ...props,
+            "data-slot": "button",
+            "data-variant": rank,
+            type: render ? type : (type ?? "button"),
+            disabled: effectiveDisabled || undefined,
+            "aria-busy": isLoading || undefined,
+            className: cn(buttonVariants({ variant, tone, size }), !render && isLoading && "relative", className),
+            children: render ? (
+                children
+            ) : (
+                <>
+                    <span className={cn("contents", isLoading && "invisible")}>{children}</span>
+                    {isLoading && (
+                        <span className="absolute inset-0 inline-flex items-center justify-center" aria-hidden>
+                            <Spinner />
+                        </span>
+                    )}
+                </>
+            ),
+        },
+    });
 }
 ButtonRoot.displayName = "ButtonRoot";
+
+/**
+ * A plain `<a>` for a {@link ButtonRoot} / {@link IconButton} to render as (`render={<Anchor href={…} download />}`)
+ * when the target is not an app route (downloads, `tel:` / `sms:`, another origin). The button supplies the
+ * content and label, which the a11y lint cannot see through a `render` element, so the check lives here once.
+ */
+export function Anchor(props: ComponentProps<"a">) {
+    // oxlint-disable-next-line jsx-a11y/anchor-has-content -- content and label come from the Button that renders it
+    return <a {...props} />;
+}
 
 export interface IconButtonProps extends Omit<ButtonRootProps, "size"> {
     /** Required — `IconButton` has no visible label, so screen readers depend on this. It is also the tooltip text. */
@@ -141,7 +147,7 @@ export function IconButton({
 }
 IconButton.displayName = "IconButton";
 
-export interface ToggleButtonProps extends Omit<ButtonRootProps, "asChild" | "type"> {
+export interface ToggleButtonProps extends Omit<ButtonRootProps, "render" | "type"> {
     /** Pressed state (controlled). Sets `aria-pressed` and the selected styling. */
     pressed?: boolean;
     /** Initial pressed state (uncontrolled). */
