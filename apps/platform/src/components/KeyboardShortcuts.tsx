@@ -67,6 +67,7 @@ export function KeyboardShortcuts({ onOpenPalette, onTogglePalette, helpOpen, on
                         o: routes.overview.generate(),
                         s: routes.tenants.list.generate(),
                         b: routes.billing.overview.generate(),
+                        l: routes.leads.generate(),
                         p: routes.plans.generate(),
                         ",": routes.settings.generate(),
                     } as Record<string, string>
@@ -92,6 +93,7 @@ export function KeyboardShortcuts({ onOpenPalette, onTogglePalette, helpOpen, on
         { keys: ["G", "O"], label: t("goOverview") },
         { keys: ["G", "S"], label: t("goShops") },
         { keys: ["G", "B"], label: t("goBilling") },
+        { keys: ["G", "L"], label: t("goLeads") },
         { keys: ["G", "P"], label: t("goPlans") },
         { keys: ["G", ","], label: t("goSettings") },
         { keys: ["J", "K"], label: t("rowNav") },

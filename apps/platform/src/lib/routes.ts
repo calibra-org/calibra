@@ -22,6 +22,7 @@ export const routes = {
         invoice: defineRoute("/billing/invoices/:id"),
         invoicePrint: defineRoute("/billing/invoices/:id/print"),
     },
+    leads: defineRoute("/leads"),
     plans: defineRoute("/plans"),
     infrastructure: defineRoute("/infrastructure"),
     settings: defineRoute("/settings"),

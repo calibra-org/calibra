@@ -7,6 +7,7 @@ import {
     FilePlus,
     Gauge,
     HeartPulse,
+    Inbox,
     Layers,
     LayoutDashboard,
     Plus,
@@ -98,6 +99,7 @@ export function actionCommands({ labels, navigate, openShortcuts }: CommandTools
             routes.billing.overview.generate(undefined, { tab: "invoices", itab: "overdue" }),
             ["overdue invoices", "unpaid"],
         ),
+        go("leads", t("goLeads"), Inbox, routes.leads.generate(), ["leads", "sign ups", "phone numbers", "marketing"]),
         go("plans", t("goPlans"), Layers, routes.plans.generate(), ["plans", "pricing"]),
         go("infrastructure", t("goInfrastructure"), Server, routes.infrastructure.generate(), [
             "infrastructure",
