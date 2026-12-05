@@ -10,6 +10,8 @@ function pages(dir: string, segments: string[] = []): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         if (entry.isFile()) return entry.name === "page.tsx" ? [`/${segments.join("/")}`] : [];
         if (!entry.isDirectory()) return [];
+        /** The not-found catch-all (`[...rest]`) only calls `notFound()`; nothing links to it. */
+        if (entry.name.startsWith("[...")) return [];
         const group = entry.name.startsWith("(") && entry.name.endsWith(")");
         return pages(join(dir, entry.name), group ? segments : [...segments, entry.name]);
     });

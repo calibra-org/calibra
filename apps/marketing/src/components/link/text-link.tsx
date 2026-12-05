@@ -3,6 +3,8 @@ import type { ComponentPropsWithoutRef } from "react";
 import { ArrowEnd } from "#/icons";
 import { cn } from "#/lib/cn";
 
+import { TEXT_LINK_CLASSES } from "./text-link-classes";
+
 interface TextLinkProps extends ComponentPropsWithoutRef<"a"> {
     /** A trailing `ArrowEnd` (it points to the inline-end, left in RTL). It never moves on hover (Linear). */
     arrow?: boolean;
@@ -15,15 +17,7 @@ interface TextLinkProps extends ComponentPropsWithoutRef<"a"> {
  */
 export function TextLink({ arrow = false, className, children, ...props }: TextLinkProps) {
     return (
-        <a
-            className={cn(
-                "group inline-flex items-center gap-1.5 rounded-sm font-medium text-link mk-focus-ring",
-                "decoration-[1.5px] underline-offset-4 transition-colors duration-(--mk-hover-out) ease-mk-hover",
-                "mk-hover:text-link-hover mk-hover:underline mk-hover:duration-(--mk-hover-in) motion-reduce:transition-none",
-                className,
-            )}
-            {...props}
-        >
+        <a className={cn("group inline-flex items-center gap-1.5", TEXT_LINK_CLASSES, className)} {...props}>
             {children}
             {arrow ? <ArrowEnd aria-hidden className="size-4 shrink-0" /> : null}
         </a>

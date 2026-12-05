@@ -2,6 +2,10 @@ import type { ComponentPropsWithoutRef } from "react";
 
 import { cn } from "#/lib/cn";
 
+import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, type ButtonSize, type ButtonVariant } from "./button-classes";
+
+export type { ButtonSize, ButtonVariant };
+
 /**
  * The page's buttons (craft §4.1, PLAN §3.3c), hand-built: marketing never imports panel-kit, so the
  * class strings are copied from `packages/panel-kit/src/**\/button.variants.ts` (base, `primary`,
@@ -11,32 +15,14 @@ import { cn } from "#/lib/cn";
  * Hovers change tokens, not `brightness()` (which washes colour out on a light canvas), in 100ms and
  * out 150ms on ease-out-quad, behind `(hover: hover) and (pointer: fine)`. Press is `scale(.97)`.
  * This module is the only place outside the mocks where `bg-primary` may appear
- * (`raayti/marketing-violet-scope`).
+ * (`raayti/marketing-violet-scope`), with `button-classes.ts`, which holds the strings.
+ *
+ * `buttonClasses` is the class list of a page button, for the rare element that is neither
+ * `Button` nor `ButtonLink`.
  */
-export type ButtonVariant = "primary" | "secondary";
-export type ButtonSize = "lg" | "sm";
-
-const BASE = [
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full select-none mk-focus-ring",
-    "transition-[background-color,border-color,color,scale] duration-(--mk-hover-out) ease-mk-hover mk-hover:duration-(--mk-hover-in)",
-    "active:scale-[.97] active:duration-(--mk-hover-in) motion-reduce:transition-none",
-    "disabled:pointer-events-none disabled:opacity-60",
-    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-].join(" ");
-
-const VARIANTS: Record<ButtonVariant, string> = {
-    primary: "bg-primary text-primary-foreground mk-hover:bg-primary-hover active:bg-primary-hover",
-    secondary: "border border-border bg-card text-foreground mk-hover:border-border-strong mk-hover:bg-accent active:bg-pressed",
-};
-
-const SIZES: Record<ButtonSize, string> = {
-    lg: "h-11 px-5 text-mk-button-lg",
-    sm: "h-8 px-3.5 text-mk-button-sm",
-};
-
 /** The class list of a page button, for the rare element that is neither `Button` nor `ButtonLink`. */
 export function buttonClasses({ variant = "primary", size = "lg" }: { variant?: ButtonVariant; size?: ButtonSize } = {}) {
-    return cn(BASE, VARIANTS[variant], SIZES[size]);
+    return cn(BUTTON_BASE, BUTTON_VARIANTS[variant], BUTTON_SIZES[size]);
 }
 
 interface ButtonStyleProps {

@@ -66,6 +66,10 @@ describe("fa.json copy hygiene", () => {
                 "final",
                 "lead",
                 "footer",
+                "start",
+                "notFound",
+                "error",
+                "legal",
             ]),
         );
         expect(Object.keys(fa.ch)).toEqual(["build", "sell", "ship", "know"]);
@@ -142,10 +146,12 @@ describe("no third-party origins in src", () => {
 
 /**
  * Messages drawn in `font-display` (Estedad 600): the logo word, the H1, the manifesto, every
- * chapter title, the FAQ title and the final CTA. Estedad is a subset, and a character outside it
+ * chapter title, the FAQ, continuity and support titles, the final CTA, and the H1 of every other
+ * page (`/start`, the legal pages, the 404 and the error page). Estedad is a subset, and a character outside it
  * falls through to Vazirmatn mid-line, so display copy must stay inside the face's `unicode-range`.
  */
-const DISPLAY_PATH = /^(?:brand\.name|hero\.title|manifesto\.(?:lead|rest)|dm\.title|ch\.[^.]+\.title|faq\.title|final\.title)$/;
+const DISPLAY_PATH =
+    /^(?:brand\.name|hero\.title|manifesto\.(?:lead|rest)|dm\.title|ch\.[^.]+\.title|faq\.title|final\.title|continuity\.title|support\.title|lead\.title|notFound\.title|error\.title|legal\.[^.]+\.title)$/;
 
 /** Whether `cp` is inside a CSS `unicode-range` list. */
 function inUnicodeRange(range: string, cp: number): boolean {

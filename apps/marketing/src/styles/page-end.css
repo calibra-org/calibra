@@ -1,0 +1,244 @@
+/* -------------------------------------------------------------------------- */
+/*  The page end (P5): FAQ, final-CTA crop, lead form and dialog               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * FAQ rows (`components/faq/faq.tsx`). Hover is a token change behind a fine pointer (§3.3c): the
+ * question deepens to `--foreground-heading` and its chevron to `--foreground`. Where the browser
+ * has `::details-content` and `interpolate-size`, the answer's height eases open over 200ms;
+ * elsewhere, and under reduced motion, it opens at once.
+ */
+.mk-faq {
+    interpolate-size: allow-keywords;
+}
+
+.mk-faq details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+        block-size 200ms var(--ease-out),
+        content-visibility 200ms allow-discrete;
+}
+
+.mk-faq details[open]::details-content {
+    block-size: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .mk-faq summary:hover h3 {
+        color: hsl(var(--foreground-heading));
+        transition-duration: var(--mk-hover-in);
+    }
+
+    .mk-faq summary:hover svg {
+        color: hsl(var(--foreground));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mk-faq details::details-content {
+        transition: none;
+    }
+}
+
+/**
+ * The final CTA's day-one dashboard (`components/final-cta/final-cta.tsx`, PLAN §3.1 row 13): the
+ * hero's bezel at 960×380 (PLAN's 960×360 plus the 20px the empty card's line needs above the
+ * fade), its bottom dissolving into the page.
+ *
+ * `.mk-final-crop` is the mask layer. It reaches past the frame on three sides (padding, pulled back
+ * by negative margins) so the frame's shadow sits inside the box the mask clips to, and its height
+ * stops at 380px of frame: the frame itself runs taller, so its bottom edge is always past the fade.
+ * Under 1024 the frame takes the column's width and the admin lays itself out for it instead of
+ * being cropped (a crop would fade the empty card's centred line): 768–1023 the sidebar stays and the
+ * KPI row keeps two tiles; under 768 the phone layout (no sidebar, the top bar names the shop).
+ * Never `scale()`.
+ */
+.mk-final-crop {
+    --fc-pad-x: 48px;
+    --fc-pad-top: 32px;
+    --fc-height: 380px;
+    --fc-fade: 110px;
+    box-sizing: content-box;
+    inline-size: 960px;
+    max-inline-size: 100%;
+    block-size: var(--fc-height);
+    padding: var(--fc-pad-top) var(--fc-pad-x) 0;
+    margin: calc(var(--fc-pad-top) * -1) calc(var(--fc-pad-x) * -1) 0;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fc-fade)), transparent);
+    text-align: start;
+    pointer-events: none;
+    user-select: none;
+}
+
+.mk-final-frame {
+    inline-size: 960px;
+    block-size: calc(var(--fc-height) + 60px);
+    padding: var(--mk-frame-bezel);
+    border-radius: var(--mk-radius-frame);
+    background-color: hsl(var(--gray-3));
+    box-shadow:
+        var(--mk-frame-highlight),
+        inset 0 0 0 1px hsl(var(--border)),
+        var(--mk-shadow-frame);
+}
+
+/** `clip`, not `hidden`, as in the hero: no scroll container, so no scroll origin to shift. */
+.mk-final-app {
+    display: flex;
+    block-size: 100%;
+    overflow: clip;
+    border-radius: var(--mk-radius-frame-inner);
+    background-color: hsl(var(--background));
+}
+
+@media (max-width: 1023px) {
+    .mk-final-crop {
+        inline-size: 100%;
+    }
+
+    .mk-final-frame {
+        inline-size: 100%;
+    }
+}
+
+@media (max-width: 767px) {
+    .mk-final-crop {
+        --fc-pad-x: 16px;
+        --fc-pad-top: 24px;
+        --fc-height: 350px;
+        --fc-fade: 80px;
+    }
+}
+
+/**
+ * The lead form (`components/lead/lead-form.tsx`). The honeypot is moved off-screen, not
+ * `display: none`: bots that skip hidden fields would skip it too. It is `aria-hidden` and out of
+ * the tab order, so no person meets it.
+ */
+.mk-lead-trap {
+    position: absolute;
+    inset-inline-start: -10000px;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+}
+
+/** The success check draws its tick once (400ms) when the panel appears; still under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+    .mk-lead-success:not([hidden]) .mk-lead-check path {
+        stroke-dasharray: 24;
+        animation: mk-lead-tick 400ms var(--ease-out) 120ms backwards;
+    }
+}
+
+@keyframes mk-lead-tick {
+    from {
+        stroke-dashoffset: 24;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+/**
+ * The lead dialog (`components/lead/lead-dialog.tsx`, craft §2.12): 440px, centred, `--dialog`
+ * paper on the admin's modal shadow, over the `--overlay` scrim. It rises 8px from .98 over 260ms on
+ * the admin's overlay curve, and leaves the same way (`allow-discrete` keeps it in the top layer
+ * while it fades). Under 768 it is a bottom sheet: full width, 12px top corners, rising 24px, its
+ * height capped to the dynamic viewport so the in-app browsers' toolbars never hide the submit.
+ * Reduced motion: the fade only. The page under it does not scroll while it is open.
+ */
+.mk-lead-dialog {
+    inline-size: min(440px, calc(100vw - 32px));
+    max-inline-size: none;
+    max-block-size: calc(100dvh - 48px);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--radius) + 4px);
+    background-color: hsl(var(--dialog));
+    color: hsl(var(--dialog-foreground));
+    box-shadow: var(--shadow-modal-value);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.98;
+    transition:
+        opacity 260ms var(--ease-overlay),
+        translate 260ms var(--ease-overlay),
+        scale 260ms var(--ease-overlay),
+        overlay 260ms allow-discrete,
+        display 260ms allow-discrete;
+}
+
+.mk-lead-dialog[open] {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+}
+
+@starting-style {
+    .mk-lead-dialog[open] {
+        opacity: 0;
+        translate: 0 8px;
+        scale: 0.98;
+    }
+}
+
+.mk-lead-dialog::backdrop {
+    background-color: hsl(var(--overlay));
+    opacity: 0;
+    transition:
+        opacity 260ms var(--ease-overlay),
+        overlay 260ms allow-discrete,
+        display 260ms allow-discrete;
+}
+
+.mk-lead-dialog[open]::backdrop {
+    opacity: 1;
+}
+
+@starting-style {
+    .mk-lead-dialog[open]::backdrop {
+        opacity: 0;
+    }
+}
+
+@media (max-width: 767px) {
+    .mk-lead-dialog {
+        inline-size: 100%;
+        max-block-size: calc(100dvh - 24px);
+        margin: auto 0 0;
+        border-radius: calc(var(--radius) + 4px) calc(var(--radius) + 4px) 0 0;
+        translate: 0 24px;
+        scale: 1;
+    }
+
+    @starting-style {
+        .mk-lead-dialog[open] {
+            translate: 0 24px;
+            scale: 1;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mk-lead-dialog,
+    .mk-lead-dialog[open] {
+        translate: none;
+        scale: none;
+    }
+
+    @starting-style {
+        .mk-lead-dialog[open] {
+            translate: none;
+            scale: none;
+        }
+    }
+}
+
+html:has(.mk-lead-dialog[open]) {
+    overflow: hidden;
+}

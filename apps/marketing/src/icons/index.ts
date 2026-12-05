@@ -3,6 +3,20 @@
  * (`raayti/icons-via-proxy`). Named re-exports keep the set enumerable and tree-shaking exact; add a
  * name here when a component needs it. Direction-bearing icons go through the logical aliases.
  */
-export { Box, ChevronDown, Pause, Play, RotateCcw, type LucideProps } from "lucide-react";
+export {
+    Box,
+    Check,
+    ChevronDown,
+    CircleCheck,
+    Download,
+    FileText,
+    Info,
+    Pause,
+    Play,
+    RotateCcw,
+    ShieldCheck,
+    X,
+    type LucideProps,
+} from "lucide-react";
 
 export { ArrowEnd, ArrowStart, ChevronEnd, ChevronStart } from "./directional";

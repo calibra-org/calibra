@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { LogoSlot } from "#/components/brand/logo-slot";
 import { StartLink } from "#/components/cta/start-link";
 import { Container } from "#/components/layout/container";
-import { anchorHref } from "#/lib/anchors";
+import { homeAnchorHref } from "#/lib/anchors";
 import { routes } from "#/lib/routes";
 
 import { MobileMenu } from "./mobile-menu";
@@ -21,7 +21,7 @@ import { NAV_ITEMS } from "./nav-items";
 export async function Header() {
     const t = await getTranslations("nav");
     const a11y = await getTranslations("a11y");
-    const links = NAV_ITEMS.map((item) => ({ href: anchorHref(item.anchor), label: t(item.label) }));
+    const links = NAV_ITEMS.map((item) => ({ href: homeAnchorHref(item.anchor), label: t(item.label) }));
 
     return (
         <header className="fixed inset-x-0 top-0 z-(--z-sticky) h-(--mk-header-h) mk-glass mk-hairline-b">

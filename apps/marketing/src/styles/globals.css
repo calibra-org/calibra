@@ -32,6 +32,7 @@
 @import "../mocks/shipping/shipping.css";
 @import "../mocks/map/map.css";
 @import "../mocks/craft/craft.css";
+@import "./page-end.css";
 
 /* -------------------------------------------------------------------------- */
 /*  Tailwind v4 theme map, copied verbatim from admin globals.css:545-690       */

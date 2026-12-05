@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { hasLocale } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { Footer } from "#/components/footer/footer";
 import { Header } from "#/components/header/header";
 import { SkipLink } from "#/components/layout/skip-link";
+import { LeadDialog } from "#/components/lead/lead-dialog";
+import { leadStrings } from "#/components/lead/lead-strings";
 import { fontVariables } from "#/lib/fonts";
 import { type MarketingLocale, routing } from "#/lib/i18n/routing";
 import { siteUrl } from "#/lib/site";
@@ -47,11 +49,15 @@ interface LayoutProps {
  *
  * Landmarks, in order: the skip link «رفتن به محتوای اصلی», `header` (with `nav[aria-label="اصلی"]`),
  * the page's own `main#main`, `footer`. Every page renders its `<main id="main">`.
+ *
+ * After the footer, the closed lead dialog (`lead-dialog.tsx`): every page's «شروع رایگان» opens it
+ * once the island hydrates, and links to the home page's inline form until then.
  */
 export default async function LocaleLayout({ children, params }: LayoutProps) {
     const { locale } = await params;
     if (!hasLocale(routing.locales, locale)) notFound();
     setRequestLocale(locale);
+    const lead = await getTranslations("lead");
 
     return (
         <html lang="fa" dir="rtl" className={fontVariables}>
@@ -60,6 +66,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
                 <Header />
                 {children}
                 <Footer />
+                <LeadDialog
+                    strings={await leadStrings()}
+                    title={lead("title")}
+                    intro={lead("intro")}
+                    closeLabel={lead("close")}
+                />
             </body>
         </html>
     );
