@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Builds `public/data/iran-provinces.json`, chapter 4's province map (PLAN §4 P4.6), from the admin's
- * vendored geometry (`apps/admin/src/vendor/iran-map/country.ts`, MIT, see the ATTRIBUTION.md beside
- * it). Developer-run and offline; the output is committed. No dependency: the simplifier is here.
+ * vendored geometry (`apps/admin/src/vendor/iran-map/country.ts`, from simamojtahedi/react-iran-map,
+ * MIT; the served file's notice is `public/data/ATTRIBUTION.md`, keep it beside the output).
+ * Developer-run and offline; the output is committed. No dependency: the simplifier is here.
  *
  *   node apps/marketing/scripts/simplify-iran-map.mjs [--area 3] [--scale 0.6]
  *
