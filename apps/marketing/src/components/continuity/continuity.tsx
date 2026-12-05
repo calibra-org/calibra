@@ -65,7 +65,7 @@ function Card({ title, body, visual }: { title: ReactNode; body: ReactNode; visu
         <li className="flex flex-col rounded-xl border border-border bg-card p-3">
             {visual}
             <h3 className="px-3 pt-5 text-mk-title text-foreground-heading">{title}</h3>
-            <p className="px-3 pt-1 pb-3 text-mk-body text-muted-foreground">{body}</p>
+            <p className="px-3 pt-1 pb-3 text-balance text-mk-body text-muted-foreground">{body}</p>
         </li>
     );
 }

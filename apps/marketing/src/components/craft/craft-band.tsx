@@ -48,7 +48,7 @@ export async function CraftBand() {
                             {card.mock}
                         </ScriptStage>
                         <h3 className="px-6 pt-5 text-mk-title text-foreground-heading max-md:px-5">{t(`${card.key}.title`)}</h3>
-                        <p className="px-6 pt-1 pb-6 text-mk-body text-muted-foreground max-md:px-5 max-md:pb-5">
+                        <p className="px-6 pt-1 pb-6 text-balance text-mk-body text-muted-foreground max-md:px-5 max-md:pb-5">
                             {t(`${card.key}.body`)}
                         </p>
                     </li>

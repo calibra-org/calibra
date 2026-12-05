@@ -53,7 +53,9 @@ export async function Hero() {
                     <TextLink href={anchorHref("features")} arrow>
                         {t("link")}
                     </TextLink>
-                    <p className="text-mk-small text-faint max-lg:basis-full">{signupOpen ? t("microTrial") : t("microLead")}</p>
+                    <p className="text-balance text-mk-small text-faint max-lg:basis-full">
+                        {signupOpen ? t("microTrial") : t("microLead")}
+                    </p>
                 </div>
                 <HeroFrame />
             </Container>

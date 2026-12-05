@@ -81,7 +81,7 @@ export async function Footer() {
             >
                 <div className="flex flex-col items-start gap-3 max-md:col-span-2">
                     <LogoSlot />
-                    <p className="max-w-[22rem] text-mk-small text-muted-foreground">{t("line")}</p>
+                    <p className="max-w-[22rem] text-balance text-mk-small text-muted-foreground">{t("line")}</p>
                 </div>
                 {columns.map((column) => (
                     <nav key={column.title} aria-label={column.title}>

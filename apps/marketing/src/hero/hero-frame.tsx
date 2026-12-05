@@ -51,7 +51,7 @@ export async function HeroFrame() {
                 </div>
             </div>
             <figcaption className="mk-hero-caption mt-4 flex items-center justify-between gap-4">
-                <span className="text-mk-caption text-faint">{t("caption")}</span>
+                <span className="text-balance text-mk-caption text-faint">{t("caption")}</span>
                 <HeroControl
                     labels={{
                         label: t("control.label"),

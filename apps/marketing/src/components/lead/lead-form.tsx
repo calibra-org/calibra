@@ -211,7 +211,7 @@ function Form({
                             : "mt-5 flex flex-col gap-4"
                     }
                 >
-                    <p className="text-mk-caption text-faint md:max-w-[24rem]">
+                    <p className="text-balance text-mk-caption text-faint md:max-w-[24rem]">
                         {strings.consent}{" "}
                         <a href={strings.privacyHref} className={TEXT_LINK_CLASSES}>
                             {strings.privacy}
