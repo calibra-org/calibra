@@ -36,11 +36,11 @@ import {
     TEMPLATE_PREVIEW_COOKIE,
 } from "#/lib/templates/registry";
 import { buildTemplateRewrite } from "#/lib/templates/rewrite";
-import { SHOPS_ROOT, TENANT_DATA_HEADER, TENANT_HEADER } from "#/lib/tenant/constants";
+import { PAUSED_SHOP_HEADER, SHOPS_ROOT, TENANT_DATA_HEADER, TENANT_HEADER } from "#/lib/tenant/constants";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
 import { PROXY_MARK_HEADER, proxyMark } from "#/lib/tenant/proxy-mark";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
-import { cachedTenant, rememberTenant, type TenantOutcome } from "#/lib/tenant/tenant-lookup";
+import { cachedTenant, pausedShopFrom503, rememberTenant, type TenantOutcome } from "#/lib/tenant/tenant-lookup";
 
 const handleI18n = createMiddleware(routing);
 
@@ -80,7 +80,7 @@ async function fetchTenant(ref: string): Promise<Outcome | null> {
             headers: { [TENANT_HEADER]: ref, accept: "application/json" },
             cache: "no-store",
         });
-        if (res.status === 503) return { status: "unavailable" };
+        if (res.status === 503) return { status: "unavailable", ...pausedShopFrom503(await res.json().catch(() => null)) };
         if (res.status === 404) return { status: "not-found" };
         if (!res.ok) return null;
         const body = (await res.json()) as { data: StorefrontTenant };
@@ -242,6 +242,13 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
     if (ref === null) return platformRewrite(request, "not-found");
 
     const outcome = await lookupTenant(ref);
+    if (outcome.status === "unavailable" && outcome.paused) {
+        /** The shop's face rides a request header the render trusts only next to the proxy mark. */
+        const headers = new Headers(request.headers);
+        headers.set(PAUSED_SHOP_HEADER, encodeURIComponent(JSON.stringify(outcome.paused)));
+        headers.set(PROXY_MARK_HEADER, proxyMark());
+        return NextResponse.rewrite(new URL("/platform/paused", request.url), { request: { headers } });
+    }
     if (outcome.status === "unavailable") return platformRewrite(request, "unavailable");
     if (outcome.status !== "ok") return platformRewrite(request, "not-found");
 

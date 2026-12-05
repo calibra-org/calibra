@@ -509,6 +509,8 @@
         "notFoundBody": "There's no shop at this address. Check the link, or contact the shop you were looking for.",
         "unavailableTitle": "This shop is temporarily closed",
         "unavailableBody": "The shop is not taking orders right now. Please check back soon.",
+        "pausedTitle": "Temporarily closed",
+        "pausedBody": "This shop isn’t taking orders right now. Please check back soon.",
         "misroutedTitle": "This shop uses a different storefront",
         "misroutedBody": "The address is pointed at the wrong storefront template. The shop owner needs to fix their domain setup."
     },

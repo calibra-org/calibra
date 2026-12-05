@@ -9,6 +9,7 @@ import {
     MAX_ENTRIES,
     MISS_TTL_MS,
     OK_TTL_MS,
+    pausedShopFrom503,
     rememberTenant,
 } from "./tenant-lookup";
 
@@ -50,5 +51,36 @@ describe("tenant lookup cache", () => {
         for (let i = 0; i <= MAX_ENTRIES; i += 1) rememberTenant(`ref-${i}`, { status: "not-found" }, 0);
         assert.equal(cachedTenant("ref-0", 1), undefined);
         assert.deepEqual(cachedTenant(`ref-${MAX_ENTRIES}`, 1), { status: "not-found" });
+    });
+});
+
+describe("pausedShopFrom503", () => {
+    const body = (extra: Record<string, unknown>) => ({ errors: [{ code: "E_TENANT_UNAVAILABLE", ...extra }] });
+
+    test("a maintenance 503 carries the shop's name, logo and message", () => {
+        assert.deepEqual(
+            pausedShopFrom503(
+                body({
+                    reason: "maintenance",
+                    name: "گل‌فروشی",
+                    logo_url: "https://cdn.example/logo.svg",
+                    maintenance_message: "به‌زودی",
+                }),
+            ),
+            { paused: { name: "گل‌فروشی", logoUrl: "https://cdn.example/logo.svg", message: "به‌زودی" } },
+        );
+    });
+
+    test("a suspended shop, a nameless body or junk stays anonymous", () => {
+        assert.deepEqual(pausedShopFrom503(body({ reason: "suspended", name: "x" })), {});
+        assert.deepEqual(pausedShopFrom503(body({ reason: "maintenance" })), {});
+        assert.deepEqual(pausedShopFrom503(null), {});
+        assert.deepEqual(pausedShopFrom503("nope"), {});
+    });
+
+    test("a logo that isn't http(s) is dropped", () => {
+        assert.deepEqual(pausedShopFrom503(body({ reason: "maintenance", name: "x", logo_url: "javascript:alert(1)" })), {
+            paused: { name: "x", logoUrl: null, message: null },
+        });
     });
 });

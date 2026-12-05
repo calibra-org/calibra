@@ -16,3 +16,10 @@ export const TENANT_DATA_HEADER = "x-raayti-tenant-data";
  * `raayti.com` in production; `shops.localhost` in dev (`aurora.shops.localhost:<port>`).
  */
 export const SHOPS_ROOT = (process.env.NEXT_PUBLIC_SHOPS_ROOT ?? "raayti.com").toLowerCase();
+
+/**
+ * Request header carrying a paused shop's own face (percent-encoded JSON `PausedShop`) from the
+ * proxy to `/platform/paused`. Trusted only next to the proxy mark: the platform pages are outside
+ * the proxy's matcher, so a browser could otherwise send its own.
+ */
+export const PAUSED_SHOP_HEADER = "x-raayti-paused-shop";

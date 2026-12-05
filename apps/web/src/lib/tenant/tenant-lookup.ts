@@ -15,7 +15,34 @@ import type { StorefrontTenant } from "./current-tenant";
  * State lives on `globalThis`: the proxy and the webhook route are separate bundles in one process.
  */
 
-export type TenantOutcome = { status: "ok"; tenant: StorefrontTenant } | { status: "not-found" } | { status: "unavailable" };
+/**
+ * A shop in maintenance (signup review, an expired trial, an operator's pause): the API's 503 carries
+ * the shop's own name and logo, so the storefront can say "temporarily closed" in its branding.
+ */
+export interface PausedShop {
+    name: string;
+    logoUrl: string | null;
+    message: string | null;
+}
+
+export type TenantOutcome =
+    | { status: "ok"; tenant: StorefrontTenant }
+    | { status: "not-found" }
+    | { status: "unavailable"; paused?: PausedShop };
+
+/**
+ * The shop's own face from the API's 503 body (`reason: maintenance` with `name`, `logo_url`,
+ * `maintenance_message`), or nothing for a suspended / archived shop or a body that doesn't parse.
+ * A logo that isn't http(s) is dropped.
+ */
+export function pausedShopFrom503(body: unknown): { paused?: PausedShop } {
+    const error = (body as { errors?: Array<Record<string, unknown>> } | null)?.errors?.[0];
+    if (!error || error.reason !== "maintenance" || typeof error.name !== "string" || error.name.length === 0) return {};
+    const logo = typeof error.logo_url === "string" && /^https?:\/\//.test(error.logo_url) ? error.logo_url : null;
+    const message =
+        typeof error.maintenance_message === "string" && error.maintenance_message.length > 0 ? error.maintenance_message : null;
+    return { paused: { name: error.name, logoUrl: logo, message } };
+}
 
 export const OK_TTL_MS = 60_000;
 export const MISS_TTL_MS = 10_000;
