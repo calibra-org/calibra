@@ -40,7 +40,7 @@ export async function Hero() {
             className="mk-hero pt-[calc(var(--mk-header-h)+96px)] max-lg:pt-[calc(var(--mk-header-h)+72px)] max-md:pt-[calc(var(--mk-header-h)+40px)]"
         >
             <Container>
-                <h1 id="hero-title" className="max-w-[15em] font-display text-mk-display-1 text-foreground-heading">
+                <h1 id="hero-title" className="grid max-w-[15em] font-display text-mk-display-1 text-foreground-heading">
                     {titleLines(t("title")).map((line) => (
                         <span key={line} className="mk-hero-line">
                             {line}

@@ -403,7 +403,9 @@
 
 /**
  * H1 lines carry a bleed so neither the entrance blur nor the dots of پ ی گ ever clip (§3.2), and
- * balance when a phone wraps one, so no word is left alone on a line.
+ * balance when a phone wraps one, so no word is left alone on a line. The H1 is a grid, so the
+ * lines' negative margins never collapse into each other: as plain blocks two -.25em margins merge
+ * into one and the second line sat .25em lower than the 1.28 line height (§3.4).
  */
 .mk-hero-line {
     display: block;
