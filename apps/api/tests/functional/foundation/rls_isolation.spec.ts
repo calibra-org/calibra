@@ -25,7 +25,7 @@ const TENANT_A = 900_001;
 const TENANT_B = 900_002;
 
 /** Global / control-plane tables that must carry NEITHER RLS nor a `tenant_id` column. */
-const GLOBAL_TABLES = ["tenants", "plans", "regions", "currencies"];
+const GLOBAL_TABLES = ["tenants", "plans", "regions", "currencies", "platform_leads", "signup_verifications"];
 
 /**
  * Control-plane tables that reference a tenant but are NOT tenant-scoped *data* — they are platform
@@ -44,6 +44,8 @@ const CONTROL_PLANE_WITH_TENANT_ID = [
     "payments",
     "tenant_health_snapshots",
     "tenant_usage_samples",
+    /** The self-serve signup ledger: `tenant_id` is the shop a signup created (`postgres_admin` only). */
+    "signups",
 ];
 
 test.group("RLS tenant isolation (raayti_app)", (group) => {

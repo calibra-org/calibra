@@ -4103,6 +4103,91 @@ export class ShopPageSchema extends BaseModel {
   declare visible: boolean
 }
 
+export class SignupHandoffTokenSchema extends BaseModel {
+  static $columns = ['consumedAt', 'consumedIp', 'createdAt', 'expiresAt', 'id', 'tenantId', 'tokenHash', 'userId'] as const
+  $columns = SignupHandoffTokenSchema.$columns
+  @column.dateTime()
+  declare consumedAt: DateTime | null
+  @column()
+  declare consumedIp: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare tokenHash: string
+  @column()
+  declare userId: bigint | number
+}
+
+export class SignupVerificationSchema extends BaseModel {
+  static $columns = ['attempts', 'codeHash', 'consumedAt', 'createdAt', 'expiresAt', 'id', 'ipHash', 'phone', 'tokenConsumedAt', 'tokenExpiresAt', 'verificationTokenHash'] as const
+  $columns = SignupVerificationSchema.$columns
+  @column()
+  declare attempts: number
+  @column()
+  declare codeHash: string
+  @column.dateTime()
+  declare consumedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ipHash: string | null
+  @column()
+  declare phone: string
+  @column.dateTime()
+  declare tokenConsumedAt: DateTime | null
+  @column.dateTime()
+  declare tokenExpiresAt: DateTime | null
+  @column()
+  declare verificationTokenHash: string | null
+}
+
+export class SignupSchema extends BaseModel {
+  static $columns = ['createdAt', 'email', 'errorCode', 'id', 'idempotencyKey', 'ipHash', 'phone', 'ref', 'slug', 'status', 'tenantId', 'termsVersion', 'uaHash', 'updatedAt', 'utm', 'verificationId'] as const
+  $columns = SignupSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: string | null
+  @column()
+  declare errorCode: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare idempotencyKey: string
+  @column()
+  declare ipHash: string | null
+  @column()
+  declare phone: string
+  @column()
+  declare ref: string | null
+  @column()
+  declare slug: string
+  @column()
+  declare status: string
+  @column()
+  declare tenantId: bigint | number | null
+  @column()
+  declare termsVersion: string | null
+  @column()
+  declare uaHash: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare utm: any | null
+  @column()
+  declare verificationId: bigint | number | null
+}
+
 export class StorefrontDesignVersionSchema extends BaseModel {
   static $columns = ['createdAt', 'document', 'documentHash', 'id', 'note', 'number', 'publishedBy', 'restoredFromId', 'source', 'templateKey', 'tenantId'] as const
   $columns = StorefrontDesignVersionSchema.$columns
