@@ -48,15 +48,15 @@ export const shop = {
 export const today = { weekday: "سه‌شنبه", day: 14, month: "آذر" } as const;
 
 /**
- * Product art (PLAN §5 R1): basic illustrations in `public/art/products/` until the owner's photos
- * replace them under the same names; `null` keeps the neutral placeholder.
+ * Product photos (PLAN §5 R1) in `public/art/products/`: 400px WebP crops of the research cache's
+ * electronics photos (the owner's call, 2026-12-05); `null` keeps the neutral placeholder.
  */
 export const productArt: Readonly<Record<ProductKey, string | null>> = {
-    phone: "/art/products/phone.svg",
-    earbuds: "/art/products/earbuds.svg",
-    laptop: "/art/products/laptop.svg",
-    watch: "/art/products/watch.svg",
-    charger: "/art/products/charger.svg",
+    phone: "/art/products/phone.webp",
+    earbuds: "/art/products/earbuds.webp",
+    laptop: "/art/products/laptop.webp",
+    watch: "/art/products/watch.webp",
+    charger: "/art/products/charger.webp",
 };
 
 /** The storefront banner (PLAN §5 R2): the owner's photo lands in `public/art/`; `null` keeps the neutral placeholder. */
@@ -95,8 +95,8 @@ export interface Product {
 export const products: Readonly<Record<ProductKey, Product>> = {
     phone: { key: "phone", name: "گوشی آیفون ۱۷ پرو", price: toman(565_000_000), units: 64 },
     earbuds: { key: "earbuds", name: "هدفون بی‌سیم ایرپاد ۴", price: toman(38_900_000), units: 58 },
-    laptop: { key: "laptop", name: "لپ‌تاپ ایسوس ویوبوک ۱۵", price: toman(179_000_000), units: 41 },
-    watch: { key: "watch", name: "ساعت هوشمند شیائومی", price: toman(24_900_000), units: 33, stockLeft: 3 },
+    laptop: { key: "laptop", name: "لپ‌تاپ ایسر اسپایر ۱۵", price: toman(179_000_000), units: 41 },
+    watch: { key: "watch", name: "ساعت هوشمند ردمی واچ ۵", price: toman(24_900_000), units: 33, stockLeft: 3 },
     charger: { key: "charger", name: "شارژر ۴۵ وات انکر", price: toman(6_900_000), units: 29 },
 };
 

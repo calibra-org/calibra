@@ -19,36 +19,36 @@ const TREE: readonly Node[] = [
     {
         name: "موبایل",
         slug: "mobile",
-        art: "/art/products/phone.svg",
+        art: "/art/products/phone.webp",
         products: 74,
         children: [
-            { name: "گوشی هوشمند", slug: "smartphones", art: "/art/products/iphone.svg", products: 46 },
-            { name: "تبلت", slug: "tablets", art: "/art/products/tablet.svg", products: 12 },
-            { name: "لوازم جانبی موبایل", slug: "mobile-accessories", art: "/art/products/charger.svg", products: 16 },
+            { name: "گوشی هوشمند", slug: "smartphones", art: "/art/products/iphone.webp", products: 46 },
+            { name: "تبلت", slug: "tablets", art: "/art/products/tablet.webp", products: 12 },
+            { name: "لوازم جانبی موبایل", slug: "mobile-accessories", art: "/art/products/charger.webp", products: 16 },
         ],
     },
     {
         name: "لپ‌تاپ",
         slug: "laptops",
-        art: "/art/products/laptop.svg",
+        art: "/art/products/laptop.webp",
         products: 38,
         children: [
-            { name: "الترابوک", slug: "ultrabooks", art: "/art/products/laptop.svg", products: 15 },
-            { name: "لپ‌تاپ گیمینگ", slug: "gaming-laptops", art: "/art/products/monitor.svg", products: 23 },
+            { name: "الترابوک", slug: "ultrabooks", art: "/art/products/laptop.webp", products: 15 },
+            { name: "لپ‌تاپ گیمینگ", slug: "gaming-laptops", art: "/art/products/monitor.webp", products: 23 },
         ],
     },
     {
         name: "صوتی",
         slug: "audio",
-        art: "/art/products/earbuds.svg",
+        art: "/art/products/earbuds.webp",
         products: 41,
         children: [
-            { name: "هدفون و هندزفری", slug: "headphones", art: "/art/products/earbuds.svg", products: 29 },
+            { name: "هدفون و هندزفری", slug: "headphones", art: "/art/products/earbuds.webp", products: 29 },
             { name: "اسپیکر", slug: "speakers", products: 12 },
         ],
     },
-    { name: "ساعت هوشمند", slug: "smartwatches", art: "/art/products/watch.svg", products: 18 },
-    { name: "مانیتور", slug: "monitors", art: "/art/products/monitor.svg", products: 9 },
+    { name: "ساعت هوشمند", slug: "smartwatches", art: "/art/products/watch.webp", products: 18 },
+    { name: "مانیتور", slug: "monitors", art: "/art/products/monitor.webp", products: 9 },
 ];
 
 function Row({ node, depth, first }: { node: Node; depth: number; first: boolean }) {

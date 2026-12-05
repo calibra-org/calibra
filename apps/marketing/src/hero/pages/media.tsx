@@ -35,17 +35,17 @@ const FOLDERS: readonly (readonly [string, number])[] = [
 /** The library's files, newest first, with the photo each one shows (`null`: no preview). */
 const FILES = [
     ["iphone-17-pro-orange.webp", "phone"],
-    ["iphone-17-pro-camera.webp", "phone"],
+    ["iphone-17-pro-camera.webp", "phone-camera"],
     ["airpods-4-case.webp", "earbuds"],
-    ["vivobook-15-open.webp", "laptop"],
-    ["mi-watch-s3.webp", "watch"],
+    ["aspire-lite-15.webp", "laptop"],
+    ["redmi-watch-5.webp", "watch"],
     ["anker-45w.webp", "charger"],
-    ["tab-s9-fe.webp", "tablet"],
-    ["iphone-16-blue.webp", "iphone"],
+    ["ipad-2025-blue.webp", "tablet"],
+    ["iphone-16-black.webp", "iphone"],
     ["yalda-banner.webp", null],
-    ["mx-master-3s.webp", "mouse"],
+    ["logitech-m185.webp", "mouse"],
     ["warranty-guide.pdf", null],
-    ["ultragear-27.webp", "monitor"],
+    ["lg-24u411a.webp", "monitor"],
 ] as const;
 
 function RailRow({ icon, label, count, active = false }: { icon: PageGlyph; label: string; count: number; active?: boolean }) {
@@ -140,7 +140,7 @@ export default function MediaPage() {
                                 ) : (
                                     // oxlint-disable-next-line nextjs/no-img-element -- a decorative tile inside an inert mock; next/image's loader adds bytes for no visible gain
                                     <img
-                                        src={`/art/products/${art}.svg`}
+                                        src={`/art/products/${art}.webp`}
                                         alt=""
                                         loading="lazy"
                                         decoding="async"

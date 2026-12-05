@@ -20,9 +20,9 @@ const STATUS: Record<DealStatus, { tone: Tone; label: string }> = {
 const DEALS = [
     { item: 0, price: 549_000_000, window: ["۲ روز دیگر", "از ۱۰ آذر"], sold: 34, cap: 50, status: "live" },
     { item: 1, price: 34_900_000, window: ["امشب ۲۴:۰۰", "از امروز"], sold: 18, cap: 30, status: "live" },
-    { item: 5, price: 119_000_000, window: ["۱۶ آذر", "تا ۲۰ آذر"], sold: 0, cap: 20, status: "scheduled" },
-    { item: 7, price: 4_290_000, window: ["دیروز", "از ۸ آذر"], sold: 40, cap: 40, status: "sold_out" },
-    { item: 8, price: 26_900_000, window: ["۱۸ آذر", "تا ۲۵ آذر"], sold: 0, status: "scheduled" },
+    { item: 5, price: 129_000_000, window: ["۱۶ آذر", "تا ۲۰ آذر"], sold: 0, cap: 20, status: "scheduled" },
+    { item: 7, price: 4_790_000, window: ["دیروز", "از ۸ آذر"], sold: 40, cap: 40, status: "sold_out" },
+    { item: 8, price: 2_490_000, window: ["۱۸ آذر", "تا ۲۵ آذر"], sold: 0, status: "scheduled" },
     { item: 4, price: 5_900_000, window: ["۵ آذر", "از ۱ آذر"], sold: 61, cap: 80, status: "ended" },
 ] as const satisfies readonly { status: DealStatus; [field: string]: unknown }[];
 

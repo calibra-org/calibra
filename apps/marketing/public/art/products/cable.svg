@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F6F8"/><stop offset="1" stop-color="#E9E9EE"/></linearGradient><filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter><linearGradient id="cb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4B4F59"/><stop offset="1" stop-color="#1F2126"/></linearGradient></defs><rect width="240" height="240" fill="url(#bg)"/><ellipse cx="120" cy="196" rx="66" ry="7" fill="#1B1B22" opacity=".18" filter="url(#sh)"/><g fill="none" stroke="url(#cb)" stroke-width="7" stroke-linecap="round">
-<circle cx="120" cy="116" r="54"/><circle cx="120" cy="116" r="42"/><path d="M174 116c0 30-14 50-30 62"/><path d="M78 116c0-24 18-44 42-44"/></g>
-<rect x="132" y="170" width="28" height="16" rx="5" transform="rotate(-38 146 178)" fill="#2B2D33"/>
-<rect x="150" y="182" width="14" height="8" rx="3" transform="rotate(-38 157 186)" fill="#C0C3CB"/>
-<rect x="62" y="64" width="16" height="30" rx="5" fill="#2B2D33" transform="rotate(30 70 79)"/></svg>

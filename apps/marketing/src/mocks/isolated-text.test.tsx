@@ -1,12 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { products } from "./demo-shop";
 import { IsolatedText } from "./isolated-text";
 
 describe("IsolatedText", () => {
     it("isolates a Latin model name and marks it English", () => {
-        expect(renderToStaticMarkup(<IsolatedText text={products.laptop.name} />)).toBe("لپ‌تاپ ایسوس ویوبوک ۱۵");
+        expect(renderToStaticMarkup(<IsolatedText text="لپ‌تاپ Aspire Lite 15" />)).toBe(
+            'لپ‌تاپ <bdi lang="en" dir="ltr">Aspire Lite 15</bdi>',
+        );
         expect(renderToStaticMarkup(<IsolatedText text="گوشی سامسونگ A56" />)).toBe(
             'گوشی سامسونگ <bdi lang="en" dir="ltr">A56</bdi>',
         );
@@ -25,6 +26,6 @@ describe("IsolatedText", () => {
     });
 
     it("leaves Persian text, Persian digits included, without a wrapper", () => {
-        expect(renderToStaticMarkup(<IsolatedText text={products.laptop.name} />)).toBe(products.laptop.name);
+        expect(renderToStaticMarkup(<IsolatedText text="لپ‌تاپ ۱۵ اینچ" />)).toBe("لپ‌تاپ ۱۵ اینچ");
     });
 });
