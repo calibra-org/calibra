@@ -1,5 +1,6 @@
 import { test } from "@japa/runner";
 
+import { ledgerFields, SIGNUP_LEDGER_PHONE_MAX, SIGNUP_LEDGER_SLUG_MAX } from "#models/signup";
 import { parseTestPhones, signupConfig } from "#services/platform/signup_config";
 import {
     BLOCKED_SIGNUP_SLUGS,
@@ -219,5 +220,22 @@ test.group("Signup settings", (group) => {
     test("test phones parse normalised and drop malformed entries", ({ assert }) => {
         const phones = parseTestPhones("+98 912 000 0002:22222, 02188888888:33333, 09120000003:123, 09120000004");
         assert.deepEqual([...phones], [["09120000002", "22222"]]);
+    });
+});
+
+test.group("Signup ledger fields", () => {
+    test("a too-long slug or a malformed phone is clamped to the ledger columns", ({ assert }) => {
+        const slug = "a".repeat(60);
+        assert.equal(evaluateSignupSlug(slug).reason, "too_long");
+        const fields = ledgerFields({ slug, phone: "+98 912 345 6789 ext 12" });
+        assert.lengthOf(fields.slug, SIGNUP_LEDGER_SLUG_MAX);
+        assert.isAtMost(fields.phone.length, SIGNUP_LEDGER_PHONE_MAX);
+    });
+
+    test("values within the columns pass through unchanged", ({ assert }) => {
+        assert.deepEqual(ledgerFields({ slug: "gol-shop", phone: "+989123456789" }), {
+            slug: "gol-shop",
+            phone: "+989123456789",
+        });
     });
 });
