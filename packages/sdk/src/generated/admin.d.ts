@@ -6383,6 +6383,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the shop's own subscription
+         * @description Status, trial end, the system pause (`paused_reason`), open invoices and the platform's payment details, for the admin's trial banner and its subscription page. Read-only. Answers during maintenance like every admin route.
+         */
+        get: operations["adminSubscriptionShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/storefront/templates": {
         parameters: {
             query?: never;
@@ -11599,6 +11637,55 @@ export interface components {
              * @example https://shop.example.ir
              */
             storefront_url: string;
+        };
+        /**
+         * AdminSubscription
+         * @description The shop's own subscription as its owner sees it: status, trial end, whether the system has paused the storefront, the open invoices and how to pay them. There is no online payment yet: the owner pays by card-to-card or bank transfer to `pay_to` and calls `support_phone`, and an operator records the payment in the console, which reopens a storefront the trial end paused.
+         */
+        AdminSubscription: {
+            /**
+             * @description The subscription status; `null` for a shop without a subscription.
+             * @enum {string|null}
+             */
+            status: "trialing" | "active" | "past_due" | "canceled" | null;
+            plan_name: string | null;
+            /** @enum {string|null} */
+            billing_cycle: "monthly" | "yearly" | null;
+            /**
+             * Format: date
+             * @description The day the trial ends (Tehran calendar date), or `null` without a trial.
+             */
+            trial_ends_at: string | null;
+            /** Format: date */
+            current_period_end: string | null;
+            /**
+             * @description Why the system has closed the storefront to customers, while it is closed: `trial_expired` (the trial ended unpaid; paying the open invoice reopens it) or `signup_review` (a new shop waiting for an operator). `null` when open or closed by an operator.
+             * @enum {string|null}
+             */
+            paused_reason: "trial_expired" | "signup_review" | null;
+            /** @description Issued, unpaid invoices, oldest due date first. */
+            open_invoices: {
+                id: number;
+                number: string | null;
+                /** @description Rial minor units. */
+                total: number;
+                /** @description Rial minor units. */
+                amount_due: number;
+                /** Format: date */
+                due_at: string | null;
+                /** Format: date */
+                period_start: string | null;
+                /** Format: date */
+                period_end: string | null;
+            }[];
+            /** @description The platform's payment details from the console's billing settings; any may be unset. */
+            pay_to: {
+                support_phone: string | null;
+                bank_card_number: string | null;
+                bank_iban: string | null;
+                bank_account_holder: string | null;
+                bank_name: string | null;
+            };
         };
         /**
          * StorefrontTemplate
@@ -21883,6 +21970,33 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AdminShop"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminSubscriptionShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The subscription. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSubscription"];
                     };
                 };
             };

@@ -694,6 +694,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{id}/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A self-serve shop's signup card
+         * @description When and under which mode the shop signed up, the verified owner phone, attribution (ref, UTM, terms version), the trial end, the owner's first sign-in, its product count, and how many other shops signed up from the same network within a day. 404 `E_NOT_SELF_SERVE` for a console shop.
+         */
+        get: operations["platformTenantsSignup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/signup/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The self-serve signup settings in effect
+         * @description Read-only: signup is switched by env on the server (`SIGNUP_MODE` defaults to `closed`), so the console shows the mode, the trial length, the per-phone shop cap, the SMS breaker and driver, and how many blocked slugs and staging test phones are in effect.
+         */
+        get: operations["platformSignupSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{id}/health/recompute": {
         parameters: {
             query?: never;
@@ -1906,6 +1982,28 @@ export interface components {
             unknown: number;
         };
         /**
+         * PlatformOverviewSignup
+         * @description Self-serve signup on the console home.
+         */
+        PlatformOverviewSignup: {
+            /** @enum {string} */
+            mode: "closed" | "review" | "open";
+            /** @description Self-serve shops created in the last 24 hours. */
+            new_24h: number;
+            new_7d: number;
+            /** @description Self-serve shops waiting in the review queue. */
+            awaiting_review: number;
+            /** @description Over the last `window_days`: phones sent a code → phones that verified one → shops created → shops whose owner signed in → shops with at least one product. */
+            funnel: {
+                window_days: number;
+                otp_sent: number;
+                verified: number;
+                created: number;
+                first_login: number;
+                first_product: number;
+            };
+        };
+        /**
          * PlatformOverview
          * @description Fleet rollup for the console home — shop status counts, 30-day GMV (per currency, since the fleet spans currencies), 30-day orders, total customers, and total stored bytes.
          */
@@ -1928,6 +2026,7 @@ export interface components {
             revenue_series: components["schemas"]["PlatformRevenueSeries"][];
             billing: components["schemas"]["PlatformOverviewBilling"];
             health: components["schemas"]["PlatformOverviewHealth"];
+            signup: components["schemas"]["PlatformOverviewSignup"];
         };
         /**
          * PlatformTenantRef
@@ -1980,6 +2079,24 @@ export interface components {
             maintenance: components["schemas"]["PlatformAttentionShop"][];
         };
         /**
+         * PlatformSignupSummary
+         * @description Self-serve provenance of a shop (`attributes.signup`); `null` for a shop provisioned in the console.
+         */
+        PlatformSignupSummary: {
+            /** @enum {string} */
+            source: "self_serve";
+            /**
+             * Format: date-time
+             * @description When the signup created the shop.
+             */
+            at: string | null;
+            /**
+             * @description The `SIGNUP_MODE` the shop was created under.
+             * @enum {string|null}
+             */
+            mode: "review" | "open" | null;
+        } | null;
+        /**
          * PlatformTenantBilling
          * @description A shop's denormalized billing state — balance of open invoices (Rial minor units), the oldest overdue due date, and whether it's flagged "due for suspension".
          */
@@ -2028,6 +2145,12 @@ export interface components {
             maintenance_message: string | null;
             /** Format: date-time */
             maintenance_until: string | null;
+            /**
+             * @description Why the system holds the shop in maintenance: `signup_review` (a self-serve shop waiting for approval) or `trial_expired` (the trial ended unpaid; a recorded payment lifts it). `null` when the shop is open or in an operator's own maintenance.
+             * @enum {string|null}
+             */
+            pause_reason: "signup_review" | "trial_expired" | null;
+            signup: components["schemas"]["PlatformSignupSummary"];
             /** @enum {string} */
             db_tier: "shared" | "dedicated";
             /** @example IRR */
@@ -2094,6 +2217,8 @@ export interface components {
                 suspended: number;
                 archived: number;
                 all: number;
+                /** @description Self-serve shops waiting in the signup review queue. */
+                review: number;
             };
         };
         /**
@@ -2149,6 +2274,12 @@ export interface components {
             maintenance_message: string | null;
             /** Format: date-time */
             maintenance_until: string | null;
+            /**
+             * @description Why the system holds the shop in maintenance: `signup_review` (a self-serve shop waiting for approval) or `trial_expired` (the trial ended unpaid; a recorded payment lifts it). `null` when the shop is open or in an operator's own maintenance.
+             * @enum {string|null}
+             */
+            pause_reason: "signup_review" | "trial_expired" | null;
+            signup: components["schemas"]["PlatformSignupSummary"];
             /** @enum {string} */
             db_tier: "shared" | "dedicated";
             currency_code: string;
@@ -2561,6 +2692,63 @@ export interface components {
             history: components["schemas"]["PlatformHealthHistoryPoint"][];
             /** @description The band cut-offs (`direction` below: a score under `warning` is a warning). */
             threshold: components["schemas"]["PlatformInfraThreshold"];
+        };
+        /**
+         * PlatformSignupDetail
+         * @description A self-serve shop's signup card on the console's shop page.
+         */
+        PlatformSignupDetail: {
+            /** Format: date-time */
+            at: string | null;
+            /** @enum {string|null} */
+            mode: "review" | "open" | null;
+            /** @description The signup ledger reference. */
+            ref: string | null;
+            /** @description The campaign tags the visitor arrived with. */
+            utm: {
+                [key: string]: string;
+            } | null;
+            terms_version: string | null;
+            /** @description The verified owner phone (local `09…` form). */
+            phone: string | null;
+            phone_masked: string | null;
+            email: string | null;
+            /** @description Other self-serve shops created from the same network (hashed IP) within a day of this one. */
+            network_shops_24h: number;
+            /** @enum {string|null} */
+            subscription_status: "trialing" | "active" | "past_due" | "canceled" | null;
+            /** Format: date */
+            trial_ends_at: string | null;
+            /**
+             * Format: date-time
+             * @description The owner's first sign-in (the signup handoff), else the last seen admin activity.
+             */
+            first_login_at: string | null;
+            products: number;
+            /** @enum {string|null} */
+            pause_reason: "signup_review" | "trial_expired" | null;
+        };
+        /**
+         * PlatformSignupSettings
+         * @description The self-serve signup settings the api runs with. Env-only (`SIGNUP_MODE`, `SIGNUP_TRIAL_DAYS`, `SIGNUP_MAX_SHOPS_PER_PHONE`, `SIGNUP_SMS_HOURLY_CAP`, `SIGNUP_BLOCKED_SLUGS`, `SIGNUP_TEST_PHONES`, `SMS_DRIVER`, `RAAYTI_ENV`): changing one is a server edit and an api restart.
+         */
+        PlatformSignupSettings: {
+            /**
+             * @description `closed` (the default) refuses every signup; `review` creates shops held for approval; `open` creates live shops.
+             * @enum {string}
+             */
+            mode: "closed" | "review" | "open";
+            /** @enum {string} */
+            environment: "production" | "staging";
+            trial_days: number;
+            max_shops_per_phone: number;
+            sms_hourly_cap: number;
+            /** @enum {string} */
+            sms_driver: "log" | "mock" | "kavenegar" | "smsir" | "ghasedak";
+            /** @description Labels added to the code's blocked list by `SIGNUP_BLOCKED_SLUGS`. */
+            blocked_slugs: number;
+            /** @description Staging test phones in effect (always 0 outside staging). */
+            test_phones: number;
         };
         /**
          * PlatformSubscriptionPlan
@@ -3920,8 +4108,10 @@ export interface operations {
                 "sort[]"?: components["parameters"]["Sort"];
                 /** @description Free-text search across slug + name. */
                 q?: string;
-                /** @description Lifecycle tab. `live` (default) = active + suspended; `all` includes archived shops. */
-                tab?: "live" | "active" | "suspended" | "archived" | "all";
+                /** @description Lifecycle tab. `live` (default) = active + suspended; `all` includes archived shops; `review` = self-serve shops held in maintenance for signup review. */
+                tab?: "live" | "active" | "suspended" | "archived" | "all" | "review";
+                /** @description `self_serve` = created by self-serve signup; `console` = provisioned by an operator. */
+                source?: "self_serve" | "console";
                 /** @description `overdue` = has an overdue open invoice; `flagged` = due for suspension. */
                 billing?: "overdue" | "flagged";
                 /** @description Health band; `unknown` also matches shops that were never scored. */
@@ -4743,6 +4933,55 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    platformTenantsSignup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signup card. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSignupDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSignupSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signup settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSignupSettings"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     platformTenantsHealthRecompute: {
