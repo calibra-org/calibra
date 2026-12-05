@@ -20,8 +20,8 @@ const BASE_HEIGHT = 28;
  * hover: the logos are not links.
  *
  * Logos are lazy, same-origin files from the shared registry, each with its box reserved (no shift)
- * and its Persian name as `alt`. An emblem shows that name beside it (hidden from assistive
- * technology, which already reads the `alt`); a wordmark stands alone.
+ * and its Persian name as `alt`. Each shows that name beside it too (hidden from assistive
+ * technology, which already reads the `alt`), the Latin wordmarks included.
  */
 export async function Rails() {
     const t = await getTranslations("rails");
@@ -47,14 +47,9 @@ export async function Rails() {
                                 {group.logos.map((logo) => (
                                     <li key={logo.code} className="flex h-7 items-center gap-2 max-md:h-6">
                                         <RailLogoImage logo={logo} alt={t.markup(`logos.${logo.code}`, plainTags)} />
-                                        {logo.kind === "mark" ? (
-                                            <span
-                                                aria-hidden="true"
-                                                className="text-mk-small font-semibold text-muted-foreground"
-                                            >
-                                                {t.rich(`logos.${logo.code}`, richTags)}
-                                            </span>
-                                        ) : null}
+                                        <span aria-hidden="true" className="text-mk-small font-semibold text-muted-foreground">
+                                            {t.rich(`logos.${logo.code}`, richTags)}
+                                        </span>
                                     </li>
                                 ))}
                             </ul>
