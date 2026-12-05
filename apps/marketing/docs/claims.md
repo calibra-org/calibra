@@ -10,10 +10,12 @@ Mocks show demo data for «ولتا» (`src/mocks/demo-shop.ts`), labelled as sa
 
 | ✓ | Claim | Where | Evidence |
 |---|---|---|---|
-| ☐ | ZarinPal works from day one; Zibal too (strip) | `hero.sub`, `rails`, `meta.description` | `apps/api/app/services/payments/providers/zarinpal_provider.ts:58`, `zibal_provider.ts:51` (both `live`); refusal of stubs `apps/api/app/services/payment_adapter_registry.ts:78-111` |
-| ☐ | Tipax, Chapar, Snapp Box, Alopeyk are ready carriers | `hero.sub`, `rails`, `meta.description` | `apps/api/app/services/shipping/carriers.ts:37-95` |
-| ☐ | SMS through Kavenegar or SMS.ir | `hero.sub`, `rails`, hero S5d, `meta.description` | `apps/api/app/services/messaging/sms_registry.ts:12,63-64` |
-| ☐ | Jalali calendar throughout | `hero.sub`, manifesto, `meta.description` | `apps/admin/src/components/ui/date-picker/smart/parse-smart.ts:17-38`; `apps/api/app/services/shipping/delivery_estimate.ts:6-10` |
+| ☐ | ZarinPal works from day one; Zibal too (strip) | `rails`, `meta.description` | `apps/api/app/services/payments/providers/zarinpal_provider.ts:58`, `zibal_provider.ts:51` (both `live`); refusal of stubs `apps/api/app/services/payment_adapter_registry.ts:78-111` |
+| ☐ | Tipax, Chapar, Snapp Box, Alopeyk are ready carriers | `rails`, `meta.description` | `apps/api/app/services/shipping/carriers.ts:37-95` |
+| ☐ | SMS through Kavenegar or SMS.ir | `rails`, hero S5d, `meta.description` | `apps/api/app/services/messaging/sms_registry.ts:12,63-64` |
+| ☐ | Jalali calendar throughout | manifesto, `meta.description` | `apps/admin/src/components/ui/date-picker/smart/parse-smart.ts:17-38`; `apps/api/app/services/shipping/delivery_estimate.ts:6-10` |
+| ☐ | The team has built more than 1,000 shops in Iran, and that experience is in Raayti | `hero.sub` | The owner's statement (2026-12-05); no code evidence, so the owner signs this row off |
+| ☐ | Fits a shop from its first product to thousands of orders (no per-day or speed figure) | `hero.title`, `hero.sub` | Capacity grows by plan, not by rebuilding: plan limits (`max_products`, `max_orders_per_month`) and the dedicated-database tier for large shops (`dbTier`), `apps/api/app/models/plan.ts:4-6`, `apps/api/app/validators/platform/plan_validator.ts:6`. Check the top plan's limits really reach thousands of orders before ticking |
 | ☐ | An order arrives, is paid, ships with a tracking code and the customer gets an SMS (hero story) | hero mock | `apps/api/app/services/payments/providers/zarinpal_provider.ts:58`; tracking `apps/admin/messages/fa.json` → `Orders.list.preview.shipping.tracking`; shipped SMS `apps/admin/messages/fa.json` → `Settings.notificationsPage.sms.order_shipped` |
 
 ## Manifesto and DM section
