@@ -9,6 +9,10 @@
  * - `data-step`: the latest step (for probes and debugging, never for styling);
  * - `data-paused`: present while the clock is frozen, so CSS animations in flight can freeze too.
  *
+ * Just before it applies a beat it dispatches {@link BEAT_EVENT} on the root (detail: the step), so a
+ * shot that animates layout (the Composer's FLIP reorder) can measure where things are *before* the
+ * stylesheet moves them, and the new layout in a microtask after.
+ *
  * Rules: the script starts when 40% of the stage is visible (or 40% of the viewport is covered by
  * it, for a stage taller than the screen), plays once per page view, and ends on a held state. It
  * pauses when the tab is hidden or under 10% of the stage is visible, and resumes once it is back
@@ -23,6 +27,9 @@ export interface ScriptBeat {
     readonly step: string;
     readonly at: number;
 }
+
+/** The event fired on the stage root right before a beat lands; `detail` is the step's name. */
+export const BEAT_EVENT = "mk:beat";
 
 /** Longest a script may run (PLAN §3.5, WCAG 2.2.2: no control needed under five seconds). */
 export const SCRIPT_MAX_MS = 5000;
@@ -83,6 +90,7 @@ export function playInView(root: HTMLElement, beats: readonly ScriptBeat[]): () 
             () => {
                 elapsed = beat.at;
                 startedAt = performance.now();
+                root.dispatchEvent(new CustomEvent(BEAT_EVENT, { detail: beat.step }));
                 seen.push(beat.step);
                 root.setAttribute("data-seen", seen.join(" "));
                 root.setAttribute("data-step", beat.step);

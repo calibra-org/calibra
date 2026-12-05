@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { playInView, type ScriptBeat } from "./in-view-script";
+import { BEAT_EVENT, playInView, type ScriptBeat } from "./in-view-script";
 
 /**
  * The shared shot clock (PLAN §3.5): it waits for 40% of the stage, plays the beats once,
@@ -85,6 +85,22 @@ describe("in-view script", () => {
         observe(1);
         vi.advanceTimersByTime(10_000);
         expect(root.getAttribute("data-seen")).toBe("a b c");
+    });
+
+    it("announces each beat before the stylesheet sees it", () => {
+        const root = stage();
+        const heard: { step: string; seenBefore: string | null }[] = [];
+        root.addEventListener(BEAT_EVENT, (event) => {
+            heard.push({ step: (event as CustomEvent<string>).detail, seenBefore: root.getAttribute("data-seen") });
+        });
+        playInView(root, BEATS);
+        observe(0.5);
+        vi.advanceTimersByTime(2000);
+        expect(heard).toEqual([
+            { step: "a", seenBefore: null },
+            { step: "b", seenBefore: "a" },
+            { step: "c", seenBefore: "a b" },
+        ]);
     });
 
     it("freezes below 10% visible and resumes where it stopped once back at 40%", () => {

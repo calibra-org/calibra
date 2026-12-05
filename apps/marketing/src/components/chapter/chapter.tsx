@@ -25,6 +25,8 @@ interface ChapterProps {
     heights?: ShotHeights;
     /** The shot's in-view script, ≤ 5 s. */
     beats?: readonly ScriptBeat[];
+    /** The beat at which the shot reorders its `[data-flip]` pieces (the Composer's sections). */
+    flipOn?: string;
 }
 
 const DEFAULT_HEIGHTS: ShotHeights = { lg: 620, sm: 320 };
@@ -48,7 +50,16 @@ const DEFAULT_HEIGHTS: ShotHeights = { lg: 620, sm: 320 };
  * The section never animates in (C10); only the shot's script moves. It defers its rendering until
  * it nears the viewport (`mk-deferred`).
  */
-export async function Chapter({ chapter, id, shot, floating, mobileFocus, heights = DEFAULT_HEIGHTS, beats }: ChapterProps) {
+export async function Chapter({
+    chapter,
+    id,
+    shot,
+    floating,
+    mobileFocus,
+    heights = DEFAULT_HEIGHTS,
+    beats,
+    flipOn,
+}: ChapterProps) {
     const t = await getTranslations(`ch.${chapter}`);
     const labels = await getTranslations("chapter");
     const features = Object.keys(t.raw("features") as Record<string, string>);
@@ -76,7 +87,7 @@ export async function Chapter({ chapter, id, shot, floating, mobileFocus, height
                 </header>
 
                 <div className="mt-(--mk-chapter-gap)">
-                    <ShotStage heights={heights} floating={floating} mobileFocus={mobileFocus} beats={beats}>
+                    <ShotStage heights={heights} floating={floating} mobileFocus={mobileFocus} beats={beats} flipOn={flipOn}>
                         {shot}
                     </ShotStage>
                 </div>

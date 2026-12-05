@@ -29,6 +29,8 @@ interface ShotStageProps {
     mobileFocus?: "shot" | "float";
     /** The shot's in-view script (ascending, ≤ 5 s). Omit for a still shot (no island hydrates). */
     beats?: readonly ScriptBeat[];
+    /** The beat at which the shot's `[data-flip]` pieces reorder and glide (WAAPI FLIP). */
+    flipOn?: string;
     /** Extra classes for the stage root, which is also the script's state root. */
     className?: string;
     /** Extra classes for the panel (the shot's paper). */
@@ -54,6 +56,7 @@ export function ShotStage({
     fade = "both",
     mobileFocus = "shot",
     beats,
+    flipOn,
     className,
     panelClassName,
 }: ShotStageProps) {
@@ -90,7 +93,7 @@ export function ShotStage({
     return beats === undefined ? (
         <div {...props}>{body}</div>
     ) : (
-        <ScriptStage beats={beats} {...props}>
+        <ScriptStage beats={beats} flipOn={flipOn} {...props}>
             {body}
         </ScriptStage>
     );

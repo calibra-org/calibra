@@ -8,6 +8,8 @@ import type { ScriptBeat } from "#/lib/in-view-script";
 interface ScriptStageProps extends HTMLAttributes<HTMLDivElement> {
     /** The script's beat table (ascending, ≤ 5 s); `[]` renders a still stage. */
     beats: readonly ScriptBeat[];
+    /** A beat at which the stylesheet reorders `[data-flip]` children; they glide there (`#/lib/flip`). */
+    flipOn?: string;
     children: ReactNode;
 }
 
@@ -19,8 +21,11 @@ interface ScriptStageProps extends HTMLAttributes<HTMLDivElement> {
  * (the hero's gate): there the CSS already shows the final state, and Save-Data marks
  * `<html data-save-data>` for it, as the hero does. The server render has no `data-seen`, so the no-JS view is the shot's
  * calm first state.
+ *
+ * With `flipOn`, the FLIP helper comes in the same deferred fetch and listens before the clock
+ * starts, so the reorder beat always finds it ready.
  */
-export function ScriptStage({ beats, children, ...props }: ScriptStageProps) {
+export function ScriptStage({ beats, flipOn, children, ...props }: ScriptStageProps) {
     const root = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const stage = root.current;
@@ -30,16 +35,20 @@ export function ScriptStage({ beats, children, ...props }: ScriptStageProps) {
             document.documentElement.setAttribute("data-save-data", "");
             return;
         }
-        let dispose: (() => void) | undefined;
+        const disposers: (() => void)[] = [];
         let cancelled = false;
-        void import("#/lib/in-view-script").then(({ playInView }) => {
-            if (!cancelled) dispose = playInView(stage, beats);
-        });
+        void Promise.all([import("#/lib/in-view-script"), flipOn === undefined ? undefined : import("#/lib/flip")]).then(
+            ([{ playInView }, flip]) => {
+                if (cancelled) return;
+                if (flip !== undefined && flipOn !== undefined) disposers.push(flip.flipOnBeat(stage, flipOn));
+                disposers.push(playInView(stage, beats));
+            },
+        );
         return () => {
             cancelled = true;
-            dispose?.();
+            for (const dispose of disposers) dispose();
         };
-    }, [beats]);
+    }, [beats, flipOn]);
     return (
         <div ref={root} data-script="" {...props}>
             {children}
