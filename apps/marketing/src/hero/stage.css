@@ -243,6 +243,15 @@
     translate: 0 calc((1 - var(--s1)) * 8px - var(--s3b) * 4px);
 }
 
+/**
+ * The toast's content follows the same beat on its own layer, so S3b can clear the words before the
+ * paper (see the motion rules): a half-faded card over «افزودن محصول» and the date picker otherwise
+ * shows two lines of text through each other for most of the exit (final review P4, item 8).
+ */
+.hx-toast > * {
+    opacity: var(--on, 0);
+}
+
 /** The bell's unread dot pops in. */
 .hx-dot {
     opacity: var(--on, 0);
@@ -823,15 +832,27 @@
             clip-path 600ms steps(10, jump-end);
     }
 
-    /** The toast leaves on the admin's ease-out (S3b, 300ms) and arrives on the spring (S1). */
+    /**
+     * The toast arrives on the spring (S1), content and paper together. It leaves (S3b) in two
+     * layers: the words go first (100ms), then, once they are gone, the paper and its shadow
+     * dissolve (200ms) and rise their 4px, so the page header shows through a blank card, never
+     * through the toast's text. 300ms in all, the admin's exit.
+     */
     [data-hero] .hx-toast {
         transition-property: opacity, translate;
-        transition-duration: 300ms;
+        transition-duration: 200ms;
+        transition-delay: 100ms;
         transition-timing-function: var(--ease-out);
     }
 
-    [data-hero]:is([data-step="s1"], [data-step="s1b"], [data-step="s2"], [data-step="s3"]) .hx-toast {
+    [data-hero] .hx-toast > * {
+        transition: opacity 100ms var(--ease-out);
+    }
+
+    [data-hero]:is([data-step="s1"], [data-step="s1b"], [data-step="s2"], [data-step="s3"]) :is(.hx-toast, .hx-toast > *) {
+        transition-property: opacity, translate;
         transition-duration: var(--mk-spring-duration);
+        transition-delay: 0ms;
         transition-timing-function: var(--mk-spring);
     }
 
