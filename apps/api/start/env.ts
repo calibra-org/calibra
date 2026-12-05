@@ -85,6 +85,19 @@ export default await Env.create(new URL("../", import.meta.url), {
      */
     SMS_WEBHOOK_TOKEN: Env.schema.string.optional(),
     /**
+     * Operator alerts for new marketing leads (`#services/platform/operator_notifier`), every channel
+     * off while its keys are unset. `OPS_BALE_BOT_TOKEN` + `OPS_BALE_CHAT_ID` post to Bale's
+     * Telegram-compatible bot API (`OPS_BALE_API_BASE`, default `https://tapi.bale.ai`), which the
+     * Iranian VPS can reach; Telegram's own API is filtered there. `OPS_SMS_TO` texts an ops mobile
+     * through the platform SMS account. `LEAD_AUTOREPLY_SMS=true` also texts the lead a short
+     * confirmation. All of it runs after the response and never fails the request.
+     */
+    OPS_BALE_BOT_TOKEN: Env.schema.string.optional(),
+    OPS_BALE_CHAT_ID: Env.schema.string.optional(),
+    OPS_BALE_API_BASE: Env.schema.string.optional({ format: "url", tld: false }),
+    OPS_SMS_TO: Env.schema.string.optional(),
+    LEAD_AUTOREPLY_SMS: Env.schema.boolean.optional(),
+    /**
      * Public base URL of this API, used to build provider delivery-report callback URLs
      * (`{API_PUBLIC_URL}/api/v1/webhooks/sms/{driver}`). Defaults to `http://127.0.0.1:$PORT`.
      */
