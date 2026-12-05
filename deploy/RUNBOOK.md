@@ -293,7 +293,7 @@ project's `IRAN-MIRRORS.md`). **Re-measure: mirrors decay.** `bootstrap.sh probe
 
 | Host | Service | Notes |
 |---|---|---|
-| `<domain>` (the apex) | `marketing` (Next, :3003) | raayti.com, the landing: CSP, `X-Frame-Options: DENY`, pages cached 5 min |
+| `<domain>` (the apex) | `marketing` (Next, :3003) | raayti.com, the landing: CSP, `X-Frame-Options: DENY`, pages cached 5 min (+5 stale) |
 | `www.<domain>`, `<shop-domain>`, `www.<shop-domain>` | Caddy | 301 to `https://<domain>` |
 | `api.<domain>` | `api` (AdonisJS, :3333) | `/metrics`, `/health/ready`, `/internal/*` refused at the edge; so are `/api/v1/leads` and `/api/v1/signup` (only the marketing server calls them, over `http://api:3333`) |
 | `console.<domain>` | `platform` (Next, :3002) | Agency control plane |
@@ -311,7 +311,7 @@ builds an indexable site. Build production's marketing image from the production
 never retag a staging one for production: it would answer 200 everywhere while serving `noindex`, a
 disallow-all `robots.txt` and staging canonicals. `deploy.sh` checks this on production
 (`marketing_origin`: the apex `robots.txt` must not disallow `/`, the home canonical must be
-`https://<domain>`) and rolls back when it fails.
+`https://<domain>`) and, when it fails, rolls the landing alone back to its previous image.
 
 On one apex the shop wildcard `*.<domain>` also matches `api.`, `console.`, `media.`, `mail.`, …
 They are kept apart in three layers:
@@ -662,14 +662,22 @@ docker compose run --rm api node ace platform:operator:create --email=ops@<domai
 2. Runs migrations on `postgres_admin`. If they fail, it stops before anything restarts.
 3. Runs `db:seed:system`, which is idempotent.
 4. Restarts api, worker, scheduler, apps, `cache-redis` and edge.
-5. Health-gates: API readiness (DB + Redis) and edge liveness for api, console and the marketing apex;
-   on production also the apex's origin (`marketing_origin`: `robots.txt` allows the site and the home
-   canonical is `https://<domain>`).
+5. Health-gates the commerce release: API readiness (DB + Redis) and edge liveness for api and console.
 6. Records `.release` / `.release.previous`.
 7. Warms the storefront: page shells are keyed by the build, so the new image renders every active
    shop's home and listing once from inside `web` (best effort; a skipped warm-up only means slower
    first visits).
-8. If the health gate fails, it rolls back to the previous tag automatically.
+8. Gates the landing on its own: the apex `/api/health`, and on production its origin
+   (`marketing_origin`: `robots.txt` allows the site and the home canonical is `https://<domain>`).
+9. If the commerce gate fails, it rolls everything back to the previous tag automatically.
+
+The landing has its own tag, `RAAYTI_MARKETING_TAG` in `.env` (empty = `RAAYTI_TAG`; `deploy.sh`
+pins it). It is the least critical surface, so it never vetoes the commerce release, by design:
+
+- A broken landing (step 8) rolls back alone to the image it ran before. api, panels and shops stay
+  on the new tag, and the run exits non-zero with the landing named in the log.
+- A tag whose `raayti-marketing` image is missing from the registry still rolls api, panels and shops
+  forward. The apex keeps its current landing, and the run exits non-zero.
 
 Deploy outside the shops' busy hours. The worker drains in-flight jobs on SIGTERM (2 min grace).
 
@@ -691,9 +699,14 @@ Deploy outside the shops' busy hours. The worker drains in-flight jobs on SIGTER
 ./deploy.sh <older-sha>         # or any earlier tag still in the registry
 ```
 
-Rolling back to a tag from before the marketing service existed (no `raayti-marketing:<tag>`) leaves
-the `marketing` container on its old image or, on a fresh box, absent: the apex answers 502 until a
-tag with the image is deployed. Every other host is unaffected.
+Rolling back to a tag from before the marketing service existed (no `raayti-marketing:<tag>`) brings
+api, panels and shops back on that tag and keeps the landing on the image it runs now: `deploy.sh`
+pulls the landing separately, leaves `RAAYTI_MARKETING_TAG` on the current landing when the pull
+fails, and gates the apex on its own. The same holds for the automatic rollback after a failed first
+release with a landing. Only a box that has never had a landing image has no apex: the run then
+says so, exits non-zero, and the apex answers 502 until a tag with a marketing image is deployed.
+`deploy/rehearsal/deploy-rollback.sh` (`rehearsal.sh deploy-rollback`, seconds, no docker) rehearses
+each of these paths.
 
 Data rollback means a point-in-time restore from backup (below). It is a last resort, because it
 loses every order since that backup.

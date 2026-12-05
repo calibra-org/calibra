@@ -3,9 +3,11 @@
 # the VPS, a registry:2 container plays the image registry, a pull-through cache plays the Docker Hub
 # mirror. The real deploy/remote.sh drives the real deploy/bootstrap.sh over real ssh.
 #
-#   rehearsal.sh all          edge layouts → build (if needed) → up → probe test → bootstrap → mail
+#   rehearsal.sh all          edge layouts → deploy rollback → build (if needed) → up → probe test → bootstrap → mail
 #                             checks → re-run → smoke (incl. mail delivery + DKIM) → down
 #   rehearsal.sh edge-layouts the Caddyfile's host routing, one apex and two (edge-layouts.sh)
+#   rehearsal.sh deploy-rollback  deploy.sh's release and rollback paths against stub docker/curl,
+#                             incl. a rollback to a tag without a marketing image (deploy-rollback.sh)
 #   rehearsal.sh build [--rebuild] [api|platform|admin|web|marketing …]   build the images (staging domains baked
 #                             in) and push them; names limit a rebuild to those images
 #   rehearsal.sh up           registry, mirror, fake mirrors, mail catcher (the test domain's "MX"),
@@ -292,6 +294,7 @@ cmd_all() {
     local t0 rc=0
     t0=$(date +%s)
     "$HERE/edge-layouts.sh" || rc=1
+    "$HERE/deploy-rollback.sh" || rc=1
     cmd_build
     cmd_up
     cmd_probe_test || rc=1
@@ -315,9 +318,10 @@ case "${1:-all}" in
     mail-assert) cmd_mail_assert ;;
     smoke) cmd_smoke ;;
     edge-layouts) shift; "$HERE/edge-layouts.sh" "$@" ;;
+    deploy-rollback) "$HERE/deploy-rollback.sh" ;;
     ssh) shift; vps_ssh -t "$@" ;;
     remote) shift; remote "$@" ;;
     down) shift; cmd_down "$@" ;;
-    -h | --help) sed -n '2,20p' "$0" ;;
+    -h | --help) sed -n '2,22p' "$0" ;;
     *) die "unknown command $1 (see --help)" ;;
 esac

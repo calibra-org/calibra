@@ -288,9 +288,11 @@ services:
     # action, the lead form, which calls the api over the internal network with the browser's IP
     # (Caddy's X-Real-IP); its dynamic `edge` address is inside EDGE_IP_RANGE, so the api's
     # TRUST_PROXY accepts the forwarded address. No depends_on: the landing stays up when the api
-    # is down, and the form then shows its "try again later" copy.
+    # is down, and the form then shows its "try again later" copy. Its own tag (RAAYTI_MARKETING_TAG,
+    # empty = RAAYTI_TAG): deploy.sh keeps the landing on its current image when a rollback target
+    # predates it, and rolls a broken landing back alone (RUNBOOK.md §Rollback).
     marketing:
-        image: ${RAAYTI_REGISTRY}/raayti-marketing:${RAAYTI_TAG}
+        image: ${RAAYTI_REGISTRY}/raayti-marketing:${RAAYTI_MARKETING_TAG:-${RAAYTI_TAG}}
         restart: unless-stopped
         logging: *logging
         environment:
