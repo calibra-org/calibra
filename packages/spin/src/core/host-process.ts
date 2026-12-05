@@ -132,7 +132,7 @@ export async function startHostProcess(opts: StartHostOptions): Promise<StartHos
 }
 
 /** The host services that are `next dev` servers (Turbopack, with a disk cache to persist on exit). */
-export const NEXT_DEV_SERVICES: ReadonlySet<string> = new Set(["admin", "web", "platform"]);
+export const NEXT_DEV_SERVICES: ReadonlySet<string> = new Set(["admin", "web", "platform", "marketing"]);
 
 /**
  * How long a service gets between SIGTERM and SIGKILL. A `next dev` server persists Turbopack's disk

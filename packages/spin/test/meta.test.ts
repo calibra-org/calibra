@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { backfillSchema, MetaSchema } from "../src/core/meta";
+import { claimedPorts, layoutFromBase, OVERFLOW_PORTS, pickOverflowPort, PORT_BASE, ROLES } from "../src/core/ports";
 
 /**
  * Forward-migration must let an older meta parse cleanly: fill newly-added port roles + missing
@@ -83,5 +84,63 @@ describe("meta forward-migration", () => {
         const migrated = MetaSchema.parse(backfillSchema(legacyMeta()));
         expect(migrated.tls).toBe(true);
         expect(migrated.seeded).toBe(false);
+    });
+});
+
+/**
+ * The stride grew 23 → 24 with the `marketing` role. A meta allocated under stride 23 stores all 23
+ * of its ports; none may move, and its `base + 23` (the next stride-23 slot's `db`) must never become
+ * its marketing port.
+ */
+describe("a stride-23 meta after the marketing role", () => {
+    const slot = 5;
+    const base = PORT_BASE + slot * 23;
+    const nextSlotDb = PORT_BASE + (slot + 1) * 23;
+    const stride23Ports = Object.fromEntries(
+        ROLES.filter((role) => role !== "marketing").map((role, offset) => [role, base + offset]),
+    );
+
+    function stride23Meta() {
+        return {
+            slug: "old-stride",
+            branch: "spin/old-stride",
+            composeProject: "raayti-spin-old-stride",
+            worktreePath: "/repo/.claude/worktrees/old-stride",
+            ports: { ...stride23Ports },
+            appKey: "preexisting-app-key-value-kept-stable-aaaa",
+            profile: "lite",
+            createdAt: "2026-01-01T00:00:00.000Z",
+        };
+    }
+
+    it("keeps every one of its 23 ports", () => {
+        const migrated = MetaSchema.parse(backfillSchema(stride23Meta()));
+        for (const [role, port] of Object.entries(stride23Ports)) {
+            expect(migrated.ports[role as keyof typeof migrated.ports]).toBe(port);
+        }
+        expect(Object.keys(migrated.ports)).toHaveLength(23);
+    });
+
+    it("is not given base + 23, which is the next stride-23 slot's db", () => {
+        expect(layoutFromBase(base).marketing).toBe(nextSlotDb);
+        const migrated = MetaSchema.parse(backfillSchema(stride23Meta()));
+        expect(migrated.ports.marketing).toBeUndefined();
+    });
+
+    it("gets its marketing port from the overflow range when it first opts in", async () => {
+        const migrated = MetaSchema.parse(backfillSchema(stride23Meta()));
+        const neighbour = { ports: layoutFromBase(nextSlotDb) };
+        const port = await pickOverflowPort(claimedPorts([migrated, neighbour]), async () => false);
+        expect(port).toBe(OVERFLOW_PORTS[0]);
+        expect(port).not.toBe(nextSlotDb);
+        expect(Object.values(stride23Ports)).not.toContain(port);
+    });
+
+    it("never fills marketing on a meta that has every other role either", () => {
+        const raw = stride23Meta();
+        delete (raw.ports as Record<string, unknown>).minio;
+        const migrated = MetaSchema.parse(backfillSchema(raw));
+        expect(migrated.ports.minio).toBe(base + 22);
+        expect(migrated.ports.marketing).toBeUndefined();
     });
 });

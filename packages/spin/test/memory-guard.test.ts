@@ -85,7 +85,7 @@ describe("resolveMemoryGuardConfig", () => {
 
 describe("guarded services", () => {
     it("are exactly the Next dev servers", () => {
-        expect([...GUARDED_SERVICES]).toEqual(["admin", "web", "platform"]);
+        expect([...GUARDED_SERVICES]).toEqual(["admin", "web", "platform", "marketing"]);
     });
 });
 

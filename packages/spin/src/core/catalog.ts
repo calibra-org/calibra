@@ -123,6 +123,20 @@ export const SERVICES: ServiceDef[] = [
         health: { kind: "http", path: "/", viaCaddy: false },
     },
     {
+        /**
+         * raayti.com, the marketing landing. Opt-in (`--with-marketing`): it is not needed to serve
+         * a shop and every `next dev` costs RAM. On `www.` because the bare `<slug>.raayti.localhost`
+         * is the spin panel. A spin that never ran it has no spawn manifest and reads "unknown".
+         */
+        id: "marketing",
+        label: "Marketing site",
+        category: "app",
+        kind: "host",
+        portRole: "marketing",
+        caddy: { subdomain: "www", upstream: "host" },
+        health: { kind: "http", path: "/api/health", viaCaddy: false },
+    },
+    {
         id: "agent",
         label: "Spin panel",
         category: "app",

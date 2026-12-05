@@ -99,7 +99,7 @@ function consoleUrl(meta: SpinMeta): string {
  */
 export function nextDevAllowedOrigins(meta: SpinMeta): string {
     const domain = spinDomain(meta);
-    const origins = [`admin.${domain}`, `web.${domain}`, `api.${domain}`, `console.${domain}`];
+    const origins = [`admin.${domain}`, `web.${domain}`, `api.${domain}`, `console.${domain}`, `www.${domain}`];
     for (const tenant of DEMO_TENANTS) {
         origins.push(`${tenant.slug}.admin.${domain}`, `${tenant.slug}.web.${domain}`);
         origins.push(`${tenant.slug}.admin.localhost`, `${tenant.slug}.shops.localhost`);
@@ -256,6 +256,27 @@ export function renderPlatformEnv(meta: SpinMeta): string | null {
     ].join("\n");
 }
 
+/**
+ * Render `apps/marketing/.env.local`, or `null` when the spin has no marketing port (it never ran
+ * with `--with-marketing`, so the operator's own file is left alone). The site's origin is its Caddy
+ * host, `www.<slug>.raayti.localhost`, so canonicals and the share card point where it is served; the
+ * lead form's server action calls this spin's API directly. Signup stays closed (P9 flips it).
+ */
+export function renderMarketingEnv(meta: SpinMeta): string | null {
+    const port = effectivePort(meta, "marketing");
+    if (port === null) return null;
+    const httpsPort = effectivePort(meta, "caddyHttps");
+    const siteUrl = httpsPort === null ? `http://localhost:${port}` : caddyBaseUrl(meta, `www.${spinDomain(meta)}`);
+    return [
+        envHeader(meta.slug),
+        `NEXT_PUBLIC_SITE_URL=${siteUrl}`,
+        "NEXT_PUBLIC_DEFAULT_LOCALE=fa",
+        `API_BASE_URL=http://${HOST_LOOPBACK}:${meta.ports.api}`,
+        "NEXT_PUBLIC_SIGNUP_OPEN=false",
+        "",
+    ].join("\n");
+}
+
 function requireSecret(meta: SpinMeta, key: "appKey" | "meiliMasterKey" | "glitchtipSecretKey"): string {
     const value = meta[key];
     if (!value) throw new Error(`spin "${meta.slug}" meta is missing secret "${key}"`);
@@ -270,6 +291,10 @@ export async function renderEnvFiles(meta: SpinMeta): Promise<void> {
     const platformEnv = renderPlatformEnv(meta);
     if (platformEnv) {
         await writeFile(join(meta.worktreePath, "apps/platform/.env.local"), platformEnv);
+    }
+    const marketingEnv = renderMarketingEnv(meta);
+    if (marketingEnv) {
+        await writeFile(join(meta.worktreePath, "apps/marketing/.env.local"), marketingEnv);
     }
 }
 

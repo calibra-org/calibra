@@ -121,7 +121,20 @@ function ServicesGrid({ services }: { services: ServiceRow[] }) {
     );
 }
 
-const LOG_STREAMS = ["api.ndjson", "api", "admin", "web", "platform", "queue", "agent", "db", "redis", "caddy", "grafana"];
+const LOG_STREAMS = [
+    "api.ndjson",
+    "api",
+    "admin",
+    "web",
+    "platform",
+    "marketing",
+    "queue",
+    "agent",
+    "db",
+    "redis",
+    "caddy",
+    "grafana",
+];
 
 function LogViewer() {
     const [stream, setStream] = useState<string>("api.ndjson");

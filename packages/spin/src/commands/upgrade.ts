@@ -4,7 +4,7 @@ import { observabilityComposeServices } from "../core/catalog";
 import { composeRemove } from "../core/compose";
 import { buildComposeOptions } from "../core/compose-assembly";
 import { printHandoffCard } from "../core/handoff";
-import { loadMetaOrFail, writeMeta } from "../core/meta";
+import { ensureMarketingPort, loadMetaOrFail, writeMeta } from "../core/meta";
 import { runPipeline } from "../core/pipeline";
 import { pipelineSteps } from "../core/pipeline-steps";
 import { LOCAL_SLUG } from "../core/slug";
@@ -21,7 +21,7 @@ import { log } from "../log";
  * `waitInfra` gates on the observability stack it now expects. Host processes are restarted by
  * `startServers` so the api boots with the OTLP exporter enabled.
  */
-export async function runUpgrade(slug: string, opts: { web?: boolean }): Promise<void> {
+export async function runUpgrade(slug: string, opts: { web?: boolean; withMarketing?: boolean }): Promise<void> {
     const meta = await loadMetaOrFail(slug);
     if (meta.profile === "full") {
         log.skip(`spin ${slug} already runs the full profile`);
@@ -31,14 +31,17 @@ export async function runUpgrade(slug: string, opts: { web?: boolean }): Promise
     meta.profile = "full";
     await writeMeta(meta);
     log.info(`spin ${slug} — upgrading lite → full (observability + error tracking)`);
+    const withMarketing = Boolean(opts.withMarketing);
+    if (withMarketing) await ensureMarketingPort(meta);
 
     await runPipeline(pipelineSteps(), {
         meta,
         compose: buildComposeOptions(meta),
         worktree: slug !== LOCAL_SLUG,
         withWeb: opts.web !== false,
+        withMarketing,
     });
-    printHandoffCard(meta, { withWeb: opts.web !== false });
+    printHandoffCard(meta, { withWeb: opts.web !== false, withMarketing });
 }
 
 /**
@@ -71,7 +74,8 @@ export function registerUpgrade(program: Command): void {
         .description("add the observability stack to a running lite spin (keeps data + ports)")
         .option("--no-web", "skip the storefront (web); it restarts by default")
         .option("--with-web", "no-op: the storefront restarts by default (kept for old scripts)")
-        .action(async (slug: string, opts: { web?: boolean }) => {
+        .option("--with-marketing", "also run the raayti.com marketing site (next dev, off by default)")
+        .action(async (slug: string, opts: { web?: boolean; withMarketing?: boolean }) => {
             await runUpgrade(slug, opts);
         });
 

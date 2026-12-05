@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import type { SpinProfile } from "./catalog";
 import { MAIN_REPO_ROOT, metaPath, STATE_DIR, WORKTREES_DIR } from "./paths";
-import { allocatePorts, layoutFromBase, type SpinPorts } from "./ports";
+import { allocatePorts, claimedPorts, layoutFromBase, NO_BACKFILL_ROLES, pickOverflowPort, type SpinPorts } from "./ports";
 import { backfillSecrets, generateSecrets } from "./secrets";
 import { composeProjectName, LOCAL_SLUG } from "./slug";
 
@@ -44,6 +44,7 @@ const PortsSchema = z
         spinAgent: z.number().optional(),
         platform: z.number().optional(),
         minio: z.number().optional(),
+        marketing: z.number().optional(),
     })
     .passthrough();
 
@@ -98,12 +99,17 @@ export interface InitMetaOptions {
  * {@link import("./ports").effectivePort}'s shared-container fallback, so backfilling them
  * would point at host ports with no container behind them. Existing values are preserved
  * verbatim; only holes are filled (e.g. a meta created before the `platform` role).
+ *
+ * {@link NO_BACKFILL_ROLES} are never filled here: on a meta allocated with a narrower stride
+ * their offset is the neighbouring slot's `db`. They stay absent until {@link ensureMarketingPort}
+ * picks a free port for them.
  */
 function backfillPorts(raw: Record<string, unknown>): Record<string, unknown> {
     const ports = (raw.ports ?? {}) as Partial<SpinPorts>;
     if (typeof ports.db !== "number") return raw;
     if (typeof ports.redis !== "number") return raw;
     const full = layoutFromBase(ports.db) as Record<string, number>;
+    for (const role of NO_BACKFILL_ROLES) delete full[role];
     const merged: Record<string, number> = { ...full };
     for (const [key, value] of Object.entries(ports as Record<string, unknown>)) {
         if (typeof value === "number") merged[key] = value;
@@ -188,7 +194,7 @@ export async function loadOrInitMeta(slug: string, opts: InitMetaOptions = {}): 
     const existing = await loadMeta(slug);
     if (existing) return applyFlags(existing, opts);
 
-    const ports = await allocatePorts(slug);
+    const ports = await allocatePorts(slug, await otherSpinsPorts(slug));
     const now = new Date().toISOString();
     const fresh: SpinMeta = {
         slug,
@@ -221,7 +227,7 @@ export async function loadOrInitLocalMeta(opts: InitMetaOptions = {}): Promise<S
         return withFlags;
     }
 
-    const ports = await allocatePorts(LOCAL_SLUG);
+    const ports = await allocatePorts(LOCAL_SLUG, await otherSpinsPorts(LOCAL_SLUG));
     const now = new Date().toISOString();
     const fresh: SpinMeta = {
         slug: LOCAL_SLUG,
@@ -238,6 +244,26 @@ export async function loadOrInitLocalMeta(opts: InitMetaOptions = {}): Promise<S
     };
     await writeMeta(fresh);
     return fresh;
+}
+
+/** Every port the other spins' metas store, running or not. */
+async function otherSpinsPorts(slug: string): Promise<Set<number>> {
+    return claimedPorts((await listMeta()).filter((meta) => meta.slug !== slug));
+}
+
+/**
+ * The opt-in marketing site's port (`--with-marketing`). A meta allocated since the role existed
+ * has it from its layout (`base + 23`). An older meta never takes `base + 23` (the next stride-23
+ * slot's `db`): it gets the first free overflow port no other spin claims, persisted so the site
+ * keeps the same URL afterwards. Every other port of the meta is left exactly as it was.
+ */
+export async function ensureMarketingPort(meta: SpinMeta): Promise<number> {
+    if (typeof meta.ports.marketing === "number") return meta.ports.marketing;
+    const claimed = claimedPorts([...(await listMeta()).filter((other) => other.slug !== meta.slug), meta]);
+    const port = await pickOverflowPort(claimed);
+    meta.ports.marketing = port;
+    await writeMeta(meta);
+    return port;
 }
 
 function applyFlags(meta: SpinMeta, opts: InitMetaOptions): SpinMeta {

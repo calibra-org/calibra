@@ -20,6 +20,8 @@ export interface PipelineContext {
     worktree: boolean;
     /** Start the storefront too (on by default; `--no-web` skips it). */
     withWeb: boolean;
+    /** Start the marketing site too (off by default; `--with-marketing` opts in). */
+    withMarketing: boolean;
 }
 
 export interface PipelineStep {

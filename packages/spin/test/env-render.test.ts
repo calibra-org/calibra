@@ -4,6 +4,7 @@ import {
     nextDevAllowedOrigins,
     renderApiEnv,
     renderCaddyfile,
+    renderMarketingEnv,
     renderPlatformEnv,
     renderWebEnv,
     SPIN_ENV_HEADER_MARKER,
@@ -130,5 +131,33 @@ describe("renderPlatformEnv", () => {
 
     it("renders when the platform port is present", () => {
         expect(renderPlatformEnv(makeMeta())).toContain("NEXT_PUBLIC_API_BASE_URL=");
+    });
+});
+
+describe("the opt-in marketing site", () => {
+    function withoutMarketing(): SpinMeta {
+        const meta = makeMeta();
+        delete meta.ports.marketing;
+        return meta;
+    }
+
+    it("renders no env and no Caddy block for a spin that never opted in", () => {
+        const meta = withoutMarketing();
+        expect(renderMarketingEnv(meta)).toBeNull();
+        expect(renderCaddyfile(meta)).not.toContain("www.demo.raayti.localhost");
+    });
+
+    it("serves www.<slug> from the host port, with the site URL on its Caddy host and the spin's own API", () => {
+        const meta = makeMeta();
+        const port = meta.ports.marketing!;
+        expect(renderCaddyfile(meta)).toContain(
+            `www.demo.raayti.localhost {\n    tls internal\n    reverse_proxy host.docker.internal:${port}\n}`,
+        );
+        const env = renderMarketingEnv(meta)!;
+        expect(env.split("\n")[0]).toContain(SPIN_ENV_HEADER_MARKER);
+        expect(env).toContain(`NEXT_PUBLIC_SITE_URL=https://www.demo.raayti.localhost:${meta.ports.caddyHttps}`);
+        expect(env).toContain(`API_BASE_URL=http://127.0.0.1:${meta.ports.api}`);
+        expect(env).toContain("NEXT_PUBLIC_SIGNUP_OPEN=false");
+        expect(nextDevAllowedOrigins(meta).split(",")).toContain("www.demo.raayti.localhost");
     });
 });

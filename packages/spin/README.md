@@ -12,12 +12,14 @@ This package replaces the legacy `scripts/spin/*.mjs` + `scripts/spin-agent.mjs`
 pnpm spin <slug>                 # worktree spin: fresh worktree + branch + dedicated stack
 pnpm spin <slug> --no-web        # skip the storefront (it starts by default)
 pnpm spin <slug> --full          # start with observability + error tracking too
+pnpm spin <slug> --with-marketing   # also run the raayti.com landing (off by default)
 pnpm spin upgrade <slug>         # add observability to a running lite spin (keeps data + ports)
 pnpm spin downgrade <slug>       # remove it again, back to lite
 pnpm spin stop <slug>            # stop containers + host processes (volumes survive)
 pnpm spin stop <slug> --purge --remove   # wipe volumes + drop the worktree/branch
 
 just spin                        # in-place spin against the CURRENT checkout (slug = local)
+just spin --with-marketing       # … plus the marketing site at https://www.local.raayti.localhost:<caddy>
 just spin-upgrade                # promote the in-place spin to full
 just spin-downgrade              # drop it back to lite
 just spin-down                   # tear the in-place spin down (--purge to wipe volumes)
@@ -127,6 +129,24 @@ policy (objects are readable by URL, the bucket is not listable). The `MEDIA_*` 
 The port role was appended at offset 22 (`PORTS_PER_SLOT` 22 → 23). Older metas backfill it as
 `base + 22`; if that collides with a neighbouring spin, `pnpm spin stop <slug> --purge --remove` and
 re-spin to get a fresh block.
+
+## Marketing site (opt-in)
+
+`--with-marketing` on `local`, `start` and `upgrade` also runs `apps/marketing` (raayti.com) as a
+`next dev` host process at `https://www.<slug>.raayti.localhost:<caddy-https>` (`www.` because the
+bare `<slug>.raayti.localhost` is this panel). It is off by default because every `next dev` costs
+RAM; without the flag no marketing process starts, even on a spin that ran it before. Its
+`apps/marketing/.env.local` is rendered once the spin has a marketing port (site URL = that Caddy
+host, `API_BASE_URL` = this spin's API, signup closed), so an operator's own file is only replaced
+after the first `--with-marketing`. Without a spin, `pnpm dev:marketing` on :3003 still works.
+
+The role was appended at offset 23 and the slot stride grew 23 → 24 (`TOTAL_SLOTS` 43 → 41, so
+41 × 24 = 984 still fits 13xxx). Unlike earlier roles, `marketing` is **not** backfilled from
+`base + 23`: on a meta allocated with stride 23 that is the next slot's `db` port. Such a meta keeps
+all 23 ports and gets its marketing port, the first time it opts in, from the overflow range
+13989–13999, which no slot layout of either stride uses; the choice is persisted. New allocations
+also skip any slot that overlaps a port another meta stores, since a stopped stride-23 spin's block
+straddles two stride-24 slots. `test/meta.test.ts` pins the stride-23 case.
 
 ## Trusting the local CA
 

@@ -53,7 +53,7 @@ describe("nextDevEnv", () => {
 
 describe("stopGraceMs", () => {
     it("gives the next dev servers time to persist their cache, and everything else 5 s", () => {
-        expect([...NEXT_DEV_SERVICES].sort()).toEqual(["admin", "platform", "web"]);
+        expect([...NEXT_DEV_SERVICES].sort()).toEqual(["admin", "marketing", "platform", "web"]);
         for (const service of NEXT_DEV_SERVICES) expect(stopGraceMs(service)).toBe(30_000);
         for (const service of ["api", "queue", "agent"]) expect(stopGraceMs(service)).toBe(5_000);
     });

@@ -17,7 +17,7 @@ import { isPortListening } from "./probes";
  */
 
 /** Every host service this spin can run, in teardown order. */
-export const HOST_SERVICE_IDS = ["api", "admin", "queue", "web", "agent", "platform"] as const;
+export const HOST_SERVICE_IDS = ["api", "admin", "queue", "web", "agent", "platform", "marketing"] as const;
 
 /**
  * Every queue the API dispatches onto. `default` carries the control-plane schedules (billing
@@ -80,8 +80,18 @@ async function spawn(
     log[result.started ? "step" : "skip"](`${service}${result.started ? ` (pid ${result.pid})` : " already running"}`);
 }
 
-/** Start the host processes for a spin. `admin` always starts; `web` starts unless the spin was started with `--no-web`. */
-export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean }): Promise<void> {
+/** Which optional apps a bring-up starts: `web` unless `--no-web`, `marketing` only with `--with-marketing`. */
+export interface HostServerOptions {
+    withWeb: boolean;
+    withMarketing: boolean;
+}
+
+/**
+ * Start the host processes for a spin. `admin` always starts; `web` starts unless the spin was
+ * started with `--no-web`; `marketing` only with `--with-marketing` (its port is ensured by the
+ * command before the pipeline renders env and Caddy).
+ */
+export async function startHostServers(meta: SpinMeta, opts: HostServerOptions): Promise<void> {
     const wt = meta.worktreePath;
     const origins = nextDevAllowedOrigins(meta);
 
@@ -146,6 +156,21 @@ export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean 
             },
         );
     }
+    const marketingPort = opts.withMarketing ? effectivePort(meta, "marketing") : null;
+    if (marketingPort !== null) {
+        await spawn(
+            meta,
+            "marketing",
+            "pnpm",
+            ["exec", "next", "dev", "-H", NEXT_DEV_HOST, "-p", String(marketingPort)],
+            join(wt, "apps/marketing"),
+            {
+                PORT: String(marketingPort),
+                NEXT_DEV_ALLOWED_ORIGINS: origins,
+                ...nextDevEnv(),
+            },
+        );
+    }
     await spawn(
         meta,
         "agent",
@@ -158,12 +183,12 @@ export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean 
 
 /**
  * Block until the app ports answer. `api` + `admin` are fatal (the primary surfaces — if they
- * don't come up the spin is unusable). `web` + `platform` are **non-fatal**: a single secondary app
+ * don't come up the spin is unusable). `web`, `platform` and `marketing` are **non-fatal**: a single secondary app
  * failing (e.g. a drifted `node_modules` missing its `next` bin — run `pnpm install`) shouldn't
  * discard an otherwise-healthy stack, so it warns loudly and continues. The portless queue worker
  * is checked by pid and also non-fatal.
  */
-export async function waitForServersReady(meta: SpinMeta, opts: { withWeb: boolean }): Promise<void> {
+export async function waitForServersReady(meta: SpinMeta, opts: HostServerOptions): Promise<void> {
     const targets: Array<{ name: string; port: number; fatal: boolean }> = [
         { name: "api", port: meta.ports.api, fatal: true },
         { name: "admin", port: meta.ports.admin, fatal: true },
@@ -171,6 +196,8 @@ export async function waitForServersReady(meta: SpinMeta, opts: { withWeb: boole
     if (opts.withWeb) targets.push({ name: "web", port: meta.ports.web, fatal: false });
     const platformPort = effectivePort(meta, "platform");
     if (platformPort !== null) targets.push({ name: "platform", port: platformPort, fatal: false });
+    const marketingPort = opts.withMarketing ? effectivePort(meta, "marketing") : null;
+    if (marketingPort !== null) targets.push({ name: "marketing", port: marketingPort, fatal: false });
 
     for (const target of targets) {
         const deadline = Date.now() + 60_000;
@@ -200,5 +227,11 @@ export async function stopHostServers(meta: SpinMeta): Promise<void> {
     for (const service of HOST_SERVICE_IDS) {
         if (await stopHostProcess(meta.worktreePath, service)) log.step(`stopped ${service}`);
     }
-    await waitForPortsFree([meta.ports.api, meta.ports.admin, meta.ports.web]);
+    const marketingPort = effectivePort(meta, "marketing");
+    await waitForPortsFree([
+        meta.ports.api,
+        meta.ports.admin,
+        meta.ports.web,
+        ...(marketingPort === null ? [] : [marketingPort]),
+    ]);
 }

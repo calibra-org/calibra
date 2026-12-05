@@ -16,13 +16,19 @@ export const PORT_BASE = 13000;
 /**
  * Ports reserved per slug. Offsets 0–9 are the original app + dev-ui surfaces (unchanged
  * from the first layout), 10–19 the prod-parity stack (caddy/meili/observability), 20 the
- * spin agent (web panel), 21 the platform control plane, and 22 the MinIO S3 API (media
- * object storage) — each appended last so the earlier offsets stay fixed for older metas.
+ * spin agent (web panel), 21 the platform control plane, 22 the MinIO S3 API (media object
+ * storage) and 23 the opt-in marketing site — each appended last so the earlier offsets stay
+ * fixed for older metas.
+ *
+ * The stride grew 23 → 24 with `marketing`. A meta allocated under the old stride keeps every
+ * port it stored, but its `base + 23` is the NEXT stride-23 slot's `db`, so `marketing` is never
+ * derived from the layout for such a meta: see {@link NO_BACKFILL_ROLES} and
+ * {@link pickOverflowPort}.
  */
-export const PORTS_PER_SLOT = 23;
+export const PORTS_PER_SLOT = 24;
 
-/** Total slots before wrap-around. 43 × 23 = 989 < 1000, so 13xxx still fits cleanly. */
-export const TOTAL_SLOTS = 43;
+/** Total slots before wrap-around. 41 × 24 = 984 < 1000, so 13xxx still fits cleanly. */
+export const TOTAL_SLOTS = 41;
 
 /** Highest legal TCP port — guards against a slot layout running off the end of the range. */
 const MAX_PORT = 65535;
@@ -55,6 +61,7 @@ export const ROLES = [
     "spinAgent",
     "platform",
     "minio",
+    "marketing",
 ] as const;
 
 export type PortRole = (typeof ROLES)[number];
@@ -84,6 +91,49 @@ export const LEGACY_SHARED_DEV_UI_PORTS = {
     redisinsight: 15540,
     adminer: 18080,
 } as const satisfies Partial<Record<PortRole, number>>;
+
+/**
+ * Roles forward-migration never fills from `layoutFromBase(db)`: their offset lies past the end of an
+ * older, narrower slot, i.e. inside the neighbouring spin's block. A meta without one gets it from
+ * {@link pickOverflowPort} when the role is first used.
+ */
+export const NO_BACKFILL_ROLES: readonly PortRole[] = ["marketing"];
+
+/**
+ * Ports no slot layout ever hands out: past the last stride-23 slot (43 × 23 = 989 → 13989) and the
+ * last stride-24 slot (41 × 24 = 984). An older meta's late-added role is taken from here, so it can
+ * collide with no spin's block, present or future.
+ */
+export const OVERFLOW_PORTS: readonly number[] = Array.from({ length: 11 }, (_, i) => PORT_BASE + 989 + i);
+
+/**
+ * A port for a role an existing meta lacks (see {@link NO_BACKFILL_ROLES}): the first of
+ * {@link OVERFLOW_PORTS} that no meta claims and nothing listens on. Once those eleven are taken it
+ * scans 13xxx downwards for any port that is neither claimed nor listening; such a port may sit in
+ * an unused slot, which {@link allocatePorts} then skips because the meta claims it. Never derived
+ * from `layoutFromBase`.
+ */
+export async function pickOverflowPort(
+    claimed: ReadonlySet<number>,
+    isListening: (port: number) => Promise<boolean> = probePort,
+): Promise<number> {
+    for (const port of OVERFLOW_PORTS) {
+        if (!claimed.has(port) && !(await isListening(port))) return port;
+    }
+    for (let port = PORT_BASE + 999; port >= PORT_BASE; port -= 1) {
+        if (!claimed.has(port) && !(await isListening(port))) return port;
+    }
+    throw new Error("no free port left in the 13xxx spin range");
+}
+
+/** Every port a set of metas stores, for {@link allocatePorts} and {@link pickOverflowPort}. */
+export function claimedPorts(metas: ReadonlyArray<{ ports: SpinPorts }>): Set<number> {
+    const out = new Set<number>();
+    for (const meta of metas) {
+        for (const value of Object.values(meta.ports)) if (typeof value === "number") out.add(value);
+    }
+    return out;
+}
 
 /** Compute the full role layout from a slot base. Used by forward-migration backfill. */
 export function layoutFromBase(base: number): SpinPorts {
@@ -132,24 +182,27 @@ export function hashToSlot(key: string): number {
 /**
  * Pick a slot deterministically from the slug, then nudge (`<slug>#1`, `<slug>#2`, …) until
  * every port in the block is free. The nudge keeps slugs that hash to the same base from
- * clobbering each other; the TCP probe avoids handing out a port another process already holds.
+ * clobbering each other; the TCP probe avoids handing out a port another process already holds,
+ * and `claimed` (every port the other metas store) one a stopped spin will want back. The second
+ * matters since the stride changed: a stride-23 spin's block straddles two stride-24 slots.
  */
-export async function allocatePorts(slug: string): Promise<SpinPorts> {
+export async function allocatePorts(slug: string, claimed: ReadonlySet<number> = new Set()): Promise<SpinPorts> {
     for (let nudge = 0; nudge < TOTAL_SLOTS; nudge += 1) {
         const slotKey = nudge === 0 ? slug : `${slug}#${nudge}`;
         const slot = hashToSlot(slotKey);
         const base = PORT_BASE + slot * PORTS_PER_SLOT;
         if (base + PORTS_PER_SLOT - 1 > MAX_PORT) continue;
         const ports = layoutFromBase(base);
-        if (await allPortsFree(ports)) return ports;
+        if (await allPortsFree(ports, claimed)) return ports;
     }
     throw new Error(`could not find a free port slot for slug "${slug}"`);
 }
 
-async function allPortsFree(ports: SpinPorts): Promise<boolean> {
+async function allPortsFree(ports: SpinPorts, claimed: ReadonlySet<number>): Promise<boolean> {
     for (const role of ROLES) {
         const port = ports[role];
-        if (typeof port === "number" && (await probePort(port))) return false;
+        if (typeof port !== "number") continue;
+        if (claimed.has(port) || (await probePort(port))) return false;
     }
     return true;
 }

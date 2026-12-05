@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { hashToSlot, layoutFromBase, PORT_BASE, PORTS_PER_SLOT, ROLES, TOTAL_SLOTS } from "../src/core/ports";
+import {
+    allocatePorts,
+    claimedPorts,
+    hashToSlot,
+    layoutFromBase,
+    OVERFLOW_PORTS,
+    pickOverflowPort,
+    PORT_BASE,
+    PORTS_PER_SLOT,
+    ROLES,
+    TOTAL_SLOTS,
+} from "../src/core/ports";
 
 /**
  * The port layout is a frozen, append-only contract: existing `.claude/spin/<slug>.json` metas
@@ -40,6 +51,7 @@ describe("ports layout", () => {
             "spinAgent",
             "platform",
             "minio",
+            "marketing",
         ]);
         expect(ROLES).toHaveLength(PORTS_PER_SLOT);
     });
@@ -53,6 +65,42 @@ describe("ports layout", () => {
         expect(layout.db).toBe(base);
         expect(layout.platform).toBe(base + 21);
         expect(layout.minio).toBe(base + 22);
+        expect(layout.marketing).toBe(base + 23);
+    });
+});
+
+describe("overflow ports", () => {
+    it("lie outside every slot of both the stride-23 and the stride-24 layout", () => {
+        const lastStride23 = PORT_BASE + 43 * 23 - 1;
+        const lastStride24 = PORT_BASE + TOTAL_SLOTS * PORTS_PER_SLOT - 1;
+        for (const port of OVERFLOW_PORTS) {
+            expect(port).toBeGreaterThan(lastStride23);
+            expect(port).toBeGreaterThan(lastStride24);
+            expect(port).toBeLessThan(14000);
+        }
+    });
+
+    it("hands out the first overflow port nobody claims and nothing listens on", async () => {
+        const [first, second, third] = OVERFLOW_PORTS;
+        const listening = new Set([second!]);
+        const port = await pickOverflowPort(new Set([first!]), async (p) => listening.has(p));
+        expect(port).toBe(third);
+    });
+
+    it("falls back to an unclaimed, silent 13xxx port once the overflow ports are gone", async () => {
+        const claimed = new Set([...OVERFLOW_PORTS, PORT_BASE + 988]);
+        const port = await pickOverflowPort(claimed, async () => false);
+        expect(port).toBe(PORT_BASE + 987);
+    });
+});
+
+describe("allocatePorts", () => {
+    it("skips a slot whose ports another spin's meta claims, even when nothing listens on them", async () => {
+        const first = await allocatePorts("claimed-probe-slug");
+        const second = await allocatePorts("claimed-probe-slug", claimedPorts([{ ports: first }]));
+        expect(second.db).not.toBe(first.db);
+        const taken = new Set(Object.values(first));
+        for (const value of Object.values(second)) expect(taken.has(value as number)).toBe(false);
     });
 });
 

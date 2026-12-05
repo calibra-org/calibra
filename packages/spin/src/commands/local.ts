@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { buildComposeOptions } from "../core/compose-assembly";
 import { SPIN_ENV_HEADER_MARKER } from "../core/env-render";
 import { printHandoffCard } from "../core/handoff";
-import { loadOrInitLocalMeta } from "../core/meta";
+import { ensureMarketingPort, loadOrInitLocalMeta } from "../core/meta";
 import { runPipeline } from "../core/pipeline";
 import { pipelineSteps } from "../core/pipeline-steps";
 import { LOCAL_SLUG } from "../core/slug";
@@ -27,7 +27,7 @@ const LEGACY_ENV_MARKERS = [
  * operators who want everything running locally, and for agents on a branch they're already on.
  * The slug is fixed to `local`, so one machine has at most one in-place spin.
  */
-async function localStart(opts: { web?: boolean; full?: boolean }): Promise<void> {
+async function localStart(opts: { web?: boolean; full?: boolean; withMarketing?: boolean }): Promise<void> {
     const meta = await loadOrInitLocalMeta(opts.full ? { profile: "full" } : {});
 
     /** Guard: refuse to clobber an `apps/api/.env` that spin didn't generate. */
@@ -45,14 +45,17 @@ async function localStart(opts: { web?: boolean; full?: boolean }): Promise<void
         }
     }
 
+    const withMarketing = Boolean(opts.withMarketing);
+    if (withMarketing) await ensureMarketingPort(meta);
     printStartHeader(meta, "in-place (no worktree, no branch)");
     await runPipeline(pipelineSteps(), {
         meta,
         compose: buildComposeOptions(meta),
         worktree: false,
         withWeb: opts.web !== false,
+        withMarketing,
     });
-    printHandoffCard(meta, { withWeb: opts.web !== false });
+    printHandoffCard(meta, { withWeb: opts.web !== false, withMarketing });
 }
 
 export function registerLocal(program: Command): void {
@@ -62,20 +65,26 @@ export function registerLocal(program: Command): void {
         .description("bring up the stack against the current checkout (in-place, no worktree)")
         .option("--no-web", "skip the storefront (web); it starts by default")
         .option("--with-web", "no-op: the storefront starts by default (kept for old scripts)")
+        .option("--with-marketing", "also run the raayti.com marketing site (next dev, off by default)")
         .option("--full", "also run observability + error tracking (default: lite)")
         .option("--purge", "on stop: also drop docker volumes")
         .option("--json", "on status/doctor: machine-readable output")
         .allowExcessArguments(true)
-        .action(async (action: string, opts: { web?: boolean; full?: boolean; purge?: boolean; json?: boolean }) => {
-            if (action === "start" || action === "up" || action === "bootstrap") {
-                await localStart(opts);
-            } else if (action === "stop" || action === "down") {
-                /** Never remove the worktree for `local` — it's the main checkout. */
-                await runStop(LOCAL_SLUG, { purge: Boolean(opts.purge), remove: false, force: false });
-            } else if (action === "status" || action === "doctor") {
-                await runDoctor(LOCAL_SLUG, { json: Boolean(opts.json) });
-            } else {
-                await localStart(opts);
-            }
-        });
+        .action(
+            async (
+                action: string,
+                opts: { web?: boolean; full?: boolean; withMarketing?: boolean; purge?: boolean; json?: boolean },
+            ) => {
+                if (action === "start" || action === "up" || action === "bootstrap") {
+                    await localStart(opts);
+                } else if (action === "stop" || action === "down") {
+                    /** Never remove the worktree for `local` — it's the main checkout. */
+                    await runStop(LOCAL_SLUG, { purge: Boolean(opts.purge), remove: false, force: false });
+                } else if (action === "status" || action === "doctor") {
+                    await runDoctor(LOCAL_SLUG, { json: Boolean(opts.json) });
+                } else {
+                    await localStart(opts);
+                }
+            },
+        );
 }

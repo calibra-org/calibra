@@ -14,7 +14,7 @@ function print(line = ""): void {
     process.stdout.write(`${line}\n`);
 }
 
-export function printHandoffCard(meta: SpinMeta, opts: { withWeb: boolean }): void {
+export function printHandoffCard(meta: SpinMeta, opts: { withWeb: boolean; withMarketing: boolean }): void {
     const { slug } = meta;
     const caddyHttps = requirePort(meta, "caddyHttps");
     const apex = `https://${slug}.raayti.localhost:${caddyHttps}`;
@@ -39,6 +39,9 @@ export function printHandoffCard(meta: SpinMeta, opts: { withWeb: boolean }): vo
                 `       ${tenant.slug.padEnd(7)} ${c.cyan(`https://${tenant.slug}.web.${slug}.raayti.localhost:${caddyHttps}`)}`,
             );
         }
+    }
+    if (opts.withMarketing && typeof meta.ports.marketing === "number") {
+        print(`    www     ${c.cyan(base("www"))} ${c.dim(`(raayti.com landing · host :${meta.ports.marketing})`)}`);
     }
     if (meta.profile === "full") {
         print(`  ${c.bold("observability")}`);

@@ -23,7 +23,13 @@ export async function ensureInstall(meta: SpinMeta): Promise<void> {
  * Built as the dependency closure (`<app>^...`) of the four apps, so a package added later is
  * picked up without touching this list.
  */
-const WORKSPACE_BUILD_FILTERS = ["@raayti/api^...", "@raayti/web^...", "@raayti/admin^...", "@raayti/platform^..."];
+const WORKSPACE_BUILD_FILTERS = [
+    "@raayti/api^...",
+    "@raayti/web^...",
+    "@raayti/admin^...",
+    "@raayti/platform^...",
+    "@raayti/marketing^...",
+];
 
 /**
  * (Re)build the workspace packages the apps import from `dist` (`@raayti/sdk`, `@raayti/links`,

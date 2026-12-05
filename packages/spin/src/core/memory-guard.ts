@@ -21,7 +21,7 @@ const execFileAsync = promisify(execFile);
  */
 
 /** The services the guard watches: the three Next dev servers. The api/queue are not Turbopack. */
-export const GUARDED_SERVICES = ["admin", "web", "platform"] as const;
+export const GUARDED_SERVICES = ["admin", "web", "platform", "marketing"] as const;
 
 export interface MemoryGuardConfig {
     enabled: boolean;
