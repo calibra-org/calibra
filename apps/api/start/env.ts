@@ -104,6 +104,31 @@ export default await Env.create(new URL("../", import.meta.url), {
     LEAD_SMS_PER_HOUR: Env.schema.number.optional(),
     LEAD_IP_PER_HOUR: Env.schema.number.optional(),
     /**
+     * Self-serve signup on raayti.com/signup (`#services/platform/signup_config`). Ships switched
+     * off: `SIGNUP_MODE` unset is `closed`, and every signup endpoint then answers
+     * `E_SIGNUP_PAUSED`. `review` provisions shops with the storefront closed until an operator
+     * approves; `open` provisions them live. Codes go out through the platform `smsProvider()`
+     * (`SMS_DRIVER` + `SMS_*`), so any gateway plugs in by env alone.
+     *
+     * `SIGNUP_TRIAL_DAYS` (default 14) overrides the plan's trial for self-serve shops;
+     * `SIGNUP_MAX_SHOPS_PER_PHONE` (default 2) caps live self-serve shops per verified phone;
+     * `SIGNUP_SMS_HOURLY_CAP` (default 300) is the platform-wide breaker on signup SMS;
+     * `SIGNUP_BLOCKED_SLUGS` adds comma-separated labels to the code's brand list;
+     * `SIGNUP_TEST_PHONES` (`09120000001:11111,…`, fixed codes, no SMS) is honoured only when
+     * `RAAYTI_ENV=staging`.
+     */
+    SIGNUP_MODE: Env.schema.enum.optional(["closed", "review", "open"] as const),
+    SIGNUP_TRIAL_DAYS: Env.schema.number.optional(),
+    SIGNUP_MAX_SHOPS_PER_PHONE: Env.schema.number.optional(),
+    SIGNUP_SMS_HOURLY_CAP: Env.schema.number.optional(),
+    SIGNUP_BLOCKED_SLUGS: Env.schema.string.optional(),
+    SIGNUP_TEST_PHONES: Env.schema.string.optional(),
+    /**
+     * Which deployment this is, independent of `NODE_ENV` (staging runs `NODE_ENV=production`).
+     * Unset is `production`. Only staging-only escape hatches read it (`SIGNUP_TEST_PHONES`).
+     */
+    RAAYTI_ENV: Env.schema.enum.optional(["production", "staging"] as const),
+    /**
      * Public base URL of this API, used to build provider delivery-report callback URLs
      * (`{API_PUBLIC_URL}/api/v1/webhooks/sms/{driver}`). Defaults to `http://127.0.0.1:$PORT`.
      */

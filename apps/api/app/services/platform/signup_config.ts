@@ -1,0 +1,72 @@
+import { normalizeIranianMobile } from "#services/messaging/phone";
+import env from "#start/env";
+
+/**
+ * Self-serve signup settings, read from env on every call so a test (or an operator restart) sees
+ * the current value. Every default is the safe one: signup is `closed` until an operator sets
+ * `SIGNUP_MODE`, and the staging test phones are ignored outside `RAAYTI_ENV=staging`.
+ */
+export const SIGNUP_MODES = ["closed", "review", "open"] as const;
+export type SignupMode = (typeof SIGNUP_MODES)[number];
+
+export const SIGNUP_DEFAULTS = {
+    mode: "closed" as SignupMode,
+    trialDays: 14,
+    maxShopsPerPhone: 2,
+    smsHourlyCap: 300,
+};
+
+export interface SignupConfig {
+    mode: SignupMode;
+    trialDays: number;
+    maxShopsPerPhone: number;
+    smsHourlyCap: number;
+    /** Labels added to the code's blocked list by `SIGNUP_BLOCKED_SLUGS`, lowercased. */
+    extraBlockedSlugs: string[];
+    /** Normalised phone → fixed 5-digit code. Always empty unless `RAAYTI_ENV=staging`. */
+    testPhones: ReadonlyMap<string, string>;
+}
+
+/** `production` unless the deployment says `staging` (`NODE_ENV` is `production` on both). */
+export function raaytiEnvironment(): "production" | "staging" {
+    return env.get("RAAYTI_ENV") ?? "production";
+}
+
+/** Splits a comma list, trimming and lowercasing each entry and dropping empties. */
+export function parseSlugList(raw: string | undefined | null): string[] {
+    if (!raw) return [];
+    return raw
+        .split(",")
+        .map((entry) => entry.trim().toLowerCase())
+        .filter((entry) => entry.length > 0);
+}
+
+/**
+ * Parses `SIGNUP_TEST_PHONES` (`09120000001:11111,+989120000002:22222`). An entry whose phone is not
+ * an Iranian mobile or whose code is not exactly 5 digits is ignored, never half-applied.
+ */
+export function parseTestPhones(raw: string | undefined | null): Map<string, string> {
+    const phones = new Map<string, string>();
+    if (!raw) return phones;
+    for (const entry of raw.split(",")) {
+        const [phonePart, codePart] = entry.split(":").map((part) => part?.trim() ?? "");
+        const phone = normalizeIranianMobile(phonePart);
+        if (phone && /^\d{5}$/.test(codePart ?? "")) phones.set(phone, codePart as string);
+    }
+    return phones;
+}
+
+function positive(value: number | undefined, fallback: number): number {
+    return value !== undefined && Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback;
+}
+
+export function signupConfig(): SignupConfig {
+    return {
+        mode: env.get("SIGNUP_MODE") ?? SIGNUP_DEFAULTS.mode,
+        trialDays: positive(env.get("SIGNUP_TRIAL_DAYS"), SIGNUP_DEFAULTS.trialDays),
+        maxShopsPerPhone: positive(env.get("SIGNUP_MAX_SHOPS_PER_PHONE"), SIGNUP_DEFAULTS.maxShopsPerPhone),
+        smsHourlyCap: positive(env.get("SIGNUP_SMS_HOURLY_CAP"), SIGNUP_DEFAULTS.smsHourlyCap),
+        extraBlockedSlugs: parseSlugList(env.get("SIGNUP_BLOCKED_SLUGS")),
+        testPhones: raaytiEnvironment() === "staging" ? parseTestPhones(env.get("SIGNUP_TEST_PHONES")) : new Map(),
+    };
+}
