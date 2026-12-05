@@ -84,3 +84,30 @@ Mocks show demo data for «دانه و دم» (`src/mocks/demo-shop.ts`), labell
 | ☐ | «روشن و خاموش، بی‌دکمهٔ ذخیره» / «… وقتی دست نگه دارید، فقط انتخاب آخر ذخیره می‌شود»: toggles (not forms, which keep their Save button) save themselves once the operator stops (pending line, one write) | `apps/admin/src/lib/queries/use-settle-mutation.ts:49,64`; `apps/admin/src/views/settings/notifications/notification-toggle-row.tsx:34,52`; AGENTS.md "Settle-then-persist" |
 | ☐ | Type dates in Persian («هفتهٔ پیش», «اول ماه»); the panel finds the Jalali range | `apps/admin/src/components/ui/date-picker/smart/parse-smart.ts:23-25,334,421` |
 | ☐ | Back in stock: waiting customers get an SMS once stock is saved | `apps/api/app/services/product_alerts.ts:59,100-103,259`; `apps/admin/messages/fa.json` → `Products.record.waitlist.hint`, `Messages.type.product_back_in_stock` |
+
+## Continuity
+
+| ✓ | Claim | Evidence |
+|---|---|---|
+| ☐ | Products, orders and coupon codes export to CSV whenever the owner wants (export card, `faq.leaving.a`) | products `apps/api/start/routes/admin_product_exports.ts`; orders `apps/api/start/routes/admin_orders.ts:16`; coupons `apps/api/start/routes/admin_coupons.ts:12` |
+| ☐ | Own domain, connected by the Raayti team; the certificate is issued and renewed automatically (domain card, `faq.domain.a`) | operator-attached domains with on-demand TLS, `deploy/caddy/Caddyfile` (`on_demand_tls`, line 44); "we connect it", never "connect it yourself" (08 §0.2) |
+| — | «اگر اشتراک را ادامه ندهید؟» (paused storefront, open admin) | not rendered until P9 ships the trial; «چیزی پاک نمی‌شود» waits for the owner's retention ruling (PLAN §6 #10) |
+
+## FAQ
+
+| ✓ | Claim | Evidence |
+|---|---|---|
+| ☐ | Gateways: ZarinPal, Zibal, cash on delivery, card-to-card | see Hero row 1; COD and card-to-card `apps/api/app/services/payment_adapter_registry.ts` |
+| ☐ | Carriers list | see Chapter 3 row 1 |
+| ☐ | SMS through Raayti's account or the shop's own Kavenegar, SMS.ir or Ghasedak | `apps/api/app/services/messaging/sms_registry.ts` |
+| ☐ | Import from Excel or CSV with a preview and a warning when a price changes by more than half | see Chapter 1 «Bulk product import» row |
+| — | «پول فروش کجا واریز می‌شود؟» | omitted until the owner answers (PLAN §6 #9) |
+| — | «بعد از ۱۴ روز چه می‌شود؟» | rendered only with `NEXT_PUBLIC_SIGNUP_OPEN=true` (P9) |
+
+## Lead form and the privacy draft
+
+| ✓ | Claim | Evidence |
+|---|---|---|
+| ☐ | The form stores the mobile number and the shop name or Instagram handle, to call about the shop's setup | `apps/api/app/services/platform/lead_service.ts`; `apps/api/database/migrations/1750042000000_create_platform_leads.ts` |
+| ☐ | The IP and user agent are kept only as a one-way hash | `apps/api/app/services/platform/lead_service.ts:67` (HMAC-SHA256 with `APP_KEY`) |
+| ☐ | The site sets no cookie, has no outside analytics, and loads every file (fonts included) from Raayti | `src/lib/i18n/routing.ts` (`localeCookie: false`); `tests/shell.spec.ts` (every request on the site's origin); `scripts/check-no-third-party.mjs`. Re-check when the enamad seal (an outside image) lands in the footer |

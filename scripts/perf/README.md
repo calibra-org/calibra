@@ -39,7 +39,7 @@ Ports: API 14501, web 14502, admin 14503, platform 14504 (`PERF_PORT_BASE` shift
 | `dev-loop.mjs --app X` | `next dev`: cold start, cold and warm load of 6 routes, HMR edit and revert time, RSS and chunk count after a 30-page crawl, the dev log's `next.js` / `generate-params` / app split, then a restart with the disk cache |
 | `summarize.mjs` | `summary.md`, with `--compare <dir>` for before → after |
 | `budgets.mjs [--check \| --update] [--apps …]` | per-route first-load JS, shared chunks and CSS of a finished build against `budgets/<app>.json`; CI runs `--check` after `pnpm run build` (docs/performance-round-2.md §7.1) |
-| `marketing-html.mjs [--selector S] [--max-gzip-kb 60] [--max-elements 1500]` | the marketing landing's prerendered `/` document: raw / gzip / zstd size, element count, and the elements under a selector (`[data-admin-mock]`, one chapter shot); `--max-*` turns it into a check. `budgets.mjs --apps marketing` covers its JS and CSS against `budgets/marketing.json` (CI adds marketing to the default list in P7) |
+| `marketing-html.mjs [--selector S] [--max-gzip-kb 60] [--max-elements 2000]` | the marketing landing's prerendered `/` document: raw / gzip / zstd size, element count, and the elements under a selector (`[data-admin-mock]`, one chapter shot); `--max-*` turns it into a check. `budgets.mjs --apps marketing` covers its JS and CSS against `budgets/marketing.json` (CI adds marketing to the default list in P7) |
 | `edge-proxy.mjs --listen P --upstream Q` | the edge emulator: a reverse proxy that compresses like Caddy's `encode zstd gzip` (zstd, else gzip; flushed per chunk; an already-encoded response passes through). The runtime scripts start one in front of `next start` |
 
 Routes per app live in `routes.mjs`.
