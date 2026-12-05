@@ -1,0 +1,50 @@
+operationId: platformLeadsUpdate
+summary: Update a lead's status or note
+description: >
+    The console's status select (settle-then-persist) and note. Values equal to what the lead already
+    holds are ignored; when nothing changes the call is a no-op that answers 200 with the current
+    lead, `changed: false`, and writes no audit row. A real change writes one `lead.update` audit row.
+    The first move to `contacted` stamps `contacted_at` / `contacted_by`. Moving a `spam` lead back
+    while another open lead has the same phone is 409 `E_LEAD_DUPLICATE`.
+tags: [Platform Leads]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    status:
+                        type: string
+                        enum: [new, contacted, converted, spam]
+                    note:
+                        type: [string, "null"]
+                        maxLength: 2000
+responses:
+    "200":
+        description: The lead after the edit (or unchanged, for a no-op).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, changed]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformLead.yaml" }
+                        changed:
+                            type: boolean
+                            description: "`false` when the PATCH matched what the lead already held."
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

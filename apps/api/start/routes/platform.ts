@@ -27,6 +27,7 @@ const HealthController = () => import("#controllers/platform/health_controller")
 const InfrastructureController = () => import("#controllers/platform/infrastructure_controller");
 const PlatformVitalsController = () => import("#controllers/platform/vitals_controller");
 const TemplatesController = () => import("#controllers/platform/templates_controller");
+const LeadsController = () => import("#controllers/platform/leads_controller");
 
 router
     .group(() => {
@@ -139,6 +140,9 @@ router
                     .prefix("/infrastructure");
 
                 router.get("/templates", [TemplatesController, "index"]).as("platform.templates.index");
+
+                router.get("/leads", [LeadsController, "index"]).as("platform.leads.index");
+                router.patch("/leads/:id", [LeadsController, "update"]).as("platform.leads.update");
 
                 router.get("/plans", [PlansController, "index"]).as("platform.plans.index");
                 router.post("/plans", [PlansController, "store"]).as("platform.plans.store");

@@ -1,0 +1,18 @@
+title: PlatformLeadListMeta
+description: Pagination meta for the leads list, per-status counts (honouring `q`), and how many
+    non-spam leads arrived in the last 24 hours (the overview KPI; ignores every filter).
+allOf:
+    - $ref: "../../../common/components/schemas/PaginationMeta.yaml"
+    - type: object
+      properties:
+          status_counts:
+              type: object
+              properties:
+                  all: { type: integer }
+                  new: { type: integer }
+                  contacted: { type: integer }
+                  converted: { type: integer }
+                  spam: { type: integer }
+              required: [all, new, contacted, converted, spam]
+          new_last_24h: { type: integer }
+      required: [status_counts, new_last_24h]

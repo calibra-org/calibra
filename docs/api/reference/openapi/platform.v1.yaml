@@ -49,6 +49,8 @@ tags:
       description: Billing settings, subscriptions, invoices and manual payments.
     - name: Platform Health
       description: Per-shop health score (domains & SSL, activity, errors & jobs, plan limits).
+    - name: Platform Leads
+      description: Marketing leads from raayti.com's "leave your number" form, with status and notes.
     - name: Platform Infrastructure
       description: Read-only view of the box — host, containers (read-only Docker proxy), Postgres, Redis,
           queues, media storage, backups and the running build, plus 7 days of sampled time series.
@@ -290,6 +292,14 @@ paths:
             $ref: "./platform/paths/templates/templates.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/leads:
+        get:
+            $ref: "./platform/paths/leads/leads.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/leads/{id}:
+        patch:
+            $ref: "./platform/paths/leads/leads-id.patch.yaml"
     /api/v1/platform/plans:
         get:
             $ref: "./platform/paths/plans/plans.get.yaml"

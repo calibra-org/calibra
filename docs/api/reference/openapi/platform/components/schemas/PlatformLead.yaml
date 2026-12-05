@@ -1,0 +1,31 @@
+title: PlatformLead
+description: >
+    A marketing lead from raayti.com's "leave your number" form, one per phone. `phone` is the full
+    normalised number (operators call it back); `phone_masked` is what the list displays.
+    `created_at` is the first submit and never moves; repeats bump `submit_count` and
+    `last_submitted_at`.
+type: object
+properties:
+    id: { type: integer }
+    phone: { type: string, examples: ["09121234567"] }
+    phone_masked: { type: string, examples: ["0912****567"] }
+    shop_name: { type: [string, "null"] }
+    source_ref:
+        type: [string, "null"]
+        description: The CTA the form was opened from (`hero`, `header`, `final`, `start`, `faq`).
+    status:
+        type: string
+        enum: [new, contacted, converted, spam]
+    note: { type: [string, "null"] }
+    submit_count: { type: integer, minimum: 1 }
+    created_at: { type: string, format: date-time }
+    last_submitted_at: { type: string, format: date-time }
+    contacted_at:
+        type: [string, "null"]
+        format: date-time
+        description: Set by the first move to `contacted`; never cleared.
+    contacted_by:
+        type: [integer, "null"]
+        description: The operator who first marked the lead contacted.
+required:
+    [id, phone, phone_masked, shop_name, source_ref, status, note, submit_count, created_at, last_submitted_at, contacted_at, contacted_by]

@@ -1,0 +1,39 @@
+operationId: platformLeadsIndex
+summary: List marketing leads
+description: Console → Leads. TableView grammar over `status`, `source_ref`, `submit_count`, `created_at`,
+    `last_submitted_at`, `contacted_at` (newest first by default), plus `q` (phone digits, Persian
+    digits accepted, or shop name) and `status`.
+tags: [Platform Leads]
+security:
+    - PlatformAuth: []
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - name: q
+      in: query
+      required: false
+      schema: { type: string, maxLength: 120 }
+    - name: status
+      in: query
+      required: false
+      schema: { type: string, enum: [new, contacted, converted, spam] }
+responses:
+    "200":
+        description: Paginated leads.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/PlatformLead.yaml" }
+                        meta: { $ref: "../../components/schemas/PlatformLeadListMeta.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

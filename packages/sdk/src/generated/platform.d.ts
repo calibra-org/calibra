@@ -1580,6 +1580,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List marketing leads
+         * @description Console → Leads. TableView grammar over `status`, `source_ref`, `submit_count`, `created_at`, `last_submitted_at`, `contacted_at` (newest first by default), plus `q` (phone digits, Persian digits accepted, or shop name) and `status`.
+         */
+        get: operations["platformLeadsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/leads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a lead's status or note
+         * @description The console's status select (settle-then-persist) and note. Values equal to what the lead already holds are ignored; when nothing changes the call is a no-op that answers 200 with the current lead, `changed: false`, and writes no audit row. A real change writes one `lead.update` audit row. The first move to `contacted` stamps `contacted_at` / `contacted_by`. Moving a `spam` lead back while another open lead has the same phone is 409 `E_LEAD_DUPLICATE`.
+         */
+        patch: operations["platformLeadsUpdate"];
+        trace?: never;
+    };
     "/api/v1/platform/plans": {
         parameters: {
             query?: never;
@@ -3595,6 +3653,49 @@ export interface components {
             preview_image: string;
             /** @description Whether new shops get this template. */
             is_default: boolean;
+        };
+        /**
+         * PlatformLead
+         * @description A marketing lead from raayti.com's "leave your number" form, one per phone. `phone` is the full normalised number (operators call it back); `phone_masked` is what the list displays. `created_at` is the first submit and never moves; repeats bump `submit_count` and `last_submitted_at`.
+         */
+        PlatformLead: {
+            id: number;
+            /** @example 09121234567 */
+            phone: string;
+            /** @example 0912****567 */
+            phone_masked: string;
+            shop_name: string | null;
+            /** @description The CTA the form was opened from (`hero`, `header`, `final`, `start`, `faq`). */
+            source_ref: string | null;
+            /** @enum {string} */
+            status: "new" | "contacted" | "converted" | "spam";
+            note: string | null;
+            submit_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_submitted_at: string;
+            /**
+             * Format: date-time
+             * @description Set by the first move to `contacted`; never cleared.
+             */
+            contacted_at: string | null;
+            /** @description The operator who first marked the lead contacted. */
+            contacted_by: number | null;
+        };
+        /**
+         * PlatformLeadListMeta
+         * @description Pagination meta for the leads list, per-status counts (honouring `q`), and how many non-spam leads arrived in the last 24 hours (the overview KPI; ignores every filter).
+         */
+        PlatformLeadListMeta: components["schemas"]["PaginationMeta"] & {
+            status_counts: {
+                all: number;
+                new: number;
+                contacted: number;
+                converted: number;
+                spam: number;
+            };
+            new_last_24h: number;
         };
         /**
          * PlatformPlan
@@ -5700,6 +5801,82 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformLeadsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                q?: string;
+                status?: "new" | "contacted" | "converted" | "spam";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated leads. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformLead"][];
+                        meta: components["schemas"]["PlatformLeadListMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformLeadsUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status?: "new" | "contacted" | "converted" | "spam";
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The lead after the edit (or unchanged, for a no-op). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformLead"];
+                        /** @description `false` when the PATCH matched what the lead already held. */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
         };
     };
     platformPlansIndex: {
