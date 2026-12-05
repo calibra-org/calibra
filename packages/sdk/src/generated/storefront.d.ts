@@ -3084,6 +3084,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/signup/slug-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check a shop address for self-serve signup
+         * @description Normalises the typed address and answers whether it can be had, why not, and up to three free alternatives. 3–30 characters, lowercase letters, digits and single dashes; no platform label, no big Iranian brand, bank or government name (code list + `SIGNUP_BLOCKED_SLUGS`), no punycode, no run of four digits. Always 200 for a judged slug. 30 checks a minute per IP (429 `E_SIGNUP_RATE_LIMITED`).
+         *     Signup ships closed: with `SIGNUP_MODE` unset or `closed` every signup route answers 503 `E_SIGNUP_PAUSED`. Tenant-less, and called only by the marketing server over the internal network (forwarding the browser IP as `X-Forwarded-For`); the public `api.` host answers 404.
+         */
+        get: operations["signupSlugCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signup/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a signup code to an Iranian mobile
+         * @description Sends a 5-digit code (valid 120 s; another may be asked for after 60 s) through the platform SMS provider. The SMS ends with the WebOTP line `@<domain> #<code>`. The answer is identical whether or not the phone already owns shops. A filled `website` honeypot or a submit under 2 s after `form_started_at` gets the same 200 with nothing sent. Limits: 10 codes an hour and 30 a day per IP; one a minute, 3 per 10 minutes and 6 a day per phone (429 `E_SIGNUP_OTP_RATE_LIMITED`); a phone locked after 10 wrong codes is 429 `E_OTP_LOCKED`; the platform-wide hourly SMS breaker (`SIGNUP_SMS_HOURLY_CAP`) is 503 `E_SIGNUP_PAUSED`; a provider failure, or the `log` driver, is 503 `E_SIGNUP_SMS_UNAVAILABLE`. On staging (`RAAYTI_ENV=staging`) `SIGNUP_TEST_PHONES` get their fixed code and no SMS.
+         *     Signup ships closed: with `SIGNUP_MODE` unset or `closed` every signup route answers 503 `E_SIGNUP_PAUSED`. Tenant-less, and called only by the marketing server over the internal network (forwarding the browser IP as `X-Forwarded-For`); the public `api.` host answers 404.
+         */
+        post: operations["signupOtpRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signup/otp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify a signup code
+         * @description Checks the code against the phone's latest live code only. A wrong, expired, spent or never-issued code is one answer, 422 `E_INVALID_OTP`; each code dies after 5 guesses and 10 wrong codes in 15 minutes lock the phone for 15 minutes (429 `E_OTP_LOCKED`). 20 attempts per 10 minutes per IP. Success answers a single-use `svt_` verification token (20 minutes) and the shops the phone already owns.
+         *     Signup ships closed: with `SIGNUP_MODE` unset or `closed` every signup route answers 503 `E_SIGNUP_PAUSED`. Tenant-less, and called only by the marketing server over the internal network (forwarding the browser IP as `X-Forwarded-For`); the public `api.` host answers 404.
+         */
+        post: operations["signupOtpVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a self-serve shop
+         * @description Spends the verification token and provisions the shop on the default plan with a `SIGNUP_TRIAL_DAYS` (14) trial, no setup fee and no day-one invoice; the owner phone is the verified one, never a body field. Answers the one-time admin handoff URL (120 s). In review mode (`SIGNUP_MODE=review`) the storefront stays closed until an operator approves (`status: pending_review`); the admin works either way.
+         *     `Idempotency-Key` (UUID, one per verification) is required: a repeat with the same key replays the same shop with a fresh handoff; a failed attempt does not burn its key. Errors: 409 `E_SLUG_TAKEN` (+ `suggestions`), 422 `E_SLUG_RESERVED` / `E_SLUG_BLOCKED` / `E_SLUG_INVALID`, 410 `E_VERIFICATION_EXPIRED` (start again at the phone), 409 `E_VERIFICATION_USED` (+ `existing_shops`), 409 `E_SIGNUP_IN_PROGRESS` (a concurrent submit of the same token), 409 `E_IDEMPOTENCY_CONFLICT`, 403 `E_SIGNUP_SHOP_CAP` (`SIGNUP_MAX_SHOPS_PER_PHONE` live self-serve shops, + `existing_shops`). 5 creates an hour and 10 a day per IP.
+         *     Signup ships closed: with `SIGNUP_MODE` unset or `closed` every signup route answers 503 `E_SIGNUP_PAUSED`. Tenant-less, and called only by the marketing server over the internal network (forwarding the browser IP as `X-Forwarded-For`); the public `api.` host answers 404.
+         */
+        post: operations["signupCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/orders": {
         parameters: {
             query?: never;
@@ -6449,6 +6552,117 @@ export interface components {
             received: true;
             /** @description The number as the success state shows it, middle masked (`0912****567`). */
             phone_masked: string;
+        };
+        /**
+         * SlugAvailability
+         * @description Whether a shop address can be had on self-serve signup. `slug` is the normalised form (Persian digits to ASCII, spaces / underscores / dots to dashes, lowercased) the form should show. Slugs are public DNS labels, so a taken one is no secret.
+         * @example {
+         *       "slug": "gol-shop",
+         *       "available": true,
+         *       "reason": null,
+         *       "suggestions": []
+         *     }
+         * @example {
+         *       "slug": "bahar",
+         *       "available": false,
+         *       "reason": "taken",
+         *       "suggestions": [
+         *         "bahar-shop",
+         *         "bahar-store",
+         *         "bahar-online"
+         *       ]
+         *     }
+         */
+        SlugAvailability: {
+            slug: string;
+            available: boolean;
+            /**
+             * @description Why the slug cannot be had; null when it is available.
+             * @enum {string|null}
+             */
+            reason: "invalid" | "too_short" | "too_long" | "reserved" | "blocked" | "taken" | null;
+            /** @description Up to three free alternatives that pass every rule; empty when available. */
+            suggestions: string[];
+        };
+        /**
+         * SignupExistingShop
+         * @description A shop the verified phone already owns, for the "sign in instead" choice.
+         */
+        SignupExistingShop: {
+            slug: string;
+            name: string;
+            /** Format: uri */
+            admin_url: string;
+        };
+        /**
+         * SignupError
+         * @description A refusal from a signup endpoint. `message` is localized (Persian by default); `code` is stable. Rate limits also carry `retry_after` (seconds, same as the `Retry-After` header); slug refusals carry `field`, `slug`, `reason` and `suggestions`; `E_VERIFICATION_USED` and `E_SIGNUP_SHOP_CAP` carry `existing_shops`.
+         */
+        SignupError: {
+            message: string;
+            /** @enum {string} */
+            code: "E_SIGNUP_PAUSED" | "E_SIGNUP_SMS_UNAVAILABLE" | "E_SIGNUP_OTP_RATE_LIMITED" | "E_SIGNUP_RATE_LIMITED" | "E_PHONE_INVALID" | "E_INVALID_OTP" | "E_OTP_LOCKED" | "E_VERIFICATION_EXPIRED" | "E_VERIFICATION_USED" | "E_IDEMPOTENCY_CONFLICT" | "E_IDEMPOTENCY_KEY_REQUIRED" | "E_SIGNUP_IN_PROGRESS" | "E_SLUG_TAKEN" | "E_SLUG_RESERVED" | "E_SLUG_BLOCKED" | "E_SLUG_INVALID" | "E_SIGNUP_SHOP_CAP" | "E_PLAN_ARCHIVED";
+            retry_after?: number;
+            field?: string;
+            existing_shops?: components["schemas"]["SignupExistingShop"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * SignupCodeSent
+         * @description The answer to a signup code request. The same shape answers a phone with or without shops and a silently dropped bot, so it never tells a script which it was.
+         * @example {
+         *       "expires_in": 120,
+         *       "resend_in": 60
+         *     }
+         */
+        SignupCodeSent: {
+            /** @description Seconds the code stays valid (120). */
+            expires_in: number;
+            /** @description Seconds before another code may be asked for (60). */
+            resend_in: number;
+        };
+        /**
+         * SignupVerification
+         * @description A proved phone: a single-use `svt_` verification token (20 minutes) that the create call spends, and the shops the phone already owns (listed only after proof).
+         */
+        SignupVerification: {
+            verification_token: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @description The normalised mobile (`09…`). */
+            phone: string;
+            existing_shops: components["schemas"]["SignupExistingShop"][];
+        };
+        /**
+         * SignupResult
+         * @description A created (or replayed) self-serve shop. `handoff_url` lands the owner logged in on the shop's admin; its code is single-use and lives 120 seconds. A replay of the same `Idempotency-Key` returns the same shop with a fresh handoff and `replayed: true`.
+         */
+        SignupResult: {
+            tenant: {
+                id: number;
+                slug: string;
+                name: string;
+            };
+            /** Format: uri */
+            shop_url: string;
+            /** Format: uri */
+            admin_url: string;
+            /**
+             * Format: uri
+             * @description `<admin_url>/api/signup-handoff?code=sgh_…`
+             */
+            handoff_url: string;
+            /** Format: date-time */
+            handoff_expires_at: string;
+            /** Format: date */
+            trial_ends_at: string | null;
+            /**
+             * @description `pending_review` in review mode: the storefront stays closed until an operator approves; the admin works.
+             * @enum {string}
+             */
+            status: "active" | "pending_review";
+            replayed: boolean;
         };
         /**
          * ShipmentInfo
@@ -11141,6 +11355,310 @@ export interface operations {
             };
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    signupSlugCheck: {
+        parameters: {
+            query: {
+                slug: string;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The verdict. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlugAvailability"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            /** @description Over the per-IP budget (`E_SIGNUP_RATE_LIMITED`, `Retry-After`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+            /** @description Signup is closed (`E_SIGNUP_PAUSED`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+        };
+    };
+    signupOtpRequest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @example ۰۹۱۲۱۲۳۴۵۶۷
+                     * @example +989121234567
+                     */
+                    phone: string;
+                    /** @description Honeypot. Hidden from people; must stay empty. */
+                    website?: string | null;
+                    /** @description When the form was rendered, in Unix seconds or milliseconds. */
+                    form_started_at?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Code sent (or a silently dropped bot). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupCodeSent"];
+                    };
+                };
+            };
+            /** @description Not an Iranian mobile (`E_PHONE_INVALID`), or a malformed body. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+            /** @description A per-IP or per-phone budget is spent, or the phone is locked (`Retry-After`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+            /** @description Signup closed or SMS breaker open (`E_SIGNUP_PAUSED`), or the code could not be sent (`E_SIGNUP_SMS_UNAVAILABLE`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+        };
+    };
+    signupOtpVerify: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    phone: string;
+                    /** @description 5 digits; Persian or Arabic digits are accepted. */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Phone proved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupVerification"];
+                    };
+                };
+            };
+            /** @description Wrong or expired code (`E_INVALID_OTP`), not an Iranian mobile (`E_PHONE_INVALID`), or a malformed body. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+            /** @description Phone locked (`E_OTP_LOCKED`) or per-IP budget spent (`E_SIGNUP_RATE_LIMITED`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+            /** @description Signup is closed (`E_SIGNUP_PAUSED`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+        };
+    };
+    signupCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    verification_token: string;
+                    shop_name: string;
+                    slug: string;
+                    /** Format: email */
+                    email?: string | null;
+                    /** @description Optional; the owner signs in by phone. */
+                    password?: string | null;
+                    /** @enum {boolean} */
+                    accept_terms: true;
+                    terms_version?: string | null;
+                    /** @description The CTA that brought the visitor; unknown values are stored as null. */
+                    ref?: string | null;
+                    utm?: {
+                        source?: string | null;
+                        medium?: string | null;
+                        campaign?: string | null;
+                        term?: string | null;
+                        content?: string | null;
+                    } | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Shop created, or the same key replayed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupResult"];
+                    };
+                };
+            };
+            /** @description Shop cap for this phone (`E_SIGNUP_SHOP_CAP`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+            /** @description Slug taken, verification used, a concurrent submit, or an idempotency conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+            /** @description Verification expired (`E_VERIFICATION_EXPIRED`). */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+            /** @description A slug rule, a missing `Idempotency-Key`, or a malformed body. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+            /** @description Over the per-IP budget (`E_SIGNUP_RATE_LIMITED`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
+            /** @description Signup is closed (`E_SIGNUP_PAUSED`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["SignupError"][];
+                    };
+                };
+            };
         };
     };
     accountOrdersIndex: {
