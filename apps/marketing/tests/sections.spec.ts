@@ -112,3 +112,81 @@ test.describe("chapter shell", () => {
         expect(eager).toEqual([]);
     });
 });
+
+/**
+ * P4b probes (PLAN §4 P4 ACCEPTANCE): chapter 1's Composer and chapter 2's orders shots. Each plays
+ * once, within five seconds of being in view, holds its last state, shows that state at once under
+ * reduced motion, and stays within 150 elements (shot and floating card together).
+ */
+const SHOTS = [
+    { chapter: "#features", last: "published", maxMs: 5000 },
+    { chapter: "#payment-shipping", last: "pick", maxMs: 5000 },
+] as const;
+
+test.describe("chapter shots", () => {
+    for (const shot of SHOTS) {
+        test(`${shot.chapter} plays once in view and holds within five seconds`, async ({ page }, info) => {
+            test.skip(info.project.name.includes("reduced"), "covered by the reduced-motion test");
+            await openReady(page);
+            const stage = page.locator(`${shot.chapter} [data-script]`);
+            await expect(stage).not.toHaveAttribute("data-seen", /./);
+            await stage.evaluate((el) => el.scrollIntoView({ block: "center" }));
+            const started = Date.now();
+            await expect(stage).toHaveAttribute("data-step", shot.last, { timeout: 7000 });
+            expect(Date.now() - started).toBeLessThan(shot.maxMs);
+            const seen = await stage.getAttribute("data-seen");
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await stage.evaluate((el) => el.scrollIntoView({ block: "center" }));
+            await page.waitForTimeout(600);
+            expect(await stage.getAttribute("data-seen")).toBe(seen);
+        });
+
+        test(`${shot.chapter} stays within 150 elements`, async ({ page }) => {
+            await openReady(page);
+            const count = await page.locator(`${shot.chapter} .mk-shot-stage`).evaluate((el) => el.querySelectorAll("*").length);
+            expect(count).toBeLessThanOrEqual(150);
+        });
+    }
+
+    test("show their held states at once under reduced motion, with no script", async ({ browser }) => {
+        const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+        const page = await context.newPage();
+        await openReady(page);
+        for (const shot of SHOTS) {
+            const stage = page.locator(`${shot.chapter} [data-script]`);
+            await stage.evaluate((el) => el.scrollIntoView({ block: "center" }));
+            await page.waitForTimeout(400);
+            await expect(stage).not.toHaveAttribute("data-seen", /./);
+        }
+        const composer = page.locator("#features");
+        expect(await composer.locator(".cmp-toast").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+        const order = await composer.locator(".cmp-best").evaluate((el) => getComputedStyle(el).order);
+        expect(Number(order)).toBeLessThan(
+            Number(await composer.locator(".cmp-deals").evaluate((el) => getComputedStyle(el).order)),
+        );
+        const orders = page.locator("#payment-shipping");
+        expect(await orders.locator(".mk-shot-float").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+        await expect(orders.locator(".ord-submit-ready")).toContainText("۷۲۰٬۰۰۰");
+        await context.close();
+    });
+
+    test("the Composer's reorder glides with WAAPI, not a library", async ({ page }, info) => {
+        test.skip(info.project.name.includes("reduced"), "no motion under reduced motion");
+        await openReady(page);
+        await page.evaluate(() => {
+            const calls: string[] = [];
+            (window as unknown as { flipCalls: string[] }).flipCalls = calls;
+            const animate = Element.prototype.animate;
+            Element.prototype.animate = function (keyframes, options) {
+                if (this.hasAttribute("data-flip")) calls.push(JSON.stringify(keyframes));
+                return animate.call(this, keyframes, options);
+            };
+        });
+        const stage = page.locator("#features [data-script]");
+        await stage.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await expect(stage).toHaveAttribute("data-seen", /move/, { timeout: 7000 });
+        await expect
+            .poll(() => page.evaluate(() => (window as unknown as { flipCalls: string[] }).flipCalls.length))
+            .toBeGreaterThan(0);
+    });
+});
