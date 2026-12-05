@@ -30,7 +30,7 @@ export const DATE_BEATS: readonly ScriptBeat[] = [
     { step: "resolved", at: 1200 },
 ];
 
-/** «تا موجود شد، خبرش می‌رسد»: the mug is restocked, the back-in-stock SMS is queued, then delivered. */
+/** «تا موجود شد، خبرش می‌رسد»: the smartwatch is restocked, the back-in-stock SMS is queued, then delivered. */
 export const RESTOCK_BEATS: readonly ScriptBeat[] = [
     { step: "stock", at: 400 },
     { step: "sms", at: 1100 },

@@ -176,7 +176,7 @@ describe("submitLead without JavaScript", () => {
     });
 
     it("redirects a mistyped number to /start?s=invalid and keeps the typed values in a short flash cookie", async () => {
-        const to = await redirectOf({ phone: "0912 12", shop_name: "دانه و دم" });
+        const to = await redirectOf({ phone: "0912 12", shop_name: "ولتا" });
         const url = new URL(to, "https://raayti.com");
         expect(url.pathname).toBe("/start");
         expect(url.searchParams.get("s")).toBe("invalid");
@@ -184,7 +184,7 @@ describe("submitLead without JavaScript", () => {
         expect(jar.set).toHaveBeenCalledTimes(1);
         const [name, value, options] = jar.set.mock.calls[0]!;
         expect(name).toBe(LEAD_FLASH_COOKIE);
-        expect(decodeLeadFlash(value)).toEqual({ phone: "0912 12", shop: "دانه و دم" });
+        expect(decodeLeadFlash(value)).toEqual({ phone: "0912 12", shop: "ولتا" });
         expect(options).toMatchObject({ httpOnly: true, sameSite: "lax", maxAge: 60 });
     });
 

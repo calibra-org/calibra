@@ -56,8 +56,8 @@ jobs:
               run: pnpm --filter @raayti/marketing build
               env:
                   NEXT_PUBLIC_HERO_TEST_HOOK: "1"
-            - name: Document budget (server HTML of /, ≤ 70 KB gzip, ≤ 2,000 elements, hero ≤ 500)
-              run: node scripts/perf/marketing-html.mjs --max-gzip-kb 70 --max-elements 2000 --selector ".mk-hero-frame" --max-selector-elements 500
+            - name: Document budget (server HTML of /, ≤ 70 KB gzip, ≤ 2,000 elements, hero ≤ 600)
+              run: node scripts/perf/marketing-html.mjs --max-gzip-kb 70 --max-elements 2000 --selector ".mk-hero-frame" --max-selector-elements 600
             - name: JS and CSS budgets (scripts/perf/budgets/marketing.json)
               run: node scripts/perf/budgets.mjs --check --apps marketing
             - name: Probes, axe, reduced-motion and RTL audits, visual baselines

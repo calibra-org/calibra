@@ -3,11 +3,11 @@ import { num } from "#/mocks/dashboard-format";
 import { order1048Units, shop } from "#/mocks/demo-shop";
 
 import { CheckoutScreen } from "./checkout-screen";
-import { COFFEE_LINE, ProductScreen } from "./product-screen";
+import { PHONE_LINE, ProductScreen } from "./product-screen";
 import { SuccessSheet } from "./success-sheet";
 
 /**
- * The DM section's visual (PLAN §3.1 row 4): «دانه و دم» as a customer sees it on a phone, a 360-wide
+ * The DM section's visual (PLAN §3.1 row 4): «ولتا» as a customer sees it on a phone, a 360-wide
  * storefront card with no device hardware, in the shop's own amber (`--mk-shop-accent`, "your brand,
  * not ours"), never violet. Two screens share the card under one shop header: the product page and
  * checkout, then a success sheet. Its script (`beats.ts`) runs through `ShotStage`, which owns the
@@ -31,7 +31,7 @@ export function StorefrontCard({ orderPlaced }: { orderPlaced: string }) {
                     <HeroIcon name="shoppingBag" className="size-5" strokeWidth={1.75} />
                     <span className="sf-badge absolute -end-0.5 -top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-mk-shop-accent px-1 font-semibold text-[11px] text-on-swatch tabular-nums leading-none">
                         <span className="sf-badge-before col-start-1 row-start-1">
-                            {num(order1048Units - COFFEE_LINE.quantity)}
+                            {num(order1048Units - PHONE_LINE.quantity)}
                         </span>
                         <span className="sf-badge-after col-start-1 row-start-1">{num(order1048Units)}</span>
                     </span>

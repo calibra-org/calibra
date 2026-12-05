@@ -56,7 +56,7 @@ export interface Clip {
 
 /**
  * Scrolls the hero stage to the middle of the viewport and returns the part of it that is on screen.
- * From 768 to the 1296 crop band the stage is the true 1200×720 canvas, wider than the viewport and
+ * From 768 to the 1296 crop band the stage is the true 1200×820 canvas, wider than the viewport and
  * cropped at the inline end; a locator capture would grab the off-screen remainder as blank canvas.
  * The clip is the stage's box intersected with the viewport, so a capture holds only the visible frame.
  */

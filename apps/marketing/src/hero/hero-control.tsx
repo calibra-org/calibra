@@ -58,11 +58,17 @@ export function HeroControl({ labels }: { labels: HeroControlLabels }) {
                 director.current = createDirector(root, setPhase, () =>
                     matchMedia(SHORT_STORY_QUERY).matches ? SHORT_BEATS : BEATS,
                 );
+                if (root.dataset.explored !== undefined) director.current.reset();
             });
         });
+        /** The visitor opened another page in the frame (`hero-nav.tsx`): the story stops and offers a replay. */
+        const root = document.querySelector<HTMLElement>("[data-hero]");
+        const onExplore = () => director.current?.reset();
+        root?.addEventListener("hero:explore", onExplore);
         return () => {
             cancelled = true;
             cancelIdle();
+            root?.removeEventListener("hero:explore", onExplore);
             director.current?.destroy();
         };
     }, []);

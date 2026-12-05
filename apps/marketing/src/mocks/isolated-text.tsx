@@ -1,11 +1,14 @@
 import { Fragment, type ReactNode } from "react";
 
-/** A Latin run inside Persian demo data: a model or brand name such as «V60». */
-const LATIN_RUN = /[A-Za-z][A-Za-z0-9.-]*|[0-9]+[A-Za-z][A-Za-z0-9.-]*/g;
+/**
+ * A Latin run inside Persian demo data: a model or brand name such as «A56», and every word of a
+ * spaced one («Tab S9 FE», «MX Master 3S») in one run, so its words keep their left-to-right order.
+ */
+const LATIN_RUN = /(?:[A-Za-z][A-Za-z0-9.-]*|[0-9]+[A-Za-z][A-Za-z0-9.-]*)(?: +[A-Za-z0-9][A-Za-z0-9.-]*)*/g;
 
 /**
  * Demo data rendered as text with each Latin run isolated in `<bdi lang="en" dir="ltr">`, the same
- * markup the catalog's `richTags.bdi` writes: «فیلتر کاغذی V60» keeps its model name left to right
+ * markup the catalog's `richTags.bdi` writes: «گوشی سامسونگ A56» keeps its model name left to right
  * and marked English, even where a `truncate` box ellipsises it. Text with no Latin returns as is
  * (no wrapper, no extra element).
  */

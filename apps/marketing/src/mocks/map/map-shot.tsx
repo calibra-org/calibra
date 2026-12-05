@@ -66,7 +66,7 @@ const bandLabel = (from: number, to: number) => (from === to ? num(from) : `${nu
 
 /**
  * Chapter 4's shot (PLAN §3.1 row 8, craft §2.6 ۴٫۰): the admin's orders map
- * (`views/analytics/map/country-view.tsx`) for «دانه و دم». Three KPI tiles over one card: Iran's 31
+ * (`views/analytics/map/country-view.tsx`) for «ولتا». Three KPI tiles over one card: Iran's 31
  * provinces on the sequential violet ramp (an activity scale inside the product), the quantile
  * legend and the provinces ranked by orders with their bars. The paths come from the map island
  * (`map-canvas.tsx`, fetched near the viewport); everything else is server markup. Order #1048

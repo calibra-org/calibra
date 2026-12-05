@@ -16,7 +16,7 @@ PLAN P6's and P10's launch items. Lines ticked `[x]` are machine-checked on ever
 ## Before the apex goes live (owner)
 
 - [ ] **The baselines are committed**: download `marketing-screenshots` from the first green `Marketing visual` run, look through every PNG, commit them, and confirm that the next run is green with zero diffs.
-- [ ] **«دانه و دم» is not a real business** (PLAN §6 #5): search the name on Instagram, Torob, Digikala, Basalam and in the enamad registry. If it is taken, rename it in `src/mocks/demo-shop.ts` (the one place), re-render the share card (`scripts/render-og.mjs`) and regenerate the baselines.
+- [ ] **«ولتا» is not a real business** (PLAN §6 #5): search the name on Instagram, Torob, Digikala, Basalam and in the enamad registry. If it is taken, rename it in `src/mocks/demo-shop.ts` (the one place), re-render the share card (`scripts/render-og.mjs`) and regenerate the baselines.
 - [ ] **Copy sign-off** of `messages/fa.json` (PLAN §6 #20), and every row in `docs/claims.md` ticked by a person.
 - [ ] **Legal pages**: a lawyer has approved `/terms` and `/privacy`, and each is flipped to `final` in `src/content/legal.ts`. Otherwise they stay `draft` (banner + `noindex`), which is the launch fallback.
 - [ ] **Person half of `docs/a11y-checklist.md`** done: keyboard, Persian screen reader, 200% zoom, forced colours, real phones.
@@ -53,7 +53,7 @@ Tick each line on staging (`staging.raayti.com`) before the apex goes live, and 
 
   It makes no "free" or trial claim while signup is closed. When signup opens (P9), revisit it: «شماره‌تان را بگذارید» no longer describes the CTA. Keep it 120–160 characters (the unit test fails otherwise).
 - [x] **Title** (`meta.title`) — approved by the owner (2026-12-05): «فروشگاه‌ساز اینترنتی برای فروش در ایران | رایتی» (47 characters). After a month in Search Console, check which queries it wins and adjust.
-- [ ] **Share-card alt text** (`meta.ogAlt`): «پنل مدیریت رایتی با داده‌های نمونهٔ فروشگاه «دانه و دم»».
+- [ ] **Share-card alt text** (`meta.ogAlt`): «پنل مدیریت رایتی با داده‌های نمونهٔ فروشگاه «ولتا»».
 - [ ] **Share card** (`public/og/home.png`): eyeball the PNG. Persian should be joined and read right to left, with nothing cut off. It is DOM only for now: the R4 background (PLAN §5) has not been delivered.
 - [ ] **Centre square**: crop `public/og/home.png` to x 285–915 (630×630), the part WhatsApp's compact preview and Instagram DM's thumbnail show. The logo and the whole headline must be inside it. Repeat after every re-render, including the R4 one below.
 

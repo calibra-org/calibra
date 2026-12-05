@@ -1,5 +1,5 @@
 /**
- * The hero director (PLAN §3.2, §4 P3; craft §3.4): plays the «دانه و دم» story once, holds the
+ * The hero director (PLAN §3.2, §4 P3; craft §3.4): plays the «ولتا» story once, holds the
  * final frame, and pauses, resumes and replays on request. Vanilla and dependency-free, loaded by
  * `hero-control.tsx` as its own chunk at idle time, so it never weighs on first load.
  *
@@ -74,6 +74,11 @@ export type Phase = "playing" | "paused" | "done";
 export interface Director {
     /** Pause while playing, resume while paused, replay once done. */
     toggle(): void;
+    /**
+     * The visitor took over (they opened another page in the frame): stop the story, rewind the frame
+     * to the calm dashboard without a transition and hold there, offering a replay.
+     */
+    reset(): void;
     /** Disconnects observers and timers; the frame keeps whatever state it shows. */
     destroy(): void;
 }
@@ -254,10 +259,10 @@ export function createDirector(
     }
 
     /**
-     * Back to the calm dashboard without a single transition (`data-step="rewind"` switches them off),
-     * then S1 again after {@link REPLAY_LEAD}. Unlike a pause, nothing in flight is kept.
+     * Back to the calm dashboard without a single transition (`data-step="rewind"` switches them off)
+     * and the clock cleared. Unlike a pause, nothing in flight is kept.
      */
-    function replay() {
+    function rewind() {
         for (const animation of root.getAnimations({ subtree: true })) {
             if (rewindable(animation)) animation.cancel();
         }
@@ -265,8 +270,18 @@ export function createDirector(
         root.getBoundingClientRect();
         delete root.dataset.step;
         delete root.dataset.paused;
+        clearTimeout(timer);
         frozen = [];
         holds.delete("visitor");
+    }
+
+    /**
+     * Back to the calm dashboard, then S1 again after {@link REPLAY_LEAD}. Announced on the frame
+     * (`hero:replay`), so the page switcher brings the dashboard back first.
+     */
+    function replay() {
+        root.dispatchEvent(new Event("hero:replay"));
+        rewind();
         table = beats();
         next = 0;
         position = S1_AT - REPLAY_LEAD;
@@ -306,6 +321,12 @@ export function createDirector(
             if (done) replay();
             else if (holds.has("visitor")) release("visitor");
             else hold("visitor");
+            publish();
+        },
+        reset() {
+            rewind();
+            started = true;
+            done = true;
             publish();
         },
         destroy() {

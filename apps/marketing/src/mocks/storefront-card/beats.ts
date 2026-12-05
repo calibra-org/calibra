@@ -6,8 +6,8 @@ import type { ScriptBeat } from "#/lib/in-view-script";
  * sheet settles at 3900 + 415 ms). Each step names what the visitor sees:
  *
  * - `tap` 600: «افزودن به سبد» is pressed (a press and a ripple);
- * - `cart` 900: the button confirms and the cart badge pops ۱ → ۳ (the French press was already in
- *   the cart; two bags of coffee join it, order #1048's lines);
+ * - `cart` 900: the button confirms and the cart badge pops ۱ → ۲ (the charger was already in
+ *   the cart; the phone joins it, order #1048's lines);
  * - `checkout` 1600: the screen moves on to checkout;
  * - `otp` 2200: the six-digit code fills in, 80 ms a digit (the storefront's OTP is six digits);
  * - `verified` 2900: the number is confirmed;

@@ -27,11 +27,11 @@ const NON_PERSIAN_DIGIT = /[0-9٠-٩]/;
 const statusCount = (key: (typeof statuses)[number]["key"]) => statuses.find((slice) => slice.key === key)?.count;
 
 describe("demo shop arithmetic", () => {
-    it("#1048 totals 2 × 560,000 + 720,000 = 1,840,000 Toman", () => {
-        expect(order1048Total).toBe(1_840_000 * RIAL_PER_TOMAN);
-        expect(products.coffee.price).toBe(560_000 * RIAL_PER_TOMAN);
-        expect(products.frenchPress.price).toBe(720_000 * RIAL_PER_TOMAN);
-        expect(money(order1048Total)).toBe("۱٬۸۴۰٬۰۰۰\u00a0تومان");
+    it("#1048 totals 21,900,000 + 1,400,000 = 23,300,000 Toman", () => {
+        expect(order1048Total).toBe(23_300_000 * RIAL_PER_TOMAN);
+        expect(products.phone.price).toBe(21_900_000 * RIAL_PER_TOMAN);
+        expect(products.charger.price).toBe(1_400_000 * RIAL_PER_TOMAN);
+        expect(money(order1048Total)).toBe("۲۳٬۳۰۰٬۰۰۰\u00a0تومان");
     });
 
     it("the donut adds up to 67 and agrees with chapter 2's status tabs", () => {
@@ -48,8 +48,8 @@ describe("demo shop arithmetic", () => {
     it("the order moves today's KPIs by exactly itself", () => {
         expect(kpis.ordersToday.value.after - kpis.ordersToday.value.before).toBe(1);
         expect(kpis.revenueToday.value.after - kpis.revenueToday.value.before).toBe(order1048Total);
-        expect(compactMillions(kpis.revenueToday.value.before).amount).toBe("۴۵٫۸");
-        expect(compactMillions(kpis.revenueToday.value.after).amount).toBe("۴۷٫۶");
+        expect(compactMillions(kpis.revenueToday.value.before).amount).toBe("۴۵۸٫۳");
+        expect(compactMillions(kpis.revenueToday.value.after).amount).toBe("۴۸۱٫۶");
         expect(kpis.awaitingShipment.peak).toBe(kpis.awaitingShipment.value.before + 1);
         expect(kpis.awaitingShipment.value.after).toBe(kpis.awaitingShipment.value.before);
     });
@@ -120,11 +120,11 @@ describe("demo shop arithmetic", () => {
 });
 
 describe("the revenue count (craft §3.4 S3)", () => {
-    it("counts ۴۵٫۸ → ۴۷٫۶ in six one-decimal steps, each as wide as the figure", () => {
+    it("counts ۴۵۸٫۳ → ۴۸۱٫۶ in six one-decimal steps, each as wide as the figure", () => {
         const { before, after } = kpis.revenueToday.value;
         const steps = compactMillionsSteps(before, after, 6);
-        expect(compactMillions(before).amount).toBe("۴۵٫۸");
-        expect(steps).toEqual(["۴۶٫۱", "۴۶٫۴", "۴۶٫۷", "۴۷٫۰", "۴۷٫۳", "۴۷٫۶"]);
+        expect(compactMillions(before).amount).toBe("۴۵۸٫۳");
+        expect(steps).toEqual(["۴۶۲٫۲", "۴۶۶٫۱", "۴۷۰٫۰", "۴۷۳٫۸", "۴۷۷٫۷", "۴۸۱٫۶"]);
         expect(steps.at(-1)).toBe(compactMillions(after).amount);
         for (const step of steps) expect([...step]).toHaveLength([...compactMillions(after).amount].length);
     });
@@ -147,10 +147,10 @@ describe("chapter 2's orders list", () => {
         expect(ordersList.find((order) => order.payment.method === "cod")?.payment.state).toBe("awaiting_collection");
     });
 
-    it("#1046's lines plus shipping equal its total, and the refund is one French press", () => {
+    it("#1046's lines plus shipping equal its total, and the refund is one pair of earbuds", () => {
         const total = recentOrders.find((order) => order.number === 1046)?.total;
         expect(linesTotal(order1046.lines) + order1046.shippingTotal).toBe(total);
-        expect(order1046Refund).toBe(720_000 * RIAL_PER_TOMAN);
-        expect(money(order1046Refund)).toBe("۷۲۰٬۰۰۰\u00a0تومان");
+        expect(order1046Refund).toBe(9_800_000 * RIAL_PER_TOMAN);
+        expect(money(order1046Refund)).toBe("۹٬۸۰۰٬۰۰۰\u00a0تومان");
     });
 });

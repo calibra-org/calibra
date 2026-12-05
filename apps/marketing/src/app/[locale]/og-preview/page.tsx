@@ -40,7 +40,7 @@ const CARD = { textInset: 300, titleSize: 52, frameInset: 72, frameTop: 316, fad
  *
  * The owner's R4 background is not delivered (PLAN §6 #4), so the card is DOM only: the page canvas
  * with the hero's floor light, the logo slot and the H1 in Estedad at the start (right), and the
- * hero's «دانه و دم» dashboard at 80% rising from the bottom edge and running off the left one, its
+ * hero's «ولتا» dashboard at 80% rising from the bottom edge and running off the left one, its
  * sidebar, top bar and KPI row in view and its lower rows fading out. When R4 lands it goes under the floor light as the card's background image.
  *
  * Development only: `notFound()` in a production build, so the route exists only on `next dev`.

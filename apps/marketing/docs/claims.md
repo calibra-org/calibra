@@ -4,7 +4,7 @@ Every product claim the landing makes, in words or in a mock, with the code that
 
 The "do not claim" list (08 §0.2) binds every row: no stub payment gateway (the registry's three stubs are refused at payment time; `src/lib/claims.test.ts` fails if any file of this app names one), no self-serve signup until P9, no staff accounts, no "connect your domain yourself", no digital downloads, no abandoned-cart or SMS campaigns, no marketplace feeds, no Moadian, no AI, no hard speed numbers, no "dozens of themes", no storefront dark mode.
 
-Mocks show demo data for «دانه و دم» (`src/mocks/demo-shop.ts`), labelled as sample data in the hero caption. What a mock _does_ (a refund through the gateway, a booked delivery slot, an SMS delivery report) is a claim and is listed here; its numbers are not.
+Mocks show demo data for «ولتا» (`src/mocks/demo-shop.ts`), labelled as sample data in the hero caption. What a mock _does_ (a refund through the gateway, a booked delivery slot, an SMS delivery report) is a claim and is listed here; its numbers are not.
 
 ## Hero and integrations
 

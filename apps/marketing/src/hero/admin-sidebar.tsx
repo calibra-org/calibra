@@ -1,63 +1,27 @@
 import type { ReactNode } from "react";
 
-import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
 import { num } from "#/mocks/dashboard-format";
-import { processingChip, returnsRequested, shop } from "#/mocks/demo-shop";
+import { processingChip, returnsRequested, reviewsPending, shop } from "#/mocks/demo-shop";
 
-import { HeroIcon, type HeroIconName } from "./hero-icon";
+import { HeroIcon } from "./hero-icon";
+import { type HeroPageId, NAV_GROUPS, NAV_TOP } from "./nav";
 import { RollingNumber } from "./rolling-number";
 
 /**
- * The admin sidebar (`apps/admin/src/components/Sidebar.tsx`), as the dashboard renders it for the
- * demo shop: 240px, white, `border-e`; the brand cell; «داشبورد» active (the raised neutral pill,
- * violet on its icon only); «تحلیل و گزارش»; the «فروش» group open with its tree guide and count
- * chips; «کاتالوگ» (holding a pending review, so its closed row shows the muted dot), «بازاریابی»
- * and «فروشگاه آنلاین» closed; «تنظیمات» pinned under the shell line. The brand cell names the demo
- * shop where the admin prints the product name (craft §3.3). Under 768 it is not drawn: the phone
- * admin folds it into the top bar's menu trigger (PLAN §3.2).
+ * The admin sidebar (`apps/admin/src/components/Sidebar.tsx`) for the demo shop: 240px, white,
+ * `border-e`; the brand cell; «داشبورد» and «تحلیل و گزارش»; the four groups, every one open with
+ * its tree guide and count chips (the admin opens them by default); «تنظیمات» pinned under the shell
+ * line. Under 768 it is not drawn: the phone admin folds it into the top bar's menu trigger.
+ *
+ * Every row is a real button: `hero-nav.tsx` (the client island) switches the frame's page on a
+ * click and folds a group on its trigger. The rows' look lives in `stage.css` (`.hx-nav*`), so the
+ * active pill follows `aria-current` and each row carries one class instead of the admin's long
+ * class string (the hero's DOM and HTML budgets). Without JavaScript the buttons do nothing and the
+ * dashboard stays.
  */
 
-/** `ROW_BASE`: every row keeps one height, weight and radius. */
-const ROW = "relative isolate flex h-7 w-full min-w-0 items-center gap-2 rounded-md font-medium text-ui";
-const ROW_ACTIVE = "bg-sidebar-accent text-sidebar-accent-foreground shadow-xs";
-const ROW_IDLE = "text-sidebar-foreground";
-const ICON = "size-4 shrink-0 stroke-[1.75]";
-
-function TopRow({ icon, label, active = false }: { icon: HeroIconName; label: string; active?: boolean }) {
-    return (
-        <div className={cn(ROW, "px-2", active ? ROW_ACTIVE : ROW_IDLE)}>
-            <HeroIcon name={icon} className={cn(ICON, active ? "text-sidebar-accent-icon" : "text-faint")} />
-            <span className="truncate">{label}</span>
-        </div>
-    );
-}
-
-function GroupRow({
-    icon,
-    label,
-    expanded,
-    pending = false,
-}: {
-    icon: HeroIconName;
-    label: string;
-    expanded: boolean;
-    pending?: boolean;
-}) {
-    return (
-        <div className={cn(ROW, "px-2 text-start", ROW_IDLE)}>
-            <HeroIcon name={icon} className={cn(ICON, "text-faint")} />
-            <span className="min-w-0 flex-1 truncate">{label}</span>
-            {!expanded && pending ? <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground" /> : null}
-            <HeroIcon
-                name="chevronDown"
-                className={cn("size-3.5 shrink-0 text-faint", !expanded && "-rotate-90 rtl:rotate-90")}
-            />
-        </div>
-    );
-}
-
-/** `CountChip`: the sub-item's count, a 18px pill in tabular micro figures. */
+/** The sub-item's count chip, a 18px pill in tabular micro figures (`CountChip`). */
 function CountChip({ children }: { children: ReactNode }) {
     return (
         <span className="ms-auto inline-flex h-4.5 min-w-5 shrink-0 items-center justify-center rounded-full bg-sidebar-chip px-1.5 font-semibold text-micro text-muted-foreground tabular-nums">
@@ -66,29 +30,31 @@ function CountChip({ children }: { children: ReactNode }) {
     );
 }
 
-function SubRow({ label, chip }: { label: string; chip?: ReactNode }) {
-    return (
-        <li className="relative">
-            <div className={cn(ROW, "ms-6 w-auto ps-2 pe-2", ROW_IDLE)}>
-                <span className="min-w-0 flex-1 truncate">{label}</span>
-                {chip !== undefined && <CountChip>{chip}</CountChip>}
-            </div>
-        </li>
-    );
-}
-
 interface AdminSidebarProps {
     /**
-     * `demo` is the hero's busy «دانه و دم»; `empty` is the final CTA's day-one shop (PLAN §3.1 row
-     * 13): the brand cell names the visitor's shop and nothing is counted yet, so no chip, no dot.
+     * `demo` is the hero's busy «ولتا»; `empty` is the final CTA's day-one shop (PLAN §3.1 row 13): the
+     * brand cell names the visitor's shop and nothing is counted yet, so no chip.
      */
     variant?: "demo" | "empty";
     /** The brand cell's name; the demo shop's by default. A node, so the signup's building screen can type into it. */
     shopName?: ReactNode;
+    /** The menu's accessible name; the hero names the whole mock here, since the menu is its only control. */
+    navLabel?: string;
 }
 
-export function AdminSidebar({ variant = "demo", shopName = shop.name }: AdminSidebarProps = {}) {
+export function AdminSidebar({
+    variant = "demo",
+    shopName = shop.name,
+    navLabel = adminString("Nav.main"),
+}: AdminSidebarProps = {}) {
     const empty = variant === "empty";
+    const chips: Partial<Record<HeroPageId, ReactNode>> = empty
+        ? {}
+        : {
+              orders: <RollingNumber beat="s1b-s6" before={num(processingChip.before)} after={num(processingChip.peak)} />,
+              returns: num(returnsRequested),
+              reviews: num(reviewsPending),
+          };
     return (
         <div className="flex h-full w-60 shrink-0 select-none flex-col border-sidebar-border border-e bg-sidebar text-sidebar-foreground max-md:hidden">
             <div className="flex h-13 shrink-0 items-center border-sidebar-border border-b px-4">
@@ -100,49 +66,48 @@ export function AdminSidebar({ variant = "demo", shopName = shop.name }: AdminSi
                 </div>
             </div>
 
-            <div className="min-h-0 flex-1 px-2 py-3">
+            <nav aria-label={navLabel} className="hx-nav-scroll min-h-0 flex-1 px-2 py-3">
                 <ul className="flex flex-col">
-                    <li>
-                        <TopRow icon="layoutDashboard" label={adminString("Nav.dashboard")} active />
-                    </li>
-                    <li className="mt-px">
-                        <TopRow icon="barChart" label={adminString("Nav.analytics")} />
-                    </li>
-                    <li className="mt-1.5">
-                        <GroupRow icon="shoppingBag" label={adminString("Nav.sales")} expanded />
-                        <div className="relative before:pointer-events-none before:absolute before:inset-y-1 before:start-[15px] before:w-px before:bg-sidebar-guide">
-                            <ul className="flex flex-col gap-px pt-px">
-                                <SubRow
-                                    label={adminString("Nav.orders")}
-                                    chip={
-                                        empty ? undefined : (
-                                            <RollingNumber
-                                                beat="s1b-s6"
-                                                before={num(processingChip.before)}
-                                                after={num(processingChip.peak)}
-                                            />
-                                        )
-                                    }
-                                />
-                                <SubRow label={adminString("Nav.returns")} chip={empty ? undefined : num(returnsRequested)} />
-                                <SubRow label={adminString("Nav.customers")} />
+                    {NAV_TOP.map((link, index) => (
+                        <li key={link.id} className={index > 0 ? "mt-px" : undefined}>
+                            <button
+                                type="button"
+                                data-nav={link.id}
+                                aria-current={link.id === "dashboard" ? "page" : undefined}
+                                className="hx-nav px-2"
+                            >
+                                <HeroIcon name={link.icon} className="hx-nav-icon" />
+                                <span className="truncate">{adminString(`Nav.${link.id}`)}</span>
+                            </button>
+                        </li>
+                    ))}
+                    {NAV_GROUPS.map((group) => (
+                        <li key={group.id} className="hx-nav-group mt-1.5" data-open="">
+                            <button type="button" data-nav-group={group.id} aria-expanded="true" className="hx-nav px-2">
+                                <HeroIcon name={group.icon} className="hx-nav-icon" />
+                                <span className="min-w-0 flex-1 truncate">{adminString(`Nav.${group.id}`)}</span>
+                                <HeroIcon name="chevronDown" className="hx-nav-chevron" />
+                            </button>
+                            <ul className="hx-nav-panel">
+                                {group.children.map((id) => (
+                                    <li key={id}>
+                                        <button type="button" data-nav={id} className="hx-nav hx-nav-sub">
+                                            <span className="min-w-0 flex-1 truncate">{adminString(`Nav.${id}`)}</span>
+                                            {chips[id] !== undefined && <CountChip>{chips[id]}</CountChip>}
+                                        </button>
+                                    </li>
+                                ))}
                             </ul>
-                        </div>
-                    </li>
-                    <li className="mt-1.5">
-                        <GroupRow icon="package" label={adminString("Nav.catalog")} expanded={false} pending={!empty} />
-                    </li>
-                    <li className="mt-1.5">
-                        <GroupRow icon="badgePercent" label={adminString("Nav.marketing")} expanded={false} />
-                    </li>
-                    <li className="mt-1.5">
-                        <GroupRow icon="store" label={adminString("Nav.onlineStore")} expanded={false} />
-                    </li>
+                        </li>
+                    ))}
                 </ul>
-            </div>
+            </nav>
 
             <div className="shrink-0 border-sidebar-border border-t px-2 py-2">
-                <TopRow icon="settings" label={adminString("Nav.settings")} />
+                <button type="button" data-nav="settings" className="hx-nav px-2">
+                    <HeroIcon name="settings" className="hx-nav-icon" />
+                    <span className="truncate">{adminString("Nav.settings")}</span>
+                </button>
             </div>
         </div>
     );

@@ -93,7 +93,7 @@ function CanvasSection({
 }
 
 /**
- * Chapter 1's shot (PLAN §3.1 row 5, craft §2.6 ۱٫۰): the storefront Composer on «دانه و دم»'s home
+ * Chapter 1's shot (PLAN §3.1 row 5, craft §2.6 ۱٫۰): the storefront Composer on «ولتا»'s home
  * page, as the editor draws it (`apps/web/src/composer/editor/shell.tsx`). A top bar (shop, page
  * picker, draft state, undo / redo, the desktop / phone toggle, «انتشار»), the outline at the start
  * side (header and footer locked, the four home sections draggable), and the canvas: the shop's

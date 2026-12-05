@@ -12,6 +12,7 @@ import * as circleCheck from "lucide-react/icons/circle-check";
 import * as clock from "lucide-react/icons/clock";
 import * as creditCard from "lucide-react/icons/credit-card";
 import * as download from "lucide-react/icons/download";
+import * as eye from "lucide-react/icons/eye";
 import * as gripVertical from "lucide-react/icons/grip-vertical";
 import * as info from "lucide-react/icons/info";
 import * as layoutDashboard from "lucide-react/icons/layout-dashboard";
@@ -154,6 +155,7 @@ export const GLYPH_PATHS = {
     clock: glyphPath(clock),
     creditCard: glyphPath(creditCard),
     download: glyphPath(download),
+    eye: glyphPath(eye),
     gripVertical: glyphPath(gripVertical),
     history: glyphPath(history),
     info: glyphPath(info),

@@ -1,7 +1,7 @@
 import { mapCustomers, mapIncoming, order1048Total, provinceNames, provinceOrders } from "#/mocks/demo-shop";
 
 /**
- * Chapter 4's numbers, derived once from the demo's `provinceOrders` (every order «دانه و دم» has
+ * Chapter 4's numbers, derived once from the demo's `provinceOrders` (every order «ولتا» has
  * taken, by province): the heat band of each province, the order in which they fill, the legend,
  * the side list and the KPI tiles. The geometry is not here: the province paths are fetched by the
  * map island (`map-canvas.tsx`), and only Tehran's centroid is read at build time to place the pin.

@@ -415,8 +415,8 @@
 }
 
 /**
- * The stage: the frame's own box, a fixed size at every breakpoint (CLS 0, §3.2). From 768 up it is
- * the true 1200×720; under 1296 it keeps that size and crops at the inline end (the frame starts at
+ * The stage: the frame's own box, sized from the viewport alone (CLS 0, §3.2). From 768 up it is
+ * the column's width (up to 1344) × 820, never under 1200; under 1296 it keeps 1200 and crops at the inline end (the frame starts at
  * the inline-start edge and overflows away from it). Under 768 the same DOM restyles to a phone
  * frame (the rules at the end of this file): the column's width, 358px on a 390 phone, and a fixed
  * 520px tall. A fixed height rather than an `aspect-ratio`: the phone layout's rows do not grow with
@@ -454,18 +454,34 @@
     position: absolute;
     inset: calc(var(--hx-pad-top) * -1) calc(var(--hx-pad-x) * -1) calc(var(--hx-pad-bottom) * -1);
     padding: var(--hx-pad-top) var(--hx-pad-x) var(--hx-pad-bottom);
+    --hx-fade-out: 0px;
     mask-image: linear-gradient(
         to bottom,
         #000 calc(100% - var(--hx-pad-bottom) - var(--hx-fade)),
-        transparent calc(100% - var(--hx-pad-bottom))
+        transparent calc(100% - var(--hx-pad-bottom) + var(--hx-fade-out))
     );
     pointer-events: none;
 }
 
+/** The frame takes the pointer back from the dissolve layer: its sidebar is clickable. */
+.mk-hero-frame {
+    pointer-events: auto;
+}
+
 /**
- * Narrower than the frame plus its two gutters (1200 + 2 × 48 = 1296px; §3.2's "≥ 1200 full frame"
- * read as "the frame fits", since at 1200–1295 the full frame would run past the start gutter and be
- * cut hard by the viewport): the frame keeps its true size and overflows past the inline-end edge.
+ * From 768 up the frame is interactive and shows whole: its sidebar's last rows and Settings sit at
+ * the frame's foot, so nothing of the frame dissolves; the fade moves past its bottom edge and only
+ * softens the frame's shadow. The phone frame keeps the 160px dissolve.
+ */
+@media (width >= 768px) {
+    .mk-hero-dissolve {
+        --hx-fade: 0px;
+        --hx-fade-out: 160px;
+    }
+}
+
+/**
+ * Narrower than the frame's 1200 floor plus its two gutters (1200 + 2 × 48 = 1296px): the frame keeps its true size and overflows past the inline-end edge.
  * The stage starts at the container's inline start, so the visible window is `100vw` less both
  * gutters, and the crop line (one gutter short of the viewport edge, mirroring the start gutter) lies
  * `--hx-crop` in from the app's inline-end edge: the frame's width less its bezel and that window.
@@ -507,7 +523,7 @@
             linear-gradient(
                 to bottom,
                 #000 calc(100% - var(--hx-pad-bottom) - var(--hx-fade)),
-                transparent calc(100% - var(--hx-pad-bottom))
+                transparent calc(100% - var(--hx-pad-bottom) + var(--hx-fade-out))
             ),
             linear-gradient(
                 calc(var(--mk-dir) * 90deg),
@@ -1003,4 +1019,92 @@
     .hx-order-time {
         display: none;
     }
+}
+
+/* ========================================================================== */
+/*  The interactive admin (hero-nav.tsx): sidebar rows, groups and pages        */
+/* ========================================================================== */
+
+/**
+ * A sidebar row (`Sidebar.tsx` `ROW_BASE` + `ROW_IDLE`): one height, weight and radius for top links,
+ * group triggers and sub-items; the raised neutral pill on the active page, violet on its icon only.
+ * The scroll box lets a short frame scroll the open tree, as the admin's `ScrollArea` does.
+ */
+.hx-nav-scroll {
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.hx-nav {
+    @apply relative isolate flex h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md text-start font-medium text-sidebar-foreground text-ui outline-none transition-colors duration-150 hover:bg-accent hover:text-foreground hover:duration-0 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid focus-visible:-outline-offset-2 active:bg-pressed motion-reduce:transition-none;
+}
+
+.hx-nav[aria-current="page"] {
+    @apply bg-sidebar-accent text-sidebar-accent-foreground shadow-xs;
+}
+
+.hx-nav-icon {
+    @apply size-4 shrink-0 stroke-[1.75] text-faint;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .hx-nav:hover .hx-nav-icon {
+        @apply text-muted-foreground;
+    }
+}
+
+.hx-nav[aria-current="page"] .hx-nav-icon {
+    @apply text-sidebar-accent-icon;
+}
+
+.hx-nav-chevron {
+    @apply size-3.5 shrink-0 text-faint transition-transform duration-150 motion-reduce:transition-none;
+}
+
+.hx-nav-group:not([data-open]) .hx-nav-chevron {
+    @apply -rotate-90 rtl:rotate-90;
+}
+
+/** The open group's tree guide under its icon, and the sub-items hung off it. */
+.hx-nav-panel {
+    @apply relative flex flex-col gap-px pt-px before:pointer-events-none before:absolute before:inset-y-1 before:start-[15px] before:w-px before:bg-sidebar-guide;
+}
+
+.hx-nav-group:not([data-open]) .hx-nav-panel {
+    display: none;
+}
+
+.hx-nav-sub {
+    @apply ms-6 w-auto ps-2 pe-2;
+}
+
+/** A closed group that holds the active page wears the active pill, as in the admin. */
+.hx-nav-group:not([data-open]):has([aria-current="page"]) > .hx-nav {
+    @apply bg-sidebar-accent text-sidebar-accent-foreground shadow-xs;
+}
+
+/**
+ * Pages: the dashboard is the server-rendered view; another page (`data-page` on the frame root,
+ * set by the island) hides it and shows the island's slot. The story's overlays never show over a
+ * page, and once the visitor has explored (`data-explored`) they stay away on the dashboard too.
+ */
+.hx-page-slot {
+    display: none;
+}
+
+[data-hero][data-page] .hx-dashboard {
+    display: none;
+}
+
+[data-hero][data-page] .hx-page-slot {
+    display: flex;
+}
+
+[data-hero][data-explored] :is(.hx-toast, .hx-scrim, .hx-sheet) {
+    display: none;
+}
+
+/** The story's overlays are pictures of the admin, never in the way: a click goes through to the sidebar under them. */
+[data-hero] :is(.hx-toast, .hx-scrim, .hx-sheet) {
+    pointer-events: none;
 }

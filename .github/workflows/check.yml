@@ -167,7 +167,7 @@ jobs:
             - name: Per-route JS budgets (scripts/perf/budgets/*.json)
               run: node scripts/perf/budgets.mjs --check
             - name: Marketing document budget (server HTML of /, apps/marketing/AGENTS.md "Budgets")
-              run: node scripts/perf/marketing-html.mjs --max-gzip-kb 70 --max-elements 2000 --selector ".mk-hero-frame" --max-selector-elements 500
+              run: node scripts/perf/marketing-html.mjs --max-gzip-kb 70 --max-elements 2000 --selector ".mk-hero-frame" --max-selector-elements 600
             - name: Install Chromium for the marketing third-party check
               run: pnpm --filter @raayti/marketing exec playwright install --with-deps chromium
             - name: No request leaves raayti.com

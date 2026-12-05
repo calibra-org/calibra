@@ -82,7 +82,8 @@ test.describe("accessibility (structure)", () => {
             await expect(page.locator("h1"), path).toHaveCount(1);
         }
         await openReady(page);
-        await expect(page.locator(".mk-hero-frame")).toHaveAttribute("aria-hidden", "true");
+        /** The sidebar is a real, clickable nav; the page views and the story's overlays are hidden from AT. */
+        await expect(page.locator(".mk-hero-frame .hx-main")).toHaveAttribute("aria-hidden", "true");
         const summaries = await page
             .locator("section[aria-labelledby='hero-title'] .sr-only")
             .evaluateAll((els) => els.filter((el) => !el.closest("[aria-hidden='true']")).length);

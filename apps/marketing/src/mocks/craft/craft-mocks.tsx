@@ -63,7 +63,7 @@ export function SmartDateMock() {
 
 /**
  * «تا موجود شد، خبرش می‌رسد»: the product's waitlist (`Products.record.waitlist`) for the handmade
- * mug, its stock going ۰ → ۱۲, then the back-in-stock SMS in the messages log, queued and delivered.
+ * smartwatch, its stock going ۰ → ۱۲, then the back-in-stock SMS in the messages log, queued and delivered.
  */
 export function RestockMock() {
     const kavenegar = providerBrands.kavenegar?.logo as LogoAsset;

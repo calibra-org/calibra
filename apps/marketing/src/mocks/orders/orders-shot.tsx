@@ -62,7 +62,7 @@ function PaymentCell({ payment }: { payment: OrdersListRow["payment"] }) {
 }
 
 /**
- * Chapter 2's shot (PLAN §3.1 row 6, craft §2.6 ۲٫۰): the admin's orders list for «دانه و دم». The
+ * Chapter 2's shot (PLAN §3.1 row 6, craft §2.6 ۲٫۰): the admin's orders list for «ولتا». The
  * page header («سفارش‌ها», ۷۸ orders, export and new order), the five status tabs with their counts
  * (they agree with the dashboard's 14-day mix, `demo-shop.ts`), and the grid's eight newest orders
  * in six columns: number, date, status, customer, total, payment (gateway logo + pill). The refund

@@ -23,7 +23,7 @@ const gateway = adminString(`Orders.list.payment.${order1046.gateway}`);
  * lines with their quantity fields, the restock switch, the total box with its destination
  * («از طریق زرین‌پال»), and the footer. The extra-amount and reason fields are left out.
  *
- * At `pick` the French press line goes 0 → 1, restock turns on (the admin turns it on with the
+ * At `pick` the earbuds line goes 0 → 1, restock turns on (the admin turns it on with the
  * first picked line), the amount counts up and the confirm button names it. The count is one
  * element: a registered `<integer>` (`--ord-refund`, thousands of Toman) printed by a `persian`
  * CSS counter, so it ticks with Persian digits and costs no DOM per step (`orders.css`).

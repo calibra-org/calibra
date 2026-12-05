@@ -67,7 +67,7 @@ function MessageRow({ message, incoming = false }: { message: ShopMessage; incom
 }
 
 /**
- * Chapter 3's shot (PLAN §3.1 row 7, craft §2.6 ۳٫۰): «دانه و دم»'s shipping methods
+ * Chapter 3's shot (PLAN §3.1 row 7, craft §2.6 ۳٫۰): «ولتا»'s shipping methods
  * (`views/store-config/shipping/shipping-methods-view.tsx`), two carriers with their logo, transit
  * promise, preparation and cutoff, and the shop's own Tehran courier that customers book by day and
  * window, then a strip of the messages log (`views/messages/messages-log.tsx`) where the SMS lands.

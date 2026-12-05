@@ -488,9 +488,12 @@ html[lang="fa"] {
      */
     --mk-dir: 1;
 
-    /** The hero frame (C12): 1200×720 at ≥ 1200 viewport, a 6px bezel, 14 outer / 8 inner radius. */
-    --mk-frame-w: 1200px;
-    --mk-frame-h: 720px;
+    /**
+     * The hero frame (C12): the full 1344 column wide where it fits, never under 1200 (below that the
+     * frame keeps 1200 and crops at the inline end), 820 tall; a 6px bezel, 14 outer / 8 inner radius.
+     */
+    --mk-frame-w: max(1200px, min(var(--mk-container), 100vw - var(--mk-gutter) * 2));
+    --mk-frame-h: 820px;
     --mk-frame-bezel: 6px;
     --mk-radius-frame: 14px;
     --mk-radius-frame-inner: 8px;

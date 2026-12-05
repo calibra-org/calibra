@@ -8,7 +8,7 @@ import type { ScriptBeat } from "#/lib/in-view-script";
  *
  * - `select` 300: order #۱۰۴۶ takes the selected tint;
  * - `open` 700: the refund dialog rises 8px and fades in (`--ease-overlay`, 260 ms);
- * - `pick` 1500: one French press is picked (0 → 1); restock turns on with it, as in the admin;
+ * - `pick` 1500: one pair of earbuds is picked (0 → 1); restock turns on with it, as in the admin;
  *   the amount counts ۰ → ۷۲۰٬۰۰۰ تومان over 900 ms and the confirm button names it.
  */
 export const ORDERS_BEATS: readonly ScriptBeat[] = [

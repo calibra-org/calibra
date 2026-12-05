@@ -6,8 +6,8 @@ import { IsolatedText } from "./isolated-text";
 
 describe("IsolatedText", () => {
     it("isolates a Latin model name and marks it English", () => {
-        expect(renderToStaticMarkup(<IsolatedText text={products.v60.name} />)).toBe(
-            'فیلتر کاغذی <bdi lang="en" dir="ltr">V60</bdi>',
+        expect(renderToStaticMarkup(<IsolatedText text={products.phone.name} />)).toBe(
+            'گوشی سامسونگ <bdi lang="en" dir="ltr">A56</bdi>',
         );
     });
 
@@ -17,7 +17,13 @@ describe("IsolatedText", () => {
         );
     });
 
+    it("keeps a spaced model name in one run, its words left to right", () => {
+        expect(renderToStaticMarkup(<IsolatedText text="تبلت سامسونگ Tab S9 FE" />)).toBe(
+            'تبلت سامسونگ <bdi lang="en" dir="ltr">Tab S9 FE</bdi>',
+        );
+    });
+
     it("leaves Persian text, Persian digits included, without a wrapper", () => {
-        expect(renderToStaticMarkup(<IsolatedText text={products.coffee.name} />)).toBe(products.coffee.name);
+        expect(renderToStaticMarkup(<IsolatedText text={products.laptop.name} />)).toBe(products.laptop.name);
     });
 });

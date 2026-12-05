@@ -5,17 +5,17 @@ import { IsolatedText } from "#/mocks/isolated-text";
 
 import { storefrontString } from "./storefront-strings";
 
-/** The line the customer adds on the product page: two bags of the Ethiopian coffee. */
-export const COFFEE_LINE = order1048.lines[0];
+/** The line the customer adds on the product page: the Samsung phone. */
+export const PHONE_LINE = order1048.lines[0];
 
 /**
  * The storefront's product page, trimmed to what the card has room for: the photo (the owner's R1-a
- * coffee bag once delivered, a neutral placeholder until then), the name, price and stock, the
+ * phone once delivered, a neutral placeholder until then), the name, price and stock, the
  * quantity stepper and «افزودن به سبد», then the delivery and secure-payment rows, which sit in the
  * card's bottom dissolve. At `tap` the button presses and ripples; at `cart` its label confirms.
  */
 export function ProductScreen() {
-    const art = productArt[COFFEE_LINE.product.key];
+    const art = productArt[PHONE_LINE.product.key];
     return (
         <div className="sf-product absolute inset-0 flex flex-col gap-4 p-4">
             <div className="grid aspect-[4/3] shrink-0 place-items-center overflow-clip rounded-xl bg-muted">
@@ -36,11 +36,11 @@ export function ProductScreen() {
             </div>
             <div className="flex flex-col gap-1.5">
                 <p className="font-semibold text-[17px] text-foreground leading-7">
-                    <IsolatedText text={COFFEE_LINE.product.name} />
+                    <IsolatedText text={PHONE_LINE.product.name} />
                 </p>
                 <div className="flex items-center justify-between">
                     <span className="font-semibold text-[17px] text-foreground tabular-nums">
-                        {money(COFFEE_LINE.product.price)}
+                        {money(PHONE_LINE.product.price)}
                     </span>
                     <span className="flex items-center gap-1 text-[12px] text-success">
                         <HeroIcon name="check" className="size-3.5" />
@@ -51,7 +51,7 @@ export function ProductScreen() {
             <div className="flex items-center gap-3">
                 <span className="flex h-12 shrink-0 items-center gap-3 rounded-xl border border-border px-3 text-foreground">
                     <HeroIcon name="plus" className="size-4" />
-                    <span className="w-3 text-center font-semibold text-[15px] tabular-nums">{num(COFFEE_LINE.quantity)}</span>
+                    <span className="w-3 text-center font-semibold text-[15px] tabular-nums">{num(PHONE_LINE.quantity)}</span>
                     <HeroIcon name="minus" className="size-4 text-faint" />
                 </span>
                 <span className="sf-add relative grid h-12 flex-1 place-items-center overflow-clip rounded-xl bg-mk-shop-accent font-semibold text-[14px] text-on-swatch">

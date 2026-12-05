@@ -138,8 +138,8 @@ test.describe("hero", () => {
 
         const frame = await box(page, ".mk-hero-frame");
         expect(frame.y).toBeLessThanOrEqual(600);
-        expect(frame.width).toBe(1200);
-        expect(frame.height).toBe(720);
+        expect(frame.width).toBe(1344);
+        expect(frame.height).toBe(820);
         expect(Math.round(frame.x + frame.width / 2)).toBe(720);
 
         const app = ".mk-hero-app";
@@ -164,12 +164,13 @@ test.describe("hero", () => {
 
     test("the crop band (1024–1296) keeps the fixed frame and puts the sheet on the crop line", async ({ page }) => {
         test.skip(page.viewportSize()?.width !== 1440, "the desktop project probes the crop band");
-        for (const width of [1024, 1199, 1280, 1295, 1296]) {
+        for (const width of [1024, 1199, 1280, 1295, 1296, 1380]) {
             await test.step(`${width}px`, async () => {
                 await page.setViewportSize({ width, height: 900 });
                 await openFinal(page);
                 const frame = await box(page, ".mk-hero-frame");
-                expect([frame.width, frame.height]).toEqual([1200, 720]);
+                /** 1200px under 1296; above it the frame fills the space between the gutters, up to the container. */
+                expect([frame.width, frame.height]).toEqual([width < 1296 ? 1200 : Math.min(1344, width - 96), 820]);
                 expect(await scrollsSideways(page)).toBe(false);
                 const sheet = await box(page, ".hx-sheet");
                 expect(sheet.width).toBe(380);
@@ -230,7 +231,7 @@ test.describe("hero", () => {
             expect(await spills(page)).toEqual([]);
             expect(await orderRowCollisions(page)).toEqual([]);
         } else {
-            expect([frame.width, frame.height]).toEqual([1200, 720]);
+            expect([frame.width, frame.height]).toEqual([width < 1296 ? 1200 : Math.min(1344, width - 96), 820]);
         }
         expect(await truncated(page)).toEqual([]);
         expect(await scrollsSideways(page)).toBe(false);
