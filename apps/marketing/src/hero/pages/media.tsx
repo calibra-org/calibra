@@ -32,19 +32,20 @@ const FOLDERS: readonly (readonly [string, number])[] = [
     ["بنرهای کمپین", 22],
 ];
 
+/** The library's files, newest first, with the photo each one shows (`null`: no preview). */
 const FILES = [
-    "galaxy-a56-front.webp",
-    "galaxy-a56-back.webp",
-    "airpods-4-case.webp",
-    "vivobook-15-open.webp",
-    "mi-watch-s3.webp",
-    "anker-45w.webp",
-    "tab-s9-fe.webp",
-    "iphone-16-blue.webp",
-    "yalda-banner.webp",
-    "mx-master-3s.webp",
-    "warranty-guide.pdf",
-    "ultragear-27.webp",
+    ["iphone-17-pro-orange.webp", "phone"],
+    ["iphone-17-pro-camera.webp", "phone"],
+    ["airpods-4-case.webp", "earbuds"],
+    ["vivobook-15-open.webp", "laptop"],
+    ["mi-watch-s3.webp", "watch"],
+    ["anker-45w.webp", "charger"],
+    ["tab-s9-fe.webp", "tablet"],
+    ["iphone-16-blue.webp", "iphone"],
+    ["yalda-banner.webp", null],
+    ["mx-master-3s.webp", "mouse"],
+    ["warranty-guide.pdf", null],
+    ["ultragear-27.webp", "monitor"],
 ] as const;
 
 function RailRow({ icon, label, count, active = false }: { icon: PageGlyph; label: string; count: number; active?: boolean }) {
@@ -121,18 +122,31 @@ export default function MediaPage() {
                         </span>
                     </div>
                     <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-4 gap-3 overflow-hidden xl:grid-cols-5">
-                        {FILES.map((file, index) => (
+                        {FILES.map(([file, art], index) => (
                             <span
                                 key={file}
                                 className="relative flex aspect-square w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-border bg-inset p-3 transition-colors duration-150 hover:border-border-strong hover:duration-0"
                             >
-                                <Icon name={file.endsWith(".pdf") ? "fileText" : "image"} className="size-8 text-faint" />
-                                <span
-                                    dir="ltr"
-                                    className="line-clamp-2 max-w-full break-all text-center text-meta text-muted-foreground"
-                                >
-                                    <IsolatedText text={file} />
-                                </span>
+                                {art === null ? (
+                                    <>
+                                        <Icon name={file.endsWith(".pdf") ? "fileText" : "image"} className="size-8 text-faint" />
+                                        <span
+                                            dir="ltr"
+                                            className="line-clamp-2 max-w-full break-all text-center text-meta text-muted-foreground"
+                                        >
+                                            <IsolatedText text={file} />
+                                        </span>
+                                    </>
+                                ) : (
+                                    // oxlint-disable-next-line nextjs/no-img-element -- a decorative tile inside an inert mock; next/image's loader adds bytes for no visible gain
+                                    <img
+                                        src={`/art/products/${art}.svg`}
+                                        alt=""
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="absolute inset-0 size-full object-cover"
+                                    />
+                                )}
                                 {index === 8 && (
                                     <span className="absolute start-2 top-2 rounded-full border border-border bg-card px-2 py-0.5 text-micro text-muted-foreground">
                                         استفاده‌نشده

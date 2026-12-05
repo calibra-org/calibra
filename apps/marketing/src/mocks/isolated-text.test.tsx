@@ -6,7 +6,8 @@ import { IsolatedText } from "./isolated-text";
 
 describe("IsolatedText", () => {
     it("isolates a Latin model name and marks it English", () => {
-        expect(renderToStaticMarkup(<IsolatedText text={products.phone.name} />)).toBe(
+        expect(renderToStaticMarkup(<IsolatedText text={products.laptop.name} />)).toBe("لپ‌تاپ ایسوس ویوبوک ۱۵");
+        expect(renderToStaticMarkup(<IsolatedText text="گوشی سامسونگ A56" />)).toBe(
             'گوشی سامسونگ <bdi lang="en" dir="ltr">A56</bdi>',
         );
     });

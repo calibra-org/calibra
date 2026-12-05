@@ -1,6 +1,6 @@
 import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
-import { compactMillions, compactMillionsSteps, num, signedDelta } from "#/mocks/dashboard-format";
+import { compactMoney, compactMoneySteps, num, signedDelta } from "#/mocks/dashboard-format";
 import { deltaPercent, kpis, today } from "#/mocks/demo-shop";
 
 import { buttonClass, StatusBadge, Swap } from "./admin-ui";
@@ -9,6 +9,7 @@ import { HeroIcon } from "./hero-icon";
 import { KpiTile } from "./kpi-tile";
 import { RecentOrders } from "./recent-orders";
 import { CountingNumber, RollingNumber } from "./rolling-number";
+import { SalesRow } from "./sales-row";
 import { Sparkline } from "./sparkline";
 import { RANGE_DAYS, TopProducts } from "./top-products";
 
@@ -55,11 +56,11 @@ function KpiRow() {
     const revenue = kpis.revenueToday;
     const queue = kpis.awaitingShipment;
     const customers = kpis.newCustomers;
-    const revenueBefore = compactMillions(revenue.value.before);
-    const revenueAfter = compactMillions(revenue.value.after);
+    const revenueBefore = compactMoney(revenue.value.before);
+    const revenueAfter = compactMoney(revenue.value.after);
     const delta = (value: number, comparison: number) => signedDelta(deltaPercent(value, comparison));
     return (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3 max-md:grid-cols-2 max-md:gap-2">
+        <div className="hx-kpis grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3 max-md:grid-cols-2 max-md:gap-2">
             <KpiTile
                 label={adminString("Dashboard.kpi.ordersToday")}
                 icon="receipt"
@@ -81,7 +82,7 @@ function KpiRow() {
                         beat="s3"
                         before={revenueBefore.amount}
                         after={revenueAfter.amount}
-                        steps={compactMillionsSteps(revenue.value.before, revenue.value.after, 6)}
+                        steps={compactMoneySteps(revenue.value.before, revenue.value.after, 6)}
                     />
                 }
                 unit={revenueBefore.unit}
@@ -119,10 +120,10 @@ function KpiRow() {
  * The dashboard's main view (`apps/admin/src/views/dashboard/dashboard-view.tsx`) inside the shell's
  * `<main>` (`bg-background px-4 py-5`): the page header, the KPI row, then one card row.
  *
- * The admin's sales-trend and status-mix row is left out: at the frame's fixed 820px it would sit
- * wholly under the bottom dissolve, never seen, at about 110 nodes of the hero's 600 (PLAN §P2). The
- * story's row insert (S2) and row press (S4) happen in «سفارش‌های اخیر», which therefore takes the
- * first row. The shop-look card sits between the KPIs and the rows, as in the admin.
+ * The rows follow the admin's order: the shop-look card, the sales trend beside the status mix
+ * (`sales-row.tsx`), then «سفارش‌های اخیر» beside the best sellers, where the story's row insert (S2)
+ * and row press (S4) happen. The frame is a fixed-height monitor (`--mk-frame-h`): what runs past
+ * its foot is clipped, never scrolled.
  *
  * Under 768 the same tree restyles to the phone frame (PLAN §3.2, never `scale()`): no page header,
  * the KPIs two by two, and «سفارش‌های اخیر» alone, its rows stacked (`stage.css`).
@@ -134,6 +135,7 @@ export function Dashboard() {
                 <PageHeader />
                 <KpiRow />
                 <DesignCard />
+                <SalesRow />
                 <div className="grid grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] gap-4 max-md:grid-cols-1">
                     <RecentOrders />
                     <TopProducts className="max-md:hidden" />

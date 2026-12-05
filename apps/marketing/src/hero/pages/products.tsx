@@ -16,6 +16,7 @@ import {
     Pager,
     Primary,
     Table,
+    Thumb,
     type Tone,
     Toolbar,
 } from "./kit";
@@ -59,20 +60,15 @@ const QUICK = ["ویرایش", "ویرایش سریع", "نمایش", "کپی SK
 function ProductCell({ item }: { item: CatalogItem }) {
     return (
         <span className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md bg-inset ring-1 ring-border-subtle">
-                <Icon name="package" className="size-3.5 text-faint" />
-            </span>
+            <Thumb src={item.art} />
             <span className="flex min-w-0 flex-col">
                 <span className="truncate font-medium text-foreground text-ui">
                     <IsolatedText text={item.name} />
                 </span>
                 <span className="grid text-meta">
-                    <bdi
-                        dir="ltr"
-                        className="col-start-1 row-start-1 block truncate text-start text-muted-foreground group-hover/row:invisible"
-                    >
-                        {item.sku}
-                    </bdi>
+                    <span className="col-start-1 row-start-1 block truncate text-start text-muted-foreground group-hover/row:invisible">
+                        <bdi dir="ltr">{item.sku}</bdi>
+                    </span>
                     <span className="invisible col-start-1 row-start-1 flex items-center gap-1.5 truncate text-link group-hover/row:visible">
                         {QUICK.map((label, index) => (
                             <span key={label} className="flex items-center gap-1.5">

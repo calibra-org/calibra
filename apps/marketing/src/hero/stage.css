@@ -415,8 +415,8 @@
 }
 
 /**
- * The stage: the frame's own box, sized from the viewport alone (CLS 0, §3.2). From 768 up it is
- * the column's width (up to 1344) × 820, never under 1200; under 1296 it keeps 1200 and crops at the inline end (the frame starts at
+ * The stage: the frame's own box, sized from the viewport alone (CLS 0, §3.2). From 1296 up it is
+ * about 120% of the column (up to 1613, never closer than 16px to the viewport's edges); under 1296 it keeps 1200 and crops at the inline end (the frame starts at
  * the inline-start edge and overflows away from it). Under 768 the same DOM restyles to a phone
  * frame (the rules at the end of this file): the column's width, 358px on a 390 phone, and a fixed
  * 520px tall. A fixed height rather than an `aspect-ratio`: the phone layout's rows do not grow with
@@ -427,6 +427,24 @@
     inline-size: var(--mk-frame-w);
     block-size: var(--mk-frame-h);
     margin-inline: auto;
+}
+
+/**
+ * From 1296 up the frame is wider than the column: equal negative margins centre it on the column, so
+ * it bleeds into both gutters. The caption row follows the frame's edges.
+ */
+@media (width >= 1296px) {
+    .mk-hero-stage,
+    .mk-hero-caption {
+        margin-inline: calc((100% - var(--mk-frame-w)) / 2);
+    }
+}
+
+/** The crop band keeps the frame at 1200 (the bleed formula would otherwise reach into it). */
+@media (768px <= width < 1296px) {
+    .mk-hero-stage {
+        --mk-frame-w: 1200px;
+    }
 }
 
 /**
@@ -1013,11 +1031,17 @@
 
 /**
  * On the narrowest phones (320px: a 288px frame) the time no longer fits beside the widest status
- * pill, so the second line reads "number · status" instead of letting the time run under the pill.
+ * pill, so the second line reads "number · status" instead of letting the time run under the pill;
+ * the nine-digit totals drop to the meta size so the customer's name beside them stays whole.
  */
 @media (width < 340px) {
     .hx-order-time {
         display: none;
+    }
+
+    .hx-order-total {
+        font-size: var(--text-meta);
+        line-height: var(--text-meta--line-height);
     }
 }
 
@@ -1048,6 +1072,33 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+    /** The status donut (`status-donut.tsx`): the pointed slice, or its legend row, lifts and the rest fade. */
+    .hx-slice {
+        transition:
+            opacity 120ms ease-out,
+            stroke-width 120ms ease-out;
+    }
+
+    .hx-donut:has(.hx-slice:hover) .hx-slice:not(:hover),
+    .hx-donut:has(.hx-legend[data-slice="completed"]:hover) .hx-slice:not([data-slice="completed"]),
+    .hx-donut:has(.hx-legend[data-slice="processing"]:hover) .hx-slice:not([data-slice="processing"]),
+    .hx-donut:has(.hx-legend[data-slice="pending"]:hover) .hx-slice:not([data-slice="pending"]),
+    .hx-donut:has(.hx-legend[data-slice="cancelled"]:hover) .hx-slice:not([data-slice="cancelled"]) {
+        opacity: 0.35;
+    }
+
+    .hx-slice:hover,
+    .hx-donut:has(.hx-legend[data-slice="completed"]:hover) .hx-slice[data-slice="completed"],
+    .hx-donut:has(.hx-legend[data-slice="processing"]:hover) .hx-slice[data-slice="processing"],
+    .hx-donut:has(.hx-legend[data-slice="pending"]:hover) .hx-slice[data-slice="pending"],
+    .hx-donut:has(.hx-legend[data-slice="cancelled"]:hover) .hx-slice[data-slice="cancelled"] {
+        stroke-width: 18;
+    }
+
+    .hx-donut:has(.hx-legend:hover) .hx-legend:not(:hover) {
+        opacity: 0.5;
+    }
+
     .hx-nav:hover .hx-nav-icon {
         @apply text-muted-foreground;
     }
@@ -1107,4 +1158,126 @@
 /** The story's overlays are pictures of the admin, never in the way: a click goes through to the sidebar under them. */
 [data-hero] :is(.hx-toast, .hx-scrim, .hx-sheet) {
     pointer-events: none;
+}
+
+/**
+ * The overlays behave like the admin's (`hero-nav.tsx` sets the state on the root). A closed sheet
+ * (its ✕, the scrim, Escape) or toast (its ✕) takes `--on: 0` and leaves through its own story
+ * transition; an opened sheet (the #1048 row, its toast or notification) takes `--on: 1`. Read
+ * notifications clear the bell's dot.
+ */
+[data-hero][data-sheet="closed"] :is(.hx-scrim, .hx-sheet),
+[data-hero][data-toast="closed"] .hx-toast,
+[data-hero][data-bell-read] .hx-dot {
+    --on: 0;
+}
+
+[data-hero][data-sheet="open"] :is(.hx-scrim, .hx-sheet) {
+    --on: 1;
+}
+
+/** Live only while shown, so an invisible overlay never takes a click meant for what is under it. */
+@media (width >= 1024px) {
+    [data-hero]:not([data-explored], [data-sheet="closed"]):is(
+            [data-step="s4"],
+            [data-step="s5"],
+            [data-step="s5b"],
+            [data-step="s5c"],
+            [data-step="s5d"],
+            [data-step="s6"],
+            [data-step="end"]
+        )
+        :is(.hx-scrim, .hx-sheet) {
+        pointer-events: auto;
+    }
+}
+
+[data-hero][data-sheet="open"] :is(.hx-scrim, .hx-sheet),
+[data-hero]:not([data-explored], [data-toast="closed"], [data-sheet="open"]):is(
+        [data-step="s1"],
+        [data-step="s1b"],
+        [data-step="s2"],
+        [data-step="s3"]
+    )
+    .hx-toast {
+    pointer-events: auto;
+}
+
+/** The scrim reads as clickable, like the admin's backdrop. */
+.hx-scrim {
+    cursor: pointer;
+}
+
+/**
+ * The visitor's own open and close take the admin's Sheet timing (`sheet.variants.ts`), not the
+ * story's beat: in on the overlay spring, out shorter so a dismissal gets out of the way.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    /**
+     * `!important` beats the story's freeze (`end` and `rewind` jump, `transition: none !important`):
+     * the visitor's own open and close always move, the story's held frame never does.
+     */
+    [data-hero][data-sheet="open"] :is(.hx-scrim, .hx-sheet) {
+        transition:
+            opacity var(--duration-overlay) var(--ease-overlay),
+            translate var(--duration-overlay) var(--ease-overlay) !important;
+    }
+
+    [data-hero][data-sheet="closed"] :is(.hx-scrim, .hx-sheet) {
+        transition:
+            opacity var(--duration-quick) var(--ease-out),
+            translate var(--duration-quick) var(--ease-out) !important;
+    }
+
+    [data-hero][data-toast="closed"] :is(.hx-toast, .hx-toast > *) {
+        transition:
+            opacity var(--duration-quick) var(--ease-out),
+            translate var(--duration-quick) var(--ease-out) !important;
+    }
+}
+
+/**
+ * The bell's popover, as the admin's Popover animates (`scale-95` + opacity, 150ms cubic-out, from
+ * the corner under the bell): `@starting-style` for the way in, `data-ending-style` (held for the
+ * exit by `hero-nav.tsx`) for the way out. Reduced motion keeps the fade only.
+ */
+[data-hero] .hx-popover {
+    transform-origin: top right;
+    transition:
+        opacity 150ms cubic-bezier(0.215, 0.61, 0.355, 1),
+        scale 150ms cubic-bezier(0.215, 0.61, 0.355, 1) !important;
+
+    @starting-style {
+        opacity: 0;
+        scale: 0.95;
+    }
+}
+
+[dir="rtl"] [data-hero] .hx-popover {
+    transform-origin: top left;
+}
+
+.hx-popover[data-ending-style] {
+    opacity: 0;
+    scale: 0.95;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-hero] .hx-popover,
+    [data-hero] .hx-popover[data-ending-style] {
+        scale: none;
+        transition: opacity 150ms linear !important;
+    }
+
+    @starting-style {
+        .hx-popover {
+            scale: none;
+        }
+    }
+}
+
+/** The bell stays lit while its popover is open (`data-[popup-open]:text-foreground`). */
+[data-hero][data-bell-open] .hx-bell {
+    color: hsl(var(--foreground));
 }

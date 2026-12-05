@@ -48,27 +48,38 @@ export function signedDelta(percent: number): string {
 
 const oneDecimal = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 });
 
-/**
- * Headline money as the admin's `useCompactMoney().parts` renders it in Toman: the amount in
- * millions with one decimal (`۴۵٫۸`) and the unit phrase «میلیون تومان», which the KPI tile sets
- * smaller after the figure. The demo's headline figures are all in the millions.
- */
-export function compactMillions(rial: number): { amount: string; unit: string } {
-    return {
-        amount: oneDecimal.format(rial / RIAL_PER_TOMAN / 1_000_000),
-        unit: adminString("Dashboard.scale.million", { symbol: "تومان" }),
-    };
+type MoneyScale = "billion" | "million";
+
+/** The admin's `scaleMoney` step for an amount in Toman: billions from a billion up, else millions. */
+function scaleOf(toman: number): { scale: MoneyScale; size: number } {
+    return Math.abs(toman) >= 1e9 ? { scale: "billion", size: 1e9 } : { scale: "million", size: 1e6 };
 }
 
+/**
+ * Headline money as the admin's `useCompactMoney().parts` renders it in Toman (`scaleMoney`): the
+ * amount in billions or millions, one decimal under 100 (`۲٫۹`, `۴۵٫۸`), and the unit phrase
+ * («میلیارد تومان», «میلیون تومان») the KPI tile sets smaller after the figure.
+ */
+export function compactMoney(rial: number): { amount: string; unit: string } {
+    const toman = rial / RIAL_PER_TOMAN;
+    const { scale, size } = scaleOf(toman);
+    const value = toman / size;
+    const format = Math.abs(value) >= 100 ? noDecimal : oneDecimal;
+    return { amount: format.format(value), unit: adminString(`Dashboard.scale.${scale}`, { symbol: "تومان" }) };
+}
+
+const noDecimal = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 0 });
 const fixedDecimal = new Intl.NumberFormat("fa-IR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /**
  * The figures a headline amount passes through on its way from `beforeRial` to `afterRial`, `steps`
- * evenly spaced and ending on `afterRial` (craft §3.4 S3: «درآمد امروز» counts up in six text steps).
- * Always one decimal (`۴۷٫۰`, not `۴۷`), so every step is as wide as the figure it replaces.
+ * evenly spaced and ending on `afterRial` (craft §3.4 S3: «درآمد امروز» counts up in six text steps),
+ * in the scale of `afterRial`. Always one decimal (`۲٫۰`, not `۲`), so every step is as wide as the
+ * figure it replaces.
  */
-export function compactMillionsSteps(beforeRial: number, afterRial: number, steps: number): string[] {
+export function compactMoneySteps(beforeRial: number, afterRial: number, steps: number): string[] {
+    const { size } = scaleOf(afterRial / RIAL_PER_TOMAN);
     return Array.from({ length: steps }, (_, index) =>
-        fixedDecimal.format((beforeRial + ((afterRial - beforeRial) * (index + 1)) / steps) / RIAL_PER_TOMAN / 1_000_000),
+        fixedDecimal.format((beforeRial + ((afterRial - beforeRial) * (index + 1)) / steps) / RIAL_PER_TOMAN / size),
     );
 }

@@ -17,7 +17,7 @@ const HERO_TEST_HOOK = process.env.NODE_ENV !== "production" || process.env.NEXT
 
 /**
  * The hero's product shot (PLAN §3.2, craft §3.1–§3.3): the «ولتا» admin, live DOM at the admin's
- * true size inside a bezel as wide as the column (up to 1344 × 820), lit by the floor light and the
+ * true size inside a bezel about 120% of the column wide (up to 1613 × 820), lit by the floor light and the
  * parked shine, its bottom 160px dissolving into the page.
  *
  * The frame is interactive: its sidebar is a real `nav` of buttons that opens every top-level admin

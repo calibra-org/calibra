@@ -33,6 +33,7 @@ import * as shieldCheck from "lucide-react/icons/shield-check";
 import * as shoppingBag from "lucide-react/icons/shopping-bag";
 import * as smartphone from "lucide-react/icons/smartphone";
 import * as store from "lucide-react/icons/store";
+import * as trendingDown from "lucide-react/icons/trending-down";
 import * as trendingUp from "lucide-react/icons/trending-up";
 import * as truck from "lucide-react/icons/truck";
 import * as undo2 from "lucide-react/icons/undo-2";
@@ -176,6 +177,7 @@ export const GLYPH_PATHS = {
     shoppingBag: glyphPath(shoppingBag),
     smartphone: glyphPath(smartphone),
     store: glyphPath(store),
+    trendingDown: glyphPath(trendingDown),
     trendingUp: glyphPath(trendingUp),
     truck: glyphPath(truck),
     undo: glyphPath(undo2),

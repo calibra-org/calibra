@@ -489,10 +489,12 @@ html[lang="fa"] {
     --mk-dir: 1;
 
     /**
-     * The hero frame (C12): the full 1344 column wide where it fits, never under 1200 (below that the
-     * frame keeps 1200 and crops at the inline end), 820 tall; a 6px bezel, 14 outer / 8 inner radius.
+     * The hero frame (C12): about 120% of the 1344 column where the viewport allows (centred, bleeding
+     * past the column into the gutters, never closer than 16px to the viewport's edges), never under
+     * 1200 (from 768 to 1296 it keeps 1200 and crops at the inline end, `stage.css`); a 6px bezel, 14
+     * outer / 8 inner radius.
      */
-    --mk-frame-w: max(1200px, min(var(--mk-container), 100vw - var(--mk-gutter) * 2));
+    --mk-frame-w: max(1200px, min(var(--mk-container) * 1.2, 100vw - 32px));
     --mk-frame-h: 820px;
     --mk-frame-bezel: 6px;
     --mk-radius-frame: 14px;

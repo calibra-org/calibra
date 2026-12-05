@@ -1,4 +1,4 @@
-import { Btn, Checkbox, Icon, num, Page, PageHeader, Primary, Slug, Workbench, WorkbenchHeader } from "./kit";
+import { Btn, Checkbox, Icon, num, Page, PageHeader, Primary, Slug, Thumb, Workbench, WorkbenchHeader } from "./kit";
 
 /**
  * «دسته‌بندی‌ها» (`views/products/categories/categories-view.tsx`): the idle inspector beside the
@@ -10,6 +10,8 @@ interface Node {
     name: string;
     slug: string;
     products: number;
+    /** The category's photo (`public/art/products/`), when it has one. */
+    art?: string;
     children?: readonly Node[];
 }
 
@@ -17,33 +19,36 @@ const TREE: readonly Node[] = [
     {
         name: "موبایل",
         slug: "mobile",
+        art: "/art/products/phone.svg",
         products: 74,
         children: [
-            { name: "گوشی هوشمند", slug: "smartphones", products: 46 },
-            { name: "تبلت", slug: "tablets", products: 12 },
-            { name: "لوازم جانبی موبایل", slug: "mobile-accessories", products: 16 },
+            { name: "گوشی هوشمند", slug: "smartphones", art: "/art/products/iphone.svg", products: 46 },
+            { name: "تبلت", slug: "tablets", art: "/art/products/tablet.svg", products: 12 },
+            { name: "لوازم جانبی موبایل", slug: "mobile-accessories", art: "/art/products/charger.svg", products: 16 },
         ],
     },
     {
         name: "لپ‌تاپ",
         slug: "laptops",
+        art: "/art/products/laptop.svg",
         products: 38,
         children: [
-            { name: "الترابوک", slug: "ultrabooks", products: 15 },
-            { name: "لپ‌تاپ گیمینگ", slug: "gaming-laptops", products: 23 },
+            { name: "الترابوک", slug: "ultrabooks", art: "/art/products/laptop.svg", products: 15 },
+            { name: "لپ‌تاپ گیمینگ", slug: "gaming-laptops", art: "/art/products/monitor.svg", products: 23 },
         ],
     },
     {
         name: "صوتی",
         slug: "audio",
+        art: "/art/products/earbuds.svg",
         products: 41,
         children: [
-            { name: "هدفون و هندزفری", slug: "headphones", products: 29 },
+            { name: "هدفون و هندزفری", slug: "headphones", art: "/art/products/earbuds.svg", products: 29 },
             { name: "اسپیکر", slug: "speakers", products: 12 },
         ],
     },
-    { name: "ساعت هوشمند", slug: "smartwatches", products: 18 },
-    { name: "مانیتور", slug: "monitors", products: 9 },
+    { name: "ساعت هوشمند", slug: "smartwatches", art: "/art/products/watch.svg", products: 18 },
+    { name: "مانیتور", slug: "monitors", art: "/art/products/monitor.svg", products: 9 },
 ];
 
 function Row({ node, depth, first }: { node: Node; depth: number; first: boolean }) {
@@ -71,9 +76,7 @@ function Row({ node, depth, first }: { node: Node; depth: number; first: boolean
                 <span className={`grid size-6 shrink-0 place-items-center text-muted-foreground ${parent ? "" : "invisible"}`}>
                     <Icon name="chevronDown" className="size-4" />
                 </span>
-                <span className="grid size-7 shrink-0 place-items-center rounded-md bg-inset ring-1 ring-border-subtle">
-                    <Icon name="image" className="size-3.5 text-faint" />
-                </span>
+                <Thumb icon="image" size="size-7" src={node.art} />
                 <span className={`min-w-0 truncate text-foreground text-ui ${depth === 0 ? "font-medium" : ""}`}>
                     {node.name}
                 </span>

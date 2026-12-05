@@ -53,7 +53,10 @@ export function AdminTopbar({
                     {adminString("Composer.customize")}
                 </span>
                 <span className={cn("mx-1.5 h-[18px] w-px shrink-0 bg-border max-md:hidden", empty && "max-lg:hidden")} />
-                <span className={cn(buttonClass("ghost", "icon-sm"), "relative text-faint")}>
+                <span
+                    data-bell={empty ? undefined : ""}
+                    className={cn(buttonClass("ghost", "icon-sm"), "relative text-faint", !empty && "hx-bell cursor-pointer")}
+                >
                     <HeroIcon name="bell" />
                     {empty ? null : (
                         <span

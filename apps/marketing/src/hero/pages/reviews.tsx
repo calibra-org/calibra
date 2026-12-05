@@ -194,7 +194,7 @@ export default function ReviewsPage() {
             </span>
         </span>,
         <span key="product" className="flex min-w-0 items-center gap-2.5 text-foreground text-ui">
-            <Thumb />
+            <Thumb src={catalog[review.product]?.art} />
             <span className="truncate">
                 <IsolatedText text={catalog[review.product]?.name ?? ""} />
             </span>

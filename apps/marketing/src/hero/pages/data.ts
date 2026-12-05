@@ -20,6 +20,8 @@ export interface CatalogItem {
     created: string;
     updated: string;
     brand: string;
+    /** The product photo (`public/art/products/`). */
+    art: string;
     favorite?: boolean;
 }
 
@@ -28,13 +30,14 @@ const toToman = (rial: number) => rial / 10;
 export const catalog: readonly CatalogItem[] = [
     {
         name: shopProducts.phone.name,
-        sku: "VLT-SM-A56-256",
+        sku: "VLT-IP17P-256-ORG",
         price: toToman(shopProducts.phone.price),
         stock: 24,
         status: "publish",
         created: "امروز",
         updated: "۲ ساعت پیش",
-        brand: "سامسونگ",
+        brand: "اپل",
+        art: "/art/products/phone.svg",
         favorite: true,
     },
     {
@@ -46,6 +49,7 @@ export const catalog: readonly CatalogItem[] = [
         created: "دیروز",
         updated: "دیروز",
         brand: "اپل",
+        art: "/art/products/earbuds.svg",
         favorite: true,
     },
     {
@@ -57,6 +61,7 @@ export const catalog: readonly CatalogItem[] = [
         created: "۳ روز پیش",
         updated: "۵ ساعت پیش",
         brand: "ایسوس",
+        art: "/art/products/laptop.svg",
     },
     {
         name: shopProducts.watch.name,
@@ -67,6 +72,7 @@ export const catalog: readonly CatalogItem[] = [
         created: "۴ روز پیش",
         updated: "دیروز",
         brand: "شیائومی",
+        art: "/art/products/watch.svg",
     },
     {
         name: shopProducts.charger.name,
@@ -77,77 +83,85 @@ export const catalog: readonly CatalogItem[] = [
         created: "۵ روز پیش",
         updated: "۳ روز پیش",
         brand: "انکر",
+        art: "/art/products/charger.svg",
     },
     {
         name: "تبلت سامسونگ Tab S9 FE",
         sku: "VLT-SM-X510",
-        price: 24_600_000,
-        compareAt: 27_900_000,
+        price: 129_000_000,
+        compareAt: 139_000_000,
         stock: 9,
         status: "publish",
         created: "۶ روز پیش",
         updated: "امروز",
         brand: "سامسونگ",
+        art: "/art/products/tablet.svg",
     },
     {
         name: "گوشی آیفون ۱۶ ۱۲۸ گیگ",
         sku: "VLT-IP16-128",
-        price: 89_000_000,
+        price: 369_000_000,
         stock: 0,
         status: "publish",
         created: "۷ آذر",
         updated: "دیروز",
         brand: "اپل",
+        art: "/art/products/iphone.svg",
     },
     {
         name: "پاوربانک ۲۰ هزار شیائومی",
         sku: "VLT-MI-PB20K",
-        price: 1_950_000,
+        price: 4_900_000,
         stock: 31,
         status: "publish",
         created: "۵ آذر",
         updated: "۵ آذر",
         brand: "شیائومی",
+        art: "/art/products/powerbank.svg",
     },
     {
         name: "ماوس بی‌سیم لاجیتک MX Master 3S",
         sku: "VLT-LOG-MX3S",
-        price: 5_600_000,
+        price: 29_500_000,
         stock: 14,
         status: "publish",
         created: "۲ آذر",
         updated: "۴ روز پیش",
         brand: "لاجیتک",
+        art: "/art/products/mouse.svg",
     },
     {
         name: "مانیتور ال‌جی ۲۷ اینچ UltraGear",
         sku: "VLT-LG-27GR",
-        price: 14_200_000,
+        price: 79_000_000,
         stock: 4,
         status: "draft",
         created: "۲۸ آبان",
         updated: "امروز",
         brand: "ال‌جی",
+        art: "/art/products/monitor.svg",
     },
     {
         name: "کیبورد مکانیکی کیکرون K2",
         sku: "VLT-KEY-K2",
-        price: 6_300_000,
+        price: 27_900_000,
         stock: 0,
         status: "pending",
         created: "۲۵ آبان",
         updated: "۲ روز پیش",
         brand: "کیکرون",
+        art: "/art/products/keyboard.svg",
     },
     {
         name: "کابل USB-C انکر ۱٫۸ متری",
         sku: "VLT-ANK-C18",
-        price: 390_000,
+        price: 1_850_000,
         stock: 120,
         status: "publish",
         created: "۲۰ آبان",
         updated: "۲۰ آبان",
         brand: "انکر",
+        art: "/art/products/cable.svg",
     },
 ];
 

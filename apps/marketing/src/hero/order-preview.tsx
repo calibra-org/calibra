@@ -151,7 +151,7 @@ export function OrderPreview() {
                         <span className={cn(buttonClass("ghost", "icon-sm"), "text-disabled")}>
                             <HeroIcon name="chevronEnd" className="size-4" />
                         </span>
-                        <span className={buttonClass("ghost", "icon-sm")}>
+                        <span data-sheet-close="" className={cn(buttonClass("ghost", "icon-sm"), "cursor-pointer")}>
                             <HeroIcon name="x" className="size-4" />
                         </span>
                     </div>

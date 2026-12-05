@@ -52,7 +52,7 @@ export function RollingNumber({
  * Money arriving (craft §3.4 S3): a figure that counts up in text steps instead of rolling. The
  * markup is a plain before / after swap in a left-to-right, `tabular-nums` box, so without the
  * director (no JS, reduced motion, Save-Data, `?hero=final`) it is just the final figure. `steps`
- * are the figures in between, ending on `after`, each as wide as it (`compactMillionsSteps`); the
+ * are the figures in between, ending on `after`, each as wide as it (`compactMoneySteps`); the
  * director stacks them in the same cell at the beat and shows one at a time, so the box never resizes.
  */
 export function CountingNumber({

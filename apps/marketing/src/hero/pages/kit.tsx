@@ -404,7 +404,7 @@ export function Pager({ size, total }: { size: number; total: number }) {
                 <span className="me-2 font-medium text-foreground">
                     صفحه {num(1)} از {num(pages)}
                 </span>
-                {(["chevronsRight", "chevronEnd", "chevronStart", "chevronsLeft"] as const).map((glyph, index) => (
+                {(["chevronsLeft", "chevronStart", "chevronEnd", "chevronsRight"] as const).map((glyph, index) => (
                     <Btn key={glyph} variant="ghost" size="icon-sm" icon={glyph} className={index < 2 ? "text-disabled" : ""} />
                 ))}
             </div>
@@ -526,10 +526,23 @@ export const Avatar = ({ name, size = "size-7" }: { name: string; size?: string 
     </span>
 );
 
-/** `DataGridCellImage`: the tile with its placeholder glyph (the demo ships no photos). */
-export const Thumb = ({ icon = "package", size = "size-8" }: { icon?: PageGlyph; size?: string }) => (
+/** `DataGridCellImage`: the photo when there is one (lazy, decorative), else the placeholder glyph. */
+export const Thumb = ({
+    icon = "package",
+    size = "size-8",
+    src,
+}: {
+    icon?: PageGlyph;
+    size?: string;
+    src?: string | undefined;
+}) => (
     <span className={`grid shrink-0 place-items-center overflow-hidden rounded-md bg-inset ring-1 ring-border-subtle ${size}`}>
-        <Icon name={icon} className="size-3.5 text-faint" />
+        {src === undefined ? (
+            <Icon name={icon} className="size-3.5 text-faint" />
+        ) : (
+            // oxlint-disable-next-line nextjs/no-img-element -- a fixed-size decorative thumb inside an inert mock; next/image's loader adds bytes for no visible gain
+            <img src={src} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+        )}
     </span>
 );
 

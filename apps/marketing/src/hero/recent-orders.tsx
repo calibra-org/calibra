@@ -25,7 +25,12 @@ function OrderRow({ order, arriving = false }: { order: OrderSummary; arriving?:
     return (
         <div
             data-beat={arriving ? "s2-s3" : undefined}
-            className={cn(COLUMNS, "hx-order h-11 border-border-subtle border-b text-ui", arriving && "hx-arrival")}
+            data-sheet-open={arriving ? "" : undefined}
+            className={cn(
+                COLUMNS,
+                "hx-order h-11 border-border-subtle border-b text-ui transition-colors duration-150 hover:bg-accent hover:duration-0",
+                arriving && "hx-arrival cursor-pointer",
+            )}
         >
             <span className={cn(CELL, "hx-order-number font-medium text-muted-foreground tabular-nums")}>
                 {orderNo(order.number)}

@@ -40,3 +40,16 @@ export function loadPage(id: LazyHeroPageId): Promise<ComponentType> {
     }
     return page;
 }
+
+let notifications: Promise<typeof import("./notifications")> | undefined;
+
+/** The bell's popover and its rows, one chunk, fetched on the first click (or hover) of the bell. */
+export function loadNotifications(): Promise<typeof import("./notifications")> {
+    if (notifications === undefined) {
+        notifications = import("./notifications");
+        notifications.catch(() => {
+            notifications = undefined;
+        });
+    }
+    return notifications;
+}

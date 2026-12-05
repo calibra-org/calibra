@@ -75,7 +75,7 @@ const COUPONS: readonly Coupon[] = [
     {
         code: "VOLTA500",
         kind: "fixed_cart",
-        value: toman(500_000),
+        value: toman(2_000_000),
         rules: 1,
         used: 38,
         cap: 100,
@@ -110,7 +110,7 @@ const COUPONS: readonly Coupon[] = [
     {
         code: "CHARGER-OFF",
         kind: "fixed_product",
-        value: toman(200_000),
+        value: toman(1_000_000),
         rules: 1,
         used: 29,
         created: "۲ آذر",

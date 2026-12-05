@@ -186,11 +186,12 @@
 }
 
 /**
- * The elevation utilities the admin's map leaves out (`shadow-xs`, `shadow-popover`, `shadow-modal`,
- * analysis 03 §2.2), plus the landing's own. Inline, so each utility reads the live variable.
+ * The elevation utilities the admin's map leaves out (`shadow-popover`, `shadow-modal`, analysis 03
+ * §2.2), plus the landing's own. Inline, so each utility reads the live variable. `shadow-xs` is not
+ * mapped, exactly as in the admin, so the class strings copied from it (the sidebar's active pill,
+ * segmented controls) get Tailwind's default shadow, the one the admin renders.
  */
 @theme inline {
-    --shadow-xs: var(--shadow-xs-value);
     --shadow-popover: var(--shadow-popover-value);
     --shadow-modal: var(--shadow-modal-value);
     --shadow-mk-frame: var(--mk-shadow-frame);

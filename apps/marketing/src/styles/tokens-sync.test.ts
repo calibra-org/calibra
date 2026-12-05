@@ -117,8 +117,8 @@ describe("globals.css maps the theme like the admin", () => {
         expect(drift).toEqual([]);
     });
 
-    it("maps the shadow tokens the admin's map lost (analysis 03 §2.2)", () => {
-        expect(themeInline.get("--shadow-xs")).toBe("var(--shadow-xs-value)");
+    it("maps the shadow tokens the admin's map lost (analysis 03 §2.2), and leaves shadow-xs as the admin does", () => {
+        expect(themeInline.has("--shadow-xs")).toBe(false);
         expect(themeInline.get("--shadow-popover")).toBe("var(--shadow-popover-value)");
         expect(themeInline.get("--shadow-modal")).toBe("var(--shadow-modal-value)");
     });

@@ -12,6 +12,7 @@ import I_boxes from "lucide-react/icons/boxes";
 import I_calendar from "lucide-react/icons/calendar-days";
 import I_barChart from "lucide-react/icons/chart-column";
 import I_check from "lucide-react/icons/check";
+import I_checkCheck from "lucide-react/icons/check-check";
 import I_chevronDown from "lucide-react/icons/chevron-down";
 import I_chevronStart from "lucide-react/icons/chevron-left";
 import I_chevronEnd from "lucide-react/icons/chevron-right";
@@ -46,6 +47,7 @@ import I_listOrdered from "lucide-react/icons/list-ordered";
 import I_listTree from "lucide-react/icons/list-tree";
 import I_lock from "lucide-react/icons/lock";
 import I_menu from "lucide-react/icons/menu";
+import I_messageSquare from "lucide-react/icons/message-square";
 import I_minus from "lucide-react/icons/minus";
 import I_monitor from "lucide-react/icons/monitor";
 import I_package from "lucide-react/icons/package";
@@ -75,6 +77,7 @@ import I_thumbsDown from "lucide-react/icons/thumbs-down";
 import I_thumbsUp from "lucide-react/icons/thumbs-up";
 import I_trash from "lucide-react/icons/trash-2";
 import I_trendingUp from "lucide-react/icons/trending-up";
+import I_triangleAlert from "lucide-react/icons/triangle-alert";
 import I_truck from "lucide-react/icons/truck";
 import I_undo from "lucide-react/icons/undo-2";
 import I_upload from "lucide-react/icons/upload";
@@ -104,7 +107,10 @@ export const PAGE_ICONS = {
     circleCheck: I_circleCheck,
     clock: I_clock,
     creditCard: I_creditCard,
+    checkCheck: I_checkCheck,
     download: I_download,
+    messageSquare: I_messageSquare,
+    triangleAlert: I_triangleAlert,
     gripVertical: I_gripVertical,
     history: I_history,
     info: I_info,

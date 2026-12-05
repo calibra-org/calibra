@@ -138,7 +138,8 @@ test.describe("hero", () => {
 
         const frame = await box(page, ".mk-hero-frame");
         expect(frame.y).toBeLessThanOrEqual(600);
-        expect(frame.width).toBe(1344);
+        /** About 120% of the 1344 column, capped 16px from each viewport edge: 1408 at 1440. */
+        expect(frame.width).toBe(1408);
         expect(frame.height).toBe(820);
         expect(Math.round(frame.x + frame.width / 2)).toBe(720);
 
@@ -148,7 +149,7 @@ test.describe("hero", () => {
         expect((await box(page, ".hx-sheet")).width).toBe(380);
 
         const kpis = await page
-            .locator(".mk-hero-app .text-kpi")
+            .locator(".mk-hero-app .hx-kpis .text-kpi")
             .evaluateAll((els) =>
                 els.map((el) => ({ size: getComputedStyle(el).fontSize, numeric: getComputedStyle(el).fontVariantNumeric })),
             );
@@ -169,8 +170,8 @@ test.describe("hero", () => {
                 await page.setViewportSize({ width, height: 900 });
                 await openFinal(page);
                 const frame = await box(page, ".mk-hero-frame");
-                /** 1200px under 1296; above it the frame fills the space between the gutters, up to the container. */
-                expect([frame.width, frame.height]).toEqual([width < 1296 ? 1200 : Math.min(1344, width - 96), 820]);
+                /** 1200px under 1296; above it about 120% of the column, never closer than 16px to the viewport's edges. */
+                expect([frame.width, frame.height]).toEqual([width < 1296 ? 1200 : Math.min(1344 * 1.2, width - 32), 820]);
                 expect(await scrollsSideways(page)).toBe(false);
                 const sheet = await box(page, ".hx-sheet");
                 expect(sheet.width).toBe(380);
@@ -182,8 +183,9 @@ test.describe("hero", () => {
                     /** A crop under the bezel: the sheet sits at the app's edge, inside the gutter line. */
                     expect(sheet.x).toBeGreaterThanOrEqual(47);
                 } else {
-                    /** From 1296 the whole frame fits between its gutters, so the sheet sits at its inline end. */
-                    expect(frame.x).toBe(48);
+                    /** From 1296 the frame is centred on the viewport, at least 16px in, and the sheet sits at its inline end. */
+                    expect(frame.x).toBeGreaterThanOrEqual(16);
+                    expect(Math.abs(frame.x + frame.width / 2 - width / 2)).toBeLessThanOrEqual(1);
                     expect(sheet.x).toBeGreaterThanOrEqual(frame.x);
                 }
                 expect(await truncated(page)).toEqual([]);
@@ -225,13 +227,13 @@ test.describe("hero", () => {
             await expect(page.locator(".hx-orders-head")).toBeHidden();
             /** KPIs two by two. */
             const tops = await page
-                .locator(".mk-hero-app .text-kpi")
+                .locator(".mk-hero-app .hx-kpis .text-kpi")
                 .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
             expect(new Set(tops).size).toBe(2);
             expect(await spills(page)).toEqual([]);
             expect(await orderRowCollisions(page)).toEqual([]);
         } else {
-            expect([frame.width, frame.height]).toEqual([width < 1296 ? 1200 : Math.min(1344, width - 96), 820]);
+            expect([frame.width, frame.height]).toEqual([width < 1296 ? 1200 : Math.min(1344 * 1.2, width - 32), 820]);
         }
         expect(await truncated(page)).toEqual([]);
         expect(await scrollsSideways(page)).toBe(false);
@@ -254,7 +256,7 @@ test.describe("hero", () => {
         await openFinal(page);
         const opacity = await page.locator(".hx-scrim").evaluate((el) => getComputedStyle(el).opacity);
         expect(Number(opacity)).toBe(0);
-        const kpi = page.locator(".mk-hero-app .text-kpi").first().locator("[data-v='after']");
+        const kpi = page.locator(".mk-hero-app .hx-kpis .text-kpi").first().locator("[data-v='after']");
         await expect(kpi).toHaveCSS("opacity", "1");
     });
 
@@ -281,7 +283,7 @@ test.describe("hero", () => {
         /** The before figures show and the after ones wait; under reduced motion it is the final state. */
         const reduced = await noJs.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
         expect(reduced).toBe(reducedMotion === "reduce");
-        const before = noJs.locator(".mk-hero-app .text-kpi").first().locator("[data-v='before']");
+        const before = noJs.locator(".mk-hero-app .hx-kpis .text-kpi").first().locator("[data-v='before']");
         await expect(before).toHaveCSS("opacity", reduced ? "0" : "1");
         const cta = noJs.locator("main a[data-ref='hero']");
         await expect(cta).toBeVisible();

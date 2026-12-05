@@ -5,7 +5,7 @@ import { buttonClass } from "#/hero/admin-ui";
 import { HeroIcon, type HeroIconName } from "#/hero/hero-icon";
 import { cn } from "#/lib/cn";
 import { money } from "#/mocks/dashboard-format";
-import { bannerArt, products, type ProductKey, shop, storefrontHome } from "#/mocks/demo-shop";
+import { bannerArt, productArt, products, type ProductKey, shop, storefrontHome } from "#/mocks/demo-shop";
 import { IsolatedText } from "#/mocks/isolated-text";
 
 import { type ComposerStringKey, composerString } from "./composer-strings";
@@ -43,13 +43,27 @@ function OutlineRow({ label, kind, className }: { label: ComposerStringKey; kind
     );
 }
 
-/** A storefront product card on the canvas: photo (placeholder until R1 lands), name, price. */
+/** A storefront product card on the canvas: photo, name, price. */
 function ProductCard({ product }: { product: ProductKey }) {
     const item = products[product];
+    const art = productArt[product];
     return (
         <div className="flex min-w-0 flex-col gap-1.5 max-md:[&:nth-child(n+3)]:hidden">
-            <div className="grid h-24 place-items-center rounded-md bg-inset max-md:h-20">
-                <HeroIcon name="package" className="size-6 text-disabled" strokeWidth={1.25} />
+            <div className="grid h-24 place-items-center overflow-clip rounded-md bg-inset max-md:h-20">
+                {art === null ? (
+                    <HeroIcon name="package" className="size-6 text-disabled" strokeWidth={1.25} />
+                ) : (
+                    // oxlint-disable-next-line nextjs/no-img-element -- a decorative photo inside an inert mock; next/image's loader adds bytes for no visible gain
+                    <img
+                        src={art}
+                        alt=""
+                        width={120}
+                        height={96}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-full object-cover"
+                    />
+                )}
             </div>
             <p className="truncate text-foreground text-ui">
                 <IsolatedText text={item.name} />

@@ -11,10 +11,11 @@
  *   computed from yesterday's (or last week's) figure, never typed by hand.
  * - `statuses`: the 14-day order mix (67 orders) agrees with chapter 2's status tabs.
  * - `recentOrders`: Persian names across Iranian cities, Toman totals, the admin's own statuses.
- * - `topProducts`: a consumer-electronics catalogue (phones, laptops, audio, wearables, chargers), one
+ * - `topProducts`: a consumer-electronics catalogue (the orange iPhone 17 Pro first, then laptops, audio,
+ *   wearables, chargers), one
  *   best seller running low on stock.
  * - `order1048`: the order the story follows: paid through ZarinPal, shipped with Tipax, the
- *   customer told by a Kavenegar SMS. Its total is the sum of its lines (21,900,000 + 1,400,000).
+ *   customer told by a Kavenegar SMS. Its total is the sum of its lines (565,000,000 + 6,900,000).
  */
 
 /** Rial per Toman: amounts below are Rial (BASE-minor), the way the API stores them. */
@@ -46,13 +47,16 @@ export const shop = {
  */
 export const today = { weekday: "سه‌شنبه", day: 14, month: "آذر" } as const;
 
-/** Product art (PLAN §5 R1): the owner's photos land in `public/art/products/`; `null` keeps the neutral placeholder. */
+/**
+ * Product art (PLAN §5 R1): basic illustrations in `public/art/products/` until the owner's photos
+ * replace them under the same names; `null` keeps the neutral placeholder.
+ */
 export const productArt: Readonly<Record<ProductKey, string | null>> = {
-    phone: null,
-    earbuds: null,
-    laptop: null,
-    watch: null,
-    charger: null,
+    phone: "/art/products/phone.svg",
+    earbuds: "/art/products/earbuds.svg",
+    laptop: "/art/products/laptop.svg",
+    watch: "/art/products/watch.svg",
+    charger: "/art/products/charger.svg",
 };
 
 /** The storefront banner (PLAN §5 R2): the owner's photo lands in `public/art/`; `null` keeps the neutral placeholder. */
@@ -89,11 +93,11 @@ export interface Product {
 }
 
 export const products: Readonly<Record<ProductKey, Product>> = {
-    phone: { key: "phone", name: "گوشی سامسونگ A56", price: toman(21_900_000), units: 64 },
-    earbuds: { key: "earbuds", name: "هدفون بی‌سیم ایرپاد ۴", price: toman(9_800_000), units: 58 },
-    laptop: { key: "laptop", name: "لپ‌تاپ ایسوس ویوبوک ۱۵", price: toman(38_500_000), units: 41 },
-    watch: { key: "watch", name: "ساعت هوشمند شیائومی", price: toman(4_900_000), units: 33, stockLeft: 3 },
-    charger: { key: "charger", name: "شارژر ۴۵ وات انکر", price: toman(1_400_000), units: 29 },
+    phone: { key: "phone", name: "گوشی آیفون ۱۷ پرو", price: toman(565_000_000), units: 64 },
+    earbuds: { key: "earbuds", name: "هدفون بی‌سیم ایرپاد ۴", price: toman(38_900_000), units: 58 },
+    laptop: { key: "laptop", name: "لپ‌تاپ ایسوس ویوبوک ۱۵", price: toman(179_000_000), units: 41 },
+    watch: { key: "watch", name: "ساعت هوشمند شیائومی", price: toman(24_900_000), units: 33, stockLeft: 3 },
+    charger: { key: "charger", name: "شارژر ۴۵ وات انکر", price: toman(6_900_000), units: 29 },
 };
 
 /** «پرفروش‌ترین محصولات», best seller first. */
@@ -185,35 +189,35 @@ export const recentOrders: readonly OrderSummary[] = [
         customer: customers.reza,
         placed: { day: "today", time: "10:05" },
         status: "pending",
-        total: toman(9_800_000),
+        total: toman(38_900_000),
     },
     {
         number: 1046,
         customer: customers.negar,
         placed: { day: "today", time: "09:31" },
         status: "completed",
-        total: toman(19_730_000),
+        total: toman(78_190_000),
     },
     {
         number: 1045,
         customer: customers.amir,
         placed: { day: "yesterday", time: "21:18" },
         status: "processing",
-        total: toman(38_500_000),
+        total: toman(179_000_000),
     },
     {
         number: 1044,
         customer: customers.maryam,
         placed: { day: "yesterday", time: "19:02" },
         status: "completed",
-        total: toman(1_400_000),
+        total: toman(6_900_000),
     },
     {
         number: 1043,
         customer: customers.ali,
         placed: { day: "yesterday", time: "17:40" },
         status: "completed",
-        total: toman(21_900_000),
+        total: toman(565_000_000),
     },
 ];
 
@@ -230,7 +234,9 @@ export const incomingOrder: OrderSummary = {
  * 14 days of revenue (Toman, millions) ending today, the revenue tile's sparkline; the last point is
  * today's revenue before the order.
  */
-const REVENUE_MILLIONS = [312.4, 284.1, 356.2, 331.5, 389.0, 412.6, 364.3, 348.7, 395.1, 431.2, 402.5, 446.8, 420.3, 458.3];
+const REVENUE_MILLIONS = [
+    1562.0, 1420.5, 1781.0, 1657.5, 1945.0, 2063.0, 1821.5, 1743.5, 1975.5, 2156.0, 2012.5, 2234.0, 2101.5, 2291.5,
+];
 
 const millions = (value: number) => Math.round(value * 1_000_000) * RIAL_PER_TOMAN;
 
@@ -310,9 +316,9 @@ export const returnsRequested = 2;
 export const reviewsPending = 4;
 
 /**
- * «سفارش‌ها بر اساس وضعیت», the 14-day mix (67 orders), largest first (the admin's slice order). The
- * hero no longer draws the status donut; this stays as the source chapter 2's `orderTabs` must agree
- * with (the pending, processing and completed counts), which the data test pins.
+ * «سفارش‌ها بر اساس وضعیت», the 14-day mix (67 orders), largest first (the admin's slice order): the
+ * hero's status donut, and the source chapter 2's `orderTabs` must agree with (the pending,
+ * processing and completed counts), which the data test pins.
  */
 export const statuses: readonly { key: OrderStatus; count: number }[] = [
     { key: "completed", count: 48 },
@@ -322,6 +328,47 @@ export const statuses: readonly { key: OrderStatus; count: number }[] = [
 ];
 
 export const statusTotal = statuses.reduce((sum, slice) => sum + slice.count, 0);
+
+/**
+ * The status card's three fulfilment lines under the donut: the average paid → completed time, the
+ * cancellation rate against the previous window (the donut's 2 of 67, down from 4.5%), and the
+ * orders waiting more than two days (the queue tile's pill).
+ */
+export const operations = {
+    avgProcessingDays: 1.8,
+    cancellationRate: (statuses.find((slice) => slice.key === "cancelled")?.count ?? 0) / statusTotal,
+    previousCancellationRate: 0.045,
+    overdue: kpis.awaitingShipment.overdue,
+} as const;
+
+/**
+ * The previous 14 days of revenue (Toman, millions), «روند فروش»'s dashed line on the same day
+ * offsets as this window's.
+ */
+const PREVIOUS_MILLIONS = [
+    1405.5, 1350.0, 1520.5, 1488.0, 1610.0, 1702.5, 1590.5, 1555.0, 1688.5, 1790.0, 1702.0, 1860.5, 1795.0, 1920.5,
+];
+
+/**
+ * «روند فروش» over the dashboard's 14-day window, ending today (1 to 14 Azar): this window is the
+ * revenue tile's series, so its last day takes #1048 at S3 like the tile; the previous window is
+ * dashed. Totals and the change are derived, never typed.
+ */
+export const salesTrend = {
+    days: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+    month: "آذر",
+    current: kpis.revenueToday.series,
+    previous: PREVIOUS_MILLIONS.map(millions),
+} as const;
+
+const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+
+/** The window's total before and after #1048, and its change against the previous window (percent). */
+export const salesTotals = {
+    before: sum(salesTrend.current.before),
+    after: sum(salesTrend.current.after),
+    previous: sum(salesTrend.previous),
+} as const;
 
 /**
  * Chapter 2's orders-list tabs (all time): همه / در انتظار پرداخت / در حال پردازش / در انتظار تأیید
@@ -387,7 +434,7 @@ export const ordersList: readonly OrdersListRow[] = [
         customer: customers.zahra,
         placed: { day: "yesterday", time: "15:26" },
         status: "processing",
-        total: toman(4_900_000),
+        total: toman(24_900_000),
         payment: { method: "zibal", state: "paid" },
     },
     {
@@ -395,7 +442,7 @@ export const ordersList: readonly OrdersListRow[] = [
         customer: customers.hossein,
         placed: { day: "yesterday", time: "12:09" },
         status: "completed",
-        total: toman(23_300_000),
+        total: toman(34_400_000),
         payment: { method: "zarinpal", state: "paid" },
     },
 ];
@@ -408,7 +455,7 @@ export const ordersList: readonly OrdersListRow[] = [
 export const order1046 = {
     number: 1046,
     lines: [{ product: products.earbuds, quantity: 2 }] satisfies OrderLine[],
-    shippingTotal: toman(130_000),
+    shippingTotal: toman(390_000),
     gateway: "zarinpal",
     /** The line and quantity the refund picks. */
     refund: { product: "earbuds", quantity: 1 },
@@ -476,10 +523,10 @@ export interface SlotDay {
  */
 export const slotDays: readonly SlotDay[] = [
     { weekday: "چهارشنبه", day: 15, reason: "full" },
-    { weekday: "پنجشنبه", day: 16, price: toman(45_000) },
+    { weekday: "پنجشنبه", day: 16, price: toman(150_000) },
     { weekday: "جمعه", day: 17, reason: "closed" },
-    { weekday: "شنبه", day: 18, price: toman(45_000) },
-    { weekday: "یکشنبه", day: 19, price: toman(45_000) },
+    { weekday: "شنبه", day: 18, price: toman(150_000) },
+    { weekday: "یکشنبه", day: 19, price: toman(150_000) },
 ];
 
 /** Index of the day the checkout opens on (the first bookable), and of the one the customer picks. */
@@ -542,23 +589,23 @@ export const incomingMessage: ShopMessage = {
  * bands.
  */
 export const provinceOrders: Readonly<Record<string, { orders: number; revenue: number }>> = {
-    "IR-24": { orders: 22, revenue: toman(317_760_000) },
-    "IR-11": { orders: 9, revenue: toman(118_440_000) },
-    "IR-08": { orders: 8, revenue: toman(109_800_000) },
-    "IR-10": { orders: 5, revenue: toman(59_520_000) },
-    "IR-31": { orders: 5, revenue: toman(62_520_000) },
-    "IR-04": { orders: 4, revenue: toman(52_560_000) },
-    "IR-03": { orders: 4, revenue: toman(47_040_000) },
-    "IR-02": { orders: 3, revenue: toman(35_280_000) },
-    "IR-07": { orders: 3, revenue: toman(39_120_000) },
-    "IR-26": { orders: 3, revenue: toman(30_360_000) },
-    "IR-22": { orders: 3, revenue: toman(40_920_000) },
-    "IR-09": { orders: 2, revenue: toman(22_440_000) },
-    "IR-14": { orders: 2, revenue: toman(23_760_000) },
-    "IR-01": { orders: 2, revenue: toman(19_920_000) },
-    "IR-05": { orders: 1, revenue: toman(13_440_000) },
-    "IR-19": { orders: 1, revenue: toman(16_080_000) },
-    "IR-28": { orders: 1, revenue: toman(12_600_000) },
+    "IR-24": { orders: 22, revenue: toman(1_588_800_000) },
+    "IR-11": { orders: 9, revenue: toman(592_200_000) },
+    "IR-08": { orders: 8, revenue: toman(549_000_000) },
+    "IR-10": { orders: 5, revenue: toman(297_600_000) },
+    "IR-31": { orders: 5, revenue: toman(312_600_000) },
+    "IR-04": { orders: 4, revenue: toman(262_800_000) },
+    "IR-03": { orders: 4, revenue: toman(235_200_000) },
+    "IR-02": { orders: 3, revenue: toman(176_400_000) },
+    "IR-07": { orders: 3, revenue: toman(195_600_000) },
+    "IR-26": { orders: 3, revenue: toman(151_800_000) },
+    "IR-22": { orders: 3, revenue: toman(204_600_000) },
+    "IR-09": { orders: 2, revenue: toman(112_200_000) },
+    "IR-14": { orders: 2, revenue: toman(118_800_000) },
+    "IR-01": { orders: 2, revenue: toman(99_600_000) },
+    "IR-05": { orders: 1, revenue: toman(67_200_000) },
+    "IR-19": { orders: 1, revenue: toman(80_400_000) },
+    "IR-28": { orders: 1, revenue: toman(63_000_000) },
 };
 
 /** Persian names of the provinces chapter 4 lists by name (the side list and the tooltip). */

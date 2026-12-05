@@ -25,15 +25,15 @@ import {
  */
 
 const CUSTOMERS = [
-    { who: people.sara, orders: 6, spent: 64_300_000, last: "امروز", since: "امروز", status: "active" },
-    { who: people.kian, orders: 1, spent: 1_400_000, last: "امروز", since: "امروز", status: "guest" },
-    { who: people.reza, orders: 3, spent: 31_100_000, last: "امروز", since: "دیروز", status: "active" },
-    { who: people.negar, orders: 4, spent: 42_830_000, last: "امروز", since: "۳ روز پیش", status: "active" },
-    { who: people.amir, orders: 2, spent: 43_400_000, last: "دیروز", since: "۵ روز پیش", status: "active" },
-    { who: people.maryam, orders: 9, spent: 88_950_000, last: "دیروز", since: "۲ آذر", status: "active" },
+    { who: people.sara, orders: 6, spent: 812_400_000, last: "امروز", since: "امروز", status: "active" },
+    { who: people.kian, orders: 1, spent: 6_900_000, last: "امروز", since: "امروز", status: "guest" },
+    { who: people.reza, orders: 3, spent: 132_600_000, last: "امروز", since: "دیروز", status: "active" },
+    { who: people.negar, orders: 4, spent: 98_150_000, last: "امروز", since: "۳ روز پیش", status: "active" },
+    { who: people.amir, orders: 2, spent: 214_300_000, last: "دیروز", since: "۵ روز پیش", status: "active" },
+    { who: people.maryam, orders: 9, spent: 386_700_000, last: "دیروز", since: "۲ آذر", status: "active" },
     { who: people.parisa, orders: 0, spent: 0, last: "", since: "۲۸ آبان", status: "active" },
-    { who: people.ali, orders: 5, spent: 57_600_000, last: "دیروز", since: "۲۴ آبان", status: "active" },
-    { who: people.omid, orders: 1, spent: 390_000, last: "۱۹ آبان", since: "۱۹ آبان", status: "suspended" },
+    { who: people.ali, orders: 5, spent: 641_800_000, last: "دیروز", since: "۲۴ آبان", status: "active" },
+    { who: people.omid, orders: 1, spent: 1_850_000, last: "۱۹ آبان", since: "۱۹ آبان", status: "suspended" },
 ] as const;
 
 const STATUS = {
