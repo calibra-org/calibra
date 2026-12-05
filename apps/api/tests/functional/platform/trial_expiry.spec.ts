@@ -78,6 +78,7 @@ test.group("Platform trial expiry", (group) => {
         assert.lengthOf(sms.sent, 1);
         assert.equal(sms.sent[0].to, OWNER_PHONE);
         assert.equal(sms.sent[0].text, trialReminderText(shop.name, 3));
+        assert.include(sms.sent[0].text, "۳ روز دیگر", "the day count reads in Persian digits");
 
         await service.run(addDays(endsAt, -3));
         await service.run(addDays(endsAt, -2));
@@ -179,6 +180,30 @@ test.group("Platform trial expiry", (group) => {
 
         const later = await new TrialService({ sms: new FakeSignupSms() }).run(addDays(endsAt, 2));
         assert.equal(later.paused, 0, "a paid trial is never paused again");
+    });
+
+    test("paying an unrelated invoice leaves an unpaid trial closed", async ({ client, assert }) => {
+        const pat = await operatorToken(client);
+        const { shop, sub, endsAt } = await selfServeShop(client, pat);
+        await new TrialService({ sms: new FakeSignupSms() }).run(endsAt);
+        const trialInvoice = await admin().from("invoices").where("idempotency_key", `sub:${sub.id}:${endsAt}`).firstOrFail();
+
+        const created = await platform(client, pat, "post", "invoices").json({
+            tenant_id: shop.id,
+            kind: "manual",
+            lines: [{ kind: "custom", description: "Service", quantity: 1, unit_amount: 1_000_000 }],
+            issue: true,
+        });
+        created.assertStatus(201);
+        const other = created.body().data as { id: number; amount_due: number };
+        await payInFull(client, pat, other.id, other.amount_due);
+
+        const paused = await tenantRow(shop.id);
+        assert.isTrue(paused.maintenance_mode, "the post-trial invoice is still open");
+        assert.equal(paused.attributes.pause.reason, "trial_expired");
+
+        await payInFull(client, pat, Number(trialInvoice.id), Number(trialInvoice.amount_due));
+        assert.isFalse((await tenantRow(shop.id)).maintenance_mode, "paying the post-trial invoice lifts the pause");
     });
 
     test("a payment never lifts a review-mode pause or an operator's maintenance", async ({ client, assert }) => {

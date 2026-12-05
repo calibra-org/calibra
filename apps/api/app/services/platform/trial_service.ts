@@ -8,6 +8,7 @@ import { BillingSettingsService } from "#services/platform/billing_settings_serv
 import { InvoiceService } from "#services/platform/invoice_service";
 import { subscriptionFromRow } from "#services/platform/subscription_service";
 import { pauseOf, TenantLifecycleService } from "#services/platform/tenant_lifecycle_service";
+import { toPersianDigits } from "#services/product_import/cell_normalizer";
 import env from "#start/env";
 
 function admin() {
@@ -45,7 +46,7 @@ function trialStampOf(attributes: unknown): TrialStamp {
 
 /** The reminder text: the shop's name, the days left, and where to pay. No link (carriers filter them). */
 export function trialReminderText(shopName: string, daysLeft: number): string {
-    const when = daysLeft === 1 ? "فردا" : `${daysLeft} روز دیگر`;
+    const when = daysLeft === 1 ? "فردا" : `${toPersianDigits(daysLeft)} روز دیگر`;
     return [
         `دورهٔ آزمایشی فروشگاه «${shopName}» در رایتی ${when} تمام می‌شود.`,
         "برای اینکه فروشگاه برای مشتری‌ها باز بماند، اشتراک را از پنل مدیریت فروشگاه پرداخت کنید.",
@@ -196,9 +197,11 @@ async function ownerPhone(tenantId: number): Promise<string | null> {
 
 /**
  * The lift hook (PLAN 8.6): after an invoice of the shop becomes fully paid, a pause the trial job
- * set comes off (maintenance off, `attributes.pause` cleared, a system lifecycle event). A pause with
- * any other reason, or an operator's maintenance, stays exactly as it is. Never throws: the payment
- * is already committed, and a failed lift is logged for an operator to finish by hand.
+ * set comes off (maintenance off, `attributes.pause` cleared, a system lifecycle event), but only
+ * once no post-trial invoice (`sub:<id>:<trial_ends_at>`) is still open. Paying a renewal or an
+ * ad-hoc invoice therefore leaves an unpaid trial closed. A pause with any other reason, or an
+ * operator's maintenance, stays exactly as it is. Never throws: the payment is already committed,
+ * and a failed lift is logged for an operator to finish by hand.
  */
 export async function liftTrialPauseAfterPayment(tenantId: number): Promise<boolean> {
     try {
@@ -209,6 +212,7 @@ export async function liftTrialPauseAfterPayment(tenantId: number): Promise<bool
             .first();
         if (!tenant || tenant.status !== "active" || !tenant.maintenance_mode) return false;
         if (pauseOf(tenant.attributes)?.reason !== "trial_expired") return false;
+        if (await postTrialInvoiceOpen(tenantId)) return false;
         return await new TenantLifecycleService().transition(null, tenantId, {
             action: "maintenance",
             enabled: false,
@@ -218,4 +222,23 @@ export async function liftTrialPauseAfterPayment(tenantId: number): Promise<bool
         logger.error({ err: error, tenantId }, "trial-lifecycle: lifting the trial pause after a payment failed");
         return false;
     }
+}
+
+/** True when one of the shop's post-trial invoices (`sub:<id>:<trial_ends_at>`) is still open. */
+async function postTrialInvoiceOpen(tenantId: number): Promise<boolean> {
+    const subs = (await admin()
+        .from("subscriptions")
+        .where("tenant_id", tenantId)
+        .whereNotNull("trial_ends_at")
+        .select("id", "trial_ends_at")) as Array<{ id: number; trial_ends_at: unknown }>;
+    const keys = subs.map((sub) => `sub:${sub.id}:${toIsoDate(sub.trial_ends_at)}`);
+    if (keys.length === 0) return false;
+    const open = await admin()
+        .from("invoices")
+        .where("tenant_id", tenantId)
+        .whereIn("idempotency_key", keys)
+        .where("status", "open")
+        .select("id")
+        .first();
+    return Boolean(open);
 }
