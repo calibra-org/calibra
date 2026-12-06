@@ -2024,3 +2024,60 @@ Observations:
   is left as is.
 - **`GET /admin/customers/counts`** still counts every `customers` row. The conversion unlinked staff
   rows (migration 5), so in practice the counts match the list, which now filters to shoppers.
+
+### P2-auth implementation notes (2026-12-06)
+
+Deviations from the plan, and why:
+
+- **Gates name capabilities, not only roles.** Every admin route group mounts
+  `staffGate({ can | min, write? })` (`start/staff_routes.ts`): the `staff` guard, then `member`.
+  `can` reads the minimum role from `#authz/capabilities`, so the matrix lives in one module. `write`
+  is for groups whose reads are open wider than their writes (settings: `settings.view` reads,
+  `settings.manage` writes). A route that needs more adds its own `member({ … })`; every gate must
+  pass. The route walk (`authz/route_roles.spec.ts`) also fires a request as each role below every
+  declared gate and expects 403 `E_ROLE_REQUIRED`, so a gate that is declared but not enforced fails
+  too.
+- **A shopper token on an admin route is 401, not 403.** The staff guard accepts `act_` tokens only,
+  so an `oat_` token never authenticates there. Existing specs that expected 403 were updated.
+  The `E_FORBIDDEN_ADMIN` copy now appears only on the signup handoff refusal.
+- **The staff guard reports `driverName = "access_tokens"`.** Adonis picks the 401 renderer by
+  driver name, and only a known driver gets the JSON `{ errors: [{ message }] }` body (localized).
+  With a custom name, every staff and account 401 was a bare string.
+- **Choosing a shopper's password is checked on the raw body first.** Customer create, batch create
+  and convert call `requireCapability(ctx, "customers.impersonate")` before validation when a
+  `password` is present, so staff get 403 whatever else the form holds (and again after validation).
+- **`staff_mails.ts` instead of `staff_reset_mail.ts`.** One file holds the reset link mail, the code
+  mail and the contact-change notice.
+- **Contact-change budgets.** Sending a code is 5 an hour per account (`contactChangeLimiter`).
+  Confirming has its own 20 an hour (`contactConfirmLimiter`, not in the plan), so a mistyped code
+  never spends the send budget. Each destination also gets the shopper OTP budgets through
+  `AccountOtpService` (3 codes per 10 minutes, 5 guesses per code), not a separate 3-an-hour rule.
+- **Phone login matches an unverified phone, as planned.** A verify stamps `phone_verified_at`.
+- **Redeeming a reset link verifies the email.** The link proved the inbox, so `email_verified_at` is
+  set when it was empty.
+- **`GET /staff/me` is cached 60 s** under `account:<id>` and the tenants tag. Membership, profile
+  and contact writes bust it (`invalidateAccountView`), and so do the console's owner add and remove
+  and provisioning. A shop logo change is not busted, so the switcher can show an old logo for up to
+  a minute.
+- **The account's contact change needs the current password.** An account whose password nobody
+  knows (a signup account that never set one) cannot change its email or phone yet. It can reset
+  the password first. A passwordless path is deferred.
+- **OpenAPI: the owner-only and secret fields became optional.** `AdminSubscription.open_invoices` /
+  `pay_to` (owners only) and `AdminPaymentGateway.settings` (`payments.manage` only) are no longer
+  required. The admin's subscription view reads them as optional.
+- **The guard's user type is the API-token guard's type.** `ctx.auth.user` is the union of every
+  guard's user, and a different `User` shape broke Lucid's overloaded `load()`. `StaffUser` is derived
+  from `AccessTokensGuard<…typeof User>` so the union stays one type.
+- **Transmit routes mount `staffGate({ min: "staff" })`.** The channel callbacks are unchanged.
+- **Statement budgets.** The staff guard runs 6 fixed statements (`BEGIN`, `set_config`, the token,
+  the account's public columns, the membership, `COMMIT`), plus the first request of the day's
+  `last_login_at` stamp. `FIXED_STATEMENT_PATTERNS` knows them. `recordStatements` takes extra
+  connections, since an account token's `last_used_at` touch lands on `postgres_admin`.
+- **The admin app is bridged, not moved.** Password login, phone login, logout, impersonation stop,
+  the session check (`GET /admin/membership`), the console landing and the signup handoff call the
+  new endpoints. The session stays pinned to the Host's shop, and the panel still admits owners and
+  admins only, until P4-admin. The profile screen answers 404 until it moves to `/account` on
+  `/staff/me` (P4-admin); its hooks are typed as `StaffAccount` so it compiles.
+- **Not in this phase:** the guard spec's "an impersonation token on `/staff/shops` and
+  `/staff/invitations` → 403" waits for those routes (P3-team). The `audience` enum value `admin`
+  on the shopper OTP routes is still documented (the admin no longer sends it); P4-admin drops it.
