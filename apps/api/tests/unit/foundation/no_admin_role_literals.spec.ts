@@ -23,7 +23,10 @@ const ALLOWLIST = new Map<string, string>([
     ["functional/foundation/users_membership_constraints.spec.ts", "asserts the CHECKs refuse raw staff rows"],
     ["functional/admin/customers_staff_rows.spec.ts", "asserts the customers API refuses role admin (request bodies)"],
     ["functional/team/members.spec.ts", "promotes members through the team API (request bodies)"],
-    ["functional/team/invitations.spec.ts", "invites admins and changes invite roles through the team API (request bodies, responses)"],
+    [
+        "functional/team/invitations.spec.ts",
+        "invites admins and changes invite roles through the team API (request bodies, responses)",
+    ],
     ["functional/platform/members.spec.ts", "attaches and promotes members through the console API (request bodies)"],
     ["functional/admin/shop_close.spec.ts", "demotes an existing account-linked owner membership in place (no new row)"],
 ]);

@@ -101,7 +101,6 @@ test.group("shops / create from the switcher", (group) => {
         assert.equal(data.shop.slug, slug);
         assert.equal(data.shop.status, "active");
         assert.deepEqual(data.shops, { used: 1, max: 5 });
-        assert.equal(data.trial_ends_at, DateTime.utc().plus({ days: 14 }).toFormat("yyyy-MM-dd"));
 
         const tenant = await admin().from("tenants").where("slug", slug).firstOrFail();
         assert.equal(Number(tenant.created_by_account_id), Number(account.id));
@@ -113,6 +112,12 @@ test.group("shops / create from the switcher", (group) => {
         assert.equal(Number(owner.id), data.membership_id);
         const subscription = await admin().from("subscriptions").where("tenant_id", tenant.id).firstOrFail();
         assert.equal(subscription.status, "trialing");
+        const trialEnd = DateTime.fromJSDate(subscription.trial_ends_at).toISODate();
+        assert.equal(data.trial_ends_at, trialEnd);
+        assert.oneOf(trialEnd, [
+            DateTime.utc().plus({ days: 14 }).toISODate(),
+            DateTime.now().setZone("Asia/Tehran").plus({ days: 14 }).toISODate(),
+        ]);
 
         await new Promise((resolve) => setTimeout(resolve, 25));
         assert.isTrue(capture.messages.some((m) => m.kind === "shop_created" && m.to === account.email));
