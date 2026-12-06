@@ -75,6 +75,7 @@ describe("renderApiEnv", () => {
         const out = renderApiEnv(makeMeta());
         const caddyHttps = layoutFromBase(13044).caddyHttps;
         expect(out).toContain(`ADMIN_URL_TEMPLATE=https://{slug}.admin.demo.raayti.localhost:${caddyHttps}`);
+        expect(out).toContain(`ADMIN_ORIGIN=https://admin.demo.raayti.localhost:${caddyHttps}`);
     });
 
     it("uses the fixed two-role DB split and direct-port api base", () => {
@@ -96,6 +97,7 @@ describe("renderApiEnv", () => {
         delete (meta.ports as Record<string, unknown>).caddyHttp;
         const out = renderApiEnv(meta);
         expect(out).toContain(`ADMIN_URL_TEMPLATE=http://{slug}.admin.localhost:${meta.ports.admin}`);
+        expect(out).toContain(`ADMIN_ORIGIN=http://admin.localhost:${meta.ports.admin}`);
     });
 });
 

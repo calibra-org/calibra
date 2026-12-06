@@ -59,6 +59,16 @@ function caddyBaseUrl(meta: SpinMeta, host: string): string {
     return `http://${host}`;
 }
 
+/**
+ * The one admin origin (`ADMIN_ORIGIN`, `docs/multi-workspace.md` §2.1) on the same scheme as
+ * {@link adminUrlTemplate}. The API refuses to fall back to the production host outside production.
+ */
+function adminOrigin(meta: SpinMeta): string {
+    const httpsPort = effectivePort(meta, "caddyHttps");
+    if (httpsPort !== null && meta.tls) return `https://admin.${spinDomain(meta)}:${httpsPort}`;
+    return `http://admin.localhost:${meta.ports.admin}`;
+}
+
 /** Impersonation target template — `{slug}` is substituted per-tenant by the api controller. */
 function adminUrlTemplate(meta: SpinMeta): string {
     const httpsPort = effectivePort(meta, "caddyHttps");
@@ -149,6 +159,7 @@ export function renderApiEnv(meta: SpinMeta): string {
         "SMS_DRIVER=mock",
         `ALLOWED_ORIGINS=${allowedOrigins}`,
         `ADMIN_URL_TEMPLATE=${adminUrlTemplate(meta)}`,
+        `ADMIN_ORIGIN=${adminOrigin(meta)}`,
         `SHOP_URL_TEMPLATE=${shopUrlTemplate(meta)}`,
         "MAIL_FROM_ADDRESS=ops@raayti.local",
         "MAIL_FROM_NAME=Raayti",
