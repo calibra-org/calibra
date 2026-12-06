@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { apiOrigin } from "#/lib/api-origin";
 import { CSRF_COOKIE, SESSION_COOKIE } from "#/lib/auth";
+import { canUseAdminPanel } from "#/lib/panel-roles";
 import { publicOrigin } from "#/lib/public-origin";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
 import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
@@ -18,7 +19,8 @@ const IMPERSONATION_TTL_SECONDS = 60 * 30;
  * (so an Aurora token can't seed a Mehr session — RULE A) via `/auth/me`, writes the session +
  * CSRF cookies (httpOnly bearer), and redirects to the dashboard. `/auth/me` reports
  * `impersonated_by`, so the authenticated layout then renders the persistent "impersonating" banner
- * + exit control. On any failure (no/expired token, non-admin, tenant mismatch) it bounces to login.
+ * + exit control. On any failure (no/expired token, a role other than owner or admin, tenant
+ * mismatch) it bounces to login.
  *
  * Excluded from the per-tenant proxy by the `/api` matcher carve-out, so it runs as a normal route
  * handler — the only place we can set httpOnly cookies *and* redirect in one response.
@@ -41,7 +43,7 @@ export async function GET(request: NextRequest) {
             headers: { [TENANT_HEADER]: tenant },
         });
         const { data } = await api.storefront.GET("/api/v1/auth/me", {});
-        if (!data || data.user.role !== "admin") return NextResponse.redirect(login);
+        if (!data || !canUseAdminPanel(data.user.role)) return NextResponse.redirect(login);
 
         const customer = data.customer;
         const displayName =

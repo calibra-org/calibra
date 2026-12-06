@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 
 import { apiOrigin } from "#/lib/api-origin";
 import { redirect } from "#/lib/i18n/navigation";
+import { canUseAdminPanel } from "#/lib/panel-roles";
 import { routes } from "#/lib/routes";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
 import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
@@ -102,8 +103,7 @@ export async function requireSession(locale: string): Promise<AuthenticatedSessi
          * Only the shop's owners and admins use the admin (the API refuses everyone else on every admin
          * route too). Bridge until the account-based sign-in replaces this per-host session.
          */
-        const role = data?.user.role;
-        if (!data || (role !== "owner" && role !== "admin")) {
+        if (!data || !canUseAdminPanel(data.user.role)) {
             redirect({ href: routes.login.generate(), locale });
             return null as unknown as AuthenticatedSession;
         }
