@@ -2,9 +2,9 @@ import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 
 import { apiOrigin, clientIpHeaders } from "#/lib/api-origin";
-import { CSRF_COOKIE, getSession } from "#/lib/auth";
+import { CSRF_COOKIE, getImpersonation, getSession } from "#/lib/auth";
 import { csrfMatches, isAllowedStaffPath, MUTATION_METHODS, resolveLocale, safeUpstreamPath } from "#/lib/bff";
-import { clearSession } from "#/lib/session-cookies";
+import { clearOwnSession } from "#/lib/session-cookies";
 
 interface RouteContext {
     params: Promise<{ path: string[] }>;
@@ -55,7 +55,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     }
 
     const upstream = await fetch(`${upstreamBase}/api/v1/staff/${upstreamPath}${request.nextUrl.search}`, init);
-    if (upstream.status === 401) clearSession(await cookies());
+    if (upstream.status === 401) clearOwnSession(await cookies(), (await getImpersonation()) !== null);
 
     const responseHeaders = new Headers();
     const type = upstream.headers.get("content-type");

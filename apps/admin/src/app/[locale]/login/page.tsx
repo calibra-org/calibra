@@ -7,7 +7,7 @@ import { LoginForm } from "#/components/LoginForm";
 import { SignedOutCleanup } from "#/components/signed-out-cleanup";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
-import { getSession, redirectToNext } from "#/lib/auth";
+import { redirectToNext, signedInForLogin } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { AccountLink as Link } from "#/lib/i18n/navigation";
 import { lookupInvitation } from "#/lib/invitations/server";
@@ -23,9 +23,15 @@ interface LoginPageProps extends PageProps {
     /**
      * `?from=signup`: the signup handoff could not sign the new owner in (expired or spent code).
      * `?next=`: where to land once signed in (sanitized). `?signedOut=1`: just signed out, so this
-     * browser's cached shop data is dropped.
+     * browser's cached shop data is dropped. `?expired=1`: the API refused this browser's sign-in
+     * and nothing was left to clear, so the form shows even with a session cookie.
      */
-    searchParams: Promise<{ from?: string | string[]; next?: string | string[]; signedOut?: string | string[] }>;
+    searchParams: Promise<{
+        from?: string | string[];
+        next?: string | string[];
+        signedOut?: string | string[];
+        expired?: string | string[];
+    }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -40,8 +46,8 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
     const search = await searchParams;
     const fromSignup = search.from === "signup";
     const next = sanitizeNext(typeof search.next === "string" ? search.next : null);
-    /** Already signed in: go where the link was going (or the resolver). */
-    if ((await getSession()) !== null) redirectToNext(next, locale);
+    /** Already signed in with a token that still works: go where the link was going (or the resolver). */
+    if (await signedInForLogin(locale, search.expired === "1")) redirectToNext(next, locale);
     /** Arriving from an invitation: prefill the invited email. */
     const invited = next === "/invite" || next === "/en/invite" ? await lookupInvitation(locale).catch(() => null) : null;
     const email = invited?.kind === "live" ? invited.invitation.email : undefined;

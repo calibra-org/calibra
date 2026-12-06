@@ -5,14 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { toast } from "#/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { Mail, Plus, Store } from "#/icons";
-import { acceptInviteByIdAction, declineInviteAction } from "#/lib/account-actions";
+import { acceptInviteByIdAction, declineInviteAction, leaveShopAction } from "#/lib/account-actions";
 import { chooseShopAction } from "#/lib/auth-actions";
-import { AccountLink, crossShopHref } from "#/lib/i18n/navigation";
+import { AccountLink, crossShopHref, useAccountRouter } from "#/lib/i18n/navigation";
 import { accountRoutes, routes } from "#/lib/routes";
 import { isAvailableShopStatus } from "#/lib/shop/shop-status";
 
@@ -43,6 +44,8 @@ function initials(name: string): string {
  */
 export function ShopsView({ memberships, invitations, emailUnverified, meter }: ShopsViewProps) {
     const t = useTranslations("Shops");
+    const [left, setLeft] = useState<ReadonlySet<number>>(new Set());
+    const shown = memberships.filter((membership) => !left.has(membership.membership_id));
     const atCap = meter.max > 0 && meter.used >= meter.max;
     const createButton = atCap ? (
         <Tooltip>
@@ -70,7 +73,7 @@ export function ShopsView({ memberships, invitations, emailUnverified, meter }: 
                 subtitle={t("meter", { used: meter.used, max: meter.max })}
                 primaryAction={createButton}
             />
-            {memberships.length === 0 ? (
+            {shown.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 rounded-lg border border-border border-dashed px-6 py-10 text-center">
                     <Store className="size-6 text-muted-foreground" aria-hidden="true" />
                     <p className="font-medium text-body">{t("empty.title")}</p>
@@ -78,8 +81,12 @@ export function ShopsView({ memberships, invitations, emailUnverified, meter }: 
                 </div>
             ) : (
                 <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
-                    {memberships.map((membership) => (
-                        <ShopRow key={membership.membership_id} membership={membership} />
+                    {shown.map((membership) => (
+                        <ShopRow
+                            key={membership.membership_id}
+                            membership={membership}
+                            onLeft={() => setLeft((current) => new Set(current).add(membership.membership_id))}
+                        />
                     ))}
                 </ul>
             )}
@@ -90,7 +97,7 @@ export function ShopsView({ memberships, invitations, emailUnverified, meter }: 
     );
 }
 
-function ShopRow({ membership }: { membership: Membership }) {
+function ShopRow({ membership, onLeft }: { membership: Membership; onLeft: () => void }) {
     const t = useTranslations("Shops");
     const roles = useTranslations("Roles");
     const locale = useLocale();
@@ -134,13 +141,56 @@ function ShopRow({ membership }: { membership: Membership }) {
                 </span>
             </div>
             {available ? (
-                <Button size="sm" onClick={open} isLoading={pending} disabled={pending}>
-                    {t("open")}
-                </Button>
+                <div className="flex shrink-0 items-center gap-2">
+                    <LeaveShop slug={shop.slug} name={shop.name} onLeft={onLeft} />
+                    <Button size="sm" onClick={open} isLoading={pending} disabled={pending}>
+                        {t("open")}
+                    </Button>
+                </div>
             ) : (
                 <span className="text-meta text-muted-foreground">{t("unavailable")}</span>
             )}
         </li>
+    );
+}
+
+/** Refusals of `POST team/leave` with their own sentence; anything else reads as "didn't work". */
+const LEAVE_ERRORS: ReadonlySet<string> = new Set(["E_LAST_OWNER", "E_TOO_MANY_REQUESTS"]);
+
+/**
+ * "Leave" on a shop row (`docs/multi-workspace.md` §4.2: anyone may leave unless they are the last
+ * owner). The shop list is the one place every member reaches, staff included: the team settings
+ * page is admin-only. The API holds the last-owner rule; its refusal comes back as a toast.
+ */
+function LeaveShop({ slug, name, onLeft }: { slug: string; name: string; onLeft: () => void }) {
+    const t = useTranslations("Shops.leave");
+    const locale = useLocale();
+    const router = useAccountRouter();
+    const leave = async () => {
+        const result = await leaveShopAction(slug, locale);
+        if (!result.ok) {
+            const code = result.error ?? "failed";
+            toast.add({ title: t(`errors.${LEAVE_ERRORS.has(code) ? code : "failed"}`), timeout: 4000, data: { tone: "error" } });
+            throw new Error(code);
+        }
+        onLeft();
+        toast.add({ title: t("done", { name }), timeout: 2500, data: { tone: "success" } });
+        router.refresh();
+    };
+    return (
+        <ConfirmDialog
+            trigger={
+                <Button size="sm" variant="ghost">
+                    {t("action")}
+                </Button>
+            }
+            title={t("confirmTitle", { name })}
+            description={t("confirmBody")}
+            confirmLabel={t("confirm")}
+            cancelLabel={t("cancel")}
+            tone="danger"
+            onConfirm={leave}
+        />
     );
 }
 

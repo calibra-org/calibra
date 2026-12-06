@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { CSRF_COOKIE, IMPERSONATION_COOKIE, LAST_SHOP_COOKIE, SESSION_COOKIE } from "./cookie-names";
 import {
+    clearOwnSession,
     clearSession,
     type CookieWriter,
     IMPERSONATION_MAX_AGE_SECONDS,
@@ -39,6 +40,17 @@ describe("writeSession / clearSession", () => {
             [CSRF_COOKIE, IMPERSONATION_COOKIE, LAST_SHOP_COOKIE, SESSION_COOKIE].sort(),
         );
         for (const cookie of set) expect(cookie.options?.maxAge).toBe(0);
+    });
+
+    it("drops only the person's own session after a 401, never an unrevoked impersonation", () => {
+        const impersonating = jar();
+        clearOwnSession(impersonating.writer, true);
+        expect(impersonating.set.map((cookie) => cookie.name).sort()).toEqual([LAST_SHOP_COOKIE, SESSION_COOKIE].sort());
+
+        const alone = jar();
+        clearOwnSession(alone.writer, false);
+        expect(alone.set.map((cookie) => cookie.name).sort()).toEqual([CSRF_COOKIE, LAST_SHOP_COOKIE, SESSION_COOKIE].sort());
+        for (const cookie of [...impersonating.set, ...alone.set]) expect(cookie.options?.maxAge).toBe(0);
     });
 });
 

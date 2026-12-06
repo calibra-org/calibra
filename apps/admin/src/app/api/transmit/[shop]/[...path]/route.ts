@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import { apiOrigin } from "#/lib/api-origin";
 import { CSRF_COOKIE, getImpersonation, getSession } from "#/lib/auth";
 import { csrfMatches, MUTATION_METHODS, proxyShop, resolveLocale, safeUpstreamPath } from "#/lib/bff";
-import { clearImpersonation, clearSession, tokenForShop } from "#/lib/session-cookies";
+import { clearImpersonation, clearOwnSession, tokenForShop } from "#/lib/session-cookies";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
 
 interface RouteContext {
@@ -67,7 +67,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     if (upstream.status === 401) {
         const store = await cookies();
         if (bearer.impersonating) clearImpersonation(store);
-        else clearSession(store);
+        else clearOwnSession(store, impersonation !== null);
     }
 
     const responseHeaders = new Headers();

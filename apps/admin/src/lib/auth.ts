@@ -70,6 +70,30 @@ export async function redirectToLogin(locale: string): Promise<never> {
 }
 
 /**
+ * The API answered 401 to a token this browser holds: hands off to `/api/session/expired`, the route
+ * that clears the refused cookie (a server component cannot) and then opens the sign-in page, or goes
+ * back to the page when the person's own session still works. Redirecting straight to `/login`
+ * would loop: the stale cookie stays, and the sign-in page sends a signed-in browser back to `next`.
+ */
+export async function redirectToSignInAgain(locale: string): Promise<never> {
+    const query = new URLSearchParams({ locale, next: await currentNext() });
+    return rawRedirect(`/api/session/expired?${query.toString()}`);
+}
+
+/**
+ * Whether the sign-in page may skip its form and send the browser on: the session cookie's token
+ * must still work (`GET /staff/me`). `?expired=1` (set by `/api/session/expired` when it found no
+ * token to clear) always shows the form, so the page can never bounce back into a guard that keeps
+ * answering 401.
+ */
+export async function signedInForLogin(locale: string, expired: boolean): Promise<boolean> {
+    if (expired) return false;
+    const session = await getSession();
+    if (session === null) return false;
+    return (await fetchStaffMe(session.token, locale)) !== null;
+}
+
+/**
  * Sends the browser to a sanitized `next` (already a full, possibly locale-prefixed path), or to the
  * localized `/` resolver when there is none.
  */
@@ -96,14 +120,14 @@ export async function fetchStaffMe(token: string, locale: string): Promise<Staff
     }
 }
 
-/** Whether a 401 means the session is gone (vs. an outage, which must not sign anyone out). */
+/** `/staff/me`, or the cookie-clearing sign-in hop on a 401 (an outage throws: it must not sign anyone out). */
 async function staffMeOrLogin(token: string, locale: string): Promise<StaffMe> {
     try {
         const api = bearerApiServer({ token, locale });
         const { data } = await api.admin.GET("/api/v1/staff/me", {});
         if (data?.data) return data.data;
     } catch (err) {
-        if (err instanceof BackendError && err.status === 401) return redirectToLogin(locale);
+        if (err instanceof BackendError && err.status === 401) return redirectToSignInAgain(locale);
         throw err;
     }
     throw new Error("GET /staff/me returned no body");
@@ -140,8 +164,9 @@ function unavailableReason(err: BackendError): UnavailableReason | null {
 
 /**
  * The shop shell's guard (`docs/multi-workspace.md` §2.5): `GET /admin/membership` with the shop
- * from the path. No token or a 401 → the sign-in page with `next`; a 404 (no such shop, or not a
- * member: the API answers both with the same bytes) → `notFound()`, which `[shop]/not-found.tsx`
+ * from the path. No token → the sign-in page with `next`; a 401 → {@link redirectToSignInAgain},
+ * which clears the refused cookie first; a 404 (no such shop, or not a member: the API answers both
+ * with the same bytes) → `notFound()`, which `[shop]/not-found.tsx`
  * renders with one copy for both; a 503 `E_TENANT_UNAVAILABLE` → the shop-unavailable view. The
  * switcher payload (`GET /staff/me`) is a separate call: listing memberships reads across shops and
  * must not run inside the shop's request transaction. Cached per request.
@@ -165,7 +190,7 @@ export const requireMembership = cache(async (locale: string, shop: string): Pro
     }
     const err = membership.ok ? null : membership.err;
     if (err instanceof BackendError) {
-        if (err.status === 401) return redirectToLogin(locale);
+        if (err.status === 401) return redirectToSignInAgain(locale);
         const reason = unavailableReason(err);
         if (reason !== null) return { kind: "unavailable", shop, reason };
         if (err.status === 404 || err.status === 403) {

@@ -13,6 +13,7 @@ import { CONSOLE_URL, isShopSlug } from "#/lib/tenant/constants";
 import { bearerApiServer, staffAuthApiServer } from "./api";
 import { getImpersonation, getSession } from "./auth";
 import { CSRF_COOKIE } from "./cookie-names";
+import { revokeImpersonation } from "./impersonation";
 import { clearImpersonation, clearSession, type SessionCookie, writeLastShop, writeSession } from "./session-cookies";
 
 interface LoginState {
@@ -245,21 +246,24 @@ export async function refreshSessionIdentityAction(identity: { email: string; di
 }
 
 /**
- * Signs out: revokes the account token (best effort), clears the session, CSRF, impersonation and
- * last-shop cookies, and returns `/login?signedOut=1`, where the page deletes this browser's cached
- * query stores. Navigation happens on the client with a full load.
+ * Signs out: revokes the account token and any console impersonation in this browser (best effort;
+ * an operator usually has no session of their own, only the impersonation), clears the session,
+ * CSRF, impersonation and last-shop cookies, and returns `/login?signedOut=1`, where the page
+ * deletes this browser's cached query stores. Navigation happens on the client with a full load.
  */
 export async function logoutAction(locale: string = "fa"): Promise<{ redirectTo: string }> {
-    const session = await getSession();
+    const [session, impersonation] = await Promise.all([getSession(), getImpersonation()]);
     const store = await cookies();
-    if (session) {
+    const revokeSession = async () => {
+        if (session === null) return;
         try {
             const api = bearerApiServer({ token: session.token });
             await api.admin.POST("/api/v1/staff/auth/logout", {});
         } catch {
             /** Best-effort revocation. The cookie is cleared either way. */
         }
-    }
+    };
+    await Promise.all([revokeSession(), revokeImpersonation(impersonation)]);
     clearSession(store);
     return { redirectTo: getPathname({ href: accountRoutes.login.generate(undefined, { signedOut: "1" }), locale, shop: null }) };
 }
@@ -277,14 +281,7 @@ export async function logoutAction(locale: string = "fa"): Promise<{ redirectTo:
  */
 export async function stopImpersonationAction(shop: string): Promise<never> {
     const impersonation = await getImpersonation();
-    if (impersonation !== null && isShopSlug(shop)) {
-        try {
-            const api = bearerApiServer({ token: impersonation.token, shop });
-            await api.admin.POST("/api/v1/staff/auth/impersonation/stop", {});
-        } catch {
-            /** Best-effort: the cookie is cleared either way so the impersonation can't continue. */
-        }
-    }
+    if (impersonation !== null && isShopSlug(shop)) await revokeImpersonation(impersonation);
     clearImpersonation(await cookies());
     redirect(
         CONSOLE_URL.length > 0 ? CONSOLE_URL : getPathname({ href: accountRoutes.root.generate(), locale: "fa", shop: null }),

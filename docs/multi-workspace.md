@@ -2226,3 +2226,14 @@ Deviations from the plan, and why:
 - **Pre-existing, not P4:** `query-params-wire-grammar.spec.ts`'s two products cases fail because
   the products list adds `facets` / `include=facet_counts` to the request but not the address bar;
   the same on `main`.
+- **P4-admin review fixes.** A server guard that gets a 401 no longer redirects to `/login`
+  directly: the sign-in page sends a browser with a session cookie back to `next`, and a server
+  component cannot clear the cookie, so a revoked token (password change or reset elsewhere,
+  deactivation, an early-stopped impersonation) looped until `ERR_TOO_MANY_REDIRECTS`. Guards now hop
+  through `/api/session/expired`, which clears only the cookies whose token `/staff/me` refuses (so a
+  cross-site link signs nobody out) and lands on the form, or back on the page when the own session
+  survives; the sign-in page also trusts a cookie only after `/staff/me` accepts it, and `?expired=1`
+  always shows the form. Every sign-out (account menu, the invite's "use another account") now
+  revokes a live impersonation on the API before clearing its cookie, and a BFF 401 on the own
+  session leaves an unrevoked impersonation cookie in place (`clearOwnSession`). Staff can leave a
+  shop from `/shops` (the team page stays admin-only); the API keeps the last-owner rule.

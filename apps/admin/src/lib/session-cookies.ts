@@ -72,6 +72,18 @@ export function clearSession(store: CookieWriter): void {
 }
 
 /**
+ * Drops the person's own session after the API refused its token (a 401), and nothing else: a live
+ * impersonation in the same browser keeps its cookie, and the CSRF value it needs, because clearing
+ * an impersonation cookie without revoking its token on the API would leave that token usable. Only
+ * a deliberate sign-out (`clearSession`, after `revokeImpersonation`) drops both.
+ */
+export function clearOwnSession(store: CookieWriter, keepCsrf: boolean): void {
+    expire(store, SESSION_COOKIE);
+    expire(store, LAST_SHOP_COOKIE);
+    if (!keepCsrf) expire(store, CSRF_COOKIE);
+}
+
+/**
  * Writes the impersonation cookie. A browser with no session of its own also gets a CSRF value, so
  * the impersonated shop's mutations pass the BFF's double-submit check.
  */
@@ -88,6 +100,11 @@ export function clearImpersonation(store: CookieWriter): void {
 
 export function writeLastShop(store: CookieWriter, slug: string): void {
     store.set(LAST_SHOP_COOKIE, slug, { ...base(), httpOnly: true, maxAge: LAST_SHOP_MAX_AGE_SECONDS });
+}
+
+/** Drops the last-shop hint (the person left that shop). */
+export function clearLastShop(store: CookieWriter): void {
+    expire(store, LAST_SHOP_COOKIE);
 }
 
 export function writeInviteToken(store: CookieWriter, token: string): void {

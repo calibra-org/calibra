@@ -8836,6 +8836,19 @@
             "decline": "Decline",
             "declined": "Invitation declined",
             "failed": "That didn't work. Try again."
+        },
+        "leave": {
+            "action": "Leave",
+            "confirmTitle": "Leave {name}?",
+            "confirmBody": "Your access to this shop ends, and you'll need a new invitation to come back. Your account and other shops stay.",
+            "confirm": "Leave shop",
+            "cancel": "Cancel",
+            "done": "You left {name}",
+            "errors": {
+                "E_LAST_OWNER": "You're this shop's only owner. Hand the shop to another member or close it before leaving.",
+                "E_TOO_MANY_REQUESTS": "Too many requests. Try again in a moment.",
+                "failed": "That didn't work. Try again."
+            }
         }
     },
     "NewShop": {

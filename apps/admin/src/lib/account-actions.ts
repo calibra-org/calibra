@@ -10,11 +10,12 @@ import { isShopSlug } from "#/lib/tenant/constants";
 
 import { bearerApiServer, staffAuthApiServer } from "./api";
 import { clientIpHeaders } from "./api-origin";
-import { getSession } from "./auth";
+import { getImpersonation, getSession } from "./auth";
 import { sessionFromStaff } from "./auth-actions";
-import { INVITE_COOKIE } from "./cookie-names";
+import { INVITE_COOKIE, LAST_SHOP_COOKIE } from "./cookie-names";
+import { revokeImpersonation } from "./impersonation";
 import { INVITATION_TOKEN_RE } from "./invitations/arrival";
-import { clearInviteToken, clearSession, writeLastShop, writeSession } from "./session-cookies";
+import { clearInviteToken, clearLastShop, clearSession, writeLastShop, writeSession } from "./session-cookies";
 
 /**
  * Account-level server actions (`docs/multi-workspace.md` §5.2.6): accepting an invitation, creating
@@ -130,18 +131,21 @@ export async function registerAndAcceptAction(_state: RegisterState, formData: F
 }
 
 /**
- * The mismatch branch's "use another account": signs this account out (revoking its token) but
- * keeps the invite cookie, then returns the sign-in page with `next=/invite`.
+ * The mismatch branch's "use another account": signs this account out (revoking its token, and any
+ * console impersonation in this browser) but keeps the invite cookie, then returns the sign-in page
+ * with `next=/invite`.
  */
 export async function signOutForInviteAction(locale: string): Promise<{ redirectTo: string }> {
-    const session = await getSession();
-    if (session !== null) {
+    const [session, impersonation] = await Promise.all([getSession(), getImpersonation()]);
+    const revokeSession = async () => {
+        if (session === null) return;
         try {
             await bearerApiServer({ token: session.token }).admin.POST("/api/v1/staff/auth/logout", {});
         } catch {
             /** Best effort: the cookie is cleared either way. */
         }
-    }
+    };
+    await Promise.all([revokeSession(), revokeImpersonation(impersonation)]);
     clearSession(await cookies());
     return {
         redirectTo: getPathname({
@@ -181,6 +185,26 @@ export async function declineInviteAction(id: number, locale: string): Promise<A
     } catch (err) {
         return { ok: false, error: codeOf(err) };
     }
+}
+
+/**
+ * Leaves `slug` from the shop list (`POST /admin/team/leave` in that shop). Any member may leave,
+ * staff included, so this lives outside the shop's admin-only team settings; the API refuses the
+ * last owner (`E_LAST_OWNER`) under its owner lock. A last-shop hint naming the shop is dropped.
+ */
+export async function leaveShopAction(slug: string, locale: string): Promise<ActionResult> {
+    const session = await getSession();
+    if (session === null) return { ok: false, error: "signed_out" };
+    if (!isShopSlug(slug)) return { ok: false, error: "failed" };
+    try {
+        const api = bearerApiServer({ token: session.token, locale, shop: slug });
+        await api.admin.POST("/api/v1/admin/team/leave", {});
+    } catch (err) {
+        return { ok: false, error: codeOf(err) };
+    }
+    const store = await cookies();
+    if (store.get(LAST_SHOP_COOKIE)?.value === slug) clearLastShop(store);
+    return { ok: true, error: null };
 }
 
 export interface CreateShopState extends ActionResult {
