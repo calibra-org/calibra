@@ -2,6 +2,7 @@ import hash from "@adonisjs/core/services/hash";
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
+import User from "#models/user";
 import { admin, operatorToken, provisionShop, resetPlatformFixtures, uid } from "#tests/helpers/platform";
 
 /**
@@ -177,6 +178,15 @@ test.group("Platform owner credentials", (group) => {
                 updated_at: DateTime.utc().toSQL(),
             });
         await client.post(`/api/v1/platform/tenants/${shop.id}/owner/invite`).header("Authorization", `Bearer ${pat}`);
+        /** Until the staff guard lands, an admin session is a membership `oat_` token (signup handoff, impersonation). */
+        const owner = (await User.query({ client: admin() })
+            .where("tenant_id", shop.id)
+            .where("role", "owner")
+            .firstOrFail()) as User;
+        const bearer = (await User.accessTokens.create(owner)).value!.release();
+        const profile = () =>
+            client.get("/api/v1/admin/profile").header("X-Raayti-Tenant", slug).header("Authorization", `Bearer ${bearer}`);
+        (await profile()).assertStatus(200);
 
         const res = await client
             .post(`/api/v1/platform/tenants/${shop.id}/owner/reset-credentials`)
@@ -193,5 +203,6 @@ test.group("Platform owner credentials", (group) => {
         assert.lengthOf(await admin().from("account_access_tokens").where("tokenable_id", account.id), 0);
         const live = await admin().from("password_reset_tokens").where("account_id", account.id).whereNull("used_at");
         assert.lengthOf(live, 0, "the reset burns every unused invite");
+        (await profile()).assertStatus(401);
     });
 });

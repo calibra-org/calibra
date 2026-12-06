@@ -6,6 +6,7 @@ import { isLiveMember } from "#authz/roles";
 import User from "#models/user";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { consumeSignupHandoff, isPrefetchRequest } from "#services/auth/signup_handoff_service";
+import { isAccountActive } from "#services/members/account_status";
 import { maskRecipient } from "#services/messaging/phone";
 import { recordAuthEvent } from "#services/metrics/domain_metrics";
 import { tenantRequestStats } from "#services/platform/tenant_request_stats";
@@ -32,7 +33,7 @@ export default class SignupHandoffController {
     /**
      * `POST /api/v1/auth/handoff/exchange` — consume the code on the tenant request transaction (a
      * code of another shop is unknown here: 404), re-check that its membership is still a live owner or
-     * admin of this shop (403; P2 replaces this route with the staff handoff), and mint a normal 30-day owner token (no impersonation). A spent or expired code is
+     * admin of this shop whose account is not deactivated (403; P2 replaces this route with the staff handoff), and mint a normal 30-day owner token (no impersonation). A spent or expired code is
      * 410. A request marked as a prefetch is answered 204 and consumes nothing, so a link preview or
      * a speculative load can never burn the one-time code.
      */
@@ -54,7 +55,7 @@ export default class SignupHandoffController {
             .where("id", consumed.userId)
             .where("tenant_id", String(tenantId))
             .first()) as User | null;
-        if (!user || !isLiveMember(user, "admin")) {
+        if (!user || !isLiveMember(user, "admin") || !(await isAccountActive(user.accountId))) {
             recordAuthEvent("login_locked");
             return refuse(ctx, 403, "E_FORBIDDEN_ADMIN", "forbidden_admin", "Only the shop's team can use the admin.");
         }

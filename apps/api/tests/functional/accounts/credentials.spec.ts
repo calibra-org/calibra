@@ -5,7 +5,9 @@ import { DateTime } from "luxon";
 import { randomUUID } from "node:crypto";
 
 import { AccountFactory } from "#database/factories/account_factory";
+import User from "#models/user";
 import { AccountService } from "#services/accounts/account_service";
+import { createMember } from "#tests/helpers/members";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /**
@@ -83,6 +85,17 @@ async function personInTwoShops() {
     return { accountId, memberships, tokens };
 }
 
+/** One membership `oat_` token per membership (the pre-staff-guard admin session). */
+async function mintMembershipTokens(memberships: number[]): Promise<void> {
+    const users = (await User.query({ client: admin() }).whereIn("id", memberships)) as User[];
+    for (const user of users) await User.accessTokens.create(user);
+}
+
+async function membershipTokenCount(memberships: number[]): Promise<number> {
+    const rows = await admin().from("auth_access_tokens").whereIn("tokenable_id", memberships);
+    return rows.length;
+}
+
 async function liveSessions(userIds: number[]): Promise<number> {
     const rows = await admin().from("composer_sessions").whereIn("user_id", userIds).whereNull("revoked_at");
     return rows.length;
@@ -122,19 +135,37 @@ test.group("Account credentials", (group) => {
     });
 
     test("setPassword without keepTokenId signs the account out everywhere", async ({ assert }) => {
-        const { accountId } = await personInTwoShops();
+        const { accountId, memberships } = await personInTwoShops();
+        await mintMembershipTokens(memberships);
+        const bystander = await createMember({ role: "owner" });
+        await User.accessTokens.create(bystander);
         await AccountService.setPassword(accountId, "Fresh-Passw0rd!");
         assert.lengthOf(await admin().from("account_access_tokens").where("tokenable_id", accountId), 0);
+        assert.equal(await membershipTokenCount(memberships), 0, "every membership token of the account dies");
+        assert.equal(await membershipTokenCount([Number(bystander.id)]), 1, "another account keeps its session");
     });
 
     test("deactivate stamps the account, deletes its tokens and revokes every editor session", async ({ assert }) => {
         const { accountId, memberships } = await personInTwoShops();
+        await mintMembershipTokens(memberships);
         await AccountService.deactivate(accountId);
         const row = await admin().from("accounts").where("id", accountId).firstOrFail();
         assert.isNotNull(row.deactivated_at);
         assert.lengthOf(await admin().from("account_access_tokens").where("tokenable_id", accountId), 0);
+        assert.equal(await membershipTokenCount(memberships), 0);
         assert.equal(await liveSessions(memberships), 0);
         const memberRows = await admin().from("users").whereIn("id", memberships).whereNull("deleted_at");
         assert.lengthOf(memberRows, 2, "memberships stay for an operator to reassign");
+    });
+
+    test("a membership token minted after deactivation is refused by the admin", async ({ client, assert }) => {
+        const { accountId, memberships } = await personInTwoShops();
+        const owner = (await User.query({ client: admin() }).where("id", memberships[0]).firstOrFail()) as User;
+        (await client.get("/api/v1/admin/profile").withGuard("api").loginAs(owner)).assertStatus(200);
+
+        await AccountService.deactivate(accountId);
+        const res = await client.get("/api/v1/admin/profile").withGuard("api").loginAs(owner);
+        res.assertStatus(403);
+        assert.equal(res.body().code, "E_FORBIDDEN_ADMIN");
     });
 });

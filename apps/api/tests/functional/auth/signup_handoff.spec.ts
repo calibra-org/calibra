@@ -11,7 +11,7 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
  * P8.5 E6 — `POST /api/v1/auth/handoff/exchange`: the new shop's admin trades the one-time `sgh_`
  * code minted at signup for a normal owner token. Covers the happy path, single use (replay 410),
  * expiry (410), another shop's code (404, and it stays spendable there), prefetch (204, nothing
- * consumed), a removed owner (403) and a malformed code (404).
+ * consumed), a removed owner or deactivated account (403) and a malformed code (404).
  */
 
 const OTHER_TENANT_ID = 100_097;
@@ -49,12 +49,18 @@ async function ensureOtherTenant(): Promise<void> {
 }
 
 /** An owner membership of `tenantId` whose account has a normalised mobile. */
-async function createOwner(tenantId: number, options: { deleted?: boolean } = {}): Promise<{ id: number; phone: string }> {
+async function createOwner(
+    tenantId: number,
+    options: { deleted?: boolean; deactivated?: boolean } = {},
+): Promise<{ id: number; phone: string }> {
     counter += 1;
     const phone = `093${randomInt(10_000_000, 99_999_999)}`;
     const member = await createMember({ tenantId, email: `handoff-owner-${counter}-${Date.now()}@signup.test`, phone });
     if (options.deleted) {
         await admin().from("users").where("id", Number(member.id)).update({ deleted_at: DateTime.utc().toSQL()! });
+    }
+    if (options.deactivated) {
+        await admin().from("accounts").where("id", String(member.accountId)).update({ deactivated_at: DateTime.utc().toSQL()! });
     }
     return { id: Number(member.id), phone };
 }
@@ -194,6 +200,16 @@ test.group("Auth signup handoff (E6)", (group) => {
         res.assertStatus(403);
         assert.equal(errorCode(res.body()), "E_FORBIDDEN_ADMIN");
         assert.notProperty(res.body(), "data");
+    });
+
+    test("a code whose account was deactivated is 403 with no token", async ({ client, assert }) => {
+        const owner = await createOwner(TEST_TENANT_ID, { deactivated: true });
+        const code = await seedCode(TEST_TENANT_ID, owner.id);
+        const res = await client.post("/api/v1/auth/handoff/exchange").json({ code });
+        res.assertStatus(403);
+        assert.equal(errorCode(res.body()), "E_FORBIDDEN_ADMIN");
+        assert.notProperty(res.body(), "data");
+        assert.lengthOf(await admin().from("auth_access_tokens").where("tokenable_id", owner.id), 0);
     });
 
     test("a malformed or made-up code is 404", async ({ client }) => {

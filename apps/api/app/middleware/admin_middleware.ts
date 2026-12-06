@@ -3,14 +3,16 @@ import type { HttpContext } from "@adonisjs/core/http";
 import type { NextFn } from "@adonisjs/core/types/http";
 
 import { isLiveMember } from "#authz/roles";
+import { isAccountActive } from "#services/members/account_status";
 import { maybeTenantId } from "#services/tenant_context";
 
 /**
  * Gatekeeper for admin-only routes until P2-auth replaces it with the `staff` guard and the `member`
  * role gate (`docs/multi-workspace.md` §2.3). Always mounted after `auth`, so `ctx.auth.user` is
- * resolved; this middleware decides two things: that the user is a live `owner` or `admin`
- * membership (the matrix that admits `staff` ships with `member`), and (defense in depth on top of
- * RLS) that the membership belongs to the tenant the request was scoped to.
+ * resolved; this middleware decides three things: that the user is a live `owner` or `admin`
+ * membership (the matrix that admits `staff` ships with `member`), that (defense in depth on top of
+ * RLS) the membership belongs to the tenant the request was scoped to, and that its account is not
+ * deactivated.
  *
  * Non-owner callers get a localized 403 — never a 401 — so the caller knows the token is valid but
  * insufficient. A token whose user belongs to a *different* tenant than the one resolved from
@@ -44,6 +46,20 @@ export default class AdminMiddleware {
                 status: 403,
                 code: "E_TENANT_MISMATCH",
             });
+        }
+
+        /**
+         * A deactivated account's tokens are deleted when it is deactivated; this refuses any membership
+         * token minted for it afterwards (console impersonation, a signup handoff in flight).
+         */
+        if (!(await isAccountActive(user.accountId))) {
+            throw new Exception(
+                ctx.i18n.t("messages.errors.auth.forbidden_admin", {}, "Only the shop's team can use the admin."),
+                {
+                    status: 403,
+                    code: "E_FORBIDDEN_ADMIN",
+                },
+            );
         }
 
         return next();

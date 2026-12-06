@@ -47,6 +47,23 @@ function admin(): QueryClientContract {
     return db.connection("postgres_admin");
 }
 
+/**
+ * Deletes the `oat_` membership tokens (`auth_access_tokens`) of every staff membership of the
+ * account, in every shop. Until the staff guard lands those are still live admin sessions (the signup
+ * handoff's 30-day token, console impersonation), so anything that signs an account out must kill
+ * them next to its `act_` tokens. Runs on a `postgres_admin` transaction (the membership read crosses
+ * shops).
+ */
+async function deleteMembershipTokens(trx: TransactionClientContract, accountId: Id): Promise<void> {
+    await trx
+        .from("auth_access_tokens")
+        .whereIn(
+            "tokenable_id",
+            trx.from("users").select("id").where("account_id", String(accountId)).whereNot("role", "customer"),
+        )
+        .delete();
+}
+
 function lowerEmail(value: string | null | undefined): string | null {
     const trimmed = value?.trim().toLowerCase();
     return trimmed ? trimmed : null;
@@ -121,7 +138,10 @@ export const AccountService = {
                     ...(orphaned ? { deactivated_at: now.toJSDate() } : {}),
                     updated_at: now.toJSDate(),
                 });
-            if (orphaned) await trx.from("account_access_tokens").where("tokenable_id", String(holder.id)).delete();
+            if (orphaned) {
+                await trx.from("account_access_tokens").where("tokenable_id", String(holder.id)).delete();
+                await deleteMembershipTokens(trx, holder.id);
+            }
             logger.warn(
                 { accountId: Number(holder.id), phone: maskRecipient(phone), deactivated: orphaned },
                 "signup took an unverified phone from an account",
@@ -220,7 +240,8 @@ export const AccountService = {
     /**
      * The only writer of `accounts.password_hash` after creation (§3.5). In one `postgres_admin`
      * transaction: hashes once (through `Account.save()`), deletes every `act_` token of the account
-     * except `keepTokenId`, and marks every unused account reset token used. After commit it revokes
+     * except `keepTokenId` and every `oat_` token of its memberships, and marks every unused account
+     * reset token used. After commit it revokes
      * the Composer editor sessions of every membership.
      */
     async setPassword(
@@ -235,6 +256,7 @@ export const AccountService = {
             const tokens = trx.from("account_access_tokens").where("tokenable_id", String(accountId));
             if (opts.keepTokenId !== undefined && opts.keepTokenId !== null) tokens.whereNot("id", String(opts.keepTokenId));
             await tokens.delete();
+            await deleteMembershipTokens(trx, accountId);
             await trx
                 .from("password_reset_tokens")
                 .where("account_id", String(accountId))
@@ -245,14 +267,16 @@ export const AccountService = {
     },
 
     /**
-     * Deactivates an account: `deactivated_at` set, every `act_` token deleted, every Composer session
-     * of its memberships revoked. The staff guard refuses a deactivated account.
+     * Deactivates an account: `deactivated_at` set, every `act_` token and every `oat_` token of its
+     * memberships deleted, every Composer session of its memberships revoked. The staff guard, the
+     * admin middleware and the signup handoff refuse a deactivated account.
      */
     async deactivate(accountId: Id): Promise<void> {
         await admin().transaction(async (trx) => {
             const now = DateTime.utc().toJSDate();
             await trx.from("accounts").where("id", String(accountId)).update({ deactivated_at: now, updated_at: now });
             await trx.from("account_access_tokens").where("tokenable_id", String(accountId)).delete();
+            await deleteMembershipTokens(trx, accountId);
         });
         await revokeComposerSessions(accountId, "user_disabled");
     },
