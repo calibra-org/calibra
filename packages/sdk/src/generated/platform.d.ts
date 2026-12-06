@@ -520,6 +520,212 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the shop's members
+         * @description Live members (owners first) in `data`, pending invitations in `meta.invitations`.
+         */
+        get: operations["platformTenantsMembersIndex"];
+        put?: never;
+        /**
+         * Add a member
+         * @description `attach`: the account whose email is verified joins at once (unverified → 409 `E_ACCOUNT_UNVERIFIED`, none → 404 `E_ACCOUNT_NOT_FOUND`, deactivated → 409 `E_ACCOUNT_DEACTIVATED`, already a member → 409 `E_ALREADY_MEMBER`); a removed membership is restored. `invite`: an invitation mail from the operator (409 `E_INVITATION_PENDING` when one is pending). Exactly one of `member` / `invitation` is set.
+         */
+        post: operations["platformTenantsMembersStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a member
+         * @description Soft removal; the member's editor sessions end with it. Never the last owner (409 `E_LAST_OWNER`). The account lives on.
+         */
+        delete: operations["platformTenantsMembersDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a member's role
+         * @description Owner authority; the last owner stays (409 `E_LAST_OWNER`). The same role is a no-op (`changed: false`).
+         */
+        patch: operations["platformTenantsMembersUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/invitations/{invitationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Withdraw an invitation
+         * @description The link stops working at once.
+         */
+        delete: operations["platformTenantsInvitationsDestroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/invitations/{invitationId}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend an invitation
+         * @description A fresh token and expiry; the old link stops working.
+         */
+        post: operations["platformTenantsInvitationsResend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List accounts
+         * @description Console → Accounts. TableView grammar over `id`, `created_at`, `last_login_at`, `email_verified_at`, `phone_verified_at`, `deactivated_at`, `max_shops` (newest first), plus `q` (email, phone digits or name).
+         */
+        get: operations["platformAccountsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an account
+         * @description The account, every membership (closed shops included) and its shop usage against the cap.
+         */
+        get: operations["platformAccountsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update an account
+         * @description `max_shops` (a number overrides `ACCOUNT_MAX_SHOPS`, `null` returns to it) and `deactivated` (signs the account out everywhere; reactivating an account with neither email nor phone → 409 `E_ACCOUNT_DEACTIVATED`). Same values write nothing (`changed: false`).
+         */
+        patch: operations["platformAccountsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/accounts/{id}/reset-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset an account's password
+         * @description A new random password, answered once and never stored in clear. The account is signed out of every shop and device. A deactivated account is refused (409).
+         */
+        post: operations["platformAccountsResetCredentials"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{id}/domains": {
         parameters: {
             query?: never;
@@ -2080,18 +2286,18 @@ export interface components {
         };
         /**
          * PlatformSignupSummary
-         * @description Self-serve provenance of a shop (`attributes.signup`); `null` for a shop provisioned in the console.
+         * @description Self-serve provenance of a shop (`attributes.signup`); `null` for a shop provisioned in the console. `self_serve` = the marketing signup; `switcher` = created by a signed-in account from the admin's shop switcher.
          */
         PlatformSignupSummary: {
             /** @enum {string} */
-            source: "self_serve";
+            source: "self_serve" | "switcher";
             /**
              * Format: date-time
-             * @description When the signup created the shop.
+             * @description When the shop was created.
              */
             at: string | null;
             /**
-             * @description The `SIGNUP_MODE` the shop was created under.
+             * @description The `SIGNUP_MODE` the shop was created under (a switcher shop follows `review` while signup is closed).
              * @enum {string|null}
              */
             mode: "review" | "open" | null;
@@ -2460,6 +2666,103 @@ export interface components {
             last_login_at: string | null;
             /** Format: date-time */
             created_at: string;
+        };
+        /**
+         * PlatformShopMember
+         * @description One live member of a shop as the console's Members panel lists it.
+         */
+        PlatformShopMember: {
+            /** @description The membership (`users` row) id. */
+            id: number;
+            account_id: number;
+            /** @enum {string} */
+            role: "owner" | "admin" | "staff";
+            display_name: string | null;
+            email: string | null;
+            phone: string | null;
+            email_verified: boolean;
+            phone_verified: boolean;
+            deactivated: boolean;
+            /** Format: date-time */
+            last_login_at: string | null;
+            /** Format: date-time */
+            joined_at: string;
+        };
+        /**
+         * PlatformInvitation
+         * @description A pending invitation to the shop's team (never the token). `expired` ones stay listed until the hourly sweep retires them; resend gives a fresh token and expiry.
+         */
+        PlatformInvitation: {
+            id: number;
+            email: string;
+            /** @enum {string} */
+            role: "owner" | "admin" | "staff";
+            /** @enum {string} */
+            status: "pending" | "expired";
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            last_sent_at: string;
+            send_count: number;
+            /** @description Who sent it (a member of the shop, or a console operator), or `null` when unknown. */
+            invited_by: {
+                /** @enum {string} */
+                kind: "member";
+                id: number;
+                name: string | null;
+            } | {
+                /** @enum {string} */
+                kind: "operator";
+                id: number | null;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * PlatformAccount
+         * @description One global staff account (never a credential). `shop_count` counts live memberships on open shops.
+         */
+        PlatformAccount: {
+            id: number;
+            email: string | null;
+            phone: string | null;
+            display_name: string | null;
+            /** @enum {string} */
+            locale: "fa" | "en";
+            email_verified: boolean;
+            phone_verified: boolean;
+            deactivated: boolean;
+            shop_count: number;
+            /** @description The operator's cap override; `null` = `ACCOUNT_MAX_SHOPS`. */
+            max_shops: number | null;
+            /** Format: date-time */
+            last_login_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * PlatformAccountDetail
+         * @description An account with every membership (closed shops included) and its shop usage: shops it created that are live or closed within `cooldown_days`, against `max` (`max_override` else `default_max`).
+         */
+        PlatformAccountDetail: components["schemas"]["PlatformAccount"] & {
+            memberships: {
+                membership_id: number;
+                /** @enum {string} */
+                role: "owner" | "admin" | "staff";
+                shop: {
+                    id: number;
+                    slug: string;
+                    name: string;
+                    status: string;
+                };
+            }[];
+            shops: {
+                used: number;
+                max: number;
+                max_override: number | null;
+                default_max: number;
+                cooldown_days: number;
+            };
         };
         /**
          * PlatformInfraUsageMethod
@@ -4757,6 +5060,327 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    platformTenantsMembersIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The members. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformShopMember"][];
+                        meta: {
+                            invitations: components["schemas"]["PlatformInvitation"][];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformTenantsMembersStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    /** @enum {string} */
+                    role: "owner" | "admin" | "staff";
+                    /** @enum {string} */
+                    mode: "attach" | "invite";
+                };
+            };
+        };
+        responses: {
+            /** @description Added or invited. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            member: components["schemas"]["PlatformShopMember"] | null;
+                            invitation: components["schemas"]["PlatformInvitation"] | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsMembersDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    platformTenantsMembersUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    role: "owner" | "admin" | "staff";
+                };
+            };
+        };
+        responses: {
+            /** @description The member. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            member: components["schemas"]["PlatformShopMember"];
+                            changed: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsInvitationsDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                invitationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformTenantsInvitationsResend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                invitationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invitation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInvitation"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAccountsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformAccount"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformAccountsShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformAccountDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAccountsUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    max_shops?: number | null;
+                    deactivated?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            account: components["schemas"]["PlatformAccountDetail"];
+                            changed: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformAccountsResetCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The one-time password. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            temporary_password: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
         };
     };
     platformTenantDomainsStore: {
