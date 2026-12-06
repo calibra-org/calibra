@@ -167,7 +167,9 @@ export const AccountProfileService = {
 
     /**
      * Step two: the code sent to the new address. Swaps the contact, stamps its verified time, tells the
-     * old address, and busts the account view. A race on the address answers `E_*_TAKEN`.
+     * old address, and busts the account view. An email change also burns every unused reset and
+     * owner-invite link of the account in the same transaction, since those were mailed to the old
+     * inbox. A race on the address answers `E_*_TAKEN`.
      */
     async confirmContactChange(accountId: Id, field: ContactField, input: { value: string; code: string }): Promise<void> {
         const account = await loadWithSecret(accountId);
@@ -180,14 +182,27 @@ export const AccountProfileService = {
         const previous = field === "email" ? (account.email as string | null) : account.phone;
         const now = DateTime.utc().toJSDate();
         try {
-            await admin()
-                .from("accounts")
-                .where("id", String(accountId))
-                .update(
-                    field === "email"
-                        ? { email: destination, email_verified_at: now, updated_at: now }
-                        : { phone: destination, phone_verified_at: now, updated_at: now },
-                );
+            await admin().transaction(async (trx) => {
+                await trx
+                    .from("accounts")
+                    .where("id", String(accountId))
+                    .update(
+                        field === "email"
+                            ? { email: destination, email_verified_at: now, updated_at: now }
+                            : { phone: destination, phone_verified_at: now, updated_at: now },
+                    );
+                /**
+                 * Reset and console owner-invite links went to the previous inbox; redeeming one after
+                 * the move would hand the account to whoever still reads it.
+                 */
+                if (field === "email") {
+                    await trx
+                        .from("password_reset_tokens")
+                        .where("account_id", String(accountId))
+                        .whereNull("used_at")
+                        .update({ used_at: now, updated_at: now });
+                }
+            });
         } catch (error) {
             if ((error as { code?: string }).code === "23505") throw takenError(field);
             throw error;

@@ -1,5 +1,7 @@
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
+import { DateTime } from "luxon";
+import { createHash, randomBytes } from "node:crypto";
 
 import { truncatePhase03Tables } from "#tests/helpers/db";
 import { createMember, staffBearer } from "#tests/helpers/members";
@@ -85,6 +87,54 @@ test.group("staff auth / account profile", (group) => {
             assert.equal(ok.body().data.email, "new@profile.test");
             assert.isTrue(ok.body().data.email_verified);
             assert.isTrue(capture.messages.some((m) => m.kind === "contact_notice" && m.to === "old@profile.test"));
+        } finally {
+            capture.restore();
+        }
+    });
+
+    test("an email change burns the reset and owner-invite links mailed to the old inbox", async ({ client, assert }) => {
+        const capture = captureStaffMessages();
+        try {
+            const member = await createMember({ email: "moved@profile.test", password: PASSWORD });
+            const token = await staffBearer(member);
+            (await client.post("/api/v1/staff/auth/password/forgot").json({ email: "moved@profile.test" })).assertStatus(202);
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            const reset = capture.messages.find((m) => m.kind === "reset");
+            if (!reset || reset.kind !== "reset") throw new Error("no reset link");
+            const invite = randomBytes(32).toString("hex");
+            const now = DateTime.utc();
+            await admin()
+                .table("password_reset_tokens")
+                .insert({
+                    account_id: String(member.accountId),
+                    token_hash: createHash("sha256").update(invite).digest("hex"),
+                    purpose: "invite",
+                    expires_at: now.plus({ days: 7 }).toJSDate(),
+                    created_at: now.toJSDate(),
+                    updated_at: now.toJSDate(),
+                });
+
+            (
+                await client
+                    .post("/api/v1/staff/me/email")
+                    .bearerToken(token)
+                    .json({ email: "fresh@profile.test", current_password: PASSWORD })
+            ).assertStatus(202);
+            (
+                await client
+                    .post("/api/v1/staff/me/email/confirm")
+                    .bearerToken(token)
+                    .json({ email: "fresh@profile.test", code: capture.lastCode("fresh@profile.test") })
+            ).assertStatus(200);
+
+            for (const link of [reset.token, invite]) {
+                const res = await client.post("/api/v1/staff/auth/password/reset").json({ token: link, password: "Takeover123" });
+                res.assertStatus(422);
+                assert.equal(res.body().errors[0].code, "E_STAFF_RESET_INVALID");
+            }
+            (
+                await client.post("/api/v1/staff/auth/login").json({ email: "fresh@profile.test", password: PASSWORD })
+            ).assertStatus(200);
         } finally {
             capture.restore();
         }
