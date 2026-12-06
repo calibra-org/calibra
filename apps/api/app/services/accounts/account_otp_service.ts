@@ -10,11 +10,15 @@ import env from "#start/env";
 
 type Id = bigint | number | string;
 
-/** Seconds a code lives, per purpose (`docs/multi-workspace.md` §3.3, §5.1: contact changes 15 minutes). */
+/**
+ * Seconds a code lives, per purpose (`docs/multi-workspace.md` §3.3, §5.1: contact changes 15
+ * minutes; a re-auth code lives as long as the proof it buys, §4.2).
+ */
 export const ACCOUNT_OTP_TTL_SECONDS: Record<AccountOtpPurpose, number> = {
     login: 300,
     phone_change: 900,
     email_change: 900,
+    reauth: 300,
 };
 
 /** Wrong guesses one code survives (the row's `attempts`). */
@@ -25,7 +29,7 @@ export interface AccountCodeTarget {
     channel: "sms" | "email";
     /** Normalised phone (`09…`) or lowercased email. */
     destination: string;
-    /** `null` for login codes, the account for contact changes (the table's CHECK). */
+    /** `null` for login codes, the account for contact changes and re-auth (the table's CHECK). */
     accountId: Id | null;
 }
 
@@ -66,8 +70,8 @@ function failureBucket() {
 }
 
 /**
- * One-time codes for global staff accounts (`account_otp_codes`, §3.3): phone login and the proof of
- * a new email or phone. The shopper OTP rules lifted to a tenant-less table: 3 codes per destination
+ * One-time codes for global staff accounts (`account_otp_codes`, §3.3): phone login, the proof of
+ * a new email or phone, and the SMS re-auth proof (§4.2). The shopper OTP rules lifted to a tenant-less table: 3 codes per destination
  * per 10 minutes, 5 guesses per code (an atomic `attempts` bump on `postgres_admin`, so a rolled back
  * request cannot erase it), and 10 wrong codes lock the destination for 15 minutes. Codes are stored
  * as an HMAC and compared in constant time; only the destination's newest live code counts.

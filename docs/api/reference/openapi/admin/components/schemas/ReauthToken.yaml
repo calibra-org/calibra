@@ -1,5 +1,5 @@
 title: ReauthToken
-description: A five-minute, single-use proof of the account password, bound to this account and session.
+description: A five-minute, single-use proof that the person holds the account (its password or an SMS code to its verified phone), bound to this account and session.
 type: object
 properties:
     reauth_token: { type: string, pattern: "^rat_" }

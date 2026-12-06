@@ -3,5 +3,5 @@ description: A code went out (or, for login, the uniform answer whether or not a
 type: object
 properties:
     expires_in: { type: integer, description: "Seconds the code stays valid." }
-    destination: { type: string, description: "Contact changes only — the masked new address the code went to." }
+    destination: { type: string, description: "Contact changes and re-auth only — the masked address the code went to." }
 required: [expires_in]

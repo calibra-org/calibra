@@ -80,6 +80,10 @@ router
                     .as("staff.me.phone.confirm")
                     .use(contactConfirmLimiter);
                 router.post("/auth/reauth", [ReauthController, "store"]).as("staff.auth.reauth").use(staffReauthLimiter);
+                router
+                    .post("/auth/reauth/code", [ReauthController, "requestCode"])
+                    .as("staff.auth.reauth.code")
+                    .use(staffReauthLimiter);
                 router.get("/invitations", [InvitationsController, "index"]).as("staff.invitations.index");
                 router
                     .post("/invitations/accept", [InvitationsController, "accept"])

@@ -51,10 +51,14 @@ export const closeShopValidator = vine.compile(
     }),
 );
 
-/** `POST /staff/auth/reauth`: the account's current password. */
+/**
+ * `POST /staff/auth/reauth`: the account's current password, or the code `POST /staff/auth/reauth/code`
+ * texted to its verified phone. One of the two is required; a code wins when both are sent.
+ */
 export const reauthValidator = vine.compile(
     vine.object({
-        password: vine.string().minLength(1).maxLength(200),
+        password: vine.string().minLength(1).maxLength(200).optional().requiredIfMissing("code"),
+        code: vine.string().trim().minLength(4).maxLength(12).optional().requiredIfMissing("password"),
     }),
 );
 

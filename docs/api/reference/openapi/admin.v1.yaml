@@ -1179,6 +1179,9 @@ paths:
     /api/v1/staff/auth/reauth:
         post:
             $ref: "./admin/paths/staff/auth-reauth.post.yaml"
+    /api/v1/staff/auth/reauth/code:
+        post:
+            $ref: "./admin/paths/staff/auth-reauth-code.post.yaml"
     /api/v1/staff/invitations:
         get:
             $ref: "./admin/paths/staff/invitations.get.yaml"

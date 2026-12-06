@@ -6476,7 +6476,7 @@ export interface paths {
         put?: never;
         /**
          * Change the account password
-         * @description The current password, then a new one (confirmed, different). Every other device of the account is signed out; this token stays.
+         * @description The current password, or a fresh `reauth_token` from `POST /api/v1/staff/auth/reauth` (how an owner who signed up by phone sets a first password), then a new one (confirmed, different). A missing, spent or foreign proof → 403 `E_REAUTH_REQUIRED`. Every other device of the account is signed out; this token stays.
          */
         post: operations["staffMePassword"];
         delete?: never;
@@ -6599,10 +6599,30 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Confirm the account password
-         * @description Answers a five-minute, single-use `reauth_token` for closing a shop or transferring ownership. Wrong password → 422 `E_REAUTH_FAILED`. Refused to a console impersonation token.
+         * Confirm it is still you
+         * @description Answers a five-minute, single-use `reauth_token` for closing a shop, transferring ownership or setting a password without the current one. The proof is the account password, or the code `POST /api/v1/staff/auth/reauth/code` texted to the account's verified phone (an owner who signed up by phone has no password of their own). Wrong password → 422 `E_REAUTH_FAILED` on `password`; wrong, spent or expired code → 422 `E_REAUTH_CODE_INVALID` on `code`. Refused to a console impersonation token.
          */
         post: operations["staffAuthReauth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/auth/reauth/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Text a re-auth code
+         * @description Sends a 6-digit code (five minutes) by SMS to the account's verified phone, for `POST /api/v1/staff/auth/reauth { code }`. No verified phone → 422 `E_REAUTH_PHONE_REQUIRED` (confirm with the password). The account-code budgets apply (429); the SMS provider down → 503 `E_REAUTH_CODE_UNAVAILABLE`. Refused to a console impersonation token.
+         */
+        post: operations["staffAuthReauthCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12332,7 +12352,7 @@ export interface components {
         StaffCodeSent: {
             /** @description Seconds the code stays valid. */
             expires_in: number;
-            /** @description Contact changes only — the masked new address the code went to. */
+            /** @description Contact changes and re-auth only — the masked address the code went to. */
             destination?: string;
         };
         /**
@@ -12354,7 +12374,7 @@ export interface components {
         };
         /**
          * ReauthToken
-         * @description A five-minute, single-use proof of the account password, bound to this account and session.
+         * @description A five-minute, single-use proof that the person holds the account (its password or an SMS code to its verified phone), bound to this account and session.
          */
         ReauthToken: {
             reauth_token: string;
@@ -23078,7 +23098,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    current_password: string;
+                    current_password?: string;
+                    /** @description A fresh `rat_` proof, in place of the current password. */
+                    reauth_token?: string;
                     /** @description At least one letter and one digit. */
                     password: string;
                     password_confirmation: string;
@@ -23328,7 +23350,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    password: string;
+                    password?: string;
+                    code?: string;
                 };
             };
         };
@@ -23348,6 +23371,36 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    staffAuthReauthCode: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The code went out. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffCodeSent"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     staffInvitationsIndex: {

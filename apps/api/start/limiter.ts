@@ -230,8 +230,9 @@ export const contactConfirmLimiter = limiter.define("contact_confirm", (ctx) => 
 });
 
 /**
- * Team and shop budgets (`docs/multi-workspace.md` §4.2, §3.9). `staff_reauth`: 5 password proofs a
- * minute per account (a wrong one is a guess at the password). `invitation_create`: 20 invitations
+ * Team and shop budgets (`docs/multi-workspace.md` §4.2, §3.9). `staff_reauth`: 5 re-auth requests a
+ * minute per account, shared by the password or code proof and the code request (a wrong one is a
+ * guess; the SMS code also has the account-code budgets). `invitation_create`: 20 invitations
  * an hour per shop, and `invitation_member`: 5 a minute per member (sent and re-sent; each one mails
  * a typed address). `invitation_token`: 10 a minute per IP on the public token routes (lookup,
  * accept, register-and-accept), so a 43-character token cannot be probed. `shop_create`: 3 new shops

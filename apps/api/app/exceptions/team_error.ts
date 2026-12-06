@@ -68,8 +68,17 @@ export const TeamErrors = {
     shopLimit: (used: number, max: number) =>
         new TeamError(422, "E_SHOP_LIMIT_REACHED", "This account already has the most shops it can open.", { used, max }),
     reauthRequired: () =>
-        new TeamError(403, "E_REAUTH_REQUIRED", "Enter your password again to confirm this.", { field: "reauth_token" }),
+        new TeamError(403, "E_REAUTH_REQUIRED", "Confirm it is you again to do this.", { field: "reauth_token" }),
     reauthFailed: () => new TeamError(422, "E_REAUTH_FAILED", "The password is incorrect.", { field: "password" }),
+    reauthCodeInvalid: () => new TeamError(422, "E_REAUTH_CODE_INVALID", "The code is wrong or has expired.", { field: "code" }),
+    reauthPhoneRequired: () =>
+        new TeamError(
+            422,
+            "E_REAUTH_PHONE_REQUIRED",
+            "This account has no verified mobile number. Confirm with your password instead.",
+        ),
+    reauthCodeUnavailable: () =>
+        new TeamError(503, "E_REAUTH_CODE_UNAVAILABLE", "We cannot send a code right now. Try again later."),
     confirmMismatch: () =>
         new TeamError(422, "E_CONFIRM_MISMATCH", "Type the shop address to confirm.", { field: "confirm_slug" }),
     shopNotClosable: () => new TeamError(409, "E_INVALID_TRANSITION", "This shop cannot be closed in its current state."),

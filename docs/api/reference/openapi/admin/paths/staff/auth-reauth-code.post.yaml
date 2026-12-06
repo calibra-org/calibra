@@ -1,0 +1,25 @@
+operationId: staffAuthReauthCode
+summary: Text a re-auth code
+description: >
+    Sends a 6-digit code (five minutes) by SMS to the account's verified phone, for
+    `POST /api/v1/staff/auth/reauth { code }`. No verified phone → 422 `E_REAUTH_PHONE_REQUIRED`
+    (confirm with the password). The account-code budgets apply (429); the SMS provider down → 503
+    `E_REAUTH_CODE_UNAVAILABLE`. Refused to a console impersonation token.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "202":
+        description: The code went out.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StaffCodeSent.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "503": { $ref: "../../../common/components/responses/ServiceUnavailable.yaml" }

@@ -1,7 +1,12 @@
 operationId: staffAuthReauth
-summary: Confirm the account password
+summary: Confirm it is still you
 description: >
-    Answers a five-minute, single-use `reauth_token` for closing a shop or transferring ownership. Wrong password → 422 `E_REAUTH_FAILED`. Refused to a console impersonation token.
+    Answers a five-minute, single-use `reauth_token` for closing a shop, transferring ownership or
+    setting a password without the current one. The proof is the account password, or the code
+    `POST /api/v1/staff/auth/reauth/code` texted to the account's verified phone (an owner who signed
+    up by phone has no password of their own). Wrong password → 422 `E_REAUTH_FAILED` on `password`;
+    wrong, spent or expired code → 422 `E_REAUTH_CODE_INVALID` on `code`. Refused to a console
+    impersonation token.
 tags: [Staff]
 parameters:
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
@@ -11,9 +16,10 @@ requestBody:
         application/json:
             schema:
                 type: object
-                required: [password]
+                description: One of `password` or `code`; a code wins when both are sent.
                 properties:
                     password: { type: string, minLength: 1, maxLength: 200 }
+                    code: { type: string, minLength: 4, maxLength: 12 }
 responses:
     "200":
         description: The proof.

@@ -841,7 +841,8 @@ Role-change rules, enforced in `MembershipService` and not just by route:
 
 - **Re-authentication** for `shop.close` and `ownership.transfer`: the hash is not readable on the
   request transaction (3.1), and a tenant request must not wait on a second connection. So the admin
-  first calls tenant-less `POST /staff/auth/reauth { password }`, which verifies on `postgres_admin`
+  first calls tenant-less `POST /staff/auth/reauth { password }` (or `{ code }` after
+  `POST /staff/auth/reauth/code` texts one to the verified phone), which verifies on `postgres_admin`
   and returns a 5-minute, single-use `reauth_token` (stored hashed in Redis, bound to the account and
   the calling `act_` token). The two shop routes require it and consume it with `GETDEL`.
 
@@ -946,7 +947,8 @@ event. Unarchive stays operator-only.
 | Method + path | Auth | Purpose |
 | --- | --- | --- |
 | `POST /auth/login` | — | `{email, password}` → `{ token, account, memberships }`. One `E_INVALID_CREDENTIALS` 401 for every failure, dummy-hash verify when nothing matches. Limiters: per IP 5/min, per email 5/min (global key). |
-| `POST /auth/reauth` | accountAuth (not impersonation) | `{password}` → `{ reauth_token }`, 5 minutes, single use (4.2). |
+| `POST /auth/reauth` | accountAuth (not impersonation) | `{password}` or `{code}` → `{ reauth_token }`, 5 minutes, single use (4.2). |
+| `POST /auth/reauth/code` | accountAuth (not impersonation) | Texts a re-auth code to the account's verified phone (4.2; P3-team review fixes). |
 | `POST /auth/otp/request`, `/auth/otp/verify` | — | Account phone login over `account_otp_codes`. A successful verify sets `phone_verified_at`. Uniform `202` on request whether or not an account holds the phone. Limiters per phone and IP. |
 | `POST /auth/logout` | accountAuth | Deletes the current token and revokes Composer sessions for all memberships. Under an impersonation token it deletes only that token and does **not** revoke the member's Composer sessions: today `logout_controller.ts:21-23` does, which cuts off the real member's open editor when an operator leaves. An editor session the operator opened during impersonation lives until its own expiry (documented residual). |
 | `POST /auth/password/forgot`, `/auth/password/reset` | — | Account-level. Forgot always answers `202`, mail in a queued job (2.5). Reset goes through `AccountService.setPassword` (account hash written, every `act_` token deleted, Composer sessions revoked). |
@@ -1287,7 +1289,8 @@ keeps forcing dynamic rendering (which the nonce CSP in 5.7 also needs).
   - Row actions follow the stridge rule: an act the role forbids is **absent**; an act an invariant
     blocks (last owner, own role) is **disabled inside a Tooltip** with the reason.
   - Owners see a "Danger zone" card here or under settings general: close shop (type the slug and
-    re-enter the password, which fetches a `reauth_token`), and transfer ownership (same re-entry).
+    re-enter the password or a code texted to the verified phone, which fetches a `reauth_token`),
+    and transfer ownership (same re-entry).
     The card is hidden while impersonating.
 - **Accept invite** (`invite/page.tsx`): the server reads the token from the invite cookie (2.1) and
   computes the arrival before first paint from `lookup` + the session. `arrivalFor(lookup, session)`
@@ -2146,3 +2149,23 @@ Deviations from the plan, and why:
 - **The console account view is a sheet plus a list page.** The plan's "Account drawer" is the
   `accounts.detail` sheet (the console's sheet system), opened from a member's name and from a new
   **Accounts** page (`/accounts`, `G A`), so an operator can find an account that is in no shop.
+
+### P3-team review fixes (2026-12-07)
+
+- **Re-auth has a second proof: an SMS code to the verified phone.** Public signup lets the owner
+  skip the password (they sign in by phone), and the account then holds a generated password nobody
+  saw. With the password as the only proof, such an owner could never close or hand over a shop,
+  and could not set a password either (`/me/password` wanted the current one, and forgot works by
+  email only). Now `POST /staff/auth/reauth/code` texts a 6-digit code (`account_otp_codes`
+  `purpose = 'reauth'`, bound to the account, five minutes, the account-code budgets; migration
+  `1750046000000`) to the account's verified phone, and `POST /staff/auth/reauth { code }` answers
+  the same `rat_` token as `{ password }`. Chosen over "an OTP session may set a password without
+  the current one" because an `act_` token alone (a stolen one, or an unlocked laptop) must not be
+  enough for an irreversible owner action; the code proves the phone is at hand now, which is what
+  a phone sign-in already trusts. An account without a verified phone gets 422
+  `E_REAUTH_PHONE_REQUIRED` and keeps the password path.
+- **`POST /staff/me/password` takes a `reauth_token` in place of `current_password`**, consumed once,
+  so a phone-only owner sets a first password through the SMS proof. The contact changes still
+  want the current password: once the owner has one, they work as before.
+- P4-admin's Danger zone dialog offers both proofs: the password field, and "send a code to
+  <masked phone>" when the account has a verified phone.

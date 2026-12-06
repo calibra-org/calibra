@@ -9,6 +9,7 @@ import { AccountProfileService, assertCurrentPassword, invalidateAccountView } f
 import { AccountService } from "#services/accounts/account_service";
 import { staffError, staffThrottled } from "#services/accounts/staff_errors";
 import { staffMe } from "#services/accounts/staff_me";
+import { ReauthService } from "#services/auth/reauth_service";
 import {
     accountAvatarPrefix,
     AVATAR_EXTNAMES,
@@ -71,13 +72,23 @@ export default class StaffMeController {
     }
 
     /**
-     * `POST /api/v1/staff/me/password` — the current password, then `AccountService.setPassword` with
-     * this token kept: every other device of the account is signed out and its editors closed.
+     * `POST /api/v1/staff/me/password` — the current password (or a fresh single-use `reauth_token`
+     * from `POST /staff/auth/reauth`, which is how a phone-only owner sets a first password), then
+     * `AccountService.setPassword` with this token kept: every other device of the account is signed
+     * out and its editors closed. A missing, spent or foreign proof is 403 `E_REAUTH_REQUIRED`.
      */
     async password(ctx: HttpContext) {
-        const { current_password: current, password } = await ctx.request.validateUsing(staffPasswordValidator);
+        const {
+            current_password: current,
+            reauth_token: reauthToken,
+            password,
+        } = await ctx.request.validateUsing(staffPasswordValidator);
         const account = await freshAccount(ctx);
-        await assertCurrentPassword(account, current);
+        if (reauthToken !== undefined) {
+            await ReauthService.consume(reauthToken, account.id, String(ctx.accountToken!.identifier));
+        } else {
+            await assertCurrentPassword(account, current ?? "");
+        }
         if (await hash.use("scrypt").verify(account.passwordHash, password)) {
             throw staffError(
                 ctx,
