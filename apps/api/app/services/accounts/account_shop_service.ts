@@ -11,7 +11,7 @@ import { invalidateAccountView } from "#services/accounts/account_profile_servic
 import { deliverStaffMessage } from "#services/accounts/staff_delivery";
 import { lockAccountShops } from "#services/members/shop_members";
 import { maskRecipient } from "#services/messaging/phone";
-import { adminUrlFor } from "#services/platform/admin_url";
+import { adminShopUrl } from "#services/platform/admin_url";
 import { notifyNewSignupLater } from "#services/platform/operator_notifier";
 import { PlatformAudit } from "#services/platform/platform_audit";
 import { shopUrlFor } from "#services/platform/shop_url";
@@ -148,7 +148,7 @@ export const AccountShopService = {
                 to: String(account.email),
                 shopName: name,
                 shopUrl: shopUrlFor(slug),
-                adminUrl: adminUrlFor(slug),
+                adminUrl: adminShopUrl(slug),
                 trialDays: config.trialDays,
                 pendingReview: mode === "review",
                 locale: account.locale,
@@ -159,7 +159,7 @@ export const AccountShopService = {
         return {
             shop: { id: tenantId, slug, name, status: mode === "review" ? "pending_review" : "active" },
             membership_id: outcome.provisioned.ownerUserId,
-            admin_url: adminUrlFor(slug),
+            admin_url: adminShopUrl(slug),
             shop_url: shopUrlFor(slug),
             trial_ends_at: toDateOnly(outcome.trialEndsAt),
             shops: outcome.usage,

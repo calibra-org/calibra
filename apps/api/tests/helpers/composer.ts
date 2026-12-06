@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 
 import Media from "#models/media";
 import User from "#models/user";
-import { adminUrlFor } from "#services/platform/admin_url";
+import { adminOrigin as singleAdminOrigin } from "#services/platform/admin_url";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 import { makeUser } from "#tests/helpers/members";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
@@ -137,10 +137,9 @@ export async function mintToken(client: ApiClient, admin: User, page = "home"): 
     return url.searchParams.get("t")!;
 }
 
-/** The test shop's admin origin: the only `origin` an exchange accepts. */
+/** The single admin origin: the only `origin` an exchange accepts (every shop's admin lives on it). */
 export async function adminOrigin(): Promise<string> {
-    const row = await db.connection("postgres_admin").from("tenants").where("id", TEST_TENANT_ID).firstOrFail();
-    return adminUrlFor(String(row.slug));
+    return singleAdminOrigin();
 }
 
 /** A live editor session for `admin` (mint + exchange), as the raw `ces_` token. */

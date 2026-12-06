@@ -90,7 +90,8 @@ test.group("Signup / create a shop", (group) => {
         assert.isFalse(data.replayed);
         assert.match(
             data.handoff_url,
-            new RegExp(`^https://${slug}\\.admin\\.raayti\\.com/api/signup-handoff\\?code=sgh_[A-Za-z0-9_-]{43}$`),
+            /** The single admin host's handoff route (`ADMIN_ORIGIN` in `.env.test`), never a per-shop host. */
+            /^https:\/\/admin\.raayti\.test\/api\/signup-handoff\?code=sgh_[A-Za-z0-9_-]{43}$/,
         );
         const handoffTtl = new Date(data.handoff_expires_at).getTime() - Date.now();
         assert.isAbove(handoffTtl, 100_000);

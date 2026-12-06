@@ -13,7 +13,7 @@ import {
 import Plan from "#models/plan";
 import Tenant from "#models/tenant";
 import { CacheInvalidation } from "#services/cache_invalidation";
-import { adminUrlFor } from "#services/platform/admin_url";
+import { adminShopUrl } from "#services/platform/admin_url";
 import { shopHostFor } from "#services/platform/domain_suffixes";
 import FleetMetricsService from "#services/platform/fleet_metrics_service";
 import { OwnerCredentialsService } from "#services/platform/owner_credentials_service";
@@ -314,7 +314,7 @@ export default class PlatformTenantsController {
                     ? {
                           login: (payload.owner_email ?? payload.owner_phone) as string,
                           temporary_password: result.generatedPassword,
-                          admin_url: adminUrlFor(result.slug),
+                          admin_url: adminShopUrl(result.slug),
                           invite_sent: inviteSent,
                       }
                     : null,

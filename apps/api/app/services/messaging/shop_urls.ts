@@ -1,6 +1,6 @@
 import db from "@adonisjs/lucid/services/db";
 
-import { adminUrlFor } from "#services/platform/admin_url";
+import { adminShopUrl } from "#services/platform/admin_url";
 import env from "#start/env";
 
 export interface ShopIdentity {
@@ -44,7 +44,7 @@ export async function storefrontUrlFor(shop: ShopIdentity): Promise<string> {
     return `https://${shop.slug}.raayti.com`;
 }
 
-/** Shop-admin origin (reuses the impersonation/owner-invite template). */
-export function adminOriginFor(shop: ShopIdentity): string {
-    return adminUrlFor(shop.slug);
+/** A page of the shop's admin on the single admin host (`/orders/12` → `<admin>/<slug>/orders/12`). */
+export function adminPageFor(shop: ShopIdentity, path = ""): string {
+    return adminShopUrl(shop.slug, path);
 }

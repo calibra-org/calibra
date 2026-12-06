@@ -20,7 +20,7 @@ import { AccountService } from "#services/accounts/account_service";
 import { lockAccountShops, ShopMembers } from "#services/members/shop_members";
 import { maskRecipient } from "#services/messaging/phone";
 import { recordSignupResult } from "#services/metrics/domain_metrics";
-import { adminUrlFor } from "#services/platform/admin_url";
+import { adminOrigin, adminShopUrl } from "#services/platform/admin_url";
 import { leadClientHash, leadSourceRef } from "#services/platform/lead_service";
 import { notifyNewSignupLater } from "#services/platform/operator_notifier";
 import { PlatformAudit } from "#services/platform/platform_audit";
@@ -116,9 +116,9 @@ async function mintHandoff(
     return { code, expiresAt };
 }
 
-/** `https://<slug>.admin.<domain>/api/signup-handoff?code=sgh_…` (the admin route of P8.5). */
-export function handoffUrlFor(slug: string, code: string): string {
-    return `${adminUrlFor(slug)}/api/signup-handoff?code=${encodeURIComponent(code)}`;
+/** `https://admin.<domain>/api/signup-handoff?code=sgh_…`: the single admin host's handoff route. */
+export function handoffUrlFor(code: string): string {
+    return `${adminOrigin()}/api/signup-handoff?code=${encodeURIComponent(code)}`;
 }
 
 /** The E2 refusal of a slug as the E5 error (409 for taken, 422 for every rule). */
@@ -450,8 +450,8 @@ export const SignupService = {
             replayed: false,
             tenant: { id: tenantId, slug, name: shopName },
             shopUrl: shopUrlFor(slug),
-            adminUrl: adminUrlFor(slug),
-            handoffUrl: handoffUrlFor(slug, outcome.handoff.code),
+            adminUrl: adminShopUrl(slug),
+            handoffUrl: handoffUrlFor(outcome.handoff.code),
             handoffExpiresAt: outcome.handoff.expiresAt,
             trialEndsAt: toDateOnly(outcome.trialEndsAt),
             status: mode === "review" ? "pending_review" : "active",
@@ -489,8 +489,8 @@ export const SignupService = {
             replayed: true,
             tenant: { id: tenantId, slug, name: tenant.name },
             shopUrl: shopUrlFor(slug),
-            adminUrl: adminUrlFor(slug),
-            handoffUrl: handoffUrlFor(slug, handoff.code),
+            adminUrl: adminShopUrl(slug),
+            handoffUrl: handoffUrlFor(handoff.code),
             handoffExpiresAt: handoff.expiresAt,
             trialEndsAt: toDateOnly(trialEndsAt),
             status: tenant.maintenance_mode ? "pending_review" : "active",

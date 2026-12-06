@@ -1,11 +1,10 @@
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
-import { adminOrigin, adminUrlFor } from "#services/platform/admin_url";
+import { adminOrigin } from "#services/platform/admin_url";
 import { truncatePhase03Tables } from "#tests/helpers/db";
 import { createMember, memberAccountId, staffBearer } from "#tests/helpers/members";
 import { captureStaffMessages } from "#tests/helpers/staff";
-import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 const FORGOT = "/api/v1/staff/auth/password/forgot";
 const RESET = "/api/v1/staff/auth/password/reset";
@@ -73,7 +72,7 @@ test.group("staff auth / password reset", (group) => {
         }
     });
 
-    test("until the single admin host lands, the link opens a shop admin the account belongs to", async ({ client, assert }) => {
+    test("every account's link opens the single admin host, in a shop or not", async ({ client, assert }) => {
         const capture = captureStaffMessages();
         try {
             await createMember({ email: "member@reset.test" });
@@ -86,8 +85,7 @@ test.group("staff auth / password reset", (group) => {
                 if (!message || message.kind !== "reset") throw new Error(`no reset link for ${to}`);
                 return new URL(message.url);
             };
-            const shop = await admin().from("tenants").where("id", TEST_TENANT_ID).select("slug").first();
-            assert.equal(urlFor("member@reset.test").origin, new URL(adminUrlFor(shop.slug)).origin);
+            assert.equal(urlFor("member@reset.test").origin, new URL(adminOrigin()).origin);
             assert.equal(urlFor("member@reset.test").pathname, "/reset-password");
             assert.equal(urlFor("shopless@reset.test").origin, new URL(adminOrigin()).origin);
             assert.notEqual(urlFor("shopless@reset.test").host, "admin.raayti.com");

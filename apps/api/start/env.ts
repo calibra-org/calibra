@@ -180,10 +180,9 @@ export default await Env.create(new URL("../", import.meta.url), {
     TRUST_PROXY: Env.schema.string.optional(),
 
     /**
-     * Per-tenant admin URL template for impersonation ("log in to the customer panel"). `{slug}`
-     * is substituted with the tenant slug. Unset → the production default
-     * (`https://{slug}.admin.raayti.com`); the spin writes the local admin host
-     * (`http://{slug}.admin.localhost:<port>`).
+     * Optional override for links into one shop's admin (`adminShopUrl`): `{slug}` is substituted,
+     * then the page path is appended. Unset → `<ADMIN_ORIGIN>/<slug>`, the single admin host
+     * (`docs/multi-workspace.md` §2.1). Only an unusual deployment sets it; the spin does not.
      */
     ADMIN_URL_TEMPLATE: Env.schema.string.optional(),
 
@@ -191,8 +190,9 @@ export default await Env.create(new URL("../", import.meta.url), {
      * The one admin origin (`docs/multi-workspace.md` §2.1): every shop's admin lives at
      * `<ADMIN_ORIGIN>/<slug>/…`. Unset → `https://<ADMIN_DOMAIN_SUFFIX>` (`https://admin.raayti.com`),
      * but only in production: elsewhere one of the two must be set or `adminOrigin()` throws, so a dev
-     * link never names the live host. The spin writes it. The console impersonation grant's
-     * `impersonate_url` and staff mail links are built on it.
+     * link never names the live host. The spin writes it. Every admin link is built on it: account
+     * links (sign-in, reset, invitations, the signup handoff, `impersonate_url`) on the origin, shop
+     * links on `<origin>/<slug>/…`.
      */
     ADMIN_ORIGIN: Env.schema.string.optional({ format: "url", tld: false }),
 
@@ -204,10 +204,10 @@ export default await Env.create(new URL("../", import.meta.url), {
     SHOP_URL_TEMPLATE: Env.schema.string.optional(),
 
     /**
-     * Tenant hostname suffixes: a shop's storefront is `<slug>.<SHOP_DOMAIN_SUFFIX>` and its admin
-     * `<slug>.<ADMIN_DOMAIN_SUFFIX>`. Unset → `raayti.com` / `admin.raayti.com`. Must match
-     * the frontends' `NEXT_PUBLIC_SHOPS_ROOT` / `NEXT_PUBLIC_ADMIN_ROOT` (see `deploy/`).
-     * `ADMIN_URL_TEMPLATE`, when set, still wins for the impersonation URL.
+     * Hostname suffixes: a shop's storefront is `<slug>.<SHOP_DOMAIN_SUFFIX>`; `ADMIN_DOMAIN_SUFFIX`
+     * is the admin host itself (every shop at `<ADMIN_DOMAIN_SUFFIX>/<slug>/…`; the old
+     * `<slug>.<ADMIN_DOMAIN_SUFFIX>` hosts only redirect). Unset → `raayti.com` / `admin.raayti.com`.
+     * Must match the frontends' `NEXT_PUBLIC_SHOPS_ROOT` / `NEXT_PUBLIC_ADMIN_ROOT` (see `deploy/`).
      */
     SHOP_DOMAIN_SUFFIX: Env.schema.string.optional({ format: "host" }),
     ADMIN_DOMAIN_SUFFIX: Env.schema.string.optional({ format: "host" }),

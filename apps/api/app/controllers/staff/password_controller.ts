@@ -4,12 +4,11 @@ import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 import { createHash, randomBytes } from "node:crypto";
 
-import { AccountDirectory } from "#services/accounts/account_directory";
 import { invalidateAccountView } from "#services/accounts/account_profile_service";
 import { AccountService } from "#services/accounts/account_service";
 import { deliverStaffMessage } from "#services/accounts/staff_delivery";
 import { staffError } from "#services/accounts/staff_errors";
-import { adminOrigin, adminUrlFor } from "#services/platform/admin_url";
+import { adminOrigin } from "#services/platform/admin_url";
 import { staffForgotValidator, staffResetValidator } from "#validators/staff/staff_validator";
 
 /** Minutes a staff reset link lives. */
@@ -27,20 +26,6 @@ function admin() {
 }
 
 /**
- * The origin a staff reset link opens on. Until P4-admin serves `/reset-password` on the single admin
- * host, that host renders "unknown shop", so the link opens the per-shop admin of one of the
- * account's shops (an active one first, then the lowest id): that page redeems the account token
- * without reading the shop. An account in no shop gets {@link adminOrigin}. See the P2-auth review
- * notes in `docs/multi-workspace.md`.
- * TODO(P4-admin): every account's link opens `adminOrigin()`.
- */
-export async function staffResetLinkOrigin(accountId: number | string): Promise<string> {
-    const memberships = await AccountDirectory.memberships(accountId);
-    const shop = memberships.find((m) => m.shop.status === "active")?.shop ?? memberships[0]?.shop;
-    return shop ? adminUrlFor(shop.slug) : adminOrigin();
-}
-
-/**
  * Account-level password reset (`docs/multi-workspace.md` §5.1, §2.5). Tenant-less; tokens live in
  * `password_reset_tokens` keyed on `account_id` (sha256 only).
  */
@@ -48,7 +33,7 @@ export default class StaffPasswordController {
     /**
      * `POST /api/v1/staff/auth/password/forgot` — always `202` with the same body, whether or not an
      * account holds the email, is deactivated, or has used its hourly budget. A live account gets a
-     * single-use link to `<origin>/reset-password?token=…` ({@link staffResetLinkOrigin}; older unused
+     * single-use link to `<adminOrigin()>/reset-password?token=…` (the single admin host; older unused
      * reset links are burned), sent after the answer is decided.
      */
     async forgot(ctx: HttpContext) {
@@ -87,12 +72,11 @@ export default class StaffPasswordController {
                         updated_at: now.toJSDate(),
                     });
                 });
-                const origin = await staffResetLinkOrigin(account.id);
                 void deliverStaffMessage({
                     kind: "reset",
                     to: account.email,
                     token,
-                    url: `${origin}/reset-password?token=${encodeURIComponent(token)}`,
+                    url: `${adminOrigin()}/reset-password?token=${encodeURIComponent(token)}`,
                     ttlMinutes: STAFF_RESET_TTL_MINUTES,
                     locale: account.locale,
                 }).catch((error) => logger.warn({ err: error }, "staff: reset mail not sent"));

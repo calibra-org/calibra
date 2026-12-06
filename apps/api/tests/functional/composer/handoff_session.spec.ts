@@ -4,7 +4,6 @@ import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
 import { hashToken } from "#services/composer/tokens";
-import { adminUrlFor } from "#services/platform/admin_url";
 import {
     OTHER_TENANT_SLUG,
     adminOrigin,
@@ -141,7 +140,7 @@ test.group("Composer token exchange", (group) => {
         const res = await client
             .post("/api/v1/composer/sessions")
             .header("X-Raayti-Tenant", OTHER_TENANT_SLUG)
-            .json({ token, origin: adminUrlFor(OTHER_TENANT_SLUG) });
+            .json({ token, origin: await adminOrigin() });
         res.assertStatus(404);
         /** …and still unused for its own shop. */
         (await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() })).assertStatus(201);
@@ -154,13 +153,15 @@ test.group("Composer token exchange", (group) => {
         (await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() })).assertStatus(403);
     });
 
-    test("the start request must come from this shop's admin origin; a forwarded link spends nothing", async ({
+    test("the start request must come from the admin origin; a forwarded link or an old per-shop host spends nothing", async ({
         client,
         assert,
     }) => {
         const owner = await createOwner();
         const token = await mintToken(client, owner);
-        for (const origin of ["https://evil.example", "null", adminUrlFor(OTHER_TENANT_SLUG), "not a url"]) {
+        const legacy = new URL(await adminOrigin());
+        legacy.hostname = `${OTHER_TENANT_SLUG}.${legacy.hostname}`;
+        for (const origin of ["https://evil.example", "null", legacy.origin, "not a url"]) {
             const res = await client.post("/api/v1/composer/sessions").json({ token, origin });
             res.assertStatus(403);
             assert.equal(errorCode(res.body()), "E_COMPOSER_HANDOFF_ORIGIN");

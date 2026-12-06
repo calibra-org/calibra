@@ -9,7 +9,7 @@ import { resolveCurrencyConfig, toMoneyFormatConfig } from "#services/currency_c
 import { ShopMembers } from "#services/members/shop_members";
 import type { MessageType } from "#services/messaging/contracts";
 import { type MessageRecipient, messagingService } from "#services/messaging/messaging_service";
-import { adminOriginFor, shopIdentity } from "#services/messaging/shop_urls";
+import { adminPageFor, shopIdentity } from "#services/messaging/shop_urls";
 import { formatMoney } from "#services/money";
 import { maybeTenantContext } from "#services/tenant_context";
 
@@ -112,7 +112,7 @@ export const orderNotifications = {
                             order_number: String(order.orderNumber),
                             total,
                             customer: order.billingEmail ?? "",
-                            admin_url: `${adminOriginFor(shop)}/orders/${order.id}`,
+                            admin_url: adminPageFor(shop, `/orders/${order.id}`),
                         },
                         idempotencyKey: `owner_new_order:${order.id}:${member.userId}`,
                         entity: { kind: "order", id: order.id },

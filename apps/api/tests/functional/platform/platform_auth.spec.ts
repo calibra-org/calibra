@@ -88,8 +88,14 @@ test.group("Platform auth + impersonation", (group) => {
         impersonate.assertAgainstApiSpec();
         const grant = impersonate.body().data;
         assert.match(grant.token.value, /^act_/);
-        assert.isString(grant.admin_url);
-        assert.isString(grant.impersonate_url);
+        const shop = await db
+            .connection("postgres_admin")
+            .from("tenants")
+            .where("id", TEST_TENANT_ID)
+            .select("slug")
+            .firstOrFail();
+        assert.equal(grant.admin_url, `https://admin.raayti.test/${shop.slug}`);
+        assert.equal(grant.impersonate_url, "https://admin.raayti.test/api/impersonate");
 
         const event = await db
             .connection("postgres_admin")

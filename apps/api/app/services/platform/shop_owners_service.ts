@@ -8,7 +8,7 @@ import { invalidateAccountView } from "#services/accounts/account_profile_servic
 import { AccountService } from "#services/accounts/account_service";
 import { revokeUserSessions } from "#services/composer/session_service";
 import { lockTenantMemberships, ShopMembers } from "#services/members/shop_members";
-import { adminUrlFor } from "#services/platform/admin_url";
+import { adminShopUrl } from "#services/platform/admin_url";
 import type { OwnerCredentials } from "#services/platform/owner_credentials_service";
 
 function admin() {
@@ -156,7 +156,7 @@ export class ShopOwnersService {
                 ? {
                       login: email,
                       temporary_password: account.generatedPassword,
-                      admin_url: adminUrlFor(String(tenant.slug)),
+                      admin_url: adminShopUrl(String(tenant.slug)),
                   }
                 : null;
             trx.after("commit", () => invalidateAccountView([account.accountId]));

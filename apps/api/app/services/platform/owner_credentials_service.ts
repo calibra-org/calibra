@@ -9,7 +9,7 @@ import { OwnerInviteMail } from "#mails/owner_invite_mail";
 import { AccountService } from "#services/accounts/account_service";
 import { generateTemporaryPassword } from "#services/accounts/temporary_password";
 import { ShopMembers } from "#services/members/shop_members";
-import { adminUrlFor } from "#services/platform/admin_url";
+import { adminOrigin, adminShopUrl } from "#services/platform/admin_url";
 import env from "#start/env";
 
 /** Invite links stay valid for a week — owners don't always act on the hand-off the same day. */
@@ -111,7 +111,7 @@ export class OwnerCredentialsService {
 
         let sent = false;
         if (env.get("MAIL_NOTIFICATIONS_ENABLED")) {
-            const inviteUrl = `${adminUrlFor(String(tenant.slug))}/reset-password?token=${encodeURIComponent(token)}&invite=1`;
+            const inviteUrl = `${adminOrigin()}/reset-password?token=${encodeURIComponent(token)}&invite=1`;
             try {
                 await mail.sendLater(
                     new OwnerInviteMail({ to: owner.email, shopName: tenant.name, inviteUrl, expiresAt: expiresAt.toJSDate() }),
@@ -140,7 +140,7 @@ export class OwnerCredentialsService {
         return {
             login: (owner.email ?? owner.phone) as string,
             temporary_password: password,
-            admin_url: adminUrlFor(String(tenant.slug)),
+            admin_url: adminShopUrl(String(tenant.slug)),
         };
     }
 }

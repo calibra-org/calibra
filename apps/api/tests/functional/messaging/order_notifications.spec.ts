@@ -1,4 +1,5 @@
 import emitter from "@adonisjs/core/services/emitter";
+import db from "@adonisjs/lucid/services/db";
 import mail from "@adonisjs/mail/services/main";
 import type { ApiClient } from "@japa/api-client";
 import { test } from "@japa/runner";
@@ -104,14 +105,25 @@ test.group("Messaging / order notifications", (group) => {
         assert.lengthOf(await deliveries({ type: "owner_new_order" }), 0);
     });
 
-    test("owner new-order email goes out once the toggle is on", async ({ client, assert }) => {
-        mail.fake();
+    test("owner new-order email goes out once the toggle is on, linking the order on the single admin host", async ({
+        client,
+        assert,
+    }) => {
+        const { mails } = mail.fake();
         await setTenantSetting("notifications", "owner_new_order_email", true, "boolean");
         const f = await fixture();
         await transition(client, f, "pending");
         const [owner] = await deliveries({ type: "owner_new_order" });
         assert.equal(owner.channel, "email");
         assert.equal(owner.status, "sent");
+        const shop = await db
+            .connection("postgres_admin")
+            .from("tenants")
+            .where("id", TEST_TENANT_ID)
+            .select("slug")
+            .firstOrFail();
+        const link = `https://admin.raayti.test/${shop.slug}/orders/${f.order.id}`;
+        assert.isTrue(mails.sent().some((message) => (message as NotificationMail).html?.includes(link)));
     });
 
     test("payment received and cancellation notify the shopper", async ({ client, assert }) => {

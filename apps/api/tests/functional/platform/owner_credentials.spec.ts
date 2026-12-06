@@ -29,7 +29,7 @@ test.group("Platform owner credentials", (group) => {
         assert.isString(creds.temporary_password);
         assert.isAtLeast(creds.temporary_password.length, 20);
         assert.notEqual(creds.temporary_password, "ChangeMe123!");
-        assert.match(creds.admin_url, new RegExp(slug));
+        assert.equal(creds.admin_url, `https://admin.raayti.test/${slug}`);
         assert.isFalse(creds.invite_sent);
 
         const account = await ownerAccount(shop.id);

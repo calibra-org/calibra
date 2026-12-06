@@ -7,7 +7,7 @@ import Account from "#models/account";
 import User from "#models/user";
 import { impersonationAbilities } from "#services/auth/impersonation";
 import { ShopMembers } from "#services/members/shop_members";
-import { adminOrigin, adminUrlFor } from "#services/platform/admin_url";
+import { adminOrigin, adminShopUrl } from "#services/platform/admin_url";
 import { PlatformAudit } from "#services/platform/platform_audit";
 import { impersonateValidator } from "#validators/platform/tenant_validator";
 
@@ -86,7 +86,7 @@ export default class ImpersonationController {
                     value: token.value!.release(),
                     expires_at: token.expiresAt?.toISOString() ?? null,
                 },
-                admin_url: adminUrlFor(String(tenant.slug)),
+                admin_url: adminShopUrl(String(tenant.slug)),
                 impersonate_url: `${adminOrigin()}/api/impersonate`,
             },
         };

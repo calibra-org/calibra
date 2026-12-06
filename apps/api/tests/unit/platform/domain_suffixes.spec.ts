@@ -1,6 +1,6 @@
 import { test } from "@japa/runner";
 
-import { adminOrigin, adminUrlFor } from "#services/platform/admin_url";
+import { adminOrigin, adminShopUrl } from "#services/platform/admin_url";
 import {
     adminDomainSuffix,
     platformDomain,
@@ -32,20 +32,36 @@ test.group("Tenant domain suffixes", (group) => {
         assert.equal(platformDomain(), "raayti.com");
         assert.isTrue(sharesPlatformApex());
         assert.equal(shopHostFor("aurora"), "aurora.raayti.com");
-        assert.equal(adminUrlFor("aurora"), "https://aurora.admin.raayti.com");
+        env.set("NODE_ENV", "production");
+        assert.equal(adminShopUrl("aurora"), "https://admin.raayti.com/aurora");
     });
 
     test("reads the configured suffixes and normalises case and stray dots", ({ assert }) => {
         env.set("SHOP_DOMAIN_SUFFIX", ".Shops.Example.IR.");
         env.set("ADMIN_DOMAIN_SUFFIX", "admin.example.ir");
         assert.equal(shopHostFor("mehr"), "mehr.shops.example.ir");
-        assert.equal(adminUrlFor("mehr"), "https://mehr.admin.example.ir");
+        assert.equal(adminShopUrl("mehr"), "https://admin.example.ir/mehr");
     });
 
-    test("an explicit ADMIN_URL_TEMPLATE wins over the admin suffix", ({ assert }) => {
-        env.set("ADMIN_DOMAIN_SUFFIX", "admin.example.ir");
-        env.set("ADMIN_URL_TEMPLATE", "http://{slug}.admin.localhost:13001/");
-        assert.equal(adminUrlFor("mehr"), "http://mehr.admin.localhost:13001");
+    test("a shop's admin pages live under the single admin origin", ({ assert }) => {
+        env.set("ADMIN_ORIGIN", "https://admin.demo.raayti.localhost:13299/");
+        assert.equal(adminShopUrl("aurora"), "https://admin.demo.raayti.localhost:13299/aurora");
+        assert.equal(adminShopUrl("aurora", "/orders/12"), "https://admin.demo.raayti.localhost:13299/aurora/orders/12");
+        assert.equal(adminShopUrl("aurora", "orders"), "https://admin.demo.raayti.localhost:13299/aurora/orders");
+        assert.equal(adminShopUrl("aurora", "?welcome=1"), "https://admin.demo.raayti.localhost:13299/aurora?welcome=1");
+    });
+
+    test("an explicit ADMIN_URL_TEMPLATE overrides the shop link, path appended", ({ assert }) => {
+        env.set("ADMIN_ORIGIN", "https://admin.example.ir");
+        env.set("ADMIN_URL_TEMPLATE", "https://panel.example.ir/shop/{slug}/");
+        assert.equal(adminShopUrl("mehr"), "https://panel.example.ir/shop/mehr");
+        assert.equal(adminShopUrl("mehr", "/orders/3"), "https://panel.example.ir/shop/mehr/orders/3");
+        assert.equal(adminOrigin(), "https://admin.example.ir");
+    });
+
+    test("a shop link outside production needs the admin origin like every other link", ({ assert }) => {
+        env.set("NODE_ENV", "development");
+        assert.throws(() => adminShopUrl("aurora"), /ADMIN_ORIGIN/);
     });
 
     test("the single admin origin never falls back to the production host outside production", ({ assert }) => {

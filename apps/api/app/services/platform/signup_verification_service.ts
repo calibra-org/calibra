@@ -10,7 +10,7 @@ import type { SmsProvider } from "#services/messaging/contracts";
 import { maskRecipient, normalizeIranianMobile, toLatinDigits } from "#services/messaging/phone";
 import { smsProvider } from "#services/messaging/sms_registry";
 import { recordRateLimitThrottled, recordSignupOtp } from "#services/metrics/domain_metrics";
-import { adminUrlFor } from "#services/platform/admin_url";
+import { adminShopUrl } from "#services/platform/admin_url";
 import { platformDomain } from "#services/platform/domain_suffixes";
 import { leadClientHash, leadDropReason } from "#services/platform/lead_service";
 import { signupConfig } from "#services/platform/signup_config";
@@ -199,7 +199,7 @@ export async function existingShopsFor(phone: string): Promise<ExistingShop[]> {
     const accountId = await AccountDirectory.verifiedPhoneHolder(phone);
     if (accountId === null) return [];
     const memberships = await AccountDirectory.memberships(accountId);
-    return memberships.map(({ shop }) => ({ slug: shop.slug, name: shop.name, admin_url: adminUrlFor(shop.slug) }));
+    return memberships.map(({ shop }) => ({ slug: shop.slug, name: shop.name, admin_url: adminShopUrl(shop.slug) }));
 }
 
 export const SignupVerificationService = {

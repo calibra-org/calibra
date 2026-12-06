@@ -10,9 +10,8 @@ import { consumeHandoff } from "#services/composer/handoff_service";
 import { createSession, revokeSession, sessionExpiresAt } from "#services/composer/session_service";
 import { ActorDirectory } from "#services/members/actor_directory";
 import { isDesigner } from "#services/members/designer";
-import { adminUrlFor } from "#services/platform/admin_url";
+import { adminOrigin } from "#services/platform/admin_url";
 import { currentTenantId } from "#services/tenant_context";
-import { resolveTenantByRef } from "#services/tenant_resolver";
 import { toComposerUser } from "#transformers/composer_transformer";
 
 const exchangeValidator = vine.compile(
@@ -52,11 +51,12 @@ export default class ComposerSessionsController {
         const { template } = await composableTemplate(ctx);
         const tenantId = currentTenantId();
         /**
-         * Browser binding: the start request must have come from this shop's admin (its launch page
-         * posts the token), never from a link someone forwarded. Checked before the token is spent.
+         * Browser binding: the start request must have come from the admin (its launch page posts
+         * the token), never from a link someone forwarded. Every shop's admin is one origin now
+         * (`docs/multi-workspace.md` §2.1), so the shop binding is the token's own: it is bound to
+         * this tenant and unknown anywhere else. Checked before the token is spent.
          */
-        const tenant = await resolveTenantByRef(String(tenantId));
-        if (!tenant || originOf(origin) === null || originOf(origin) !== originOf(adminUrlFor(tenant.slug))) {
+        if (originOf(origin) === null || originOf(origin) !== originOf(adminOrigin())) {
             throw new ComposerRuleException(
                 "E_COMPOSER_HANDOFF_ORIGIN",
                 ctx.i18n.t("messages.errors.composer.handoff_invalid", {}, "This editing link is not valid."),
