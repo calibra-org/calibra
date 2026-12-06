@@ -106,6 +106,8 @@ const DEV_PASSWORD = "Passw0rd1!";
 
 /** The cross-shop dev account and its role per demo shop. */
 const TEAM_EMAIL = "team@raayti.dev";
+/** A verified dev phone, so `team@raayti.dev` can create shops from the switcher (`POST /staff/shops`). */
+const TEAM_PHONE = "09120000700";
 const TEAM_ROLES: ReadonlyArray<readonly [string, MemberRole]> = [
     ["aurora", "owner"],
     ["mehr", "admin"],
@@ -158,19 +160,20 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
 
     /**
      * `team@raayti.dev` belongs to every demo shop with a different role (owner of aurora, admin of
-     * mehr, staff of kasra), so the shop switcher and the role matrix can be exercised locally.
+     * mehr, staff of kasra), so the shop switcher and the role matrix can be exercised locally. Its
+     * verified phone lets it create shops too.
      */
     private async ensureTeamAccount(): Promise<void> {
         const admin = db.connection("postgres_admin");
         for (const [slug, role] of TEAM_ROLES) {
             const tenant = await admin.from("tenants").where("slug", slug).first();
-            if (tenant) await this.ensureMembership(Number(tenant.id), TEAM_EMAIL, role);
+            if (tenant) await this.ensureMembership(Number(tenant.id), TEAM_EMAIL, role, { phone: TEAM_PHONE });
         }
     }
 
     /**
-     * Upserts the dev account behind `email` (verified contacts, password {@link DEV_PASSWORD} when
-     * it is created) and its membership of the shop, keyed by `(tenant_id, account_id)`. A removed
+     * Upserts the dev account behind `email` (verified contacts, an optional phone, password
+     * {@link DEV_PASSWORD} when it is created) and its membership of the shop, keyed by `(tenant_id, account_id)`. A removed
      * membership is restored; the role is set unless `keepRole` (a shop's own owner keeps whatever
      * role an operator gave it on this spin).
      */
@@ -178,9 +181,9 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
         tenantId: number,
         email: string,
         role: MemberRole,
-        opts: { keepRole?: boolean } = {},
+        opts: { keepRole?: boolean; phone?: string } = {},
     ): Promise<void> {
-        const account = await AccountService.upsertForSeed({ email, password: DEV_PASSWORD });
+        const account = await AccountService.upsertForSeed({ email, phone: opts.phone, password: DEV_PASSWORD });
         const admin = db.connection("postgres_admin");
         const now = DateTime.utc().toSQL()!;
         const existing = await admin.from("users").where("tenant_id", tenantId).where("account_id", account.accountId).first();
