@@ -2169,3 +2169,60 @@ Deviations from the plan, and why:
   want the current password: once the owner has one, they work as before.
 - P4-admin's Danger zone dialog offers both proofs: the password field, and "send a code to
   <masked phone>" when the account has a verified phone.
+
+### P4-admin implementation notes (2026-12-07)
+
+Deviations from the plan, and why:
+
+- **Gated pages answer the not-found page, not a 403.** `requireCapability` calls `notFound()`, and
+  a new `(authenticated)/not-found.tsx` renders it inside the shop's chrome as a plain "page not
+  found", so a gated URL reads exactly like a missing one and never claims the whole shop is
+  unavailable (that copy stays on `[shop]/not-found.tsx`, for a refused membership). Next streams
+  the shell first, so the HTTP status of a gated page is 200 in dev; the e2e asserts the page, not
+  the status.
+- **Settings are gated by `settings.manage`.** Every settings rail tab except payments
+  (`payments.manage`), team (`team.manage`) and sent messages, and every settings page guard, needs
+  `settings.manage`, so staff have no settings nav. Subscription needs `billing.manage`, and the
+  trial-paused banner hides its pay link without it.
+- **The dashboard's shop-look card is shown only with `design.manage`.** All its actions lead to
+  pages staff cannot open; it no longer fetches the Composer status for them either.
+- **Nav filtering fails open outside a shop context.** The pages themselves are guarded on the
+  server, so a missing context only shows a link that then reads not-found.
+- **The switcher carries only static pages, and drops the query.** A record id or a filter means
+  nothing in another shop; anything else lands on the other shop's dashboard.
+- **The `[...rest]` catch-all costs one membership call**, so an unknown path inside a shop you are
+  not in reads the same as the shop itself (no page-existence oracle).
+- **The signup handoff interstitial shows whenever any session exists**, not only another
+  account's: whose code it is cannot be known before spending it.
+- **The impersonation route needs `impersonated_by` and exactly one membership.** `GET /staff/me`
+  answers impersonation tokens (the plan said account routes refuse them); the route uses it to
+  check the token is pinned before writing the cookie.
+- **Two server actions redirect themselves instead of returning a path.** Register-and-accept and
+  "exit impersonation" write or clear cookies, which makes Next re-render the current page in the
+  same response; that render had no invitation (or no session) left and unmounted the client before
+  it could navigate. Both now call `redirect()` after the cookies are written.
+- **CSP keeps `style-src 'unsafe-inline'`** (components set inline `style` attributes a nonce cannot
+  cover) and leaves images, media, fonts and connections unrestricted (the media bucket's host
+  differs per environment; the browser only talks to this origin's proxies). Scripts are
+  nonce-only with `'strict-dynamic'`.
+- **The Danger zone offers both re-auth proofs** (password, or an SMS code to the verified phone),
+  following P3's review fix.
+- **Browser storage is shop-scoped** (`shopStorageKey`): product-picker and link recents, media
+  scope memory and the tracked order export.
+- **`ADMIN_URL_TEMPLATE` is only an optional override now.** Links default to
+  `adminShopUrl(slug) = <ADMIN_ORIGIN>/<slug>`; the spin no longer writes the template and writes
+  `NEXT_PUBLIC_ADMIN_ROOT=admin.<spin>.raayti.localhost`. A spin rendered before this change still
+  has the legacy `{slug}.admin` template in `apps/api/.env`, so its shop links take one 308 hop until
+  the spin re-renders its env. The Caddy wildcard already serves `admin.<spin>`, so routing did not
+  change and the running spin was not restarted.
+- **E2E runs from one saved sign-in per worker.** The API allows five sign-ins a minute per IP; the
+  multi-shop spec signs `team@raayti.dev` in once per worker and the signed-out tests clear the
+  session. The invitation test reads Mailpit's API (`MAILPIT_URL`; use `http://localhost:<port>`,
+  Node does not resolve `mail.<spin>.raayti.localhost`) and is skipped without it.
+- **Not written yet:** `settle-mutation-shop`, `shop-switcher` and `capability-gate` component tests
+  (the transport half is in `api-client.test.ts`: a mutation targets its captured shop after a
+  switch), and the suspended-shop and CSP-violation e2e. `query-provider` is covered by
+  `query-errors.test.ts`, its pure decision table.
+- **Pre-existing, not P4:** `query-params-wire-grammar.spec.ts`'s two products cases fail because
+  the products list adds `facets` / `include=facet_counts` to the request but not the address bar;
+  the same on `main`.
