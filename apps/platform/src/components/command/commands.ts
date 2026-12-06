@@ -17,6 +17,7 @@ import {
     Settings2,
     Store,
     TriangleAlert,
+    Users,
     type LucideIcon,
     UserCheck,
     Wallet,
@@ -100,6 +101,7 @@ export function actionCommands({ labels, navigate, openShortcuts }: CommandTools
             ["overdue invoices", "unpaid"],
         ),
         go("leads", t("goLeads"), Inbox, routes.leads.generate(), ["leads", "sign ups", "phone numbers", "marketing"]),
+        go("accounts", t("goAccounts"), Users, routes.accounts.generate(), ["accounts", "members", "staff", "users", "people"]),
         go("plans", t("goPlans"), Layers, routes.plans.generate(), ["plans", "pricing"]),
         go("infrastructure", t("goInfrastructure"), Server, routes.infrastructure.generate(), [
             "infrastructure",

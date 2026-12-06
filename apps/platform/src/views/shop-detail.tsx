@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useState } from "react";
 
+import { accountSheet } from "#/components/accounts/account-sheet-definition";
 import type { BillingDialogState } from "#/components/billing/BillingDialogs";
 import { oldestOpenInvoice, ShopBillingTab } from "#/components/billing/ShopBillingTab";
 import { Code } from "#/components/Code";
@@ -19,7 +20,7 @@ import { DomainsTab } from "#/components/shop/DomainsTab";
 import { editShopSheet } from "#/components/shop/edit-shop-sheet-definition";
 import { HealthTab } from "#/components/shop/HealthTab";
 import { LifecycleTab } from "#/components/shop/LifecycleTab";
-import { OwnersPanel } from "#/components/shop/OwnersPanel";
+import { MembersPanel } from "#/components/shop/MembersPanel";
 import { PlanUsageCard } from "#/components/shop/PlanUsageCard";
 import { ResetCredentialsDialog } from "#/components/shop/ResetCredentialsDialog";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
@@ -232,7 +233,7 @@ export function ShopDetailView({ id }: { id: string }) {
                 {tab === "lifecycle" ? <LifecycleTab shop={shop} onAction={setAction} /> : null}
                 {tab === "access" ? (
                     <div className="flex flex-col gap-6">
-                        <OwnersPanel shop={shop} />
+                        <MembersPanel shop={shop} />
                         <AccessTab tenantId={shop.id} />
                     </div>
                 ) : null}
@@ -435,6 +436,7 @@ function Header({
             />
             {/** Each opening remounts with fresh state seeded from the shop (no seeding effects). */}
             <editShopSheet.Host shop={shop} />
+            <accountSheet.Host />
             <OverlayTarget target={resetOpen ? shop : null}>
                 {(shown, { open }) => <ResetCredentialsDialog shop={shown} open={open} onOpenChange={setResetOpen} />}
             </OverlayTarget>

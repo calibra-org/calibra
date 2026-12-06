@@ -10,6 +10,7 @@ export default async function ShopDetailPage({ params }: { params: Promise<{ loc
         <ClientMessages
             namespaces={[
                 "Access",
+                "Accounts",
                 "Billing",
                 "Domains",
                 "EditShop",
@@ -17,7 +18,7 @@ export default async function ShopDetailPage({ params }: { params: Promise<{ loc
                 "Infra",
                 "Metrics",
                 "Money",
-                "Owners",
+                "Members",
                 "Payments",
                 "PlanLimits",
                 "ResetCredentials",

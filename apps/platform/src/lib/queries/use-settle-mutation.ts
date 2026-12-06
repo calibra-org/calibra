@@ -147,3 +147,22 @@ export function useSettleMutation<TValue, TResult>({
 
     return { pending, isDebouncing, isSaving, setPending, flush };
 }
+
+/**
+ * Saves a value the operator picked but that has not settled yet when the row unmounts: a tab,
+ * page, search or panel change inside the 1.2 s window would otherwise drop it with nothing on screen to
+ * say so. `useSettleMutation` leaves save-on-unmount to its caller; a failed write still reaches the
+ * global error toast.
+ */
+export function useFlushOnUnmount(isDebouncing: boolean, flush: () => Promise<void>) {
+    const latest = useRef({ isDebouncing, flush });
+    useEffect(() => {
+        latest.current = { isDebouncing, flush };
+    }, [isDebouncing, flush]);
+    useEffect(
+        () => () => {
+            if (latest.current.isDebouncing) latest.current.flush().catch(() => undefined);
+        },
+        [],
+    );
+}

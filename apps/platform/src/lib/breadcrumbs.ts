@@ -16,6 +16,7 @@ export interface CrumbLabels {
     tenants: string;
     newShop: string;
     leads: string;
+    accounts: string;
     plans: string;
     billing: string;
     settings: string;
@@ -58,6 +59,8 @@ export function buildCrumbs(pathname: string, labels: CrumbLabels, entity?: Crum
         }
     } else if (under(routes.leads)) {
         crumbs.push({ label: labels.leads, href: routes.leads.generate() });
+    } else if (under(routes.accounts)) {
+        crumbs.push({ label: labels.accounts, href: routes.accounts.generate() });
     } else if (under(routes.plans)) {
         crumbs.push({ label: labels.plans, href: routes.plans.generate() });
     } else if (under(routes.billing.overview)) {

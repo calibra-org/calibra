@@ -45,6 +45,7 @@ function useCrumbs(): Crumb[] {
             tenants: nav("tenants"),
             newShop: tn("title"),
             leads: nav("leads"),
+            accounts: nav("accounts"),
             plans: nav("plans"),
             billing: nav("billing"),
             settings: nav("settings"),

@@ -23,7 +23,7 @@ import { copyText } from "#/lib/clipboard";
 import { formatDateTime, formatNumber, formatRelativeTime, localizeDigits } from "#/lib/format";
 import { instagramHandle, isKnownRef, leadStatusTone, normalizeNote } from "#/lib/leads";
 import { LEAD_STATUSES, LEAD_TABS, useLeads, useUpdateLeadNote, useUpdateLeadStatus } from "#/lib/queries";
-import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
+import { useFlushOnUnmount, useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import type { Lead, LeadStatus } from "#/lib/types";
 
 /** Toolbar state in the URL, so a filtered view survives reload / back and can be shared. */
@@ -320,25 +320,6 @@ function NoteInput({ lead, t }: { lead: Lead; t: LeadsT }) {
             aria-busy={update.isPending || undefined}
             className="h-7 border-transparent bg-transparent text-ui hover:border-input focus-visible:bg-field @max-4xl:h-9 @max-4xl:border-input @max-4xl:bg-field"
         />
-    );
-}
-
-/**
- * Saves a status the operator picked but that has not settled yet when the row unmounts: a tab,
- * page or search change inside the 1.2 s window would otherwise drop it with nothing on screen to
- * say so. `useSettleMutation` leaves save-on-unmount to its caller; a failed write still reaches the
- * global error toast.
- */
-function useFlushOnUnmount(isDebouncing: boolean, flush: () => Promise<void>) {
-    const latest = useRef({ isDebouncing, flush });
-    useEffect(() => {
-        latest.current = { isDebouncing, flush };
-    }, [isDebouncing, flush]);
-    useEffect(
-        () => () => {
-            if (latest.current.isDebouncing) latest.current.flush().catch(() => undefined);
-        },
-        [],
     );
 }
 

@@ -10,7 +10,6 @@ import type {
     OwnerInvite,
     Overview,
     ProvisionedTenant,
-    ShopOwner,
     TenantDetail,
     TenantListItem,
     TenantListMeta,
@@ -205,48 +204,6 @@ export function openImpersonationTab(grant: ImpersonationGrant): void {
 export function useSendOwnerInvite(id: number | string) {
     return useMutation({
         mutationFn: () => platformSend<Envelope<OwnerInvite>>("POST", `tenants/${id}/owner/invite`).then((r) => r.data),
-    });
-}
-
-const OWNERS_KEY = (id: number | string) => ["tenant-owners", String(id)] as const;
-
-/** The shop's owners (its only admin accounts), oldest first. */
-export function useShopOwners(id: number | string) {
-    return useQuery({
-        queryKey: OWNERS_KEY(id),
-        queryFn: () => platformGet<Envelope<ShopOwner[]>>(`tenants/${id}/owners`).then((r) => r.data),
-    });
-}
-
-/**
- * Add an owner by email. A new account's one-time password comes back once, for the hand-off card;
- * an existing verified account is attached with `credentials: null`.
- */
-export function useAddShopOwner(id: number | string) {
-    const qc = useQueryClient();
-    return useMutation({
-        mutationFn: (input: { email: string; display_name?: string | null }) =>
-            platformSend<Envelope<{ owner: ShopOwner; credentials: OwnerCredentials | null }>>(
-                "POST",
-                `tenants/${id}/owners`,
-                input,
-            ).then((r) => r.data),
-        onSuccess: () => {
-            qc.invalidateQueries({ queryKey: OWNERS_KEY(id) });
-            invalidateTenant(qc, id);
-        },
-    });
-}
-
-/** Remove (delete) an owner account; the API refuses the last one. */
-export function useRemoveShopOwner(id: number | string) {
-    const qc = useQueryClient();
-    return useMutation({
-        mutationFn: (userId: number) => platformSend<Envelope<ShopOwner>>("DELETE", `tenants/${id}/owners/${userId}`),
-        onSuccess: () => {
-            qc.invalidateQueries({ queryKey: OWNERS_KEY(id) });
-            invalidateTenant(qc, id);
-        },
     });
 }
 

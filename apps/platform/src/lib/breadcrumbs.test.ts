@@ -8,6 +8,7 @@ const labels = {
     tenants: "Shops",
     newShop: "New shop",
     leads: "Leads",
+    accounts: "Accounts",
     plans: "Plans",
     billing: "Billing",
     settings: "Settings",

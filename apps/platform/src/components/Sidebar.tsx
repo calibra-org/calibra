@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { IntentLink } from "#/components/IntentLink";
-import { Inbox, Layers, LayoutDashboard, PanelLeft, Receipt, Server, Settings2, Store, Zap } from "#/icons";
+import { Inbox, Layers, LayoutDashboard, PanelLeft, Receipt, Server, Settings2, Store, Users, Zap } from "#/icons";
 import { usePathname } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
@@ -15,6 +15,7 @@ const NAV = [
     { href: routes.tenants.list.generate(), key: "tenants", icon: Store, exact: false },
     { href: routes.billing.overview.generate(), key: "billing", icon: Receipt, exact: false },
     { href: routes.leads.generate(), key: "leads", icon: Inbox, exact: false },
+    { href: routes.accounts.generate(), key: "accounts", icon: Users, exact: false },
     { href: routes.plans.generate(), key: "plans", icon: Layers, exact: false },
     { href: routes.infrastructure.generate(), key: "infrastructure", icon: Server, exact: false },
     { href: routes.settings.generate(), key: "settings", icon: Settings2, exact: false },

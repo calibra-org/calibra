@@ -9,6 +9,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { accountSheet } from "#/components/accounts/account-sheet-definition";
 import { invoiceSheet, paymentSheet } from "#/components/billing/billing-sheets-definition";
 import { subscriptionSheet } from "#/components/billing/subscription-sheet-definition";
 import { planEditorSheet } from "#/components/plans/plan-editor-sheet-definition";
@@ -34,6 +35,7 @@ vi.mock("#/components/plans/PlanEditorSheet", () => ({ PlanEditorSheet: Stub }))
 vi.mock("#/components/shop/EditShopSheet", () => ({ EditShopSheet: Stub }));
 vi.mock("#/components/billing/BillingDialogs", () => ({ RecordPaymentSheet: Stub, NewInvoiceSheet: Stub }));
 vi.mock("#/components/billing/SubscriptionCard", () => ({ EditSubscriptionSheet: Stub }));
+vi.mock("#/components/accounts/AccountSheet", () => ({ AccountSheet: Stub }));
 
 const SHEETS = {
     "plans.editor": planEditorSheet,
@@ -41,6 +43,7 @@ const SHEETS = {
     "billing.payment": paymentSheet,
     "billing.invoice": invoiceSheet,
     "billing.subscription": subscriptionSheet,
+    "accounts.detail": accountSheet,
 } as const;
 
 let container: HTMLDivElement | null = null;

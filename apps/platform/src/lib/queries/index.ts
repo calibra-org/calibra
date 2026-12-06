@@ -12,3 +12,4 @@ export * from "./templates";
 export * from "./tenants";
 export * from "./infrastructure";
 export * from "./signup";
+export * from "./accounts";
