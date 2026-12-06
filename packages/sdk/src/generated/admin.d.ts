@@ -6263,15 +6263,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/profile": {
+    "/api/v1/staff/auth/login": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Read the signed-in admin's profile */
-        get: operations["adminProfileShow"];
+        get?: never;
+        put?: never;
+        /**
+         * Sign in to a staff account with email and password
+         * @description Global staff sign-in: no shop header. Returns a 30-day account token and every shop the account belongs to. Every failure (unknown email, wrong password, deactivated account) is the same 401 `E_INVALID_CREDENTIALS`. Limited to 5 a minute per IP and per email.
+         */
+        post: operations["staffAuthLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/auth/otp/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a phone sign-in code
+         * @description Sends a login code by SMS to the account holding this mobile number. The answer is the same `202` whether or not an account holds it. 3 codes per number per 10 minutes, 10 requests per IP per 10 minutes; a number locked by wrong codes answers 429 `E_OTP_LOCKED`.
+         */
+        post: operations["staffAuthOtpRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/auth/otp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a phone code
+         * @description Checks the code for the number (5 guesses per code, single use). Success marks the phone verified and signs the account in; any mismatch is 422 `E_ACCOUNT_CODE_INVALID`.
+         */
+        post: operations["staffAuthOtpVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out
+         * @description Deletes the current account token. A person's own logout also closes the storefront editor in every shop; under a console impersonation token only that token is deleted.
+         */
+        post: operations["staffAuthLogout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a password reset link
+         * @description Always `202`, whether or not an account holds the email. A live account gets a single-use link (60 minutes) to the admin's reset page; at most 3 an hour.
+         */
+        post: operations["staffAuthPasswordForgot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose a new password with a reset link
+         * @description Redeems a reset link or a console owner invite. Writes the account's password, signs the account out everywhere (every token, every storefront editor) and verifies the email the link was sent to. A spent, expired or shopper token is 422 `E_STAFF_RESET_INVALID`.
+         */
+        post: operations["staffAuthPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/auth/handoff/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a signup handoff code
+         * @description Called server-side by the admin's `/api/signup-handoff` route right after self-serve signup. The single-use `sgh_` code (120 seconds) names its shop; the answer signs the new owner in. Unknown → 404 `E_SIGNUP_HANDOFF_INVALID`, spent or expired → 410 `E_SIGNUP_HANDOFF_EXPIRED`, the membership is no longer owner or admin → 403. A prefetch (`Sec-Purpose: prefetch`) is `204` and spends nothing.
+         */
+        post: operations["staffAuthHandoffExchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/auth/impersonation/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a console impersonation
+         * @description Closes the operator's impersonation event on the pinned shop and deletes only this token. A token that is not an impersonation token is 403 `E_NOT_IMPERSONATING`.
+         */
+        post: operations["staffAuthImpersonationStop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the signed-in account and its shops
+         * @description The account, its shops for the switcher, pending invitations and the shop-creation meter. Cached a minute per account; membership, profile and contact changes refresh it.
+         */
+        get: operations["staffMeShow"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6296,13 +6459,13 @@ export interface paths {
             };
         };
         /**
-         * Update the signed-in admin's profile
-         * @description Partial update of the membership's own fields — omitted fields are untouched. `display_name` accepts `null` to clear. Email and phone belong to the staff account, so a different `email` or any non-null `phone` answers 422 with `rule: profile.account_managed`; the current email and a `null` phone (what the profile reads) are accepted and ignored, so a form can send its whole body. A request that changes nothing is a no-op (no write, no audit row) and returns the current profile.
+         * Edit the account profile
+         * @description Display name (`null` or empty clears it) and locale, for every shop at once. A same-value write changes nothing. Email and phone have their own two-step routes. Refused under an impersonation token (403 `E_IMPERSONATION_SCOPE`).
          */
-        patch: operations["adminProfileUpdate"];
+        patch: operations["staffMeUpdate"];
         trace?: never;
     };
-    "/api/v1/admin/profile/password": {
+    "/api/v1/staff/me/password": {
         parameters: {
             query?: never;
             header?: never;
@@ -6312,17 +6475,41 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Change the signed-in admin's password
-         * @description Re-verifies `current_password`, then stores `password`. Unless `revoke_other_sessions` is `false`, every other access token of this admin is deleted (other devices are signed out); the token making the request stays valid.
+         * Change the account password
+         * @description The current password, then a new one (confirmed, different). Every other device of the account is signed out; this token stays.
          */
-        post: operations["adminProfileChangePassword"];
+        post: operations["staffMePassword"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/profile/avatar": {
+    "/api/v1/staff/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload or replace the account photo
+         * @description Multipart field `avatar`: JPEG, PNG or WebP (by the decoded content) up to 5 MB. Auto-rotated, stripped of metadata, center-cropped and stored as 64 / 128 / 256 px WebP renditions under `accounts/{accountId}/avatar/` in the media bucket; the previous photo is deleted. A missing file, another format or a larger file is 422 with `field: "avatar"`.
+         */
+        put: operations["staffMeAvatarPut"];
+        post?: never;
+        /**
+         * Remove the account photo
+         * @description The panels fall back to initials.
+         */
+        delete: operations["staffMeAvatarDelete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/me/email": {
         parameters: {
             query?: never;
             header?: never;
@@ -6332,17 +6519,111 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Upload or replace the signed-in admin's profile photo
-         * @description Single-file multipart upload; the form field name is `avatar`. Accepts JPEG, PNG or WebP (by the decoded content, not the claimed type) up to 5 MB. The image is auto-rotated, stripped of all metadata, center-cropped to a square and stored as 64 / 128 / 256 px WebP renditions in the media bucket under `tenants/{tenantId}/media/avatars/{userId}/`. The previous photo's objects are deleted. Records an `admin.profile.avatar_added` or `admin.profile.avatar_replaced` audit row. A missing file, another format, or a larger file returns 422 with `field: "avatar"`.
+         * Start changing the account email address
+         * @description Step one of two: the current password and the new email address. A 6-digit code goes by email to the new address (15 minutes); the account changes only on confirm. Another account holding it → 422 `E_EMAIL_TAKEN`; the current one → 422 `E_CONTACT_UNCHANGED`. 5 an hour per account.
          */
-        post: operations["adminProfileAvatarUpload"];
-        /**
-         * Remove the signed-in admin's profile photo
-         * @description Clears the photo (the panels fall back to initials) and deletes its objects from the media bucket, recording an `admin.profile.avatar_removed` audit row. Removing when there is no photo is a no-op that returns the profile unchanged.
-         */
-        delete: operations["adminProfileAvatarRemove"];
+        post: operations["staffMeEmailRequest"];
+        delete?: never;
         options?: never;
         head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/me/email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the new account email address
+         * @description Step two: the code sent to the new email address. The email address changes and is marked verified, and the old address is told. A wrong or expired code is 422 `E_ACCOUNT_CODE_INVALID`.
+         */
+        post: operations["staffMeEmailConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/me/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start changing the account mobile number
+         * @description Step one of two: the current password and the new mobile number. A 6-digit code goes by SMS to the new address (15 minutes); the account changes only on confirm. Another account holding it → 422 `E_PHONE_TAKEN`; the current one → 422 `E_CONTACT_UNCHANGED`. 5 an hour per account.
+         */
+        post: operations["staffMePhoneRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/me/phone/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the new account mobile number
+         * @description Step two: the code sent to the new mobile number. The mobile number changes and is marked verified, and the old address is told. A wrong or expired code is 422 `E_ACCOUNT_CODE_INVALID`.
+         */
+        post: operations["staffMePhoneConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the caller's membership in this shop
+         * @description The membership and its role, the account, the shop, and every capability of the authorization matrix for that role (`docs/multi-workspace.md` §4.2). Any member may read it; an account that is not a member of the shop gets the same 404 as an unknown shop.
+         */
+        get: operations["adminMembershipShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         patch?: never;
         trace?: never;
     };
@@ -9310,8 +9591,8 @@ export interface components {
             implementation_status: "stub" | "live";
             /** @description Provider metadata for rendering the settings form; null for an unregistered code. */
             provider?: components["schemas"]["PaymentProviderDescriptor"] | null;
-            /** @description Free-form per-gateway settings. Sensitive keys masked to `"***"` on GET. */
-            settings: {
+            /** @description Free-form per-gateway settings. Sensitive keys masked to `"***"` on GET. Left out of the list for a role without `payments.manage` (staff, `docs/multi-workspace.md` §4.2). */
+            settings?: {
                 [key: string]: unknown;
             };
             /** Format: date-time */
@@ -11572,6 +11853,18 @@ export interface components {
             total: number;
         };
         /**
+         * StaffBearerToken
+         * @description A global staff account token (`act_` prefix, 30 days). It carries no shop and no role: send it as `Authorization: Bearer <value>` to `/api/v1/staff/*` and, with `X-Raayti-Tenant: <shop>`, to every `/api/v1/admin/*` route of a shop the account belongs to. The `value` is returned once.
+         */
+        StaffBearerToken: {
+            /** @example bearer */
+            type: string;
+            /** @description Opaque token. Treat as a credential — never log or display. */
+            value: string;
+            /** Format: date-time */
+            expires_at: string | null;
+        };
+        /**
          * AdminAvatar
          * @description A user's profile photo as three square WebP renditions in the media bucket (public, immutable URLs). Pick the one closest to the rendered size times the device pixel ratio.
          */
@@ -11593,35 +11886,134 @@ export interface components {
             large: string;
         };
         /**
-         * AdminProfile
-         * @description The signed-in shop admin's own profile — matches `AdminProfileTransformer.toObject()`. The password hash is never picked.
+         * StaffAccount
+         * @description A global staff account (`docs/multi-workspace.md` §3.1): one login per person for every shop it belongs to. Never carries the password hash, the shop cap or the deactivation stamp.
          */
-        AdminProfile: {
+        StaffAccount: {
             id: number;
             /** Format: email */
             email: string | null;
-            /** @description E.164 when set. */
+            /** @description Iranian mobile in the local `09…` form. */
             phone: string | null;
             display_name: string | null;
             /** @enum {string} */
             locale: "fa" | "en";
-            role: string;
             /** @description The profile photo, or `null` when none is set (show initials). */
             avatar: components["schemas"]["AdminAvatar"] | null;
-            /** Format: date-time */
-            last_login_at: string | null;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
+            /** @description The email was proven (invitations need it). */
+            email_verified: boolean;
+            /** @description The phone was proven (creating a shop needs it). */
+            phone_verified: boolean;
         };
         /**
-         * AdminPasswordChangeResult
-         * @description Outcome of a password change.
+         * StaffMembership
+         * @description One shop the account belongs to, as the shop switcher shows it.
          */
-        AdminPasswordChangeResult: {
-            /** @description Other access tokens deleted. */
-            revoked_sessions: number;
+        StaffMembership: {
+            /** @description The membership (`users` row) id in that shop. */
+            membership_id: number;
+            /** @enum {string} */
+            role: "owner" | "admin" | "staff";
+            shop: {
+                id: number;
+                slug: string;
+                name: string;
+                /**
+                 * Format: uri
+                 * @description The branding logo URL, if any.
+                 */
+                logo: string | null;
+                /** @description `active`, `suspended`, … (archived and deleted shops are left out). */
+                status: string;
+            };
+        };
+        /**
+         * StaffSession
+         * @description A fresh staff sign-in (password, phone code or signup handoff): the token, the account and its shops. The signup handoff also returns the new `shop` and the masked owner phone.
+         */
+        StaffSession: {
+            token: components["schemas"]["StaffBearerToken"];
+            account: components["schemas"]["StaffAccount"];
+            memberships: components["schemas"]["StaffMembership"][];
+            /** @description Signup handoff only — the shop just created. */
+            shop?: {
+                slug: string;
+                name: string;
+            };
+            /** @description Signup handoff only — the account's phone, masked. */
+            owner_phone_masked?: string | null;
+        };
+        /**
+         * StaffCodeSent
+         * @description A code went out (or, for login, the uniform answer whether or not an account holds the phone).
+         */
+        StaffCodeSent: {
+            /** @description Seconds the code stays valid. */
+            expires_in: number;
+            /** @description Contact changes only — the masked new address the code went to. */
+            destination?: string;
+        };
+        /**
+         * StaffMe
+         * @description `GET /staff/me`: the account, its shops, how many invitations wait for it and its shop-creation meter. Under a console impersonation token only the pinned shop is listed, `pending_invitations` is 0, `shops` is `{used: 0, max: 0}` and `impersonated_by` names the operator.
+         */
+        StaffMe: {
+            account: components["schemas"]["StaffAccount"];
+            memberships: components["schemas"]["StaffMembership"][];
+            /** @description Live invitations addressed to the account's email; 0 while that email is unverified. */
+            pending_invitations: number;
+            /** @description Shops the account created that count against its cap, and the cap. */
+            shops: {
+                used: number;
+                max: number;
+            };
+            /** @description The console operator behind an impersonation token, else `null`. */
+            impersonated_by: number | null;
+        };
+        /**
+         * CapabilityGrant
+         * @description Whether the caller's role holds one capability; a refused one names the role it needs.
+         */
+        CapabilityGrant: {
+            allowed: boolean;
+            /**
+             * @description Present only when `allowed` is false — the least role that holds the capability.
+             * @enum {string}
+             */
+            required?: "owner" | "admin" | "staff";
+        };
+        /**
+         * AdminMembership
+         * @description `GET /admin/membership`: who the caller is in this shop. `capabilities` lists every capability of the authorization matrix (`docs/multi-workspace.md` §4.2) for the caller's role; a refused one names the lowest role that holds it. The admin UI gates on this only.
+         */
+        AdminMembership: {
+            membership: {
+                id: number;
+                /** @enum {string} */
+                role: "owner" | "admin" | "staff";
+            };
+            account: components["schemas"]["StaffAccount"];
+            shop: {
+                id: number;
+                slug: string;
+                name: string;
+                status: string;
+            };
+            /**
+             * @example {
+             *       "catalog.manage": {
+             *         "allowed": true
+             *       },
+             *       "settings.manage": {
+             *         "allowed": false,
+             *         "required": "admin"
+             *       }
+             *     }
+             */
+            capabilities: {
+                [key: string]: components["schemas"]["CapabilityGrant"];
+            };
+            impersonated_by: number | null;
         };
         /**
          * AdminShop
@@ -11641,7 +12033,7 @@ export interface components {
         };
         /**
          * AdminSubscription
-         * @description The shop's own subscription as its owner sees it: status, trial end, whether the system has paused the storefront, the open invoices and how to pay them. There is no online payment yet: the owner pays by card-to-card or bank transfer to `pay_to` and calls `support_phone`, and an operator records the payment in the console, which reopens a storefront the trial end paused.
+         * @description The shop's own subscription as its owner sees it: status, trial end, whether the system has paused the storefront, the open invoices and how to pay them. There is no online payment yet: the owner pays by card-to-card or bank transfer to `pay_to` and calls `support_phone`, and an operator records the payment in the console, which reopens a storefront the trial end paused. Every member may read the summary (the trial banner); `open_invoices` and `pay_to` are present only for a role holding `billing.manage` (owners, `docs/multi-workspace.md` §4.2).
          */
         AdminSubscription: {
             /**
@@ -11664,8 +12056,8 @@ export interface components {
              * @enum {string|null}
              */
             paused_reason: "trial_expired" | "signup_review" | null;
-            /** @description Issued, unpaid invoices, oldest due date first. */
-            open_invoices: {
+            /** @description Issued, unpaid invoices, oldest due date first. Owners only (`billing.manage`). */
+            open_invoices?: {
                 id: number;
                 number: string | null;
                 /** @description Rial minor units. */
@@ -11679,8 +12071,8 @@ export interface components {
                 /** Format: date */
                 period_end: string | null;
             }[];
-            /** @description The platform's payment details from the console's billing settings; any may be unset. */
-            pay_to: {
+            /** @description The platform's payment details from the console's billing settings; any may be unset. Owners only (`billing.manage`). */
+            pay_to?: {
                 support_phone: string | null;
                 bank_card_number: string | null;
                 bank_iban: string | null;
@@ -12164,6 +12556,17 @@ export interface components {
         };
         /** @description Retired (`E_MOVED_TO_COMPOSER`): this is now edited on the shop itself in the storefront Composer (draft → publish → versions). Nothing was changed. */
         MovedToComposer: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    errors: components["schemas"]["BasicMessage"][];
+                };
+            };
+        };
+        /** @description Service unavailable (503) — a downstream dependency (payment gateway, search index, mail delivery) is temporarily unreachable. Safe to retry with exponential backoff. */
+        ServiceUnavailable: {
             headers: {
                 [name: string]: unknown;
             };
@@ -21784,7 +22187,110 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    adminProfileShow: {
+    staffAuthLogin: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffSession"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    staffAuthOtpRequest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    phone: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffCodeSent"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    staffAuthOtpVerify: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    phone: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffSession"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    staffAuthLogout: {
         parameters: {
             query?: never;
             header?: {
@@ -21796,14 +22302,170 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The profile. */
+            /** @description Signed out. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AdminProfile"];
+                        data: {
+                            signed_out: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    staffAuthPasswordForgot: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            accepted: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    staffAuthPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                    /** @description At least one letter and one digit. */
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Password changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            reset: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    staffAuthHandoffExchange: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffSession"];
+                    };
+                };
+            };
+            /** @description A prefetch; nothing was spent. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The code was already used or has expired. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["BasicMessage"][];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    staffAuthImpersonationStop: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            ended: boolean;
+                        };
                     };
                 };
             };
@@ -21811,7 +22473,33 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
-    adminProfileUpdate: {
+    staffMeShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffMe"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    staffMeUpdate: {
         parameters: {
             query?: never;
             header?: {
@@ -21825,33 +22513,29 @@ export interface operations {
             content: {
                 "application/json": {
                     display_name?: string | null;
-                    /** Format: email */
-                    email?: string;
-                    phone?: string | null;
                     /** @enum {string} */
                     locale?: "fa" | "en";
                 };
             };
         };
         responses: {
-            /** @description The updated (or unchanged) profile. */
+            /** @description The account. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AdminProfile"];
+                        data: components["schemas"]["StaffAccount"];
                     };
                 };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
-    adminProfileChangePassword: {
+    staffMePassword: {
         parameters: {
             query?: never;
             header?: {
@@ -21865,31 +22549,33 @@ export interface operations {
             content: {
                 "application/json": {
                     current_password: string;
+                    /** @description At least one letter and one digit. */
                     password: string;
                     password_confirmation: string;
-                    /** @default true */
-                    revoke_other_sessions?: boolean;
                 };
             };
         };
         responses: {
-            /** @description Password changed. */
+            /** @description Changed. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AdminPasswordChangeResult"];
+                        data: {
+                            changed: boolean;
+                        };
                     };
                 };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
-    adminProfileAvatarUpload: {
+    staffMeAvatarPut: {
         parameters: {
             query?: never;
             header?: {
@@ -21902,33 +22588,29 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": {
-                    /**
-                     * Format: binary
-                     * @description The photo (JPEG, PNG or WebP, at most 5 MB).
-                     */
+                    /** Format: binary */
                     avatar: string;
                 };
             };
         };
         responses: {
-            /** @description The profile with its new photo. */
+            /** @description The account with its new photo. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AdminProfile"];
+                        data: components["schemas"]["StaffAccount"];
                     };
                 };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
-            429: components["responses"]["TooManyRequests"];
         };
     };
-    adminProfileAvatarRemove: {
+    staffMeAvatarDelete: {
         parameters: {
             query?: never;
             header?: {
@@ -21940,19 +22622,194 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The profile without a photo. */
+            /** @description The account. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AdminProfile"];
+                        data: components["schemas"]["StaffAccount"];
                     };
                 };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    staffMeEmailRequest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    current_password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The code went out. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffCodeSent"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    staffMeEmailConfirm: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffAccount"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    staffMePhoneRequest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    phone: string;
+                    current_password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The code went out. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffCodeSent"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    staffMePhoneConfirm: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    phone: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffAccount"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminMembershipShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The membership. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminMembership"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     adminShopShow: {

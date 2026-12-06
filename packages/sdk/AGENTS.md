@@ -16,6 +16,12 @@ Re-exported from [`src/index.ts`](src/index.ts):
 
 Anything not re-exported from `src/index.ts` is private to the package.
 
+## Auth and the shop header
+
+- **Shoppers** carry a per-shop `oat_` token; the shop comes from the storefront's host / `X-Raayti-Tenant`.
+- **Staff** carry one global account token (`act_`, `POST /api/v1/staff/auth/login`, `docs/multi-workspace.md`). It is not tied to a host: every `/api/v1/admin/*` call names the shop with `X-Raayti-Tenant`, passed in `headers` (there is no typed `tenant` option), and the API re-checks the membership on every request (a non-member gets the same 404 as an unknown shop). The account surface (`/api/v1/staff/*`: me, memberships, password, contact changes) is tenant-less and needs no shop header.
+- **Operators** carry a `pat_` token on the platform surface only.
+
 ## Contract with the API
 
 **The OpenAPI spec is the source of truth.** [`docs/api/reference/openapi/storefront.v1.yaml`](../../docs/api/reference/openapi/storefront.v1.yaml), `admin.v1.yaml`, and `platform.v1.yaml` are bundled into JSON by `@raayti/api-docs`, then turned into typed `paths` / `components` via `openapi-typescript`. The output lives in [`src/generated/`](src/generated) and is committed.

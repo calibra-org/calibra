@@ -84,46 +84,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/handoff/exchange": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Exchange a signup handoff code for an owner token
-         * @description Called server-side by the new shop's admin (`/api/signup-handoff`) right after self-serve signup, with the shop from its own Host in `X-Raayti-Tenant`. Consumes the one-time `sgh_` code (single use, 120 seconds, bound to the shop that minted it), re-checks that its user is still a live owner of this shop and returns a normal 30-day owner token. A code of another shop is 404 `E_SIGNUP_HANDOFF_INVALID`; a spent or expired one is 410 `E_SIGNUP_HANDOFF_EXPIRED`; a removed owner is 403. A request carrying `Sec-Purpose: prefetch` (or `Purpose: prefetch`) is answered 204 and consumes nothing. Limit: 10 a minute per IP.
-         */
-        post: operations["authHandoffExchange"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/impersonation/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * End the current impersonated session
-         * @description Called by the admin panel's "exit impersonation" control. Closes the audit event (`ended_at`) and revokes the short-lived impersonation token. The authenticated user is the impersonated shop admin (`api` guard).
-         */
-        post: operations["authImpersonationStop"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -4223,33 +4183,6 @@ export interface components {
             token: components["schemas"]["BearerToken"];
         };
         /**
-         * SignupHandoffSession
-         * @description The `data` envelope of `POST /auth/handoff/exchange`: the new owner's identity, a normal 30-day bearer token, and the shop name plus the masked owner phone, which the admin's welcome banner shows so a person handed a link to someone else's shop notices.
-         */
-        SignupHandoffSession: {
-            user: components["schemas"]["AuthUser"];
-            token: components["schemas"]["BearerToken"];
-            shop: {
-                /** @example bahar */
-                slug: string;
-                /** @example گل‌فروشی بهار */
-                name: string;
-            };
-            /** @example 0912****567 */
-            owner_phone_masked: string | null;
-        };
-        /**
-         * ImpersonationStopResult
-         * @description The `data` envelope returned by `POST /auth/impersonation/stop` — confirms the session ended.
-         */
-        ImpersonationStopResult: {
-            /**
-             * @description Always `true` on success; the audit event is closed and the token revoked.
-             * @example true
-             */
-            ended: boolean;
-        };
-        /**
          * IranAddressExtension
          * @description Iran-specific fiscal-identifier extension carried on addresses. Present only when the address country is `IR` and the customer has filled in at least one identifier; foreign addresses omit this object entirely. Validation rules are enforced server-side: `national_id` is exactly 10 digits with the official checksum, `corporate_national_id` is 11 digits, `economic_code` is 12 digits.
          */
@@ -7181,8 +7114,8 @@ export interface components {
                 };
             };
         };
-        /** @description Forbidden (403) — the token is valid but the user lacks the required role for this operation. Admin endpoints return 403 for non-admin users. */
-        Forbidden: {
+        /** @description Unauthorized (401) — the request did not include a valid bearer token, or the token has been revoked. */
+        Unauthorized: {
             headers: {
                 [name: string]: unknown;
             };
@@ -7203,8 +7136,8 @@ export interface components {
                 };
             };
         };
-        /** @description Unauthorized (401) — the request did not include a valid bearer token, or the token has been revoked. */
-        Unauthorized: {
+        /** @description Forbidden (403) — the token is valid but the user lacks the required role for this operation. Admin endpoints return 403 for non-admin users. */
+        Forbidden: {
             headers: {
                 [name: string]: unknown;
             };
@@ -7437,83 +7370,6 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
-        };
-    };
-    authHandoffExchange: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @example sgh_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG */
-                    code: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Code consumed; the owner is signed in. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["SignupHandoffSession"];
-                    };
-                };
-            };
-            /** @description A prefetch request; nothing was consumed. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            /** @description Gone — the code was already used or has expired. */
-            410: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        errors: components["schemas"]["BasicMessage"][];
-                    };
-                };
-            };
-            422: components["responses"]["ValidationError"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    authImpersonationStop: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The impersonation session was ended and its token revoked. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["ImpersonationStopResult"];
-                    };
-                };
-            };
-            401: components["responses"]["Unauthorized"];
         };
     };
     authLogout: {

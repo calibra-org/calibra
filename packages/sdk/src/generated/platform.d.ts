@@ -2347,16 +2347,22 @@ export interface components {
         };
         /**
          * ImpersonationGrant
-         * @description The `data` envelope returned by `POST /platform/tenants/{id}/impersonate` — a short-lived tenant-scoped shop-admin token plus the admin URL the operator should open. The minted token carries an `impersonated_by:<operatorId>` ability and an impersonation audit row is written.
+         * @description The `data` envelope returned by `POST /platform/tenants/{id}/impersonate`: a 30-minute staff account token (`act_…`) for the account behind the target member, pinned to this one shop by its `impersonated_by:<operatorId>` and `tenant:<id>` abilities. The staff guard accepts it on that shop only; account routes refuse it except `GET /staff/me`, logout and impersonation stop. An impersonation audit row and a `tenant_impersonation_events` row are written.
          */
         ImpersonationGrant: {
             token: components["schemas"]["PlatformBearerToken"];
             /**
              * Format: uri
-             * @description The tenant's admin panel URL to open with the impersonation token.
+             * @description The tenant's admin panel URL (legacy per-host form until the admin moves to one origin).
              * @example https://aurora.admin.raayti.com
              */
             admin_url: string;
+            /**
+             * Format: uri
+             * @description The admin's impersonation entry on the one admin origin; the console posts the token there.
+             * @example https://admin.raayti.com/api/impersonate
+             */
+            impersonate_url: string;
         };
         /**
          * PlatformTenantMetrics
