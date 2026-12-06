@@ -44,8 +44,11 @@ export async function truncatePhase04Tables(): Promise<void> {
  * The foundation seed is the long pole of the CI test suite (hundreds of `updateOrCreate` calls
  * per reset × hundreds of tests easily blew the 6-min CI timeout). The truncate scope doesn't
  * touch the foundation tables on its own, but other helpers (e.g. `resetPhase08`) `TRUNCATE …
- * CASCADE` chains that can wipe `payment_gateways`. A single cheap COUNT probe tells us whether
- * the foundation needs reseeding — skip it when it's still intact, run it when it isn't.
+ * CASCADE` chains that can wipe them. A single cheap EXISTS probe tells us whether the foundation
+ * needs reseeding — skip it when it's still intact, run it when it isn't. The probe checks one
+ * anchor per independently-populated slice (tax rates, the zone↔method rates, payment gateways):
+ * no single table proves the rest, because some are also written outside the seeder (listing
+ * gateways in the admin backfills every registered `payment_gateways` row on its own).
  *
  * When the probe says foundation IS intact, individual rows may still have been mutated by a
  * previous test (e.g. `shipping_rate_cache.spec.ts` flips every `shipping_zone_methods.enabled`
@@ -55,8 +58,12 @@ export async function truncatePhase04Tables(): Promise<void> {
  */
 export async function resetWithFoundation(): Promise<void> {
     await truncatePhase04Tables();
-    const probe = (await db.from("payment_gateways").count("* as c").first()) as { c: number | string } | undefined;
-    if (Number(probe?.c ?? 0) > 0) {
+    const probe = await db.rawQuery<{ rows: Array<{ intact: boolean }> }>(
+        `SELECT EXISTS (SELECT 1 FROM tax_rates)
+            AND EXISTS (SELECT 1 FROM shipping_zone_methods)
+            AND EXISTS (SELECT 1 FROM payment_gateways) AS intact`,
+    );
+    if (probe.rows[0]?.intact === true) {
         await db.from("shipping_zone_methods").where("enabled", false).update({ enabled: true });
         return;
     }
