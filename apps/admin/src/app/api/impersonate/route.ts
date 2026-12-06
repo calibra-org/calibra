@@ -1,80 +1,62 @@
-import { BackendError, createApiClient } from "@raayti/sdk";
+import { BackendError } from "@raayti/sdk";
 import { type NextRequest, NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
 
-import { apiOrigin } from "#/lib/api-origin";
-import { CSRF_COOKIE, SESSION_COOKIE } from "#/lib/auth";
-import { canUseAdminPanel } from "#/lib/panel-roles";
+import { bearerApiServer } from "#/lib/api";
+import { getSession } from "#/lib/auth";
+import { getPathname } from "#/lib/i18n/navigation";
 import { publicOrigin } from "#/lib/public-origin";
-import { TENANT_HEADER } from "#/lib/tenant/constants";
-import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
-
-/** Impersonation tokens are short-lived (the platform mints them for 30 min); match the cookie TTL. */
-const IMPERSONATION_TTL_SECONDS = 60 * 30;
+import { accountRoutes, routes } from "#/lib/routes";
+import { IMPERSONATION_MAX_AGE_SECONDS, writeImpersonation } from "#/lib/session-cookies";
+import { isShopSlug } from "#/lib/tenant/constants";
 
 /**
- * Impersonation hand-off (Phase 5, RULE D). The control plane mints a short-lived account token
- * pinned to one shop and opens this route with it. This route exchanges that token for an
- * `admin_session`: it validates the token against the tenant the `Host` resolves to (a token pinned
- * to another shop gets the API's 404 — RULE A) via `GET /admin/membership`, writes the session +
- * CSRF cookies (httpOnly bearer), and redirects to the dashboard. The membership answer reports
- * `impersonated_by`, so the authenticated layout then renders the persistent "impersonating" banner
- * + exit control. On any failure (no/expired token, a role other than owner or admin, tenant
- * mismatch) it bounces to login.
+ * The console's "log in as" landing (`docs/multi-workspace.md` §2.3, §5.2). The platform mints a
+ * 30-minute account token on the target member's account, pinned to one shop, and opens
+ * `/api/impersonate?token=…` on the admin host. This route asks `GET /staff/me` with it: the API
+ * answers an impersonation token with only the pinned shop and `impersonated_by`. Anything else (a
+ * plain account token, a revoked or expired one) is refused, so a planted link can never swap in
+ * someone's session.
  *
- * Excluded from the per-tenant proxy by the `/api` matcher carve-out, so it runs as a normal route
- * handler — the only place we can set httpOnly cookies *and* redirect in one response.
+ * The token goes in its own cookie, used only on the pinned shop's paths; the browser's own session,
+ * if any, stays and keeps working everywhere else. Then `/<shop>/dashboard`, where the shell shows
+ * the impersonation banner. Root-level and outside the locale tree, so it can set httpOnly cookies
+ * and redirect in one response.
  */
 export async function GET(request: NextRequest) {
-    const token = request.nextUrl.searchParams.get("token");
     const origin = publicOrigin(request);
-    const dashboard = new URL("/dashboard", origin);
-    const login = new URL("/login", origin);
-
-    if (!token) return NextResponse.redirect(login);
-
-    const tenant = await tenantRefFromHeaders();
-    if (tenant === null) return NextResponse.redirect(login);
+    const login = new URL(getPathname({ href: accountRoutes.login.generate(), locale: "fa", shop: null }), origin);
+    const token = request.nextUrl.searchParams.get("token");
+    if (!token) return refuse(login);
 
     try {
-        const api = createApiClient({
-            baseUrl: apiOrigin(),
-            token,
-            headers: { [TENANT_HEADER]: tenant },
-        });
-        const { data } = await api.admin.GET("/api/v1/admin/membership", {});
-        if (!data || !canUseAdminPanel(data.data.membership.role)) return NextResponse.redirect(login);
+        const api = bearerApiServer({ token });
+        const { data } = await api.admin.GET("/api/v1/staff/me", {});
+        const me = data?.data;
+        const shop = me?.memberships[0]?.shop.slug;
+        const operatorId = me?.impersonated_by;
+        if (!me || typeof operatorId !== "number" || me.memberships.length !== 1 || !isShopSlug(shop)) return refuse(login);
 
-        const { account, membership } = data.data;
-        const name = account.display_name?.trim();
-        const session = {
-            token,
-            userId: Number(membership.id),
-            email: account.email ?? "",
-            displayName: name ? name : (account.email ?? `#${account.id}`),
-            tenantSlug: tenant,
-        };
-
-        const response = NextResponse.redirect(dashboard);
-        const secure = process.env.NODE_ENV === "production";
-        response.cookies.set(SESSION_COOKIE, JSON.stringify(session), {
-            httpOnly: true,
-            sameSite: "lax",
-            path: "/",
-            secure,
-            maxAge: IMPERSONATION_TTL_SECONDS,
-        });
-        /** Companion CSRF token, readable by client JS so mutation helpers can echo it back. */
-        response.cookies.set(CSRF_COOKIE, randomUUID(), {
-            httpOnly: false,
-            sameSite: "lax",
-            path: "/",
-            secure,
-            maxAge: IMPERSONATION_TTL_SECONDS,
-        });
+        const response = NextResponse.redirect(
+            new URL(getPathname({ href: routes.dashboard.generate(), locale: "fa", shop }), origin),
+            303,
+        );
+        response.headers.set("referrer-policy", "no-referrer");
+        response.headers.set("cache-control", "no-store");
+        const hasSession = (await getSession()) !== null;
+        writeImpersonation(
+            response.cookies,
+            { token, shop, operatorId, expiresAt: Date.now() + IMPERSONATION_MAX_AGE_SECONDS * 1000 },
+            !hasSession,
+        );
         return response;
     } catch (err) {
-        if (err instanceof BackendError) return NextResponse.redirect(login);
+        if (err instanceof BackendError) return refuse(login);
         throw err;
     }
+}
+
+function refuse(login: URL): NextResponse {
+    const response = NextResponse.redirect(login, 303);
+    response.headers.set("referrer-policy", "no-referrer");
+    return response;
 }

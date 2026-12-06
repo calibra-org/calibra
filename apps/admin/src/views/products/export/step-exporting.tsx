@@ -11,6 +11,7 @@ import { Spinner } from "#/components/ui/spinner";
 import { cancelExport, getExport, streamExport } from "#/lib/exports/api";
 import type { ProductExportRow, ProductExportStreamEvent } from "#/lib/exports/types";
 import { formatNumber } from "#/lib/format";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { cn } from "#/lib/utils";
 
 import { formatBytes } from "./format-bytes";
@@ -35,6 +36,7 @@ const POLLING_INTERVAL_MS = 1500;
 export function StepExporting({ exportRow, onFinished, onBackToList }: StepExportingProps): React.JSX.Element {
     const t = useTranslations("ProductsExport.exporting");
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
 
     const [row, setRow] = useState<ProductExportRow>(exportRow);
@@ -192,11 +194,11 @@ export function StepExporting({ exportRow, onFinished, onBackToList }: StepExpor
     const handleCancel = useCallback(async () => {
         setCancelling(true);
         try {
-            await cancelExport(exportRow.id, locale);
+            await cancelExport(exportRow.id, locale, shop);
         } finally {
             setCancelling(false);
         }
-    }, [exportRow.id, locale]);
+    }, [exportRow.id, locale, shop]);
 
     const percent = row.total_rows === 0 ? 0 : Math.min(100, Math.round((row.processed_rows / row.total_rows) * 100));
 

@@ -15,12 +15,14 @@ import type {
     ProductImportStreamEvent,
     ProductImportUploadResponse,
 } from "#/lib/imports/types";
-import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { adminProxyUrl, apiGet, apiMutate } from "#/lib/queries/api-client";
 import { getTransmit } from "#/lib/transmit";
 
 const getCsrfToken = readCsrfCookie;
 
 export interface UploadOptions {
+    /** The shop the import lands in; captured at hook render, never read from module state. */
+    shop: string;
     file: File;
     locale: string;
     delimiter?: "auto" | "," | ";" | "\t";
@@ -30,7 +32,7 @@ export interface UploadOptions {
 }
 
 /**
- * Multipart upload to `/api/admin/products/import/upload`. Implemented with `XMLHttpRequest`
+ * Multipart upload to `/api/admin/<shop>/products/import/upload`. Implemented with `XMLHttpRequest`
  * (not `fetch`) so we get a real upload-progress event the dropzone needs. The proxy forwards the
  * body as-is.
  */
@@ -47,7 +49,7 @@ export function uploadImportFile(options: UploadOptions): Promise<ProductImportU
         if (options.encoding !== undefined) form.append("encoding", options.encoding);
 
         const xhr = new XMLHttpRequest();
-        xhr.open("POST", "/api/admin/products/import/upload");
+        xhr.open("POST", adminProxyUrl("products/import/upload", undefined, options.shop));
         xhr.setRequestHeader("accept", "application/json");
         xhr.setRequestHeader("accept-language", options.locale);
         xhr.setRequestHeader("x-csrf-token", csrf);
@@ -92,9 +94,10 @@ export function getImport(id: number, locale: string, signal?: AbortSignal): Pro
 export function previewImport(
     body: { import_id: number; mapping: Record<string, string | null>; update_existing: boolean },
     locale: string,
+    shop: string,
     signal?: AbortSignal,
 ): Promise<{ data: PreviewResult }> {
-    return apiMutate("POST", "products/import/preview", { locale, body, signal });
+    return apiMutate("POST", "products/import/preview", { shop, locale, body, signal });
 }
 
 export function startImport(
@@ -109,12 +112,13 @@ export function startImport(
         skip_warning_rows?: boolean;
     },
     locale: string,
+    shop: string,
 ): Promise<{ data: ProductImportRow }> {
-    return apiMutate("POST", "products/import/start", { locale, body });
+    return apiMutate("POST", "products/import/start", { shop, locale, body });
 }
 
-export function cancelImport(id: number, locale: string): Promise<{ data: ProductImportRow }> {
-    return apiMutate("POST", `products/import/${id}/cancel`, { locale });
+export function cancelImport(id: number, locale: string, shop: string): Promise<{ data: ProductImportRow }> {
+    return apiMutate("POST", `products/import/${id}/cancel`, { shop, locale });
 }
 
 export function listImportErrors(
@@ -137,20 +141,22 @@ export function retryImportRow(
     importId: number,
     body: { error_id: number; value: string | null },
     locale: string,
+    shop: string,
 ): Promise<{ data: ProductImportErrorRow }> {
-    return apiMutate("POST", `products/import/${importId}/retry-row`, { locale, body });
+    return apiMutate("POST", `products/import/${importId}/retry-row`, { shop, locale, body });
 }
 
 export function retryFailedImport(
     importId: number,
     body: { edits: Array<{ error_id: number; value: string | null }> },
     locale: string,
+    shop: string,
 ): Promise<{ data: { queued: number } }> {
-    return apiMutate("POST", `products/import/${importId}/retry-failed`, { locale, body });
+    return apiMutate("POST", `products/import/${importId}/retry-failed`, { shop, locale, body });
 }
 
-export function rollbackImport(id: number, locale: string): Promise<{ data: ProductImportRow }> {
-    return apiMutate("POST", `products/import/${id}/rollback`, { locale });
+export function rollbackImport(id: number, locale: string, shop: string): Promise<{ data: ProductImportRow }> {
+    return apiMutate("POST", `products/import/${id}/rollback`, { shop, locale });
 }
 
 export function listImportHistory(
@@ -228,9 +234,9 @@ export function streamImport(id: number, handlers: StreamHandlers): () => void {
 }
 
 export function importTemplateUrl(): string {
-    return "/api/admin/products/import/template";
+    return adminProxyUrl("products/import/template");
 }
 
 export function importErrorReportUrl(id: number): string {
-    return `/api/admin/products/import/${id}/errors?format=csv&page=1&per_page=10000`;
+    return adminProxyUrl(`products/import/${id}/errors`, { format: "csv", page: 1, per_page: 10000 });
 }

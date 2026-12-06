@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { toast } from "#/components/ui/toast";
 import { apiMutate, proxyErrorMessage } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import type { AdminOrder } from "#/lib/types";
 
 import {
@@ -19,20 +20,22 @@ import {
 } from "./items-draft";
 
 /** One {@link ItemsOperation} as its endpoint call. */
-function runOperation(orderId: number, op: ItemsOperation, locale: Locale): Promise<unknown> {
+function runOperation(orderId: number, op: ItemsOperation, locale: Locale, shop: string): Promise<unknown> {
     const base = `orders/${orderId}`;
     switch (op.kind) {
         case "removeCoupon":
-            return apiMutate("DELETE", `${base}/coupons/${encodeURIComponent(op.code)}`, { locale });
+            return apiMutate("DELETE", `${base}/coupons/${encodeURIComponent(op.code)}`, { shop, locale });
         case "removeLine":
-            return apiMutate("DELETE", `${base}/line-items/${op.lineId}`, { locale });
+            return apiMutate("DELETE", `${base}/line-items/${op.lineId}`, { shop, locale });
         case "updateLine":
             return apiMutate("PATCH", `${base}/line-items/${op.lineId}`, {
+                shop,
                 locale,
                 body: op.price === null ? { quantity: op.quantity } : { quantity: op.quantity, price_override_minor: op.price },
             });
         case "addLine":
             return apiMutate("POST", `${base}/line-items`, {
+                shop,
                 locale,
                 body: {
                     product_id: op.productId,
@@ -42,23 +45,25 @@ function runOperation(orderId: number, op: ItemsOperation, locale: Locale): Prom
                 },
             });
         case "removeFee":
-            return apiMutate("DELETE", `${base}/fee-lines/${op.feeId}`, { locale });
+            return apiMutate("DELETE", `${base}/fee-lines/${op.feeId}`, { shop, locale });
         case "addFee":
-            return apiMutate("POST", `${base}/fee-lines`, { locale, body: { title: op.title, amount_minor: op.amount } });
+            return apiMutate("POST", `${base}/fee-lines`, { shop, locale, body: { title: op.title, amount_minor: op.amount } });
         case "removeShipping":
-            return apiMutate("DELETE", `${base}/shipping-lines/${op.lineId}`, { locale });
+            return apiMutate("DELETE", `${base}/shipping-lines/${op.lineId}`, { shop, locale });
         case "updateShipping":
             return apiMutate("PATCH", `${base}/shipping-lines/${op.lineId}`, {
+                shop,
                 locale,
                 body: { method_code: op.methodCode, title: op.title, total_minor: op.total },
             });
         case "addShipping":
             return apiMutate("POST", `${base}/shipping-lines`, {
+                shop,
                 locale,
                 body: { method_code: op.methodCode, title: op.title, total_minor: op.total },
             });
         case "applyCoupon":
-            return apiMutate("POST", `${base}/coupons`, { locale, body: { code: op.code } });
+            return apiMutate("POST", `${base}/coupons`, { shop, locale, body: { code: op.code } });
     }
 }
 
@@ -84,6 +89,7 @@ export interface ItemsEditor {
 export function useItemsEditor(order: AdminOrder): ItemsEditor {
     const t = useTranslations("Orders.record.itemsEdit");
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState<ItemsDraft>(emptyItemsDraft);
@@ -112,7 +118,7 @@ export function useItemsEditor(order: AdminOrder): ItemsEditor {
         let failed: { op: ItemsOperation; error: unknown } | null = null;
         for (const op of ops) {
             try {
-                await runOperation(order.id, op, locale);
+                await runOperation(order.id, op, locale, shop);
             } catch (error) {
                 failed = { op, error };
                 break;
@@ -136,7 +142,7 @@ export function useItemsEditor(order: AdminOrder): ItemsEditor {
         /** The saved parts are now the order's; the edit mode stays open on a fresh draft to try the rest again. */
         setDraft(emptyItemsDraft());
         return false;
-    }, [order, draft, locale, queryClient, t]);
+    }, [order, draft, locale, shop, queryClient, t]);
 
     return { editing, draft, changes, isSaving, estimate, start, cancel, update, save };
 }

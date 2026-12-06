@@ -8,6 +8,7 @@ import { useLocale } from "next-intl";
 import { useEditingLocale } from "#/components/localized";
 import { withTranslation } from "#/components/localized/translation-rows";
 import { apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import type { AdminAttribute } from "#/lib/types";
 
 import { deleteEach } from "../_shared/taxonomy-mutations";
@@ -46,9 +47,11 @@ export function useCreateAttribute() {
     const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<AttributeResourceEnvelope, Error, CreateAttributeInput>({
         mutationFn: (input) =>
             apiMutate<AttributeResourceEnvelope>("POST", "attributes", {
+                shop,
                 locale,
                 body: {
                     code: input.code,
@@ -79,6 +82,7 @@ export function useUpdateAttribute() {
     const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<
         AttributeResourceEnvelope,
         Error,
@@ -87,6 +91,7 @@ export function useUpdateAttribute() {
     >({
         mutationFn: ({ id, name, hasArchives, orderBy }) =>
             apiMutate<AttributeResourceEnvelope>("PATCH", `attributes/${id}`, {
+                shop,
                 locale,
                 body: {
                     has_archives: hasArchives,
@@ -124,9 +129,10 @@ export function useUpdateAttribute() {
 export function useDeleteAttribute() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<void, Error, { id: number }, { previous: [readonly unknown[], AttributeListEnvelope | undefined][] }>({
         mutationFn: async ({ id }) => {
-            await apiMutate<void>("DELETE", `attributes/${id}`, { locale });
+            await apiMutate<void>("DELETE", `attributes/${id}`, { shop, locale });
         },
         onMutate: async ({ id }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });
@@ -154,9 +160,10 @@ export function useDeleteAttribute() {
 export function useBulkDeleteAttributes() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<void, Error, { ids: number[] }, { previous: [readonly unknown[], AttributeListEnvelope | undefined][] }>({
         mutationFn: async ({ ids }) => {
-            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `attributes/${id}`, { locale }));
+            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `attributes/${id}`, { shop, locale }));
         },
         onMutate: async ({ ids }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });

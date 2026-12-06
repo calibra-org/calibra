@@ -6,6 +6,7 @@ import { type InfiniteData, type QueryClient, type QueryKey, useMutation, useQue
 import { useLocale } from "next-intl";
 import { useEffect } from "react";
 
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { getTransmit } from "#/lib/transmit";
 
 import { apiGet, apiMutate } from "./api-client";
@@ -64,9 +65,10 @@ function patchNotificationCaches(
 /** Mark one notification read; optimistic so the dot and badge drop instantly. */
 export function useMarkNotificationRead() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<unknown, Error, { id: number }, { previous: Array<[QueryKey, NotificationsCache | undefined]> }>({
-        mutationFn: ({ id }) => apiMutate("POST", `notifications/${id}/read`, { locale }),
+        mutationFn: ({ id }) => apiMutate("POST", `notifications/${id}/read`, { shop, locale }),
         onMutate: async ({ id }) => {
             await queryClient.cancelQueries({ queryKey: KEY });
             const now = new Date().toISOString();
@@ -91,9 +93,10 @@ export function useMarkNotificationRead() {
 /** Mark everything read — a discrete action, written immediately. */
 export function useMarkAllNotificationsRead() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<{ data: { updated: number } }, Error, void>({
-        mutationFn: () => apiMutate("POST", "notifications/read-all", { locale }),
+        mutationFn: () => apiMutate("POST", "notifications/read-all", { shop, locale }),
         onSuccess: () => {
             const now = new Date().toISOString();
             patchNotificationCaches(queryClient, (page) => ({

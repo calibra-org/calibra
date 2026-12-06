@@ -63,7 +63,7 @@ describe("admin client messages", () => {
 
     it("the root and the shell ship their sets", () => {
         expect(readFileSync(path.join(TREE, "layout.tsx"), "utf8")).toMatch(/pickMessages\([^;]*ADMIN_ROOT_MESSAGES\)/);
-        expect(readFileSync(path.join(TREE, "(authenticated)/layout.tsx"), "utf8")).toContain(
+        expect(readFileSync(path.join(TREE, "[shop]/(authenticated)/layout.tsx"), "utf8")).toContain(
             "<ClientMessages namespaces={ADMIN_SHELL_MESSAGES}>",
         );
     });

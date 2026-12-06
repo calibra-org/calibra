@@ -3,6 +3,8 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TestShop, testCapabilities, testShopValue } from "#/test/shop-fixture";
+
 import fa from "../../messages/fa.json";
 
 import { NavCollapseProvider } from "./nav/nav-collapse-provider";
@@ -25,6 +27,8 @@ vi.mock("#/lib/i18n/navigation", () => ({
     useLinkStatus: () => ({ pending: false }),
     usePathname: () => nav.pathname,
 }));
+
+vi.mock("#/lib/auth-actions", () => ({ chooseShopAction: async () => ({ ok: true }) }));
 
 vi.mock("./nav/use-nav-counts", async (importOriginal) => ({
     ...(await importOriginal<typeof import("./nav/use-nav-counts")>()),
@@ -151,5 +155,40 @@ describe("Sidebar", () => {
         act(() => trigger("marketing").click());
         const panel = container.querySelector('a[href="/coupons"]')?.closest("[hidden]");
         expect(panel).not.toBeNull();
+    });
+
+    it("drops the links a member's role does not hold, and keeps the rest", () => {
+        nav.pathname = "/dashboard";
+        const staff = testShopValue({ role: "staff", capabilities: testCapabilities(["design.manage"], "admin") });
+        act(() =>
+            root.render(
+                <NextIntlClientProvider locale="fa" messages={fa}>
+                    <TestShop value={staff}>
+                        <NavCollapseProvider userId={7} initialClosed={null}>
+                            <SidebarNav />
+                        </NavCollapseProvider>
+                    </TestShop>
+                </NextIntlClientProvider>,
+            ),
+        );
+        expect(container.querySelector('a[href="/design"]')).toBeNull();
+        expect(container.querySelector('a[href="/templates"]')).toBeNull();
+        expect(container.querySelector('a[href="/orders"]')).not.toBeNull();
+    });
+
+    it("shows the design links to a role that holds them", () => {
+        nav.pathname = "/dashboard";
+        act(() =>
+            root.render(
+                <NextIntlClientProvider locale="fa" messages={fa}>
+                    <TestShop>
+                        <NavCollapseProvider userId={7} initialClosed={null}>
+                            <SidebarNav />
+                        </NavCollapseProvider>
+                    </TestShop>
+                </NextIntlClientProvider>,
+            ),
+        );
+        expect(container.querySelector('a[href="/design"]')).not.toBeNull();
     });
 });

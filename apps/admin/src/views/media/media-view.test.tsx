@@ -5,6 +5,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TestShop } from "#/test/shop-fixture";
+
 import messages from "../../../messages/en.json";
 
 /** React only flushes `act` batches synchronously when this flag is set. */
@@ -18,6 +20,8 @@ globalThis.ResizeObserver ??= class {
 
 const apiGet = vi.fn();
 vi.mock("#/lib/queries/api-client", () => ({
+    setActiveShop: () => undefined,
+    getActiveShop: () => null,
     apiGet: (...args: unknown[]) => apiGet(...args),
     apiMutate: vi.fn(),
 }));
@@ -102,7 +106,9 @@ describe("MediaView load more", () => {
                 <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
                     <NuqsTestingAdapter hasMemory>
                         <QueryClientProvider client={client}>
-                            <MediaView />
+                            <TestShop>
+                                <MediaView />
+                            </TestShop>
                         </QueryClientProvider>
                     </NuqsTestingAdapter>
                 </NextIntlClientProvider>,
@@ -148,7 +154,9 @@ describe("MediaView fill layout", () => {
                 <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
                     <NuqsTestingAdapter hasMemory>
                         <QueryClientProvider client={client}>
-                            <MediaView />
+                            <TestShop>
+                                <MediaView />
+                            </TestShop>
                         </QueryClientProvider>
                     </NuqsTestingAdapter>
                 </NextIntlClientProvider>,

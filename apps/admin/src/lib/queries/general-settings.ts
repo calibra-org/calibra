@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 export type AdminGeneralSettings = AdminSchemas["schemas"]["AdminGeneralSettings"];
 export type AdminGeneralSettingsUpdate = AdminSchemas["schemas"]["AdminGeneralSettingsUpdate"];
@@ -32,10 +33,11 @@ export function useGeneralSettings({ observeOnly = false }: { observeOnly?: bool
 /** Saves a partial General-tab update; refreshes the cached settings on success. */
 export function useUpdateGeneralSettings() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (body: AdminGeneralSettingsUpdate) =>
-            apiMutate<{ data: AdminGeneralSettings }>("PATCH", "settings/general", { locale, body }),
+            apiMutate<{ data: AdminGeneralSettings }>("PATCH", "settings/general", { shop, locale, body }),
         onSuccess: (res) => {
             qc.setQueryData(KEY(locale), res);
         },

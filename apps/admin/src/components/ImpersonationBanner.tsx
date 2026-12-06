@@ -5,21 +5,20 @@ import { useTransition } from "react";
 
 import { ShieldAlert } from "#/icons";
 import { stopImpersonationAction } from "#/lib/auth-actions";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 /**
  * Exit button with a pending state, so a slow revoke shows progress instead of feeling stuck.
- * Revokes then navigates on the client: a server-action redirect would sub-render the destination
- * through Next's loopback origin and flash the platform "unknown shop". See the `redirectTo` note
- * on `loginAction`.
+ * The action revokes, clears only the impersonation cookie, and redirects.
  */
 function ExitButton() {
     const t = useTranslations("Impersonation");
     const [exiting, startExit] = useTransition();
+    const shop = useShopSlug();
 
     function exit() {
         startExit(async () => {
-            const { redirectTo } = await stopImpersonationAction();
-            window.location.assign(redirectTo);
+            await stopImpersonationAction(shop);
         });
     }
 
@@ -37,7 +36,7 @@ function ExitButton() {
 
 /**
  * Persistent impersonation banner (RULE D). Rendered by the authenticated layout on **every**
- * authenticated route when `/auth/me` reports the session is an impersonation token — a platform
+ * page of the pinned shop while an impersonation cookie is in use there — a platform
  * support operator "logged in as" this shop. Deliberately loud (amber, full-width, top of viewport)
  * so it can't be mistaken for a normal session, with an Exit control that revokes the token and
  * returns the operator to the control plane.

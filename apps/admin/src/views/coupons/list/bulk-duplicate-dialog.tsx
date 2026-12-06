@@ -13,6 +13,7 @@ import { Label } from "#/components/ui/label";
 import { toast } from "#/components/ui/toast";
 import { toAdminCoupon } from "#/lib/adapters/coupons";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { buildDuplicatePayload, generateDuplicateCodes, normalizeCodePrefix } from "#/views/coupons/shared/duplicate-payload";
 
 interface BulkDuplicateDialogProps {
@@ -36,6 +37,7 @@ interface BatchCreateResult {
  */
 export function BulkDuplicateDialog({ open, onOpenChange, ids, onDone, t }: BulkDuplicateDialogProps) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     const [prefix, setPrefix] = useState("");
 
@@ -55,6 +57,7 @@ export function BulkDuplicateDialog({ open, onOpenChange, ids, onDone, t }: Bulk
                     { taken: sources.map((s) => s.code) },
                 );
                 return apiMutate<BatchCreateResult>("POST", "coupons/batch", {
+                    shop,
                     locale,
                     body: {
                         create: sources.map((source, index) => ({

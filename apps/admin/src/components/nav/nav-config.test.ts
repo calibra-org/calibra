@@ -22,7 +22,7 @@ import { pathMatches, SETTINGS_TABS } from "./settings-tabs";
  * layout lights exactly one nav link, so no route becomes unreachable or leaves the sidebar dark.
  */
 
-const AUTH_ROOT = join(__dirname, "../../app/[locale]/(authenticated)");
+const AUTH_ROOT = join(__dirname, "../../app/[locale]/[shop]/(authenticated)");
 
 /** Sample values for dynamic segments, so a route pattern becomes a concrete path. */
 const SAMPLE_PARAMS: Record<string, string> = { id: "42", group: "general", code: "zarinpal" };
@@ -78,14 +78,7 @@ function pageExists(href: string): boolean {
  * are exempt as print documents; they currently resolve to Orders, which is fine either way. The
  * subscription page is reached only from the trial-ended banner (PLAN 8.6).
  */
-const HIDDEN_ROUTES = new Set([
-    "/profile",
-    "/banners",
-    "/branding",
-    "/orders/42/invoice",
-    "/orders/42/packing-slip",
-    "/subscription",
-]);
+const HIDDEN_ROUTES = new Set(["/banners", "/branding", "/orders/42/invoice", "/orders/42/packing-slip", "/subscription"]);
 
 /** Every link whose longest matching prefix ties for the best, to prove the winner is unique. */
 function bestMatches(pathname: string): string[] {

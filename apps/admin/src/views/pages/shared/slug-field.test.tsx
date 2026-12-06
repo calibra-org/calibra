@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SlugState } from "#/lib/pages/page-helpers";
+import { TestShop } from "#/test/shop-fixture";
 
 import en from "../../../../messages/en.json";
 
@@ -68,7 +69,9 @@ async function mount(props: { initial: string; current?: string; pageId?: number
         root.render(
             <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Tehran">
                 <QueryClientProvider client={client}>
-                    <Harness {...props} />
+                    <TestShop>
+                        <Harness {...props} />
+                    </TestShop>
                 </QueryClientProvider>
             </NextIntlClientProvider>,
         );

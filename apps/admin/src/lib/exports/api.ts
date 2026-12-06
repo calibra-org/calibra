@@ -22,7 +22,7 @@ import type {
     ProductExportShowResponse,
     ProductExportStreamEvent,
 } from "#/lib/exports/types";
-import { apiMutate } from "#/lib/queries/api-client";
+import { adminProxyUrl, apiMutate } from "#/lib/queries/api-client";
 import { getTransmit } from "#/lib/transmit";
 
 function buildExportQueryString(filters: Record<string, unknown>): string {
@@ -41,7 +41,8 @@ function buildExportQueryString(filters: Record<string, unknown>): string {
 }
 
 async function getProxy<T>(path: string, locale: string, query: string = "", signal?: AbortSignal): Promise<T> {
-    const url = query.length > 0 ? `/api/admin/${path}?${query}` : `/api/admin/${path}`;
+    const base = adminProxyUrl(path);
+    const url = query.length > 0 ? `${base}?${query}` : base;
     const res = await fetch(url, {
         method: "GET",
         headers: { "accept-language": locale, accept: "application/json" },
@@ -86,16 +87,17 @@ export function startExport(
             preset_id?: number;
         },
     locale: string,
+    shop: string,
 ): Promise<{ data: ProductExportRow }> {
-    return apiMutate("POST", "products/export/start", { locale, body });
+    return apiMutate("POST", "products/export/start", { shop, locale, body });
 }
 
 export function getExport(id: number, locale: string, signal?: AbortSignal): Promise<ProductExportShowResponse> {
     return getProxy(`products/export/${id}`, locale, "", signal);
 }
 
-export function cancelExport(id: number, locale: string): Promise<{ data: ProductExportRow }> {
-    return apiMutate("POST", `products/export/${id}/cancel`, { locale });
+export function cancelExport(id: number, locale: string, shop: string): Promise<{ data: ProductExportRow }> {
+    return apiMutate("POST", `products/export/${id}/cancel`, { shop, locale });
 }
 
 export function listExportHistory(
@@ -115,8 +117,8 @@ export function listExportHistory(
     );
 }
 
-export function deleteExport(id: number, locale: string): Promise<void> {
-    return apiMutate("DELETE", `products/export/${id}`, { locale });
+export function deleteExport(id: number, locale: string, shop: string): Promise<void> {
+    return apiMutate("DELETE", `products/export/${id}`, { shop, locale });
 }
 
 export function listExportPresets(locale: string): Promise<{ data: ProductExportPreset[] }> {
@@ -126,20 +128,22 @@ export function listExportPresets(locale: string): Promise<{ data: ProductExport
 export function createExportPreset(
     body: { name: string; filters: ExportFilters; columns: string[]; format_options?: ExportFormatOptions; is_default?: boolean },
     locale: string,
+    shop: string,
 ): Promise<{ data: ProductExportPreset }> {
-    return apiMutate("POST", "products/export/presets", { locale, body });
+    return apiMutate("POST", "products/export/presets", { shop, locale, body });
 }
 
 export function updateExportPreset(
     id: number,
     body: { name: string; filters: ExportFilters; columns: string[]; format_options?: ExportFormatOptions; is_default?: boolean },
     locale: string,
+    shop: string,
 ): Promise<{ data: ProductExportPreset }> {
-    return apiMutate("PATCH", `products/export/presets/${id}`, { locale, body });
+    return apiMutate("PATCH", `products/export/presets/${id}`, { shop, locale, body });
 }
 
-export function deleteExportPreset(id: number, locale: string): Promise<void> {
-    return apiMutate("DELETE", `products/export/presets/${id}`, { locale });
+export function deleteExportPreset(id: number, locale: string, shop: string): Promise<void> {
+    return apiMutate("DELETE", `products/export/presets/${id}`, { shop, locale });
 }
 
 export function getDistinctMetaKeys(
@@ -186,5 +190,5 @@ export function streamExport(id: number, handlers: ExportStreamHandlers): () => 
 /** Build the download URL the wizard puts on the "Download" / "Copy link" buttons. */
 export function exportDownloadUrl(id: number, token: string): string {
     const params = new URLSearchParams({ token });
-    return `/api/admin/products/export/${id}/download?${params.toString()}`;
+    return `${adminProxyUrl(`products/export/${id}/download`)}?${params.toString()}`;
 }

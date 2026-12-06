@@ -8,8 +8,8 @@ import { ThemeToggle } from "#/components/ThemeToggle";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { ClientMessages } from "#/lib/i18n/client-messages";
-import { Link } from "#/lib/i18n/navigation";
-import { routes } from "#/lib/routes";
+import { AccountLink as Link } from "#/lib/i18n/navigation";
+import { accountRoutes } from "#/lib/routes";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -51,7 +51,12 @@ export default async function ForgotPasswordPage({ params }: PageProps) {
                             <ForgotPasswordForm locale={locale} />
                         </CardContent>
                     </Card>
-                    <Button variant="ghost" size="sm" className="self-center" render={<Link href={routes.login.generate()} />}>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="self-center"
+                        render={<Link href={accountRoutes.login.generate()} />}
+                    >
                         {t("backToLogin")}
                     </Button>
                 </div>

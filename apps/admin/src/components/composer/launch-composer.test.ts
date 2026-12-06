@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setActiveShop } from "#/lib/queries/api-client";
+
 import { launchComposer, pageTarget, reserveComposerTab } from "./launch-composer";
 
 /**
@@ -11,20 +13,24 @@ describe("launchComposer", () => {
 
     beforeEach(() => {
         submitted = [];
+        setActiveShop("aurora");
         document.cookie = "admin_csrf=csrf-xyz; path=/";
         vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(function (this: HTMLFormElement) {
             submitted.push(this);
         });
     });
 
-    afterEach(() => vi.restoreAllMocks());
+    afterEach(() => {
+        setActiveShop(null);
+        vi.restoreAllMocks();
+    });
 
     it("posts the page target, locale and CSRF value to the launch route, then removes the form", () => {
         launchComposer(pageTarget(42), "en", "tab-1");
         expect(submitted).toHaveLength(1);
         const form = submitted[0]!;
         expect(form.method).toBe("post");
-        expect(form.getAttribute("action")).toBe("/api/composer/launch");
+        expect(form.getAttribute("action")).toBe("/api/composer/aurora/launch");
         expect(form.target).toBe("tab-1");
         const field = (name: string) => form.querySelector<HTMLInputElement>(`input[name=${name}]`)!.value;
         expect(field("page")).toBe("page:42");

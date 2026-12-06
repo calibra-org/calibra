@@ -10,9 +10,9 @@ export type ShopSubscription = AdminSchemas["schemas"]["AdminSubscription"];
  * The shop's subscription for the trial banner and `/subscription`. Resilient like `getShopInfo`:
  * a failed call returns `null`, so the shell renders without the banner instead of failing.
  */
-export async function getShopSubscription(): Promise<ShopSubscription | null> {
+export async function getShopSubscription(shop: string): Promise<ShopSubscription | null> {
     try {
-        const api = await apiServer();
+        const api = await apiServer(shop);
         const { data } = await api.admin.GET("/api/v1/admin/subscription");
         return data?.data ?? null;
     } catch {

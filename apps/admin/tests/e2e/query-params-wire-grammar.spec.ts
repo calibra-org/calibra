@@ -1,16 +1,6 @@
 import { expect, type Page, type Request, test } from "@playwright/test";
 
-const LOGIN_EMAIL = process.env.ADMIN_LOGIN_EMAIL ?? "admin@bulk.raayti.dev";
-const LOGIN_PASSWORD = process.env.ADMIN_LOGIN_PASSWORD ?? "Passw0rd1!";
-
-async function login(page: Page) {
-    await page.goto("/login");
-    if (!page.url().includes("/login")) return;
-    await page.getByLabel(/ایمیل|email/i).fill(LOGIN_EMAIL);
-    await page.getByLabel(/رمز|password/i).fill(LOGIN_PASSWORD);
-    await page.getByRole("button", { name: /ورود|sign in|login/i }).click();
-    await page.waitForURL(/\/dashboard|\/$/);
-}
+import { inShop, login, SHOP } from "./support";
 
 /** Sort a URLSearchParams into a stable, encoding-normalised `key=value` list for comparison. */
 function normalize(params: URLSearchParams): string[] {
@@ -27,7 +17,7 @@ function normalize(params: URLSearchParams): string[] {
  */
 async function assertUrlEqualsRequest(page: Page, deepLink: string, resourcePath: string): Promise<Request> {
     const reqPromise = page.waitForRequest((req) => new URL(req.url()).pathname === resourcePath && req.method() === "GET");
-    await page.goto(deepLink);
+    await page.goto(inShop(deepLink));
     const req = await reqPromise;
 
     const requestQs = normalize(new URL(req.url()).searchParams);
@@ -54,7 +44,7 @@ test.describe("URL query params are 1:1 with the wire grammar", () => {
                 "stock_status=instock",
                 "status=publish",
             ].join("&");
-        const req = await assertUrlEqualsRequest(page, link, "/api/admin/products");
+        const req = await assertUrlEqualsRequest(page, link, `/api/admin/${SHOP}/products`);
 
         const qs = new URL(req.url()).searchParams;
         /** No legacy / camelCase keys leaked onto the wire. */
@@ -76,7 +66,7 @@ test.describe("URL query params are 1:1 with the wire grammar", () => {
                 "tab=active",
                 "expiring_soon=true",
             ].join("&");
-        const req = await assertUrlEqualsRequest(page, link, "/api/admin/coupons");
+        const req = await assertUrlEqualsRequest(page, link, `/api/admin/${SHOP}/coupons`);
 
         const qs = new URL(req.url()).searchParams;
         expect(qs.has("search")).toBe(false);
@@ -88,11 +78,11 @@ test.describe("URL query params are 1:1 with the wire grammar", () => {
 
     test("products: a status-tab click writes filter-grammar state, not a custom key", async ({ page }) => {
         await login(page);
-        await page.goto("/products");
+        await page.goto(inShop("/products"));
         await page.waitForLoadState("networkidle");
 
         const requestPromise = page.waitForRequest(
-            (req) => new URL(req.url()).pathname === "/api/admin/products" && req.method() === "GET",
+            (req) => new URL(req.url()).pathname === `/api/admin/${SHOP}/products` && req.method() === "GET",
         );
         /** Click the Drafts tab; the page must encode it as the `status` extra, never a bespoke key. */
         await page.getByRole("tab", { name: /پیش‌نویس|draft/i }).click();

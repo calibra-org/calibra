@@ -15,6 +15,7 @@ import { useCallback } from "react";
 
 import { apiGet, apiMutate, apiUpload } from "#/lib/queries/api-client";
 import { patchInfiniteLists, restoreInfiniteLists, useInfiniteListQuery } from "#/lib/queries/infinite-list-query";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { serializeTableViewQuery } from "#/lib/table-view/serialize";
 import type { TableViewFilter } from "#/lib/table-view/types";
 import type { AdminMedia, AdminMediaKind, AdminMediaVariants, Paginated } from "#/lib/types";
@@ -301,8 +302,9 @@ export interface UpdateMediaInput {
 export function useUpdateMedia() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<MediaResourceEnvelope, Error, UpdateMediaInput, { previous: MediaListSnapshots }>({
-        mutationFn: ({ id, ...rest }) => apiMutate<MediaResourceEnvelope>("PATCH", `media/${id}`, { locale, body: rest }),
+        mutationFn: ({ id, ...rest }) => apiMutate<MediaResourceEnvelope>("PATCH", `media/${id}`, { shop, locale, body: rest }),
         onMutate: async ({ id, ...rest }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });
             const previous = patchInfiniteLists<AdminMedia>(queryClient, LIST_KEY, (rows) =>
@@ -326,9 +328,10 @@ export function useUpdateMedia() {
 export function useDeleteMedia() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<void, Error, { id: number }, { previous: MediaListSnapshots }>({
         mutationFn: async ({ id }) => {
-            await apiMutate<void>("DELETE", `media/${id}`, { locale });
+            await apiMutate<void>("DELETE", `media/${id}`, { shop, locale });
         },
         onMutate: async ({ id }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });
@@ -357,10 +360,11 @@ export function useDeleteMedia() {
 export function useBulkDeleteMedia() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<void, Error, { ids: number[] }, { previous: MediaListSnapshots }>({
         mutationFn: async ({ ids }) => {
             for (const id of ids) {
-                await apiMutate<void>("DELETE", `media/${id}`, { locale });
+                await apiMutate<void>("DELETE", `media/${id}`, { shop, locale });
             }
         },
         onMutate: async ({ ids }) => {
@@ -398,12 +402,13 @@ export interface UploadMediaInput {
 export function useUploadMedia() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<AdminMedia, Error, UploadMediaInput>({
         mutationFn: async ({ file, folderId, onProgress }) => {
             const body = new FormData();
             body.append("file", file);
             if (folderId !== undefined && folderId !== null) body.append("folder_id", String(folderId));
-            const payload = await apiUpload<MediaResourceEnvelope>("media", body, { locale, onProgress });
+            const payload = await apiUpload<MediaResourceEnvelope>("media", body, { shop, locale, onProgress });
             return toAdminMedia(payload.data);
         },
         onSuccess: (created) => {
@@ -463,10 +468,12 @@ function useInvalidateLibrary() {
 /** Create a folder (top level, or under a top-level `parentId`). */
 export function useCreateMediaFolder() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const invalidate = useInvalidateLibrary();
     return useMutation<MediaFolder, Error, { name: string; parentId?: number | null }>({
         mutationFn: async ({ name, parentId }) => {
             const payload = await apiMutate<{ data: OverviewWire["folders"][number] }>("POST", "media/folders", {
+                shop,
                 locale,
                 body: { name, parent_id: parentId ?? null },
             });
@@ -479,10 +486,12 @@ export function useCreateMediaFolder() {
 /** Rename a folder, or move it under another top-level folder (`parentId: null` = top level). */
 export function useUpdateMediaFolder() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const invalidate = useInvalidateLibrary();
     return useMutation<MediaFolder, Error, { id: number; name?: string; parentId?: number | null }>({
         mutationFn: async ({ id, name, parentId }) => {
             const payload = await apiMutate<{ data: OverviewWire["folders"][number] }>("PATCH", `media/folders/${id}`, {
+                shop,
                 locale,
                 body: { ...(name !== undefined ? { name } : {}), ...(parentId !== undefined ? { parent_id: parentId } : {}) },
             });
@@ -495,10 +504,11 @@ export function useUpdateMediaFolder() {
 /** Delete a folder (and its subfolders); its files become unfiled. */
 export function useDeleteMediaFolder() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const invalidate = useInvalidateLibrary();
     return useMutation<void, Error, { id: number }>({
         mutationFn: async ({ id }) => {
-            await apiMutate<void>("DELETE", `media/folders/${id}`, { locale });
+            await apiMutate<void>("DELETE", `media/folders/${id}`, { shop, locale });
         },
         onSuccess: invalidate,
     });
@@ -510,10 +520,11 @@ export function useDeleteMediaFolder() {
  */
 export function useReorderMediaFolders() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<void, Error, { parentId: number | null; ids: number[] }>({
         mutationFn: async ({ parentId, ids }) => {
-            await apiMutate<void>("POST", "media/folders/reorder", { locale, body: { parent_id: parentId, ids } });
+            await apiMutate<void>("POST", "media/folders/reorder", { shop, locale, body: { parent_id: parentId, ids } });
         },
         onSuccess: (_data, { ids }) => {
             queryClient.setQueriesData<{ data: OverviewWire }>({ queryKey: OVERVIEW_KEY }, (current) => {
@@ -536,10 +547,12 @@ export function useReorderMediaFolders() {
 /** File items in a folder (`folderId: null` unfiles them). Resolves to how many moved. */
 export function useMoveMedia() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const invalidate = useInvalidateLibrary();
     return useMutation<number, Error, { ids: number[]; folderId: number | null }>({
         mutationFn: async ({ ids, folderId }) => {
             const payload = await apiMutate<{ data: { moved: number } }>("POST", "media/move", {
+                shop,
                 locale,
                 body: { ids, folder_id: folderId },
             });

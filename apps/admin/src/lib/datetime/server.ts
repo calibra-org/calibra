@@ -10,9 +10,9 @@ const FALLBACK: DateTimeConfig = { dateFormat: "d MMMM yyyy", timeFormat: "HH:mm
  * app-wide {@link DateTimeFormatProvider} first paint. Resilient: falls back to the seeded defaults
  * if the call fails so a transient hiccup never blanks every date in the panel.
  */
-export async function getDateTimeConfig(): Promise<DateTimeConfig> {
+export async function getDateTimeConfig(shop: string): Promise<DateTimeConfig> {
     try {
-        const api = await apiServer();
+        const api = await apiServer(shop);
         const { data } = await api.admin.GET("/api/v1/admin/settings/datetime");
         return data ? { dateFormat: data.data.date_format, timeFormat: data.data.time_format } : FALLBACK;
     } catch {

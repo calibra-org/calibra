@@ -12,6 +12,7 @@ import { ArrowStart, Play } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { previewImport, startImport } from "#/lib/imports/api";
 import type { PreviewResult, ProductImportRow } from "#/lib/imports/types";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { cn } from "#/lib/utils";
 
 import {
@@ -48,6 +49,7 @@ export interface StepReviewProps {
 export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, onStart }: StepReviewProps): React.JSX.Element {
     const t = useTranslations("ProductsImport.review");
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const { choice, previews } = state;
 
     const [startLoading, setStartLoading] = useState(false);
@@ -73,6 +75,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
             previewImport(
                 { import_id: state.importRow.id, mapping: state.mapping, update_existing: updateExisting },
                 locale,
+                shop,
                 controller.signal,
             )
                 .then((response) => {
@@ -85,7 +88,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
                     if (inflight.current.get(updateExisting) === controller) inflight.current.delete(updateExisting);
                 });
         },
-        [locale, onPreview, previews, state.importRow.id, state.mapping, t],
+        [locale, onPreview, previews, shop, state.importRow.id, state.mapping, t],
     );
 
     useEffect(() => {
@@ -127,13 +130,14 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
             const response = await startImport(
                 { import_id: state.importRow.id, mapping: state.mapping, ...choiceToFlags(choice) },
                 locale,
+                shop,
             );
             onStart(response.data);
         } catch (err) {
             setError(err instanceof Error ? err.message : t("startFailed"));
             setStartLoading(false);
         }
-    }, [choice, locale, onStart, state.importRow.id, state.mapping, t]);
+    }, [choice, locale, shop, onStart, state.importRow.id, state.mapping, t]);
 
     const warningCountForPolicy = outcome?.warningRows ?? 0;
 

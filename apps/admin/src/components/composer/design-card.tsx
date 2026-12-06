@@ -11,6 +11,7 @@ import { formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useComposerStatus } from "#/lib/queries/composer";
 import { routes } from "#/lib/routes";
+import { useCan } from "#/lib/shop/shop-context";
 import { storefrontHomeUrl } from "#/lib/shop/shop-info";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { cn } from "#/lib/utils";
@@ -22,9 +23,14 @@ import { CustomizeShopForm } from "./customize-shop";
  * or the default layout), whether a draft is waiting and when it was last edited, then the actions —
  * Preview opens the live shop, Publish changes opens the Composer (where publishing happens, so it
  * shows only while a draft is waiting) and Edit design goes to Online store → Shop design. All
- * quiet: the page's one primary is in its header. Shown only for a template the Composer supports.
+ * quiet: the page's one primary is in its header. Shown only for a template the Composer supports,
+ * and only to a role holding `design.manage` (every action on it leads to a page staff cannot open).
  */
 export function DesignCard() {
+    return useCan("design.manage") ? <DesignCardBody /> : null;
+}
+
+function DesignCardBody() {
     const t = useTranslations("Composer");
     const locale = useLocale() as Locale;
     const status = useComposerStatus();

@@ -9,8 +9,8 @@ import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { TriangleAlert } from "#/icons";
 import { ClientMessages } from "#/lib/i18n/client-messages";
-import { Link } from "#/lib/i18n/navigation";
-import { routes } from "#/lib/routes";
+import { AccountLink as Link } from "#/lib/i18n/navigation";
+import { accountRoutes } from "#/lib/routes";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -60,7 +60,7 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                                 variant="ghost"
                                 size="sm"
                                 className="self-center"
-                                render={<Link href={routes.login.generate()} />}
+                                render={<Link href={accountRoutes.login.generate()} />}
                             >
                                 {t("backToLogin")}
                             </Button>
@@ -76,7 +76,7 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                                 <Button
                                     variant="primary"
                                     className="mt-2 w-full"
-                                    render={<Link href={routes.login.generate()} />}
+                                    render={<Link href={accountRoutes.login.generate()} />}
                                 >
                                     {t("backToLogin")}
                                 </Button>

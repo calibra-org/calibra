@@ -9,18 +9,17 @@ import { IntentLink } from "#/components/nav/intent-link";
 import { useNavCollapse } from "#/components/nav/nav-collapse-provider";
 import {
     activeNavId,
-    NAV_FOOTER,
-    NAV_GROUPS,
-    NAV_TOP,
     type NavCountKey,
     type NavGroup,
     type NavLabelKey,
     type NavLink,
     type NavTopLink,
 } from "#/components/nav/nav-config";
+import { ShopSwitcher } from "#/components/nav/shop-switcher";
+import { useGatedNav } from "#/components/nav/use-gated-nav";
 import { navCountLabel, useNavCounts } from "#/components/nav/use-nav-counts";
 import { ScrollArea } from "#/components/ui/scroll-area";
-import { Box, ChevronDown } from "#/icons";
+import { ChevronDown } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useLinkStatus, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
@@ -58,20 +57,6 @@ function label(navT: NavTranslator, key: NavLabelKey): string {
     return navT(key);
 }
 
-/** The 24px Raayti-purple mark tile and the shop name that head the sidebar (and the mobile drawer). */
-export function SidebarBrand() {
-    const siteT = useTranslations("Site");
-    return (
-        <div className="flex min-w-0 items-center gap-2">
-            {/** Placeholder mark tinted Raayti Purple until the owner supplies the logo SVGs. */}
-            <div className="grid size-6 shrink-0 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-                <Box className="size-3.5" aria-hidden="true" />
-            </div>
-            <span className="truncate font-semibold text-foreground text-ui">{siteT("name")}</span>
-        </div>
-    );
-}
-
 interface SidebarNavProps {
     /** Fired after a link is activated: the mobile drawer closes itself through this. A group toggle never fires it. */
     onNavigate?: () => void;
@@ -85,6 +70,7 @@ interface SidebarNavProps {
  */
 export function SidebarNav({ onNavigate, revealActive = false }: SidebarNavProps) {
     const navT = useNavT();
+    const { top, groups } = useGatedNav();
     const pathname = usePathname();
     const activeId = activeNavId(pathname);
     const counts = useNavCounts();
@@ -98,12 +84,12 @@ export function SidebarNav({ onNavigate, revealActive = false }: SidebarNavProps
     return (
         <nav ref={navRef} aria-label={navT("main")} className="px-2 py-3">
             <ul className="flex flex-col">
-                {NAV_TOP.map((link, index) => (
+                {top.map((link, index) => (
                     <li key={link.id} className={index > 0 ? "mt-px" : undefined}>
                         <TopLinkRow link={link} active={link.id === activeId} onNavigate={onNavigate} />
                     </li>
                 ))}
-                {NAV_GROUPS.map((group) => (
+                {groups.map((group) => (
                     <li key={group.id} className="mt-1.5">
                         <NavGroupBlock group={group} activeId={activeId} counts={counts} onNavigate={onNavigate} />
                     </li>
@@ -116,11 +102,12 @@ export function SidebarNav({ onNavigate, revealActive = false }: SidebarNavProps
 /** The pinned footer: Settings in level-1 anatomy, under the shell line. */
 export function SidebarFooterNav({ onNavigate }: Pick<SidebarNavProps, "onNavigate">) {
     const pathname = usePathname();
+    const { footer } = useGatedNav();
     const activeId = activeNavId(pathname);
     return (
         <div className="shrink-0 border-sidebar-border border-t px-2 py-2">
             <ul className="flex flex-col gap-px">
-                {NAV_FOOTER.map((link) => (
+                {footer.map((link) => (
                     <li key={link.id}>
                         <TopLinkRow link={link} active={link.id === activeId} onNavigate={onNavigate} />
                     </li>
@@ -306,7 +293,7 @@ export function Sidebar() {
     return (
         <aside className="hidden h-full select-none w-60 shrink-0 flex-col border-sidebar-border border-e bg-sidebar text-sidebar-foreground md:flex">
             <div className="flex h-13 shrink-0 items-center border-sidebar-border border-b px-4">
-                <SidebarBrand />
+                <ShopSwitcher />
             </div>
 
             {/**

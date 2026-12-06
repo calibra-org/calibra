@@ -1,16 +1,6 @@
 import { expect, type Page, type Response, test } from "@playwright/test";
 
-const LOGIN_EMAIL = process.env.ADMIN_LOGIN_EMAIL ?? "admin@bulk.raayti.dev";
-const LOGIN_PASSWORD = process.env.ADMIN_LOGIN_PASSWORD ?? "Passw0rd1!";
-
-async function login(page: Page) {
-    await page.goto("/login");
-    if (!page.url().includes("/login")) return;
-    await page.getByLabel(/ایمیل|email/i).fill(LOGIN_EMAIL);
-    await page.getByLabel(/رمز|password/i).fill(LOGIN_PASSWORD);
-    await page.getByRole("button", { name: /ورود|sign in|login/i }).click();
-    await page.waitForURL(/\/dashboard|\/$/);
-}
+import { inShop, login } from "./support";
 
 /**
  * Record admin-API responses that carry the signatures of the bugs this PR fixes: a 422 (the
@@ -52,7 +42,7 @@ test.describe("admin list pages render without backend errors", () => {
         test(`${path} loads its table with no non-2xx admin API calls`, async ({ page }) => {
             const getFailures = trackAdminApiFailures(page);
             await login(page);
-            await page.goto(path);
+            await page.goto(inShop(path));
 
             await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 

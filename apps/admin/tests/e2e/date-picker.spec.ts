@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { inShop, login } from "./support";
+
 /**
  * End-to-end coverage for the date-filter primitive in its canonical home — the orders list
  * toolbar chip. The same chip is mounted on customers and the export wizard, but exercising one
@@ -11,19 +13,11 @@ import { expect, test } from "@playwright/test";
  * preview spin per packages/spin/README.md.
  */
 
-async function login(page: import("@playwright/test").Page) {
-    await page.goto("/en/login");
-    await page.getByLabel(/email/i).fill("admin@bulk.raayti.dev");
-    await page.getByLabel(/password/i).fill("Passw0rd1!");
-    await page.getByRole("button", { name: /sign in|log in/i }).click();
-    await page.waitForURL(/\/dashboard/);
-}
-
 test.describe("date filter chip — Gregorian flow", () => {
-    test.beforeEach(login);
+    test.beforeEach(({ page }) => login(page, undefined, { locale: "en" }));
 
     test("opens, picks a day, and reflects the filter in the URL + chip", async ({ page }) => {
-        await page.goto("/en/orders");
+        await page.goto(inShop("/en/orders"));
         await page.getByRole("button", { name: /\+ created/i }).click();
 
         const dialog = page.getByRole("dialog");
@@ -38,7 +32,7 @@ test.describe("date filter chip — Gregorian flow", () => {
     });
 
     test("switches operator without reopening the calendar", async ({ page }) => {
-        await page.goto("/en/orders?created=before%3A2026-05-15");
+        await page.goto(inShop("/en/orders?created=before%3A2026-05-15"));
         const operatorTrigger = page.getByRole("button", { name: /change operator/i });
         await operatorTrigger.click();
         await page.getByRole("menuitem", { name: "after" }).click();
@@ -46,7 +40,7 @@ test.describe("date filter chip — Gregorian flow", () => {
     });
 
     test("typed input + Apply commits a quarter", async ({ page }) => {
-        await page.goto("/en/orders");
+        await page.goto(inShop("/en/orders"));
         await page.getByRole("button", { name: /\+ created/i }).click();
 
         const dialog = page.getByRole("dialog");
@@ -59,7 +53,7 @@ test.describe("date filter chip — Gregorian flow", () => {
     });
 
     test("invalid input surfaces an error and disables Apply", async ({ page }) => {
-        await page.goto("/en/orders");
+        await page.goto(inShop("/en/orders"));
         await page.getByRole("button", { name: /\+ created/i }).click();
 
         const dialog = page.getByRole("dialog");
@@ -70,20 +64,20 @@ test.describe("date filter chip — Gregorian flow", () => {
     });
 
     test("clear button removes the filter", async ({ page }) => {
-        await page.goto("/en/orders?created=before%3A2026-05-15");
+        await page.goto(inShop("/en/orders?created=before%3A2026-05-15"));
         await page
             .getByRole("button", { name: /clear filter/i })
             .first()
             .click();
-        await expect(page).toHaveURL(/^[^?]*\/en\/orders\/?(\?(?!created=))?[^?]*$/);
+        await expect(page).toHaveURL(/^[^?]*\/en\/[^/]+\/orders\/?(\?(?!created=))?[^?]*$/);
     });
 });
 
 test.describe("date filter chip — Jalali / Persian flow", () => {
-    test.beforeEach(login);
+    test.beforeEach(({ page }) => login(page));
 
     test("renders Persian month names + Jalali year in Day grid", async ({ page }) => {
-        await page.goto("/orders");
+        await page.goto(inShop("/orders"));
         await page.getByRole("button", { name: /\+ تاریخ ثبت/ }).click();
 
         const dialog = page.getByRole("dialog");
@@ -94,7 +88,7 @@ test.describe("date filter chip — Jalali / Persian flow", () => {
     });
 
     test("commits a Jalali year filter", async ({ page }) => {
-        await page.goto("/orders");
+        await page.goto(inShop("/orders"));
         await page.getByRole("button", { name: /\+ تاریخ ثبت/ }).click();
 
         const dialog = page.getByRole("dialog");

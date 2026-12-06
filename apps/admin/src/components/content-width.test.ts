@@ -99,9 +99,12 @@ describe("content width tokens", () => {
 });
 
 describe("content column wiring", () => {
-    it.each(["admin", "platform"])("%s imports the column and marks its <main> as the shell", (app) => {
+    it.each([
+        ["admin", "apps/admin/src/app/[locale]/[shop]/(authenticated)/layout.tsx"],
+        ["platform", "apps/platform/src/app/[locale]/(authenticated)/layout.tsx"],
+    ])("%s imports the column and marks its <main> as the shell", (app, shell) => {
         expect(read(`apps/${app}/src/styles/globals.css`)).toContain(CORE_IMPORT);
-        const layout = read(`apps/${app}/src/app/[locale]/(authenticated)/layout.tsx`);
+        const layout = read(shell);
         const main = /<main\s([\s\S]*?)>/.exec(layout)?.[1] ?? "";
         expect(main).toContain("{...contentShellProps}");
         /** Phones keep their 16px gutter from `px-4`; from md the column owns the inline padding. */
@@ -112,7 +115,7 @@ describe("content column wiring", () => {
         ["analytics, whose stock report is a fill page", "apps/admin/src/views/analytics/components/analytics-chrome.tsx"],
         [
             "store configuration, whose sent-messages log is one",
-            "apps/admin/src/app/[locale]/(authenticated)/(store-config)/layout.tsx",
+            "apps/admin/src/app/[locale]/[shop]/(authenticated)/(store-config)/layout.tsx",
         ],
     ])("%s pins the document width so a tab switch never moves the column", (_section, file) => {
         expect(read(file)).toContain('{...contentWidthProps("document")}');

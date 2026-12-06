@@ -28,6 +28,7 @@ import { Link } from "#/lib/i18n/navigation";
 import { importErrorReportUrl, listImportHistory, rollbackImport } from "#/lib/imports/api";
 import type { ProductImportRow } from "#/lib/imports/types";
 import { routes } from "#/lib/routes";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { cn } from "#/lib/utils";
 
 import { PRODUCT_FILE_INDICATOR } from "./file-indicator";
@@ -40,6 +41,7 @@ import { PRODUCT_FILE_INDICATOR } from "./file-indicator";
 export function ImportHistory(): React.JSX.Element {
     const t = useTranslations("ProductsImport.history");
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
 
     const [rows, setRows] = useState<ProductImportRow[] | null>(null);
@@ -66,14 +68,14 @@ export function ImportHistory(): React.JSX.Element {
         async (row: ProductImportRow) => {
             setRollbackingId(row.id);
             try {
-                await rollbackImport(row.id, locale);
+                await rollbackImport(row.id, locale, shop);
                 setConfirming(null);
                 await load();
             } finally {
                 setRollbackingId(null);
             }
         },
-        [load, locale],
+        [load, locale, shop],
     );
 
     return (

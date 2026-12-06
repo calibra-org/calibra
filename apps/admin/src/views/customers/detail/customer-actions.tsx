@@ -34,6 +34,7 @@ import {
     useUpdateCustomerStatus,
 } from "#/lib/queries/customers";
 import { routes } from "#/lib/routes";
+import { useRefusal } from "#/lib/shop/shop-context";
 import type { AdminCustomer } from "#/lib/types";
 
 /** One status, one tone (spec §6.7): active is success here exactly as on payments and deals. */
@@ -154,6 +155,9 @@ export function CustomerActions({
     const status = useUpdateCustomerStatus(customer.id);
     const reset = useSendPasswordReset(customer.id);
     const impersonate = useImpersonateCustomer(customer.id);
+    /** "Sign in as the customer" needs `customers.impersonate` (admin and up); staff see why it is off. */
+    const impersonateRefusal = useRefusal("customers.impersonate");
+    const rolesT = useTranslations("Roles");
     const remove = useDeleteCustomer();
 
     const suspendCopy = { success: listT("feedback.suspended"), error: listT("feedback.suspendFailed") };
@@ -208,12 +212,26 @@ export function CustomerActions({
                 icon: <KeyRound aria-hidden="true" />,
                 onSelect: () => void sendReset(),
             },
-            {
-                id: "impersonate",
-                label: t("loginAsCustomer"),
-                icon: <UserCheck aria-hidden="true" />,
-                onSelect: () => void signInAs(),
-            },
+            impersonateRefusal === null
+                ? {
+                      id: "impersonate",
+                      label: t("loginAsCustomer"),
+                      icon: <UserCheck aria-hidden="true" />,
+                      onSelect: () => void signInAs(),
+                  }
+                : {
+                      id: "impersonate",
+                      label: (
+                          <span className="flex flex-col">
+                              <span>{t("loginAsCustomer")}</span>
+                              <span className="text-meta text-muted-foreground">
+                                  {rolesT("requires", { role: rolesT(impersonateRefusal) })}
+                              </span>
+                          </span>
+                      ),
+                      icon: <UserCheck aria-hidden="true" />,
+                      disabled: true,
+                  },
         );
     } else {
         items.push({

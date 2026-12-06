@@ -9,6 +9,7 @@ import type { ReportWindow } from "#/lib/queries/analytics";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import { freshParam } from "#/lib/queries/fresh-refetch";
 import { useListQuery } from "#/lib/queries/list-query";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 /**
  * The merchant's recommendation controls and the Analytics → Recommendations page
@@ -51,10 +52,12 @@ export function useRecsExclusions() {
 /** Writes the exclusion lists sent (the API no-ops same values) and refreshes the cache. */
 export function useUpdateRecsExclusions() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (patch: RecsExclusionsPatch) =>
             apiMutate<{ data: RecsMerchantSettings; changed?: boolean }>("PATCH", "recommendations/settings", {
+                shop,
                 locale,
                 body: patch,
             }),
@@ -75,10 +78,15 @@ export function useRecsProduct(id: number | null) {
 
 export function useUpdateRecsProduct(id: number) {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (automatic: boolean) =>
-            apiMutate<{ data: RecsProductSettings }>("PATCH", `recommendations/products/${id}`, { locale, body: { automatic } }),
+            apiMutate<{ data: RecsProductSettings }>("PATCH", `recommendations/products/${id}`, {
+                shop,
+                locale,
+                body: { automatic },
+            }),
         onSuccess: (res) => {
             qc.setQueryData(PRODUCT_KEY(locale, id), { data: res.data });
             void qc.invalidateQueries({ queryKey: ["admin", "settings", "recommendations", "explain", id] });
@@ -110,10 +118,15 @@ export function useRecsCategoryCard(id: number | null) {
 /** Writes one language of a category's headline (`""` clears it) and refreshes both reads. */
 export function useUpdateRecsCategoryCard(id: number) {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (headline: Partial<Record<Locale, string | null>>) =>
-            apiMutate<{ data: RecsCategoryCard }>("PATCH", `recommendations/categories/${id}`, { locale, body: { headline } }),
+            apiMutate<{ data: RecsCategoryCard }>("PATCH", `recommendations/categories/${id}`, {
+                shop,
+                locale,
+                body: { headline },
+            }),
         onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "settings", "recommendations"] }),
     });
 }
@@ -124,10 +137,12 @@ export function useUpdateRecsCategoryCard(id: number) {
  */
 export function useUpdateRecsPriceBand(id: number) {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (band: Partial<RecsPriceBand>) =>
             apiMutate<{ data: RecsCategoryCard }>("PATCH", `recommendations/categories/${id}`, {
+                shop,
                 locale,
                 body: { price_band: band },
             }),

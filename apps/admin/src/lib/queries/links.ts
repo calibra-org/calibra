@@ -19,6 +19,8 @@ import {
 import { useLocale } from "next-intl";
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
+import { shopStorageKey } from "#/lib/shop/shop-storage";
+
 import { apiGet } from "./api-client";
 
 /**
@@ -187,7 +189,7 @@ function subscribeRecents(listener: () => void): () => void {
     recentListeners.add(listener);
     /** Another tab picked a link. */
     const onStorage = (event: StorageEvent) => {
-        if (event.key === LINK_RECENTS_KEY || event.key === null) listener();
+        if (event.key === shopStorageKey(LINK_RECENTS_KEY) || event.key === null) listener();
     };
     window.addEventListener("storage", onStorage);
     return () => {
@@ -198,7 +200,7 @@ function subscribeRecents(listener: () => void): () => void {
 
 function readRaw(): string | null {
     try {
-        return storage()?.getItem(LINK_RECENTS_KEY) ?? null;
+        return storage()?.getItem(shopStorageKey(LINK_RECENTS_KEY)) ?? null;
     } catch {
         return null;
     }
@@ -207,7 +209,7 @@ function readRaw(): string | null {
 function recentsClientSnapshot(): LinkTarget[] {
     const raw = readRaw();
     if (raw !== recentsSnapshot.raw) {
-        recentsSnapshot = { raw, list: raw === null ? NO_RECENTS : readRecents(storage(), LINK_RECENTS_KEY) };
+        recentsSnapshot = { raw, list: raw === null ? NO_RECENTS : readRecents(storage(), shopStorageKey(LINK_RECENTS_KEY)) };
     }
     return recentsSnapshot.list;
 }
@@ -218,7 +220,11 @@ function recentsServerSnapshot(): LinkTarget[] {
 
 /** Puts `target` first in the recents (deduped, capped) and tells every open picker. */
 export function addLinkRecent(target: LinkTarget): void {
-    writeRecents(storage(), LINK_RECENTS_KEY, pushRecent(readRecents(storage(), LINK_RECENTS_KEY), target));
+    writeRecents(
+        storage(),
+        shopStorageKey(LINK_RECENTS_KEY),
+        pushRecent(readRecents(storage(), shopStorageKey(LINK_RECENTS_KEY)), target),
+    );
     for (const listener of recentListeners) listener();
 }
 

@@ -3,31 +3,34 @@
 import { Transmit } from "@adonisjs/transmit-client";
 
 import { readCsrfCookie } from "#/lib/cookie-names";
+import { getActiveShop } from "#/lib/queries/api-client";
 
 /**
- * Lazy, browser-only singleton for the SSE client. One EventSource per browser tab; channel
- * subscriptions (import/export progress) multiplex over it. We initialize on first
- * `getTransmit()` call so the module is safe to import from any client component without
- * touching `window` at SSR time.
+ * Lazy, browser-only SSE client, one per tab **and shop** (`docs/multi-workspace.md` §2.4). An
+ * EventSource's auth is fixed at its handshake, so the instance is recreated when the shop changes
+ * (in practice a shop switch is a full navigation, which drops it anyway).
  *
- * `baseUrl` is `window.location.origin` because the SSE connection goes through our same-origin
- * proxy at `/__transmit/*` — that proxy reads the `admin_session` cookie server-side and
- * forwards the bearer token to the AdonisJS origin, so the token never reaches client JS. The
- * `beforeSubscribe` / `beforeUnsubscribe` hooks inject the double-submit CSRF header on the
- * subscribe/unsubscribe POSTs (events GET is a SSE handshake and isn't a state-changing call,
- * so it doesn't need CSRF).
+ * The base URL is `<origin>/<shop>`: the client hard-codes `${baseUrl}/__transmit/…`, so it calls
+ * `/<shop>/__transmit/events|subscribe|unsubscribe`, which `next.config.ts` rewrites to the
+ * same-origin proxy `/api/transmit/<shop>/…`. That proxy reads the session cookie server-side and
+ * sends the shop upstream, so the token never reaches client JS. The subscribe / unsubscribe POSTs
+ * carry the double-submit CSRF header; the events GET is a handshake and needs none.
  */
 
-let instance: Transmit | null = null;
+let instance: { shop: string; transmit: Transmit } | null = null;
 
-export function getTransmit(): Transmit {
-    if (instance !== null) return instance;
-    instance = new Transmit({
-        baseUrl: window.location.origin,
+/** The SSE client for `shop` (default: the shop on screen). */
+export function getTransmit(shop: string | null = getActiveShop()): Transmit {
+    if (shop === null) throw new Error("getTransmit() needs a shop");
+    if (instance !== null && instance.shop === shop) return instance.transmit;
+    instance?.transmit.close();
+    const transmit = new Transmit({
+        baseUrl: `${window.location.origin}/${encodeURIComponent(shop)}`,
         beforeSubscribe: attachCsrf,
         beforeUnsubscribe: attachCsrf,
     });
-    return instance;
+    instance = { shop, transmit };
+    return transmit;
 }
 
 function attachCsrf(request: Request): void {

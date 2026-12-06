@@ -31,6 +31,7 @@ import type { VariationView } from "#/lib/products/queries";
 import { apiMutate } from "#/lib/queries/api-client";
 import type { AdminInventoryItem, InventoryEdit } from "#/lib/queries/product-stock";
 import { routes } from "#/lib/routes";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import type { AdminProduct } from "#/lib/types";
 import { RemoveProductDialog, type RemoveProductTarget } from "#/views/products/list/remove-product-dialog";
@@ -81,27 +82,29 @@ const RETIRED_GRID_KEYS = ["products.detail.sections.main", "products.detail.sec
 
 /** `POST`/`PATCH` through the admin proxy, bound to the save sequencer's interface. */
 function useProductSaveApi(locale: string): ProductSaveApi {
+    const shop = useShopSlug();
     return useMemo(
         () => ({
             createProduct: async (body) => {
-                const result = await apiMutate<{ data: { id: number } }>("POST", "products", { locale, body });
+                const result = await apiMutate<{ data: { id: number } }>("POST", "products", { shop, locale, body });
                 return Number(result.data.id);
             },
             updateProduct: async (id, body, ifMatch) => {
-                await apiMutate("PATCH", `products/${id}`, { locale, body, ifMatch });
+                await apiMutate("PATCH", `products/${id}`, { shop, locale, body, ifMatch });
             },
             batchVariations: async (id, body) => {
                 const result = await apiMutate<{ data: { created?: number[] } }>("POST", `products/${id}/variations/batch`, {
+                    shop,
                     locale,
                     body,
                 });
                 return { created: (result.data.created ?? []).map(Number) };
             },
             updateInventory: async (id, items: InventoryEdit[]) => {
-                await apiMutate("PATCH", `products/${id}/inventory`, { locale, body: { items } });
+                await apiMutate("PATCH", `products/${id}/inventory`, { shop, locale, body: { items } });
             },
         }),
-        [locale],
+        [locale, shop],
     );
 }
 

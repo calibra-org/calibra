@@ -9,6 +9,7 @@ import { type SdkAdminOrderListRow, toAdminOrderDetail, toAdminOrderListRow } fr
 import type { OrderExportRow } from "#/lib/order-exports/api";
 import { adminProxyUrl, apiGet, apiMutate } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { tableViewQueryToSdkQuery } from "#/lib/table-view/to-sdk-query";
 import type { TableViewFilter, TableViewQuery } from "#/lib/table-view/types";
 import type { AdminOrder, OrderStatus, Paginated } from "#/lib/types";
@@ -88,6 +89,7 @@ interface QueueRequiredBody {
  */
 export function useExportOrders() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<OrdersExportResult, Error, OrdersListParams>({
         mutationFn: async (params) => {
             const query: TableViewQuery = params.query ?? {
@@ -109,7 +111,11 @@ export function useExportOrders() {
                 const body = (await res.json().catch(() => null)) as QueueRequiredBody | null;
                 const error = body?.errors?.[0];
                 if (error?.code !== EXPORT_QUEUE_REQUIRED) throw new Error("orders export failed (409)");
-                const queued = await apiMutate<{ data: OrderExportRow }>("POST", "orders/exports", { locale, query: sdkQuery });
+                const queued = await apiMutate<{ data: OrderExportRow }>("POST", "orders/exports", {
+                    shop,
+                    locale,
+                    query: sdkQuery,
+                });
                 return { mode: "queued", total: Number(error.total ?? queued.data.total_rows), export: queued.data };
             }
             if (!res.ok) throw new Error(`orders export failed (${res.status})`);
@@ -214,11 +220,13 @@ export interface OrderStatusTransitionInput {
  */
 export function useUpdateOrderStatus() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
 
     return useMutation<OrderEnvelope, Error, OrderStatusTransitionInput, { previous?: OrderEnvelope }>({
         mutationFn: ({ id, to_status, reason }) =>
             apiMutate<OrderEnvelope>("POST", `orders/${id}/status`, {
+                shop,
                 locale,
                 body: reason !== undefined ? { to_status, reason } : { to_status },
             }),
@@ -264,9 +272,10 @@ export interface MarkShippedInput {
 /** Stamps tracking metadata + transitions processing → completed. Idempotent for re-shipping. */
 export function useMarkShipped() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, MarkShippedInput>({
-        mutationFn: ({ id, ...body }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/mark-shipped`, { locale, body }),
+        mutationFn: ({ id, ...body }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/mark-shipped`, { shop, locale, body }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "list"] });
@@ -290,6 +299,7 @@ export interface MarkPaidInput {
 
 export function useMarkPaid() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, MarkPaidInput>({
         mutationFn: ({ id, reference, paid_at }) => {
@@ -297,6 +307,7 @@ export function useMarkPaid() {
             if (reference !== undefined && reference !== null && reference.trim() !== "") body.reference = reference.trim();
             if (paid_at !== undefined && paid_at !== null) body.paid_at = paid_at;
             return apiMutate<OrderEnvelope>("POST", `orders/${id}/mark-paid`, {
+                shop,
                 locale,
                 body: Object.keys(body).length > 0 ? body : undefined,
             });
@@ -314,8 +325,9 @@ export function useMarkPaid() {
 /** Async re-send. Returns 202 with `{ order_id, queued }` — toast on success, no cache flip. */
 export function useResendConfirmation() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<{ data: { order_id: number; queued: boolean } }, Error, { id: number }>({
-        mutationFn: ({ id }) => apiMutate("POST", `orders/${id}/resend-confirmation`, { locale }),
+        mutationFn: ({ id }) => apiMutate("POST", `orders/${id}/resend-confirmation`, { shop, locale }),
     });
 }
 
@@ -340,9 +352,11 @@ interface NoteEnvelope {
 /** Appends an internal or customer-visible note to the order's timeline. */
 export function useAddOrderNote() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<NoteEnvelope, Error, CreateOrderNoteInput>({
-        mutationFn: ({ order_id, ...body }) => apiMutate<NoteEnvelope>("POST", `orders/${order_id}/notes`, { locale, body }),
+        mutationFn: ({ order_id, ...body }) =>
+            apiMutate<NoteEnvelope>("POST", `orders/${order_id}/notes`, { shop, locale, body }),
         onSettled: (_data, _err, { order_id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "notes", order_id] });
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "timeline", order_id] });
@@ -379,9 +393,11 @@ interface RefundEnvelope {
 /** Issues a full or partial refund through {@link RefundService}. */
 export function useCreateRefund() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<RefundEnvelope, Error, CreateRefundInput>({
-        mutationFn: ({ order_id, ...body }) => apiMutate<RefundEnvelope>("POST", `orders/${order_id}/refunds`, { locale, body }),
+        mutationFn: ({ order_id, ...body }) =>
+            apiMutate<RefundEnvelope>("POST", `orders/${order_id}/refunds`, { shop, locale, body }),
         onSettled: (_data, _err, { order_id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", order_id] });
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "refunds", order_id] });
@@ -422,9 +438,10 @@ export function useOrderNotes(orderId: number) {
 /** Deletes a note from the order's activity (after the feed's confirm). */
 export function useDeleteOrderNote() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<void, Error, { order_id: number; note_id: number }>({
-        mutationFn: ({ order_id, note_id }) => apiMutate("DELETE", `orders/${order_id}/notes/${note_id}`, { locale }),
+        mutationFn: ({ order_id, note_id }) => apiMutate("DELETE", `orders/${order_id}/notes/${note_id}`, { shop, locale }),
         onSettled: (_data, _err, { order_id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "notes", order_id] });
         },
@@ -509,9 +526,10 @@ export interface DeleteOrderInput {
 
 export function useDeleteOrder() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<void, Error, DeleteOrderInput>({
-        mutationFn: ({ id }) => apiMutate("DELETE", `orders/${id}`, { locale }),
+        mutationFn: ({ id }) => apiMutate("DELETE", `orders/${id}`, { shop, locale }),
         onSettled: () => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "list"] });
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "counts"] });
@@ -533,11 +551,12 @@ export interface BulkUpdateOrdersInput {
  */
 export function useBulkUpdateOrders() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<void, Error, BulkUpdateOrdersInput>({
         mutationFn: async ({ statusChanges, deleteIds }) => {
             if (deleteIds && deleteIds.length > 0) {
-                await apiMutate("POST", "orders/batch", { locale, body: { delete: deleteIds } });
+                await apiMutate("POST", "orders/batch", { shop, locale, body: { delete: deleteIds } });
             }
             if (statusChanges && statusChanges.length > 0) {
                 const chunkSize = 5;
@@ -546,6 +565,7 @@ export function useBulkUpdateOrders() {
                     await Promise.all(
                         slice.map((change) =>
                             apiMutate("POST", `orders/${change.id}/status`, {
+                                shop,
                                 locale,
                                 body: change.reason
                                     ? { to_status: change.to_status, reason: change.reason }
@@ -588,9 +608,10 @@ export interface CreateOrderInput {
 
 export function useCreateOrder() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, CreateOrderInput>({
-        mutationFn: (body) => apiMutate<OrderEnvelope>("POST", "orders", { locale, body }),
+        mutationFn: (body) => apiMutate<OrderEnvelope>("POST", "orders", { shop, locale, body }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "list"] });
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "counts"] });
@@ -627,10 +648,11 @@ export interface AddressUpdateInput {
 
 export function useUpdateOrderAddress() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, AddressUpdateInput>({
         mutationFn: ({ id, kind, address }) =>
-            apiMutate<OrderEnvelope>("PATCH", `orders/${id}/addresses/${kind}`, { locale, body: address }),
+            apiMutate<OrderEnvelope>("PATCH", `orders/${id}/addresses/${kind}`, { shop, locale, body: address }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -647,9 +669,10 @@ export interface AddLineItemInput {
 
 export function useAddOrderLineItem() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, AddLineItemInput>({
-        mutationFn: ({ id, ...body }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/line-items`, { locale, body }),
+        mutationFn: ({ id, ...body }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/line-items`, { shop, locale, body }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -666,10 +689,11 @@ export interface UpdateLineItemInput {
 
 export function useUpdateOrderLineItem() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, UpdateLineItemInput>({
         mutationFn: ({ id, line_id, ...body }) =>
-            apiMutate<OrderEnvelope>("PATCH", `orders/${id}/line-items/${line_id}`, { locale, body }),
+            apiMutate<OrderEnvelope>("PATCH", `orders/${id}/line-items/${line_id}`, { shop, locale, body }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -678,9 +702,11 @@ export function useUpdateOrderLineItem() {
 
 export function useDeleteOrderLineItem() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, { id: number; line_id: number }>({
-        mutationFn: ({ id, line_id }) => apiMutate<OrderEnvelope>("DELETE", `orders/${id}/line-items/${line_id}`, { locale }),
+        mutationFn: ({ id, line_id }) =>
+            apiMutate<OrderEnvelope>("DELETE", `orders/${id}/line-items/${line_id}`, { shop, locale }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -697,9 +723,10 @@ export interface AddFeeInput {
 
 export function useAddOrderFee() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, AddFeeInput>({
-        mutationFn: ({ id, ...body }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/fee-lines`, { locale, body }),
+        mutationFn: ({ id, ...body }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/fee-lines`, { shop, locale, body }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -708,9 +735,10 @@ export function useAddOrderFee() {
 
 export function useDeleteOrderFee() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, { id: number; fee_id: number }>({
-        mutationFn: ({ id, fee_id }) => apiMutate<OrderEnvelope>("DELETE", `orders/${id}/fee-lines/${fee_id}`, { locale }),
+        mutationFn: ({ id, fee_id }) => apiMutate<OrderEnvelope>("DELETE", `orders/${id}/fee-lines/${fee_id}`, { shop, locale }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -727,9 +755,10 @@ export interface AddShippingLineInput {
 
 export function useAddOrderShippingLine() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, AddShippingLineInput>({
-        mutationFn: ({ id, ...body }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/shipping-lines`, { locale, body }),
+        mutationFn: ({ id, ...body }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/shipping-lines`, { shop, locale, body }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -747,10 +776,11 @@ export interface UpdateShippingLineInput {
 
 export function useUpdateOrderShippingLine() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, UpdateShippingLineInput>({
         mutationFn: ({ id, line_id, ...body }) =>
-            apiMutate<OrderEnvelope>("PATCH", `orders/${id}/shipping-lines/${line_id}`, { locale, body }),
+            apiMutate<OrderEnvelope>("PATCH", `orders/${id}/shipping-lines/${line_id}`, { shop, locale, body }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -759,9 +789,11 @@ export function useUpdateOrderShippingLine() {
 
 export function useDeleteOrderShippingLine() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, { id: number; line_id: number }>({
-        mutationFn: ({ id, line_id }) => apiMutate<OrderEnvelope>("DELETE", `orders/${id}/shipping-lines/${line_id}`, { locale }),
+        mutationFn: ({ id, line_id }) =>
+            apiMutate<OrderEnvelope>("DELETE", `orders/${id}/shipping-lines/${line_id}`, { shop, locale }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -770,9 +802,10 @@ export function useDeleteOrderShippingLine() {
 
 export function useApplyOrderCoupon() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, { id: number; code: string }>({
-        mutationFn: ({ id, code }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/coupons`, { locale, body: { code } }),
+        mutationFn: ({ id, code }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/coupons`, { shop, locale, body: { code } }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -781,10 +814,11 @@ export function useApplyOrderCoupon() {
 
 export function useRemoveOrderCoupon() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, { id: number; code: string }>({
         mutationFn: ({ id, code }) =>
-            apiMutate<OrderEnvelope>("DELETE", `orders/${id}/coupons/${encodeURIComponent(code)}`, { locale }),
+            apiMutate<OrderEnvelope>("DELETE", `orders/${id}/coupons/${encodeURIComponent(code)}`, { shop, locale }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -810,10 +844,12 @@ interface RecalculatePreviewEnvelope {
 
 export function useRecalculateOrderTotals() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope | RecalculatePreviewEnvelope, Error, { id: number; preview?: boolean }>({
         mutationFn: ({ id, preview }) =>
             apiMutate("POST", `orders/${id}/recalculate-totals`, {
+                shop,
                 locale,
                 body: preview === true ? { preview: true } : {},
             }),
@@ -834,9 +870,10 @@ export interface UpdateOrderHeaderInput {
 
 export function useUpdateOrderHeader() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, UpdateOrderHeaderInput>({
-        mutationFn: ({ id, ...body }) => apiMutate<OrderEnvelope>("PATCH", `orders/${id}/header`, { locale, body }),
+        mutationFn: ({ id, ...body }) => apiMutate<OrderEnvelope>("PATCH", `orders/${id}/header`, { shop, locale, body }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -869,10 +906,11 @@ export function useOrderCustomerStats(orderId: number) {
 
 export function useUpsertOrderMeta() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, { id: number; key: string; value: string }>({
         mutationFn: ({ id, key, value }) =>
-            apiMutate<OrderEnvelope>("PATCH", `orders/${id}/meta`, { locale, body: { key, value } }),
+            apiMutate<OrderEnvelope>("PATCH", `orders/${id}/meta`, { shop, locale, body: { key, value } }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },
@@ -881,10 +919,11 @@ export function useUpsertOrderMeta() {
 
 export function useDeleteOrderMeta() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<OrderEnvelope, Error, { id: number; key: string }>({
         mutationFn: ({ id, key }) =>
-            apiMutate<OrderEnvelope>("DELETE", `orders/${id}/meta/${encodeURIComponent(key)}`, { locale }),
+            apiMutate<OrderEnvelope>("DELETE", `orders/${id}/meta/${encodeURIComponent(key)}`, { shop, locale }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
         },

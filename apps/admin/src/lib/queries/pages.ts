@@ -8,6 +8,7 @@ import { useLocale } from "next-intl";
 import { patchListForBulk, tabOfListKey } from "#/lib/pages/bulk";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { Paginated } from "#/lib/types";
 
@@ -169,9 +170,10 @@ function primeDetail(qc: QueryClient, locale: string, page: AdminPage) {
 
 export function useCreatePage() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<AdminPage, Error, AdminPageCreate>({
-        mutationFn: async (body) => (await apiMutate<{ data: AdminPage }>("POST", "pages", { locale, body })).data,
+        mutationFn: async (body) => (await apiMutate<{ data: AdminPage }>("POST", "pages", { shop, locale, body })).data,
         onSuccess: (page) => {
             primeDetail(qc, locale, page);
             void invalidatePages(qc);
@@ -181,9 +183,10 @@ export function useCreatePage() {
 
 export function useUpdatePage(id: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<AdminPage, Error, AdminPageUpdate>({
-        mutationFn: async (body) => (await apiMutate<{ data: AdminPage }>("PATCH", `pages/${id}`, { locale, body })).data,
+        mutationFn: async (body) => (await apiMutate<{ data: AdminPage }>("PATCH", `pages/${id}`, { shop, locale, body })).data,
         onSuccess: (page) => {
             primeDetail(qc, locale, page);
             void invalidatePages(qc);
@@ -194,10 +197,11 @@ export function useUpdatePage(id: number) {
 /** "Visible on store". Same-value writes are a no-op server-side; the switch settles before it calls. */
 export function usePageVisibility(id: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<AdminPage, Error, boolean>({
         mutationFn: async (visible) =>
-            (await apiMutate<{ data: AdminPage }>("POST", `pages/${id}/visibility`, { locale, body: { visible } })).data,
+            (await apiMutate<{ data: AdminPage }>("POST", `pages/${id}/visibility`, { shop, locale, body: { visible } })).data,
         onSuccess: (page) => {
             primeDetail(qc, locale, page);
             void invalidatePages(qc);
@@ -207,9 +211,10 @@ export function usePageVisibility(id: number) {
 
 export function useDuplicatePage() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<AdminPage, Error, number>({
-        mutationFn: async (id) => (await apiMutate<{ data: AdminPage }>("POST", `pages/${id}/duplicate`, { locale })).data,
+        mutationFn: async (id) => (await apiMutate<{ data: AdminPage }>("POST", `pages/${id}/duplicate`, { shop, locale })).data,
         onSuccess: (page) => {
             primeDetail(qc, locale, page);
             void invalidatePages(qc);
@@ -220,18 +225,20 @@ export function useDuplicatePage() {
 /** Moves a page to the trash (204). Its slugs stay reserved until it is deleted permanently. */
 export function useTrashPage() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<void, Error, number>({
-        mutationFn: (id) => apiMutate<void>("DELETE", `pages/${id}`, { locale }),
+        mutationFn: (id) => apiMutate<void>("DELETE", `pages/${id}`, { shop, locale }),
         onSuccess: () => void invalidatePages(qc),
     });
 }
 
 export function useRestorePage() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<AdminPage, Error, number>({
-        mutationFn: async (id) => (await apiMutate<{ data: AdminPage }>("POST", `pages/${id}/restore`, { locale })).data,
+        mutationFn: async (id) => (await apiMutate<{ data: AdminPage }>("POST", `pages/${id}/restore`, { shop, locale })).data,
         onSuccess: (page) => {
             primeDetail(qc, locale, page);
             void invalidatePages(qc);
@@ -242,9 +249,10 @@ export function useRestorePage() {
 /** Deletes a trashed, unreferenced page for good; 409 `E_PAGE_REFERENCED` carries the references. */
 export function useDeletePage() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<void, Error, number>({
-        mutationFn: (id) => apiMutate<void>("DELETE", `pages/${id}/permanent`, { locale }),
+        mutationFn: (id) => apiMutate<void>("DELETE", `pages/${id}/permanent`, { shop, locale }),
         onSuccess: () => void invalidatePages(qc),
     });
 }
@@ -261,6 +269,7 @@ export type AdminPageBulkItem = Schemas["AdminPageBulkItem"];
  */
 export function useBulkPages() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<
         AdminPageBulkResult,
@@ -268,7 +277,8 @@ export function useBulkPages() {
         AdminPageBulk,
         { snapshot: Array<[readonly unknown[], ListEnvelope | undefined]> }
     >({
-        mutationFn: async (body) => (await apiMutate<{ data: AdminPageBulkResult }>("POST", "pages/bulk", { locale, body })).data,
+        mutationFn: async (body) =>
+            (await apiMutate<{ data: AdminPageBulkResult }>("POST", "pages/bulk", { shop, locale, body })).data,
         onMutate: async ({ action, ids }) => {
             const listKey = [...ROOT, "list"];
             await qc.cancelQueries({ queryKey: listKey });
@@ -290,11 +300,13 @@ export function useBulkPages() {
 /** Creates the recommended pages the owner ticked (About, Contact, Terms, …) as drafts. */
 export function useCreateRecommended() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<AdminPageRecommendedResult, Error, readonly string[]>({
         mutationFn: async (presets) =>
             (
                 await apiMutate<{ data: AdminPageRecommendedResult }>("POST", "pages/recommended", {
+                    shop,
                     locale,
                     body: { presets },
                 })

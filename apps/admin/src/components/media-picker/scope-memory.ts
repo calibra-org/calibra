@@ -1,4 +1,5 @@
 import { ALL_SCOPE, type MediaScope, scopeFromSearch, writeScope } from "#/components/media-library/library-model";
+import { shopStorageKey } from "#/lib/shop/shop-storage";
 
 /** Per-tab convenience: the folder or group the picker showed last (session storage, safe to lose). */
 const STORAGE_KEY = "raayti.media-picker.scope";
@@ -21,7 +22,7 @@ export function readRememberedScope(storage: ScopeStorage | null = sessionStore(
     let raw = memory;
     try {
         /** Working storage is the source of truth; the memory only stands in when there is none. */
-        if (storage !== null) raw = storage.getItem(STORAGE_KEY);
+        if (storage !== null) raw = storage.getItem(shopStorageKey(STORAGE_KEY));
     } catch {
         raw = memory;
     }
@@ -34,7 +35,7 @@ export function rememberScope(scope: MediaScope, storage: ScopeStorage | null = 
     const raw = writeScope(new URLSearchParams(), scope).toString();
     memory = raw;
     try {
-        storage?.setItem(STORAGE_KEY, raw);
+        storage?.setItem(shopStorageKey(STORAGE_KEY), raw);
     } catch {
         /** Storage blocked or full: the in-memory value holds for this visit. */
     }

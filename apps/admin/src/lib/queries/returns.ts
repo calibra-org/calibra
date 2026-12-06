@@ -7,6 +7,7 @@ import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 type Schemas = AdminSchemas["schemas"];
 export type AdminReturnRequest = Schemas["AdminReturnRequest"];
@@ -84,10 +85,12 @@ export interface ReturnActionInput {
  */
 export function useReturnAction() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<{ data: AdminReturnRequest }, Error, ReturnActionInput>({
         mutationFn: ({ id, action, note, restock }) =>
             apiMutate<{ data: AdminReturnRequest }>("POST", `returns/${id}/${action}`, {
+                shop,
                 locale,
                 body: action === "refund" ? { restock: restock ?? true } : { note: note ?? null },
             }),

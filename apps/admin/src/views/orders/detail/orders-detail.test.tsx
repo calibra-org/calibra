@@ -4,6 +4,8 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TestShop } from "#/test/shop-fixture";
+
 import fa from "../../../../messages/fa.json";
 
 /** React only flushes `act` batches synchronously when this flag is set. */
@@ -24,6 +26,8 @@ globalThis.IntersectionObserver ??= class {
 
 const api = vi.hoisted(() => ({ get: vi.fn(), mutate: vi.fn() }));
 vi.mock("#/lib/queries/api-client", () => ({
+    setActiveShop: () => undefined,
+    getActiveShop: () => null,
     apiGet: (...args: unknown[]) => api.get(...args),
     apiMutate: (...args: unknown[]) => api.mutate(...args),
     proxyErrorMessage: () => undefined,
@@ -217,9 +221,11 @@ async function render() {
     act(() =>
         root.render(
             <QueryClientProvider client={client}>
-                <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                    <OrdersDetail id={1} />
-                </NextIntlClientProvider>
+                <TestShop>
+                    <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
+                        <OrdersDetail id={1} />
+                    </NextIntlClientProvider>
+                </TestShop>
             </QueryClientProvider>,
         ),
     );

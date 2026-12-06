@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import type { AdminPaymentGateway, LocalizedString, PaymentGatewayCode, PaymentSettingField } from "#/lib/types";
 
 type SdkAdminPaymentGateway = AdminSchemas["schemas"]["AdminPaymentGateway"];
@@ -102,10 +103,11 @@ export function usePaymentGateway(code: string) {
  */
 export function useUpdatePaymentGateway() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: ({ id, body }: { id: number; body: PaymentGatewayUpdate }) =>
-            apiMutate<{ data: SdkAdminPaymentGateway }>("PATCH", `payment-gateways/${id}`, { locale, body }),
+            apiMutate<{ data: SdkAdminPaymentGateway }>("PATCH", `payment-gateways/${id}`, { shop, locale, body }),
         onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "payment-gateways"] }),
     });
 }
@@ -117,11 +119,12 @@ export function useUpdatePaymentGateway() {
  */
 export function useReorderPaymentGateways() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     const key = LIST_KEY(locale);
     return useMutation({
         mutationFn: (ids: number[]) =>
-            apiMutate<PaymentGatewaysEnvelope>("POST", "payment-gateways/reorder", { locale, body: { ids } }),
+            apiMutate<PaymentGatewaysEnvelope>("POST", "payment-gateways/reorder", { shop, locale, body: { ids } }),
         onMutate: async (ids) => {
             await qc.cancelQueries({ queryKey: key });
             const previous = qc.getQueryData<PaymentGatewaysEnvelope>(key);

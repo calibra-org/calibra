@@ -19,6 +19,7 @@ import { ArrowEnd, Bell, Check, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { cancelImport, getImport, streamImport } from "#/lib/imports/api";
 import type { ProductImportRow, ProductImportStreamEvent } from "#/lib/imports/types";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { cn } from "#/lib/utils";
 
 export interface StepImportingProps {
@@ -39,6 +40,7 @@ const POLLING_INTERVAL_MS = 1500;
 export function StepImporting({ importRow, onFinished, onBackToList }: StepImportingProps): React.JSX.Element {
     const t = useTranslations("ProductsImport.importing");
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
 
     const [row, setRow] = useState<ProductImportRow>(importRow);
@@ -210,12 +212,12 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
     const handleCancel = useCallback(async () => {
         setCancelling(true);
         try {
-            await cancelImport(importRow.id, locale);
+            await cancelImport(importRow.id, locale, shop);
             setConfirmCancel(false);
         } finally {
             setCancelling(false);
         }
-    }, [importRow.id, locale]);
+    }, [importRow.id, locale, shop]);
 
     const percent = row.total_rows === 0 ? 0 : Math.min(100, Math.round((row.processed_rows / row.total_rows) * 100));
 

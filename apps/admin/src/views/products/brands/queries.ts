@@ -8,6 +8,7 @@ import { useLocale } from "next-intl";
 import { useEditingLocale } from "#/components/localized";
 import { localizedRowText, withTranslation } from "#/components/localized/translation-rows";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import type { AdminBrand, Paginated } from "#/lib/types";
 
 import { deleteEach } from "../_shared/taxonomy-mutations";
@@ -81,9 +82,11 @@ export function useCreateBrand() {
     const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<BrandResourceEnvelope, Error, CreateBrandInput>({
         mutationFn: (input) =>
             apiMutate<BrandResourceEnvelope>("POST", "brands", {
+                shop,
                 locale,
                 body: {
                     ...(input.imageMediaId !== undefined && input.imageMediaId !== null
@@ -125,6 +128,7 @@ export function useUpdateBrand() {
     const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<
         BrandResourceEnvelope,
         Error,
@@ -133,6 +137,7 @@ export function useUpdateBrand() {
     >({
         mutationFn: ({ id, name, slug, description, imageMediaId }) =>
             apiMutate<BrandResourceEnvelope>("PATCH", `brands/${id}`, {
+                shop,
                 locale,
                 body: {
                     ...(imageMediaId !== undefined ? { image_media_id: imageMediaId } : {}),
@@ -175,9 +180,10 @@ export function useUpdateBrand() {
 export function useDeleteBrand() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<void, Error, { id: number }, { previous: [readonly unknown[], BrandListEnvelope | undefined][] }>({
         mutationFn: async ({ id }) => {
-            await apiMutate<void>("DELETE", `brands/${id}`, { locale });
+            await apiMutate<void>("DELETE", `brands/${id}`, { shop, locale });
         },
         onMutate: async ({ id }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });
@@ -210,9 +216,10 @@ export function useDeleteBrand() {
 export function useBulkDeleteBrands() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<void, Error, { ids: number[] }, { previous: [readonly unknown[], BrandListEnvelope | undefined][] }>({
         mutationFn: async ({ ids }) => {
-            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `brands/${id}`, { locale }));
+            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `brands/${id}`, { shop, locale }));
         },
         onMutate: async ({ ids }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });

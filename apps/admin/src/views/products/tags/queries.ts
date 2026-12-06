@@ -8,6 +8,7 @@ import { useLocale } from "next-intl";
 import { useEditingLocale } from "#/components/localized";
 import { localizedRowText, withTranslation } from "#/components/localized/translation-rows";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import type { AdminTag, Paginated } from "#/lib/types";
 
 import { deleteEach } from "../_shared/taxonomy-mutations";
@@ -78,10 +79,12 @@ export interface CreateTagInput {
 export function useCreateTag() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const { editingLocale } = useEditingLocale();
     return useMutation<TagResourceEnvelope, Error, CreateTagInput>({
         mutationFn: (input) =>
             apiMutate<TagResourceEnvelope>("POST", "tags", {
+                shop,
                 locale,
                 body: {
                     translations: [
@@ -117,6 +120,7 @@ export interface UpdateTagInput {
 export function useUpdateTag() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const { editingLocale } = useEditingLocale();
     return useMutation<
         TagResourceEnvelope,
@@ -126,6 +130,7 @@ export function useUpdateTag() {
     >({
         mutationFn: ({ id, name, slug, description }) =>
             apiMutate<TagResourceEnvelope>("PATCH", `tags/${id}`, {
+                shop,
                 locale,
                 body: {
                     translations: [
@@ -169,9 +174,10 @@ export function useUpdateTag() {
 export function useDeleteTag() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<void, Error, { id: number }, { previous: [readonly unknown[], TagListEnvelope | undefined][] }>({
         mutationFn: async ({ id }) => {
-            await apiMutate<void>("DELETE", `tags/${id}`, { locale });
+            await apiMutate<void>("DELETE", `tags/${id}`, { shop, locale });
         },
         onMutate: async ({ id }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });
@@ -204,9 +210,10 @@ export function useDeleteTag() {
 export function useBulkDeleteTags() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<void, Error, { ids: number[] }, { previous: [readonly unknown[], TagListEnvelope | undefined][] }>({
         mutationFn: async ({ ids }) => {
-            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `tags/${id}`, { locale }));
+            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `tags/${id}`, { shop, locale }));
         },
         onMutate: async ({ ids }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });

@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ComposerStatus } from "#/lib/queries/composer";
+import { TestShop } from "#/test/shop-fixture";
 
 import fa from "../../../../messages/fa.json";
 
@@ -104,7 +105,7 @@ function render(node: ReactNode) {
     act(() => {
         root.render(
             <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                {node}
+                <TestShop>{node}</TestShop>
             </NextIntlClientProvider>,
         );
     });
@@ -135,7 +136,7 @@ describe("Shop design", () => {
             const tile = q(`design-tile-${page}`) as HTMLButtonElement;
             expect(tile.type).toBe("submit");
             const form = tile.closest("form")!;
-            expect(form.getAttribute("action")).toBe("/api/composer/launch");
+            expect(form.getAttribute("action")).toBe("/api/composer/aurora/launch");
             expect(form.getAttribute("target")).toBe("_blank");
             expect(form.querySelector<HTMLInputElement>("input[name=page]")!.value).toBe(page);
         }

@@ -8,6 +8,7 @@ import { useRouter } from "#/lib/i18n/navigation";
 import { getImport, uploadImportFile } from "#/lib/imports/api";
 import type { ProductImportRow } from "#/lib/imports/types";
 import { routes } from "#/lib/routes";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 import { resolveInitialMapping } from "./column-mapping";
 import { DEFAULT_REVIEW_CHOICE, previewKeyFor, withPreview } from "./import-mode";
@@ -33,6 +34,7 @@ const STEP_ORDER: WizardState["step"][] = ["upload", "mapping", "review", "impor
 export function ImportWizard(): React.JSX.Element {
     const t = useTranslations("ProductsImport");
     const locale = useLocale();
+    const shop = useShopSlug();
     const router = useRouter();
 
     const [state, setState] = useState<WizardState>(INITIAL_STATE);
@@ -114,6 +116,7 @@ export function ImportWizard(): React.JSX.Element {
             setUploadPercent(0);
             try {
                 const response = await uploadImportFile({
+                    shop,
                     file,
                     locale,
                     delimiter: options.delimiter as never,
@@ -141,7 +144,7 @@ export function ImportWizard(): React.JSX.Element {
                 setUploadError(err instanceof Error ? err.message : t("step1.uploadFailed"));
             }
         },
-        [locale, t, writeQueryId],
+        [locale, shop, t, writeQueryId],
     );
 
     const handleBackToList = useCallback(() => {

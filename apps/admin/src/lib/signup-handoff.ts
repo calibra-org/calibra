@@ -1,45 +1,59 @@
 import { NextResponse } from "next/server";
 
-import { CSRF_COOKIE, SECURE_COOKIES, SESSION_COOKIE, WELCOME_COOKIE } from "#/lib/cookie-names";
+import { type SessionCookie, writeLastShop, writeSession, writeWelcome } from "#/lib/session-cookies";
 
 /**
- * The signup handoff's response logic (P8.5), kept free of server-only modules so it is unit tested:
- * the route handler at `app/api/signup-handoff/route.ts` resolves the shop from its Host, wires the
- * API exchange, and hands both in here.
+ * The signup handoff's response logic (`docs/multi-workspace.md` §5.2), kept free of server-only
+ * modules so it is unit tested: the route handler at `app/api/signup-handoff/route.ts` wires the API
+ * exchange, the cookies it reads and the copy, and hands them in here.
  *
  * Right after self-serve signup the marketing page sends the browser to
- * `<slug>.admin.<domain>/api/signup-handoff?code=sgh_…`. The one-time code (120 seconds, bound to
- * this shop) is exchanged server-side for a normal owner token, and the session + CSRF cookies are
- * written exactly as `loginAction` writes them. Every answer is `no-store` and `no-referrer`, so the
- * code never reaches a cache or the next page's `Referer`.
+ * `admin.<domain>/api/signup-handoff?code=sgh_…`. The one-time code (120 seconds, global) is
+ * exchanged server-side for an account token plus the new shop; the session + CSRF cookies are
+ * written exactly as `loginAction` writes them, and the browser lands on `/<shop>/dashboard?welcome=1`.
+ * Every answer is `no-store` and `no-referrer`, so the code never reaches a cache or a `Referer`.
+ *
+ * **Login CSRF guard.** On one host the session is global, so a planted `?code=` link would replace
+ * a signed-in person's whole session. Whose code it is cannot be known before spending it, so when
+ * the browser already holds a session the GET does not exchange: it answers a small confirm page
+ * whose POST form (double-submit CSRF checked) performs the exchange. Signed-out browsers exchange
+ * directly.
  */
 
-/** Same lifetime as a password sign-in (`loginAction`): 7 days. */
-export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
-
-/** The welcome banner's facts live just long enough for the first dashboard render. */
-export const WELCOME_MAX_AGE_SECONDS = 60 * 10;
-
-export const DASHBOARD_WELCOME_PATH = "/dashboard?welcome=1";
 export const LOGIN_FROM_SIGNUP_PATH = "/login?from=signup";
+
+/** A raw code must look like the API's (`sgh_` + 43 base64url characters) before it is used. */
+const CODE_RE = /^sgh_[A-Za-z0-9_-]{20,80}$/;
 
 /** What a successful exchange yields. */
 export interface HandoffSession {
     token: string;
-    userId: number;
+    accountId: number;
     email: string | null;
     displayName: string | null;
+    /** The new shop's slug and name. */
+    shop: string;
     shopName: string;
     ownerPhoneMasked: string | null;
 }
 
-/** Trades a code for a session on `tenant`; `null` for an unknown, spent, expired or refused code. */
-export type HandoffExchange = (code: string, tenant: string) => Promise<HandoffSession | null>;
+/** Trades a code for a session; `null` for an unknown, spent, expired or refused code. */
+export type HandoffExchange = (code: string) => Promise<HandoffSession | null>;
 
-/** The banner's payload in {@link WELCOME_COOKIE}. */
+/** The banner's payload in the welcome cookie. */
 export interface WelcomeFacts {
     shop: string;
     phone: string | null;
+}
+
+/** The confirm page's copy (from the `SignupHandoff` catalog, in Persian). */
+export interface InterstitialCopy {
+    lang: string;
+    dir: "rtl" | "ltr";
+    title: string;
+    body: string;
+    proceed: string;
+    cancel: string;
 }
 
 /**
@@ -64,7 +78,7 @@ export function encodeWelcome(facts: WelcomeFacts): string | null {
     return JSON.stringify({ shop: facts.shop.slice(0, 120), phone: facts.phone });
 }
 
-/** Parses {@link WELCOME_COOKIE}; `null` for anything malformed. */
+/** Parses the welcome cookie; `null` for anything malformed. */
 export function decodeWelcome(raw: string | undefined): WelcomeFacts | null {
     if (!raw) return null;
     try {
@@ -76,49 +90,78 @@ export function decodeWelcome(raw: string | undefined): WelcomeFacts | null {
     }
 }
 
+function escapeHtml(value: string): string {
+    return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 export interface SignupHandoffInput {
+    method: "GET" | "POST";
+    /** `?code=` on a GET, the form's `code` on a POST. */
     code: string | null;
-    tenant: string | null;
     /** The origin the browser used (behind the edge, from `X-Forwarded-Host` / `-Proto`). */
     origin: string;
     headers: { get(name: string): string | null };
     exchange: HandoffExchange;
-    /** A fresh double-submit CSRF value (injectable for tests). */
+    /** The browser's current session, if any (the login CSRF guard). */
+    session: SessionCookie | null;
+    /** The CSRF cookie and, on a POST, the form's echo of it. */
+    csrfCookie: string | null;
+    csrfForm: string | null;
+    /** A fresh double-submit CSRF value for the new session (injectable for tests). */
     csrfToken: string;
+    copy: InterstitialCopy;
+}
+
+/** The confirm page shown to a signed-in browser before a code replaces its session. */
+function interstitial(input: SignupHandoffInput, code: string): NextResponse {
+    const { copy } = input;
+    const html = `<!DOCTYPE html>
+<html lang="${escapeHtml(copy.lang)}" dir="${copy.dir}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(copy.title)}</title>
+<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#fafafa;color:#18181b}main{max-width:26rem;padding:1.5rem;border:1px solid #e4e4e7;border-radius:.75rem;background:#fff}h1{font-size:1rem;margin:0 0 .5rem}p{font-size:.875rem;line-height:1.6;color:#52525b;margin:0 0 1rem}form{display:flex;gap:.5rem;flex-wrap:wrap}button,a{font:inherit;font-size:.875rem;padding:.5rem .875rem;border-radius:.5rem;border:1px solid #e4e4e7;background:#fff;color:inherit;text-decoration:none;cursor:pointer}button{background:#6d28d9;border-color:#6d28d9;color:#fff}</style>
+</head>
+<body><main><h1>${escapeHtml(copy.title)}</h1><p>${escapeHtml(copy.body)}</p>
+<form method="post" action="/api/signup-handoff"><input type="hidden" name="code" value="${escapeHtml(code)}"><input type="hidden" name="csrf" value="${escapeHtml(input.csrfCookie ?? "")}"><button type="submit">${escapeHtml(copy.proceed)}</button><a href="/">${escapeHtml(copy.cancel)}</a></form>
+</main></body></html>`;
+    return harden(new NextResponse(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }));
 }
 
 /**
- * The route's whole decision: prefetch → 204 (nothing spent); no code, no shop on this Host, or a
- * failed exchange → `/login?from=signup` (the phone sign-in hint); success → the session + CSRF
- * cookies and `/dashboard?welcome=1`.
+ * The route's whole decision: a prefetch → 204 (nothing spent); no or malformed code, a failed
+ * exchange, or a POST whose CSRF echo does not match → `/login?from=signup`; a GET while signed in →
+ * the confirm page; otherwise the session + CSRF + last-shop + welcome cookies and
+ * `/<shop>/dashboard?welcome=1`.
  */
 export async function signupHandoffResponse(input: SignupHandoffInput): Promise<NextResponse> {
-    if (isPrefetchRequest(input.headers)) return harden(new NextResponse(null, { status: 204 }));
+    if (input.method === "GET" && isPrefetchRequest(input.headers)) return harden(new NextResponse(null, { status: 204 }));
 
     const login = new URL(LOGIN_FROM_SIGNUP_PATH, input.origin);
     const code = input.code?.trim() ?? "";
-    if (code.length === 0 || code.length > 80 || input.tenant === null) return harden(NextResponse.redirect(login, 303));
+    if (!CODE_RE.test(code)) return harden(NextResponse.redirect(login, 303));
 
-    const session = await input.exchange(code, input.tenant);
+    if (input.method === "POST") {
+        const echoed = input.csrfForm ?? "";
+        if (input.csrfCookie === null || input.csrfCookie.length === 0 || echoed !== input.csrfCookie) {
+            return harden(NextResponse.redirect(login, 303));
+        }
+    } else if (input.session !== null) {
+        return interstitial(input, code);
+    }
+
+    const session = await input.exchange(code);
     if (session === null) return harden(NextResponse.redirect(login, 303));
 
     const displayName = session.displayName ?? session.email ?? session.ownerPhoneMasked ?? session.shopName;
-    const payload = {
-        token: session.token,
-        userId: session.userId,
-        email: session.email ?? "",
-        displayName,
-        tenantSlug: input.tenant,
-    };
-
-    const response = harden(NextResponse.redirect(new URL(DASHBOARD_WELCOME_PATH, input.origin), 303));
-    const base = { path: "/", secure: SECURE_COOKIES, sameSite: "lax" as const };
-    response.cookies.set(SESSION_COOKIE, JSON.stringify(payload), { ...base, httpOnly: true, maxAge: SESSION_MAX_AGE_SECONDS });
-    /** Companion CSRF token, readable by client JS so mutation helpers can echo it back. */
-    response.cookies.set(CSRF_COOKIE, input.csrfToken, { ...base, httpOnly: false, maxAge: SESSION_MAX_AGE_SECONDS });
+    const response = harden(
+        NextResponse.redirect(new URL(`/${encodeURIComponent(session.shop)}/dashboard?welcome=1`, input.origin), 303),
+    );
+    writeSession(
+        response.cookies,
+        { token: session.token, accountId: session.accountId, email: session.email ?? "", displayName },
+        input.csrfToken,
+    );
+    writeLastShop(response.cookies, session.shop);
     const welcome = encodeWelcome({ shop: session.shopName, phone: session.ownerPhoneMasked });
-    if (welcome !== null) {
-        response.cookies.set(WELCOME_COOKIE, welcome, { ...base, httpOnly: true, maxAge: WELCOME_MAX_AGE_SECONDS });
-    }
+    if (welcome !== null) writeWelcome(response.cookies, welcome);
     return response;
 }

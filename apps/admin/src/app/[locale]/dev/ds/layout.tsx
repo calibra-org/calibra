@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { getByTier, PRIMITIVES } from "#/design-system/showcase/registry";
-import { Link } from "#/lib/i18n/navigation";
-import { routes } from "#/lib/routes";
+import { AccountLink as Link } from "#/lib/i18n/navigation";
+import { accountRoutes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 
 interface LayoutProps {
@@ -33,7 +33,7 @@ export default async function DesignSystemLayout({ children, params }: LayoutPro
     return (
         <div className="flex h-dvh flex-col bg-background text-foreground">
             <header className="flex h-12 shrink-0 items-center justify-between border-border border-b bg-card px-4">
-                <Link href={routes.dev.designSystem.generate()} className="flex items-center gap-2 font-semibold text-sm">
+                <Link href={accountRoutes.dev.designSystem.generate()} className="flex items-center gap-2 font-semibold text-sm">
                     <span className="grid size-6 place-items-center rounded-md bg-primary font-bold text-primary-foreground text-xs">
                         DS
                     </span>
@@ -42,7 +42,7 @@ export default async function DesignSystemLayout({ children, params }: LayoutPro
                 <div className="flex items-center gap-3 text-muted-foreground text-xs">
                     <span>{PRIMITIVES.length} primitives</span>
                     <span>·</span>
-                    <Link href={routes.root.generate()} className="hover:text-foreground">
+                    <Link href={accountRoutes.root.generate()} className="hover:text-foreground">
                         Back to admin
                     </Link>
                 </div>
@@ -51,13 +51,13 @@ export default async function DesignSystemLayout({ children, params }: LayoutPro
             <div className="flex min-h-0 flex-1 gap-6 p-6">
                 <aside className="w-64 shrink-0 overflow-y-auto rounded-lg border border-border bg-card p-4">
                     <NavSection title="Reference">
-                        <NavItem href={routes.dev.designSystem.generate()}>Overview</NavItem>
-                        <NavItem href={routes.dev.tokens.generate()}>Tokens</NavItem>
+                        <NavItem href={accountRoutes.dev.designSystem.generate()}>Overview</NavItem>
+                        <NavItem href={accountRoutes.dev.tokens.generate()}>Tokens</NavItem>
                     </NavSection>
 
                     <NavSection title={`Tier 2 — UI (${uiPrimitives.length})`}>
                         {uiPrimitives.map((p) => (
-                            <NavItem key={p.name} href={routes.dev.primitive.generate({ primitive: p.name })}>
+                            <NavItem key={p.name} href={accountRoutes.dev.primitive.generate({ primitive: p.name })}>
                                 {p.label}
                             </NavItem>
                         ))}
@@ -65,7 +65,7 @@ export default async function DesignSystemLayout({ children, params }: LayoutPro
 
                     <NavSection title={`Tier 3 — Composite (${compositePrimitives.length})`}>
                         {compositePrimitives.map((p) => (
-                            <NavItem key={p.name} href={routes.dev.primitive.generate({ primitive: p.name })}>
+                            <NavItem key={p.name} href={accountRoutes.dev.primitive.generate({ primitive: p.name })}>
                                 {p.label}
                             </NavItem>
                         ))}
@@ -73,7 +73,7 @@ export default async function DesignSystemLayout({ children, params }: LayoutPro
 
                     <NavSection title={`Tier 4 — Business (${businessPrimitives.length})`}>
                         {businessPrimitives.map((p) => (
-                            <NavItem key={p.name} href={routes.dev.primitive.generate({ primitive: p.name })}>
+                            <NavItem key={p.name} href={accountRoutes.dev.primitive.generate({ primitive: p.name })}>
                                 {p.label}
                             </NavItem>
                         ))}

@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminPageBulkItem, AdminPageSummary, PageReference } from "#/lib/queries/pages";
+import { TestShop } from "#/test/shop-fixture";
 
 import en from "../../../../messages/en.json";
 
@@ -117,13 +118,15 @@ async function render(tab: "all" | "trash", selected: number[], handlers: { onSe
         root.render(
             <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Tehran">
                 <QueryClientProvider client={client}>
-                    <PageBulkActions
-                        selectedIds={new Set(selected.map(String))}
-                        onSelect={onSelect}
-                        onClear={onClear}
-                        tab={tab}
-                        pageOf={(id) => PAGES.get(id)}
-                    />
+                    <TestShop>
+                        <PageBulkActions
+                            selectedIds={new Set(selected.map(String))}
+                            onSelect={onSelect}
+                            onClear={onClear}
+                            tab={tab}
+                            pageOf={(id) => PAGES.get(id)}
+                        />
+                    </TestShop>
                 </QueryClientProvider>
             </NextIntlClientProvider>,
         );

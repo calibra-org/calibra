@@ -15,11 +15,12 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { LogOut, Store, User } from "#/icons";
+import { LayoutGrid, LogOut, Store, User } from "#/icons";
 import { logoutAction } from "#/lib/auth-actions";
-import { getPathname, usePathname, useRouter } from "#/lib/i18n/navigation";
-import { useProfile } from "#/lib/queries/profile";
-import { routes } from "#/lib/routes";
+import { getPathname, useAccountRouter, usePathname } from "#/lib/i18n/navigation";
+import type { AdminProfile } from "#/lib/queries/profile";
+import { accountRoutes } from "#/lib/routes";
+import { useShopSlugOptional } from "#/lib/shop/shop-context";
 import { storefrontHomeUrl } from "#/lib/shop/shop-info";
 import { cn } from "#/lib/utils";
 
@@ -34,42 +35,34 @@ const LANGUAGES: readonly { locale: Locale; label: string }[] = [
 interface AccountMenuProps {
     displayName: string;
     email: string;
+    /** The account photo (`StaffAccount.avatar`), resolved server-side with the shell. */
+    avatar?: AdminProfile["avatar"];
     shopName: string | null;
     storefrontUrl: string | null;
 }
 
 /**
- * The top bar's account menu: the owner's avatar (profile photo; initials until it loads or when
- * there is none) that opens who is signed in (name, email, shop),
- * the profile link, "View shop" (the bar hides its own button on phones), language as a radio
- * group, and sign out. The theme lives in the bar itself (`ThemeToggle`), as in the approved
- * Calm Neutral prototype.
+ * The account menu, in the shop shell's top bar and the account pages' bar: the person's avatar
+ * (photo, else initials) that opens who is signed in (name, email, shop), the account page, all
+ * shops, "View shop" (the bar hides its own button on phones), language as a radio group, and sign
+ * out. The identity comes from the server render (the account is global, so it is the same in every
+ * shop); the account page refreshes the render after an edit.
  */
-export function AccountMenu({ displayName: sessionName, email: sessionEmail, shopName, storefrontUrl }: AccountMenuProps) {
+export function AccountMenu({ displayName, email, avatar = null, shopName, storefrontUrl }: AccountMenuProps) {
     const t = useTranslations("Topbar");
     const locale = useLocale() as Locale;
     const pathname = usePathname();
-    const router = useRouter();
+    const shop = useShopSlugOptional();
+    const router = useAccountRouter();
     const [signingOut, startSignOut] = useTransition();
-    /**
-     * The session cookie seeds name + email for the first paint; the profile query (shared with the
-     * Profile page, so an upload or a rename there shows here at once) adds the photo.
-     */
-    const profile = useProfile();
-    const email = profile.data?.email ?? sessionEmail;
-    const displayName = profile.data ? (profile.data.display_name ?? email) : sessionName;
-    const image = profile.data?.avatar ?? null;
+    const image = avatar;
     const name = displayName.trim() && !displayName.includes("@") ? displayName.trim() : null;
     const shopHref = storefrontHomeUrl(storefrontUrl);
 
-    /**
-     * Sign out then navigate on the client. A server-action redirect would sub-render `/login`
-     * through Next's loopback origin and flash the platform "unknown shop"; a real browser
-     * navigation preserves the shop's `Host`. See the `redirectTo` note on `loginAction`.
-     */
+    /** Sign out, then leave with a full navigation so no state of the session survives. */
     function signOut() {
         startSignOut(async () => {
-            const { redirectTo } = await logoutAction();
+            const { redirectTo } = await logoutAction(locale);
             window.location.assign(redirectTo);
         });
     }
@@ -80,7 +73,7 @@ export function AccountMenu({ displayName: sessionName, email: sessionEmail, sho
      */
     function switchLanguage(next: unknown) {
         if (next === locale || (next !== "fa" && next !== "en")) return;
-        window.location.assign(`${getPathname({ href: pathname, locale: next })}${window.location.search}`);
+        window.location.assign(`${getPathname({ href: pathname, locale: next, shop })}${window.location.search}`);
     }
 
     return (
@@ -119,9 +112,16 @@ export function AccountMenu({ displayName: sessionName, email: sessionEmail, sho
                     </div>
                 </div>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.push(routes.profile.generate())}>
+                <DropdownMenuItem onClick={() => router.push(accountRoutes.account.generate())}>
                     <User className="size-4 text-muted-foreground" aria-hidden="true" />
                     <span>{t("profile")}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    onClick={() => router.push(accountRoutes.shops.generate())}
+                    data-testid="account-menu-all-shops"
+                >
+                    <LayoutGrid className="size-4 text-muted-foreground" aria-hidden="true" />
+                    <span>{t("allShops")}</span>
                 </DropdownMenuItem>
                 {shopHref !== null && (
                     <DropdownMenuItem

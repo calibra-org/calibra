@@ -25,13 +25,12 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-real-ip":
 vi.mock("server-only", () => ({}));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key, getLocale: async () => "fa" }));
 vi.mock("#/lib/auth", () => ({ getSession: async () => ({ token: "act_session" }) }));
-vi.mock("#/lib/tenant/current-tenant", () => ({ tenantRefFromHeaders: async () => "aurora" }));
 vi.mock("#/lib/api-origin", () => ({
     apiOrigin: () => "http://api.test",
     clientIpHeaders: (incoming: Headers) => ({ "x-forwarded-for": incoming.get("x-real-ip") ?? "" }),
 }));
 vi.mock("#/lib/i18n/navigation", () => ({ getPathname: ({ href }: { href: string }) => href }));
-vi.mock("#/lib/routes", () => ({ routes: { login: { generate: () => "/login" } } }));
+vi.mock("#/lib/routes", () => ({ accountRoutes: { login: { generate: () => "/login" } } }));
 
 const { forgotPasswordAction } = await import("./forgot-password-action");
 const { resetPasswordAction } = await import("./reset-password-action");

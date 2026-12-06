@@ -1,63 +1,90 @@
-// oxlint-disable-next-line raayti/no-direct-sdk-imports -- no session cookie or locale context exists yet: the exchange mints the bearer, so `apiServer()` has nothing to read; locale is pinned to fa explicitly
+// oxlint-disable-next-line raayti/no-direct-sdk-imports -- no session exists yet: the exchange mints the bearer, so `apiServer()` has nothing to read; locale is pinned to fa explicitly
 import { BackendError, createApiClient } from "@raayti/sdk";
+import { getTranslations } from "next-intl/server";
 import type { NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
 
 import { apiOrigin, clientIpHeaders } from "#/lib/api-origin";
+import { CSRF_COOKIE, getSession } from "#/lib/auth";
 import { publicOrigin } from "#/lib/public-origin";
-import { type HandoffSession, signupHandoffResponse } from "#/lib/signup-handoff";
-import { TENANT_HEADER } from "#/lib/tenant/constants";
-import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
+import { type HandoffSession, type InterstitialCopy, signupHandoffResponse } from "#/lib/signup-handoff";
 
 /**
- * Signup handoff (P8.5): lands a brand-new owner logged in on their shop's admin. The marketing page
+ * Signup handoff: lands a brand-new owner signed in on their shop's dashboard. The marketing page
  * sends the browser here with a one-time `sgh_` code; this handler exchanges it server-side
- * (`POST /api/v1/staff/auth/handoff/exchange`: the code is global, the answer is an account token
- * plus the new shop) and writes the session cookies. The
- * decision itself lives in `#/lib/signup-handoff` (unit tested); this file only wires the Host, the
- * API and the browser IP.
+ * (`POST /api/v1/staff/auth/handoff/exchange`, global: the answer is an account token plus the new
+ * shop). The decision, including the confirm page a signed-in browser gets first, lives in
+ * `#/lib/signup-handoff` (unit tested); this file wires the API, the cookies and the copy.
  *
- * Excluded from the per-tenant proxy by the `/api` matcher carve-out, so it runs as a normal route
- * handler — the only place httpOnly cookies can be set *and* a redirect sent in one response.
+ * Root-level and outside the locale tree, so it can set httpOnly cookies and redirect in one response.
  */
-
-export async function GET(request: NextRequest) {
-    const tenant = await tenantRefFromHeaders();
-
-    async function exchange(code: string, shop: string): Promise<HandoffSession | null> {
+function exchangeWith(request: NextRequest) {
+    return async (code: string): Promise<HandoffSession | null> => {
         const api = createApiClient({
             baseUrl: apiOrigin(),
             locale: "fa",
             /** The browser's IP, so the API's per-IP exchange limit counts this visitor, not the server. */
-            headers: { [TENANT_HEADER]: shop, ...clientIpHeaders(request.headers) },
+            headers: clientIpHeaders(request.headers),
         });
         try {
             const { data } = await api.admin.POST("/api/v1/staff/auth/handoff/exchange", { body: { code } });
-            if (!data?.data?.token?.value) return null;
-            const session = data.data;
-            const shopSlug = session.shop?.slug ?? shop;
-            const membership = session.memberships.find((m) => m.shop.slug === shopSlug);
+            const session = data?.data;
+            const shop = session?.shop?.slug ?? session?.memberships[0]?.shop.slug;
+            if (!session?.token?.value || !shop) return null;
             const name = session.account.display_name?.trim();
             return {
                 token: session.token.value,
-                userId: Number(membership?.membership_id ?? session.account.id),
+                accountId: Number(session.account.id),
                 email: session.account.email ?? null,
                 displayName: name ? name : null,
-                shopName: session.shop?.name ?? membership?.shop.name ?? shopSlug,
+                shop,
+                shopName: session.shop?.name ?? session.memberships.find((m) => m.shop.slug === shop)?.shop.name ?? shop,
                 ownerPhoneMasked: session.owner_phone_masked ?? null,
             };
         } catch (err) {
             if (err instanceof BackendError) return null;
             throw err;
         }
-    }
+    };
+}
 
+async function copy(): Promise<InterstitialCopy> {
+    const t = await getTranslations({ locale: "fa", namespace: "SignupHandoff" });
+    return { lang: "fa", dir: "rtl", title: t("title"), body: t("body"), proceed: t("proceed"), cancel: t("cancel") };
+}
+
+export async function GET(request: NextRequest) {
     return signupHandoffResponse({
+        method: "GET",
         code: request.nextUrl.searchParams.get("code"),
-        tenant,
         origin: publicOrigin(request),
         headers: request.headers,
-        exchange,
+        exchange: exchangeWith(request),
+        session: await getSession(),
+        csrfCookie: request.cookies.get(CSRF_COOKIE)?.value ?? null,
+        csrfForm: null,
         csrfToken: randomUUID(),
+        copy: await copy(),
+    });
+}
+
+/** The confirm page's form: same decision, with the double-submit CSRF echo checked. */
+export async function POST(request: NextRequest) {
+    const form = await request.formData().catch(() => null);
+    const field = (name: string) => {
+        const value = form?.get(name);
+        return typeof value === "string" ? value : null;
+    };
+    return signupHandoffResponse({
+        method: "POST",
+        code: field("code"),
+        origin: publicOrigin(request),
+        headers: request.headers,
+        exchange: exchangeWith(request),
+        session: await getSession(),
+        csrfCookie: request.cookies.get(CSRF_COOKIE)?.value ?? null,
+        csrfForm: field("csrf"),
+        csrfToken: randomUUID(),
+        copy: await copy(),
     });
 }

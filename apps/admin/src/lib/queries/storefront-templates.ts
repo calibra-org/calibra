@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 /**
  * Online store → Shop template: the templates the shop can render with and the current one
@@ -28,10 +29,12 @@ export function useStorefrontTemplates() {
 
 export function useActivateStorefrontTemplate() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (templateKey: string) =>
             apiMutate<{ data: StorefrontTemplates }>("PUT", "storefront/template", {
+                shop,
                 locale,
                 body: { template_key: templateKey },
             }),

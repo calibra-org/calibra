@@ -36,13 +36,12 @@ const nextConfig: NextConfig = {
     allowedDevOrigins: [
         "*.raayti.localhost",
         "*.*.raayti.localhost",
+        /** The bare dev host (`admin.localhost:<port>`). */
+        "admin.localhost",
         /**
-         * Per-tenant admin subdomains in dev (Phase 4). A shop's admin is reached at
-         * `<slug>.admin.localhost:<port>`; Next's glob `*` matches a single dot-less label, so
-         * `*.admin.localhost` catches `aurora.admin.localhost` / `mehr.admin.localhost`.
+         * The old per-shop hosts (`<slug>.admin.<spin>.raayti.localhost`), which now only answer
+         * the proxy's 308 to the one admin host.
          */
-        "*.admin.localhost",
-        /** Per-tenant admin via the spin's Caddy: `<tenant>.admin.<spin>.raayti.localhost`. */
         "*.admin.*.raayti.localhost",
         ...(process.env.NEXT_DEV_ALLOWED_ORIGINS?.split(",")
             .map((s) => s.trim())
@@ -56,38 +55,33 @@ const nextConfig: NextConfig = {
      * files from the wrong tree.
      */
     /**
-     * The standalone `/reports` pages were dropped in favour of the `/analytics` section, which
-     * covers the same sales / top-product views. Old bookmarks land on analytics instead of a 404.
+     * Shop-relative redirects, under the shop segment of the one admin host
+     * (`docs/multi-workspace.md` §5.2.2). The locale form comes first: `/en/aurora/…` must not read
+     * `en` as the shop.
+     *
+     * - The standalone `/reports` pages were dropped in favour of `/analytics`; old bookmarks land
+     *   there instead of a 404.
+     * - The store-config index pages (`/settings`, `/shipping`, `/tax`) and the two retired tabs
+     *   (`/branding`, `/banners`, `/settings/branding`) only redirect. They sit under the section
+     *   group's loading boundary, so a page-level `redirect()` streams the skeleton first and
+     *   redirects in the browser (+70–110 ms per hard load); answered here, the redirect never
+     *   renders. The pages stay as the fallback.
      */
     async redirects() {
-        return [
-            { source: "/reports/:path*", destination: "/analytics", permanent: true },
-            { source: "/:locale(en|fa)/reports/:path*", destination: "/:locale/analytics", permanent: true },
-            { source: "/reports", destination: "/analytics", permanent: true },
-            { source: "/:locale(en|fa)/reports", destination: "/:locale/analytics", permanent: true },
-            /** The retired Branding tab's guessable URL goes straight to Shop design, where the look is edited now. */
-            { source: "/settings/branding", destination: "/design", permanent: false },
-            { source: "/:locale(en|fa)/settings/branding", destination: "/:locale/design", permanent: false },
-            /**
-             * The store-config index pages (`/settings`, `/shipping`, `/tax`) and the two retired tabs
-             * (`/branding`, `/banners`) only redirect. They sit under the section group's loading
-             * boundary, so a page-level `redirect()` streams the skeleton first and redirects in the
-             * browser (+70–110 ms per hard load); answered here, the redirect never renders. The
-             * pages stay as the fallback.
-             */
-            ...(
-                [
-                    ["/settings", "/settings/general"],
-                    ["/shipping", "/shipping/zones"],
-                    ["/tax", "/tax/classes"],
-                    ["/branding", "/design"],
-                    ["/banners", "/design"],
-                ] as const
-            ).flatMap(([from, to]) => [
-                { source: from, destination: to, permanent: false },
-                { source: `/:locale(en|fa)${from}`, destination: `/:locale${to}`, permanent: false },
-            ]),
+        const pairs: ReadonlyArray<readonly [string, string, boolean]> = [
+            ["/reports/:path*", "/analytics", true],
+            ["/reports", "/analytics", true],
+            ["/settings/branding", "/design", false],
+            ["/settings", "/settings/general", false],
+            ["/shipping", "/shipping/zones", false],
+            ["/tax", "/tax/classes", false],
+            ["/branding", "/design", false],
+            ["/banners", "/design", false],
         ];
+        return pairs.flatMap(([from, to, permanent]) => [
+            { source: `/:locale(en|fa)/:shop${from}`, destination: `/:locale/:shop${to}`, permanent },
+            { source: `/:shop${from}`, destination: `/:shop${to}`, permanent },
+        ]);
     },
     turbopack: {
         root: path.resolve(import.meta.dirname, "../.."),
@@ -106,14 +100,14 @@ const nextConfig: NextConfig = {
     /**
      * The `@adonisjs/transmit-client` hard-codes `${baseUrl}/__transmit/events` for the SSE
      * handshake and `/__transmit/{subscribe,unsubscribe}` for channel management — there is no
-     * client-side override. We host the proxy under `/api/__transmit/*` (where the rest of the
-     * admin same-origin proxies live) and rewrite the top-level path here.
+     * client-side override. The client's base URL is `<origin>/<shop>` (`lib/transmit.ts`), so it
+     * calls `/<shop>/__transmit/…`, rewritten here to the per-shop proxy `/api/transmit/<shop>/…`.
      */
     async rewrites() {
         return [
             {
-                source: "/__transmit/:path*",
-                destination: "/api/transmit/:path*",
+                source: "/:shop/__transmit/:path*",
+                destination: "/api/transmit/:shop/:path*",
             },
         ];
     },

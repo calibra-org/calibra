@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import fa from "../../../../messages/fa.json";
-import Loading from "../../../app/[locale]/(authenticated)/analytics/loading";
+import Loading from "../../../app/[locale]/[shop]/(authenticated)/analytics/loading";
 
 import { AnalyticsChrome } from "./analytics-chrome";
 

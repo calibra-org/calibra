@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminMedia } from "#/lib/types";
+import { TestShop } from "#/test/shop-fixture";
 
 import messages from "../../../messages/en.json";
 
@@ -21,6 +22,8 @@ globalThis.ResizeObserver ??= class {
 
 const apiGet = vi.fn();
 vi.mock("#/lib/queries/api-client", () => ({
+    setActiveShop: () => undefined,
+    getActiveShop: () => null,
     apiGet: (...args: unknown[]) => apiGet(...args),
     apiMutate: vi.fn(),
     apiUpload: vi.fn(),
@@ -111,7 +114,9 @@ async function renderPicker(props: Partial<Parameters<typeof MediaPicker>[0]> & 
         root.render(
             <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
                 <QueryClientProvider client={client}>
-                    <MediaPicker open value={null} onOpenChange={onOpenChange} onSelect={onSelect} {...props} />
+                    <TestShop>
+                        <MediaPicker open value={null} onOpenChange={onOpenChange} onSelect={onSelect} {...props} />
+                    </TestShop>
                 </QueryClientProvider>
             </NextIntlClientProvider>,
         );

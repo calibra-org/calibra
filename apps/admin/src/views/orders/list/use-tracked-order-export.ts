@@ -12,6 +12,7 @@ import {
     type OrderExportStreamEvent,
     streamOrderExport,
 } from "#/lib/order-exports/api";
+import { shopStorageKey } from "#/lib/shop/shop-storage";
 
 /** Per-viewer convenience: the export being tracked survives a reload of the orders list. */
 const STORAGE_KEY = "raayti.admin.orders.trackedExport";
@@ -19,7 +20,7 @@ const POLLING_INTERVAL_MS = 2000;
 
 function readStoredId(): number | null {
     try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
+        const raw = window.localStorage.getItem(shopStorageKey(STORAGE_KEY));
         const id = raw === null ? Number.NaN : Number(raw);
         return Number.isInteger(id) && id > 0 ? id : null;
     } catch {
@@ -29,8 +30,8 @@ function readStoredId(): number | null {
 
 function writeStoredId(id: number | null): void {
     try {
-        if (id === null) window.localStorage.removeItem(STORAGE_KEY);
-        else window.localStorage.setItem(STORAGE_KEY, String(id));
+        if (id === null) window.localStorage.removeItem(shopStorageKey(STORAGE_KEY));
+        else window.localStorage.setItem(shopStorageKey(STORAGE_KEY), String(id));
     } catch {
         /** Storage blocked (private window, cleared site data) — tracking just won't survive a reload. */
     }

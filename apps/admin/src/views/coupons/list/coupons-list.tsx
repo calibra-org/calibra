@@ -32,6 +32,7 @@ import { splitBatchOutcome } from "#/lib/bulk/batch-outcome";
 import { formatMoney, formatNumber, formatPercent } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { runWithToast, toastBatchResult } from "#/lib/mutation-toast";
+import { adminProxyUrl } from "#/lib/queries/api-client";
 import {
     type BulkCouponPayload,
     useBulkUpdateCoupons,
@@ -595,5 +596,6 @@ function buildExportUrl(args: { tab?: string; q?: string; discountType?: string[
     if (args.q && args.q.length > 0) params.set("q", args.q);
     if (args.discountType && args.discountType.length > 0) params.set("discount_type", args.discountType.join(","));
     const qs = params.toString();
-    return qs.length > 0 ? `/api/admin/coupons/export?${qs}` : "/api/admin/coupons/export";
+    const base = adminProxyUrl("coupons/export");
+    return qs.length > 0 ? `${base}?${qs}` : base;
 }

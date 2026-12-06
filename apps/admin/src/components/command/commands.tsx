@@ -42,7 +42,9 @@ import { getPathname, usePathname, useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct } from "#/lib/products/mutations";
 import { apiGet } from "#/lib/queries/api-client";
 import { useResendConfirmation } from "#/lib/queries/orders";
-import { routes } from "#/lib/routes";
+import { accountRoutes, routes } from "#/lib/routes";
+import { type Capability, isAllowed } from "#/lib/shop/capabilities";
+import { useShop } from "#/lib/shop/shop-context";
 import type { AdminCustomer, AdminOrder, AdminProduct } from "#/lib/types";
 import { newCustomerSheet } from "#/views/customers/list/new-customer-sheet-definition";
 import { orderPreviewSheet } from "#/views/orders/list/order-preview-sheet-definition";
@@ -73,6 +75,8 @@ export interface Tools {
     customerName: (identity: CustomerIdentity) => string;
     /** Toasts the generic "that didn't work" message for a failed command. */
     failed: () => void;
+    /** Whether the member's role holds a capability (gated pages never appear as commands). */
+    can: (capability: Capability) => boolean;
 }
 
 export function useMakeTools(): Tools {
@@ -81,6 +85,7 @@ export function useMakeTools(): Tools {
     const customerNameT = useTranslations("Common.customerName");
     const locale = useLocale() as Locale;
     const router = useRouter();
+    const { shop, capabilities } = useShop();
     const pathname = usePathname();
     /** Read at run time, so a navigation doesn't rebuild every command. */
     const pathnameRef = useRef(pathname);
@@ -97,7 +102,7 @@ export function useMakeTools(): Tools {
             t,
             locale,
             navigate: (href) => router.push(href as never),
-            otherLocaleHref: () => getPathname({ href: pathnameRef.current, locale: locale === "fa" ? "en" : "fa" }),
+            otherLocaleHref: () => getPathname({ href: pathnameRef.current, locale: locale === "fa" ? "en" : "fa", shop }),
             openOrderSheet: (id) => openOrderSheet({ id }),
             openCustomerCreateSheet: () => openCustomerCreateSheet({}),
             resendConfirmation: (id) => resendAsync({ id }),
@@ -108,8 +113,22 @@ export function useMakeTools(): Tools {
                 resolveCustomerDisplay(identity, locale, { guest: customerNameT("guest"), unnamed: customerNameT("unnamed") })
                     .text,
             failed: () => toast.add({ title: t("failed"), timeout: 4000, data: { tone: "error" } }),
+            can: (capability) => isAllowed(capabilities, capability),
         }),
-        [t, statusT, customerNameT, locale, router, openOrderSheet, openCustomerCreateSheet, resendAsync, duplicateAsync, money],
+        [
+            t,
+            statusT,
+            customerNameT,
+            locale,
+            router,
+            shop,
+            capabilities,
+            openOrderSheet,
+            openCustomerCreateSheet,
+            resendAsync,
+            duplicateAsync,
+            money,
+        ],
     );
 }
 
@@ -138,7 +157,11 @@ function pageCommands(tools: Tools, navT: ReturnType<typeof useTranslations<"Nav
     return [
         ...NAV_TOP.filter((link) => link.id !== "analytics").map((link) => make(link, label(link.labelKey), <link.icon />)),
         ...ANALYTICS_REPORTS.map((report) => make(report, analytics, <BarChart3 />)),
-        ...NAV_GROUPS.flatMap((group) => group.children.map((child) => make(child, label(group.labelKey), <group.icon />))),
+        ...NAV_GROUPS.flatMap((group) =>
+            group.children
+                .filter((child) => child.capability === undefined || tools.can(child.capability))
+                .map((child) => make(child, label(group.labelKey), <group.icon />)),
+        ),
         ...NAV_FOOTER.map((link) => make(link, label(link.labelKey), <link.icon />)),
     ];
 }
@@ -174,7 +197,7 @@ function actionCommands(tools: Tools): Command[] {
             "new coupon",
             "discount",
         ]),
-        make("profile", t("actions.profile"), <User />, routes.profile.generate(), ["profile", "account", "password"]),
+        make("profile", t("actions.profile"), <User />, accountRoutes.account.generate(), ["profile", "account", "password"]),
         make("import-products", t("actions.importProducts"), <Upload />, routes.products.import.generate(), ["import", "csv"]),
         make("export-products", t("actions.exportProducts"), <Download />, routes.products.export.generate(), ["export", "csv"]),
         {

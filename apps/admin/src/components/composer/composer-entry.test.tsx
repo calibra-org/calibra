@@ -4,9 +4,20 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TestShop, testCapabilities, testShopValue } from "#/test/shop-fixture";
+
 import en from "../../../messages/en.json";
 
 import { CustomizeShopButton, CustomizeShopForm, ViewShopButton } from "./customize-shop";
+import { DesignCard } from "./design-card";
+
+vi.mock("#/lib/i18n/navigation", () => ({
+    Link: ({ children, href, ...props }: { children: ReactNode; href: string }) => (
+        <a href={href} {...props}>
+            {children}
+        </a>
+    ),
+}));
 
 /**
  * The admin's Composer entry points: "Customize shop" is a form POST (never a fetch that could leak
@@ -37,7 +48,9 @@ function render(node: ReactNode) {
     act(() => {
         root.render(
             <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Tehran">
-                <QueryClientProvider client={client}>{node}</QueryClientProvider>
+                <QueryClientProvider client={client}>
+                    <TestShop>{node}</TestShop>
+                </QueryClientProvider>
             </NextIntlClientProvider>,
         );
     });
@@ -57,7 +70,7 @@ describe("Customize shop", () => {
         );
         const form = container.querySelector<HTMLFormElement>("form")!;
         expect(form.getAttribute("method")).toBe("post");
-        expect(form.getAttribute("action")).toBe("/api/composer/launch");
+        expect(form.getAttribute("action")).toBe("/api/composer/aurora/launch");
         expect(form.getAttribute("target")).toBe("_blank");
         expect(form.querySelector<HTMLInputElement>("input[name=page]")!.value).toBe("product");
         const csrf = form.querySelector<HTMLInputElement>("input[name=csrf]")!;
@@ -84,5 +97,19 @@ describe("View shop", () => {
     it.each([null, "", "not a url", "javascript:alert(1)"])("renders nothing for %s", (storefrontUrl) => {
         render(<ViewShopButton storefrontUrl={storefrontUrl} />);
         expect(container.querySelector("[data-testid=topbar-view-shop]")).toBeNull();
+    });
+});
+
+describe("Dashboard design card", () => {
+    it("is not shown to staff, and asks the API nothing (every action on it leads to an admin page)", () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        render(
+            <TestShop value={testShopValue({ role: "staff", capabilities: testCapabilities(["design.manage"], "admin") })}>
+                <DesignCard />
+            </TestShop>,
+        );
+        expect(container.querySelector("[data-testid=dashboard-design-card]")).toBeNull();
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 });

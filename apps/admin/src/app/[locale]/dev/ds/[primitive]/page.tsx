@@ -8,8 +8,8 @@ import { PrimitiveDemo } from "#/design-system/showcase/demos";
 import { hasDemo } from "#/design-system/showcase/has-demo";
 import { getByName, PRIMITIVES } from "#/design-system/showcase/registry";
 import { ClientMessages } from "#/lib/i18n/client-messages";
-import { Link } from "#/lib/i18n/navigation";
-import { routes } from "#/lib/routes";
+import { AccountLink as Link } from "#/lib/i18n/navigation";
+import { accountRoutes } from "#/lib/routes";
 
 export async function generateStaticParams() {
     return PRIMITIVES.map((p) => ({ primitive: p.name }));
@@ -39,7 +39,10 @@ export default async function PrimitivePage({ params }: PrimitivePageProps) {
         <ClientMessages namespaces={["PanelKit"]}>
             <div className="flex flex-col gap-8">
                 <header className="flex flex-col gap-3">
-                    <Link href={routes.dev.designSystem.generate()} className="text-muted-foreground text-xs hover:underline">
+                    <Link
+                        href={accountRoutes.dev.designSystem.generate()}
+                        className="text-muted-foreground text-xs hover:underline"
+                    >
                         ← Design System
                     </Link>
                     <div className="flex items-center gap-3">

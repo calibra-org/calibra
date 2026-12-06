@@ -4,20 +4,28 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AuthBrand } from "#/components/AuthBrand";
 import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { LoginForm } from "#/components/LoginForm";
+import { SignedOutCleanup } from "#/components/signed-out-cleanup";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { getSession, redirectToNext } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
-import { Link } from "#/lib/i18n/navigation";
+import { AccountLink as Link } from "#/lib/i18n/navigation";
+import { lookupInvitation } from "#/lib/invitations/server";
+import { sanitizeNext } from "#/lib/next-param";
 import { phoneLoginEnabled } from "#/lib/phone-login";
-import { routes } from "#/lib/routes";
+import { accountRoutes } from "#/lib/routes";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
 }
 
 interface LoginPageProps extends PageProps {
-    /** `?from=signup`: the signup handoff could not sign the new owner in (expired or spent code). */
-    searchParams: Promise<{ from?: string | string[] }>;
+    /**
+     * `?from=signup`: the signup handoff could not sign the new owner in (expired or spent code).
+     * `?next=`: where to land once signed in (sanitized). `?signedOut=1`: just signed out, so this
+     * browser's cached shop data is dropped.
+     */
+    searchParams: Promise<{ from?: string | string[]; next?: string | string[]; signedOut?: string | string[] }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -29,13 +37,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function LoginPage({ params, searchParams }: LoginPageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    const fromSignup = (await searchParams).from === "signup";
+    const search = await searchParams;
+    const fromSignup = search.from === "signup";
+    const next = sanitizeNext(typeof search.next === "string" ? search.next : null);
+    /** Already signed in: go where the link was going (or the resolver). */
+    if ((await getSession()) !== null) redirectToNext(next, locale);
+    /** Arriving from an invitation: prefill the invited email. */
+    const invited = next === "/invite" || next === "/en/invite" ? await lookupInvitation(locale).catch(() => null) : null;
+    const email = invited?.kind === "live" ? invited.invitation.email : undefined;
     const phoneLogin = phoneLoginEnabled();
     const t = await getTranslations("Login");
     const tForgot = await getTranslations("ForgotPassword");
 
     return (
         <ClientMessages namespaces={["Login", "Theme"]}>
+            {search.signedOut === "1" && <SignedOutCleanup />}
             <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
                 <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
                     <ThemeToggle />
@@ -57,10 +73,16 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
                             {fromSignup && phoneLogin && (
                                 <p className="mb-5 rounded-md bg-info-subtle px-3 py-2 text-info text-ui">{t("fromSignup")}</p>
                             )}
-                            <LoginForm locale={locale} phoneLogin={phoneLogin} defaultMethod={fromSignup ? "mobile" : "email"} />
+                            <LoginForm
+                                locale={locale}
+                                next={next}
+                                email={email}
+                                phoneLogin={phoneLogin}
+                                defaultMethod={fromSignup ? "mobile" : "email"}
+                            />
                             <div className="mt-4 text-center">
                                 <Link
-                                    href={routes.forgotPassword.generate()}
+                                    href={accountRoutes.forgotPassword.generate()}
                                     className="text-muted-foreground text-ui underline-offset-4 hover:text-foreground hover:underline"
                                 >
                                     {tForgot("link")}

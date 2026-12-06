@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { inShop, login } from "./support";
+
 /**
  * Visual + behavioural regression for the sticky select / actions columns on every list page
  * that uses the shared `DataTable`. The customers list is the canonical consumer the original
@@ -8,22 +10,10 @@ import { expect, test } from "@playwright/test";
  * (`select` / `actions`) inside `data-table.tsx` — no per-page wiring required.
  */
 
-const LOGIN_EMAIL = process.env.ADMIN_LOGIN_EMAIL ?? "admin@bulk.raayti.dev";
-const LOGIN_PASSWORD = process.env.ADMIN_LOGIN_PASSWORD ?? "Passw0rd1!";
-
-async function login(page: import("@playwright/test").Page) {
-    await page.goto("/login");
-    if (!page.url().includes("/login")) return;
-    await page.getByLabel(/ایمیل|email/i).fill(LOGIN_EMAIL);
-    await page.getByLabel(/رمز|password/i).fill(LOGIN_PASSWORD);
-    await page.getByRole("button", { name: /ورود|sign in|login/i }).click();
-    await page.waitForURL(/\/dashboard|\/$/);
-}
-
 test.describe("DataTable sticky columns", () => {
     test("select column stays pinned on customers list under horizontal scroll", async ({ page }) => {
         await login(page);
-        await page.goto("/customers");
+        await page.goto(inShop("/customers"));
         const table = page.locator("table").first();
         await expect(table).toBeVisible();
 
@@ -44,7 +34,7 @@ test.describe("DataTable sticky columns", () => {
 
     test("actions column stays pinned on customers list under horizontal scroll", async ({ page }) => {
         await login(page);
-        await page.goto("/customers");
+        await page.goto(inShop("/customers"));
 
         const scroller = page.locator("[data-grid]").first();
         const initialActions = await page.locator('[data-sticky="end"]').first().boundingBox();
@@ -60,7 +50,7 @@ test.describe("DataTable sticky columns", () => {
 
     test("checkbox is fully visible (no vertical clip) at scrollLeft=0 and max", async ({ page }) => {
         await login(page);
-        await page.goto("/customers");
+        await page.goto(inShop("/customers"));
 
         const checkbox = page
             .locator('[data-sticky="start"] [role="checkbox"], [data-sticky="start"] [data-slot="checkbox"]')
@@ -82,7 +72,7 @@ test.describe("DataTable sticky columns", () => {
 
     test("coupons list inherits the same sticky behavior", async ({ page }) => {
         await login(page);
-        await page.goto("/coupons");
+        await page.goto(inShop("/coupons"));
 
         const table = page.locator("table").first();
         await expect(table).toBeVisible();
@@ -99,7 +89,7 @@ test.describe("DataTable sticky columns", () => {
 
     test("RTL layout pins the select column on the right edge", async ({ page }) => {
         await login(page);
-        await page.goto("/customers");
+        await page.goto(inShop("/customers"));
         await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
         const selectCell = page.locator('[data-sticky="start"]').first();
@@ -114,7 +104,7 @@ test.describe("DataTable sticky columns", () => {
 
     test("LTR layout pins the select column on the left edge", async ({ page }) => {
         await login(page);
-        await page.goto("/en/customers");
+        await page.goto(inShop("/en/customers"));
         await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 
         const selectCell = page.locator('[data-sticky="start"]').first();

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 export type AdminDateTimeSettings = AdminSchemas["schemas"]["AdminDateTimeSettings"];
 export type AdminDateTimeSettingsUpdate = AdminSchemas["schemas"]["AdminDateTimeSettingsUpdate"];
@@ -32,10 +33,11 @@ export function useDateTimeSettings({ observeOnly = false }: { observeOnly?: boo
 /** Saves a partial Date & Time-tab update; refreshes the cached settings on success. */
 export function useUpdateDateTimeSettings() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (body: AdminDateTimeSettingsUpdate) =>
-            apiMutate<{ data: AdminDateTimeSettings }>("PATCH", "settings/datetime", { locale, body }),
+            apiMutate<{ data: AdminDateTimeSettings }>("PATCH", "settings/datetime", { shop, locale, body }),
         onSuccess: (res) => {
             qc.setQueryData(KEY(locale), res);
         },

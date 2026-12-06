@@ -14,6 +14,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { useHydrated } from "#/lib/hooks/use-hydrated";
 
 import { skipUnchangedWrites } from "./persist";
+import { ACCESS_RELOAD_MARKER, queryErrorAction, queryStoreName } from "./query-errors";
 
 const ReactQueryDevtools =
     process.env.NODE_ENV === "development"
@@ -38,36 +39,50 @@ const PERSIST_BUSTER = "v2";
 
 const STORE_KEY = "react-query-cache";
 
-/**
- * Per-origin IDB database name. Different spins / staging / production all hit different
- * origins (`admin.<slug>.raayti.localhost:<caddyHttps>`, `admin.staging.example.com`, …); giving
- * each its own IDB database prevents one environment's cache from rehydrating into another.
- * Falls back to a stable name on the server (the persister is window-only anyway, but the
- * function gets evaluated during static analysis too).
- */
-function storeName(): string {
-    if (typeof window === "undefined") return "raayti-admin-query-cache";
-    return `raayti-admin-query-cache:${window.location.host}`;
-}
-
 /** How long data counts as fresh, per query family. */
 const LIST_STALE_MS = 30 * 1000;
 const ANALYTICS_STALE_MS = 2 * 60 * 1000;
 const SETTINGS_STALE_MS = 10 * 60 * 1000;
 
 /**
- * A query that comes back 401 means the session is gone (the BFF has already cleared the cookie).
- * A page reused from the router cache (`staleTimes`) never renders on the server, so nothing else
- * would bounce the operator to the sign-in page: do it here, once, with a full load so no state of
- * the old session survives.
+ * A query that fails about the sign-in or the membership (`queryErrorAction`): a 401 sends the
+ * browser to sign in with `next` set to this page (the BFF already cleared the cookie, and a page
+ * reused from the router cache never renders on the server, so nothing else would); a removed
+ * membership, a lowered role or a closed shop reloads once so the server layout decides. Both are
+ * full loads, so no state of the old access survives.
  */
-let signingOut = false;
-function redirectOnUnauthorized(error: unknown): void {
-    if (signingOut || typeof window === "undefined") return;
-    if ((error as { status?: unknown } | null)?.status !== 401) return;
-    signingOut = true;
-    const prefix = document.documentElement.lang === "en" ? "/en" : "";
-    window.location.assign(`${prefix}/login`);
+let leaving = false;
+function onQueryError(error: unknown): void {
+    if (leaving || typeof window === "undefined") return;
+    const marker = readReloadMarker();
+    const action = queryErrorAction(error, {
+        locale: document.documentElement.lang,
+        current: `${window.location.pathname}${window.location.search}`,
+        now: Date.now(),
+        lastReloadAt: marker,
+    });
+    if (action.kind === "none") return;
+    leaving = true;
+    if (action.kind === "signIn") {
+        window.location.assign(action.href);
+        return;
+    }
+    try {
+        window.sessionStorage.setItem(ACCESS_RELOAD_MARKER, String(Date.now()));
+    } catch {
+        /** Storage refused (private mode): the reload still happens, only the loop guard is lost. */
+    }
+    window.location.reload();
+}
+
+function readReloadMarker(): number | null {
+    try {
+        const raw = window.sessionStorage.getItem(ACCESS_RELOAD_MARKER);
+        const value = raw === null ? Number.NaN : Number(raw);
+        return Number.isFinite(value) ? value : null;
+    } catch {
+        return null;
+    }
 }
 
 /**
@@ -89,7 +104,7 @@ function redirectOnUnauthorized(error: unknown): void {
  */
 function buildClient(): QueryClient {
     const client = new QueryClient({
-        queryCache: new QueryCache({ onError: redirectOnUnauthorized }),
+        queryCache: new QueryCache({ onError: onQueryError }),
         defaultOptions: {
             queries: {
                 staleTime: LIST_STALE_MS,
@@ -108,13 +123,13 @@ function buildClient(): QueryClient {
 
 /**
  * idb-keyval storage adapter shaped like the Web Storage API the async-storage persister expects.
- * Lives in a per-origin IDB database (see {@link storeName}) so it doesn't collide with other
- * idb-keyval consumers AND so different environments don't pollute each other's cache. The DB
- * can be wiped wholesale via the browser's site-data UI when needed.
+ * Lives in one IDB database per origin, account and shop (`queryStoreName`): different environments
+ * never pollute each other, and one shop's dashboard snapshot never paints in another shop or for
+ * another account on a shared computer. Sign-out deletes them (`clearQueryStores`).
  */
-function buildPersister() {
-    if (typeof window === "undefined") return undefined;
-    const idbStore = createStore(storeName(), "kv");
+function buildPersister(accountId: number, shop: string | null) {
+    if (typeof window === "undefined" || shop === null) return undefined;
+    const idbStore = createStore(queryStoreName(window.location.host, accountId, shop), "kv");
     const persister = createAsyncStoragePersister({
         storage: {
             getItem: async (key) => {
@@ -179,7 +194,8 @@ function usePersistedCache(client: QueryClient, persister: ReturnType<typeof bui
 }
 
 /**
- * Holds the QueryClient for the authenticated admin tree. Created lazily inside `useState` so each
+ * Holds the QueryClient for one shop's admin tree; the shell keys it by shop, so a switch never
+ * carries a cache across. Created lazily inside `useState` so each
  * browser session gets exactly one client (React Strict Mode + Fast Refresh both call the render
  * twice but `useState`'s initializer only runs once per mount); SSR renders construct their own
  * one-shot client that is discarded immediately after streaming finishes.
@@ -189,9 +205,18 @@ function usePersistedCache(client: QueryClient, persister: ReturnType<typeof bui
  *
  * @see {@link https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr}
  */
-export function QueryProvider({ children }: { children: React.ReactNode }) {
+export function QueryProvider({
+    children,
+    accountId,
+    shop,
+}: {
+    children: React.ReactNode;
+    accountId: number;
+    /** `null` on account pages: nothing is persisted there. */
+    shop: string | null;
+}) {
     const [client] = useState(buildClient);
-    const [persister] = useState(buildPersister);
+    const [persister] = useState(() => buildPersister(accountId, shop));
 
     const hydrated = useHydrated();
     usePersistedCache(client, persister);

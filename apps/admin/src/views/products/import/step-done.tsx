@@ -36,6 +36,7 @@ import { Link } from "#/lib/i18n/navigation";
 import { importErrorReportUrl, listImportErrors, retryFailedImport, retryImportRow, rollbackImport } from "#/lib/imports/api";
 import type { ProductImportErrorRow, ProductImportRow } from "#/lib/imports/types";
 import { routes } from "#/lib/routes";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { cn } from "#/lib/utils";
 
 import { OutcomeMeta, OutcomeRow } from "./outcome-row";
@@ -57,6 +58,7 @@ const FIRST_ERRORS_PAGE_SIZE = 50;
 export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps): React.JSX.Element {
     const t = useTranslations("ProductsImport.done");
     const locale = useLocale();
+    const shop = useShopSlug();
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
 
     const [row, setRow] = useState<ProductImportRow>(importRow);
@@ -95,7 +97,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
         setRollbackError(null);
         setRollbackPending(true);
         try {
-            const response = await rollbackImport(row.id, locale);
+            const response = await rollbackImport(row.id, locale, shop);
             setRow(response.data);
             setConfirmRollback(false);
         } catch (err) {
@@ -103,7 +105,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
         } finally {
             setRollbackPending(false);
         }
-    }, [locale, row.id, t]);
+    }, [locale, shop, row.id, t]);
 
     const handleRetryRow = useCallback(
         async (errorRow: ProductImportErrorRow) => {
@@ -113,6 +115,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                     row.id,
                     { error_id: errorRow.id, value: value === "" ? null : value },
                     locale,
+                    shop,
                 );
                 setErrors((current) => current.map((e) => (e.id === errorRow.id ? response.data : e)));
                 setRetryErrors((current) => {
@@ -127,7 +130,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                 }));
             }
         },
-        [edits, locale, row.id, t],
+        [edits, locale, row.id, shop, t],
     );
 
     const handleRetryAll = useCallback(async () => {
@@ -142,11 +145,12 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                     })),
                 },
                 locale,
+                shop,
             );
         } finally {
             setRetryAllPending(false);
         }
-    }, [edits, errors, locale, row.id]);
+    }, [edits, errors, locale, shop, row.id]);
 
     const statusTone = useMemo(() => statusToTone(row.status), [row.status]);
 

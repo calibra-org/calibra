@@ -33,7 +33,7 @@ function useResendCountdown(sentAt: number | undefined): number {
  * after "send" is conditional on purpose. Works without JS (plain form posts to the server action);
  * the code field takes Persian or Latin digits and offers SMS autofill (`one-time-code`).
  */
-export function PhoneLoginForm({ locale }: { locale: string }) {
+export function PhoneLoginForm({ locale, next }: { locale: string; next: string }) {
     const t = useTranslations("Login");
     const [state, formAction, pending] = useActionState(loginWithOtpAction, initialState);
     const onCodeStep = state.step === "code";
@@ -59,6 +59,7 @@ export function PhoneLoginForm({ locale }: { locale: string }) {
     return (
         <form action={formAction} className="flex flex-col gap-5" noValidate>
             <input type="hidden" name="__locale" value={locale} />
+            <input type="hidden" name="next" value={next} />
 
             {onCodeStep ? (
                 <>

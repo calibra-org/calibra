@@ -4,6 +4,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TestShop } from "#/test/shop-fixture";
+
 import en from "../../../messages/en.json";
 
 import { LinkPickerPanel } from "./link-picker-panel";
@@ -72,7 +74,9 @@ async function mount(onPick: (link: LinkValue, target: LinkTarget | null) => voi
     await act(async () => {
         root.render(
             <NextIntlClientProvider locale="en" messages={en}>
-                <LinkPickerPanel value={null} onPick={onPick} onClose={onClose} />
+                <TestShop>
+                    <LinkPickerPanel value={null} onPick={onPick} onClose={onClose} />
+                </TestShop>
             </NextIntlClientProvider>,
         );
     });
@@ -105,7 +109,7 @@ async function type(value: string) {
 describe("LinkPickerPanel", () => {
     it("lists suggestions as a grouped listbox and highlights the first option", async () => {
         await mount(() => {});
-        expect(requested[0]).toBe("/api/admin/links/search");
+        expect(requested[0]).toBe("/api/admin/aurora/links/search");
         const options = container.querySelectorAll('[role="option"]');
         expect([...options].map((option) => option.textContent)).toEqual([
             expect.stringContaining("Phones"),

@@ -3,8 +3,8 @@ import { setRequestLocale } from "next-intl/server";
 import { Badge } from "#/components/ui/badge";
 import { Card } from "#/components/ui/card";
 import { getByTier, PRIMITIVES } from "#/design-system/showcase/registry";
-import { Link } from "#/lib/i18n/navigation";
-import { routes } from "#/lib/routes";
+import { AccountLink as Link } from "#/lib/i18n/navigation";
+import { accountRoutes } from "#/lib/routes";
 
 export default async function DesignSystemOverviewPage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
@@ -41,7 +41,7 @@ export default async function DesignSystemOverviewPage({ params }: { params: Pro
                 <div className="flex flex-wrap items-center gap-2 pt-2">
                     <Badge variant="secondary">Dev-only — gated behind NODE_ENV !== "production"</Badge>
                     <Badge variant="outline">
-                        <Link href={routes.dev.tokens.generate()} className="hover:underline">
+                        <Link href={accountRoutes.dev.tokens.generate()} className="hover:underline">
                             View tokens →
                         </Link>
                     </Badge>
@@ -62,7 +62,10 @@ export default async function DesignSystemOverviewPage({ params }: { params: Pro
                         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                             {primitives.map((p) => (
                                 <li key={p.name}>
-                                    <Link href={routes.dev.primitive.generate({ primitive: p.name }) as never} className="block">
+                                    <Link
+                                        href={accountRoutes.dev.primitive.generate({ primitive: p.name }) as never}
+                                        className="block"
+                                    >
                                         <Card title={p.label} className="h-full transition-colors hover:border-border-strong">
                                             <p className="text-muted-foreground text-sm">{p.description}</p>
                                             <code className="mt-2 block text-muted-foreground text-xs">{p.importPath}</code>

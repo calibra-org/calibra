@@ -1,31 +1,78 @@
 import createMiddleware from "next-intl/middleware";
-import { type NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
+import { contentSecurityPolicy, createNonce } from "#/lib/csp";
 import { routing } from "#/lib/i18n/routing";
-import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
+import { REQUEST_URL_HEADER } from "#/lib/tenant/constants";
+import { legacyRedirectTarget } from "#/lib/tenant/legacy-redirect";
 
 const handleI18n = createMiddleware(routing);
 
+const DEV = process.env.NODE_ENV === "development";
+
+/** Paths the app serves as-is on the admin host: route handlers, the SSE rewrite and static files. */
+function isPassThrough(pathname: string): boolean {
+    return (
+        pathname === "/api" ||
+        pathname.startsWith("/api/") ||
+        pathname.startsWith("/_next/") ||
+        pathname === "/__transmit" ||
+        pathname.startsWith("/__transmit/") ||
+        /^\/[^/]+\/__transmit(?:\/|$)/.test(pathname) ||
+        /\/[^/]+\.[a-z0-9]+$/i.test(pathname)
+    );
+}
+
 /**
- * Admin request pipeline. Tenant resolution (RULE A) runs in front of next-intl: the admin is
- * per-tenant, so a `Host` that names no shop — the apex/root, bare `localhost`, or the per-spin
- * infra hosts (`*.raayti.localhost`) — renders the platform "unknown shop" page instead of any shop's
- * login or data. A shop host (`<slug>.admin.<root>` or `admin.<domain>`) is delegated to next-intl
- * for locale routing.
+ * The admin's request pipeline (`docs/multi-workspace.md` §5.2.2), in front of every request:
  *
- * The tenant ref itself is not forwarded as a request header here: every server context
- * (`apiServer()`, the `/api/admin` proxy, login + session checks) resolves it from the `Host` header
- * directly (`lib/tenant/current-tenant.ts`), so there is one source of truth and no dependence on
- * the middleware-override-header dance — which the `/api` matcher exclusion would break anyway.
+ * 1. **An old per-shop host** (`<slug>.admin.<domain>`) answers before anything else: a 308 to
+ *    `admin.<domain>/<slug>/<rest>` with the query kept (`legacyRedirectTarget`), the token landings
+ *    and account pages to their root-level homes, a JSON 404 `E_MOVED` for stale API and SSE calls.
+ *    No shop is looked up, so the redirect reveals nothing.
+ * 2. **Route handlers, SSE and files** pass through untouched (they set their own headers).
+ * 3. **Pages** get a fresh CSP nonce (request + response header, `#/lib/csp`) and the requested path
+ *    in `x-admin-url`, which the server guards use as the sign-in page's `next`; then next-intl's
+ *    locale routing (Persian unprefixed, English under `/en`).
  */
-export default function middleware(request: NextRequest) {
-    const ref = tenantRefFor(resolveHost(request.headers.get("host")));
-    if (ref === null) {
-        return NextResponse.rewrite(new URL(`/${routing.defaultLocale}/unknown-shop`, request.url));
+export default function proxy(request: NextRequest) {
+    const legacy = legacyRedirectTarget({
+        host: request.headers.get("host"),
+        pathname: request.nextUrl.pathname,
+        search: request.nextUrl.search,
+        forwardedProto: request.headers.get("x-forwarded-proto"),
+    });
+    if (legacy !== null) {
+        if (legacy.kind === "redirect") {
+            return new NextResponse(null, {
+                status: 308,
+                headers: { location: legacy.location, "cache-control": "no-store", "referrer-policy": "no-referrer" },
+            });
+        }
+        if (legacy.kind === "moved") {
+            return NextResponse.json(
+                { errors: [{ code: "E_MOVED", message: "The admin moved to one address." }] },
+                { status: 404 },
+            );
+        }
+        return new NextResponse(null, { status: 404 });
     }
-    return handleI18n(request);
+
+    if (isPassThrough(request.nextUrl.pathname)) return NextResponse.next();
+
+    const nonce = createNonce();
+    const policy = contentSecurityPolicy(nonce, DEV);
+    const headers = new Headers(request.headers);
+    headers.set("x-nonce", nonce);
+    headers.set("content-security-policy", policy);
+    headers.set(REQUEST_URL_HEADER, `${request.nextUrl.pathname}${request.nextUrl.search}`);
+
+    const response = handleI18n(new NextRequest(request.url, { headers, method: request.method }));
+    response.headers.set("content-security-policy", policy);
+    if (/^\/(?:en\/)?invite(?:\/|$)/.test(request.nextUrl.pathname)) response.headers.set("referrer-policy", "no-referrer");
+    return response;
 }
 
 export const config = {
-    matcher: ["/((?!api|__transmit|_next|_vercel|.*\\..*).*)"],
+    matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

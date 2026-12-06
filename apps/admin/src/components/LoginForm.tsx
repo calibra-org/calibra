@@ -16,6 +16,10 @@ export type LoginMethod = "mobile" | "email";
 
 interface LoginFormProps {
     locale: string;
+    /** Where to go once signed in: a sanitized `next`, else `/` (the resolver). */
+    next?: string;
+    /** Pre-filled email (the invited address when signing in to accept an invitation). */
+    email?: string;
     /** The tab shown first: `mobile` after a signup handoff that could not sign the owner in. */
     defaultMethod?: LoginMethod;
     /**
@@ -27,30 +31,31 @@ interface LoginFormProps {
 
 const initialState: { ok: boolean; error: string | null; redirectTo?: string } = { ok: false, error: null };
 
-/** Seed-admin credentials pre-filled only in local dev, so production never ships them in the page. */
-const DEV_PREFILL =
-    process.env.NODE_ENV === "development" ? { email: "admin@bulk.raayti.dev", password: "Passw0rd1!" } : undefined;
+/**
+ * The shared dev account (owner of aurora, admin of mehr, staff of kasra) pre-filled only in local
+ * dev, so production never ships it in the page.
+ */
+const DEV_PREFILL = process.env.NODE_ENV === "development" ? { email: "team@raayti.dev", password: "Passw0rd1!" } : undefined;
 
 /**
  * The admin's sign-in card body: a mobile tab (phone + one-time code, owners only) and an email tab
  * (email + password), or the email form alone while phone login is off. Each tab is its own form
  * and server action.
  */
-export function LoginForm({ locale, defaultMethod = "email", phoneLogin = false }: LoginFormProps) {
-    if (!phoneLogin) return <EmailLoginForm locale={locale} />;
-    return <LoginMethodTabs locale={locale} defaultMethod={defaultMethod} emailForm={<EmailLoginForm locale={locale} />} />;
+export function LoginForm({ locale, next = "/", email, defaultMethod = "email", phoneLogin = false }: LoginFormProps) {
+    const emailForm = <EmailLoginForm locale={locale} next={next} email={email} />;
+    if (!phoneLogin) return emailForm;
+    return <LoginMethodTabs locale={locale} next={next} defaultMethod={defaultMethod} emailForm={emailForm} />;
 }
 
-function EmailLoginForm({ locale }: { locale: string }) {
+function EmailLoginForm({ locale, next, email }: { locale: string; next: string; email?: string }) {
     const t = useTranslations("Login");
     const [state, formAction, pending] = useActionState(loginAction, initialState);
 
     /**
-     * Navigate on the **client** after a successful login. A server-action `redirect()` would make
-     * Next sub-render the destination through its own loopback origin, dropping the tenant subdomain
-     * and flashing the "unknown shop" page; a real browser navigation keeps the shop's `Host`. A
-     * full-document `assign` (not a soft router push) guarantees the authenticated layout re-renders
-     * against the freshly-set session cookie.
+     * Navigate on the **client** after a successful login: a full-document `assign` (not a soft
+     * router push) guarantees the shop shell re-renders against the freshly-set session cookie, with
+     * no React state of the signed-out page carried over.
      */
     useEffect(() => {
         if (state.ok && state.redirectTo) window.location.assign(state.redirectTo);
@@ -59,6 +64,7 @@ function EmailLoginForm({ locale }: { locale: string }) {
     return (
         <form action={formAction} className="flex flex-col gap-5">
             <input type="hidden" name="__locale" value={locale} />
+            <input type="hidden" name="next" value={next} />
 
             <div className="flex flex-col gap-1.5 text-ui">
                 <Label htmlFor="login-email">{t("email")}</Label>
@@ -69,7 +75,7 @@ function EmailLoginForm({ locale }: { locale: string }) {
                     name="email"
                     autoComplete="email"
                     required
-                    defaultValue={DEV_PREFILL?.email}
+                    defaultValue={email ?? DEV_PREFILL?.email}
                     aria-invalid={state.error !== null}
                 />
             </div>

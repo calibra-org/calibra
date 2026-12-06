@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProxyError } from "#/lib/queries/api-client";
 import type { PageReference } from "#/lib/queries/pages";
+import { TestShop } from "#/test/shop-fixture";
 
 import en from "../../../../messages/en.json";
 
@@ -63,7 +64,9 @@ async function render(node: ReactNode) {
     await act(async () => {
         root.render(
             <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Tehran">
-                <QueryClientProvider client={client}>{node}</QueryClientProvider>
+                <QueryClientProvider client={client}>
+                    <TestShop>{node}</TestShop>
+                </QueryClientProvider>
             </NextIntlClientProvider>,
         );
     });

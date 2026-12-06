@@ -8,6 +8,7 @@ import { useLocale } from "next-intl";
 import { useEditingLocale } from "#/components/localized";
 import { localizedRowText, withTranslation } from "#/components/localized/translation-rows";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import type { AdminAttributeTerm } from "#/lib/types";
 
 import { deleteEach } from "../../_shared/taxonomy-mutations";
@@ -81,10 +82,11 @@ export function useAttributeTermsList(params: TermsListParams): UseQueryResult<A
 export function useReorderAttributeTerms(attributeId: number) {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const key = listKey(attributeId);
     return useMutation({
         mutationFn: (ids: number[]) =>
-            apiMutate<TermListEnvelope>("POST", `attributes/${attributeId}/terms/reorder`, { locale, body: { ids } }),
+            apiMutate<TermListEnvelope>("POST", `attributes/${attributeId}/terms/reorder`, { shop, locale, body: { ids } }),
         onMutate: async (ids) => {
             await queryClient.cancelQueries({ queryKey: key });
             const previous = queryClient.getQueriesData<TermListEnvelope>({ queryKey: key });
@@ -123,9 +125,11 @@ export function useCreateAttributeTerm() {
     const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<TermResourceEnvelope, Error, CreateTermInput>({
         mutationFn: (input) =>
             apiMutate<TermResourceEnvelope>("POST", `attributes/${input.attributeId}/terms`, {
+                shop,
                 locale,
                 body: {
                     translations: [
@@ -159,6 +163,7 @@ export function useUpdateAttributeTerm() {
     const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<
         TermResourceEnvelope,
         Error,
@@ -167,6 +172,7 @@ export function useUpdateAttributeTerm() {
     >({
         mutationFn: ({ attributeId, id, name, slug, description }) =>
             apiMutate<TermResourceEnvelope>("PATCH", `attributes/${attributeId}/terms/${id}`, {
+                shop,
                 locale,
                 body: {
                     translations: [
@@ -206,6 +212,7 @@ export function useUpdateAttributeTerm() {
 export function useDeleteAttributeTerm() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<
         void,
         Error,
@@ -213,7 +220,7 @@ export function useDeleteAttributeTerm() {
         { previous: [readonly unknown[], TermListEnvelope | undefined][] }
     >({
         mutationFn: async ({ attributeId, id }) => {
-            await apiMutate<void>("DELETE", `attributes/${attributeId}/terms/${id}`, { locale });
+            await apiMutate<void>("DELETE", `attributes/${attributeId}/terms/${id}`, { shop, locale });
         },
         onMutate: async ({ attributeId, id }) => {
             const key = listKey(attributeId);
@@ -242,6 +249,7 @@ export function useDeleteAttributeTerm() {
 export function useBulkDeleteAttributeTerms() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<
         void,
         Error,
@@ -249,7 +257,7 @@ export function useBulkDeleteAttributeTerms() {
         { previous: [readonly unknown[], TermListEnvelope | undefined][] }
     >({
         mutationFn: async ({ attributeId, ids }) => {
-            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `attributes/${attributeId}/terms/${id}`, { locale }));
+            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `attributes/${attributeId}/terms/${id}`, { shop, locale }));
         },
         onMutate: async ({ attributeId, ids }) => {
             const key = listKey(attributeId);

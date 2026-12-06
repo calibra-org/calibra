@@ -1,8 +1,13 @@
 "use client";
 
-import { getCsrfToken } from "#/lib/queries/api-client";
+import { getActiveShop, getCsrfToken } from "#/lib/queries/api-client";
 
 import type { ComposerTarget } from "./customize-shop";
+
+/** The launch route of `shop`'s Composer (`/api/composer/<shop>/launch`). */
+export function composerLaunchAction(shop: string): string {
+    return `/api/composer/${encodeURIComponent(shop)}/launch`;
+}
 
 /**
  * Opening the Composer from code instead of a `<CustomizeShopForm>`: the same form POST to the
@@ -30,13 +35,16 @@ export function reserveComposerTab(): { name: string; close: () => void } | null
 }
 
 /**
- * Submits the launch form for `target` into `windowName` (a reserved tab) or a new tab. The CSRF
- * double-submit value is read from the cookie at submit time, exactly like `CustomizeShopForm`.
+ * Submits the launch form for `target` into `windowName` (a reserved tab) or a new tab, for the shop
+ * on screen (a shop switch is a full navigation, so the active shop is always the one rendered). The
+ * CSRF double-submit value is read from the cookie at submit time, exactly like `CustomizeShopForm`.
  */
 export function launchComposer(target: ComposerTarget, locale: string, windowName = "_blank"): void {
+    const shop = getActiveShop();
+    if (shop === null) return;
     const form = document.createElement("form");
     form.method = "post";
-    form.action = "/api/composer/launch";
+    form.action = composerLaunchAction(shop);
     form.target = windowName;
     form.hidden = true;
     const fields: Record<string, string> = { csrf: getCsrfToken() ?? "", page: target, locale };

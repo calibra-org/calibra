@@ -6,6 +6,7 @@ import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 export type AdminDeal = AdminSchemas["schemas"]["AdminDeal"];
 export type AdminDealStatus = AdminSchemas["schemas"]["AdminDealStatus"];
@@ -67,9 +68,10 @@ export function useDeal(id: number | null) {
 
 export function useCreateDeal() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (body: AdminDealCreate) => apiMutate<{ data: AdminDeal }>("POST", "deals", { locale, body }),
+        mutationFn: (body: AdminDealCreate) => apiMutate<{ data: AdminDeal }>("POST", "deals", { shop, locale, body }),
         onSuccess: () => qc.invalidateQueries({ queryKey: DEALS }),
     });
 }
@@ -80,19 +82,21 @@ export function useCreateDeal() {
  */
 export function useUpdateDeal() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: ({ id, body }: { id: number; body: AdminDealUpdate }) =>
-            apiMutate<{ data: AdminDeal }>("PATCH", `deals/${id}`, { locale, body }),
+            apiMutate<{ data: AdminDeal }>("PATCH", `deals/${id}`, { shop, locale, body }),
         onSuccess: () => qc.invalidateQueries({ queryKey: DEALS }),
     });
 }
 
 export function useDeleteDeal() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (id: number) => apiMutate<unknown>("DELETE", `deals/${id}`, { locale }),
+        mutationFn: (id: number) => apiMutate<unknown>("DELETE", `deals/${id}`, { shop, locale }),
         onSuccess: () => qc.invalidateQueries({ queryKey: DEALS }),
     });
 }
@@ -100,10 +104,11 @@ export function useDeleteDeal() {
 /** Bulk add (or, with `dry_run`, preview the computed prices without writing). */
 export function useBulkDeals() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (body: AdminDealBulkRequest) =>
-            apiMutate<{ data: AdminDealBulkRow[] }>("POST", "deals/bulk", { locale, body }).then((res) => res.data),
+            apiMutate<{ data: AdminDealBulkRow[] }>("POST", "deals/bulk", { shop, locale, body }).then((res) => res.data),
         onSuccess: (_rows, body) => {
             if (!body.dry_run) void qc.invalidateQueries({ queryKey: DEALS });
         },
@@ -116,10 +121,11 @@ export function useBulkDeals() {
  */
 export function useReorderDeals() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     const key = DEALS_KEY(locale, "all");
     return useMutation({
-        mutationFn: (ids: number[]) => apiMutate<AdminDealList>("POST", "deals/reorder", { locale, body: { ids } }),
+        mutationFn: (ids: number[]) => apiMutate<AdminDealList>("POST", "deals/reorder", { shop, locale, body: { ids } }),
         onMutate: async (ids) => {
             await qc.cancelQueries({ queryKey: key });
             const previous = qc.getQueryData<AdminDealList>(key);
@@ -163,32 +169,35 @@ export function useCollection(id: number | null) {
 
 export function useSaveCollection() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: ({ id, body }: { id: number | null; body: AdminCollectionCreate | AdminCollectionUpdate }) =>
             id === null
-                ? apiMutate<{ data: AdminCollection }>("POST", "collections", { locale, body })
-                : apiMutate<{ data: AdminCollection }>("PATCH", `collections/${id}`, { locale, body }),
+                ? apiMutate<{ data: AdminCollection }>("POST", "collections", { shop, locale, body })
+                : apiMutate<{ data: AdminCollection }>("PATCH", `collections/${id}`, { shop, locale, body }),
         onSuccess: () => qc.invalidateQueries({ queryKey: COLLECTIONS }),
     });
 }
 
 export function useDeleteCollection() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (id: number) => apiMutate<unknown>("DELETE", `collections/${id}`, { locale }),
+        mutationFn: (id: number) => apiMutate<unknown>("DELETE", `collections/${id}`, { shop, locale }),
         onSuccess: () => qc.invalidateQueries({ queryKey: COLLECTIONS }),
     });
 }
 
 export function useReorderCollections() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     const key = COLLECTIONS_KEY(locale);
     return useMutation({
         mutationFn: (ids: number[]) =>
-            apiMutate<{ data: AdminCollection[] }>("POST", "collections/reorder", { locale, body: { ids } }),
+            apiMutate<{ data: AdminCollection[] }>("POST", "collections/reorder", { shop, locale, body: { ids } }),
         onMutate: async (ids) => {
             await qc.cancelQueries({ queryKey: key });
             const previous = qc.getQueryData<{ data: AdminCollection[] }>(key);
@@ -211,10 +220,11 @@ export function useReorderCollections() {
 /** What a rule set matches right now (count + first products) — the rule builder's live preview. */
 export function useCollectionPreview(rules: CollectionRules | null) {
     const locale = useLocale();
+    const shop = useShopSlug();
     return useQuery({
         queryKey: [...COLLECTIONS, "preview", rules, { locale }],
         queryFn: () =>
-            apiMutate<{ data: AdminCollectionPreview }>("POST", "collections/preview", { locale, body: { rules } }).then(
+            apiMutate<{ data: AdminCollectionPreview }>("POST", "collections/preview", { shop, locale, body: { rules } }).then(
                 (res) => res.data,
             ),
         enabled: rules !== null,

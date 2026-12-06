@@ -2,7 +2,7 @@
 
 import type { AdminSchemas } from "@raayti/sdk";
 
-import { apiGet } from "#/lib/queries/api-client";
+import { adminProxyUrl, apiGet } from "#/lib/queries/api-client";
 import { getTransmit } from "#/lib/transmit";
 
 /** One queued orders export, as `GET /orders/exports/:id` returns it. */
@@ -32,7 +32,7 @@ export function getOrderExport(id: number, locale: string, signal?: AbortSignal)
 
 /** Same-origin proxy URL for the finished file — `token` comes from the stream or {@link getOrderExport}. */
 export function orderExportDownloadUrl(id: number, token: string): string {
-    return `/api/admin/orders/exports/${id}/download?${new URLSearchParams({ token }).toString()}`;
+    return adminProxyUrl(`orders/exports/${id}/download`, { token });
 }
 
 /** Starts a browser download of `href` without navigating away from the panel. */

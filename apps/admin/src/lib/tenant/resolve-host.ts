@@ -1,68 +1,58 @@
-import { ADMIN_ROOT } from "./constants";
+import { ADMIN_ROOT, SHOP_SLUG_RE } from "./constants";
 
 /**
- * Classification of a request `Host` reaching the admin panel:
- * - `subdomain` — a shop's admin at `<slug>.<ADMIN_ROOT>` (e.g. `aurora.admin.raayti.com`).
- * - `custom` — a shop's mapped admin domain `admin.<domain>` (e.g. `admin.acme.com`); the ref is the
- *   storefront `domain` the API resolves via `tenant_domains`.
- * - `platform` — the apex/root itself, bare `localhost`, the per-spin infra hosts (`*.raayti.localhost`),
- *   or anything that names no shop. These render the "unknown shop" page — the admin is per-tenant.
+ * Classification of a request `Host` reaching the admin app (`docs/multi-workspace.md` §5.2.2):
+ * - `legacy` — an old per-shop host `<slug>.<ADMIN_ROOT>` or the spin form
+ *   `<slug>.admin.<spin>.raayti.localhost`. It only answers a 308 to the single host;
+ *   `canonicalHost` is the admin host to send it to (built from the configured root or the matched
+ *   spin pattern, never copied from an arbitrary `Host`).
+ * - `invalid` — shaped like a legacy host, but the leading label is not a shop slug (all digits,
+ *   two labels). Answered with a 404.
+ * - `canonical` — everything else: the admin host itself, bare `localhost`, `127.0.0.1`, `[::1]`
+ *   (perf runs on `localhost:<port>`), the spin admin host. These serve the app.
  */
-export type ResolvedHost = { kind: "subdomain"; slug: string } | { kind: "custom"; domain: string } | { kind: "platform" };
+export type AdminHost = { kind: "legacy"; slug: string; canonicalHost: string } | { kind: "invalid" } | { kind: "canonical" };
 
-/** A subdomain label is a single DNS label of lowercase alphanumerics with internal dashes. */
-const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** The spin's per-shop admin form: `<label>.admin.<spin>.raayti.localhost`. */
+const SPIN_LEGACY_RE = /^([^.]+)\.(admin\.[a-z0-9]+(?:-[a-z0-9]+)*\.raayti\.localhost)$/;
 
 /**
- * Resolve a request `Host` to a tenant reference (RULE A). Strips the port, lowercases, and matches
- * the configured admin shapes. Bare `localhost`, the apex `root`, and the per-spin infra hosts
- * (`*.raayti.localhost`) are platform — never a shop. A host of the form `admin.<domain>` is a custom
- * admin domain whose ref is `<domain>` (the storefront domain the API knows).
+ * Classify `rawHost` (may carry a `:port` and mixed case). The port is not part of the result: the
+ * redirect keeps it (see `legacyRedirectTarget`).
  *
- * @param rawHost the raw `Host` header (may include a `:port` and mixed case)
- * @param root the admin root domain; defaults to {@link ADMIN_ROOT}
+ * @param rawHost the raw `Host` header
+ * @param root the admin host; defaults to {@link ADMIN_ROOT}
  */
-export function resolveHost(rawHost: string | null | undefined, root: string = ADMIN_ROOT): ResolvedHost {
-    if (!rawHost) return { kind: "platform" };
-    const host = rawHost.trim().toLowerCase().split(":", 1)[0] ?? "";
-    if (host === "" || host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1") {
-        return { kind: "platform" };
+export function classifyAdminHost(rawHost: string | null | undefined, root: string = ADMIN_ROOT): AdminHost {
+    if (!rawHost) return { kind: "canonical" };
+    const host = hostname(rawHost);
+    if (host === "" || host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === root) {
+        return { kind: "canonical" };
     }
-    /**
-     * Dev convenience: the per-spin Caddy fronts the admin at `admin.<spin>.raayti.localhost`, and a
-     * matching wildcard route serves per-tenant hosts `<slug>.admin.<spin>.raayti.localhost` over TLS
-     * — prod parity for `<slug>.admin.raayti.com`. Resolve the leading label as the tenant here,
-     * before the generic `.raayti.localhost` → platform fallback below (which still catches the bare
-     * `admin.<spin>` apex and every infra host).
-     */
-    const spinAdmin = host.match(/^([a-z0-9]+(?:-[a-z0-9]+)*)\.admin\..+\.raayti\.localhost$/);
-    if (spinAdmin) {
-        return { kind: "subdomain", slug: spinAdmin[1]! };
-    }
-    /** The apex of the admin root, and the per-checkout spin infra hosts, are not shops. */
-    if (host === root || host.endsWith(".raayti.localhost")) {
-        return { kind: "platform" };
-    }
+    const spin = SPIN_LEGACY_RE.exec(host);
+    if (spin) return legacyFor(spin[1]!, spin[2]!);
     const suffix = `.${root}`;
-    if (host.endsWith(suffix)) {
-        const slug = host.slice(0, -suffix.length);
-        return SLUG_RE.test(slug) ? { kind: "subdomain", slug } : { kind: "platform" };
-    }
-    if (host.startsWith("admin.")) {
-        const domain = host.slice("admin.".length);
-        return domain.length > 0 ? { kind: "custom", domain } : { kind: "platform" };
-    }
-    return { kind: "platform" };
+    if (host.endsWith(suffix)) return legacyFor(host.slice(0, -suffix.length), root);
+    return { kind: "canonical" };
 }
 
-/** The tenant reference the backend understands for a resolved host (slug or custom domain), or null. */
-export function tenantRefFor(resolved: ResolvedHost): string | null {
-    if (resolved.kind === "subdomain") return resolved.slug;
-    if (resolved.kind === "custom") return resolved.domain;
-    return null;
+function legacyFor(label: string, canonicalHost: string): AdminHost {
+    return SHOP_SLUG_RE.test(label) ? { kind: "legacy", slug: label, canonicalHost } : { kind: "invalid" };
 }
 
-/** A human-facing shop label for the resolved host — the slug or the custom domain. */
-export function tenantLabelFor(resolved: ResolvedHost): string | null {
-    return tenantRefFor(resolved);
+/** The lowercased host name of a `Host` value, without its port (IPv6 brackets kept). */
+export function hostname(rawHost: string): string {
+    const host = rawHost.trim().toLowerCase();
+    if (host.startsWith("[")) return host.slice(0, host.indexOf("]") + 1);
+    return host.split(":", 1)[0] ?? "";
+}
+
+/** The `:port` of a `Host` value (with the colon), or `""`. */
+export function hostPort(rawHost: string): string {
+    const host = rawHost.trim();
+    const end = host.startsWith("[") ? host.indexOf("]") + 1 : 0;
+    const colon = host.indexOf(":", end);
+    if (colon === -1) return "";
+    const port = host.slice(colon + 1);
+    return /^\d{1,5}$/.test(port) ? `:${port}` : "";
 }

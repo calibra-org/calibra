@@ -1,9 +1,9 @@
 import { useTranslations } from "next-intl";
 
-import { Link } from "#/lib/i18n/navigation";
-import { routes } from "#/lib/routes";
+import { AccountLink } from "#/lib/i18n/navigation";
+import { accountRoutes } from "#/lib/routes";
 
-/** Locale-level 404 — translated copy, centred so it reads the same under RTL and LTR. */
+/** Locale-level 404 (a malformed shop slug, an unknown account page) — centred so it reads the same under RTL and LTR. */
 export default function NotFound() {
     const t = useTranslations("NotFound");
     return (
@@ -12,12 +12,12 @@ export default function NotFound() {
                 <p className="font-bold text-5xl text-muted-foreground tracking-tight">{t("code")}</p>
                 <h1 className="font-semibold text-xl">{t("title")}</h1>
                 <p className="text-muted-foreground">{t("description")}</p>
-                <Link
-                    href={routes.dashboard.generate()}
+                <AccountLink
+                    href={accountRoutes.root.generate()}
                     className="rounded-md border border-border px-4 py-2 text-sm transition hover:bg-accent"
                 >
                     {t("back")}
-                </Link>
+                </AccountLink>
             </section>
         </main>
     );

@@ -3,10 +3,35 @@
 import { readCsrfCookie } from "#/lib/cookie-names";
 
 /**
- * Browser fetch helpers for the same-origin admin proxy. Every call goes through `/api/admin/...`
- * so the bearer token stays on the server and CORS never enters the picture. Mutations include the
+ * Browser fetch helpers for the same-origin proxies. Shop calls go through `/api/admin/<shop>/...`
+ * (the shop is in the URL, so download anchors work too), account calls through `/api/staff/...`;
+ * the bearer token stays on the server and CORS never enters the picture. Mutations include the
  * double-submit `X-CSRF-Token` header.
+ *
+ * **The shop of a mutation is captured when its hook renders, not when it fires**
+ * (`docs/multi-workspace.md` §5.2.3): `apiMutate` and `apiUpload` take a required `shop`, which each
+ * hook reads from `useShopSlug()`. A settle-then-persist flush that runs on unmount, after another
+ * shop's provider took over, therefore still writes to its own shop. Only `apiGet` may fall back to
+ * the module-level active shop the `ShopProvider` sets.
  */
+
+let activeShop: string | null = null;
+
+/** Called synchronously by `ShopProvider` before its children render. */
+export function setActiveShop(shop: string | null): void {
+    activeShop = shop;
+}
+
+/** The shop the current shell renders, or `null` on account pages. */
+export function getActiveShop(): string | null {
+    return activeShop;
+}
+
+function requireShop(shop: string | null | undefined): string {
+    const resolved = shop ?? activeShop;
+    if (!resolved) throw new ProxyError("no active shop for an admin API call", 0);
+    return resolved;
+}
 
 class ProxyError extends Error {
     constructor(
@@ -30,12 +55,20 @@ export function getCsrfToken(): string | undefined {
 
 type QueryValue = string | number | boolean | undefined | null | ReadonlyArray<string | number | boolean>;
 
-/** Same-origin proxy URL for an admin API path + query (array values repeat the key). */
-export function adminProxyUrl(path: string, query?: Record<string, QueryValue>): string {
-    return buildUrl(path, query);
+/**
+ * Same-origin proxy URL for an admin API path + query (array values repeat the key), under `shop`
+ * (default: the active shop). Use it for download anchors and hand-built requests.
+ */
+export function adminProxyUrl(path: string, query?: Record<string, QueryValue>, shop?: string): string {
+    return buildUrl(`/api/admin/${encodeURIComponent(requireShop(shop))}`, path, query);
 }
 
-function buildUrl(path: string, query?: Record<string, QueryValue>): string {
+/** Same-origin proxy URL for an account-level path (`/api/v1/staff/<path>`). */
+export function staffProxyUrl(path: string, query?: Record<string, QueryValue>): string {
+    return buildUrl("/api/staff", path, query);
+}
+
+function buildUrl(prefix: string, path: string, query?: Record<string, QueryValue>): string {
     const search = new URLSearchParams();
     for (const [k, v] of Object.entries(query ?? {})) {
         if (v === undefined || v === null) continue;
@@ -47,18 +80,20 @@ function buildUrl(path: string, query?: Record<string, QueryValue>): string {
     }
     const qs = search.toString();
     const cleaned = path.replace(/^\/+/, "");
-    return qs.length > 0 ? `/api/admin/${cleaned}?${qs}` : `/api/admin/${cleaned}`;
+    return qs.length > 0 ? `${prefix}/${cleaned}?${qs}` : `${prefix}/${cleaned}`;
 }
 
 export interface ApiFetchOptions {
     locale: string;
     query?: Record<string, QueryValue>;
     signal?: AbortSignal;
+    /** The shop to read from; defaults to the active shop. */
+    shop?: string;
 }
 
 /** GET against the admin proxy. Throws {@link ProxyError} on non-2xx responses. */
 export async function apiGet<T>(path: string, options: ApiFetchOptions): Promise<T> {
-    const res = await fetch(buildUrl(path, options.query), {
+    const res = await fetch(adminProxyUrl(path, options.query, options.shop), {
         method: "GET",
         headers: { "accept-language": options.locale, accept: "application/json" },
         signal: options.signal,
@@ -67,6 +102,8 @@ export async function apiGet<T>(path: string, options: ApiFetchOptions): Promise
 }
 
 export interface ApiMutationOptions extends ApiFetchOptions {
+    /** The shop captured when the hook rendered (`useShopSlug()`); never the module default. */
+    shop: string;
     body?: unknown;
     /** Optional `If-Match` header value — forwarded to the api for optimistic concurrency checks. */
     ifMatch?: string;
@@ -79,6 +116,16 @@ export type MutationMethod = "POST" | "PUT" | "PATCH" | "DELETE";
  * serializes a JSON body when provided; passes `null`/`undefined` bodies through as empty.
  */
 export async function apiMutate<T>(method: MutationMethod, path: string, options: ApiMutationOptions): Promise<T> {
+    return sendMutation<T>(method, adminProxyUrl(path, options.query, requireExplicitShop(options.shop)), options);
+}
+
+/** A mutation must name its shop; an empty value is a programming error, not a fallback. */
+function requireExplicitShop(shop: string): string {
+    if (!shop) throw new ProxyError("an admin mutation needs its shop", 0);
+    return shop;
+}
+
+async function sendMutation<T>(method: MutationMethod, url: string, options: Omit<ApiMutationOptions, "shop">): Promise<T> {
     const csrf = getCsrfToken();
     if (csrf === undefined) {
         throw new ProxyError("missing csrf token cookie", 403);
@@ -96,7 +143,7 @@ export async function apiMutate<T>(method: MutationMethod, path: string, options
         headers["content-type"] = "application/json";
         body = JSON.stringify(options.body);
     }
-    const res = await fetch(buildUrl(path, options.query), {
+    const res = await fetch(url, {
         method,
         headers,
         body,
@@ -107,6 +154,8 @@ export async function apiMutate<T>(method: MutationMethod, path: string, options
 
 export interface ApiUploadOptions {
     locale: string;
+    /** The shop captured when the hook rendered (`useShopSlug()`). */
+    shop: string;
     /** Called with 0–100 as the request body uploads. */
     onProgress?: (percent: number) => void;
 }
@@ -118,11 +167,21 @@ export interface ApiUploadOptions {
  * {@link proxyErrorMessage} works on upload failures too.
  */
 export function apiUpload<T>(path: string, body: FormData, options: ApiUploadOptions): Promise<T> {
+    if (!options.shop) return Promise.reject(new ProxyError("an admin upload needs its shop", 0));
+    return sendUpload<T>(adminProxyUrl(path, undefined, options.shop), body, options);
+}
+
+function sendUpload<T>(
+    url: string,
+    body: FormData,
+    options: Omit<ApiUploadOptions, "shop">,
+    method: "POST" | "PUT" = "POST",
+): Promise<T> {
     const csrf = getCsrfToken();
     if (csrf === undefined) return Promise.reject(new ProxyError("missing csrf token cookie", 403));
     return new Promise<T>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
-        xhr.open("POST", buildUrl(path));
+        xhr.open(method, url);
         xhr.setRequestHeader("accept-language", options.locale);
         xhr.setRequestHeader("accept", "application/json");
         xhr.setRequestHeader("x-csrf-token", csrf);
@@ -147,6 +206,35 @@ export function apiUpload<T>(path: string, body: FormData, options: ApiUploadOpt
         xhr.addEventListener("abort", () => reject(new ProxyError("aborted", 0)));
         xhr.send(body);
     });
+}
+
+/** GET against the account proxy (`/api/staff/...`): the signed-in account, never a shop. */
+export async function staffGet<T>(path: string, options: Omit<ApiFetchOptions, "shop">): Promise<T> {
+    const res = await fetch(staffProxyUrl(path, options.query), {
+        method: "GET",
+        headers: { "accept-language": options.locale, accept: "application/json" },
+        signal: options.signal,
+    });
+    return readResponse<T>(res);
+}
+
+/** A mutation against the account proxy (profile, invitations, shop creation, re-auth). */
+export async function staffMutate<T>(
+    method: MutationMethod,
+    path: string,
+    options: Omit<ApiMutationOptions, "shop">,
+): Promise<T> {
+    return sendMutation<T>(method, staffProxyUrl(path, options.query), options);
+}
+
+/** A multipart upload against the account proxy (`PUT /staff/me/avatar`). */
+export function staffUpload<T>(
+    path: string,
+    body: FormData,
+    options: Omit<ApiUploadOptions, "shop">,
+    method: "POST" | "PUT" = "PUT",
+): Promise<T> {
+    return sendUpload<T>(staffProxyUrl(path), body, options, method);
 }
 
 async function readResponse<T>(res: Response): Promise<T> {

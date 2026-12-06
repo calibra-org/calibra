@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 export type AdminInventoryItem = AdminSchemas["schemas"]["AdminInventoryItem"];
 export type AdminProductAlert = AdminSchemas["schemas"]["AdminProductAlert"];
@@ -57,10 +58,15 @@ export function useProductAlerts(productId: number) {
  */
 export function useUpdateProductInventory(productId: number) {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (items: InventoryEdit[]) =>
-            apiMutate<{ data: AdminInventoryItem[] }>("PATCH", `products/${productId}/inventory`, { locale, body: { items } }),
+            apiMutate<{ data: AdminInventoryItem[] }>("PATCH", `products/${productId}/inventory`, {
+                shop,
+                locale,
+                body: { items },
+            }),
         onSuccess: (res) => {
             qc.setQueryData(inventoryKey(productId, locale), res);
             void qc.invalidateQueries({ queryKey: alertsKey(productId, locale) });

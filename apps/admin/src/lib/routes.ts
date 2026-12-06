@@ -1,7 +1,11 @@
 import { defineListRoute, defineRoute } from "@raayti/shared/routes";
 
 /**
- * The admin's route table: every page under `src/app/[locale]`, declared once.
+ * The admin's route tables: every page under `src/app/[locale]`, declared once. `routes` holds the
+ * shop pages (`src/app/[locale]/[shop]/…`), written **shop-relative**: the navigation wrappers in
+ * `#/lib/i18n/navigation` put the current shop in front (`/orders` → `/aurora/orders`), so no call
+ * site spells the shop. `accountRoutes` holds the pages outside any shop (sign-in, the shops picker,
+ * the account), which the wrappers never prefix.
  *
  * Link by naming an entry, never by spelling a path (`raayti/no-raw-internal-path`):
  *
@@ -11,19 +15,14 @@ import { defineListRoute, defineRoute } from "@raayti/shared/routes";
  * ```
  *
  * Paths are locale-less; the locale-aware `Link` / `router` / `redirect` from `#/lib/i18n/navigation`
- * add the `/en` prefix. List pages are `defineListRoute`s: their search is the TableView grammar the
+ * add the `/en` prefix and the shop. List pages are `defineListRoute`s: their search is the TableView grammar the
  * list's `useTableView` reads back (filters, sort, the list's declared `extras`, `sheets`).
  * `routes.test.ts` fails when a page here has no `page.tsx`, or a `page.tsx` is missing here.
  */
 export const routes = {
-    root: defineRoute("/"),
-    login: defineRoute("/login"),
-    forgotPassword: defineRoute("/forgot-password"),
-    resetPassword: defineRoute("/reset-password"),
-    unknownShop: defineRoute("/unknown-shop"),
-
+    /** The shop's root (`/<shop>`), which redirects to the dashboard. */
+    home: defineRoute("/"),
     dashboard: defineRoute("/dashboard"),
-    profile: defineRoute("/profile"),
     subscription: defineRoute("/subscription"),
     design: defineRoute("/design"),
     templates: defineRoute("/templates"),
@@ -102,6 +101,8 @@ export const routes = {
         overview: defineRoute("/settings"),
         /** One settings group (`general`, `checkout`, `notifications`, …). */
         group: defineRoute("/settings/:group"),
+        /** Members, roles and invitations. */
+        team: defineRoute("/settings/team"),
     },
     payments: {
         list: defineRoute("/payments"),
@@ -118,6 +119,23 @@ export const routes = {
         rates: defineListRoute("/tax/rates"),
         options: defineRoute("/tax/options"),
     },
+} as const;
+
+/**
+ * The pages outside any shop (`docs/multi-workspace.md` §2.1). Link to them with `AccountLink` /
+ * `useAccountRouter()` (or any wrapper: their first segments are reserved, so they are never
+ * prefixed with a shop).
+ */
+export const accountRoutes = {
+    /** The resolver: the last-used shop, the only shop, the picker or create-shop. */
+    root: defineRoute("/"),
+    login: defineRoute("/login"),
+    forgotPassword: defineRoute("/forgot-password"),
+    resetPassword: defineRoute("/reset-password"),
+    invite: defineRoute("/invite"),
+    shops: defineRoute("/shops"),
+    shopsNew: defineRoute("/shops/new"),
+    account: defineRoute("/account"),
 
     dev: {
         designSystem: defineRoute("/dev/ds"),

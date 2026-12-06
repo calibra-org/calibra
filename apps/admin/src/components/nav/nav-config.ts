@@ -1,5 +1,6 @@
 import { BadgePercent, BarChart3, LayoutDashboard, type LucideIcon, Package, Settings, ShoppingBag, Store } from "#/icons";
 import { routes } from "#/lib/routes";
+import type { Capability } from "#/lib/shop/capabilities";
 
 import { pathMatches, SETTINGS_TABS } from "./settings-tabs";
 
@@ -66,6 +67,8 @@ export interface NavLink {
     /** Extra path prefixes that light this link (the `href` always does). */
     match?: readonly string[];
     count?: NavCountKey;
+    /** The capability the link needs (`GET /admin/membership`); a member without it never sees it. */
+    capability?: Capability;
 }
 
 export interface NavTopLink extends NavLink {
@@ -129,9 +132,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelKey: "onlineStore",
         icon: Store,
         children: [
-            { id: "design", href: routes.design.generate(), labelKey: "design" },
+            { id: "design", href: routes.design.generate(), labelKey: "design", capability: "design.manage" },
             { id: "pages", href: routes.pages.list.generate(), labelKey: "pages" },
-            { id: "templates", href: routes.templates.generate(), labelKey: "templates" },
+            { id: "templates", href: routes.templates.generate(), labelKey: "templates", capability: "design.manage" },
         ],
     },
 ];
@@ -144,6 +147,8 @@ export const NAV_FOOTER: readonly NavTopLink[] = [
         labelKey: "settings",
         icon: Settings,
         match: [routes.settings.overview.generate(), ...SETTINGS_TABS.map((tab) => tab.match)],
+        /** Staff manage no settings (the API's `settings.manage` is admin+), so the rail is not theirs. */
+        capability: "settings.manage",
     },
 ];
 
@@ -210,7 +215,7 @@ export function allNavLinks(): NavLink[] {
  * The one nav link lit for `pathname`: the link whose `href` or `match` prefix is the longest match
  * (spec §6.11.1 rule 8). `/products/categories` lights Categories, not Products, because its prefix is
  * longer; `/products/import/history` lights Products. `undefined` for a page the nav does not list
- * (the profile page).
+ * (the subscription page).
  */
 export function activeNavId(pathname: string): string | undefined {
     let best: { id: string; length: number } | undefined;

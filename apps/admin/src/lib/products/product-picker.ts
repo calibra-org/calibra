@@ -1,6 +1,8 @@
 import { SEARCH_DROP, SEARCH_FOLD } from "@raayti/links";
 import type { AdminSchemas } from "@raayti/sdk";
 
+import { shopStorageKey } from "#/lib/shop/shop-storage";
+
 type Schemas = AdminSchemas["schemas"];
 
 /**
@@ -222,7 +224,7 @@ interface StorageLike {
 
 export function readPickerRecents(storage: StorageLike | null | undefined): number[] {
     try {
-        const parsed = JSON.parse(storage?.getItem(PICKER_RECENTS_KEY) ?? "[]") as unknown;
+        const parsed = JSON.parse(storage?.getItem(shopStorageKey(PICKER_RECENTS_KEY)) ?? "[]") as unknown;
         if (!Array.isArray(parsed)) return [];
         return parsed.filter((id): id is number => Number.isSafeInteger(id) && id > 0).slice(0, MAX_PICKER_RECENTS);
     } catch {
@@ -233,7 +235,7 @@ export function readPickerRecents(storage: StorageLike | null | undefined): numb
 export function pushPickerRecent(storage: StorageLike | null | undefined, id: number): number[] {
     const next = [id, ...readPickerRecents(storage).filter((entry) => entry !== id)].slice(0, MAX_PICKER_RECENTS);
     try {
-        storage?.setItem(PICKER_RECENTS_KEY, JSON.stringify(next));
+        storage?.setItem(shopStorageKey(PICKER_RECENTS_KEY), JSON.stringify(next));
     } catch {
         /** Quota or privacy mode: recents are a convenience. */
     }

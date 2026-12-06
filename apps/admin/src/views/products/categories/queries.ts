@@ -8,6 +8,7 @@ import { useLocale } from "next-intl";
 import { useEditingLocale } from "#/components/localized";
 import { localizedRowText } from "#/components/localized/translation-rows";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import type { AdminCategory, Paginated } from "#/lib/types";
 
 import { deleteEach } from "../_shared/taxonomy-mutations";
@@ -88,9 +89,11 @@ export function useCreateCategory() {
     const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<CategoryResourceEnvelope, Error, CreateCategoryInput>({
         mutationFn: (input) =>
             apiMutate<CategoryResourceEnvelope>("POST", "categories", {
+                shop,
                 locale,
                 body: {
                     ...(input.parentId !== null ? { parent_id: input.parentId } : {}),
@@ -133,9 +136,11 @@ export function useUpdateCategory() {
     const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<CategoryResourceEnvelope, Error, UpdateCategoryInput>({
         mutationFn: ({ id, name, slug, description, parentId, imageMediaId, icon }) =>
             apiMutate<CategoryResourceEnvelope>("PATCH", `categories/${id}`, {
+                shop,
                 locale,
                 body: {
                     parent_id: parentId,
@@ -166,9 +171,10 @@ export function useUpdateCategory() {
 export function useDeleteCategory() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<void, Error, { id: number }>({
         mutationFn: async ({ id }) => {
-            await apiMutate<void>("DELETE", `categories/${id}`, { locale });
+            await apiMutate<void>("DELETE", `categories/${id}`, { shop, locale });
         },
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
@@ -185,9 +191,10 @@ export function useDeleteCategory() {
 export function usePersistCategoryMove() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<void, Error, CategoryReorderRequest>({
         mutationFn: async (body) => {
-            await apiMutate<unknown>("POST", "categories/reorder", { locale, body });
+            await apiMutate<unknown>("POST", "categories/reorder", { shop, locale, body });
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
@@ -200,9 +207,10 @@ export function usePersistCategoryMove() {
 export function useBulkDeleteCategories() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<void, Error, { ids: number[] }>({
         mutationFn: async ({ ids }) => {
-            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `categories/${id}`, { locale }));
+            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `categories/${id}`, { shop, locale }));
         },
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });

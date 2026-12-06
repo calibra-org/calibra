@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSalesStats } from "#/lib/queries/analytics";
+import { TestShop } from "#/test/shop-fixture";
 
 import fa from "../../../../messages/fa.json";
 
@@ -103,11 +104,13 @@ function renderReport(client: QueryClient, body: ReactNode) {
     act(() =>
         root.render(
             <QueryClientProvider client={client}>
-                <NuqsTestingAdapter>
-                    <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                        <AnalyticsChrome>{body}</AnalyticsChrome>
-                    </NextIntlClientProvider>
-                </NuqsTestingAdapter>
+                <TestShop>
+                    <NuqsTestingAdapter>
+                        <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
+                            <AnalyticsChrome>{body}</AnalyticsChrome>
+                        </NextIntlClientProvider>
+                    </NuqsTestingAdapter>
+                </TestShop>
             </QueryClientProvider>,
         ),
     );
@@ -130,7 +133,7 @@ describe("analytics refresh", () => {
 
         await flush();
         expect(requests).toHaveLength(1);
-        expect(requests[0]!.pathname).toBe("/api/admin/reports/sales-stats");
+        expect(requests[0]!.pathname).toBe("/api/admin/aurora/reports/sales-stats");
         expect(requests[0]!.searchParams.has("fresh")).toBe(false);
         const before = slot().textContent;
         expect(before).toContain("۲۴");
@@ -142,7 +145,7 @@ describe("analytics refresh", () => {
         await flush();
 
         expect(requests).toHaveLength(2);
-        expect(requests[1]!.pathname).toBe("/api/admin/reports/sales-stats");
+        expect(requests[1]!.pathname).toBe("/api/admin/aurora/reports/sales-stats");
         expect(requests[1]!.searchParams.get("fresh")).toBe("1");
         expect(requests[1]!.searchParams.get("date_from")).toBe(WINDOW.from);
         expect(otherFn).not.toHaveBeenCalled();

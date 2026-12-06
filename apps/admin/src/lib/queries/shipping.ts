@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 export type AdminShippingMethod = AdminSchemas["schemas"]["AdminShippingMethod"];
 export type AdminShippingMethodInput = AdminSchemas["schemas"]["AdminShippingMethodInput"];
@@ -47,29 +48,32 @@ export function useShippingMethods() {
 
 export function useCreateShippingMethod() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const invalidate = useInvalidateShipping();
     return useMutation({
         mutationFn: (body: AdminShippingMethodInput) =>
-            apiMutate<{ data: AdminShippingMethod }>("POST", "shipping-methods", { locale, body }),
+            apiMutate<{ data: AdminShippingMethod }>("POST", "shipping-methods", { shop, locale, body }),
         onSuccess: invalidate,
     });
 }
 
 export function useUpdateShippingMethod() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const invalidate = useInvalidateShipping();
     return useMutation({
         mutationFn: ({ id, body }: { id: number; body: AdminShippingMethodInput }) =>
-            apiMutate<{ data: AdminShippingMethod }>("PATCH", `shipping-methods/${id}`, { locale, body }),
+            apiMutate<{ data: AdminShippingMethod }>("PATCH", `shipping-methods/${id}`, { shop, locale, body }),
         onSuccess: invalidate,
     });
 }
 
 export function useDeleteShippingMethod() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const invalidate = useInvalidateShipping();
     return useMutation({
-        mutationFn: (id: number) => apiMutate<void>("DELETE", `shipping-methods/${id}`, { locale }),
+        mutationFn: (id: number) => apiMutate<void>("DELETE", `shipping-methods/${id}`, { shop, locale }),
         onSuccess: invalidate,
     });
 }
@@ -87,29 +91,32 @@ export function useShippingZones() {
 
 export function useCreateShippingZone() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const invalidate = useInvalidateShipping();
     return useMutation({
         mutationFn: (body: AdminShippingZoneInput) =>
-            apiMutate<{ data: AdminShippingZone }>("POST", "shipping-zones", { locale, body }),
+            apiMutate<{ data: AdminShippingZone }>("POST", "shipping-zones", { shop, locale, body }),
         onSuccess: invalidate,
     });
 }
 
 export function useUpdateShippingZone() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const invalidate = useInvalidateShipping();
     return useMutation({
         mutationFn: ({ id, body }: { id: number; body: AdminShippingZoneInput }) =>
-            apiMutate<{ data: AdminShippingZone }>("PATCH", `shipping-zones/${id}`, { locale, body }),
+            apiMutate<{ data: AdminShippingZone }>("PATCH", `shipping-zones/${id}`, { shop, locale, body }),
         onSuccess: invalidate,
     });
 }
 
 export function useDeleteShippingZone() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const invalidate = useInvalidateShipping();
     return useMutation({
-        mutationFn: (id: number) => apiMutate<void>("DELETE", `shipping-zones/${id}`, { locale }),
+        mutationFn: (id: number) => apiMutate<void>("DELETE", `shipping-zones/${id}`, { shop, locale }),
         onSuccess: invalidate,
     });
 }
@@ -129,29 +136,36 @@ export function useZoneMethods(zoneId: number) {
 
 export function useAddZoneMethod(zoneId: number) {
     const locale = useLocale();
+    const shop = useShopSlug();
     const invalidate = useInvalidateShipping();
     return useMutation({
         mutationFn: (body: AdminShippingZoneMethodInput) =>
-            apiMutate<{ data: AdminShippingZoneMethod }>("POST", `shipping-zones/${zoneId}/methods`, { locale, body }),
+            apiMutate<{ data: AdminShippingZoneMethod }>("POST", `shipping-zones/${zoneId}/methods`, { shop, locale, body }),
         onSuccess: invalidate,
     });
 }
 
 export function useUpdateZoneMethod(zoneId: number) {
     const locale = useLocale();
+    const shop = useShopSlug();
     const invalidate = useInvalidateShipping();
     return useMutation({
         mutationFn: ({ id, body }: { id: number; body: AdminShippingZoneMethodInput }) =>
-            apiMutate<{ data: AdminShippingZoneMethod }>("PATCH", `shipping-zones/${zoneId}/methods/${id}`, { locale, body }),
+            apiMutate<{ data: AdminShippingZoneMethod }>("PATCH", `shipping-zones/${zoneId}/methods/${id}`, {
+                shop,
+                locale,
+                body,
+            }),
         onSuccess: invalidate,
     });
 }
 
 export function useRemoveZoneMethod(zoneId: number) {
     const locale = useLocale();
+    const shop = useShopSlug();
     const invalidate = useInvalidateShipping();
     return useMutation({
-        mutationFn: (id: number) => apiMutate<void>("DELETE", `shipping-zones/${zoneId}/methods/${id}`, { locale }),
+        mutationFn: (id: number) => apiMutate<void>("DELETE", `shipping-zones/${zoneId}/methods/${id}`, { shop, locale }),
         onSuccess: invalidate,
     });
 }
@@ -159,11 +173,13 @@ export function useRemoveZoneMethod(zoneId: number) {
 /** Persists a new display order; the cache is updated optimistically so the list doesn't jump. */
 export function useReorderZoneMethods(zoneId: number) {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     const invalidate = useInvalidateShipping();
     return useMutation({
         mutationFn: (ids: number[]) =>
             apiMutate<ListEnvelope<AdminShippingZoneMethod>>("POST", `shipping-zones/${zoneId}/methods/reorder`, {
+                shop,
                 locale,
                 body: { ids },
             }),
@@ -203,10 +219,15 @@ export function useDeliverySlots(methodId: number) {
 /** Saves the whole calendar in one PUT — an explicit "Save" (a discrete commit, not settle-then-persist). */
 export function useSaveDeliverySlots(methodId: number) {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (body: AdminDeliverySlotConfigInput) =>
-            apiMutate<{ data: AdminDeliverySlotConfig }>("PUT", `shipping-methods/${methodId}/delivery-slots`, { locale, body }),
+            apiMutate<{ data: AdminDeliverySlotConfig }>("PUT", `shipping-methods/${methodId}/delivery-slots`, {
+                shop,
+                locale,
+                body,
+            }),
         onSuccess: (res) => {
             qc.setQueryData(deliverySlotsKey(locale, methodId), res);
             void qc.invalidateQueries({ queryKey: [...ROOT, "methods"] });
@@ -246,10 +267,11 @@ export function useShippingCalendar() {
 /** Saves the whole calendar; the API treats a same-value save as a no-op. */
 export function useSaveShippingCalendar() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (body: AdminShippingCalendar) =>
-            apiMutate<{ data: AdminShippingCalendar }>("PUT", "shipping-calendar", { locale, body }),
+            apiMutate<{ data: AdminShippingCalendar }>("PUT", "shipping-calendar", { shop, locale, body }),
         onSuccess: (res) => {
             qc.setQueryData(calendarKey(locale), res);
             void qc.invalidateQueries({ queryKey: [...ROOT, "estimate-preview"] });
@@ -263,11 +285,13 @@ export function useSaveShippingCalendar() {
  */
 export function useEstimatePreview(input: AdminShippingEstimatePreviewInput | null) {
     const locale = useLocale();
+    const shop = useShopSlug();
     return useQuery({
         queryKey: [...ROOT, "estimate-preview", input, { locale }],
         enabled: input !== null,
         queryFn: () =>
             apiMutate<{ data: AdminShippingEstimatePreview }>("POST", "shipping-methods/estimate-preview", {
+                shop,
                 locale,
                 body: input,
             }),

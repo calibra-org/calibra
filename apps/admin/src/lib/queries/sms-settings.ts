@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 export type AdminSmsSettings = AdminSchemas["schemas"]["AdminSmsSettings"];
 export type AdminSmsSettingsUpdate = AdminSchemas["schemas"]["AdminSmsSettingsUpdate"];
@@ -25,10 +26,11 @@ export function useSmsSettings() {
 /** Saves a partial SMS-account update and refreshes the cached settings. */
 export function useUpdateSmsSettings() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (body: AdminSmsSettingsUpdate) =>
-            apiMutate<{ data: AdminSmsSettings }>("PATCH", "settings/sms", { locale, body }),
+            apiMutate<{ data: AdminSmsSettings }>("PATCH", "settings/sms", { shop, locale, body }),
         onSuccess: (res) => {
             qc.setQueryData(KEY(locale), res);
         },
@@ -38,9 +40,10 @@ export function useUpdateSmsSettings() {
 /** Sends one test SMS through the saved account and returns the provider's verdict. */
 export function useSendTestSms() {
     const locale = useLocale();
+    const shop = useShopSlug();
     return useMutation({
         mutationFn: (to: string) =>
-            apiMutate<{ data: AdminSmsTestResult }>("POST", "settings/sms/test", { locale, body: { to } }).then(
+            apiMutate<{ data: AdminSmsTestResult }>("POST", "settings/sms/test", { shop, locale, body: { to } }).then(
                 (res) => res.data,
             ),
     });

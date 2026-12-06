@@ -42,6 +42,8 @@ export const ADMIN_SHELL_MESSAGES = [
     "Products.list",
     "RecordPage",
     "ReviewStatus",
+    "Roles",
+    "ShopSwitcher",
     "Site",
     "Sortable",
     "StockStatus",

@@ -19,6 +19,7 @@ import {
 import { runBatched } from "#/lib/bulk/run-batched";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type {
     AdminCustomer,
@@ -164,10 +165,12 @@ export function useCustomerNotes(customerId: number | null) {
 
 export function useAddCustomerNote(customerId: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (body: string) =>
             apiMutate<{ data: Parameters<typeof toAdminCustomerNote>[0] }>("POST", `customers/${customerId}/notes`, {
+                shop,
                 locale,
                 body: { body },
             }),
@@ -180,10 +183,11 @@ export function useAddCustomerNote(customerId: number) {
 
 export function useUpdateCustomerNote(customerId: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: ({ id, body }: { id: number; body: string }) =>
-            apiMutate("PATCH", `customers/${customerId}/notes/${id}`, { locale, body: { body } }),
+            apiMutate("PATCH", `customers/${customerId}/notes/${id}`, { shop, locale, body: { body } }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers", "notes", { locale, customerId }] });
             qc.invalidateQueries({ queryKey: ["admin", "customers", "timeline"] });
@@ -193,9 +197,10 @@ export function useUpdateCustomerNote(customerId: number) {
 
 export function useDeleteCustomerNote(customerId: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (id: number) => apiMutate("DELETE", `customers/${customerId}/notes/${id}`, { locale }),
+        mutationFn: (id: number) => apiMutate("DELETE", `customers/${customerId}/notes/${id}`, { shop, locale }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers", "notes", { locale, customerId }] });
             qc.invalidateQueries({ queryKey: ["admin", "customers", "timeline"] });
@@ -215,10 +220,12 @@ export function useCustomerTagSuggestions(q: string) {
 
 export function useAttachCustomerTag(customerId: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (tag: string) =>
             apiMutate<{ data: Parameters<typeof toAdminCustomerTag>[0] }>("POST", `customers/${customerId}/tags`, {
+                shop,
                 locale,
                 body: { tag },
             }),
@@ -231,9 +238,10 @@ export function useAttachCustomerTag(customerId: number) {
 
 export function useDetachCustomerTag(customerId: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (tagId: number) => apiMutate("DELETE", `customers/${customerId}/tags/${tagId}`, { locale }),
+        mutationFn: (tagId: number) => apiMutate("DELETE", `customers/${customerId}/tags/${tagId}`, { shop, locale }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers", "list"] });
             qc.invalidateQueries({ queryKey: ["admin", "customers", "detail", { locale, id: customerId }] });
@@ -252,10 +260,12 @@ export function useCustomerSegments() {
 
 export function useCreateCustomerSegment() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (input: { name: string; filters: Record<string, unknown>; is_pinned?: boolean }) =>
             apiMutate<{ data: Parameters<typeof toAdminCustomerSegment>[0] }>("POST", "customer-segments", {
+                shop,
                 locale,
                 body: input,
             }),
@@ -265,10 +275,12 @@ export function useCreateCustomerSegment() {
 
 export function useUpdateCustomerSegment() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: ({ id, ...input }: { id: number; name: string; filters: Record<string, unknown>; is_pinned?: boolean }) =>
             apiMutate<{ data: Parameters<typeof toAdminCustomerSegment>[0] }>("PATCH", `customer-segments/${id}`, {
+                shop,
                 locale,
                 body: input,
             }),
@@ -278,9 +290,10 @@ export function useUpdateCustomerSegment() {
 
 export function useDeleteCustomerSegment() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (id: number) => apiMutate("DELETE", `customer-segments/${id}`, { locale }),
+        mutationFn: (id: number) => apiMutate("DELETE", `customer-segments/${id}`, { shop, locale }),
         onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "customer-segments", { locale }] }),
     });
 }
@@ -297,13 +310,14 @@ export function useCustomerMarketingPrefs(customerId: number | null) {
 
 export function useUpdateCustomerMarketingPref(customerId: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (input: { channel: "email" | "sms" | "phone"; opt_in: boolean; source?: string }) =>
             apiMutate<{ data: Parameters<typeof toAdminCustomerMarketingPrefs>[0] }>(
                 "PATCH",
                 `customers/${customerId}/marketing`,
-                { locale, body: input },
+                { shop, locale, body: input },
             ),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers", "marketing", { locale, customerId }] });
@@ -324,10 +338,12 @@ export function useCustomerMarketingHistory(customerId: number | null) {
 
 export function useUpdateCustomerStatus(customerId: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: ({ status, reason, force }: { status: "active" | "suspended"; reason?: string; force?: boolean }) =>
             apiMutate("PATCH", `customers/${customerId}/status`, {
+                shop,
                 locale,
                 body: { status, reason },
                 query: force === true ? { force: "1" } : undefined,
@@ -347,6 +363,7 @@ export function useUpdateCustomerStatus(customerId: number) {
  */
 export function useBulkRowStatusMutation() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: ({
@@ -361,6 +378,7 @@ export function useBulkRowStatusMutation() {
             force?: boolean;
         }) =>
             apiMutate("PATCH", `customers/${customerId}/status`, {
+                shop,
                 locale,
                 body: { status, reason },
                 query: force === true ? { force: "1" } : undefined,
@@ -375,8 +393,9 @@ export function useBulkRowStatusMutation() {
 /** Row-level password reset trigger — mirrors {@link useSendPasswordReset} with id in the mutation arg. */
 export function useBulkRowPasswordResetMutation() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation({
-        mutationFn: (customerId: number) => apiMutate("POST", `customers/${customerId}/send-password-reset`, { locale }),
+        mutationFn: (customerId: number) => apiMutate("POST", `customers/${customerId}/send-password-reset`, { shop, locale }),
     });
 }
 
@@ -408,10 +427,11 @@ export function useCustomerTimeline(customerId: number | null, types: string[] =
 
 export function useConvertCustomerToAccount(customerId: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (input: { email: string; password?: string; send_password_reset_email?: boolean }) =>
-            apiMutate("POST", `customers/${customerId}/convert-to-account`, { locale, body: input }),
+            apiMutate("POST", `customers/${customerId}/convert-to-account`, { shop, locale, body: input }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers", "detail", { locale, id: customerId }] });
             qc.invalidateQueries({ queryKey: ["admin", "customers", "list"] });
@@ -421,13 +441,15 @@ export function useConvertCustomerToAccount(customerId: number) {
 
 export function useSendPasswordReset(customerId: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation({
-        mutationFn: () => apiMutate("POST", `customers/${customerId}/send-password-reset`, { locale }),
+        mutationFn: () => apiMutate("POST", `customers/${customerId}/send-password-reset`, { shop, locale }),
     });
 }
 
 export function useImpersonateCustomer(customerId: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation({
         mutationFn: () =>
             apiMutate<{
@@ -439,19 +461,20 @@ export function useImpersonateCustomer(customerId: number) {
                     customer_id: string;
                     event_id: string;
                 };
-            }>("POST", `customers/${customerId}/impersonate`, { locale }),
+            }>("POST", `customers/${customerId}/impersonate`, { shop, locale }),
     });
 }
 
 export function useMergeCustomers() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (input: {
             primary_id: number;
             duplicate_ids: number[];
             strategy?: { addresses?: string; tags?: string; marketing_prefs?: string };
-        }) => apiMutate("POST", "customers/merge", { locale, body: input }),
+        }) => apiMutate("POST", "customers/merge", { shop, locale, body: input }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers"] });
             qc.invalidateQueries({ queryKey: ["admin", "customers", "counts"] });
@@ -471,10 +494,11 @@ export interface NewCustomerInput {
 
 export function useCreateCustomer() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (input: NewCustomerInput) =>
-            apiMutate<{ data: Parameters<typeof toAdminCustomer>[0] }>("POST", "customers", { locale, body: input }),
+            apiMutate<{ data: Parameters<typeof toAdminCustomer>[0] }>("POST", "customers", { shop, locale, body: input }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers", "list"] });
             qc.invalidateQueries({ queryKey: ["admin", "customers", "counts"] });
@@ -484,10 +508,11 @@ export function useCreateCustomer() {
 
 export function useUpdateCustomer(customerId: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (input: Partial<Pick<NewCustomerInput, "first_name" | "last_name" | "phone" | "country_default">>) =>
-            apiMutate("PATCH", `customers/${customerId}`, { locale, body: input }),
+            apiMutate("PATCH", `customers/${customerId}`, { shop, locale, body: input }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers", "detail", { locale, id: customerId }] });
             qc.invalidateQueries({ queryKey: ["admin", "customers", "list"] });
@@ -497,9 +522,10 @@ export function useUpdateCustomer(customerId: number) {
 
 export function useDeleteCustomer() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (id: number) => apiMutate("DELETE", `customers/${id}`, { locale }),
+        mutationFn: (id: number) => apiMutate("DELETE", `customers/${id}`, { shop, locale }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers"] });
             qc.invalidateQueries({ queryKey: ["admin", "customers", "counts"] });
@@ -509,9 +535,10 @@ export function useDeleteCustomer() {
 
 export function useRestoreCustomer() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (id: number) => apiMutate("POST", `customers/${id}/restore`, { locale }),
+        mutationFn: (id: number) => apiMutate("POST", `customers/${id}/restore`, { shop, locale }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers"] });
             qc.invalidateQueries({ queryKey: ["admin", "customers", "counts"] });
@@ -522,9 +549,10 @@ export function useRestoreCustomer() {
 /** Bulk soft-delete through `POST /customers/batch` (`delete: ids`) — all-or-nothing in one transaction. */
 export function useBulkDeleteCustomers() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (ids: number[]) => apiMutate("POST", "customers/batch", { locale, body: { delete: ids } }),
+        mutationFn: (ids: number[]) => apiMutate("POST", "customers/batch", { shop, locale, body: { delete: ids } }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers"] });
         },
@@ -539,10 +567,11 @@ export function useBulkDeleteCustomers() {
  */
 export function useBulkCustomerStatus() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: ({ ids, status }: { ids: number[]; status: "active" | "suspended" }) =>
-            runBatched(ids, (id) => apiMutate("PATCH", `customers/${id}/status`, { locale, body: { status } })),
+            runBatched(ids, (id) => apiMutate("PATCH", `customers/${id}/status`, { shop, locale, body: { status } })),
         onSettled: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers"] });
         },
@@ -557,13 +586,14 @@ export function useBulkCustomerStatus() {
  */
 export function useBulkCustomerTags() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: async ({ ids, mode, tags }: { ids: number[]; mode: "add" | "remove"; tags: string[] }) => {
             if (mode === "add") {
                 return runBatched(ids, async (id) => {
                     for (const tag of tags) {
-                        await apiMutate("POST", `customers/${id}/tags`, { locale, body: { tag } });
+                        await apiMutate("POST", `customers/${id}/tags`, { shop, locale, body: { tag } });
                     }
                 });
             }
@@ -578,7 +608,7 @@ export function useBulkCustomerTags() {
             }
             return runBatched(ids, async (id) => {
                 for (const tagId of tagIds) {
-                    await apiMutate("DELETE", `customers/${id}/tags/${tagId}`, { locale });
+                    await apiMutate("DELETE", `customers/${id}/tags/${tagId}`, { shop, locale });
                 }
             });
         },

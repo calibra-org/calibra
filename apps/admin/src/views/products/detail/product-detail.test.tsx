@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toAdminProductDetail } from "#/lib/adapters/product-detail";
 import type { VariationView } from "#/lib/products/queries";
 import type { AdminInventoryItem } from "#/lib/queries/product-stock";
+import { TestShop } from "#/test/shop-fixture";
 
 import fa from "../../../../messages/fa.json";
 
@@ -67,7 +68,7 @@ beforeEach(() => {
             const url = new URL(input, "http://admin.test");
             const method = init?.method ?? "GET";
             requests.push({ method, url, body: init?.body === undefined ? undefined : JSON.parse(String(init.body)) });
-            const path = url.pathname.replace("/api/admin/", "");
+            const path = url.pathname.replace("/api/admin/aurora/", "");
             if (path === "attributes") return json({ data: [{ id: 6, name: "رنگ" }] });
             if (path === "attributes/6/terms")
                 return json({
@@ -182,17 +183,19 @@ async function renderPage() {
     await act(async () => {
         root.render(
             <QueryClientProvider client={client}>
-                <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                    <NuqsTestingAdapter hasMemory>
-                        <ProductDetail
-                            product={product}
-                            variations={[variation(981, 25, 25000000), variation(982, 26, 26000000)]}
-                            inventory={inventory}
-                            taxClassOptions={[]}
-                            shippingClassOptions={[]}
-                        />
-                    </NuqsTestingAdapter>
-                </NextIntlClientProvider>
+                <TestShop>
+                    <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
+                        <NuqsTestingAdapter hasMemory>
+                            <ProductDetail
+                                product={product}
+                                variations={[variation(981, 25, 25000000), variation(982, 26, 26000000)]}
+                                inventory={inventory}
+                                taxClassOptions={[]}
+                                shippingClassOptions={[]}
+                            />
+                        </NuqsTestingAdapter>
+                    </NextIntlClientProvider>
+                </TestShop>
             </QueryClientProvider>,
         );
     });
@@ -236,7 +239,7 @@ describe("product record page", () => {
 
         const sent = writes();
         expect(sent.map((request) => `${request.method} ${request.url.pathname}`)).toEqual([
-            "POST /api/admin/products/873/variations/batch",
+            "POST /api/admin/aurora/products/873/variations/batch",
         ]);
         expect(sent[0]?.body).toEqual({ create: [], update: [{ id: 982, status: "inactive" }], delete: [] });
         expect(toasts.add).toHaveBeenCalledWith(expect.objectContaining({ title: "ذخیره شد" }));

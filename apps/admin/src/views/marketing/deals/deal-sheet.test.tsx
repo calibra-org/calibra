@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminDeal } from "#/lib/queries/marketing";
+import { TestShop } from "#/test/shop-fixture";
 
 import messages from "../../../../messages/en.json";
 
@@ -22,6 +23,8 @@ const apiMutate = vi.fn();
 /** The deals the sheet can load by id (`GET deals/:id`). */
 let byId = new Map<number, AdminDeal>();
 vi.mock("#/lib/queries/api-client", () => ({
+    setActiveShop: () => undefined,
+    getActiveShop: () => null,
     apiGet: async (path: string) => {
         const deal = byId.get(Number(path.split("/")[1]));
         if (deal === undefined) throw Object.assign(new Error("404"), { status: 404 });
@@ -92,12 +95,14 @@ async function render(props: { deal: AdminDeal; rows?: AdminDeal[] }) {
     await act(async () => {
         root.render(
             <QueryClientProvider client={client}>
-                <NextIntlClientProvider locale="en" messages={messages} timeZone="Asia/Tehran">
-                    <NuqsAdapter>
-                        <Rows rows={props.rows ?? []} />
-                        <dealSheet.Host />
-                    </NuqsAdapter>
-                </NextIntlClientProvider>
+                <TestShop>
+                    <NextIntlClientProvider locale="en" messages={messages} timeZone="Asia/Tehran">
+                        <NuqsAdapter>
+                            <Rows rows={props.rows ?? []} />
+                            <dealSheet.Host />
+                        </NuqsAdapter>
+                    </NextIntlClientProvider>
+                </TestShop>
             </QueryClientProvider>,
         );
     });

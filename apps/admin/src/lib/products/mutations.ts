@@ -7,6 +7,7 @@ import { useLocale } from "next-intl";
 import { useEditingLocale } from "#/components/localized";
 import type { QuickEditStockEdit } from "#/lib/products/quick-edit-stock";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import type { AdminProduct, MoneyMinor, ProductStatus, ProductTranslation, StockStatus } from "#/lib/types";
 
 export type CatalogVisibility = "visible" | "catalog" | "search" | "hidden";
@@ -19,10 +20,11 @@ export type CatalogVisibility = "visible" | "catalog" | "search" | "hidden";
  */
 export function useToggleFavorite() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const queryClient = useQueryClient();
     return useMutation<void, Error, { id: number; favorite: boolean }>({
         mutationFn: async ({ id, favorite }) => {
-            await apiMutate<void>(favorite ? "PUT" : "DELETE", `products/${id}/favorite`, { locale });
+            await apiMutate<void>(favorite ? "PUT" : "DELETE", `products/${id}/favorite`, { shop, locale });
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });
@@ -72,10 +74,12 @@ export interface QuickEditPayload {
 export function useQuickEditProduct() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
 
     return useMutation<{ data: unknown }, Error, { id: number; payload: QuickEditPayload }>({
         mutationFn: async ({ id, payload }) => {
             const saved = await apiMutate<{ data: unknown }>("PATCH", `products/${id}`, {
+                shop,
                 locale,
                 body: {
                     status: payload.status,
@@ -96,7 +100,7 @@ export function useQuickEditProduct() {
                 },
             });
             if (payload.stock) {
-                await apiMutate<unknown>("PATCH", `products/${id}/inventory`, { locale, body: { items: [payload.stock] } });
+                await apiMutate<unknown>("PATCH", `products/${id}/inventory`, { shop, locale, body: { items: [payload.stock] } });
             }
             return saved;
         },
@@ -185,10 +189,12 @@ export interface BulkUpdatePayload {
 export function useBulkUpdateProducts() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
 
     return useMutation<unknown, Error, BulkUpdatePayload>({
         mutationFn: ({ ids, status, featured, catalogVisibility, categoryId, brandId, tagIds }) =>
             apiMutate<unknown>("POST", "products/batch", {
+                shop,
                 locale,
                 body: {
                     update: ids.map((id) => ({
@@ -266,6 +272,7 @@ export interface BulkSetCategoriesInput {
 export function useBulkSetProductCategories() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
 
     return useMutation<unknown, Error, BulkSetCategoriesInput>({
         mutationFn: async ({ ids, categoryIds, mode }) => {
@@ -288,6 +295,7 @@ export function useBulkSetProductCategories() {
                 for (const [id, cats] of fetched) current.set(id, cats);
             }
             return apiMutate<unknown>("POST", "products/batch", {
+                shop,
                 locale,
                 body: {
                     update: ids.map((id) => ({
@@ -308,8 +316,9 @@ export function useBulkSetProductCategories() {
 export function useDuplicateProduct() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<{ data: { id: number } }, Error, { id: number }>({
-        mutationFn: ({ id }) => apiMutate<{ data: { id: number } }>("POST", `products/${id}/duplicate`, { locale }),
+        mutationFn: ({ id }) => apiMutate<{ data: { id: number } }>("POST", `products/${id}/duplicate`, { shop, locale }),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "product-counts"] });
@@ -321,10 +330,11 @@ export function useDuplicateProduct() {
 export function useTrashProducts() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<unknown, Error, { ids: number[] }>({
         mutationFn: async ({ ids }) => {
             for (const id of ids) {
-                await apiMutate<unknown>("DELETE", `products/${id}`, { locale });
+                await apiMutate<unknown>("DELETE", `products/${id}`, { shop, locale });
             }
             return undefined;
         },
@@ -340,15 +350,13 @@ export function useTrashProducts() {
 export function useRestoreProducts() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<unknown, Error, { ids: number[] }>({
         mutationFn: async ({ ids }) => {
             if (ids.length === 1) {
-                return apiMutate<unknown>("POST", `products/${ids[0]}/restore`, { locale });
+                return apiMutate<unknown>("POST", `products/${ids[0]}/restore`, { shop, locale });
             }
-            return apiMutate<unknown>("POST", "products/restore", {
-                locale,
-                body: { ids },
-            });
+            return apiMutate<unknown>("POST", "products/restore", { shop, locale, body: { ids } });
         },
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });
@@ -366,13 +374,10 @@ export function useRestoreProducts() {
 export function useUpdateProduct(id: number) {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<{ data: unknown }, Error, { body: Record<string, unknown>; ifMatch?: string }>({
         mutationFn: ({ body, ifMatch }) =>
-            apiMutate<{ data: unknown }>("PATCH", `products/${id}`, {
-                locale,
-                body,
-                ifMatch,
-            }),
+            apiMutate<{ data: unknown }>("PATCH", `products/${id}`, { shop, locale, body, ifMatch }),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "product", id] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });
@@ -385,8 +390,9 @@ export function useUpdateProduct(id: number) {
 export function useCreateProduct() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<{ data: { id: number } }, Error, { body: Record<string, unknown> }>({
-        mutationFn: ({ body }) => apiMutate<{ data: { id: number } }>("POST", "products", { locale, body }),
+        mutationFn: ({ body }) => apiMutate<{ data: { id: number } }>("POST", "products", { shop, locale, body }),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "product-counts"] });
@@ -398,9 +404,10 @@ export function useCreateProduct() {
 export function useCreateVariation(productId: number) {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<{ data: { id: number } }, Error, { body: Record<string, unknown> }>({
         mutationFn: ({ body }) =>
-            apiMutate<{ data: { id: number } }>("POST", `products/${productId}/variations`, { locale, body }),
+            apiMutate<{ data: { id: number } }>("POST", `products/${productId}/variations`, { shop, locale, body }),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "product", productId] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "product-variations", productId] });
@@ -411,9 +418,10 @@ export function useCreateVariation(productId: number) {
 export function useUpdateVariation(productId: number) {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<{ data: unknown }, Error, { variationId: number; body: Record<string, unknown> }>({
         mutationFn: ({ variationId, body }) =>
-            apiMutate<{ data: unknown }>("PATCH", `products/${productId}/variations/${variationId}`, { locale, body }),
+            apiMutate<{ data: unknown }>("PATCH", `products/${productId}/variations/${variationId}`, { shop, locale, body }),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "product", productId] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "product-variations", productId] });
@@ -424,9 +432,10 @@ export function useUpdateVariation(productId: number) {
 export function useDeleteVariation(productId: number) {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<unknown, Error, { variationId: number }>({
         mutationFn: ({ variationId }) =>
-            apiMutate<unknown>("DELETE", `products/${productId}/variations/${variationId}`, { locale }),
+            apiMutate<unknown>("DELETE", `products/${productId}/variations/${variationId}`, { shop, locale }),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "product", productId] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "product-variations", productId] });
@@ -441,6 +450,7 @@ export function useDeleteVariation(productId: number) {
 export function useBatchVariations(productId: number) {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<
         { data: { created: number[]; updated: number[]; deleted: number[] } },
         Error,
@@ -454,7 +464,7 @@ export function useBatchVariations(productId: number) {
             apiMutate<{ data: { created: number[]; updated: number[]; deleted: number[] } }>(
                 "POST",
                 `products/${productId}/variations/batch`,
-                { locale, body },
+                { shop, locale, body },
             ),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "product", productId] });
@@ -471,10 +481,12 @@ export function useBatchVariations(productId: number) {
 export function useCreateAttributeTerm(attributeId: number) {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const { editingLocale } = useEditingLocale();
     return useMutation<{ data: { id: number } }, Error, { name: string }>({
         mutationFn: ({ name }) =>
             apiMutate<{ data: { id: number } }>("POST", `attributes/${attributeId}/terms`, {
+                shop,
                 locale,
                 body: {
                     slug: slugify(name),
@@ -513,10 +525,12 @@ function slugify(input: string): string {
 export function useCreateCategoryInline() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const { editingLocale } = useEditingLocale();
     return useMutation<{ data: { id: number } }, Error, { name: string; parentId?: number | null }>({
         mutationFn: ({ name, parentId }) =>
             apiMutate<{ data: { id: number } }>("POST", "categories", {
+                shop,
                 locale,
                 body: {
                     ...(parentId !== undefined && parentId !== null ? { parent_id: parentId } : {}),
@@ -534,10 +548,12 @@ export function useCreateCategoryInline() {
 export function useCreateTagInline() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const { editingLocale } = useEditingLocale();
     return useMutation<{ data: { id: number } }, Error, { name: string }>({
         mutationFn: ({ name }) =>
             apiMutate<{ data: { id: number } }>("POST", "tags", {
+                shop,
                 locale,
                 body: { translations: [{ locale: editingLocale, name }] },
             }),
@@ -551,10 +567,12 @@ export function useCreateTagInline() {
 export function useCreateBrandInline() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const { editingLocale } = useEditingLocale();
     return useMutation<{ data: { id: number } }, Error, { name: string }>({
         mutationFn: ({ name }) =>
             apiMutate<{ data: { id: number } }>("POST", "brands", {
+                shop,
                 locale,
                 body: { translations: [{ locale: editingLocale, name }] },
             }),
@@ -569,13 +587,15 @@ export function useCreateBrandInline() {
 export function useForceDeleteProducts() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<{ data?: { force_deleted?: number[]; skipped_force?: number[] } }, Error, { ids: number[] }>({
         mutationFn: async ({ ids }) => {
             if (ids.length === 1) {
-                await apiMutate<unknown>("DELETE", `products/${ids[0]}`, { locale, query: { force: 1 } });
+                await apiMutate<unknown>("DELETE", `products/${ids[0]}`, { shop, locale, query: { force: 1 } });
                 return { data: { force_deleted: ids } };
             }
             return apiMutate<{ data?: { force_deleted?: number[]; skipped_force?: number[] } }>("POST", "products/batch", {
+                shop,
                 locale,
                 body: {
                     delete: ids.map((id) => ({ id, force: true })),

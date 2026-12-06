@@ -1,14 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * The admin is per-tenant (Phase 4): a bare-`localhost` host renders the "unknown shop" page, so
- * specs must run against a shop host (`<slug>.admin.localhost`). Default the base URL to Aurora's
- * admin and pin `NEXT_PUBLIC_ADMIN_ROOT` for the auto-started dev server so `*.admin.localhost`
- * resolves. Override `BASE_URL` (and `ADMIN_PORT`) to point at a spin.
+ * One admin host for every shop (`docs/multi-workspace.md` §2.1): pages live at
+ * `admin.<domain>/<shop>/…`, so the base URL is the admin host itself and specs put the shop in the
+ * path (`tests/e2e/support.ts`). Pin `NEXT_PUBLIC_ADMIN_ROOT` for the auto-started dev server so the
+ * old `<slug>.admin.localhost` hosts are recognised and redirected. Point `BASE_URL` at a spin's
+ * admin (`pnpm -s spin url <slug> admin`); its edge certificate is local, hence `ignoreHTTPSErrors`.
  */
 const PORT = process.env.ADMIN_PORT ?? "3001";
 const ROOT = process.env.ADMIN_ROOT ?? "admin.localhost";
-const BASE_URL = process.env.BASE_URL ?? `http://aurora.${ROOT}:${PORT}`;
+const BASE_URL = process.env.BASE_URL ?? `http://${ROOT}:${PORT}`;
 
 export default defineConfig({
     testDir: "./tests/e2e",
@@ -20,6 +21,7 @@ export default defineConfig({
     use: {
         baseURL: BASE_URL,
         trace: "on-first-retry",
+        ignoreHTTPSErrors: true,
     },
     projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
     webServer: process.env.BASE_URL

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 export type AdminMediaSettings = AdminSchemas["schemas"]["AdminMediaSettings"];
 export type AdminMediaSettingsUpdate = AdminSchemas["schemas"]["AdminMediaSettingsUpdate"];
@@ -25,10 +26,11 @@ export function useMediaSettings() {
 /** Saves a partial Media-tab update; refreshes the cached settings on success. */
 export function useUpdateMediaSettings() {
     const locale = useLocale();
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (body: AdminMediaSettingsUpdate) =>
-            apiMutate<{ data: AdminMediaSettings }>("PATCH", "settings/media", { locale, body }),
+            apiMutate<{ data: AdminMediaSettings }>("PATCH", "settings/media", { shop, locale, body }),
         onSuccess: (res) => {
             qc.setQueryData(KEY(locale), res);
         },

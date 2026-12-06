@@ -11,6 +11,7 @@ import { Spinner } from "#/components/ui/spinner";
 import { TableHead } from "#/components/ui/table";
 import { getExportPreview, startExport } from "#/lib/exports/api";
 import type { ExportFormatOptions, ProductExportRow } from "#/lib/exports/types";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { cn } from "#/lib/utils";
 
 import type { ReviewState } from "./wizard-state";
@@ -41,6 +42,7 @@ const PREVIEW_ROW_CAP = 5;
 export function StepReview({ state, onChange, onBackToFilter, onStart }: StepReviewProps): React.JSX.Element {
     const t = useTranslations("ProductsExport.review");
     const locale = useLocale();
+    const shop = useShopSlug();
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
 
     const [previewLoading, setPreviewLoading] = useState(false);
@@ -114,6 +116,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
                     ...state.format,
                 },
                 locale,
+                shop,
             );
             onStart(data);
         } catch (err) {
@@ -121,7 +124,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
         } finally {
             setStartLoading(false);
         }
-    }, [locale, onStart, state.columns, state.filters, state.format, state.scope, t]);
+    }, [locale, shop, onStart, state.columns, state.filters, state.format, state.scope, t]);
 
     return (
         <article className="flex flex-col gap-4">

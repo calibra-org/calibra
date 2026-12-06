@@ -10,6 +10,8 @@ import { PhoneLoginForm } from "./PhoneLoginForm";
 
 interface LoginMethodTabsProps {
     locale: string;
+    /** Where to go once signed in (already sanitized server-side). */
+    next: string;
     defaultMethod: LoginMethod;
     /** The email + password form, rendered by `LoginForm` so it stays in the page's own chunk. */
     emailForm: ReactNode;
@@ -20,7 +22,7 @@ interface LoginMethodTabsProps {
  * while `ADMIN_PHONE_LOGIN` is off (the default) the tabs and the phone form never reach the login
  * page's first-load JS.
  */
-export function LoginMethodTabs({ locale, defaultMethod, emailForm }: LoginMethodTabsProps) {
+export function LoginMethodTabs({ locale, next, defaultMethod, emailForm }: LoginMethodTabsProps) {
     const t = useTranslations("Login");
     return (
         <Tabs defaultValue={defaultMethod}>
@@ -33,7 +35,7 @@ export function LoginMethodTabs({ locale, defaultMethod, emailForm }: LoginMetho
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="mobile">
-                <PhoneLoginForm locale={locale} />
+                <PhoneLoginForm locale={locale} next={next} />
             </TabsContent>
             <TabsContent value="email">{emailForm}</TabsContent>
         </Tabs>

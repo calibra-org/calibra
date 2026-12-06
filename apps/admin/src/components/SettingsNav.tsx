@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 
 import { IntentLink } from "#/components/nav/intent-link";
 import { useOverflowStrip } from "#/components/nav/overflow-fade";
-import { pathMatches, SETTINGS_TABS } from "#/components/nav/settings-tabs";
+import { pathMatches } from "#/components/nav/settings-tabs";
+import { useGatedNav } from "#/components/nav/use-gated-nav";
 import { usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
@@ -17,7 +18,8 @@ export function SettingsNav() {
     const tGroups = useTranslations("Settings.groups");
     const tNav = useTranslations("Settings");
     const pathname = usePathname();
-    const activeMatch = SETTINGS_TABS.find(({ match }) => pathMatches(pathname, match))?.match;
+    const { settingsTabs } = useGatedNav();
+    const activeMatch = settingsTabs.find(({ match }) => pathMatches(pathname, match))?.match;
     const { stripRef, activeRef, style } = useOverflowStrip<HTMLElement>(activeMatch);
 
     return (
@@ -27,7 +29,7 @@ export function SettingsNav() {
             aria-label={tNav("groupsNav")}
             className="-mx-1 flex gap-0.5 overflow-x-auto px-1 py-px text-ui [scrollbar-width:none] xl:mx-0 xl:flex-col xl:overflow-visible xl:px-0 [&::-webkit-scrollbar]:hidden"
         >
-            {SETTINGS_TABS.map(({ href, match, labelKey, icon: Icon }) => {
+            {settingsTabs.map(({ href, match, labelKey, icon: Icon }) => {
                 const active = match === activeMatch;
                 return (
                     <IntentLink

@@ -1,3 +1,5 @@
+import { adminProxyUrl } from "#/lib/queries/api-client";
+
 /**
  * Trigger a CSV download for a report table through the same-origin admin proxy. The api streams a
  * `text/csv` attachment for `format=csv`; the proxy passes the content-disposition header through,
@@ -11,7 +13,7 @@ export function downloadReportCsv(report: string, query: Record<string, string |
     }
     params.set("format", "csv");
     const anchor = document.createElement("a");
-    anchor.href = `/api/admin/reports/${report}?${params.toString()}`;
+    anchor.href = `${adminProxyUrl(`reports/${report}`)}?${params.toString()}`;
     anchor.download = `${report}-report.csv`;
     document.body.appendChild(anchor);
     anchor.click();

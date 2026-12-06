@@ -143,7 +143,8 @@
         "language": "Language",
         "viewShop": "View shop",
         "viewShopLabel": "View shop (opens in a new tab)",
-        "viewShopHint": "Opens your live shop, as customers see it, in a new tab"
+        "viewShopHint": "Opens your live shop, as customers see it, in a new tab",
+        "allShops": "All shops"
     },
     "Theme": {
         "toggle": "Toggle theme",
@@ -5983,7 +5984,8 @@
             "returns": "Returns",
             "design": "Shop design",
             "checkout": "Checkout",
-            "recommendations": "Recommendations"
+            "recommendations": "Recommendations",
+            "team": "Team"
         },
         "general": {
             "comingSoon": "coming soon",
@@ -6338,11 +6340,6 @@
         "description": "This URL does not exist or has been removed.",
         "back": "Back to dashboard",
         "code": "404"
-    },
-    "UnknownShop": {
-        "title": "Unknown shop",
-        "subtitle": "This address isn't connected to a shop.",
-        "hint": "Open your shop's admin at its own address — for example yourshop.admin.raayti.com."
     },
     "Impersonation": {
         "banner": "You are viewing {shop}'s admin as support.",
@@ -7345,25 +7342,23 @@
         }
     },
     "Profile": {
-        "title": "Profile",
-        "subtitle": "Your name, contact details and password for the admin panel.",
+        "title": "Account",
+        "subtitle": "Your name, language, contacts and password.",
         "loadFailed": "Couldn't load your profile.",
         "save": "Save",
         "saveFailed": "Couldn't save your profile.",
         "details": {
             "title": "Details",
-            "description": "How you appear in the admin and how the shop reaches you.",
+            "description": "How you appear in the admin and to your teammates.",
             "displayName": "Display name",
-            "displayNameHint": "Shown in the top bar and on activity you perform. Leave empty to use your email.",
-            "email": "Email (sign-in)",
-            "phone": "Phone",
+            "displayNameHint": "Shown in the top bar and next to your activity. Leave empty to show your email.",
             "saved": "Profile saved",
-            "errors": {
-                "email": "Another account of this shop already uses this email.",
-                "phone": "This phone number is already in use or isn't valid.",
-                "emailFormat": "Enter a valid email address."
-            },
-            "phonePlaceholder": "0912…"
+            "language": "Admin and email language",
+            "languageHint": "Account emails and texts are sent in this language.",
+            "languages": {
+                "fa": "فارسی",
+                "en": "English"
+            }
         },
         "avatar": {
             "title": "Profile photo",
@@ -7393,29 +7388,72 @@
         },
         "password": {
             "title": "Password",
-            "description": "You'll need your current password to set a new one.",
+            "description": "Needs your current password, or a code texted to your verified mobile.",
             "current": "Current password",
             "new": "New password",
             "confirm": "Repeat new password",
-            "revokeOthers": "Sign out of other devices",
-            "revokeOthersHint": "Ends every other session of your account. This device stays signed in.",
             "submit": "Change password",
             "changed": "Password changed",
-            "revoked": "{count, plural, one {Signed out of # other session} other {Signed out of # other sessions}}",
             "failed": "Couldn't change your password.",
             "errors": {
                 "current": "Your current password is incorrect.",
                 "mismatch": "The passwords don't match.",
                 "unchanged": "Choose a password different from the current one.",
                 "length": "Use at least 8 characters.",
-                "required": "Required."
-            }
+                "required": "Required.",
+                "code": "The code is wrong or has expired.",
+                "noPhone": "This account has no verified mobile. Use your current password.",
+                "send": "Couldn't send the code. Try again."
+            },
+            "useCode": "No password, or forgot it: text me a code",
+            "usePassword": "Use my current password",
+            "code": "Text code",
+            "sendCode": "Send code",
+            "resendCode": "Send again",
+            "codeSent": "A code was sent to your verified mobile.",
+            "othersSignedOut": "Signed out of every other device.",
+            "othersHint": "Changing the password signs out every other session of this account, in every shop. This device stays signed in."
         },
-        "facts": {
-            "lastLogin": "Last sign-in",
-            "memberSince": "Account created",
-            "dateTime": "{date} at {time}",
-            "title": "Account"
+        "everyShop": "This account is yours across every shop: changes here apply to all of them.",
+        "contact": {
+            "title": "Email and mobile",
+            "description": "For signing in and recovery. A change is confirmed with a code sent to the new address.",
+            "verified": "Verified",
+            "unverified": "Unverified",
+            "email": {
+                "label": "Email",
+                "none": "Not set",
+                "change": "Change email",
+                "add": "Add email",
+                "new": "New email",
+                "invalid": "Enter a valid email.",
+                "taken": "Another account uses this email."
+            },
+            "phone": {
+                "label": "Mobile",
+                "none": "Not set",
+                "change": "Change number",
+                "add": "Add number",
+                "new": "New mobile number",
+                "invalid": "Enter a valid mobile number.",
+                "taken": "Another account uses this number.",
+                "placeholder": "0912…"
+            },
+            "password": "Current password",
+            "sendCode": "Send code",
+            "code": "Verification code",
+            "codeSentTo": "Code sent to",
+            "confirm": "Confirm",
+            "back": "Edit address",
+            "cancel": "Cancel",
+            "errors": {
+                "password": "Enter your current password.",
+                "wrongPassword": "The current password is wrong.",
+                "tooMany": "Too many requests. Try again shortly.",
+                "send": "Couldn't send the code. Try again.",
+                "code": "The code is wrong or has expired.",
+                "confirm": "Couldn't confirm. Try again."
+            }
         }
     },
     "Notifications": {
@@ -8733,6 +8771,282 @@
             "action": "Call support to record the payment",
             "noSupport": "The support number isn't set yet. Please check back later.",
             "noDetails": "Payment details aren't set yet."
+        }
+    },
+    "Roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "staff": "Staff",
+        "requires": "{role} or higher only"
+    },
+    "ShopNotFound": {
+        "title": "This shop isn't available to you",
+        "description": "Either it doesn't exist, or you aren't a member. If you have an invitation, open the link in the email.",
+        "allShops": "My shops"
+    },
+    "ShopSwitcher": {
+        "label": "Shop: {shop}. Switch shop",
+        "shops": "Your shops",
+        "current": "Current shop",
+        "unavailable": "Unavailable",
+        "opening": "Opening…",
+        "allShops": "All shops",
+        "invitations": "{count, plural, one {# invitation} other {# invitations}}",
+        "create": "Create shop",
+        "capReached": "You've reached the limit of {max, number} shops",
+        "switchFailed": "Couldn't open that shop. Try again."
+    },
+    "ShopUnavailable": {
+        "allShops": "My shops",
+        "suspended": {
+            "title": "This shop is suspended",
+            "description": "Raayti has paused access to this shop's admin. Contact support to follow up."
+        },
+        "archived": {
+            "title": "This shop is closed",
+            "description": "Its owner closed this shop, so its admin no longer opens."
+        },
+        "maintenance": {
+            "title": "This shop is being updated",
+            "description": "Check back in a few minutes."
+        }
+    },
+    "Shops": {
+        "title": "My shops",
+        "meter": "{used, number} of {max, number} shops",
+        "create": "Create shop",
+        "capReached": "You've reached the limit of {max, number} shops. Contact support for more.",
+        "open": "Open",
+        "openFailed": "Couldn't open that shop. Try again.",
+        "unavailable": "Unavailable",
+        "status": {
+            "suspended": "Suspended",
+            "archived": "Closed"
+        },
+        "empty": {
+            "title": "You don't have a shop yet",
+            "description": "Create one, or open the link in an invitation email."
+        },
+        "invitations": {
+            "title": "Invitations",
+            "emailUnverified": "Invitations show here once your email is verified. Use the link in the invitation email.",
+            "from": "{inviter} invited you as {role}",
+            "asRole": "Invited as {role}",
+            "accept": "Accept",
+            "decline": "Decline",
+            "declined": "Invitation declined",
+            "failed": "That didn't work. Try again."
+        }
+    },
+    "NewShop": {
+        "title": "Create shop",
+        "meter": "{used, number} of {max, number} shops",
+        "back": "Back to shops",
+        "capReached": "You've reached the limit of {max, number} shops. Contact support for more.",
+        "phone": {
+            "title": "Verify your mobile number",
+            "description": "Creating a shop needs a verified mobile number on your account. We'll text you a code.",
+            "done": "Your mobile number is verified."
+        },
+        "details": {
+            "title": "Shop details",
+            "name": "Shop name",
+            "slug": "Shop address",
+            "slugHint": "Lowercase letters, digits and dashes; it appears in the admin and shop addresses.",
+            "submit": "Create shop"
+        },
+        "errors": {
+            "name_required": "Enter the shop's name.",
+            "slug_invalid": "Use lowercase letters, digits and dashes, not only digits.",
+            "E_SLUG_TAKEN": "That address is taken. Pick another.",
+            "E_SLUG_RESERVED": "That address is reserved. Pick another.",
+            "E_SLUG_BLOCKED": "That address can't be used. Pick another.",
+            "E_SLUG_INVALID": "That address isn't valid.",
+            "E_SHOP_LIMIT_REACHED": "You've reached the limit of {max, number} shops.",
+            "E_TOO_MANY_REQUESTS": "Too many requests. Try again shortly.",
+            "failed": "Couldn't create the shop. Try again."
+        }
+    },
+    "Invite": {
+        "title": "You're invited",
+        "invited": "You're invited to «{shop}» as {role}.",
+        "invitedBy": "{inviter} invited you to «{shop}» as {role}.",
+        "accept": "Accept invitation",
+        "notNow": "Not now",
+        "continue": "Continue",
+        "attachEmail": "Accepting adds and verifies this email on your account:",
+        "notFound": {
+            "title": "This link isn't valid",
+            "description": "The invitation was revoked, or the link didn't open in full. Ask for a new invitation."
+        },
+        "expired": {
+            "title": "This invitation has expired",
+            "description": "Invitations last 7 days. Ask for a new one."
+        },
+        "accepted": {
+            "title": "This invitation was already accepted",
+            "description": "If it was you, sign in to see the shop."
+        },
+        "signIn": {
+            "description": "To accept, sign in with this email:",
+            "action": "Sign in and accept"
+        },
+        "mismatch": {
+            "description": "This invitation was sent to {invited}, but you're signed in as {current}. The invitation stays valid.",
+            "switch": "Sign out and use another account",
+            "keep": "Stay in this account"
+        },
+        "register": {
+            "description": "No account uses this email yet. Creating one accepts the invitation too.",
+            "email": "Email",
+            "name": "Your name",
+            "password": "Password",
+            "confirm": "Repeat password",
+            "submit": "Create account and accept",
+            "errors": {
+                "name_required": "Enter your name.",
+                "password_short": "Use at least 8 characters.",
+                "password_mismatch": "The passwords don't match.",
+                "invalid": "That password wasn't accepted. Pick a stronger one.",
+                "E_ACCOUNT_EXISTS": "An account already uses this email. Sign in to accept.",
+                "E_INVITATION_EXPIRED": "This invitation has expired.",
+                "E_INVITATION_ACCEPTED": "This invitation was already accepted.",
+                "E_INVITATION_NOT_FOUND": "This invitation is no longer valid.",
+                "E_TOO_MANY_REQUESTS": "Too many attempts. Try again shortly.",
+                "failed": "That didn't work. Try again."
+            }
+        },
+        "errors": {
+            "E_INVITATION_EMAIL_MISMATCH": "This invitation was sent to another email.",
+            "E_INVITATION_EXPIRED": "This invitation has expired.",
+            "E_INVITATION_ACCEPTED": "This invitation was already accepted.",
+            "E_INVITATION_NOT_FOUND": "This invitation is no longer valid.",
+            "E_ALREADY_MEMBER": "You're already a member of this shop.",
+            "E_TENANT_UNAVAILABLE": "This shop isn't available right now.",
+            "failed": "Couldn't accept the invitation. Try again."
+        }
+    },
+    "SignupHandoff": {
+        "title": "Continue as the new shop's owner?",
+        "body": "This browser is signed in to another account. Continuing signs you out of it and in as the new shop's owner.",
+        "proceed": "Continue with the new shop",
+        "cancel": "Stay in the current account"
+    },
+    "Team": {
+        "title": "Team",
+        "subtitle": "This shop's members, roles and invitations.",
+        "loadFailed": "Couldn't load the team.",
+        "cancel": "Cancel",
+        "reasons": {
+            "self": "You can't change your own role.",
+            "ownersOnly": "Only owners can manage owners.",
+            "lastOwner": "A shop keeps at least one owner.",
+            "useLeave": "Use «Leave shop» to remove yourself."
+        },
+        "members": {
+            "title": "Members",
+            "description": "Owners can do everything; admins everything but ownership and billing; staff the day-to-day work.",
+            "you": "You",
+            "joined": "Joined {date}",
+            "role": "Role of {name}",
+            "remove": "Remove {name}",
+            "removeTitle": "Remove {name} from the shop?",
+            "removeBody": "Their access to this shop's admin ends at once. Their account and other shops are untouched.",
+            "removeConfirm": "Remove from shop",
+            "removed": "Member removed"
+        },
+        "invitations": {
+            "title": "Pending invitations",
+            "description": "Invitations last 7 days.",
+            "empty": "No pending invitations.",
+            "pending": "Pending",
+            "expired": "Expired",
+            "expires": "Valid until {date}",
+            "resend": "Resend",
+            "resent": "Invitation sent again",
+            "revoke": "Revoke invitation for {email}",
+            "revokeTitle": "Revoke the invitation?",
+            "revokeBody": "The invitation link for {email} stops working.",
+            "revokeConfirm": "Revoke",
+            "cancel": "Cancel"
+        },
+        "invite": {
+            "action": "Invite member",
+            "title": "Invite a member",
+            "description": "An invitation link goes to this email and lasts 7 days.",
+            "email": "Email",
+            "role": "Role",
+            "roleHints": {
+                "owner": "Full access, including billing, owners and closing the shop.",
+                "admin": "Everything but ownership, billing and closing the shop.",
+                "staff": "Orders, products, customers and content; no sensitive settings or team."
+            },
+            "emailInvalid": "Enter a valid email.",
+            "submit": "Send invitation",
+            "sent": "Invitation sent to {email}",
+            "cancel": "Cancel"
+        },
+        "leave": {
+            "title": "Leave shop",
+            "description": "Your access to this shop ends; your account and other shops stay.",
+            "action": "Leave shop",
+            "confirmTitle": "Leave this shop?",
+            "confirmBody": "You'll need a new invitation to come back.",
+            "confirm": "Leave shop",
+            "cancel": "Cancel"
+        },
+        "danger": {
+            "title": "Danger zone",
+            "description": "Owner-only actions that ask for your password again.",
+            "transfer": {
+                "title": "Transfer ownership",
+                "description": "Make another member the owner; you become an admin.",
+                "dialogBody": "The member you pick becomes the owner and your role changes to admin. Confirm with your password or a text code.",
+                "action": "Transfer",
+                "member": "New owner",
+                "pick": "Pick a member",
+                "required": "Pick a member and enter your password or a text code.",
+                "confirm": "Transfer ownership",
+                "done": "Ownership transferred",
+                "cancel": "Cancel"
+            },
+            "close": {
+                "title": "Close shop",
+                "description": "The shop and its admin close for everyone.",
+                "dialogBody": "The shop closes for customers and every member. Reopening needs support.",
+                "action": "Close shop",
+                "typeSlug": "To confirm, type the shop address ({slug})",
+                "reason": "Reason (optional)",
+                "slugMismatch": "That isn't the shop's address.",
+                "required": "Enter your password or a text code.",
+                "confirm": "Close shop",
+                "cancel": "Cancel"
+            }
+        },
+        "errors": {
+            "E_LAST_OWNER": "A shop keeps at least one owner.",
+            "E_CANNOT_CHANGE_OWN_ROLE": "You can't change your own role.",
+            "E_CANNOT_REMOVE_SELF": "Use «Leave shop» to remove yourself.",
+            "E_ALREADY_MEMBER": "This person is already a member.",
+            "E_INVITATION_PENDING": "An invitation to this email is already pending.",
+            "E_ROLE_REQUIRED": "Your role can't do this.",
+            "E_REAUTH_FAILED": "The password is wrong.",
+            "E_REAUTH_REQUIRED": "Enter your password again.",
+            "E_TOO_MANY_REQUESTS": "Too many requests. Try again shortly.",
+            "failed": "That didn't work. Try again.",
+            "E_REAUTH_CODE_INVALID": "The code is wrong or has expired.",
+            "E_REAUTH_PHONE_REQUIRED": "This account has no verified mobile. Use your password."
+        },
+        "reauth": {
+            "password": "Your password",
+            "code": "Text code",
+            "useCode": "No password, or forgot it: text me a code",
+            "usePassword": "Use my password",
+            "sendCode": "Send code",
+            "resendCode": "Send again",
+            "codeSent": "A code was sent to your verified mobile.",
+            "noPhone": "This account has no verified mobile. Use your password.",
+            "sendFailed": "Couldn't send the code. Try again."
         }
     }
 }

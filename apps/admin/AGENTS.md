@@ -6,43 +6,47 @@ Next.js 16 admin panel for the storefront. App Router, Tailwind v4, next-intl (P
 
 ## Layout
 
+One admin host for every shop (`docs/multi-workspace.md` §2.1): `admin.<domain>/<shop>/…`, one sign-in per browser, the shop in the path. The old `<slug>.admin.<domain>` hosts only answer a 308 to `admin.<domain>/<slug>/…` (`src/lib/tenant/legacy-redirect.ts`).
+
 ```
 apps/admin/
-├── messages/
-│   ├── fa.json          # Persian (default)
-│   └── en.json          # English
-├── components.json      # shadcn CLI config (`npx shadcn@latest add <name>` writes here)
+├── messages/{fa,en}.json        # Persian (default) + English
 ├── src/
+│   ├── proxy.ts                 # legacy-host 308, nonce CSP, x-admin-url, next-intl locale routing
 │   ├── app/
-│   │   └── [locale]/
-│   │       ├── (authenticated)/
-│   │       │   ├── dashboard/page.tsx
-│   │       │   ├── products/page.tsx
-│   │       │   ├── orders/page.tsx
-│   │       │   └── layout.tsx        # Sidebar + Topbar shell
-│   │       ├── login/page.tsx
-│   │       ├── layout.tsx            # locale root layout (next-intl provider + dir attr)
-│   │       ├── page.tsx              # redirects to /dashboard
-│   │       └── not-found.tsx
-│   ├── components/
-│   │   ├── ui/                       # shadcn primitives (button, card, badge, input, table, …)
-│   │   ├── Sidebar.tsx               # nav tree + collapsible groups (model in nav/nav-config.ts, spec §6.11)
-│   │   ├── Topbar.tsx                # search · View shop + Customize · bell · account menu
-│   │   ├── AccountMenu.tsx           # avatar menu: who/shop, profile, language, theme, sign out
-│   │   ├── LocaleSwitch.tsx          # fa ↔ en toggle (signed-out pages only)
-│   │   ├── StatCard.tsx              # KPI tile with delta (wraps shadcn Card)
-│   │   ├── StatusBadge.tsx           # tone-coloured status pill
-│   │   └── DataTable.tsx             # generic header + rows wrapper around shadcn Table
+│   │   ├── [locale]/
+│   │   │   ├── page.tsx                  # resolver: last-used shop (if still a member) → only shop → /shops
+│   │   │   ├── login/ forgot-password/ reset-password/   # account sign-in, `?next=` sanitised
+│   │   │   ├── invite/[token]/route.ts   # token → httpOnly cookie → 303 /invite (token never in the address bar)
+│   │   │   ├── invite/page.tsx           # accept-invite card (ready / mismatch / attach email / register)
+│   │   │   ├── (account)/                # outside any shop: header + account menu, no sidebar
+│   │   │   │   ├── shops/page.tsx        # memberships, pending invitations, the cap meter
+│   │   │   │   ├── shops/new/page.tsx    # create shop (verified phone first)
+│   │   │   │   └── account/page.tsx      # profile: name, language, email/phone change, password
+│   │   │   └── [shop]/
+│   │   │       ├── layout.tsx            # membership check (404 / unavailable page)
+│   │   │       ├── page.tsx              # → /<shop>/dashboard; a bare page path → last shop
+│   │   │       ├── [...rest]/page.tsx    # bare deep paths (`/orders/12`) → last shop, else 404
+│   │   │       └── (authenticated)/      # the shop shell: ShopProvider, sidebar + switcher, top bar
+│   │   └── api/
+│   │       ├── admin/[shop]/[...path]    # BFF: bearer from the cookie, X-Raayti-Tenant from the path
+│   │       ├── staff/[...path]           # account-level BFF (allowlisted paths only)
+│   │       ├── transmit/[shop]/…         # SSE per shop
+│   │       ├── composer/[shop]/launch    # Composer handoff
+│   │       ├── impersonate               # console "log in as" landing
+│   │       └── signup-handoff            # signup → session, with the login-CSRF interstitial
+│   ├── components/               # ui/ (shadcn primitives), Sidebar, Topbar, AccountMenu, nav/shop-switcher, …
 │   ├── lib/
-│   │   ├── api.ts                    # `apiServer()` — locale-aware SDK client
-│   │   ├── utils.ts                  # shadcn `cn` re-export (sources from @raayti/shared)
-│   │   └── i18n/                     # routing, navigation, request loader
-│   ├── middleware.ts                 # next-intl locale middleware
-│   └── styles/globals.css            # shadcn design tokens (HSL) + tw-animate-css
-├── tests/e2e/                        # Playwright suite
-├── Dockerfile                        # multi-stage → standalone server (port 3001)
-├── next.config.ts                    # `output: "standalone"` + next-intl plugin + transpilePackages
-└── playwright.config.ts
+│   │   ├── i18n/                 # routing, navigation (shop-aware wrappers), shop-paths (pure rules)
+│   │   ├── shop/                 # ShopProvider, capabilities, landing resolver, shop-storage keys
+│   │   ├── session-cookies.ts    # the one writer of every cookie
+│   │   ├── bff.ts                # proxy rules: path re-encoding, CSRF, staff allowlist
+│   │   ├── csp.ts                # the nonce CSP
+│   │   └── queries/              # TanStack Query hooks + the same-origin client
+│   ├── test/shop-fixture.tsx     # `TestShop` / `testShopValue()` for component tests
+│   └── styles/globals.css
+├── tests/e2e/                    # Playwright (support.ts: `inShop`, `login`)
+└── playwright.config.ts          # baseURL = the admin host
 ```
 
 ## shadcn conventions
@@ -56,20 +60,26 @@ apps/admin/
 
 - **Path alias.** `#/*` resolves to `src/*`. Always import `cn` from `#/lib/utils` (the shadcn convention) — internally it re-exports from `@raayti/shared`.
 - **Locale-aware navigation.** Always import `Link`, `redirect`, `useRouter`, `usePathname`, `getPathname` from `#/lib/i18n/navigation`. Never the bare `next/link` / `next/navigation` equivalents.
-- **Links come from the routes table; never write a path string.** `routes` in `#/lib/routes` (pages, `generate(params, search)`; list pages take the TableView search) and `shopRoutes` (`#/lib/shop-routes`, its own module so the shell does not carry it) + `absoluteHref` for storefront links; `raayti/no-raw-internal-path` enforces it, and `src/lib/routes.test.ts` keeps the table equal to the app's pages. A query-only `?sheets=` link is `sheetsHref(stack)`; a page link that opens a sheet passes `{ sheets: [...] }` in its search.
+- **Links come from the routes table; never write a path string.** `routes` in `#/lib/routes` holds the shop pages, written **shop-relative** (`routes.orders.list.generate()` is `/orders`); the navigation wrappers put the current shop in front (`/aurora/orders`) and `usePathname()` strips it again, so no call site spells the shop. `accountRoutes` holds the pages outside any shop (login, `/shops`, `/account`, `/invite`): link to them with `AccountLink` / `useAccountRouter()`. Server code passes the shop explicitly: `getPathname({ href, locale, shop })` (`shop: null` for an account page). A link into another shop is a full navigation through `crossShopHref(slug, path, locale)`, never a client `Link`. `shopRoutes` (`#/lib/shop-routes`) + `absoluteHref` are storefront links; `raayti/no-raw-internal-path` enforces the rule, and `src/lib/routes.test.ts` keeps both tables equal to the app's pages. A query-only `?sheets=` link is `sheetsHref(stack)`; a page link that opens a sheet passes `{ sheets: [...] }` in its search.
 - **`setRequestLocale(locale)`** at the top of every server component under `[locale]` (page, layout). Required by next-intl's static optimization.
-- **Persian default.** `localePrefix: "as-needed"` keeps `/dashboard` etc. as Persian routes; English lives under `/en/dashboard`. Update `messages/fa.json` first; treat English as a translation.
+- **Component tests render inside a shop.** Anything that calls `useShop()` / `useShopSlug()` (every mutation hook) needs `<TestShop>` from `#/test/shop-fixture` around it; `testShopValue({ role, capabilities: testCapabilities([refused]) })` sets up a gate.
+- **Persian default.** `localePrefix: "as-needed"` keeps `/aurora/dashboard` etc. as Persian routes; English lives under `/en/aurora/dashboard` (the locale comes before the shop). Update `messages/fa.json` first; treat English as a translation.
 - **RTL is automatic.** Tailwind v4 logical utilities (`ms-*` / `me-*` / `text-start`) flip per direction; never hand-write `mr-2` / `pl-4`.
+- **Server SDK clients come from `lib/api.ts` only** (the `no-direct-sdk-imports` rule): `apiServer(shop?)` for the cookie session, `staffAuthApiServer(locale)` for sign-in and other pre-session calls (it forwards the browser's IP to the API's per-IP limits), and `bearerApiServer({ token, locale, shop })` for a bearer already in hand (a just-issued session, an impersonation token, the membership check in `auth.ts`).
+- **A server action that writes or clears cookies redirects itself.** Next re-renders the current page in the same response when an action touches cookies, so a page whose content depends on that cookie (the invite page, an impersonated shop) unmounts before a client effect could navigate to a returned path. Call `redirect()` after the cookies are written (see `registerAndAcceptAction`, `stopImpersonationAction`).
 - **API calls forward locale.** Use `apiServer()` in server components — it reads `useLocale()` and passes it to `createApiClient` as the `locale` option, which the SDK sends as `Accept-Language`. Localized error messages and validator output flow back automatically.
 - **Typed admin client.** `(await apiServer()).admin` is an `openapi-fetch` client typed against `admin.v1.yaml`. Paths, params, request bodies, and response shapes are all inferred — `await api.admin.GET("/api/v1/admin/orders/{id}", { params: { path: { id } } })`. Pull schema types via `AdminSchemas["schemas"]["…"]` from `@raayti/sdk` when you need to name a response shape. Non-2xx responses throw `BackendError`.
 - **Server-rendered page data goes through `lib/server-repos.ts`.** Server pages never call `apiServer()` directly — they import `listProducts`, `getOrder`, etc. from `#/lib/server-repos`. Those functions call the SDK and adapt the response into the camelCase view types in `#/lib/types`. When a server-rendered screen needs a new endpoint, add a function to `server-repos.ts` rather than putting the SDK call in the page.
-- **Client-side reactive data goes through `lib/queries/`** (TanStack Query). The dashboard fetches client-side so each widget streams in independently with its own skeleton and Refresh button. Hooks live in `lib/queries/<resource>.ts` and call the same-origin proxy at `/api/admin/...` (see below) — never the AdonisJS origin directly, and never the SDK from the browser. The `QueryClientProvider` is mounted only inside the `(authenticated)` layout, so the login page stays out of the React Query bundle.
+- **Client-side reactive data goes through `lib/queries/`** (TanStack Query). The dashboard fetches client-side so each widget streams in independently with its own skeleton and Refresh button. Hooks live in `lib/queries/<resource>.ts` and call the same-origin proxy at `/api/admin/...` (see below) — never the AdonisJS origin directly, and never the SDK from the browser. The `QueryClientProvider` is mounted by the shop shell (keyed by the shop, so a switch starts a fresh cache) and by the `(account)` layout; the login page stays out of the React Query bundle.
 - **Every new list page composes its server query as a `TableViewQuery`** via [`#/lib/table-view`](src/lib/table-view) — the FE twin of the server primitive. Build one `TableViewQuery` object from the toolbar state (sort, facets, date chips), pass it to the list-query hook (`useOrdersList`, `useCustomersList`, …) which forwards it to the SDK as `filter[]=field:op:value&filterOr[]=…&sort[]=field:dir&page=&limit=`. The date-picker primitive plugs in via `dateFilterValueToTableViewFilter(field, value)`. Don't reach back to per-facet param-keys on the SDK — the unified grammar is the contract.
   - Use server-repos when the data shapes the initial paint (SEO, no-flash render, server-only secrets).
   - Use `lib/queries/` when the widget benefits from focus revalidation, a manual refresh, or per-widget loading states.
-- **Same-origin admin proxy.** `src/app/api/admin/[...path]/route.ts` is a GET-only route handler that reads the `admin_session` cookie server-side, attaches `Authorization: Bearer …` and `Accept-Language`, and forwards to `/api/v1/admin/<path>` on the AdonisJS origin. The bearer never reaches client JavaScript. Upstream 401/403 clears the session cookie so the next render bounces to `/login`. Mutations (POST/PATCH/DELETE) aren't proxied yet — keep using server actions or server-repos for writes.
-- **Auth is a real bearer token.** Login posts to `/api/v1/auth/login` via `loginAction`, asserts the returned user has `role: "admin"` (every admin account is an owner of the shop), and stores `{ token, userId, email, displayName }` JSON in the `admin_session` cookie (httpOnly). `apiServer()` reads the cookie via `getSession()` and forwards the token as `Authorization: Bearer …`. Dev logins are the demo shops' owners (`admin@bulk.raayti.dev` on aurora, `admin@<slug>.raayti.dev` elsewhere, all `Passw0rd1!`).
-- **Members, not owners only (in transition).** Since the multi-shop cutover (`docs/multi-workspace.md`), staff are global accounts with an `owner` / `admin` / `staff` membership per shop, and their credentials live on the account, so the per-host login above no longer signs staff in until P4-admin ships the account sign-in at `admin.<domain>/<shop-slug>/…`. `requireSession` admits a token whose `/auth/me` `user.role` is `owner` or `admin`. Role-gated UI arrives with P2-auth / P4-admin; do not add ad-hoc role checks before then. Owners are added and removed in the platform console for now.
+- **Same-origin proxies (BFF).** The browser never holds a bearer. `src/app/api/admin/[shop]/[...path]/route.ts` reads the session cookie server-side and forwards to `/api/v1/admin/<path>` with `Authorization: Bearer act_…`, `X-Raayti-Tenant: <shop>` from the path, and `Accept-Language`; every method is proxied, and a mutation must echo the CSRF cookie in `X-CSRF-Token` (double submit). Path segments are decoded and re-encoded (`safeUpstreamPath`), so `..%2F` can never climb out of the admin prefix. `src/app/api/staff/[...path]` does the same for the account-level paths in `isAllowedStaffPath` only (profile, invitations, shop creation, re-auth); sign-in, sign-out, the handoff and impersonation have their own actions and routes. Client code builds URLs with `adminProxyUrl(path, query, shop)` / `staffProxyUrl` from `#/lib/queries/api-client`, never by hand.
+- **Mutations capture their shop.** Every `apiMutate` / `apiUpload` names `shop` explicitly: a hook reads `const shop = useShopSlug()` when it renders and passes it, so a settle-then-persist flush that lands after a switch still writes to the shop it was made in (`requireExplicitShop` throws otherwise). Reads may use the active shop `ShopProvider` sets.
+- **Browser storage that names records is per shop.** Recent picks, the media picker's folder, a tracked export: key them with `shopStorageKey(base)` (`#/lib/shop/shop-storage`). View preferences (columns, density, open sidebar groups) stay global. The query cache's IndexedDB store is per origin, account and shop (`queryStoreName`), and sign-out deletes them all.
+- **Auth is one global account session.** `loginAction` posts to `/api/v1/staff/auth/login` and writes the session cookie (`{ token, accountId, email, displayName }`, httpOnly, host-only, `SameSite=Lax`, `__Host-` names in production) plus a script-readable CSRF cookie, all through `#/lib/session-cookies`. The shop shell calls `requireMembership(locale, shop)` (`GET /admin/membership` + `GET /staff/me`): a non-member and an unknown shop get the same 404, a suspended or archived shop the unavailable page. A background 401 sends the browser to `/login?next=…`; a 404 `E_TENANT_NOT_FOUND`, 403 `E_ROLE_REQUIRED` or 503 `E_TENANT_UNAVAILABLE` reloads once a minute at most so the server decides again (`queryErrorAction`). Console impersonation lives in its own cookie, used only on its pinned shop's paths, so it never replaces the person's own session. Dev logins: `team@raayti.dev` (owner of aurora, admin of mehr, staff of kasra) and each shop's owner (`admin@bulk.raayti.dev` on aurora, `admin@<slug>.raayti.dev` elsewhere), all `Passw0rd1!`.
+- **Role gates come from the API's capabilities, never a role check.** `useShop().capabilities` (from `GET /admin/membership`) drives everything: nav links and settings tabs declare a `capability` and `useGatedNav()` drops the ones the member lacks; a control the member can see but not use is disabled with the reason (`useRefusal(capability)` → `Roles.requires`); a gated page calls `requireCapability(await shopCapabilities(locale, shop), "…")` server-side, which renders `(authenticated)/not-found.tsx` (a plain "page not found" inside the shop chrome, the same as a missing record). The matrix itself lives in `apps/api/app/authz/capabilities.ts`; nothing in the admin restates which role holds what.
+- **CSP.** `proxy.ts` mints a nonce per page request and sends `contentSecurityPolicy(nonce)` (`#/lib/csp`): nonce + `strict-dynamic` scripts, no `object`, `base-uri 'none'`, `frame-ancestors 'self'`, `form-action 'self'`. One origin holds every shop's session, so never add an inline script without the nonce, and never render API HTML without the sanitiser.
 
 ## Design system: one primary per view
 
@@ -182,9 +192,9 @@ Measured in `docs/performance-round-2/a-dashboards.md`; keep these when adding s
 
 - **Every section has a `loading.tsx`** that renders `ListPageSkeleton`, `DocumentPageSkeleton` or `DetailPageSkeleton` (`#/components/page-skeletons`), matching the page's final geometry. It is the boundary the router prefetches up to, and the page area swaps to it the moment a link is clicked. A new section (or a `[id]` / `new` folder under a list section, which would otherwise inherit the list skeleton) gets its own.
 - **A section whose tabs switch routes keeps its chrome in the layout.** `loading.tsx` never wraps its own segment's `layout.tsx`, so analytics renders the title row, the report tabs and the toolbar in `analytics/layout.tsx` (`AnalyticsChrome`, per-report settings in `REPORT_CHROME`) and its `loading.tsx` is the report body alone (`ReportBodySkeleton`, in the opened report's shape). The tab and title switch on the click (`useLinkStatus`), report pages hand up their freshness with `useReportFreshness`, and the map reads its metric from the toolbar with `useMapMetric`. `analytics-chrome.test.tsx` guards this. The toolbar's refresh calls `refetchFresh` (`#/lib/queries/fresh-refetch`) on the active report queries (`isReportQuery`) only; each report `queryFn` adds `freshParam(queryKey)` so that fetch sends `fresh=1` past the API's report cache. The freshness label sits in a fixed-width slot (`FRESHNESS_SLOT_CLASS`) from the first paint and ticks on its own; `analytics-refresh.test.tsx` guards both.
-- **Visited pages are reused for 5 minutes** (`experimental.staleTimes`); their data stays TanStack Query's job. Query defaults in `QueryProvider`: 30 s fresh for lists, records and counts, 2 min for `["analytics", …]`, 10 min for `["admin", "settings", …]`; only the persisted `["dashboard", …]` refetches on every mount. Set a hook's own `staleTime` only when its data really changes faster. A query that comes back 401 sends the browser to `/login`.
+- **Visited pages are reused for 5 minutes** (`experimental.staleTimes`); their data stays TanStack Query's job. Query defaults in `QueryProvider`: 30 s fresh for lists, records and counts, 2 min for `["analytics", …]`, 10 min for `["admin", "settings", …]`; only the persisted `["dashboard", …]` refetches on every mount. Set a hook's own `staleTime` only when its data really changes faster. A query that comes back 401 sends the browser to `/login?next=…`.
 - **Chrome links prefetch on intent** (`IntentLink`, `#/components/nav/intent-link`): pointer over, focus or touch. Never let a list of chrome links prefetch on sight.
-- **The browser gets only the messages its client components use.** The root layout ships `ADMIN_ROOT_MESSAGES`, the `(authenticated)` layout `ADMIN_SHELL_MESSAGES` (`#/lib/i18n/client-namespaces`), and each page wraps its view in `<ClientMessages namespaces={[…]}>` with its own namespaces. When a client component starts using a new namespace, `client-namespaces.test.ts` names the page that must ship it; a missing one renders raw keys.
+- **The browser gets only the messages its client components use.** The root layout ships `ADMIN_ROOT_MESSAGES`, the shop shell (`[shop]/(authenticated)`) `ADMIN_SHELL_MESSAGES` (`#/lib/i18n/client-namespaces`), and each page wraps its view in `<ClientMessages namespaces={[…]}>` with its own namespaces. When a client component starts using a new namespace, `client-namespaces.test.ts` names the page that must ship it; a missing one renders raw keys.
 - **Heavy libraries load lazily**: tiptap through `LazyRichTextEditor`, recharts through `lazyComponent` / `useLazyModule` (`@raayti/panel-kit/lazy-module`) behind a skeleton of the plot's height (`report-series-plot`, `vital-trend-plot`, `device-trend-chart`), the command palette once the page is idle. A part that mounts only once its query resolves passes `{ preload: true }`, so its chunk downloads beside the data, not after it. Prefer `lazyComponent` to `next/dynamic` for anything drawn above the fold: a suspended boundary reveals its content no sooner than React's fallback throttle (about 300 ms). Don't import `recharts` or `@tiptap/*` from a page's static graph.
 
 ## Shop design (Online store → Shop design)

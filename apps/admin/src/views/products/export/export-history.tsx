@@ -23,6 +23,7 @@ import { deleteExport, exportDownloadUrl, getExport, listExportHistory } from "#
 import type { ProductExportRow } from "#/lib/exports/types";
 import { Link } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 import { PRODUCT_FILE_INDICATOR } from "../import/file-indicator";
 
@@ -42,6 +43,7 @@ export function ExportHistory(): React.JSX.Element {
     const t = useTranslations("ProductsExport.history");
     const tDone = useTranslations("ProductsExport.done");
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
 
     const [rows, setRows] = useState<ProductExportRow[] | null>(null);
@@ -63,10 +65,10 @@ export function ExportHistory(): React.JSX.Element {
 
     const handleDelete = useCallback(
         async (id: number) => {
-            await deleteExport(id, locale);
+            await deleteExport(id, locale, shop);
             await load();
         },
-        [load, locale],
+        [load, locale, shop],
     );
 
     return (

@@ -1,3 +1,4 @@
+import type { ShopAccount } from "#/lib/shop/shop-context";
 import type { ShopInfo } from "#/lib/shop/shop-info";
 
 import { AccountMenu } from "./AccountMenu";
@@ -8,7 +9,7 @@ import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface TopbarProps {
-    user: { email: string; displayName: string };
+    user: { email: string; displayName: string; avatar?: ShopAccount["avatar"] };
     /** The shop's name and live storefront URL; `null` when the lookup failed (the bar degrades quietly). */
     shop: ShopInfo | null;
 }
@@ -38,6 +39,7 @@ export function Topbar({ user, shop }: TopbarProps) {
                 <AccountMenu
                     displayName={user.displayName}
                     email={user.email}
+                    avatar={user.avatar ?? null}
                     shopName={shop?.name ?? null}
                     storefrontUrl={shop?.storefrontUrl ?? null}
                 />

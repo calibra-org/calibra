@@ -8,6 +8,7 @@ import { useLocale } from "next-intl";
 import { isCouponId, toAdminCoupon } from "#/lib/adapters/coupons";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { AdminCoupon, AdminCouponCounts, CouponTabKey, Paginated } from "#/lib/types";
 
@@ -173,27 +174,30 @@ function invalidateAll(qc: ReturnType<typeof useQueryClient>) {
 
 export function useCreateCoupon() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<CouponEnvelope, Error, CouponWritePayload>({
-        mutationFn: (body) => apiMutate<CouponEnvelope>("POST", "coupons", { locale, body }),
+        mutationFn: (body) => apiMutate<CouponEnvelope>("POST", "coupons", { shop, locale, body }),
         onSuccess: () => invalidateAll(qc),
     });
 }
 
 export function useUpdateCoupon(id: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<CouponEnvelope, Error, CouponWritePayload>({
-        mutationFn: (body) => apiMutate<CouponEnvelope>("PATCH", `coupons/${id}`, { locale, body }),
+        mutationFn: (body) => apiMutate<CouponEnvelope>("PATCH", `coupons/${id}`, { shop, locale, body }),
         onSuccess: () => invalidateAll(qc),
     });
 }
 
 export function useDeleteCoupon() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<unknown, Error, number>({
-        mutationFn: (id) => apiMutate<unknown>("DELETE", `coupons/${id}`, { locale }),
+        mutationFn: (id) => apiMutate<unknown>("DELETE", `coupons/${id}`, { shop, locale }),
         onSuccess: () => invalidateAll(qc),
     });
 }
@@ -215,9 +219,10 @@ export interface BulkCouponResult {
 
 export function useBulkUpdateCoupons() {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     const qc = useQueryClient();
     return useMutation<BulkCouponResult, Error, BulkCouponPayload>({
-        mutationFn: (body) => apiMutate<BulkCouponResult>("POST", "coupons/batch", { locale, body }),
+        mutationFn: (body) => apiMutate<BulkCouponResult>("POST", "coupons/batch", { shop, locale, body }),
         onSuccess: () => invalidateAll(qc),
     });
 }
@@ -244,8 +249,9 @@ export interface TestResult {
 
 export function useTestCoupon(id: number) {
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<{ data: TestResult }, Error, TestPayload>({
-        mutationFn: (body) => apiMutate<{ data: TestResult }>("POST", `coupons/${id}/test`, { locale, body }),
+        mutationFn: (body) => apiMutate<{ data: TestResult }>("POST", `coupons/${id}/test`, { shop, locale, body }),
     });
 }
 

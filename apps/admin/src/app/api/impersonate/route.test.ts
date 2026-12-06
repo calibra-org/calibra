@@ -2,80 +2,104 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const membership = vi.fn();
+const staffMe = vi.fn();
+const session = vi.fn();
 const { BackendError } = vi.hoisted(() => ({ BackendError: class BackendError extends Error {} }));
 
-vi.mock("@raayti/sdk", () => ({
-    BackendError,
-    createApiClient: () => ({ admin: { GET: membership } }),
+vi.mock("@raayti/sdk", () => ({ BackendError }));
+vi.mock("#/lib/auth", () => ({ getSession: () => session() }));
+vi.mock("#/lib/api", () => ({ bearerApiServer: () => ({ admin: { GET: staffMe } }) }));
+vi.mock("#/lib/i18n/navigation", () => ({
+    getPathname: ({ href, shop }: { href: string; shop: string | null }) => (shop ? `/${shop}${href === "/" ? "" : href}` : href),
 }));
-vi.mock("#/lib/auth", () => ({ CSRF_COOKIE: "admin_csrf", SESSION_COOKIE: "admin_session" }));
-vi.mock("#/lib/api-origin", () => ({ apiOrigin: () => "http://api.test" }));
-vi.mock("#/lib/tenant/current-tenant", () => ({ tenantRefFromHeaders: async () => "aurora" }));
 
 const { GET } = await import("./route");
 
 /**
- * The console's "log in as" landing. The platform impersonates a shop's primary owner by default,
- * so an `owner` membership must land on the dashboard exactly like an `admin` one; a `staff`
- * membership, or an account that is not a member of the shop at all, bounces to login without a
- * session cookie.
+ * The console's "log in as" landing on the one admin host: an impersonation token (the API answers
+ * `/staff/me` with the pinned shop and `impersonated_by`) lands on `/<shop>/dashboard` with its own
+ * cookie; a plain account token or a refused one bounces to the sign-in page with no cookie.
  */
-function landing() {
+function landing(query = "?token=act_abc") {
     return GET(
-        new NextRequest("http://aurora.admin.raayti.localhost/api/impersonate?token=oat_abc", {
-            headers: { host: "aurora.admin.raayti.localhost", "x-forwarded-proto": "https" },
+        new NextRequest(`http://admin.raayti.localhost/api/impersonate${query}`, {
+            headers: { host: "admin.raayti.localhost", "x-forwarded-proto": "https" },
         }),
     );
 }
 
-function membershipAs(role: "owner" | "admin" | "staff") {
-    membership.mockResolvedValue({
+function meAs(impersonatedBy: number | null, slugs: string[] = ["aurora"]) {
+    staffMe.mockResolvedValue({
         data: {
             data: {
-                membership: { id: 7, role },
-                account: { id: 3, email: "owner@aurora.test", display_name: "Sara Aurora" },
-                shop: { id: 1, slug: "aurora", name: "Aurora", status: "active" },
-                capabilities: {},
-                impersonated_by: 1,
+                account: { id: 3 },
+                memberships: slugs.map((slug, i) => ({
+                    membership_id: i + 1,
+                    role: "owner",
+                    shop: { id: i + 1, slug, name: slug, logo: null, status: "active" },
+                })),
+                pending_invitations: 0,
+                shops: { used: 0, max: 0 },
+                impersonated_by: impersonatedBy,
             },
         },
     });
 }
 
+function impersonationCookie(response: Response & { cookies?: { get(name: string): { value: string } | undefined } }) {
+    return (response as unknown as { cookies: { get(name: string): { value: string } | undefined } }).cookies.get(
+        "admin_impersonation",
+    );
+}
+
 describe("GET /api/impersonate", () => {
-    /** A block body: a function returned from `beforeEach` runs as its cleanup, which would call the mock. */
     beforeEach(() => {
-        membership.mockReset();
+        staffMe.mockReset();
+        session.mockReset();
+        session.mockResolvedValue(null);
     });
 
-    it.each(["owner", "admin"] as const)("seeds a session and opens the dashboard for an %s membership", async (role) => {
-        membershipAs(role);
+    it("pins the token to its shop and opens that shop's dashboard", async () => {
+        meAs(9);
         const response = await landing();
-        expect(membership).toHaveBeenCalledWith("/api/v1/admin/membership", {});
-        expect(response.headers.get("location")).toBe("https://aurora.admin.raayti.localhost/dashboard");
-        const session = response.cookies.get("admin_session");
-        expect(session).toBeDefined();
-        expect(JSON.parse(session!.value)).toMatchObject({
-            token: "oat_abc",
-            userId: 7,
-            email: "owner@aurora.test",
-            displayName: "Sara Aurora",
-            tenantSlug: "aurora",
-        });
+        expect(staffMe).toHaveBeenCalledWith("/api/v1/staff/me", {});
+        expect(response.status).toBe(303);
+        expect(response.headers.get("location")).toBe("https://admin.raayti.localhost/aurora/dashboard");
+        const cookie = impersonationCookie(response);
+        expect(cookie).toBeDefined();
+        expect(JSON.parse(cookie!.value)).toMatchObject({ token: "act_abc", shop: "aurora", operatorId: 9 });
+        expect(response.headers.get("set-cookie")).toContain("admin_csrf=");
     });
 
-    it("bounces a staff membership to login without a session", async () => {
-        membershipAs("staff");
+    it("keeps the browser's own session and its CSRF value", async () => {
+        session.mockResolvedValue({ token: "act_own", accountId: 1, email: "", displayName: "" });
+        meAs(9);
         const response = await landing();
-        expect(response.headers.get("location")).toBe("https://aurora.admin.raayti.localhost/login");
-        expect(response.cookies.get("admin_session")).toBeUndefined();
+        expect(impersonationCookie(response)).toBeDefined();
+        expect(response.headers.get("set-cookie")).not.toContain("admin_csrf=");
+        expect(response.headers.get("set-cookie")).not.toContain("admin_session=");
     });
 
-    it("bounces an account that is not a member of the shop to login without a session", async () => {
-        membership.mockRejectedValue(new BackendError("Not found"));
+    it.each([
+        ["a plain account token", null, ["aurora"]],
+        ["a token that lists several shops", 9, ["aurora", "bazaar"]],
+    ] as const)("refuses %s", async (_name, operator, slugs) => {
+        meAs(operator, [...slugs]);
         const response = await landing();
-        expect(response.headers.get("location")).toBe("https://aurora.admin.raayti.localhost/login");
-        expect(response.cookies.get("admin_session")).toBeUndefined();
+        expect(response.headers.get("location")).toBe("https://admin.raayti.localhost/login");
+        expect(impersonationCookie(response)).toBeUndefined();
+    });
+
+    it("refuses a token the API rejects", async () => {
+        staffMe.mockRejectedValue(new BackendError("Unauthorized"));
+        const response = await landing();
+        expect(response.headers.get("location")).toBe("https://admin.raayti.localhost/login");
+        expect(impersonationCookie(response)).toBeUndefined();
+    });
+
+    it("refuses a request without a token", async () => {
+        const response = await landing("");
+        expect(staffMe).not.toHaveBeenCalled();
+        expect(response.headers.get("location")).toBe("https://admin.raayti.localhost/login");
     });
 });

@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 
 import { staffAuthApiServer } from "#/lib/api";
 import { getPathname } from "#/lib/i18n/navigation";
-import { routes } from "#/lib/routes";
+import { accountRoutes } from "#/lib/routes";
 
 export interface ResetPasswordState {
     ok: boolean;
@@ -51,5 +51,5 @@ export async function resetPasswordAction(_state: ResetPasswordState, formData: 
         }
         return { ok: false, error: t("failed") };
     }
-    return { ok: true, error: null, redirectTo: getPathname({ href: routes.login.generate(), locale }) };
+    return { ok: true, error: null, redirectTo: getPathname({ href: accountRoutes.login.generate(), locale, shop: null }) };
 }

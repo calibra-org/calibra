@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiMutate } from "#/lib/queries/api-client";
+import { useShopSlug } from "#/lib/shop/shop-context";
 
 type SdkStatus = "pending" | "approved" | "spam" | "trash";
 
@@ -23,13 +24,10 @@ export interface ModeratePayload {
 export function useModerateReview() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
 
     return useMutation<unknown, Error, ModeratePayload>({
-        mutationFn: ({ id, ...payload }) =>
-            apiMutate<unknown>("PATCH", `reviews/${id}`, {
-                locale,
-                body: payload,
-            }),
+        mutationFn: ({ id, ...payload }) => apiMutate<unknown>("PATCH", `reviews/${id}`, { shop, locale, body: payload }),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "reviews", "list"] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "review-counts"] });
@@ -44,10 +42,11 @@ export function useModerateReview() {
 export function useBulkModerateReviews() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<unknown, Error, { ids: number[]; status: SdkStatus }>({
         mutationFn: async ({ ids, status }) => {
             for (const id of ids) {
-                await apiMutate<unknown>("PATCH", `reviews/${id}`, { locale, body: { status } });
+                await apiMutate<unknown>("PATCH", `reviews/${id}`, { shop, locale, body: { status } });
             }
             return undefined;
         },
@@ -65,10 +64,11 @@ export function useBulkModerateReviews() {
 export function useTrashReviews() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<unknown, Error, { ids: number[] }>({
         mutationFn: async ({ ids }) => {
             for (const id of ids) {
-                await apiMutate<unknown>("PATCH", `reviews/${id}`, { locale, body: { status: "trash" } });
+                await apiMutate<unknown>("PATCH", `reviews/${id}`, { shop, locale, body: { status: "trash" } });
             }
             return undefined;
         },
@@ -83,10 +83,11 @@ export function useTrashReviews() {
 export function useRestoreReviews() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<unknown, Error, { ids: number[] }>({
         mutationFn: async ({ ids }) => {
             for (const id of ids) {
-                await apiMutate<unknown>("PATCH", `reviews/${id}`, { locale, body: { status: "pending" } });
+                await apiMutate<unknown>("PATCH", `reviews/${id}`, { shop, locale, body: { status: "pending" } });
             }
             return undefined;
         },
@@ -101,10 +102,11 @@ export function useRestoreReviews() {
 export function useDeleteReviews() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<unknown, Error, { ids: number[] }>({
         mutationFn: async ({ ids }) => {
             for (const id of ids) {
-                await apiMutate<unknown>("DELETE", `reviews/${id}`, { locale });
+                await apiMutate<unknown>("DELETE", `reviews/${id}`, { shop, locale });
             }
             return undefined;
         },
@@ -123,12 +125,13 @@ export function useDeleteReviews() {
 export function useSaveReviewReply() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
     return useMutation<unknown, Error, { id: number; body: string; previous: string | null }>({
         mutationFn: async ({ id, body, previous }) => {
             const next = body.trim();
             if (next === (previous ?? "").trim()) return undefined;
-            if (next.length === 0) return apiMutate<unknown>("DELETE", `reviews/${id}/reply`, { locale });
-            return apiMutate<unknown>("POST", `reviews/${id}/reply`, { locale, body: { body: next } });
+            if (next.length === 0) return apiMutate<unknown>("DELETE", `reviews/${id}/reply`, { shop, locale });
+            return apiMutate<unknown>("POST", `reviews/${id}/reply`, { shop, locale, body: { body: next } });
         },
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "reviews", "list"] });

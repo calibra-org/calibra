@@ -4,7 +4,8 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { SidebarBrand, SidebarFooterNav, SidebarNav } from "#/components/Sidebar";
+import { ShopSwitcher } from "#/components/nav/shop-switcher";
+import { SidebarFooterNav, SidebarNav } from "#/components/Sidebar";
 import { IconButton } from "#/components/ui/button";
 import { SheetBody, SheetContent, SheetHeader, SheetRoot, SheetTitle } from "#/components/ui/sheet";
 import { Menu } from "#/icons";
@@ -34,8 +35,8 @@ export function MobileNav() {
             </IconButton>
             <SheetContent side="start" size="sm" className="bg-sidebar text-sidebar-foreground">
                 <SheetHeader className="min-h-11 border-sidebar-border px-3 py-2">
-                    <SheetTitle>
-                        <SidebarBrand />
+                    <SheetTitle className="flex min-w-0 flex-1">
+                        <ShopSwitcher />
                     </SheetTitle>
                 </SheetHeader>
                 <SheetBody className="p-0">

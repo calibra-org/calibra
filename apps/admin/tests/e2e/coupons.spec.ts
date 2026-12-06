@@ -1,21 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-const LOGIN_EMAIL = process.env.ADMIN_LOGIN_EMAIL ?? "admin@bulk.raayti.dev";
-const LOGIN_PASSWORD = process.env.ADMIN_LOGIN_PASSWORD ?? "Passw0rd1!";
-
-async function login(page: import("@playwright/test").Page) {
-    await page.goto("/login");
-    if (!page.url().includes("/login")) return;
-    await page.getByLabel(/ایمیل|email/i).fill(LOGIN_EMAIL);
-    await page.getByLabel(/رمز|password/i).fill(LOGIN_PASSWORD);
-    await page.getByRole("button", { name: /ورود|sign in|login/i }).click();
-    await page.waitForURL(/\/dashboard|\/$/);
-}
+import { inShop, login } from "./support";
 
 test.describe("Coupons admin", () => {
     test("list renders status tabs with live counts", async ({ page }) => {
         await login(page);
-        await page.goto("/coupons");
+        await page.goto(inShop("/coupons"));
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         /** Status tabs render whether or not coupons exist — count parens appear only after counts resolve. */
         const tabs = page.getByRole("tab");
@@ -25,7 +15,7 @@ test.describe("Coupons admin", () => {
 
     test("search debounces and narrows the result set", async ({ page }) => {
         await login(page);
-        await page.goto("/coupons");
+        await page.goto(inShop("/coupons"));
         const search = page.getByPlaceholder(/جست‌وجو|search/i);
         await search.fill("WELCOME");
         await page.waitForTimeout(400);
@@ -37,7 +27,7 @@ test.describe("Coupons admin", () => {
 
     test("editor: create a new coupon end-to-end", async ({ page }) => {
         await login(page);
-        await page.goto("/coupons/new");
+        await page.goto(inShop("/coupons/new"));
 
         const code = `E2E${Date.now().toString(36).toUpperCase()}`;
         await page.getByLabel(/^کد$|^code$/i).fill(code);
@@ -63,7 +53,7 @@ test.describe("Coupons admin", () => {
 
     test("editor: quick test sheet renders for an existing coupon", async ({ page }) => {
         await login(page);
-        await page.goto("/coupons");
+        await page.goto(inShop("/coupons"));
         /** Click the first row's code link to land on the editor. */
         const firstCodeLink = page.locator("table tbody tr a.font-mono").first();
         if ((await firstCodeLink.count()) === 0) test.skip(true, "No coupons in dataset to open");
@@ -77,7 +67,7 @@ test.describe("Coupons admin", () => {
 
     test("dashboard renders the new Customer summary tile", async ({ page }) => {
         await login(page);
-        await page.goto("/dashboard");
+        await page.goto(inShop("/dashboard"));
         await expect(page.getByRole("heading", { name: /خلاصه مشتری‌ها|customer summary/i })).toBeVisible();
         await expect(page.getByText(/کل مشتری‌ها|total customers/i)).toBeVisible();
     });

@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminProduct } from "#/lib/types";
+import { TestShop } from "#/test/shop-fixture";
 
 import fa from "../../../../../messages/fa.json";
 
@@ -24,6 +25,8 @@ const toasts = vi.hoisted(() => ({ add: vi.fn() }));
 const apiMutate = vi.hoisted(() => vi.fn());
 vi.mock("#/components/ui/toast", () => ({ toast: toasts }));
 vi.mock("#/lib/queries/api-client", () => ({
+    setActiveShop: () => undefined,
+    getActiveShop: () => null,
     apiGet: async (path: string) => {
         if (path === "categories")
             return {
@@ -149,11 +152,13 @@ async function render(row: AdminProduct) {
     await act(async () => {
         root.render(
             <QueryClientProvider client={client}>
-                <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                    <NuqsAdapter>
-                        <quickEditSheet.Host />
-                    </NuqsAdapter>
-                </NextIntlClientProvider>
+                <TestShop>
+                    <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
+                        <NuqsAdapter>
+                            <quickEditSheet.Host />
+                        </NuqsAdapter>
+                    </NextIntlClientProvider>
+                </TestShop>
             </QueryClientProvider>,
         );
     });

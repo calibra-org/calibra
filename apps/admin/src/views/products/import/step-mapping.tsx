@@ -22,6 +22,7 @@ import {
 import { formatNumber } from "#/lib/format";
 import { previewImport } from "#/lib/imports/api";
 import type { PreviewResult } from "#/lib/imports/types";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import { cn } from "#/lib/utils";
 
 import { buildChecklist, type ChecklistItem, type MappingChecklist, type MappingOrigin, suggestMapping } from "./column-mapping";
@@ -48,6 +49,7 @@ export interface StepMappingProps {
 export function StepMapping({ state, onChange, onBack, onReview }: StepMappingProps): React.JSX.Element {
     const t = useTranslations("ProductsImport.mapping");
     const locale = useLocale() as Locale;
+    const shop = useShopSlug();
 
     const [previewLoading, setPreviewLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -104,6 +106,7 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
             const response = await previewImport(
                 { import_id: state.importRow.id, mapping: state.mapping, update_existing: previewKeyFor(state.choice.mode) },
                 locale,
+                shop,
                 controller.signal,
             );
             if (!controller.signal.aborted) onReview(response.data);
@@ -113,7 +116,7 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
         } finally {
             if (!controller.signal.aborted) setPreviewLoading(false);
         }
-    }, [locale, onReview, state.choice.mode, state.importRow.id, state.mapping, t]);
+    }, [locale, shop, onReview, state.choice.mode, state.importRow.id, state.mapping, t]);
 
     const footerStatus = footerStatusText({ error, loading: previewLoading, checklist, total: state.headers.length, t, locale });
 
