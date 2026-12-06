@@ -1,6 +1,6 @@
 import { test } from "@japa/runner";
 
-import { adminUrlFor } from "#services/platform/admin_url";
+import { adminOrigin, adminUrlFor } from "#services/platform/admin_url";
 import {
     adminDomainSuffix,
     platformDomain,
@@ -10,7 +10,7 @@ import {
 } from "#services/platform/domain_suffixes";
 import env from "#start/env";
 
-const KEYS = ["SHOP_DOMAIN_SUFFIX", "ADMIN_DOMAIN_SUFFIX", "ADMIN_URL_TEMPLATE"] as const;
+const KEYS = ["SHOP_DOMAIN_SUFFIX", "ADMIN_DOMAIN_SUFFIX", "ADMIN_URL_TEMPLATE", "ADMIN_ORIGIN", "NODE_ENV"] as const;
 
 test.group("Tenant domain suffixes", (group) => {
     const saved: Record<string, string | undefined> = {};
@@ -46,5 +46,20 @@ test.group("Tenant domain suffixes", (group) => {
         env.set("ADMIN_DOMAIN_SUFFIX", "admin.example.ir");
         env.set("ADMIN_URL_TEMPLATE", "http://{slug}.admin.localhost:13001/");
         assert.equal(adminUrlFor("mehr"), "http://mehr.admin.localhost:13001");
+    });
+
+    test("the single admin origin never falls back to the production host outside production", ({ assert }) => {
+        for (const mode of ["development", "test"] as const) {
+            env.set("NODE_ENV", mode);
+            assert.throws(() => adminOrigin(), /ADMIN_ORIGIN/);
+        }
+        env.set("ADMIN_ORIGIN", "https://admin.demo.raayti.localhost:13299/");
+        assert.equal(adminOrigin(), "https://admin.demo.raayti.localhost:13299");
+        env.set("ADMIN_ORIGIN", "");
+        env.set("ADMIN_DOMAIN_SUFFIX", "admin.example.ir");
+        assert.equal(adminOrigin(), "https://admin.example.ir");
+        env.set("ADMIN_DOMAIN_SUFFIX", "");
+        env.set("NODE_ENV", "production");
+        assert.equal(adminOrigin(), "https://admin.raayti.com");
     });
 });

@@ -189,8 +189,10 @@ export default await Env.create(new URL("../", import.meta.url), {
 
     /**
      * The one admin origin (`docs/multi-workspace.md` §2.1): every shop's admin lives at
-     * `<ADMIN_ORIGIN>/<slug>/…`. Unset → `https://<ADMIN_DOMAIN_SUFFIX>` (`https://admin.raayti.com`).
-     * The console impersonation grant's `impersonate_url` and staff mail links are built on it.
+     * `<ADMIN_ORIGIN>/<slug>/…`. Unset → `https://<ADMIN_DOMAIN_SUFFIX>` (`https://admin.raayti.com`),
+     * but only in production: elsewhere one of the two must be set or `adminOrigin()` throws, so a dev
+     * link never names the live host. The spin writes it. The console impersonation grant's
+     * `impersonate_url` and staff mail links are built on it.
      */
     ADMIN_ORIGIN: Env.schema.string.optional({ format: "url", tld: false }),
 

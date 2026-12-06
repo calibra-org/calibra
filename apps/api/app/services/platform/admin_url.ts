@@ -19,8 +19,15 @@ export function adminUrlFor(slug: string): string {
 /**
  * The single admin origin (no trailing slash): `ADMIN_ORIGIN`, else `https://<ADMIN_DOMAIN_SUFFIX>`
  * (`docs/multi-workspace.md` §2.1). Account-level links (impersonation, staff mails) use it.
+ *
+ * Outside production one of the two must be set: the fallback is the production host, so a dev or
+ * test link would otherwise carry a live token to `https://admin.raayti.com`. The spin writes
+ * `ADMIN_ORIGIN`; `.env.test` pins it.
  */
 export function adminOrigin(): string {
     const configured = env.get("ADMIN_ORIGIN");
+    if (!configured && !env.get("ADMIN_DOMAIN_SUFFIX") && env.get("NODE_ENV") !== "production") {
+        throw new Error("ADMIN_ORIGIN (or ADMIN_DOMAIN_SUFFIX) must be set outside production");
+    }
     return (configured || `https://${adminDomainSuffix()}`).replace(/\/+$/, "");
 }

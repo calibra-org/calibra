@@ -1,9 +1,11 @@
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
+import { adminOrigin, adminUrlFor } from "#services/platform/admin_url";
 import { truncatePhase03Tables } from "#tests/helpers/db";
-import { createMember, staffBearer } from "#tests/helpers/members";
+import { createMember, memberAccountId, staffBearer } from "#tests/helpers/members";
 import { captureStaffMessages } from "#tests/helpers/staff";
+import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 const FORGOT = "/api/v1/staff/auth/password/forgot";
 const RESET = "/api/v1/staff/auth/password/reset";
@@ -66,6 +68,29 @@ test.group("staff auth / password reset", (group) => {
             const again = await client.post(RESET).json({ token: message.token, password: "Another123" });
             again.assertStatus(422);
             assert.equal(again.body().errors[0].code, "E_STAFF_RESET_INVALID");
+        } finally {
+            capture.restore();
+        }
+    });
+
+    test("until the single admin host lands, the link opens a shop admin the account belongs to", async ({ client, assert }) => {
+        const capture = captureStaffMessages();
+        try {
+            await createMember({ email: "member@reset.test" });
+            await memberAccountId({ email: "shopless@reset.test" });
+            (await client.post(FORGOT).json({ email: "member@reset.test" })).assertStatus(202);
+            (await client.post(FORGOT).json({ email: "shopless@reset.test" })).assertStatus(202);
+            await settle();
+            const urlFor = (to: string) => {
+                const message = capture.messages.find((m) => m.kind === "reset" && m.to === to);
+                if (!message || message.kind !== "reset") throw new Error(`no reset link for ${to}`);
+                return new URL(message.url);
+            };
+            const shop = await admin().from("tenants").where("id", TEST_TENANT_ID).select("slug").first();
+            assert.equal(urlFor("member@reset.test").origin, new URL(adminUrlFor(shop.slug)).origin);
+            assert.equal(urlFor("member@reset.test").pathname, "/reset-password");
+            assert.equal(urlFor("shopless@reset.test").origin, new URL(adminOrigin()).origin);
+            assert.notEqual(urlFor("shopless@reset.test").host, "admin.raayti.com");
         } finally {
             capture.restore();
         }
