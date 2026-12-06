@@ -1943,3 +1943,75 @@ migrate live users and keep the per-host admin running:
   signup per-account cap, `ActorDirectory` and the "lowest-id admin" sites move to P1-data, because
   the per-phone count, the `users.email` label fallback and the row contacts they read are stripped
   there; the spin routing moves into P4-admin so the new admin can be exercised on the spin.
+
+### P1-data implementation notes (2026-12-06)
+
+Deviations from the plan, and why:
+
+- **A phone-only account that loses its phone to a signup is deactivated.** `resolveForSignup` takes
+  an unverified phone from the account holding it (plan 5.1). When that phone was the account's
+  only handle, the account would be left with no email and no phone, which `accounts_contact_check`
+  refused. The CHECK (migration 1) now also allows a deactivated account
+  (`email IS NOT NULL OR phone IS NOT NULL OR deactivated_at IS NOT NULL`). The stripped account is
+  deactivated, its `act_` tokens are deleted, the change is logged, and its memberships stay for an
+  operator to reassign. The other choice, verifying the holder and attaching the shop, broke the
+  rule "an unproven phone never attaches a shop".
+- **Conversion phone conflicts go to the phone-only group.** When several groups claim one phone
+  and one of them is a phone-only group, that group keeps the phone (it is its only handle) and the
+  email groups lose it. When only email groups claim it, nobody keeps it (as planned).
+- **`bootstrapRoles` re-applies the account column grants** after its blanket
+  `GRANT … ON ALL TABLES`. Without this, re-running `db:bootstrap-roles` would undo the
+  `password_hash` revoke (`#database/sql/account_grants`).
+- **`sendAccountLink` throws for a membership row.** It mints shopper reset and invite links only, so
+  a staff caller is a bug and fails loudly instead of mailing a link that cannot work.
+- **The shopper OTP routes refuse `audience: "admin"` with 422, but the OpenAPI enum keeps
+  `admin` for now.** The request documentation says it is refused. Dropping it from the enum would
+  break the admin's typecheck after the SDK regenerates (`apps/admin/src/lib/auth-actions.ts` still
+  sends it). P4-admin deletes that caller and the enum value together.
+- **Owner invite tokens are keyed on the account** (`password_reset_tokens.account_id`), and a
+  credentials reset goes through `AccountService.setPassword`. Nothing redeems an account invite
+  yet: `/auth/password/reset` is shopper-only. The console can still issue invites, but the link does
+  nothing until the staff reset or invitation flow lands (P2-auth / P3-team).
+- **`admin_middleware` admits `owner` and `admin` memberships** of the request's tenant until
+  P2-auth replaces it, as planned. The admin's `requireSession` mirrors that rule (`user.role` is
+  owner or admin) instead of `is_shop_owner`.
+- **`/admin/profile` is a bridge.** It edits only the membership's display name and locale. An email
+  or phone change and the password route answer 422 with `rule: profile.account_managed` (fa + en
+  copy). The route is deleted when the account profile (`/staff/me`) lands. Its `phone` field reads
+  null, because the membership row carries none.
+- **The console's add-owner promotes or restores an existing membership** of the account in that
+  shop instead of failing on the `(tenant_id, account_id)` unique index. A live owner with that
+  email is 409 `E_OWNER_EXISTS`, checked before account resolution so an unverified owner gets that
+  answer rather than `E_ACCOUNT_UNVERIFIED`.
+- **Signature: `createMember({ role, email, phone, password, displayName, locale, tenantId })`**
+  instead of `createMember(tenant, opts)`. `tenantId` defaults to the shared test shop, which almost
+  every spec uses. `makeUser(attrs)` routes member roles to it and everything else to
+  `User.create`, so the sweep stayed mechanical. `UserFactory` keeps `owner` / `admin` / `staff`
+  states that build the account first, instead of a `member(role)` state.
+- **Test truncation also empties `accounts`** (a `DELETE`, not part of the `TRUNCATE … CASCADE`,
+  which would follow `tenants.created_by_account_id` and wipe the shared test shop), both in the
+  `truncateAllTables` patch and in `truncatePhase03Tables`. A leftover unverified account would turn
+  the next operator provisioning of its email into a 409.
+- **Where the actor's email comes from.** A membership has no email, so every read that named a
+  staff user by `users.email` now joins `accounts`. That covers the actor transformers,
+  `withDeletedActors` and the console's impersonation history
+  (`coalesce(accounts.email, users.email, deleted_admins.email)`). The tombstone trigger copies the
+  account's email into `deleted_admins`, so removed members are still named.
+- **Deferred to P2-auth:** the role gate on `POST /admin/customers/:id/impersonate` and on setting
+  a shopper's password (the plan puts both on the matrix). The routes already refuse staff-linked
+  customers (404). Also deferred: recording `admin_logins` on a staff sign-in. Today only the signup
+  handoff records it, and the telemetry spec now covers member activity alone.
+
+Observations:
+
+- **The spin has 4 accounts, not about 22.** Its data held only the three demo owners (the bulk
+  seeder creates shoppers only). After the re-seed: `admin@bulk.raayti.dev`, `admin@mehr.raayti.dev`,
+  `admin@kasra.raayti.dev` (owners, verified) and `team@raayti.dev` (owner of aurora, admin of mehr,
+  staff of kasra). The acceptance query returns 0. `reserved_slug_audit` found no reserved or
+  all-digit slug on the spin. Staging was not reachable from this step, so the audit still has to be
+  run there.
+- **Two concurrent console provisionings for the same new email** can both miss the account and race
+  on `accounts_email_unique`. The loser gets a 500 instead of a 409. This is rare (one operator) and
+  is left as is.
+- **`GET /admin/customers/counts`** still counts every `customers` row. The conversion unlinked staff
+  rows (migration 5), so in practice the counts match the list, which now filters to shoppers.

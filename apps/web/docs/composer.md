@@ -161,7 +161,7 @@ Rollback = **restore**: insert a new version whose document copies the chosen on
 
 ### 3.6 Owner flag (see §11)
 
-`users.is_shop_owner boolean not null`, pinned to `role = 'admin'` by a trigger + CHECK (migration `1750020000000_owners_only`). The `user_permissions` table that v1 shipped was dropped by that migration.
+Who may design is the membership role: a live `owner` or `admin` membership of the shop whose account is not deactivated (`isDesigner`, `docs/multi-workspace.md`). `users.is_shop_owner` (migration `1750020000000_owners_only`) was dropped by the multi-shop cutover; the `user_permissions` table that v1 shipped was dropped before that.
 
 ### 3.7 What does **not** change
 
@@ -713,7 +713,7 @@ Publish/versions: publish creates version 1, sets pointer, writes branding proje
 Lock: acquire free · acquire held 423 with holder name · heartbeat · expiry after 60 s lets another acquire · takeover moves lock + audit · old holder heartbeat 409 `E_COMPOSER_LOCK_LOST` · release.
 Storefront design: no version → `data: null` · returns published not draft (draft edited after publish stays invisible) · schedule filter per request · cache cold-miss / warm-hit / invalidation after publish / spec assertion (the 4 mandatory cache tests) · locale segment.
 RLS: with the `raayti_app` role, a query without the GUC sees zero composer rows; cross-tenant reads by id return nothing.
-Owners: `/auth/me` `is_shop_owner` true for an owner, false for a customer, no permission list · the old staff endpoints 404 · the database keeps `is_shop_owner = (role = 'admin')`.
+Members: `/auth/me` `user.role` is the membership role (`owner` / `admin` / `staff`) or `customer`, no owner flag and no permission list · the old staff endpoints 404 · an owner row is a membership linked to an account, with no credentials on the row.
 Prune job: keeps ≥ 30 latest + current, deletes old.
 
 Web (`node --test`): BFF allowlist + origin/`Sec-Fetch-Site`/header checks (pure function `checkEditorRequest`), cookie attribute builder (`__Host-` prefix, Strict, Secure, httpOnly, path), proxy matcher excludes `__editor`, `_cmp=frame` ignored without cookie, render plan (first 3 awaited, rest streamed; hidden classes; unknown type skipped), renderer ↔ manifest parity.
@@ -811,9 +811,9 @@ After the Banners tab is removed, the admin banner **write** endpoints (`POST/PA
 
 **Superseded (owner decision, 2026-11-30): there are no staff, roles or permissions.** v1 shipped a `design_storefront` grant, a `user_permissions` table and a Staff page; all of it was removed by `1750020000000_owners_only`.
 
-- A shop's admin accounts are its **owners** (one or more). An owner can do everything in their shop, including designing it. `users.is_shop_owner` is pinned to `role = 'admin'` in the database.
+- A shop's staff are memberships of global accounts (`owner` / `admin` / `staff`); owners and admins may design it.
 - The single check is `isShopOwner(user)` (`#services/shop_owner`) plus "the user belongs to this tenant": the admin middleware applies it to `POST /admin/composer/handoff`, the session exchange re-checks it, and the editor session middleware re-checks it on every request.
-- `/auth/me` exposes `is_shop_owner` (no permission list); `ComposerUser` is `{ id, name }`; `ComposerStatus` has no `can_design`. The admin shows "Customize shop" to everyone signed in, because everyone signed in is an owner.
+- `/auth/me` exposes the member's `user.role` (no permission list); `ComposerUser` is `{ id, name }`; `ComposerStatus` has no `can_design`. The admin shows "Customize shop" to everyone it signs in (owners and admins until P4-admin gates it by role).
 - Owners are added and removed only from the platform console (the shop page's Owners & access tab). Removing an owner deletes the account, which deletes their editor sessions and releases their lock; their published versions and audit rows keep naming them through `deleted_admins`.
 
 ---
@@ -837,7 +837,7 @@ Storefront spec (`storefront.v1.yaml`):
 - `GET /api/v1/composer/samples` → `{ product: { slug }, category: { slug } }` (canvas sample URLs)
 - security scheme `composerSession` (header `X-Raayti-Editor`).
 
-Admin spec (`admin.v1.yaml`): `POST /api/v1/admin/composer/handoff`, `GET /api/v1/admin/composer/status` (published version summary for the `/design` page); `/auth/me` gains `is_shop_owner` (v1 also had staff endpoints and a `permissions` list, since removed, §11); `StorefrontTenant.branding` gains `corners`, `neutral`, wider `font`. Retired endpoints keep their spec entries with a `410` response documented.
+Admin spec (`admin.v1.yaml`): `POST /api/v1/admin/composer/handoff`, `GET /api/v1/admin/composer/status` (published version summary for the `/design` page); `/auth/me` carries the member's `user.role` (v1 also had staff endpoints and a `permissions` list, and later an `is_shop_owner` flag, since removed, §11); `StorefrontTenant.branding` gains `corners`, `neutral`, wider `font`. Retired endpoints keep their spec entries with a `410` response documented.
 
 Named component schemas (never inline): `DesignDocument`, `ThemeSettings`, `PageComposition`, `SectionInstance`, `Slide`, `PublishedDesign`, `DesignVersion`, `ComposerSession`, `ComposerLock`, `ComposerIssue`. The section `settings` object is `additionalProperties: true` in OpenAPI; the package is the precise schema.
 
@@ -982,7 +982,7 @@ Where the shipped Foundation differs from, or makes precise, the plan above:
 
 ## 18. Review fixes (security and UX review of the integration)
 
-- **Entry is bound to the admin.** The admin launch route answers a self-submitting form that POSTs `t` (and `locale`) to `/__editor/start`; the token never sits in a URL. The shop forwards the browser's `Origin` to `POST /composer/sessions { token, origin }`, and the API exchanges only when it equals the shop's admin origin (`adminUrlFor(slug)`), before spending the token. A GET start link signs nobody in. Provisioning marks the first admin `is_shop_owner`.
+- **Entry is bound to the admin.** The admin launch route answers a self-submitting form that POSTs `t` (and `locale`) to `/__editor/start`; the token never sits in a URL. The shop forwards the browser's `Origin` to `POST /composer/sessions { token, origin }`, and the API exchanges only when it equals the shop's admin origin (`adminUrlFor(slug)`), before spending the token. A GET start link signs nobody in. Provisioning makes the first member the shop's `owner`.
 - **Sessions end with the admin's.** Sign-out, a password reset and a password change that signs out other devices revoke the user's editor sessions.
 - **Hardening.** Manifest lookups are own-property only (`sectionDefinitionOf`, `pageDefinitionOf`, `ownMap`). Links refuse control, bidi, invisible and `user:pass@` characters. Text treats U+2028/2029 as newlines and strips the BOM, soft hyphen and word joiner. Brand colours are range-checked, and a restore re-validates like a publish. The BFF streams bodies up to the route limit, refuses JSON nested deeper than 32, derives the expected `Origin` from `Host` only, and hands the API only the edge's `X-Real-IP`. A production build always sets `__Host-` + `Secure` (`RAAYTI_EDITOR_INSECURE_COOKIE=1` for a production build served over plain HTTP locally). `/__editor` is `frame-ancestors 'none'`; the edge appends `Vary: Cookie` to editor renders. Heartbeats are limited per session (12/min), uploads to 30/min per session.
 - **One sidebar.** The outline, a section's settings (drill-in with a back arrow) and the theme panel share one fixed-width sidebar at the inline start, so the canvas never changes width or zoom. A phone-sized editor keeps bottom sheets, a full-bleed canvas and a bottom action bar with 44px targets.

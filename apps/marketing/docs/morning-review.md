@@ -213,7 +213,7 @@ Order matters: **API first, then the landing.** In the other order, the signup p
    - `SMS_DRIVER=kavenegar|smsir|ghasedak`, `SMS_API_KEY`, `SMS_FROM`, and `SMS_TEMPLATE_OTP` (the approved OTP template).
    - Or, for staging before a provider exists: `RAAYTI_ENV=staging` with `SIGNUP_TEST_PHONES=09120000001:11111,…` (fixed codes, no SMS, ignored outside staging).
    - **`SIGNUP_MODE=review`**. Every new shop waits in the console's review tab with its storefront closed (PLAN §6 #16).
-   - Optional, defaults shown: `SIGNUP_MAX_SHOPS_PER_PHONE=2`, `SIGNUP_TRIAL_DAYS=14`, `SIGNUP_SMS_HOURLY_CAP=300`, `SIGNUP_BLOCKED_SLUGS=` (extra labels on top of the code's brand list).
+   - Optional, defaults shown: `ACCOUNT_MAX_SHOPS=5` (shops per account, closed shops counting for `ACCOUNT_SHOP_COOLDOWN_DAYS=30`), `SIGNUP_TRIAL_DAYS=14`, `SIGNUP_SMS_HOURLY_CAP=300`, `SIGNUP_BLOCKED_SLUGS=` (extra labels on top of the code's brand list).
 2. **Admin.** Once SMS works, `ADMIN_PHONE_LOGIN=true` on the admin service shows owners the mobile sign-in tab.
 3. **Deploy**, then check the endpoints from inside the network. The public `api.` host must keep answering 404.
 4. **Landing.** Set the GitHub environment variable `SIGNUP_OPEN=true` (`images.yml` passes it as the build arg `NEXT_PUBLIC_SIGNUP_OPEN`), rebuild the marketing image, and deploy. The flag is baked in at build time: turning signup off again means a rebuild with it unset.
