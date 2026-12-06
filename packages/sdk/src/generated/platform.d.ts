@@ -115,7 +115,7 @@ export interface paths {
         put?: never;
         /**
          * Provision a new shop
-         * @description Creates a tenant end-to-end via the provisioning service (tenant row + primary subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new tenant plus its `<slug>.raayti.com` URL (and creates its subscription) and a one-time owner hand-off (random temporary password, shown once, never stored in plaintext).
+         * @description Creates a tenant end-to-end via the provisioning service (tenant row + primary subdomain + Iran defaults + the owner membership). Requires an owner email OR phone. An account that verified that email (else that phone) becomes the owner as it is and `owner_credentials` is `null`. An account holding it unverified is refused with 409 `E_ACCOUNT_UNVERIFIED` (send an invitation instead). Otherwise a new account is created and the one-time owner hand-off (random temporary password, shown once, never stored in plaintext) is returned. Also returns the new tenant's `<slug>.raayti.com` URL and creates its subscription.
          */
         post: operations["platformTenantsStore"];
         delete?: never;
@@ -473,7 +473,7 @@ export interface paths {
         put?: never;
         /**
          * Add an owner to the shop
-         * @description Creates an owner account (sign-in by email) with a fresh random password, returned exactly once. The email must be free in this shop: 409 `E_OWNER_EXISTS` when it already owns the shop, `E_EMAIL_IS_SHOPPER` when it belongs to a shopper account (never promoted). Audited (`tenant.owner_add`, without the password).
+         * @description Makes the account behind the email an owner of the shop. An account that has verified the email is attached as it is (`credentials` is `null`: its password is never touched); otherwise a new account is created with a fresh random password, returned exactly once. An existing membership of that account is promoted (or a removed one restored). 409 `E_OWNER_EXISTS` when it already owns the shop, `E_ACCOUNT_UNVERIFIED` when an account holds the email without verifying it (send an invitation instead). A shopper of the shop with the same email is unrelated. Audited (`tenant.owner_add`, without the password).
          */
         post: operations["platformTenantsOwnersStore"];
         delete?: never;
@@ -512,7 +512,7 @@ export interface paths {
         post?: never;
         /**
          * Remove an owner from the shop
-         * @description Deletes the owner account: its sessions, reset/invite tokens and editor sessions go with it, a linked shopper profile is kept (unlinked), and audit and history rows keep naming it. The last owner of a shop can't be removed (409 `E_LAST_OWNER`). Audited (`tenant.owner_remove`). Answers with the removed owner.
+         * @description Removes the owner membership (soft: the row keeps naming its audit and history entries) and revokes its editor sessions; the global account lives on. The last owner of a shop can't be removed (409 `E_LAST_OWNER`, checked under the shop's membership lock). Audited (`tenant.owner_remove`). Answers with the removed owner.
          */
         delete: operations["platformTenantsOwnersDestroy"];
         options?: never;
@@ -2312,8 +2312,10 @@ export interface components {
                 /** @description Orders since the start of the current Tehran calendar month. */
                 orders_this_month: number;
                 customers_total: number;
-                /** @description Live owner accounts (the shop's only admin accounts). */
+                /** @description Live memberships with the owner role. */
                 owners: number;
+                /** @description Live memberships of any team role (owner, admin, staff). */
+                members: number;
                 /** Format: int64 */
                 storage_bytes: number;
             };
@@ -2441,7 +2443,7 @@ export interface components {
         };
         /**
          * PlatformShopOwner
-         * @description One owner account of a shop. Owners are the shop's only admin accounts; a shop has one or more, and they are added and removed only from the console.
+         * @description One owner membership of a shop, with its global account's contacts. A shop always has at least one live owner.
          */
         PlatformShopOwner: {
             id: number;
@@ -2730,7 +2732,7 @@ export interface components {
         };
         /**
          * PlatformSignupSettings
-         * @description The self-serve signup settings the api runs with. Env-only (`SIGNUP_MODE`, `SIGNUP_TRIAL_DAYS`, `SIGNUP_MAX_SHOPS_PER_PHONE`, `SIGNUP_SMS_HOURLY_CAP`, `SIGNUP_BLOCKED_SLUGS`, `SIGNUP_TEST_PHONES`, `SMS_DRIVER`, `RAAYTI_ENV`): changing one is a server edit and an api restart.
+         * @description The self-serve signup settings the api runs with. Env-only (`SIGNUP_MODE`, `SIGNUP_TRIAL_DAYS`, `ACCOUNT_MAX_SHOPS`, `ACCOUNT_SHOP_COOLDOWN_DAYS`, `SIGNUP_SMS_HOURLY_CAP`, `SIGNUP_BLOCKED_SLUGS`, `SIGNUP_TEST_PHONES`, `SMS_DRIVER`, `RAAYTI_ENV`): changing one is a server edit and an api restart.
          */
         PlatformSignupSettings: {
             /**
@@ -2741,7 +2743,10 @@ export interface components {
             /** @enum {string} */
             environment: "production" | "staging";
             trial_days: number;
-            max_shops_per_phone: number;
+            /** @description The default shop cap per account (an operator can override it per account). */
+            account_max_shops: number;
+            /** @description Days a closed or deleted shop still counts against its creator's cap. */
+            account_shop_cooldown_days: number;
             sms_hourly_cap: number;
             /** @enum {string} */
             sms_driver: "log" | "mock" | "kavenegar" | "smsir" | "ghasedak";
@@ -4210,7 +4215,7 @@ export interface operations {
                              * @example https://aurora.raayti.com
                              */
                             shop_url: string;
-                            owner_credentials: components["schemas"]["PlatformProvisionedOwner"];
+                            owner_credentials: null | components["schemas"]["PlatformProvisionedOwner"];
                         };
                     };
                 };
@@ -4709,7 +4714,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             owner: components["schemas"]["PlatformShopOwner"];
-                            credentials: components["schemas"]["PlatformOwnerCredentials"];
+                            credentials: null | components["schemas"]["PlatformOwnerCredentials"];
                         };
                     };
                 };

@@ -2122,7 +2122,8 @@ export interface paths {
          *           `phone`, address `city`/`postcode`, and Iran `national_id`.
          *         - `tab` — bespoke scope (any / account / guest / big / new / inactive / no_address /
          *           trashed). The `big` bucket uses a 90th-percentile spend threshold over paid orders.
-         *         - `role` — restrict via the joined `users.role` (`customer` / `admin`).
+         *         - `role` — `customer` keeps account customers only (guests left out). A customer linked to a
+         *           staff membership is never listed.
          *         - `tags`, `cities`, `regions` — multi-value joins through the respective pivot/related
          *           tables.
          *         - `opt_in_email`, `opt_in_sms`, `email_verified`, `has_national_id` — existence checks on
@@ -15438,8 +15439,8 @@ export interface operations {
                 include_stats?: boolean;
                 /** @description Selects the tab bucket. Counterpart of the `/counts` endpoint. */
                 tab?: "any" | "account" | "guest" | "big" | "new" | "inactive" | "no_address" | "trashed";
-                /** @description Restrict via the joined `users.role`. Defaults to `customer` + null user. */
-                role?: "customer" | "admin";
+                /** @description `customer` keeps account customers only; the default also lists guests. */
+                role?: "customer";
                 /** @description Comma-separated city names (case-insensitive). */
                 cities?: string;
                 regions?: string;
@@ -15507,8 +15508,12 @@ export interface operations {
                     country_default?: string;
                     /** @default fa */
                     locale?: string;
-                    /** @default customer */
-                    role?: string;
+                    /**
+                     * @description Always `customer`: staff are invited from the team page, never created here.
+                     * @default customer
+                     * @enum {string}
+                     */
+                    role?: "customer";
                     iran_profile?: components["schemas"]["IranAddressExtension"] | null;
                     addresses?: components["schemas"]["Address"][];
                 };

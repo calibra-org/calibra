@@ -55,7 +55,7 @@ export interface paths {
         put?: never;
         /**
          * Request a one-time login code
-         * @description Issues a one-time code to the given `identifier` over the chosen `channel` (SMS or email). The response is identical whether or not the identifier is registered — a new shopper is created on verify, not here — so the endpoint never leaks account-existence signal. Tenant-scoped: the code is bound to the tenant resolved from `X-Raayti-Tenant`. With `audience: admin` an SMS goes only to a live owner of this shop; any other identifier gets the same 200 (after the same rate-limit checks) and nothing is sent.
+         * @description Issues a one-time code to the given `identifier` over the chosen `channel` (SMS or email). The response is identical whether or not the identifier is registered — a new shopper is created on verify, not here — so the endpoint never leaks account-existence signal. Tenant-scoped: the code is bound to the tenant resolved from `X-Raayti-Tenant`. Shoppers only: shop staff sign in with their global account.
          */
         post: operations["authOtpRequest"];
         delete?: never;
@@ -75,7 +75,7 @@ export interface paths {
         put?: never;
         /**
          * Verify a one-time code and mint a token
-         * @description Verifies the 6-digit `code` for the `identifier`. On success, finds or creates the shopper within the current tenant (two tenants with the same phone get two distinct users) and returns a fresh bearer token. An invalid or expired code returns 422 with `code: E_INVALID_OTP`. The customer audience (the default) never signs in a shop owner: a phone or email of an admin account is 409 `E_STAFF_ACCOUNT` with no token. `audience: admin` signs in only a live owner of this shop with that mobile and never creates a user (no owner → the same 422 `E_INVALID_OTP`).
+         * @description Verifies the 6-digit `code` for the `identifier`. On success, finds or creates the shopper within the current tenant (two tenants with the same phone get two distinct users) and returns a fresh bearer token. An invalid or expired code returns 422 with `code: E_INVALID_OTP`. Shoppers only: shop staff sign in with their global account, so a staff membership is never found here (a shopper and a staff member may share a phone or email in one shop).
          */
         post: operations["authOtpVerify"];
         delete?: never;
@@ -193,7 +193,7 @@ export interface paths {
         };
         /**
          * Identity of the signed-in user
-         * @description Returns the user identity bound to the current bearer token. Used by the storefront and admin to hydrate the auth context on page load. `customer` is `null` for shop owners (admin users), who have no commerce profile. `impersonated_by` is the platform-operator id when the session is an impersonation, else `null` — the admin panel renders the "you are impersonating" banner from it. `is_shop_owner` is true for the shop's owners (every admin account is one; a shop may have several) and false for customers. An owner can do everything in the admin.
+         * @description Returns the shopper identity bound to the current bearer token. Used by the storefront to hydrate the auth context on page load. `customer` is `null` for a shopper who has not completed a profile. `impersonated_by` is the platform-operator id when the session is an impersonation, else `null`. Shop staff sign in with a global account and never reach this endpoint.
          */
         get: operations["authMe"];
         put?: never;
@@ -3196,8 +3196,8 @@ export interface paths {
         put?: never;
         /**
          * Create a self-serve shop
-         * @description Spends the verification token and provisions the shop on the default plan with a `SIGNUP_TRIAL_DAYS` (14) trial, no setup fee and no day-one invoice; the owner phone is the verified one, never a body field. Answers the one-time admin handoff URL (120 s). In review mode (`SIGNUP_MODE=review`) the storefront stays closed until an operator approves (`status: pending_review`); the admin works either way.
-         *     `Idempotency-Key` (UUID, one per verification) is required: a repeat with the same key replays the same shop with a fresh handoff; a failed attempt does not burn its key. Errors: 409 `E_SLUG_TAKEN` (+ `suggestions`), 422 `E_SLUG_RESERVED` / `E_SLUG_BLOCKED` / `E_SLUG_INVALID`, 410 `E_VERIFICATION_EXPIRED` (start again at the phone), 409 `E_VERIFICATION_USED` (+ `existing_shops`), 409 `E_SIGNUP_IN_PROGRESS` (a concurrent submit of the same token), 409 `E_IDEMPOTENCY_CONFLICT`, 403 `E_SIGNUP_SHOP_CAP` (`SIGNUP_MAX_SHOPS_PER_PHONE` live self-serve shops, + `existing_shops`). 5 creates an hour and 10 a day per IP.
+         * @description Spends the verification token and provisions the shop on the default plan with a `SIGNUP_TRIAL_DAYS` (14) trial, no setup fee and no day-one invoice; the owner phone is the verified one, never a body field. An account that already holds that phone verified gets the new shop attached (its email and password are left alone; the person signs in with it); otherwise a new account is created with the phone verified. Answers the one-time admin handoff URL (120 s). In review mode (`SIGNUP_MODE=review`) the storefront stays closed until an operator approves (`status: pending_review`); the admin works either way.
+         *     `Idempotency-Key` (UUID, one per verification) is required: a repeat with the same key replays the same shop with a fresh handoff; a failed attempt does not burn its key. Errors: 409 `E_SLUG_TAKEN` (+ `suggestions`), 422 `E_SLUG_RESERVED` / `E_SLUG_BLOCKED` / `E_SLUG_INVALID`, 410 `E_VERIFICATION_EXPIRED` (start again at the phone), 409 `E_VERIFICATION_USED` (+ `existing_shops`), 409 `E_SIGNUP_IN_PROGRESS` (a concurrent submit of the same token), 409 `E_IDEMPOTENCY_CONFLICT`, 403 `E_SIGNUP_SHOP_CAP` (the account's cap: shops it created that are live or closed within `ACCOUNT_SHOP_COOLDOWN_DAYS`, against its own cap or `ACCOUNT_MAX_SHOPS`; + `limit`, `used`, `existing_shops`). 5 creates an hour and 10 a day per IP.
          *     Signup ships closed: with `SIGNUP_MODE` unset or `closed` every signup route answers 503 `E_SIGNUP_PAUSED`. Tenant-less, and called only by the marketing server over the internal network (forwarding the browser IP as `X-Forwarded-For`); the public `api.` host answers 404.
          */
         post: operations["signupCreate"];
@@ -6632,13 +6632,17 @@ export interface components {
         };
         /**
          * SignupError
-         * @description A refusal from a signup endpoint. `message` is localized (Persian by default); `code` is stable. Rate limits also carry `retry_after` (seconds, same as the `Retry-After` header); slug refusals carry `field`, `slug`, `reason` and `suggestions`; `E_VERIFICATION_USED` and `E_SIGNUP_SHOP_CAP` carry `existing_shops`.
+         * @description A refusal from a signup endpoint. `message` is localized (Persian by default); `code` is stable. Rate limits also carry `retry_after` (seconds, same as the `Retry-After` header); slug refusals carry `field`, `slug`, `reason` and `suggestions`; `E_VERIFICATION_USED` and `E_SIGNUP_SHOP_CAP` carry `existing_shops`; `E_SIGNUP_SHOP_CAP` also carries the account's `limit` and `used`.
          */
         SignupError: {
             message: string;
             /** @enum {string} */
             code: "E_SIGNUP_PAUSED" | "E_SIGNUP_SMS_UNAVAILABLE" | "E_SIGNUP_OTP_RATE_LIMITED" | "E_SIGNUP_RATE_LIMITED" | "E_PHONE_INVALID" | "E_INVALID_OTP" | "E_OTP_LOCKED" | "E_VERIFICATION_EXPIRED" | "E_VERIFICATION_USED" | "E_IDEMPOTENCY_CONFLICT" | "E_IDEMPOTENCY_KEY_REQUIRED" | "E_SIGNUP_IN_PROGRESS" | "E_SLUG_TAKEN" | "E_SLUG_RESERVED" | "E_SLUG_BLOCKED" | "E_SLUG_INVALID" | "E_SIGNUP_SHOP_CAP" | "E_PLAN_ARCHIVED";
             retry_after?: number;
+            /** @description `E_SIGNUP_SHOP_CAP`: the account's shop cap. */
+            limit?: number;
+            /** @description `E_SIGNUP_SHOP_CAP`: shops counted against the cap. */
+            used?: number;
             field?: string;
             existing_shops?: components["schemas"]["SignupExistingShop"][];
         } & {
@@ -7371,7 +7375,7 @@ export interface operations {
                      */
                     channel: "sms" | "email";
                     /**
-                     * @description `customer` (the storefront) or `admin` (the shop admin's mobile sign-in, live owners of this shop only).
+                     * @description Only `customer` is accepted. `admin` (the old per-shop staff mobile sign-in) is refused with 422 since staff moved to global accounts; the value is listed until the admin's account sign-in replaces its last caller.
                      * @default customer
                      * @enum {string}
                      */
@@ -7410,7 +7414,7 @@ export interface operations {
                     /** @example 123456 */
                     code: string;
                     /**
-                     * @description `customer` (the storefront) or `admin` (the shop admin's mobile sign-in, live owners of this shop only).
+                     * @description Only `customer` is accepted. `admin` (the old per-shop staff mobile sign-in) is refused with 422 since staff moved to global accounts; the value is listed until the admin's account sign-in replaces its last caller.
                      * @default customer
                      * @enum {string}
                      */
@@ -7615,8 +7619,6 @@ export interface operations {
                         customer: null | components["schemas"]["CustomerProfile"];
                         /** @description Platform-operator id when impersonating, else null. */
                         impersonated_by: number | null;
-                        /** @description An owner of the shop (every admin account is one). */
-                        is_shop_owner: boolean;
                     };
                 };
             };
