@@ -98,8 +98,12 @@ export async function requireSession(locale: string): Promise<AuthenticatedSessi
             headers: { [TENANT_HEADER]: hostRef },
         });
         const { data } = await api.storefront.GET("/api/v1/auth/me", {});
-        /** Only the shop's owners use the admin (the API refuses everyone else on every admin route too). */
-        if (data?.is_shop_owner !== true) {
+        /**
+         * Only the shop's owners and admins use the admin (the API refuses everyone else on every admin
+         * route too). Bridge until the account-based sign-in replaces this per-host session.
+         */
+        const role = data?.user.role;
+        if (!data || (role !== "owner" && role !== "admin")) {
             redirect({ href: routes.login.generate(), locale });
             return null as unknown as AuthenticatedSession;
         }
