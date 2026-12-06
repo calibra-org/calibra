@@ -1,0 +1,25 @@
+title: CreatedShop
+description: >
+    A shop opened from the shop switcher: the shop (held for review while signup is not `open`), the
+    owner membership, where to manage and see it, the trial end and the account's shop usage after it.
+type: object
+properties:
+    shop:
+        type: object
+        properties:
+            id: { type: integer }
+            slug: { type: string }
+            name: { type: string }
+            status: { type: string, enum: [active, pending_review] }
+        required: [id, slug, name, status]
+    membership_id: { type: integer }
+    admin_url: { type: string, format: uri }
+    shop_url: { type: string, format: uri }
+    trial_ends_at: { type: [string, "null"], format: date }
+    shops:
+        type: object
+        properties:
+            used: { type: integer }
+            max: { type: integer }
+        required: [used, max]
+required: [shop, membership_id, admin_url, shop_url, trial_ends_at, shops]

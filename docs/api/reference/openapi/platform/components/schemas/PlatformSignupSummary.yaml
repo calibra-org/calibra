@@ -1,11 +1,14 @@
 title: PlatformSignupSummary
 type: [object, "null"]
-description: Self-serve provenance of a shop (`attributes.signup`); `null` for a shop provisioned in the console.
+description: >
+    Self-serve provenance of a shop (`attributes.signup`); `null` for a shop provisioned in the console.
+    `self_serve` = the marketing signup; `switcher` = created by a signed-in account from the admin's
+    shop switcher.
 required: [source, at, mode]
 properties:
-    source: { type: string, enum: [self_serve] }
-    at: { type: [string, "null"], format: date-time, description: When the signup created the shop. }
+    source: { type: string, enum: [self_serve, switcher] }
+    at: { type: [string, "null"], format: date-time, description: When the shop was created. }
     mode:
         type: [string, "null"]
         enum: [review, open, null]
-        description: The `SIGNUP_MODE` the shop was created under.
+        description: The `SIGNUP_MODE` the shop was created under (a switcher shop follows `review` while signup is closed).

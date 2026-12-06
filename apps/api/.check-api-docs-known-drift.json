@@ -142,5 +142,21 @@
     {
         "severity": "missing-in-spec",
         "codeKey": "POST /api/v1/admin/products/import/upload"
+    },
+    {
+        "severity": "missing-in-spec",
+        "codeKey": "GET /api/v1/admin/settings/merchandising"
+    },
+    {
+        "severity": "missing-in-spec",
+        "codeKey": "GET /api/v1/admin/settings/products"
+    },
+    {
+        "severity": "missing-in-spec",
+        "codeKey": "HEAD /api/v1/admin/settings/merchandising"
+    },
+    {
+        "severity": "missing-in-spec",
+        "codeKey": "HEAD /api/v1/admin/settings/products"
     }
 ]

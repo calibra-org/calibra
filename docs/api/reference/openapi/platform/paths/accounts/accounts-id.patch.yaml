@@ -1,0 +1,39 @@
+operationId: platformAccountsUpdate
+summary: Update an account
+description: >
+    `max_shops` (a number overrides `ACCOUNT_MAX_SHOPS`, `null` returns to it) and `deactivated` (signs the account out everywhere; reactivating an account with neither email nor phone → 409 `E_ACCOUNT_DEACTIVATED`). Same values write nothing (`changed: false`).
+tags: [Platform Accounts]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    max_shops: { type: [integer, "null"], minimum: 0, maximum: 1000 }
+                    deactivated: { type: boolean }
+responses:
+    "200":
+        description: The account.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { type: object, required: [account, changed], properties: { account: { $ref: "../../components/schemas/PlatformAccountDetail.yaml" }, changed: { type: boolean } } }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

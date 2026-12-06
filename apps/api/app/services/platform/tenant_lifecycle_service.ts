@@ -65,6 +65,17 @@ export type LifecycleCommand =
           pause?: PauseReason;
       };
 
+/**
+ * Who changes the lifecycle when it is not a console operator: the shop's own owner closing it from
+ * the admin (`POST /admin/shop/close`, `docs/multi-workspace.md` §4.2). Recorded on the lifecycle
+ * event's metadata and the audit payload (`actor_platform_user_id` stays empty).
+ */
+export interface OwnerActor {
+    kind: "owner";
+    userId: number;
+    accountId: number;
+}
+
 /** Allowed `from` statuses and the resulting `to` status per status-changing action. */
 const TRANSITIONS: Record<"suspend" | "restore" | "archive" | "unarchive", { from: Status[]; to: Status }> = {
     suspend: { from: ["active"], to: "suspended" },
@@ -90,9 +101,10 @@ const EVENT_KIND = { suspend: "suspended", restore: "restored", archive: "archiv
 export class TenantLifecycleService {
     /**
      * Applies `command`; `ctx: null` is the system actor (the trial job, a payment's lift hook), audited
-     * like `PlatformAudit.record(null, …)`. Resolves `false` when a system pause had nothing to do.
+     * like `PlatformAudit.record(null, …)`. `owner` names the shop owner when the shop's own owner
+     * closes it from the admin. Resolves `false` when a system pause had nothing to do.
      */
-    async transition(ctx: HttpContext | null, tenantId: number, command: LifecycleCommand): Promise<boolean> {
+    async transition(ctx: HttpContext | null, tenantId: number, command: LifecycleCommand, owner?: OwnerActor): Promise<boolean> {
         const changed = await admin().transaction(async (trx) => {
             const tenant = await trx.from("tenants").where("id", tenantId).whereNull("deleted_at").forUpdate().first();
             if (!tenant) throw new PlatformError(404, "E_TENANT_NOT_FOUND", "Tenant not found");
@@ -195,6 +207,7 @@ export class TenantLifecycleService {
                 }
             }
             if (tenant.maintenance_mode && rule.to !== "active") metadata.maintenance_cleared = true;
+            if (owner) metadata.actor = { kind: "owner", user_id: owner.userId, account_id: owner.accountId };
             await trx.table("tenant_lifecycle_events").insert({
                 tenant_id: tenantId,
                 kind: EVENT_KIND[command.action],

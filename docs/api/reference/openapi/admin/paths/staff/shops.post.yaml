@@ -1,0 +1,33 @@
+operationId: staffShopsStore
+summary: Open another shop
+description: >
+    From the shop switcher: needs a verified phone (403 `E_PHONE_VERIFICATION_REQUIRED`), passes the signup slug rules (`E_SLUG_*`), and stays under the account's cap of created shops, closed ones counting for 30 days (422 `E_SHOP_LIMIT_REACHED` + `used`, `max`). Same 14-day trial as signup; held for review while signup is not `open`.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [name, slug]
+                properties:
+                    name: { type: string, minLength: 2, maxLength: 80 }
+                    slug: { type: string, minLength: 1, maxLength: 64 }
+responses:
+    "201":
+        description: Created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/CreatedShop.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "503": { $ref: "../../../common/components/responses/ServiceUnavailable.yaml" }

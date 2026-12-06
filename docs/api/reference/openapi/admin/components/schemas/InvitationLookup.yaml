@@ -1,0 +1,17 @@
+title: InvitationLookup
+description: What an invitation link invites to, for the accept page (only for a live token).
+type: object
+properties:
+    status: { type: string, enum: [pending] }
+    shop:
+        type: object
+        properties:
+            name: { type: string }
+            logo: { type: [string, "null"], format: uri }
+        required: [name, logo]
+    inviter: { type: [string, "null"], description: "The inviter's name (a member), or `null` for the console." }
+    email: { type: string, description: "The invited address." }
+    role: { type: string, enum: [owner, admin, staff] }
+    expires_at: { type: string, format: date-time }
+    account_exists: { type: boolean, description: "An account already uses the invited email (offer sign-in, not sign-up)." }
+required: [status, shop, inviter, email, role, expires_at, account_exists]

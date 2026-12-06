@@ -1,0 +1,7 @@
+title: TeamRoleChange
+description: A role change's result. `changed` is `false` when the member already had the role (nothing written).
+type: object
+properties:
+    member: { $ref: "./TeamMember.yaml" }
+    changed: { type: boolean }
+required: [member, changed]

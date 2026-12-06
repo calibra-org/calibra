@@ -1,0 +1,20 @@
+operationId: adminTeamMembersIndex
+summary: List the shop's team
+description: >
+    Live members, owners first, then admins and staff. Admins and owners; refused to a console impersonation token.
+tags: [Admin / Team]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The members.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { type: array, items: { $ref: "../../components/schemas/TeamMember.yaml" } }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

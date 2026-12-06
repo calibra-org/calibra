@@ -1,0 +1,33 @@
+operationId: adminTeamInvitationsStore
+summary: Invite someone by email
+description: >
+    Sends an invitation mail (valid `INVITATION_TTL_HOURS`, default 7 days). Admins invite admins and staff, owners any role. A live member with that email → 409 `E_ALREADY_MEMBER`; a pending invitation → 409 `E_INVITATION_PENDING` (resend it instead). The token is never returned.
+tags: [Admin / Team]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [email, role]
+                properties:
+                    email: { type: string, format: email, maxLength: 254 }
+                    role: { type: string, enum: [owner, admin, staff] }
+responses:
+    "201":
+        description: Invited.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/TeamInvitation.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

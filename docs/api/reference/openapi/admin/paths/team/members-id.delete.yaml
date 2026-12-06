@@ -1,0 +1,16 @@
+operationId: adminTeamMembersDestroy
+summary: Remove a member
+description: >
+    Soft removal (the row keeps its history); the member's editor sessions end in the same transaction and its pending invitations are withdrawn. Never yourself (use leave) and never the last owner.
+tags: [Admin / Team]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer } }
+responses:
+    "204":
+        description: Done.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

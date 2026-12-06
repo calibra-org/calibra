@@ -83,6 +83,7 @@ await import("./routes/admin_product_exports.js");
 await import("./routes/admin_review_replies.js");
 await import("./routes/admin_notifications.js");
 await import("./routes/admin_shop.js");
+await import("./routes/admin_team.js");
 await import("./routes/merchandising.js");
 await import("./routes/uploads.js");
 await import("./routes/internal.js");

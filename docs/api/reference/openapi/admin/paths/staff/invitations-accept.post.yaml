@@ -1,0 +1,43 @@
+operationId: staffInvitationsAccept
+summary: Accept an invitation link
+description: >
+    The signed-in account joins the shop. Its email must be the invited one (an unverified match becomes verified), or the account has no email and takes the invited one; otherwise 403 `E_INVITATION_EMAIL_MISMATCH` and the invitation stays usable. Already a member → 409.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [token]
+                properties:
+                    token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+responses:
+    "200":
+        description: Joined.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AcceptedInvitation.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "410":
+        description: The invitation has expired.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../../common/components/schemas/BasicMessage.yaml" }

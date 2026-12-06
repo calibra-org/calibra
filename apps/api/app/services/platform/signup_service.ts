@@ -122,7 +122,7 @@ export function handoffUrlFor(slug: string, code: string): string {
 }
 
 /** The E2 refusal of a slug as the E5 error (409 for taken, 422 for every rule). */
-function slugRefusal(verdict: SignupSlugAvailability): SignupError {
+export function slugRefusal(verdict: SignupSlugAvailability): SignupError {
     const meta = { field: "slug", slug: verdict.slug, reason: verdict.reason, suggestions: verdict.suggestions };
     if (verdict.reason === "taken") return new SignupError(409, "E_SLUG_TAKEN", "This address is taken.", meta);
     if (verdict.reason === "reserved") return new SignupError(422, "E_SLUG_RESERVED", "This address is reserved.", meta);
@@ -131,7 +131,7 @@ function slugRefusal(verdict: SignupSlugAvailability): SignupError {
 }
 
 /** A provisioning failure that raced past the pre-checks, as the E5 error. */
-function provisioningRefusal(err: ProvisioningError, slug: string): SignupError {
+export function provisioningRefusal(err: ProvisioningError, slug: string): SignupError {
     if (err instanceof SlugTaken) return slugRefusal({ slug, available: false, reason: "taken", suggestions: [] });
     if (err instanceof SlugReserved) return slugRefusal({ slug, available: false, reason: "reserved", suggestions: [] });
     if (err instanceof SlugInvalid) return slugRefusal({ slug, available: false, reason: "invalid", suggestions: [] });
@@ -166,7 +166,7 @@ async function capUsageFor(phone: string): Promise<AccountShopUsage | null> {
 }
 
 /** The plan self-serve shops start on: the default one, else the first live plan in catalogue order. */
-async function signupPlanKey(): Promise<string | null> {
+export async function signupPlanKey(): Promise<string | null> {
     const row = (await admin()
         .from("plans")
         .whereNull("archived_at")
@@ -215,6 +215,40 @@ interface CompletedSignup {
     tenant_id: number | string | null;
     verification_id: number | string | null;
     phone: string;
+}
+
+/**
+ * Stamps a self-serve shop: merges `attributes` (the `signup` provenance key trial expiry and the
+ * console read) into `tenants.attributes` and, when `review` is set, holds the storefront for
+ * review (maintenance on, `attributes.pause.reason = "signup_review"`, a `maintenance_on`
+ * lifecycle event). Shared by marketing signup and shop creation from the switcher.
+ */
+export async function stampSelfServe(
+    trx: TransactionClientContract,
+    tenantId: number,
+    attributes: Record<string, unknown>,
+    review: boolean,
+    now: DateTime,
+): Promise<void> {
+    const merged: Record<string, unknown> = { ...attributes };
+    const patch: Record<string, unknown> = { updated_at: now.toJSDate() };
+    if (review) {
+        merged.pause = { reason: "signup_review", at: now.toISO() };
+        patch.maintenance_mode = true;
+        patch.maintenance_message = SIGNUP_REVIEW_MESSAGE;
+        await trx.table("tenant_lifecycle_events").insert({
+            tenant_id: tenantId,
+            kind: "maintenance_on",
+            from_status: "active",
+            to_status: "active",
+            metadata: JSON.stringify({ message: SIGNUP_REVIEW_MESSAGE, reason: "signup_review" }),
+            occurred_at: now.toJSDate(),
+        });
+    }
+    await trx
+        .from("tenants")
+        .where("id", tenantId)
+        .update({ ...patch, attributes: trx.raw("attributes || ?::jsonb", [JSON.stringify(merged)]) });
 }
 
 export const SignupService = {
@@ -387,24 +421,7 @@ export const SignupService = {
                     terms_version: input.termsVersion ?? null,
                 },
             };
-            const patch: Record<string, unknown> = { updated_at: now.toJSDate() };
-            if (mode === "review") {
-                attributes.pause = { reason: "signup_review", at: now.toISO() };
-                patch.maintenance_mode = true;
-                patch.maintenance_message = SIGNUP_REVIEW_MESSAGE;
-                await trx.table("tenant_lifecycle_events").insert({
-                    tenant_id: provisioned.id,
-                    kind: "maintenance_on",
-                    from_status: "active",
-                    to_status: "active",
-                    metadata: JSON.stringify({ message: SIGNUP_REVIEW_MESSAGE, reason: "signup_review" }),
-                    occurred_at: now.toJSDate(),
-                });
-            }
-            await trx
-                .from("tenants")
-                .where("id", provisioned.id)
-                .update({ ...patch, attributes: trx.raw("attributes || ?::jsonb", [JSON.stringify(attributes)]) });
+            await stampSelfServe(trx, provisioned.id, attributes, mode === "review", now);
 
             const subscription = (await trx
                 .from("subscriptions")
@@ -482,7 +499,7 @@ export const SignupService = {
 };
 
 /** A `date` column as `YYYY-MM-DD` whether the driver hands back a string or a Date. */
-function toDateOnly(value: Date | string | null): string | null {
+export function toDateOnly(value: Date | string | null): string | null {
     if (value === null) return null;
     if (typeof value === "string") return value.slice(0, 10);
     return DateTime.fromJSDate(value).toFormat("yyyy-MM-dd");

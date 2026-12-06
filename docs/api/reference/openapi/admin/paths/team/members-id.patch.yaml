@@ -1,0 +1,33 @@
+operationId: adminTeamMembersUpdate
+summary: Change a member's role
+description: >
+    Owners set any role; admins manage admins and staff only. Nobody changes their own role, the last owner stays (409 `E_LAST_OWNER`, counted under the shop's membership lock), and the same role is a no-op (`changed: false`, no audit row). A demotion below admin ends the member's editor sessions.
+tags: [Admin / Team]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer } }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [role]
+                properties:
+                    role: { type: string, enum: [owner, admin, staff] }
+responses:
+    "200":
+        description: The member and whether anything changed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/TeamRoleChange.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

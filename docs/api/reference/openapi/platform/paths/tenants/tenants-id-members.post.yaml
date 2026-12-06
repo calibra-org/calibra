@@ -1,0 +1,41 @@
+operationId: platformTenantsMembersStore
+summary: Add a member
+description: >
+    `attach`: the account whose email is verified joins at once (unverified → 409 `E_ACCOUNT_UNVERIFIED`, none → 404 `E_ACCOUNT_NOT_FOUND`, deactivated → 409 `E_ACCOUNT_DEACTIVATED`, already a member → 409 `E_ALREADY_MEMBER`); a removed membership is restored. `invite`: an invitation mail from the operator (409 `E_INVITATION_PENDING` when one is pending). Exactly one of `member` / `invitation` is set.
+tags: [Platform Tenants]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [email, role, mode]
+                properties:
+                    email: { type: string, format: email, maxLength: 254 }
+                    role: { type: string, enum: [owner, admin, staff] }
+                    mode: { type: string, enum: [attach, invite] }
+responses:
+    "201":
+        description: Added or invited.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { type: object, required: [member, invitation], properties: { member: { anyOf: [{ $ref: "../../components/schemas/PlatformShopMember.yaml" }, { type: "null" }] }, invitation: { anyOf: [{ $ref: "../../components/schemas/PlatformInvitation.yaml" }, { type: "null" }] } } }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

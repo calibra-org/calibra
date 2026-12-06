@@ -1,0 +1,32 @@
+operationId: adminTeamTransferOwnership
+summary: Hand the shop to another member
+description: >
+    Owners only, with a fresh single-use `reauth_token` (`POST /staff/auth/reauth`; missing, spent or foreign → 403 `E_REAUTH_REQUIRED`). The member becomes an owner and the caller an admin, in one locked transaction. Answers the team after the change.
+tags: [Admin / Team]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [member_id, reauth_token]
+                properties:
+                    member_id: { type: integer }
+                    reauth_token: { type: string }
+responses:
+    "200":
+        description: The team.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { type: array, items: { $ref: "../../components/schemas/TeamMember.yaml" } }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

@@ -1,0 +1,50 @@
+operationId: staffInvitationsRegisterAndAccept
+summary: Create an account and accept
+description: >
+    Public. A new account for the invited email (taken from the invitation, verified by the link), the password and name given, then the membership and a session. A verified account already holding the email → 409 `E_ACCOUNT_EXISTS` (sign in instead).
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [token, password, display_name]
+                properties:
+                    token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+                    password: { type: string, minLength: 8, maxLength: 128, description: "At least one letter and one digit." }
+                    display_name: { type: string, minLength: 1, maxLength: 120 }
+                    locale: { type: string, enum: [fa, en] }
+responses:
+    "201":
+        description: Signed in, with the shop just joined.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            allOf:
+                                - $ref: "../../components/schemas/StaffSession.yaml"
+                                - type: object
+                                  required: [invitation]
+                                  properties:
+                                      invitation: { $ref: "../../components/schemas/AcceptedInvitation.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "410":
+        description: The invitation has expired.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../../common/components/schemas/BasicMessage.yaml" }

@@ -1,0 +1,34 @@
+title: PlatformAccountDetail
+description: >
+    An account with every membership (closed shops included) and its shop usage: shops it created
+    that are live or closed within `cooldown_days`, against `max` (`max_override` else `default_max`).
+allOf:
+    - $ref: "./PlatformAccount.yaml"
+    - type: object
+      properties:
+          memberships:
+              type: array
+              items:
+                  type: object
+                  properties:
+                      membership_id: { type: integer }
+                      role: { type: string, enum: [owner, admin, staff] }
+                      shop:
+                          type: object
+                          properties:
+                              id: { type: integer }
+                              slug: { type: string }
+                              name: { type: string }
+                              status: { type: string }
+                          required: [id, slug, name, status]
+                  required: [membership_id, role, shop]
+          shops:
+              type: object
+              properties:
+                  used: { type: integer }
+                  max: { type: integer }
+                  max_override: { type: [integer, "null"] }
+                  default_max: { type: integer }
+                  cooldown_days: { type: integer }
+              required: [used, max, max_override, default_max, cooldown_days]
+      required: [memberships, shops]

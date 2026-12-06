@@ -1,0 +1,16 @@
+title: PendingInvitation
+description: An invitation addressed to the signed-in account's verified email, for the shops picker.
+type: object
+properties:
+    id: { type: integer }
+    shop:
+        type: object
+        properties:
+            id: { type: integer }
+            name: { type: string }
+            logo: { type: [string, "null"], format: uri }
+        required: [id, name, logo]
+    role: { type: string, enum: [owner, admin, staff] }
+    inviter: { type: [string, "null"] }
+    expires_at: { type: string, format: date-time }
+required: [id, shop, role, inviter, expires_at]

@@ -1,0 +1,30 @@
+title: TeamInvitation
+description: >
+    A pending invitation to the shop's team (never the token). `expired` ones stay listed until the
+    hourly sweep retires them; resend gives a fresh token and expiry.
+type: object
+properties:
+    id: { type: integer }
+    email: { type: string }
+    role: { type: string, enum: [owner, admin, staff] }
+    status: { type: string, enum: [pending, expired] }
+    expires_at: { type: string, format: date-time }
+    last_sent_at: { type: string, format: date-time }
+    send_count: { type: integer, minimum: 1 }
+    invited_by:
+        description: Who sent it (a member of the shop, or a console operator), or `null` when unknown.
+        oneOf:
+            - type: object
+              properties:
+                  kind: { type: string, enum: [member] }
+                  id: { type: integer }
+                  name: { type: [string, "null"] }
+              required: [kind, id, name]
+            - type: object
+              properties:
+                  kind: { type: string, enum: [operator] }
+                  id: { type: [integer, "null"] }
+              required: [kind, id]
+            - type: "null"
+    created_at: { type: string, format: date-time }
+required: [id, email, role, status, expires_at, last_sent_at, send_count, invited_by, created_at]

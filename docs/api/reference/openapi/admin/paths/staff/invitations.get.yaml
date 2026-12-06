@@ -1,0 +1,24 @@
+operationId: staffInvitationsIndex
+summary: Invitations addressed to me
+description: >
+    Pending invitations to the account's verified email. While the email is unverified the list is empty and `meta.email_unverified` is `true`.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The invitations.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data: { type: array, items: { $ref: "../../components/schemas/PendingInvitation.yaml" } }
+                        meta:
+                            type: object
+                            required: [email_unverified]
+                            properties:
+                                email_unverified: { type: boolean }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

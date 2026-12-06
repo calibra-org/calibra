@@ -35,7 +35,7 @@ function admin() {
  * Logo URLs of several shops in two statements, on `postgres_admin` with explicit tenant filters
  * (this route has no tenant transaction): the branding `logo_media_id` setting, then the media rows.
  */
-async function shopLogos(tenantIds: number[]): Promise<Map<number, string>> {
+export async function shopLogos(tenantIds: number[]): Promise<Map<number, string>> {
     const out = new Map<number, string>();
     if (tenantIds.length === 0) return out;
     const settings = (await admin()

@@ -326,6 +326,31 @@
             "reset_token_invalid": "The reset link is invalid or has expired.",
             "code_unavailable": "We cannot send a code right now. Try again later.",
             "not_impersonating": "This session is not a console sign-in."
+        },
+        "team": {
+            "E_MEMBER_NOT_FOUND": "This member was not found.",
+            "E_ROLE_REQUIRED": "Your role in this shop cannot do this.",
+            "E_LAST_OWNER": "A shop keeps at least one owner. Make someone else an owner first.",
+            "E_CANNOT_CHANGE_OWN_ROLE": "You cannot change your own role.",
+            "E_CANNOT_REMOVE_SELF": "Use “Leave shop” to remove yourself.",
+            "E_TRANSFER_TO_SELF": "Choose another member to hand the shop to.",
+            "E_ALREADY_MEMBER": "This person is already a member of the shop.",
+            "E_INVITATION_PENDING": "An invitation to this email is already pending. Resend it instead.",
+            "E_INVITATION_NOT_FOUND": "This invitation was not found or is no longer valid.",
+            "E_INVITATION_ACCEPTED": "This invitation was already accepted.",
+            "E_INVITATION_EXPIRED": "This invitation has expired. Ask the shop for a new one.",
+            "E_INVITATION_EMAIL_MISMATCH": "This invitation was sent to another email address. Sign in with that email.",
+            "E_EMAIL_VERIFICATION_REQUIRED": "Verify your email address first, or use the link in the invitation email.",
+            "E_ACCOUNT_EXISTS": "An account already uses this email. Sign in to accept the invitation.",
+            "E_PHONE_VERIFICATION_REQUIRED": "Verify your mobile number before you create a shop.",
+            "E_SHOP_LIMIT_REACHED": "This account has opened {used} of its {max} shops. Contact support to open more.",
+            "E_REAUTH_REQUIRED": "Enter your password again to confirm this.",
+            "E_REAUTH_FAILED": "The password is incorrect.",
+            "E_CONFIRM_MISMATCH": "Type the shop address exactly to confirm.",
+            "E_INVALID_TRANSITION": "This shop cannot be closed in its current state.",
+            "E_ACCOUNT_NOT_FOUND": "No account uses this email.",
+            "E_ACCOUNT_UNVERIFIED": "An account with this email exists but has not verified it. Send an invitation instead.",
+            "E_ACCOUNT_DEACTIVATED": "This account is deactivated."
         }
     },
     "order": {

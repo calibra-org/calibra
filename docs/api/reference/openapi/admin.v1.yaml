@@ -103,6 +103,10 @@ tags:
           signup handoff), logout, password reset, the account profile and its two-step email and
           phone changes, and the shop list for the switcher. They carry no shop header; the account
           token they return works on every `/api/v1/admin/*` route of a shop the account belongs to.
+    - name: Admin / Team
+      description: >
+          The shop's team (`docs/multi-workspace.md` §4.2): members, invitations, role changes, removal,
+          leaving, ownership transfer and closing the shop. Refused to a console impersonation token.
     - name: Admin / Shop
       description: The shop the signed-in owner manages (name, live storefront URL) and its own subscription.
     - name: Admin / Notifications
@@ -1172,6 +1176,64 @@ paths:
     /api/v1/staff/me/phone/confirm:
         post:
             $ref: "./admin/paths/staff/me-phone-confirm.post.yaml"
+    /api/v1/staff/auth/reauth:
+        post:
+            $ref: "./admin/paths/staff/auth-reauth.post.yaml"
+    /api/v1/staff/invitations:
+        get:
+            $ref: "./admin/paths/staff/invitations.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/staff/invitations/lookup:
+        post:
+            $ref: "./admin/paths/staff/invitations-lookup.post.yaml"
+    /api/v1/staff/invitations/accept:
+        post:
+            $ref: "./admin/paths/staff/invitations-accept.post.yaml"
+    /api/v1/staff/invitations/register-and-accept:
+        post:
+            $ref: "./admin/paths/staff/invitations-register.post.yaml"
+    /api/v1/staff/invitations/{id}/accept:
+        post:
+            $ref: "./admin/paths/staff/invitations-id-accept.post.yaml"
+    /api/v1/staff/invitations/{id}/decline:
+        post:
+            $ref: "./admin/paths/staff/invitations-id-decline.post.yaml"
+    /api/v1/staff/shops:
+        post:
+            $ref: "./admin/paths/staff/shops.post.yaml"
+    /api/v1/admin/team/members:
+        get:
+            $ref: "./admin/paths/team/members.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/team/members/{id}:
+        patch:
+            $ref: "./admin/paths/team/members-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/team/members-id.delete.yaml"
+    /api/v1/admin/team/invitations:
+        get:
+            $ref: "./admin/paths/team/invitations.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/team/invitations.post.yaml"
+    /api/v1/admin/team/invitations/{id}:
+        delete:
+            $ref: "./admin/paths/team/invitations-id.delete.yaml"
+    /api/v1/admin/team/invitations/{id}/resend:
+        post:
+            $ref: "./admin/paths/team/invitations-id-resend.post.yaml"
+    /api/v1/admin/team/leave:
+        post:
+            $ref: "./admin/paths/team/leave.post.yaml"
+    /api/v1/admin/team/transfer-ownership:
+        post:
+            $ref: "./admin/paths/team/transfer-ownership.post.yaml"
+    /api/v1/admin/shop/close:
+        post:
+            $ref: "./admin/paths/team/shop-close.post.yaml"
     /api/v1/admin/membership:
         get:
             $ref: "./admin/paths/shop/membership.get.yaml"

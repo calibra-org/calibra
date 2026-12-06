@@ -1,0 +1,17 @@
+title: PlatformAccount
+description: One global staff account (never a credential). `shop_count` counts live memberships on open shops.
+type: object
+properties:
+    id: { type: integer }
+    email: { type: [string, "null"] }
+    phone: { type: [string, "null"] }
+    display_name: { type: [string, "null"] }
+    locale: { type: string, enum: [fa, en] }
+    email_verified: { type: boolean }
+    phone_verified: { type: boolean }
+    deactivated: { type: boolean }
+    shop_count: { type: integer }
+    max_shops: { type: [integer, "null"], description: "The operator's cap override; `null` = `ACCOUNT_MAX_SHOPS`." }
+    last_login_at: { type: [string, "null"], format: date-time }
+    created_at: { type: string, format: date-time }
+required: [id, email, phone, display_name, locale, email_verified, phone_verified, deactivated, shop_count, max_shops, last_login_at, created_at]

@@ -1,0 +1,15 @@
+operationId: adminTeamLeave
+summary: Leave the shop
+description: >
+    The signed-in member leaves (any role), unless it is the last owner (409 `E_LAST_OWNER`). The account and its other shops are untouched.
+tags: [Admin / Team]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "204":
+        description: Done.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

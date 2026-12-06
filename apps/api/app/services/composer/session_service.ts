@@ -1,4 +1,5 @@
 import db from "@adonisjs/lucid/services/db";
+import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 
 import ComposerSession from "#models/composer_session";
@@ -14,7 +15,7 @@ export const SESSION_IDLE_MINUTES = 60;
 export const SESSION_ABSOLUTE_HOURS = 8;
 const TOUCH_THROTTLE_SECONDS = 60;
 
-export type RevokeReason = "exit" | "logout" | "password" | "user_disabled";
+export type RevokeReason = "exit" | "logout" | "password" | "user_disabled" | "member_removed" | "role_changed";
 
 /** Starts a session for `userId` in the request's tenant; returns the raw token (shown once). */
 export async function createSession(
@@ -92,4 +93,43 @@ export async function revokeUserSessions(
     if (ids.length === 0) return;
     await admin.from("composer_sessions").whereIn("id", ids).update({ revoked_at: now, revoked_reason: reason });
     await admin.from("composer_locks").whereIn("session_id", ids).delete();
+}
+
+/**
+ * Revokes every live session of a membership **on the caller's transaction** (scoped to the tenant
+ * explicitly), together with its locks and unspent handoff codes. Removal, demotion and leave
+ * (`MembershipService`) use it so the revoke commits or rolls back with the membership change: a
+ * removal whose revoke fails is aborted, and a removal that rolls back leaves the editor running.
+ * Refusal paths keep {@link revokeUserSessions}, which commits on its own.
+ */
+export async function revokeUserSessionsInTrx(
+    trx: TransactionClientContract,
+    tenantId: bigint | number,
+    userId: bigint | number,
+    reason: RevokeReason,
+): Promise<number> {
+    const now = DateTime.utc().toSQL();
+    const ids = (
+        await trx
+            .from("composer_sessions")
+            .where("tenant_id", String(tenantId))
+            .where("user_id", String(userId))
+            .whereNull("revoked_at")
+            .select("id")
+    ).map((row: { id: number }) => row.id);
+    if (ids.length > 0) {
+        await trx
+            .from("composer_sessions")
+            .where("tenant_id", String(tenantId))
+            .whereIn("id", ids)
+            .update({ revoked_at: now, revoked_reason: reason });
+        await trx.from("composer_locks").where("tenant_id", String(tenantId)).whereIn("session_id", ids).delete();
+    }
+    await trx
+        .from("composer_handoff_tokens")
+        .where("tenant_id", String(tenantId))
+        .where("user_id", String(userId))
+        .whereNull("consumed_at")
+        .update({ consumed_at: now });
+    return ids.length;
 }

@@ -1,0 +1,44 @@
+operationId: adminShopClose
+summary: Close the shop
+description: >
+    Owners only, never through a console impersonation token. Type the shop's slug (`confirm_slug`, 422 `E_CONFIRM_MISMATCH`) and send a fresh `reauth_token` (missing, spent or foreign → 403 `E_REAUTH_REQUIRED`). The storefront goes offline and the subscription is cancelled; open invoices stay for the operator. A closed shop counts toward its creator's shop cap for 30 days.
+tags: [Admin / Team]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [confirm_slug, reauth_token]
+                properties:
+                    confirm_slug: { type: string }
+                    reauth_token: { type: string }
+                    reason: { type: string, maxLength: 500 }
+responses:
+    "200":
+        description: Closed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: object
+                            required: [shop]
+                            properties:
+                                shop:
+                                    type: object
+                                    required: [id, slug, status]
+                                    properties:
+                                        id: { type: integer }
+                                        slug: { type: string }
+                                        status: { type: string, enum: [archived] }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

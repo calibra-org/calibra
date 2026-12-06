@@ -1,0 +1,30 @@
+operationId: staffAuthReauth
+summary: Confirm the account password
+description: >
+    Answers a five-minute, single-use `reauth_token` for closing a shop or transferring ownership. Wrong password → 422 `E_REAUTH_FAILED`. Refused to a console impersonation token.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [password]
+                properties:
+                    password: { type: string, minLength: 1, maxLength: 200 }
+responses:
+    "200":
+        description: The proof.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ReauthToken.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

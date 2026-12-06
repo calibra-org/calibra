@@ -1,0 +1,14 @@
+operationId: staffInvitationsDecline
+summary: Decline an invitation
+description: >
+    Only an invitation to the account's verified email; anything else → 404.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer } }
+responses:
+    "204":
+        description: Done.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

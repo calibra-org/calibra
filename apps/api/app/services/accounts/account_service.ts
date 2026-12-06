@@ -4,6 +4,7 @@ import type { QueryClientContract, TransactionClientContract } from "@adonisjs/l
 import { DateTime } from "luxon";
 
 import { AccountUnverified } from "#exceptions/provisioning_errors";
+import { TeamErrors } from "#exceptions/team_error";
 import Account from "#models/account";
 import { generateTemporaryPassword } from "#services/accounts/temporary_password";
 import { revokeUserSessions, type RevokeReason } from "#services/composer/session_service";
@@ -279,6 +280,29 @@ export const AccountService = {
             await deleteMembershipTokens(trx, accountId);
         });
         await revokeComposerSessions(accountId, "user_disabled");
+    },
+
+    /**
+     * Lifts a deactivation (console). An account left with neither an email nor a phone (its last
+     * handle was taken by a verified holder) stays deactivated: nobody could sign in to it, 409
+     * `E_ACCOUNT_DEACTIVATED`. Its tokens are gone; the person signs in again.
+     */
+    async reactivate(accountId: Id): Promise<void> {
+        await admin().transaction(async (trx) => {
+            const row = (await trx
+                .from("accounts")
+                .where("id", String(accountId))
+                .forUpdate()
+                .select("email", "phone")
+                .first()) as {
+                email: string | null;
+                phone: string | null;
+            } | null;
+            if (!row) throw TeamErrors.accountNotFound();
+            if (!row.email && !row.phone) throw TeamErrors.accountDeactivated();
+            const now = DateTime.utc().toJSDate();
+            await trx.from("accounts").where("id", String(accountId)).update({ deactivated_at: null, updated_at: now });
+        });
     },
 
     /** Revokes the Composer editor sessions of every membership of the account (a staff logout). */

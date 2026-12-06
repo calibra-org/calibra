@@ -62,6 +62,8 @@ const PUBLIC_STAFF_ROUTES = new Set([
     "/api/v1/staff/auth/password/forgot",
     "/api/v1/staff/auth/password/reset",
     "/api/v1/staff/auth/handoff/exchange",
+    "/api/v1/staff/invitations/lookup",
+    "/api/v1/staff/invitations/register-and-accept",
 ]);
 
 /**
@@ -102,7 +104,7 @@ test.group("authz / route roles", (group) => {
         }
     });
 
-    test("account routes take an account token, except the six public sign-in routes", ({ assert }) => {
+    test("account routes take an account token, except the public sign-in and invitation-link routes", ({ assert }) => {
         const staff = walk().filter((route) => route.pattern.startsWith("/api/v1/staff/"));
         const open = staff.filter((route) => !route.named.some((m) => m.name === "accountAuth")).map((route) => route.pattern);
         assert.sameMembers(open, [...PUBLIC_STAFF_ROUTES]);

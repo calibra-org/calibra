@@ -4,10 +4,13 @@ import { middleware } from "#start/kernel";
 import {
     contactChangeLimiter,
     contactConfirmLimiter,
+    invitationTokenLimiter,
+    shopCreateLimiter,
     signupHandoffLimiter,
     staffLoginEmailLimiter,
     staffLoginIpLimiter,
     staffOtpLimiter,
+    staffReauthLimiter,
 } from "#start/limiter";
 
 const SessionController = () => import("#controllers/staff/session_controller");
@@ -15,6 +18,9 @@ const PasswordController = () => import("#controllers/staff/password_controller"
 const HandoffController = () => import("#controllers/staff/handoff_controller");
 const ImpersonationController = () => import("#controllers/staff/impersonation_controller");
 const MeController = () => import("#controllers/staff/me_controller");
+const ReauthController = () => import("#controllers/staff/reauth_controller");
+const InvitationsController = () => import("#controllers/staff/invitations_controller");
+const ShopsController = () => import("#controllers/staff/shops_controller");
 
 /**
  * Account-level staff routes (`docs/multi-workspace.md` §2.2, §5.1). Tenant-less: the tenant
@@ -40,6 +46,14 @@ router
             .as("staff.auth.password.reset")
             .use(staffLoginIpLimiter);
         router.post("/auth/handoff/exchange", [HandoffController, "exchange"]).as("staff.auth.handoff").use(signupHandoffLimiter);
+        router
+            .post("/invitations/lookup", [InvitationsController, "lookup"])
+            .as("staff.invitations.lookup")
+            .use(invitationTokenLimiter);
+        router
+            .post("/invitations/register-and-accept", [InvitationsController, "registerAndAccept"])
+            .as("staff.invitations.register")
+            .use(invitationTokenLimiter);
 
         router
             .group(() => {
@@ -65,6 +79,21 @@ router
                     .post("/me/phone/confirm", [MeController, "confirmPhone"])
                     .as("staff.me.phone.confirm")
                     .use(contactConfirmLimiter);
+                router.post("/auth/reauth", [ReauthController, "store"]).as("staff.auth.reauth").use(staffReauthLimiter);
+                router.get("/invitations", [InvitationsController, "index"]).as("staff.invitations.index");
+                router
+                    .post("/invitations/accept", [InvitationsController, "accept"])
+                    .as("staff.invitations.accept")
+                    .use(invitationTokenLimiter);
+                router
+                    .post("/invitations/:id/accept", [InvitationsController, "acceptById"])
+                    .where("id", router.matchers.number())
+                    .as("staff.invitations.accept_by_id");
+                router
+                    .post("/invitations/:id/decline", [InvitationsController, "decline"])
+                    .where("id", router.matchers.number())
+                    .as("staff.invitations.decline");
+                router.post("/shops", [ShopsController, "store"]).as("staff.shops.store").use(shopCreateLimiter);
             })
             .use(middleware.accountAuth({ impersonation: "refuse" }));
     })

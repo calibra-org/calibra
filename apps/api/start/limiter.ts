@@ -229,6 +229,57 @@ export const contactConfirmLimiter = limiter.define("contact_confirm", (ctx) => 
         .limitExceeded(() => recordRateLimitThrottled("contact_confirm"));
 });
 
+/**
+ * Team and shop budgets (`docs/multi-workspace.md` §4.2, §3.9). `staff_reauth`: 5 password proofs a
+ * minute per account (a wrong one is a guess at the password). `invitation_create`: 20 invitations
+ * an hour per shop, and `invitation_member`: 5 a minute per member (sent and re-sent; each one mails
+ * a typed address). `invitation_token`: 10 a minute per IP on the public token routes (lookup,
+ * accept, register-and-accept), so a 43-character token cannot be probed. `shop_create`: 3 new shops
+ * an hour per account (the per-account cap is the real bound; this stops a script from racing it).
+ */
+export const staffReauthLimiter = limiter.define("staff_reauth", (ctx) => {
+    return limiter
+        .allowRequests(5)
+        .every("1 minute")
+        .usingKey(`staff_reauth:account:${String(ctx.account?.id ?? ctx.request.ip())}`)
+        .limitExceeded(() => recordRateLimitThrottled("staff_reauth"));
+});
+
+export const invitationCreateLimiter = limiter.define("invitation_create", (ctx) => {
+    const tenantId = maybeTenantId() ?? `ip:${ctx.request.ip()}`;
+    return limiter
+        .allowRequests(20)
+        .every("1 hour")
+        .usingKey(`invitation_create:tenant:${tenantId}`)
+        .limitExceeded(() => recordRateLimitThrottled("invitation_create"));
+});
+
+export const invitationMemberLimiter = limiter.define("invitation_member", (ctx) => {
+    const tenantId = maybeTenantId() ?? "none";
+    const member = ctx.auth.user?.id ?? `ip:${ctx.request.ip()}`;
+    return limiter
+        .allowRequests(5)
+        .every("1 minute")
+        .usingKey(`invitation_member:tenant:${tenantId}:member:${String(member)}`)
+        .limitExceeded(() => recordRateLimitThrottled("invitation_member"));
+});
+
+export const invitationTokenLimiter = limiter.define("invitation_token", (ctx) => {
+    return limiter
+        .allowRequests(10)
+        .every("1 minute")
+        .usingKey(`invitation_token:ip:${ctx.request.ip()}`)
+        .limitExceeded(() => recordRateLimitThrottled("invitation_token"));
+});
+
+export const shopCreateLimiter = limiter.define("shop_create", (ctx) => {
+    return limiter
+        .allowRequests(3)
+        .every("1 hour")
+        .usingKey(`shop_create:account:${String(ctx.account?.id ?? ctx.request.ip())}`)
+        .limitExceeded(() => recordRateLimitThrottled("shop_create"));
+});
+
 /** The editor session's id when the request carries a live one, else the IP. */
 function composerSubject(ctx: { composer?: { session: { id: unknown } }; request: { ip(): string } }): string {
     return ctx.composer ? `session:${String(ctx.composer.session.id)}` : `ip:${ctx.request.ip()}`;

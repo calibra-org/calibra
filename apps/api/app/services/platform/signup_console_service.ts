@@ -42,10 +42,12 @@ function signupStampOf(raw: unknown): SignupStamp | null {
 }
 
 /** The fleet row's and shop header's provenance: `null` for a console-provisioned shop. */
-export function signupSummaryOf(attributes: unknown): { source: "self_serve"; at: string | null; mode: string | null } | null {
+export function signupSummaryOf(
+    attributes: unknown,
+): { source: "self_serve" | "switcher"; at: string | null; mode: string | null } | null {
     const stamp = signupStampOf(attributes);
     if (!stamp) return null;
-    return { source: "self_serve", at: stamp.at ?? null, mode: stamp.mode ?? null };
+    return { source: stamp.source === "switcher" ? "switcher" : "self_serve", at: stamp.at ?? null, mode: stamp.mode ?? null };
 }
 
 /** `attributes.pause.reason` while the shop is in maintenance, else `null`. */

@@ -1,0 +1,30 @@
+operationId: platformTenantsInvitationsResend
+summary: Resend an invitation
+description: >
+    A fresh token and expiry; the old link stops working.
+tags: [Platform Tenants]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - name: invitationId
+      in: path
+      required: true
+      schema: { type: integer }
+responses:
+    "200":
+        description: The invitation.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformInvitation.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

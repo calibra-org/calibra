@@ -1,0 +1,23 @@
+operationId: platformTenantsInvitationsDestroy
+summary: Withdraw an invitation
+description: >
+    The link stops working at once.
+tags: [Platform Tenants]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - name: invitationId
+      in: path
+      required: true
+      schema: { type: integer }
+responses:
+    "204":
+        description: Done.
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

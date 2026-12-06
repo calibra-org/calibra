@@ -37,6 +37,8 @@ tags:
       description: Fleet-wide rollups for the console home.
     - name: Platform Tenants
       description: Provision, inspect, and manage shops, their owners, and impersonate an owner.
+    - name: Platform Accounts
+      description: Global staff accounts behind every shop membership; shop cap, deactivation, password reset.
     - name: Platform Domains
       description: Attach, detach, and re-probe a tenant's custom domains + TLS status.
     - name: Platform Metrics
@@ -144,6 +146,39 @@ paths:
     /api/v1/platform/tenants/{id}/owners/{userId}:
         delete:
             $ref: "./platform/paths/tenants/tenants-id-owners-userId.delete.yaml"
+    /api/v1/platform/tenants/{id}/members:
+        get:
+            $ref: "./platform/paths/tenants/tenants-id-members.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-members.post.yaml"
+    /api/v1/platform/tenants/{id}/members/{userId}:
+        patch:
+            $ref: "./platform/paths/tenants/tenants-id-members-userId.patch.yaml"
+        delete:
+            $ref: "./platform/paths/tenants/tenants-id-members-userId.delete.yaml"
+    /api/v1/platform/tenants/{id}/invitations/{invitationId}:
+        delete:
+            $ref: "./platform/paths/tenants/tenants-id-invitations-invitationId.delete.yaml"
+    /api/v1/platform/tenants/{id}/invitations/{invitationId}/resend:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-invitations-invitationId-resend.post.yaml"
+    /api/v1/platform/accounts:
+        get:
+            $ref: "./platform/paths/accounts/accounts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/accounts/{id}:
+        get:
+            $ref: "./platform/paths/accounts/accounts-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./platform/paths/accounts/accounts-id.patch.yaml"
+    /api/v1/platform/accounts/{id}/reset-credentials:
+        post:
+            $ref: "./platform/paths/accounts/accounts-id-reset-credentials.post.yaml"
     /api/v1/platform/tenants/{id}/domains:
         post:
             $ref: "./platform/paths/tenants/tenants-id-domains.post.yaml"

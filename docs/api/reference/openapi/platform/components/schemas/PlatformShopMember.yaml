@@ -1,0 +1,16 @@
+title: PlatformShopMember
+description: One live member of a shop as the console's Members panel lists it.
+type: object
+properties:
+    id: { type: integer, description: "The membership (`users` row) id." }
+    account_id: { type: integer }
+    role: { type: string, enum: [owner, admin, staff] }
+    display_name: { type: [string, "null"] }
+    email: { type: [string, "null"] }
+    phone: { type: [string, "null"] }
+    email_verified: { type: boolean }
+    phone_verified: { type: boolean }
+    deactivated: { type: boolean }
+    last_login_at: { type: [string, "null"], format: date-time }
+    joined_at: { type: string, format: date-time }
+required: [id, account_id, role, display_name, email, phone, email_verified, phone_verified, deactivated, last_login_at, joined_at]

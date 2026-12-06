@@ -20,6 +20,7 @@ import logger from "@adonisjs/core/services/logger";
  *   audience-rollup  every 15 min  AudienceRollupJob (rebuild yesterday + today's Audience rollups)
  *   audience-prune   10 4 * * *    AudiencePruneJob (drop pageviews > 90 days, sessions > 13 months)
  *   signup-prune     20 4 * * *    SignupPruneJob (signup OTP rows > 30 days, ledger > 13 months, handoff codes > 1 day)
+ *   invitations-sweep 35 * * * *   InvitationsSweepJob (revoke pending team invitations past their expiry)
  *   listing-prices   every minute  ListingPricesJob (re-stamp prices a sale / deal window moved)
  *   storefront-boundaries every minute StorefrontBoundariesJob (revalidate storefront tags of sale / deal / banner / slide windows)
  *   pages-publish    every minute  PagesPublishJob (publish content pages whose scheduled time has come)
@@ -62,6 +63,8 @@ if (isWorker && !app.inTest) {
         await AudiencePruneJob.schedule({}).id("audience-prune").cron("10 4 * * *").timezone("Asia/Tehran").run();
         const { default: SignupPruneJob } = await import("#jobs/signup_prune_job");
         await SignupPruneJob.schedule({}).id("signup-prune").cron("20 4 * * *").timezone("Asia/Tehran").run();
+        const { default: InvitationsSweepJob } = await import("#jobs/invitations_sweep_job");
+        await InvitationsSweepJob.schedule({}).id("invitations-sweep").cron("35 * * * *").timezone("Asia/Tehran").run();
         const { default: ListingPricesJob } = await import("#jobs/listing_prices_job");
         await ListingPricesJob.schedule({}).id("listing-prices").cron("* * * * *").timezone("Asia/Tehran").run();
         const { default: StorefrontBoundariesJob } = await import("#jobs/storefront_boundaries_job");

@@ -19,6 +19,8 @@ const ImpersonationController = () => import("#controllers/platform/impersonatio
 const LifecycleController = () => import("#controllers/platform/lifecycle_controller");
 const OwnerCredentialsController = () => import("#controllers/platform/owner_credentials_controller");
 const ShopOwnersController = () => import("#controllers/platform/shop_owners_controller");
+const MembersController = () => import("#controllers/platform/members_controller");
+const AccountsController = () => import("#controllers/platform/accounts_controller");
 const BillingSettingsController = () => import("#controllers/platform/billing_settings_controller");
 const SubscriptionsController = () => import("#controllers/platform/subscriptions_controller");
 const InvoicesController = () => import("#controllers/platform/invoices_controller");
@@ -67,6 +69,24 @@ router
                 router
                     .delete("/tenants/:id/owners/:userId", [ShopOwnersController, "destroy"])
                     .as("platform.tenants.owners.destroy");
+                router.get("/tenants/:id/members", [MembersController, "index"]).as("platform.tenants.members.index");
+                router.post("/tenants/:id/members", [MembersController, "store"]).as("platform.tenants.members.store");
+                router.patch("/tenants/:id/members/:userId", [MembersController, "update"]).as("platform.tenants.members.update");
+                router
+                    .delete("/tenants/:id/members/:userId", [MembersController, "destroy"])
+                    .as("platform.tenants.members.destroy");
+                router
+                    .post("/tenants/:id/invitations/:invitationId/resend", [MembersController, "resendInvitation"])
+                    .as("platform.tenants.invitations.resend");
+                router
+                    .delete("/tenants/:id/invitations/:invitationId", [MembersController, "revokeInvitation"])
+                    .as("platform.tenants.invitations.destroy");
+                router.get("/accounts", [AccountsController, "index"]).as("platform.accounts.index");
+                router.get("/accounts/:id", [AccountsController, "show"]).as("platform.accounts.show");
+                router.patch("/accounts/:id", [AccountsController, "update"]).as("platform.accounts.update");
+                router
+                    .post("/accounts/:id/reset-credentials", [AccountsController, "resetCredentials"])
+                    .as("platform.accounts.reset_credentials");
 
                 router.post("/tenants/:id/domains", [DomainsController, "store"]).as("platform.tenants.domains.store");
                 router

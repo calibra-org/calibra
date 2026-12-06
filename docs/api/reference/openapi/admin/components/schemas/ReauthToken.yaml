@@ -1,0 +1,7 @@
+title: ReauthToken
+description: A five-minute, single-use proof of the account password, bound to this account and session.
+type: object
+properties:
+    reauth_token: { type: string, pattern: "^rat_" }
+    expires_in: { type: integer, description: "Seconds." }
+required: [reauth_token, expires_in]

@@ -1,7 +1,7 @@
 import logger from "@adonisjs/core/services/logger";
 import mail from "@adonisjs/mail/services/main";
 
-import { StaffCodeMail, StaffContactNoticeMail, StaffResetMail } from "#mails/staff_mails";
+import { ShopCreatedMail, StaffCodeMail, StaffContactNoticeMail, StaffInvitationMail, StaffResetMail } from "#mails/staff_mails";
 import type { SmsProvider } from "#services/messaging/contracts";
 import { smsProvider } from "#services/messaging/sms_registry";
 import { adminOrigin } from "#services/platform/admin_url";
@@ -11,11 +11,33 @@ import env from "#start/env";
  * One message to a staff account's own address. Staff messages are platform messages: they have no
  * tenant, so they never go through the tenant-scoped messaging outbox (`message_deliveries` is FORCE
  * RLS). SMS goes synchronously through the platform SMS account, mail through the queued mailer.
+ * Team invitations and the shop-created notice are mail only.
  */
 export type StaffMessage =
     | { kind: "code"; channel: "sms" | "email"; to: string; code: string; ttlMinutes: number; locale: string }
     | { kind: "reset"; to: string; token: string; url: string; ttlMinutes: number; locale: string }
-    | { kind: "contact_notice"; channel: "sms" | "email"; to: string; field: "email" | "phone"; masked: string; locale: string };
+    | { kind: "contact_notice"; channel: "sms" | "email"; to: string; field: "email" | "phone"; masked: string; locale: string }
+    | {
+          kind: "invitation";
+          to: string;
+          token: string;
+          url: string;
+          shopName: string;
+          inviterName: string | null;
+          role: "owner" | "admin" | "staff";
+          expiresAt: Date;
+          locale: string;
+      }
+    | {
+          kind: "shop_created";
+          to: string;
+          shopName: string;
+          shopUrl: string;
+          adminUrl: string;
+          trialDays: number;
+          pendingReview: boolean;
+          locale: string;
+      };
 
 type Sink = (message: StaffMessage) => void | Promise<void>;
 
@@ -82,6 +104,30 @@ async function sendMail(message: StaffMessage): Promise<void> {
                 to: message.to,
                 resetUrl: message.url,
                 ttlMinutes: message.ttlMinutes,
+                locale: locale(message.locale),
+            }),
+        );
+    } else if (message.kind === "invitation") {
+        await mail.sendLater(
+            new StaffInvitationMail({
+                to: message.to,
+                inviteUrl: message.url,
+                shopName: message.shopName,
+                inviterName: message.inviterName,
+                role: message.role,
+                expiresAt: message.expiresAt,
+                locale: locale(message.locale),
+            }),
+        );
+    } else if (message.kind === "shop_created") {
+        await mail.sendLater(
+            new ShopCreatedMail({
+                to: message.to,
+                shopName: message.shopName,
+                shopUrl: message.shopUrl,
+                adminUrl: message.adminUrl,
+                trialDays: message.trialDays,
+                pendingReview: message.pendingReview,
                 locale: locale(message.locale),
             }),
         );

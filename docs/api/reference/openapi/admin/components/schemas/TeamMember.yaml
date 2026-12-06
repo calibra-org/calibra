@@ -1,0 +1,19 @@
+title: TeamMember
+description: One live member of the shop's team, with the account's public contacts.
+type: object
+properties:
+    id: { type: integer, description: "The membership (`users` row) id." }
+    account_id: { type: integer }
+    role: { type: string, enum: [owner, admin, staff] }
+    display_name: { type: [string, "null"] }
+    email: { type: [string, "null"] }
+    phone: { type: [string, "null"] }
+    avatar:
+        description: The account photo, or `null` (show initials).
+        anyOf:
+            - $ref: "./AdminAvatar.yaml"
+            - type: "null"
+    last_login_at: { type: [string, "null"], format: date-time }
+    joined_at: { type: string, format: date-time }
+    is_you: { type: boolean, description: "The signed-in member." }
+required: [id, account_id, role, display_name, email, phone, avatar, last_login_at, joined_at, is_you]

@@ -1,0 +1,27 @@
+operationId: platformTenantsMembersIndex
+summary: List the shop's members
+description: >
+    Live members (owners first) in `data`, pending invitations in `meta.invitations`.
+tags: [Platform Tenants]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+responses:
+    "200":
+        description: The members.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data: { type: array, items: { $ref: "../../components/schemas/PlatformShopMember.yaml" } }
+                        meta: { type: object, required: [invitations], properties: { invitations: { type: array, items: { $ref: "../../components/schemas/PlatformInvitation.yaml" } } } }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
