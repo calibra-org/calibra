@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
     nextDevAllowedOrigins,
+    renderAdminEnv,
     renderApiEnv,
     renderCaddyfile,
     renderMarketingEnv,
@@ -71,11 +72,11 @@ describe("renderApiEnv", () => {
         expect(renderApiEnv(makeMeta())).toContain(SPIN_ENV_HEADER_MARKER);
     });
 
-    it("advertises the canonical Caddy-TLS impersonation template", () => {
+    it("advertises the single admin origin on the Caddy-TLS scheme, with no per-shop template", () => {
         const out = renderApiEnv(makeMeta());
         const caddyHttps = layoutFromBase(13044).caddyHttps;
-        expect(out).toContain(`ADMIN_URL_TEMPLATE=https://{slug}.admin.demo.raayti.localhost:${caddyHttps}`);
         expect(out).toContain(`ADMIN_ORIGIN=https://admin.demo.raayti.localhost:${caddyHttps}`);
+        expect(out).not.toContain("ADMIN_URL_TEMPLATE");
     });
 
     it("uses the fixed two-role DB split and direct-port api base", () => {
@@ -91,13 +92,25 @@ describe("renderApiEnv", () => {
         expect(() => renderApiEnv(meta)).toThrow(/missing a required port "tempo"/);
     });
 
-    it("falls back to the direct-port impersonation scheme when there is no edge layer", () => {
+    it("falls back to the direct-port admin origin when there is no edge layer", () => {
         const meta = makeMeta();
         delete (meta.ports as Record<string, unknown>).caddyHttps;
         delete (meta.ports as Record<string, unknown>).caddyHttp;
         const out = renderApiEnv(meta);
-        expect(out).toContain(`ADMIN_URL_TEMPLATE=http://{slug}.admin.localhost:${meta.ports.admin}`);
         expect(out).toContain(`ADMIN_ORIGIN=http://admin.localhost:${meta.ports.admin}`);
+    });
+});
+
+describe("renderAdminEnv", () => {
+    it("names the spin's admin host as the root, so old per-shop hosts redirect to it", () => {
+        expect(renderAdminEnv(makeMeta())).toContain("NEXT_PUBLIC_ADMIN_ROOT=admin.demo.raayti.localhost");
+    });
+
+    it("keeps admin.localhost without an edge layer", () => {
+        const meta = makeMeta();
+        delete (meta.ports as Record<string, unknown>).caddyHttps;
+        delete (meta.ports as Record<string, unknown>).caddyHttp;
+        expect(renderAdminEnv(meta)).toContain("NEXT_PUBLIC_ADMIN_ROOT=admin.localhost");
     });
 });
 

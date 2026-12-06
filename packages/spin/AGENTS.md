@@ -16,7 +16,7 @@ The dev-stack orchestrator (`@raayti/spin`). A tsdown-built TypeScript package: 
 - **No bare-db / always `postgres_admin`.** Migrations + seed run on `--connection=postgres_admin` (BYPASSRLS). Seeding on the RLS-enforced `raayti_app` role silently writes zero rows. See [[feedback_no_bare_db_tenant_queries]].
 - **Panel binds 127.0.0.1.** The panel exposes destructive actions (reseed/migrate/restart) — never bind 0.0.0.0.
 - **Secrets live in the meta, chmod 0600.** `appKey`/`glitchtipSecretKey`/`meiliMasterKey` are flat top-level fields (legacy-compatible); forward-migration only fills holes, never reallocates ports/secrets.
-- **Canonical tenant URLs = Caddy TLS** (`<shop>.admin.<slug>.raayti.localhost`); direct-port is a fallback. Keep the handoff, panel, env (`ADMIN_URL_TEMPLATE`/`ADMIN_ORIGIN`/`CONSOLE_URL`), and impersonation on the one scheme. The API refuses to fall back to the production admin host outside production, so `ADMIN_ORIGIN` must stay in the rendered env.
+- **Canonical URLs = Caddy TLS**: the admin is one host with the shop in the path (`admin.<slug>.raayti.localhost/<shop>/…`), storefronts are per shop (`<shop>.web.<slug>.raayti.localhost`); direct-port is a fallback. Keep the handoff, panel, env (`ADMIN_ORIGIN`/`NEXT_PUBLIC_ADMIN_ROOT`/`CONSOLE_URL`), probes and impersonation on the one scheme. The API builds every admin link on `ADMIN_ORIGIN` and refuses to fall back to the production admin host outside production, so it must stay in the rendered env. The `*.admin.<slug>` Caddy blocks stay: they carry the old per-shop hosts to the admin, which 308s them.
 
 ## Deps
 

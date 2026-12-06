@@ -16,9 +16,10 @@ import { effectivePort, requirePort } from "./ports";
  * port aborts the spin instead of emitting a broken `reverse_proxy host.docker.internal:` line)
  * while also being compiler-checked, so a typo'd field can't slip through.
  *
- * Canonical per-tenant URLs use the **Caddy TLS** scheme (`<shop>.admin.<slug>.raayti.localhost`);
- * the direct-port scheme stays as a fallback. The dual-scheme bug is fixed by making the env
- * (`ADMIN_URL_TEMPLATE`, `CONSOLE_URL`) advertise the same canonical scheme as the handoff/panel.
+ * Canonical URLs use the **Caddy TLS** scheme: the admin is one host with the shop in the path
+ * (`admin.<slug>.raayti.localhost/<shop>/…`, `docs/multi-workspace.md` §2.1), storefronts stay
+ * per-shop (`<shop>.web.<slug>.raayti.localhost`); the direct-port scheme stays as a fallback. The
+ * env (`ADMIN_ORIGIN`, `CONSOLE_URL`) advertises the same canonical scheme as the handoff/panel.
  */
 
 /**
@@ -60,23 +61,23 @@ function caddyBaseUrl(meta: SpinMeta, host: string): string {
 }
 
 /**
- * The one admin origin (`ADMIN_ORIGIN`, `docs/multi-workspace.md` §2.1) on the same scheme as
- * {@link adminUrlTemplate}. The API refuses to fall back to the production host outside production.
+ * The admin host (`NEXT_PUBLIC_ADMIN_ROOT`): `admin.<slug>.raayti.localhost` behind the edge, else
+ * `admin.localhost`. The admin recognises `<shop>.<root>` as an old per-shop host and 308s it.
+ */
+function adminRoot(meta: SpinMeta): string {
+    const httpsPort = effectivePort(meta, "caddyHttps");
+    return httpsPort !== null && meta.tls ? `admin.${spinDomain(meta)}` : "admin.localhost";
+}
+
+/**
+ * The one admin origin (`ADMIN_ORIGIN`, `docs/multi-workspace.md` §2.1). Every admin link the API
+ * builds starts here (a shop's pages at `<origin>/<shop>/…`), and the API refuses to fall back to
+ * the production host outside production.
  */
 function adminOrigin(meta: SpinMeta): string {
     const httpsPort = effectivePort(meta, "caddyHttps");
-    if (httpsPort !== null && meta.tls) return `https://admin.${spinDomain(meta)}:${httpsPort}`;
+    if (httpsPort !== null && meta.tls) return `https://${adminRoot(meta)}:${httpsPort}`;
     return `http://admin.localhost:${meta.ports.admin}`;
-}
-
-/** Impersonation target template — `{slug}` is substituted per-tenant by the api controller. */
-function adminUrlTemplate(meta: SpinMeta): string {
-    const httpsPort = effectivePort(meta, "caddyHttps");
-    if (httpsPort !== null && meta.tls) {
-        return `https://{slug}.admin.${spinDomain(meta)}:${httpsPort}`;
-    }
-    /** Direct-port fallback for metas without an edge layer. */
-    return `http://{slug}.admin.localhost:${meta.ports.admin}`;
 }
 
 /**
@@ -158,7 +159,6 @@ export function renderApiEnv(meta: SpinMeta): string {
         `DB_SUPERUSER_PASSWORD=${DB_ROLES.superuser.password}`,
         "SMS_DRIVER=mock",
         `ALLOWED_ORIGINS=${allowedOrigins}`,
-        `ADMIN_URL_TEMPLATE=${adminUrlTemplate(meta)}`,
         `ADMIN_ORIGIN=${adminOrigin(meta)}`,
         `SHOP_URL_TEMPLATE=${shopUrlTemplate(meta)}`,
         "MAIL_FROM_ADDRESS=ops@raayti.local",
@@ -234,7 +234,7 @@ export function renderAdminEnv(meta: SpinMeta): string {
         `NEXT_PUBLIC_API_BASE_URL=http://localhost:${meta.ports.api}`,
         `NEXT_PUBLIC_SITE_URL=http://localhost:${meta.ports.admin}`,
         "NEXT_PUBLIC_DEFAULT_LOCALE=fa",
-        "NEXT_PUBLIC_ADMIN_ROOT=admin.localhost",
+        `NEXT_PUBLIC_ADMIN_ROOT=${adminRoot(meta)}`,
         `NEXT_PUBLIC_CONSOLE_URL=${consoleUrl(meta)}`,
         "",
     ].join("\n");

@@ -384,6 +384,12 @@ export const DEMO_TENANTS: DemoTenant[] = [
 /** Shared dev password for every seeded tenant owner. */
 export const DEMO_TENANT_PASSWORD = "Passw0rd1!";
 
+/**
+ * The cross-shop dev account (`docs/multi-workspace.md` §2.1): one sign-in on the single admin host,
+ * with a different role in each demo shop, for exercising the switcher and the role gates.
+ */
+export const TEAM_LOGIN = { email: "team@raayti.dev", roles: "owner of aurora · admin of mehr · staff of kasra" };
+
 /** Platform (control-plane) operator login, seeded alongside the demo tenants. */
 export const PLATFORM_LOGIN = { email: "platform@raayti.dev", password: DEMO_TENANT_PASSWORD };
 

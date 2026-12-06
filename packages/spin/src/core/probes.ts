@@ -65,7 +65,8 @@ export async function probeViaCaddy(
 }
 
 /**
- * Probe a per-tenant host (`<tenant>.<app>.<slug>.raayti.localhost`) through Caddy. Catches
+ * Probe one shop through Caddy: the storefront's own host (`<tenant>.web.<slug>.raayti.localhost`),
+ * or the shop's path on the single admin host (`admin.<slug>.raayti.localhost/<tenant>`). Catches
  * multi-tenant cert/route/host-resolution failure that an apex-only probe would miss. Any
  * **2xx or 3xx** counts as reachable — the app commonly answers a tenant route with a redirect
  * (next-intl locale, auth), which still proves the cert + Host resolution + routing all work; only
@@ -78,12 +79,17 @@ export async function probeTenantViaCaddy(
     path = "/",
 ): Promise<boolean> {
     const caddyHttps = requirePort(meta, "caddyHttps");
-    const host = `${tenantSlug}.${app}.${meta.slug}.raayti.localhost`;
+    /**
+     * The admin is one host with the shop in the path (`docs/multi-workspace.md` §2.1): the old
+     * `<shop>.admin.<spin>` host only 308s, which would read green without proving the shop routes.
+     */
+    const host = app === "admin" ? `admin.${meta.slug}.raayti.localhost` : `${tenantSlug}.${app}.${meta.slug}.raayti.localhost`;
+    const target = app === "admin" ? `/${tenantSlug}${path === "/" ? "" : path}` : path;
     const status = await curlStatus([
         "--insecure",
         "--resolve",
         `${host}:${caddyHttps}:127.0.0.1`,
-        `https://${host}:${caddyHttps}${path}`,
+        `https://${host}:${caddyHttps}${target}`,
     ]);
     return status >= 200 && status < 400;
 }

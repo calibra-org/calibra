@@ -174,15 +174,18 @@ All three render the **same** `buildSnapshot()` contract.
 
 ## Multi-tenant
 
-A shop's admin/storefront is per-tenant. The canonical operator URL is the Caddy-TLS scheme:
+The admin is **one host for every shop**, with the shop in the path (`docs/multi-workspace.md` §2.1); storefronts stay per shop. The canonical operator URLs are on the Caddy-TLS scheme:
 
 ```
-https://aurora.admin.<slug>.raayti.localhost   (admin for shop "aurora")
+https://admin.<slug>.raayti.localhost          (admin: sign in once, pick a shop)
+https://admin.<slug>.raayti.localhost/aurora   (shop "aurora"'s admin)
 https://aurora.web.<slug>.raayti.localhost     (storefront for shop "aurora")
 https://console.<slug>.raayti.localhost        (platform control plane)
 ```
 
-The bare `admin.<slug>` / `web.<slug>` apex is the platform "unknown shop" page by design. Seeded shops (`aurora`, `mehr`, `kasra`) get explicit Caddy blocks; ad-hoc tenants are issued on-demand certs (authorized by the panel's `/api/caddy/ask`). Run `just trust` once per machine so the local CA is trusted (untrusted TLS is the usual cause of "multi-tenant looks broken"). `doctor` probes each tenant host through Caddy, so a broken tenant route fails loudly.
+Sign in as `team@raayti.dev` (owner of aurora, admin of mehr, staff of kasra) to exercise the switcher and the role gates, or as a shop's owner (`admin@bulk.raayti.dev` for aurora); every dev password is `Passw0rd1!`. The old per-shop admin hosts (`aurora.admin.<slug>.raayti.localhost/orders`) still route to the admin and answer a 308 to `admin.<slug>.raayti.localhost/aurora/orders`, keeping the path and query. The spin writes `ADMIN_ORIGIN` for the API (every admin link it builds starts there) and `NEXT_PUBLIC_ADMIN_ROOT=admin.<slug>.raayti.localhost` for the admin, and no per-shop `ADMIN_URL_TEMPLATE`.
+
+The bare `web.<slug>` apex is the platform "unknown shop" page by design. Seeded shops (`aurora`, `mehr`, `kasra`) get explicit Caddy blocks; ad-hoc tenants are issued on-demand certs (authorized by the panel's `/api/caddy/ask`). Run `just trust` once per machine so the local CA is trusted (untrusted TLS is the usual cause of "multi-tenant looks broken"). `doctor` probes each shop through Caddy (its path on the admin host, its storefront host), so a broken shop route fails loudly.
 
 ## Isolation
 

@@ -115,7 +115,7 @@ async function buildTenantRows(meta: SpinMeta): Promise<TenantRow[]> {
         DEMO_TENANTS.map(async (tenant): Promise<TenantRow> => ({
             slug: tenant.slug,
             name: tenant.name,
-            adminUrl: `https://${tenant.slug}.admin.${meta.slug}.raayti.localhost:${caddyHttps}/`,
+            adminUrl: `https://admin.${meta.slug}.raayti.localhost:${caddyHttps}/${tenant.slug}/`,
             webUrl: `https://${tenant.slug}.web.${meta.slug}.raayti.localhost:${caddyHttps}/`,
             adminStatus: (await probeTenantViaCaddy(meta, tenant.slug, "admin")) ? "up" : "down",
         })),
