@@ -4,7 +4,7 @@ import { test } from "@japa/runner";
 import { CAPABILITY_MIN_ROLE } from "#authz/capabilities";
 import { atLeast, MEMBER_ROLES, type MemberRole } from "#authz/roles";
 import { type MemberGateOptions, requiredRole } from "#middleware/member_middleware";
-import { SETTINGS_GROUP_KEYS } from "#services/settings_groups";
+import { MANAGED_SETTINGS_GROUP_KEYS, STAFF_READABLE_SETTINGS_GROUPS } from "#services/settings_groups";
 import { truncatePhase03Tables } from "#tests/helpers/db";
 import { createMember, staffBearer } from "#tests/helpers/members";
 
@@ -41,9 +41,12 @@ function strictest(route: WalkedRoute, method: string): MemberRole | null {
         .reduce((max, role) => (atLeast(role, max) ? role : max), "staff" as MemberRole);
 }
 
-/** Params whose route matcher refuses a number (a registry settings group without a bespoke route). */
+/**
+ * Params whose route matcher refuses a number: a registry settings group with neither a bespoke route
+ * nor a staff-readable literal one, so `GET /settings/:group` reaches its `settings.manage` gate.
+ */
 const PARAM_VALUES: Record<string, string> = {
-    group: SETTINGS_GROUP_KEYS.find((key) => !["general", "datetime", "media", "branding", "sms"].includes(key))!,
+    group: MANAGED_SETTINGS_GROUP_KEYS.find((key) => !["general", "datetime", "media", "branding", "sms"].includes(key))!,
 };
 
 /** A concrete URL for a pattern: a `:param` is its {@link PARAM_VALUES} entry or `1`, a wildcard is `x`. */
@@ -143,6 +146,38 @@ test.group("authz / route roles", (group) => {
         assert.isAbove(probed, 20);
         assert.deepEqual(failures, [], failures.join(" | "));
     }).timeout(120_000);
+
+    test("staff read the settings day-to-day screens need, and nothing that carries provider configuration", async ({
+        client,
+        assert,
+    }) => {
+        const staff = await staffBearer(await createMember({ email: "staff@roles.test", role: "staff" }));
+        const readable = [
+            "/api/v1/admin/settings/datetime",
+            "/api/v1/admin/settings/general",
+            "/api/v1/admin/settings/branding",
+            "/api/v1/admin/shipping-carriers",
+            "/api/v1/admin/tax-classes",
+            ...STAFF_READABLE_SETTINGS_GROUPS.map((group) => `/api/v1/admin/settings/${group}`),
+        ];
+        for (const url of readable) {
+            const res = await client.get(url).bearerToken(staff);
+            assert.equal(res.status(), 200, `GET ${url} as staff: ${res.status()}`);
+        }
+        const merchandising = await client.get("/api/v1/admin/settings/merchandising").bearerToken(staff);
+        merchandising.assertAgainstApiSpec();
+        assert.equal(merchandising.body().data.group, "merchandising");
+        for (const url of [
+            "/api/v1/admin/settings/sms",
+            "/api/v1/admin/settings/media",
+            ...MANAGED_SETTINGS_GROUP_KEYS.map((group) => `/api/v1/admin/settings/${group}`),
+        ]) {
+            const res = await client.get(url).bearerToken(staff);
+            assert.equal(res.status(), 403, `GET ${url} as staff: ${res.status()}`);
+            assert.equal(res.body().errors[0].required, "admin");
+        }
+        (await client.patch("/api/v1/admin/settings/merchandising").bearerToken(staff).json({ values: {} })).assertStatus(403);
+    });
 
     test("staff read the subscription summary without invoices; owners see them", async ({ client, assert }) => {
         const staff = await staffBearer(await createMember({ email: "staff@roles.test", role: "staff" }));

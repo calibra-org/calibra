@@ -50,7 +50,8 @@ export default class AdminSettingsGroupsController {
     }
 
     private resolveGroup(ctx: HttpContext): SettingsGroupKey {
-        const group = String(ctx.params.group ?? "");
+        /** A staff-readable group has a literal route (`start/routes/admin_settings.ts`): its key is the last segment. */
+        const group = String(ctx.params.group ?? ctx.route?.pattern.split("/").at(-1) ?? "");
         if (!isSettingsGroupKey(group)) {
             throw new ResourceNotFoundException(
                 ctx.i18n.t("messages.errors.settings.unknown_group", {}, "Unknown settings group"),

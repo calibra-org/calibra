@@ -163,6 +163,19 @@ export type SettingsGroupKey = keyof typeof SETTINGS_GROUPS;
 
 export const SETTINGS_GROUP_KEYS = Object.keys(SETTINGS_GROUPS) as SettingsGroupKey[];
 
+/**
+ * Registry groups a `staff` member may read (`settings.view`, `docs/multi-workspace.md` §4.2): the
+ * ones day-to-day screens outside Settings need, none carrying a credential. The deals and collections
+ * screens read `merchandising` (their fallback switch); the product quick-edit sheet reads `products`
+ * (the shop's low-stock threshold). Every other group's read stays at `settings.manage`.
+ */
+export const STAFF_READABLE_SETTINGS_GROUPS = ["products", "merchandising"] as const satisfies readonly SettingsGroupKey[];
+
+/** Registry groups whose read needs `settings.manage`. */
+export const MANAGED_SETTINGS_GROUP_KEYS = SETTINGS_GROUP_KEYS.filter(
+    (key) => !(STAFF_READABLE_SETTINGS_GROUPS as readonly SettingsGroupKey[]).includes(key),
+);
+
 export function isSettingsGroupKey(value: string): value is SettingsGroupKey {
     return Object.hasOwn(SETTINGS_GROUPS, value);
 }

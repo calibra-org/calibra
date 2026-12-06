@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { SETTINGS_GROUP_KEYS } from "#services/settings_groups";
+import { MANAGED_SETTINGS_GROUP_KEYS, SETTINGS_GROUP_KEYS, STAFF_READABLE_SETTINGS_GROUPS } from "#services/settings_groups";
 import { middleware } from "#start/kernel";
 import { smsTestLimiter } from "#start/limiter";
 import { staffGate } from "#start/staff_routes";
@@ -14,6 +14,9 @@ const AdminSettingsSmsController = () => import("#controllers/admin/settings_sms
 
 /** Every registry group, so a group added to `SETTINGS_GROUPS` is routable without touching this file. */
 const SETTINGS_GROUP_MATCHER = new RegExp(`^(${SETTINGS_GROUP_KEYS.join("|")})$`);
+
+/** The registry groups whose read needs `settings.manage`; the staff-readable ones get literal routes. */
+const MANAGED_SETTINGS_GROUP_MATCHER = new RegExp(`^(${MANAGED_SETTINGS_GROUP_KEYS.join("|")})$`);
 
 router
     .group(() => {
@@ -36,10 +39,17 @@ router
         router.patch("/sms", [AdminSettingsSmsController, "update"]).as("admin.settings.sms.update");
         router.post("/sms/test", [AdminSettingsSmsController, "test"]).as("admin.settings.sms.test").use(smsTestLimiter);
 
-        /** Registry-driven groups (`#services/settings_groups`); the matcher keeps them off the bespoke routes above. */
+        /**
+         * Registry-driven groups (`#services/settings_groups`); the matchers keep them off the bespoke
+         * routes above. The groups day-to-day screens read (`STAFF_READABLE_SETTINGS_GROUPS`) answer
+         * `settings.view`; every other group's read needs `settings.manage`.
+         */
+        for (const group of STAFF_READABLE_SETTINGS_GROUPS) {
+            router.get(`/${group}`, [AdminSettingsGroupsController, "show"]).as(`admin.settings.groups.${group}.show`);
+        }
         router
             .get("/:group", [AdminSettingsGroupsController, "show"])
-            .where("group", SETTINGS_GROUP_MATCHER)
+            .where("group", MANAGED_SETTINGS_GROUP_MATCHER)
             .as("admin.settings.groups.show")
             .use(middleware.member({ can: "settings.manage" }));
         router
