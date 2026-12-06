@@ -23,7 +23,7 @@ describe("needsPhoneVerification", () => {
 
 describe("verificationFailureTarget", () => {
     it("keeps code and phone problems in the verification step", () => {
-        for (const code of ["E_INVALID_OTP", "E_OTP_LOCKED", "E_OTP_RATE_LIMITED", "E_PHONE_INVALID", "E_STAFF_ACCOUNT"]) {
+        for (const code of ["E_INVALID_OTP", "E_OTP_LOCKED", "E_OTP_RATE_LIMITED", "E_PHONE_INVALID"]) {
             assert.equal(verificationFailureTarget({ code, field: null }), "step", code);
         }
         assert.equal(verificationFailureTarget({ code: "E_PHONE", field: "verifyPhone" }), "step");

@@ -21,7 +21,6 @@ const VERIFICATION_CODES = new Set([
     "E_INVALID_OTP",
     "E_OTP_LOCKED",
     "E_OTP_RATE_LIMITED",
-    "E_STAFF_ACCOUNT",
     "E_ACCOUNT_LOCKED",
     "E_TOO_MANY_REQUESTS",
 ]);
