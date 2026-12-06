@@ -48,7 +48,8 @@ export default class AdminProfileController {
      * PATCH /api/v1/admin/profile — partial update of the membership's own fields (display name,
      * locale). Same-value PATCH is a no-op (no write, no audit row, 200 with the current profile).
      * Email and mobile belong to the global account since the multi-shop cutover, so a change to
-     * either is refused (422 `profile.account_managed`) until the account profile replaces this route.
+     * either is refused (422 `profile.account_managed`) until the account profile replaces this route;
+     * an unchanged email and a `null` phone (what the profile reads) are accepted and ignored.
      */
     async update(ctx: HttpContext) {
         const user = ctx.auth.getUserOrFail();
@@ -63,7 +64,11 @@ export default class AdminProfileController {
         if (payload.email !== undefined && payload.email.toLowerCase() !== (actorEmail(user) ?? "").toLowerCase()) {
             throw accountManaged(ctx, "email");
         }
-        if (payload.phone !== undefined) throw accountManaged(ctx, "phone");
+        /**
+         * The profile reads `phone: null` (a membership row carries none), so a `null` phone is the
+         * unchanged value the admin's form echoes back on every save; only a number is a change.
+         */
+        if (payload.phone !== undefined && payload.phone !== null) throw accountManaged(ctx, "phone");
         if (payload.locale !== undefined && payload.locale !== user.locale) next.locale = payload.locale;
 
         if (Object.keys(next).length === 0) {

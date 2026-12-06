@@ -6297,7 +6297,7 @@ export interface paths {
         };
         /**
          * Update the signed-in admin's profile
-         * @description Partial update — omitted fields are untouched. `display_name` and `phone` accept `null` to clear; `email` (the login handle) cannot be cleared. A request that changes nothing is a no-op (no write, no audit row) and returns the current profile. Email and phone are unique per shop.
+         * @description Partial update of the membership's own fields — omitted fields are untouched. `display_name` accepts `null` to clear. Email and phone belong to the staff account, so a different `email` or any non-null `phone` answers 422 with `rule: profile.account_managed`; the current email and a `null` phone (what the profile reads) are accepted and ignored, so a form can send its whole body. A request that changes nothing is a no-op (no write, no audit row) and returns the current profile.
          */
         patch: operations["adminProfileUpdate"];
         trace?: never;

@@ -133,7 +133,7 @@ function DetailsForm({ profile }: { profile: AdminProfile }) {
         try {
             const { data } = await update.mutateAsync({
                 display_name: values.display_name.length > 0 ? values.display_name : null,
-                email: values.email,
+                email: values.email.length > 0 ? values.email : undefined,
                 phone: values.phone.length > 0 ? values.phone : null,
             });
             await refreshSessionIdentityAction({

@@ -77,13 +77,37 @@ test.group("/api/v1/admin/profile", (group) => {
 
     test("PATCH refuses an email or phone change: the account owns its contacts", async ({ client, assert }) => {
         const admin = await createAdmin();
-        for (const body of [{ email: "new@raayti.dev" }, { phone: "09121234567" }, { phone: null }]) {
+        for (const body of [{ email: "new@raayti.dev" }, { phone: "09121234567" }]) {
             const res = await client.patch(URL).withGuard("api").loginAs(admin).json(body);
             res.assertStatus(422);
             assert.equal(res.body().errors[0].rule, "profile.account_managed");
         }
         const audits = await AdminAuditLog.query().where("action", "admin.profile.updated");
         assert.lengthOf(audits, 0);
+    });
+
+    test("PATCH accepts the admin form's full body: the echoed email and a null phone are unchanged", async ({
+        client,
+        assert,
+    }) => {
+        const admin = await createAdmin();
+        const res = await client
+            .patch(URL)
+            .withGuard("api")
+            .loginAs(admin)
+            .json({ display_name: "Sara Admin", email: "admin@raayti.dev", phone: null });
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        assert.equal(res.body().data.display_name, "Sara Admin");
+        assert.isNull(res.body().data.phone);
+    });
+
+    test("PATCH saves the display name of a phone-only account", async ({ client, assert }) => {
+        const admin = await makeUser({ email: null, phone: "09125550000", role: "owner", locale: "fa" });
+        const res = await client.patch(URL).withGuard("api").loginAs(admin).json({ display_name: "Reza", phone: null });
+        res.assertStatus(200);
+        assert.equal(res.body().data.display_name, "Reza");
+        assert.isNull(res.body().data.email);
     });
 
     test("PATCH rejects an invalid email", async ({ client }) => {
