@@ -2107,3 +2107,42 @@ Deviations from the plan, and why:
 - **An email change burns the account's unused reset and owner-invite links** in the same
   transaction as the swap, since they were mailed to the old inbox. A phone change does not: no link
   goes to the phone.
+
+### P3-team implementation notes (2026-12-06)
+
+Deviations from the plan, and why:
+
+- **The console owner invite is kept, not turned into an invitation row.** The plan retires
+  `owner_invite_mail.ts`. But the person it targets is already a member (provisioning made them the
+  owner), so `InvitationService.invite()` would answer `E_ALREADY_MEMBER`, and the mail's link is a
+  set-password link that already works through `/staff/auth/password/*`. New people are invited from
+  the console's Members panel, which does create invitation rows. P5 can fold the owner invite in
+  when the `/owners` routes go.
+- **The `/platform/tenants/:id/owners` routes stay until P5**, as planned. The console UI no longer
+  calls them: the Owners panel became the Members panel and the owner hooks were removed.
+- **`reauth_token` is optional at validation.** A missing token answers 403 `E_REAUTH_REQUIRED`, the
+  same as a spent or foreign one, instead of a 422, so the client has one refusal to handle.
+- **A switcher shop under `SIGNUP_MODE=closed` is still created**, held for review like `review`
+  mode. Closing the public form is about strangers; an account with a verified phone and quota
+  left is not one.
+- **Shop close leaves open invoices for the operator** (`voidOpenInvoices: false`): an owner closing
+  the shop should not be able to wipe what it owes.
+- **Two invitation budgets.** Adonis's `limiter.define` returns one limiter, so the plan's
+  `invitationCreate` became `invitationCreateLimiter` (20 an hour per shop) plus
+  `invitationMemberLimiter` (5 a minute per member), both on create and resend.
+- **`/staff/shops` also spends the signup per-IP budgets** (`signupCreate`, `signupCreateDay`) on
+  top of `shopCreateLimiter` (3 an hour per account). That is the plan's "signup's lead checks":
+  one IP cannot create shops faster through many accounts than through the public form. The
+  per-account limiter means a single account reaches the 5-shop cap over two hours, not in one
+  burst. The spin acceptance cleared the limiter key between creates to reach the sixth (422).
+- **No access-log assertion for the invitation token.** The token travels only in POST bodies
+  (lookup, accept, register-and-accept), never in a URL the API logs; the admin's `/invite/<token>`
+  page posts it. P4-admin builds that page and must keep the token out of its own logs.
+- **The dev seed gives `team@raayti.dev` a verified phone** (`09120000700`), so the acceptance's
+  "team creates a shop" works on a fresh spin. Existing spins pick it up on the next `spin seed`.
+- **Console account reads select their own column set** (`consoleAccountQuery()`): the shared
+  `summary()` scope selects only the runtime role's public columns, which lack `max_shops` and the
+  timestamps the console shows.
+- **The console account view is a sheet plus a list page.** The plan's "Account drawer" is the
+  `accounts.detail` sheet (the console's sheet system), opened from a member's name and from a new
+  **Accounts** page (`/accounts`, `G A`), so an operator can find an account that is in no shop.

@@ -798,7 +798,7 @@ internal `mail` network; the MTA accepts mail only from that network's subnet (`
 any other client, relays for nobody else, publishes no port, and leaves the box through its own
 `mail-egress` network.
 
-What operators get: shop owner invites, password resets, owner order alerts, billing, error and
+What operators get: shop team invitations, shop-created notices, password resets, owner order alerts, billing, error and
 uptime alerts. SMS stays the primary channel for shoppers. `MAIL_NOTIFICATIONS_ENABLED=false` turns
 email off; the console then reports an invite as not sent instead of claiming delivery.
 

@@ -814,7 +814,7 @@ After the Banners tab is removed, the admin banner **write** endpoints (`POST/PA
 - A shop's staff are memberships of global accounts (`owner` / `admin` / `staff`); owners and admins may design it.
 - The single check is `isShopOwner(user)` (`#services/shop_owner`) plus "the user belongs to this tenant": the admin middleware applies it to `POST /admin/composer/handoff`, the session exchange re-checks it, and the editor session middleware re-checks it on every request.
 - `/auth/me` exposes the member's `user.role` (no permission list); `ComposerUser` is `{ id, name }`; `ComposerStatus` has no `can_design`. The admin shows "Customize shop" to everyone it signs in (owners and admins until P4-admin gates it by role).
-- Owners are added and removed only from the platform console (the shop page's Owners & access tab). Removing an owner deletes the account, which deletes their editor sessions and releases their lock; their published versions and audit rows keep naming them through `deleted_admins`.
+- Members join through invitations (the admin's team routes or the console's Members panel) or the console's attach; removing a member is soft (`deleted_at`) and revokes their editor sessions in the same transaction, which releases their lock. The account lives on, and their published versions and audit rows keep naming them.
 
 ---
 
