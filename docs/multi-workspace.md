@@ -809,7 +809,7 @@ disabled with a reason inside a visible screen).
 | `marketing.manage` | `admin_coupons`, segments, `messaging.ts` delivery log (read) | ✔ | ✔ | ✔ | — |
 | `content.manage` | `admin_pages`, banners, `admin_media` | ✔ | ✔ | ✔ | — |
 | `design.manage` | `composer.ts` (handoff, sessions), storefront templates (`admin_shop` template), branding settings | ✔ | ✔ | ✖ | "Design" nav hidden, routes 404; "Customize shop" disabled with reason elsewhere |
-| `settings.view` | settings **GETs without secrets** that day-to-day screens need. Order print reads `GET /admin/settings/general` and `GET /admin/settings/branding` (`views/orders/print/print-chrome.tsx`); order detail and new order read `GET /admin/shipping-carriers` (`shipping-card.tsx`, `orders-detail.tsx`, `order-dialogs.tsx`); list scope reads tax classes (`components/list-scope/scope-records.ts`). So: `GET /admin/settings/datetime`, `GET /admin/settings/general`, `GET /admin/settings/branding`, `GET /admin/shop`, `GET /admin/shipping-carriers`, shipping methods/zones index, tax classes/rates index, payment gateways **index as a names-only projection** (key, display name, enabled, logo). Before P2-auth enforces the matrix, grep `apps/admin/src` for every settings query a non-settings screen calls and add any other GET here, after confirming its response carries no credential. | ✔ | ✔ | ✔ | — |
+| `settings.view` | settings **GETs without secrets** that day-to-day screens need. Order print reads `GET /admin/settings/general` and `GET /admin/settings/branding` (`views/orders/print/print-chrome.tsx`); order detail and new order read `GET /admin/shipping-carriers` (`shipping-card.tsx`, `orders-detail.tsx`, `order-dialogs.tsx`); list scope reads tax classes (`components/list-scope/scope-records.ts`). So: `GET /admin/settings/datetime`, `GET /admin/settings/general`, `GET /admin/settings/branding`, `GET /admin/shop`, `GET /admin/shipping-carriers`, shipping methods/zones index, tax classes/rates index, payment gateways **index as a names-only projection** (key, display name, enabled, logo), and the registry groups `GET /admin/settings/merchandising` (deals, collections) and `GET /admin/settings/products` (product quick edit). Before P2-auth enforces the matrix, grep `apps/admin/src` for every settings query a non-settings screen calls and add any other GET here, after confirming its response carries no credential. | ✔ | ✔ | ✔ | — |
 | `settings.manage` | every write in `admin_settings`, `admin_store_config`, messages templates, SMS settings (GET too: carries provider config) | ✔ | ✔ | ✖ | Settings nav and tabs hidden, routes 404 |
 | `payments.manage` | `admin_payments` gateway show/update/reorder, and the gateway index's `maskedSettings` (merchant and terminal ids, `payment_gateway_transformer.ts:43-65`). The transformer omits `settings` unless the caller holds this capability. | ✔ | ✔ | ✖ | hidden with settings |
 | `team.manage` | new `/admin/team/*` (list, invite, resend, revoke, role change, remove) | ✔ | ✔ (not owners) | ✖ | Team tab hidden for staff; inside the roster an act the role cannot do is **absent**, one an invariant blocks is **disabled with a reason** |
@@ -2074,10 +2074,36 @@ Deviations from the plan, and why:
   `last_login_at` stamp. `FIXED_STATEMENT_PATTERNS` knows them. `recordStatements` takes extra
   connections, since an account token's `last_used_at` touch lands on `postgres_admin`.
 - **The admin app is bridged, not moved.** Password login, phone login, logout, impersonation stop,
-  the session check (`GET /admin/membership`), the console landing and the signup handoff call the
-  new endpoints. The session stays pinned to the Host's shop, and the panel still admits owners and
+  the session check (`GET /admin/membership`), the console landing, the signup handoff, and the
+  forgot-password and reset-password forms (`/staff/auth/password/{forgot,reset}`, no shop header,
+  the browser's IP forwarded; 422 `E_STAFF_RESET_INVALID` → "invalid link") call the new endpoints. The session stays pinned to the Host's shop, and the panel still admits owners and
   admins only, until P4-admin. The profile screen answers 404 until it moves to `/account` on
   `/staff/me` (P4-admin); its hooks are typed as `StaffAccount` so it compiles.
 - **Not in this phase:** the guard spec's "an impersonation token on `/staff/shops` and
   `/staff/invitations` → 403" waits for those routes (P3-team). The `audience` enum value `admin`
   on the shopper OTP routes is still documented (the admin no longer sends it); P4-admin drops it.
+
+### P2-auth review fixes (2026-12-06)
+
+- **Admin forgot and reset forms reach the staff routes.** They still posted to the shopper
+  `/auth/password/*`, which finds no staff and refuses account tokens, so no staff reset mail went out
+  and a console owner invite answered "invalid link". Both now call `/staff/auth/password/*`.
+- **Deviation: staff reset links open a shop admin of the account until P4-admin.** The plan builds
+  them on `adminOrigin()`, but before P4-admin the bare admin host renders "unknown shop", so the link
+  could not be redeemed. `staffResetLinkOrigin` uses the per-shop admin (`adminUrlFor`) of one of the
+  account's shops (an active one first, then the lowest id); that page redeems the account token
+  without reading the shop. An account in no shop still gets `adminOrigin()`. P4-admin switches
+  every link to `adminOrigin()` (a `TODO(P4-admin)` marks it).
+- **`adminOrigin()` never falls back to the production host outside production.** With neither
+  `ADMIN_ORIGIN` nor `ADMIN_DOMAIN_SUFFIX` set it throws unless `NODE_ENV=production`. The spin now
+  writes `ADMIN_ORIGIN` (`https://admin.<spin>.raayti.localhost:<port>`, moved up from P4-admin's spin
+  list), `.env.test` pins `https://admin.raayti.test` and `.env.example` names the local admin.
+- **`settings.view` reads the registry groups day-to-day screens need.** Deals and collections read
+  `merchandising`, the product quick-edit sheet reads `products`. Those two get literal
+  `GET /admin/settings/<group>` routes under the group's `settings.view` gate
+  (`STAFF_READABLE_SETTINGS_GROUPS`); every other group's read keeps `settings.manage`.
+  `route_roles.spec.ts` now checks staff → 200 on these and on datetime, general, branding,
+  shipping carriers and tax classes, and staff → 403 on sms, media and the other groups.
+- **An email change burns the account's unused reset and owner-invite links** in the same
+  transaction as the swap, since they were mailed to the old inbox. A phone change does not: no link
+  goes to the phone.
