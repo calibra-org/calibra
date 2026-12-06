@@ -4,14 +4,14 @@ import AdminAuditLog from "#models/admin_audit_log";
 import Customer from "#models/customer";
 import CustomerMarketingConsentHistory from "#models/customer_marketing_consent_history";
 import CustomerStatusHistory from "#models/customer_status_history";
-import User from "#models/user";
 import { truncatePhase03Tables } from "#tests/helpers/db";
+import { makeUser } from "#tests/helpers/members";
 
 async function createAdmin() {
-    const user = await User.create({
+    const user = await makeUser({
         email: "admin@raayti.dev",
         passwordHash: "Passw0rd1!",
-        role: "admin",
+        role: "owner",
         locale: "fa",
     });
     await Customer.create({

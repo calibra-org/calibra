@@ -4,12 +4,13 @@ import Customer from "#models/customer";
 import CustomerAddress from "#models/customer_address";
 import User from "#models/user";
 import { truncatePhase03Tables } from "#tests/helpers/db";
+import { makeUser } from "#tests/helpers/members";
 
 async function createAdmin() {
-    const user = await User.create({
+    const user = await makeUser({
         email: "admin@raayti.dev",
         passwordHash: "Passw0rd1!",
-        role: "admin",
+        role: "owner",
         locale: "fa",
     });
     await Customer.create({
@@ -22,7 +23,7 @@ async function createAdmin() {
 }
 
 async function createPlainCustomer(email: string) {
-    const user = await User.create({
+    const user = await makeUser({
         email,
         passwordHash: "Passw0rd1!",
         role: "customer",
@@ -121,20 +122,24 @@ test.group("/api/v1/admin/customers", (group) => {
         assert.deepEqual(after.body().data.tag_items, []);
     });
 
-    test("admin can create a customer with admin role", async ({ client, assert }) => {
+    test("the customers API never creates staff: a member role is 422", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const response = await client.post("/api/v1/admin/customers").withGuard("api").loginAs(admin).json({
-            email: "new-admin@raayti.dev",
-            password: "Passw0rd1!",
-            first_name: "New",
-            last_name: "Admin",
-            role: "admin",
-            country_default: "IR",
-        });
-        response.assertStatus(201);
-        response.assertAgainstApiSpec();
-        const created = await User.findBy("email", "new-admin@raayti.dev");
-        assert.equal(created?.role, "admin");
+        for (const role of ["owner", "admin", "staff"]) {
+            const response = await client
+                .post("/api/v1/admin/customers")
+                .withGuard("api")
+                .loginAs(admin)
+                .json({
+                    email: `new-${role}@raayti.dev`,
+                    password: "Passw0rd1!",
+                    first_name: "New",
+                    last_name: "Member",
+                    role,
+                    country_default: "IR",
+                });
+            response.assertStatus(422);
+            assert.isNull(await User.findBy("email", `new-${role}@raayti.dev`));
+        }
     });
 
     test("soft-delete cascades to users.deleted_at", async ({ client, assert }) => {

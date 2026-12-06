@@ -2,6 +2,7 @@ import { test } from "@japa/runner";
 
 import { signupCodeHash } from "#services/platform/signup_verification_service";
 import { signupBuckets } from "#start/limiter";
+import { createMember } from "#tests/helpers/members";
 import { admin, resetPlatformFixtures } from "#tests/helpers/platform";
 import {
     clearSignupEnv,
@@ -200,15 +201,7 @@ test.group("Signup / request a code", (group) => {
     test("the answer is identical for a phone that already owns a shop (no enumeration)", async ({ client, assert }) => {
         const owner = freshPhone();
         const stranger = freshPhone();
-        await admin().table("users").insert({
-            tenant_id: 100000,
-            phone: owner,
-            password_hash: "x",
-            role: "admin",
-            is_shop_owner: true,
-            created_at: new Date(),
-            updated_at: new Date(),
-        });
+        await createMember({ role: "owner", phone: owner });
         const a = await client.post(OTP).json({ phone: owner });
         const b = await client.post(OTP).json({ phone: stranger });
         assert.equal(a.status(), b.status());
@@ -324,17 +317,9 @@ test.group("Signup / verify a code", (group) => {
         assert.equal(res.body().errors[0].code, "E_INVALID_OTP");
     });
 
-    test("after proof, the phone's live shops are listed", async ({ client, assert }) => {
+    test("after proof, the shops of the account holding the phone verified are listed", async ({ client, assert }) => {
         const phone = freshPhone();
-        await admin().table("users").insert({
-            tenant_id: 100000,
-            phone,
-            password_hash: "x",
-            role: "admin",
-            is_shop_owner: true,
-            created_at: new Date(),
-            updated_at: new Date(),
-        });
+        await createMember({ role: "owner", phone });
         (await client.post(OTP).json({ phone })).assertStatus(200);
         const res = await client.post(VERIFY).json({ phone, code: sms.lastCode(phone) });
         res.assertStatus(200);
@@ -342,5 +327,15 @@ test.group("Signup / verify a code", (group) => {
         const [shop] = res.body().data.existing_shops;
         assert.exists(shop);
         assert.match(shop.admin_url, /^https?:\/\//);
+    });
+
+    test("an account holding the phone unverified lists no shops", async ({ client, assert }) => {
+        const phone = freshPhone();
+        const member = await createMember({ role: "owner", email: `unverified-${phone}@example.test`, phone });
+        await admin().from("accounts").where("id", Number(member.accountId)).update({ phone_verified_at: null });
+        (await client.post(OTP).json({ phone })).assertStatus(200);
+        const res = await client.post(VERIFY).json({ phone, code: sms.lastCode(phone) });
+        res.assertStatus(200);
+        assert.deepEqual(res.body().data.existing_shops, []);
     });
 });

@@ -1,6 +1,7 @@
 import logger from "@adonisjs/core/services/logger";
 import db from "@adonisjs/lucid/services/db";
 
+import { ShopMembers } from "#services/members/shop_members";
 import type { SmsProvider } from "#services/messaging/contracts";
 import { smsProvider } from "#services/messaging/sms_registry";
 import { addDays, billingToday, daysBetween, toIsoDate } from "#services/platform/billing_dates";
@@ -181,18 +182,10 @@ export class TrialService {
     }
 }
 
-/** The shop's first live owner with a phone, or `null`. */
+/** The account phone of the shop's first live owner that has one, or `null`. */
 async function ownerPhone(tenantId: number): Promise<string | null> {
-    const row = await admin()
-        .from("users")
-        .where("tenant_id", tenantId)
-        .where("role", "admin")
-        .whereNull("deleted_at")
-        .whereNotNull("phone")
-        .orderBy("id", "asc")
-        .select("phone")
-        .first();
-    return row?.phone ?? null;
+    const owners = await ShopMembers.owners(tenantId, admin());
+    return owners.find((member) => member.phone !== null)?.phone ?? null;
 }
 
 /**

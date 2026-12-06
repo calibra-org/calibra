@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 import ComposerLock from "#models/composer_lock";
 import type ComposerSession from "#models/composer_session";
 import User from "#models/user";
+import { actorLabel, ActorDirectory } from "#services/members/actor_directory";
 import { currentTrx } from "#services/tenant_context";
 
 /**
@@ -22,12 +23,17 @@ export interface LockHolder {
     since: string;
 }
 
-/** What an editor should call a person. */
-export function personName(user: Pick<User, "displayName" | "email"> | null | undefined): string {
+/**
+ * What an editor should call a person: the display name, else the local part of their email. A
+ * membership row has no email, so the account's comes from `ActorDirectory.attach` (`$extras`) when a
+ * caller stamped it; the display name is mirrored from the account onto the row.
+ */
+export function personName(
+    user: (Pick<User, "displayName" | "email"> & { $extras?: Record<string, unknown> }) | null | undefined,
+): string {
     if (!user) return "";
-    if (user.displayName && user.displayName.trim()) return user.displayName.trim();
-    const email = typeof user.email === "string" ? user.email : "";
-    return email.split("@")[0] ?? "";
+    const label = actorLabel({ displayName: user.displayName, email: user.email, $extras: user.$extras ?? {} } as never) ?? "";
+    return label.includes("@") ? (label.split("@")[0] ?? "") : label;
 }
 
 export function isLive(lock: ComposerLock, now = DateTime.utc()): boolean {
@@ -40,6 +46,7 @@ export function isOwn(lock: ComposerLock, session: ComposerSession, tabId: strin
 
 async function holderOf(lock: ComposerLock): Promise<LockHolder> {
     const user = await User.find(lock.userId);
+    await ActorDirectory.attachUsers([user]);
     return { user_id: Number(lock.userId), name: personName(user), since: lock.acquiredAt.toISO()! };
 }
 

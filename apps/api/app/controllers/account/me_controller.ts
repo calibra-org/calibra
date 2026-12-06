@@ -6,7 +6,6 @@ import type Customer from "#models/customer";
 import CustomerIranProfile from "#models/customer_iran_profile";
 import nationalIdService from "#services/national_id_service";
 import phoneService from "#services/phone_service";
-import { isShopOwner } from "#services/shop_owner";
 import { withTenantTransaction } from "#services/tenant_context";
 import CustomerTransformer from "#transformers/customer_transformer";
 import UserTransformer from "#transformers/user_transformer";
@@ -38,12 +37,10 @@ export default class MeController {
 
         await user.load("customer", (q) => q.preload("iranProfile"));
         const customer = user.customer;
-        /** Whether this account owns the shop (every admin account does; customers never do). */
-        const access = { is_shop_owner: isShopOwner(user) };
 
         if (!customer) {
             /**
-             * No commerce customer row — expected for shop owners (admins) and for phone-OTP shoppers
+             * No commerce customer row — expected for phone-OTP shoppers
              * who have authenticated but not yet completed a profile. Return the identity with a null
              * customer rather than 404; the storefront/admin branch on `customer === null`.
              */
@@ -51,7 +48,6 @@ export default class MeController {
                 user: new UserTransformer(user).toObject(),
                 customer: null,
                 impersonated_by: impersonatedBy,
-                ...access,
             };
         }
 
@@ -59,7 +55,6 @@ export default class MeController {
             user: new UserTransformer(user).toObject(),
             customer: new CustomerTransformer(customer).withProfileExtensions(),
             impersonated_by: impersonatedBy,
-            ...access,
         };
     }
 

@@ -5,13 +5,14 @@ import Customer from "#models/customer";
 import User from "#models/user";
 import { flushLastUsedWrites, resetLastUsedWrites } from "#services/auth/access_tokens_provider";
 import { truncatePhase03Tables } from "#tests/helpers/db";
+import { makeUser } from "#tests/helpers/members";
 import { fixedStatementCount, recordStatements, requestStatements } from "#tests/helpers/statements";
 import { TEST_TENANT_SLUG } from "#tests/helpers/tenant";
 
 const PROFILE = "/api/v1/admin/profile";
 
 async function createOwner() {
-    const user = await User.create({ email: "owner@raayti.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await makeUser({ email: "owner@raayti.dev", passwordHash: "Passw0rd1!", role: "owner", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "O", lastName: "W", countryDefault: "IR" });
     const token = await User.accessTokens.create(user);
     return { user, token, bearer: token.value!.release() };

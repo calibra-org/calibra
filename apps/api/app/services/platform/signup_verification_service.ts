@@ -5,6 +5,7 @@ import { DateTime } from "luxon";
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 import { SignupError, signupPaused } from "#exceptions/signup_error";
+import { AccountDirectory } from "#services/accounts/account_directory";
 import type { SmsProvider } from "#services/messaging/contracts";
 import { maskRecipient, normalizeIranianMobile, toLatinDigits } from "#services/messaging/phone";
 import { smsProvider } from "#services/messaging/sms_registry";
@@ -190,21 +191,15 @@ export interface PeekedVerification {
 }
 
 /**
- * The shops a verified phone already owns (owner rows on live, non-archived tenants), for the
- * "you already have a shop" choice. Only ever shown after the phone proved itself.
+ * The shops the account holding this phone **verified** belongs to (live memberships on live,
+ * non-archived shops), for the "you already have a shop" choice. Only ever shown after the phone
+ * proved itself; an account holding the phone unverified has no shops here.
  */
 export async function existingShopsFor(phone: string): Promise<ExistingShop[]> {
-    const rows = (await admin()
-        .from("users")
-        .join("tenants", "tenants.id", "users.tenant_id")
-        .where("users.phone", phone)
-        .where("users.role", "admin")
-        .where("users.is_shop_owner", true)
-        .whereNull("tenants.deleted_at")
-        .whereNot("tenants.status", "archived")
-        .orderBy("tenants.id", "asc")
-        .select("tenants.slug", "tenants.name")) as Array<{ slug: string; name: string }>;
-    return rows.map((row) => ({ slug: String(row.slug), name: row.name, admin_url: adminUrlFor(String(row.slug)) }));
+    const accountId = await AccountDirectory.verifiedPhoneHolder(phone);
+    if (accountId === null) return [];
+    const memberships = await AccountDirectory.memberships(accountId);
+    return memberships.map(({ shop }) => ({ slug: shop.slug, name: shop.name, admin_url: adminUrlFor(shop.slug) }));
 }
 
 export const SignupVerificationService = {

@@ -3,11 +3,12 @@ import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
 import Customer from "#models/customer";
-import User from "#models/user";
+import type User from "#models/user";
 import { NEIGHBOR_KIND, NEIGHBOR_SOURCE, type NeighborKind, type NeighborSource } from "#services/recs/blend";
 import { loadCardHeadlines, readMerchantSettings } from "#services/recs/merchant_controls";
 import { relatedProducts } from "#services/recs/related";
 import { appRoleBearer, switchToAppRoleConnection } from "#tests/helpers/app_role";
+import { makeUser } from "#tests/helpers/members";
 import {
     clearRecsFixtures,
     createBrand,
@@ -34,8 +35,8 @@ import { truncateAndCleanup } from "#tests/helpers/truncate";
 const BASE = "/api/v1/admin/recommendations";
 const admin = () => db.connection("postgres_admin");
 
-async function createUser(role: "admin" | "customer", tag = "controls"): Promise<User> {
-    const user = await User.create({ email: `${role}-recs-${tag}@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+async function createUser(role: "owner" | "customer", tag = "controls"): Promise<User> {
+    const user = await makeUser({ email: `${role}-recs-${tag}@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "R", countryDefault: "IR" });
     return user;
 }
@@ -102,7 +103,7 @@ test.group("Admin — recommendation controls", (group) => {
         client,
         assert,
     }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const [main, a, b, c, d, e, f, g] = await products(8);
         const leaf = await createCategory(TEST_TENANT_ID);
         const child = await createCategory(TEST_TENANT_ID, leaf);
@@ -141,7 +142,7 @@ test.group("Admin — recommendation controls", (group) => {
     });
 
     test("exclusions refuse another shop's ids and validate the shape", async ({ client, assert }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const [foreign] = await products(1, OTHER_TENANT_ID);
         const refused = await client
             .patch(`${BASE}/settings`)
@@ -164,7 +165,7 @@ test.group("Admin — recommendation controls", (group) => {
         client,
         assert,
     }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const [main, p1, p2, p3, p4, x1, x2, x3, x4] = await products(9);
         await admin()
             .table("product_upsells")
@@ -211,7 +212,7 @@ test.group("Admin — recommendation controls", (group) => {
     });
 
     test("a product of another shop is a 404 on every product route", async ({ client }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const [foreign] = await products(1, OTHER_TENANT_ID);
         (await client.get(`${BASE}/products/${foreign}`).withGuard("api").loginAs(owner)).assertStatus(404);
         (
@@ -224,7 +225,7 @@ test.group("Admin — recommendation controls", (group) => {
         client,
         assert,
     }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const category = await createCategory(TEST_TENANT_ID);
         const url = `${BASE}/categories/${category}`;
 
@@ -311,7 +312,7 @@ test.group("Admin — recommendation controls", (group) => {
         client,
         assert,
     }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const category = await createCategory(TEST_TENANT_ID);
         const url = `${BASE}/categories/${category}`;
         const fresh = await client.get(url).withGuard("api").loginAs(owner);
@@ -366,7 +367,7 @@ test.group("Admin — recommendation controls", (group) => {
     });
 
     test("explain: sources, scores, the people behind each pair, and why an item is hidden", async ({ client, assert }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const [main, pick, viewed, excluded, soldOut, content, gone, extra1, extra2] = await products(9);
         await admin()
             .table("product_upsells")
@@ -418,7 +419,7 @@ test.group("Admin — recommendation controls", (group) => {
     });
 
     test("RLS under raayti_app: the controls read and write only the request's shop", async ({ client, assert }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const [mine] = await products(1);
         await admin()
             .table("rec_settings")

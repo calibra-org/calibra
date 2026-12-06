@@ -2,14 +2,15 @@ import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
 import type { NextFn } from "@adonisjs/core/types/http";
 
-import { isShopOwner } from "#services/shop_owner";
+import { isLiveMember } from "#authz/roles";
 import { maybeTenantId } from "#services/tenant_context";
 
 /**
- * Gatekeeper for admin-only routes. Always mounted after `auth`, so `ctx.auth.user` is guaranteed
- * to be resolved; this middleware decides two things: that the user is a live shop owner (the only
- * kind of admin account, see `#services/shop_owner`), and (defense in depth on top of RLS) that the
- * authenticated user belongs to the tenant the request was scoped to.
+ * Gatekeeper for admin-only routes until P2-auth replaces it with the `staff` guard and the `member`
+ * role gate (`docs/multi-workspace.md` §2.3). Always mounted after `auth`, so `ctx.auth.user` is
+ * resolved; this middleware decides two things: that the user is a live `owner` or `admin`
+ * membership (the matrix that admits `staff` ships with `member`), and (defense in depth on top of
+ * RLS) that the membership belongs to the tenant the request was scoped to.
  *
  * Non-owner callers get a localized 403 — never a 401 — so the caller knows the token is valid but
  * insufficient. A token whose user belongs to a *different* tenant than the one resolved from
@@ -21,9 +22,9 @@ import { maybeTenantId } from "#services/tenant_context";
 export default class AdminMiddleware {
     async handle(ctx: HttpContext, next: NextFn) {
         const user = ctx.auth.getUserOrFail();
-        if (!isShopOwner(user)) {
+        if (!isLiveMember(user, "admin")) {
             throw new Exception(
-                ctx.i18n.t("messages.errors.auth.forbidden_admin", {}, "Only the shop's owners can use the admin."),
+                ctx.i18n.t("messages.errors.auth.forbidden_admin", {}, "Only the shop's team can use the admin."),
                 {
                     status: 403,
                     code: "E_FORBIDDEN_ADMIN",

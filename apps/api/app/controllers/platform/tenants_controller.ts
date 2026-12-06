@@ -3,7 +3,13 @@ import db from "@adonisjs/lucid/services/db";
 import vine from "@vinejs/vine";
 import { DateTime } from "luxon";
 
-import { localizedProvisioningMessage, PlanArchived, PlanNotFound, ProvisioningError } from "#exceptions/provisioning_errors";
+import {
+    AccountUnverified,
+    localizedProvisioningMessage,
+    PlanArchived,
+    PlanNotFound,
+    ProvisioningError,
+} from "#exceptions/provisioning_errors";
 import Plan from "#models/plan";
 import Tenant from "#models/tenant";
 import { CacheInvalidation } from "#services/cache_invalidation";
@@ -31,6 +37,11 @@ import { createTenantValidator, updateTenantValidator } from "#validators/platfo
  * typed error's code. An untyped error keeps the old message match (422 for a refusal, 500 for the rest).
  */
 function provisionFailure(ctx: HttpContext, err: unknown) {
+    if (err instanceof AccountUnverified) {
+        return ctx.response.status(409).send({
+            errors: [{ message: localizedProvisioningMessage(ctx, err), code: err.code, field: err.field }],
+        });
+    }
     if (err instanceof PlanArchived) {
         return ctx.response.status(422).send({
             errors: [{ message: localizedProvisioningMessage(ctx, err), code: "E_PLAN_ARCHIVED", field: "plan_key" }],
@@ -225,7 +236,13 @@ export default class PlatformTenantsController {
             });
         }
 
-        let result: { id: number; slug: string; generatedPassword: string | null; setupInvoiceId: number | null };
+        let result: {
+            id: number;
+            slug: string;
+            accountCreated: boolean;
+            generatedPassword: string | null;
+            setupInvoiceId: number | null;
+        };
         try {
             result = await new TenantProvisioningService().provision({
                 slug: payload.slug,
@@ -272,13 +289,14 @@ export default class PlatformTenantsController {
         });
 
         /**
-         * Owner hand-off: the generated password goes back exactly once in this response (never
-         * logged, never stored in plaintext). The invite is best-effort — a mail hiccup or the hourly
+         * Owner hand-off: a new account's generated password goes back exactly once in this response
+         * (never logged, never stored in plaintext); an attached existing account gets none. The
+         * invite is best-effort — a mail hiccup or the hourly
          * cap must not fail a provisioning that already committed.
          */
         const credentials = new OwnerCredentialsService();
         let inviteSent = false;
-        if (payload.owner_email && payload.send_invite !== false) {
+        if (result.accountCreated && payload.owner_email && payload.send_invite !== false) {
             try {
                 inviteSent = (await credentials.sendInvite(result.id)).sent;
             } catch {
@@ -292,12 +310,14 @@ export default class PlatformTenantsController {
                 ...toTenantDetail(tenant, tenant.domains, usage),
                 shop_url: `https://${shopHostFor(result.slug)}`,
                 setup_invoice: await this.setupInvoiceSummary(result.setupInvoiceId),
-                owner_credentials: {
-                    login: (payload.owner_email ?? payload.owner_phone) as string,
-                    temporary_password: result.generatedPassword as string,
-                    admin_url: adminUrlFor(result.slug),
-                    invite_sent: inviteSent,
-                },
+                owner_credentials: result.generatedPassword
+                    ? {
+                          login: (payload.owner_email ?? payload.owner_phone) as string,
+                          temporary_password: result.generatedPassword,
+                          admin_url: adminUrlFor(result.slug),
+                          invite_sent: inviteSent,
+                      }
+                    : null,
             },
         };
     }

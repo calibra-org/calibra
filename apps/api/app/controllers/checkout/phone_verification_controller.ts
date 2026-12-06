@@ -78,10 +78,6 @@ export default class CheckoutPhoneVerificationController {
             recordAuthEvent("login_locked");
             throw new AccountRuleException("E_ACCOUNT_LOCKED", "Account unavailable", 401);
         }
-        /** Shop owners sign in through the admin; a shop session for them has no customer to check out as. */
-        if (user.role !== "customer") {
-            throw new AccountRuleException("E_STAFF_ACCOUNT", "This number belongs to a shop owner account", 409);
-        }
         if (!userCreated) {
             user.lastLoginAt = DateTime.utc();
             await user.save();

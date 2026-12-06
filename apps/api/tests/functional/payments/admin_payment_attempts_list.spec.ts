@@ -7,13 +7,14 @@ import Customer from "#models/customer";
 import Order from "#models/order";
 import PaymentAttempt from "#models/payment_attempt";
 import PaymentGateway from "#models/payment_gateway";
-import User from "#models/user";
+import type User from "#models/user";
 import { createTaxableProduct } from "#tests/helpers/cart";
+import { makeUser } from "#tests/helpers/members";
 import { makeDraftOrder } from "#tests/helpers/orders";
 import { resetPhase08 } from "#tests/helpers/payments";
 
 async function createAdmin(): Promise<User> {
-    const user = await User.create({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await makeUser({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "owner", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "A", lastName: "U", countryDefault: "IR" });
     return user;
 }
@@ -51,7 +52,7 @@ test.group("/api/v1/admin/payment-attempts", (group) => {
     });
 
     test("non-admin → 403", async ({ client }) => {
-        const user = await User.create({ email: "nope@raayti.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+        const user = await makeUser({ email: "nope@raayti.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
         await Customer.create({ userId: user.id, firstName: "C", lastName: "U", countryDefault: "IR" });
         const response = await client.get("/api/v1/admin/payment-attempts").withGuard("api").loginAs(user);
         response.assertStatus(403);

@@ -5,8 +5,11 @@ import { availableTemplateKeys } from "#services/storefront_templates";
 /** A storefront template this deployment serves (`#services/storefront_templates`). */
 const TEMPLATE_KEY = () => vine.enum(availableTemplateKeys());
 
-/** Tenant slug: lowercase alphanumerics joined by single dashes (matches `TenantProvisioningService`). */
-const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/**
+ * Tenant slug: lowercase alphanumerics joined by single dashes, never all digits (a numeric reference
+ * is a tenant id). Matches `TenantProvisioningService`.
+ */
+const SLUG_RE = /^(?!\d+$)[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /**
  * Provision a new shop. The control-plane form is a thin wrapper over

@@ -4,7 +4,7 @@ import mail from "@adonisjs/mail/services/main";
 import { ExportReadyMail, ImportCompletedMail, ImportFailedMail } from "#mails/product_io_mails";
 import type ProductExport from "#models/product_export";
 import type ProductImport from "#models/product_import";
-import User from "#models/user";
+import { ActorDirectory } from "#services/members/actor_directory";
 import { notifyAdmins } from "#services/notifications/admin_notifier";
 import { mintSignedUrl } from "#services/product_export/export_signed_url";
 import env from "#start/env";
@@ -53,7 +53,7 @@ export async function notifyImportTerminal(input: {
     const isFailureLike = input.status === "failed" || input.status === "completed_with_errors";
     if (!isFailureLike && input.durationMs < LONG_RUN_THRESHOLD_MS) return;
 
-    const recipient = await resolveRecipient(Number(input.row.userId));
+    const recipient = await resolveRecipient(input.row.tenantId, Number(input.row.userId));
     if (recipient === null) return;
 
     try {
@@ -110,7 +110,7 @@ export async function notifyExportTerminal(input: {
     if (!env.get("MAIL_NOTIFICATIONS_ENABLED")) return;
     if (input.status !== "failed" && input.durationMs < LONG_RUN_THRESHOLD_MS) return;
 
-    const recipient = await resolveRecipient(Number(input.row.userId));
+    const recipient = await resolveRecipient(input.row.tenantId, Number(input.row.userId));
     if (recipient === null) return;
 
     try {
@@ -157,11 +157,10 @@ export async function notifyExportTerminal(input: {
     }
 }
 
-async function resolveRecipient(userId: number): Promise<string | null> {
+/** The email of the member who started the job: their account's (a membership row carries none). */
+async function resolveRecipient(tenantId: number | bigint | string, userId: number): Promise<string | null> {
     try {
-        const user = await User.find(userId);
-        if (user === null) return null;
-        const email = (user as unknown as { email?: string }).email;
+        const email = (await ActorDirectory.labels(tenantId, [userId])).get(userId)?.email;
         return typeof email === "string" && email.length > 0 ? email : null;
     } catch {
         return null;

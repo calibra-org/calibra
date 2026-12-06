@@ -8,8 +8,9 @@ import { composableTemplate } from "#services/composer/design_service";
 import { auditComposer, editorOf } from "#services/composer/editor_context";
 import { consumeHandoff } from "#services/composer/handoff_service";
 import { createSession, revokeSession, sessionExpiresAt } from "#services/composer/session_service";
+import { ActorDirectory } from "#services/members/actor_directory";
+import { isDesigner } from "#services/members/designer";
 import { adminUrlFor } from "#services/platform/admin_url";
-import { isShopOwner } from "#services/shop_owner";
 import { currentTenantId } from "#services/tenant_context";
 import { resolveTenantByRef } from "#services/tenant_resolver";
 import { toComposerUser } from "#transformers/composer_transformer";
@@ -33,6 +34,12 @@ function originOf(value: string): string | null {
  * admin's one-time handoff token here SERVER-SIDE (tenant from its own Host) and stores the returned
  * session token in an httpOnly, Secure, SameSite=Strict, host-only cookie.
  */
+/** The editor's user with its account label stamped, so the lock and header can name them. */
+async function withLabel(user: User): Promise<User> {
+    await ActorDirectory.attachUsers([user]);
+    return user;
+}
+
 export default class ComposerSessionsController {
     /**
      * `POST /api/v1/composer/sessions` — consume a handoff token (single use, 60 seconds, bound to
@@ -68,10 +75,10 @@ export default class ComposerSessionsController {
             );
         }
         const user = await User.find(consumed.userId);
-        if (!user || !isShopOwner(user) || BigInt(user.tenantId) !== tenantId) {
+        if (!user || !(await isDesigner(user, tenantId))) {
             throw new ComposerRuleException(
                 "E_COMPOSER_FORBIDDEN",
-                ctx.i18n.t("messages.errors.composer.forbidden", {}, "Only the shop's owners can design this shop."),
+                ctx.i18n.t("messages.errors.composer.forbidden", {}, "Only the shop's owners and admins can design this shop."),
                 403,
             );
         }
@@ -90,7 +97,7 @@ export default class ComposerSessionsController {
                 expires_at: sessionExpiresAt(session).toISO()!,
                 page: consumed.page,
                 template,
-                user: toComposerUser(user),
+                user: toComposerUser(await withLabel(user)),
             },
         };
     }
@@ -104,7 +111,7 @@ export default class ComposerSessionsController {
                 expires_at: sessionExpiresAt(session).toISO()!,
                 template: session.templateKey,
                 shop_name: shopName,
-                user: toComposerUser(user),
+                user: toComposerUser(await withLabel(user)),
             },
         };
     }

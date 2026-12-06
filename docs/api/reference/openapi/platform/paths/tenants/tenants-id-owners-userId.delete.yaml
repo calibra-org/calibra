@@ -1,10 +1,10 @@
 operationId: platformTenantsOwnersDestroy
 summary: Remove an owner from the shop
 description: >
-    Deletes the owner account: its sessions, reset/invite tokens and editor sessions go with it, a
-    linked shopper profile is kept (unlinked), and audit and history rows keep naming it. The last
-    owner of a shop can't be removed (409 `E_LAST_OWNER`). Audited (`tenant.owner_remove`). Answers
-    with the removed owner.
+    Removes the owner membership (soft: the row keeps naming its audit and history entries) and revokes
+    its editor sessions; the global account lives on. The last owner of a shop can't be removed (409
+    `E_LAST_OWNER`, checked under the shop's membership lock). Audited (`tenant.owner_remove`).
+    Answers with the removed owner.
 tags: [Platform Tenants]
 security:
     - PlatformAuth: []

@@ -1,7 +1,8 @@
 import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
-import User from "#models/user";
+import type User from "#models/user";
+import { makeUser } from "#tests/helpers/members";
 
 /**
  * Reset the world for an export test: drops products + their satellites + exports + presets, then
@@ -31,10 +32,10 @@ export async function truncateExportTables(): Promise<void> {
 }
 
 export async function createExportAdmin(email = "export-admin@raayti.dev"): Promise<User> {
-    return User.create({
+    return makeUser({
         email,
         passwordHash: "Passw0rd1!",
-        role: "admin",
+        role: "owner",
         locale: "fa",
     });
 }

@@ -5,11 +5,12 @@ import ShippingMethod from "#models/shipping_method";
 import ShippingZone from "#models/shipping_zone";
 import ShippingZoneLocation from "#models/shipping_zone_location";
 import ShippingZoneMethod from "#models/shipping_zone_method";
-import User from "#models/user";
+import type User from "#models/user";
+import { makeUser } from "#tests/helpers/members";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
-async function createUser(role: "admin" | "customer"): Promise<User> {
-    const user = await User.create({ email: `${role}-zones@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+async function createUser(role: "owner" | "customer"): Promise<User> {
+    const user = await makeUser({ email: `${role}-zones@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "Z", countryDefault: "IR" });
     return user;
 }
@@ -20,7 +21,7 @@ test.group("/api/v1/admin/shipping-zones", (group) => {
 
     group.each.setup(async () => {
         const cleanup = await truncateAndCleanup();
-        admin = await createUser("admin");
+        admin = await createUser("owner");
         fallback = await ShippingZone.create({ name: "Everywhere else", isFallback: true });
         return cleanup;
     });

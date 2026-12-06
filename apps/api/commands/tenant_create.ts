@@ -3,14 +3,16 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
 
 /**
  * Provision a new tenant from the CLI (the seeder + Phase 5 control-plane API use the same
- * {@link TenantProvisioningService}). Creates the tenant, its subdomain, per-tenant defaults, and the
- * owner shop-admin user, plus the shop's subscription (`--cycle`, `--trial-days`).
+ * {@link TenantProvisioningService}). Creates the tenant, its subdomain, per-tenant defaults, the
+ * owner membership and the shop's subscription (`--cycle`, `--trial-days`). The owner account is
+ * resolved like the console's: an account with that email (or phone) verified is attached and keeps
+ * its password; an unverified match is refused; otherwise a new account is created.
  *
  *   node ace tenant:create acme --name="Acme" --owner-email=owner@acme.test --owner-password=Secret123!
  */
 export default class TenantCreate extends BaseCommand {
     static commandName = "tenant:create";
-    static description = "Provision a new tenant (registry row, subdomain, defaults, owner user).";
+    static description = "Provision a new tenant (registry row, subdomain, defaults, owner membership).";
 
     static options: CommandOptions = {
         startApp: true,
@@ -50,21 +52,36 @@ export default class TenantCreate extends BaseCommand {
             return;
         }
         const { TenantProvisioningService } = await import("#services/tenant_provisioning_service");
+        const { AccountUnverified } = await import("#exceptions/provisioning_errors");
         const service = new TenantProvisioningService();
-        const result = await service.provision({
-            slug: this.slug,
-            name: this.name ?? this.slug,
-            planKey: this.plan ?? "starter",
-            currencyCode: this.currency ?? "IRR",
-            ownerEmail: this.ownerEmail ?? null,
-            ownerPhone: this.ownerPhone ?? null,
-            ownerPassword: this.ownerPassword ?? null,
-            billing: {
-                billingCycle: this.cycle as "monthly" | "yearly" | undefined,
-                trialDays: this.trialDays,
-            },
-        });
-        this.logger.success(`Tenant #${result.id} (${result.slug}) provisioned. Owner user #${result.ownerUserId}.`);
+        const result = await service
+            .provision({
+                slug: this.slug,
+                name: this.name ?? this.slug,
+                planKey: this.plan ?? "starter",
+                currencyCode: this.currency ?? "IRR",
+                ownerEmail: this.ownerEmail ?? null,
+                ownerPhone: this.ownerPhone ?? null,
+                ownerPassword: this.ownerPassword ?? null,
+                billing: {
+                    billingCycle: this.cycle as "monthly" | "yearly" | undefined,
+                    trialDays: this.trialDays,
+                },
+            })
+            .catch((error: unknown) => {
+                if (error instanceof AccountUnverified) return null;
+                throw error;
+            });
+        if (!result) {
+            this.logger.error(
+                "An account holds this owner contact without verifying it; send that person an invitation instead.",
+            );
+            this.exitCode = 1;
+            return;
+        }
+        this.logger.success(
+            `Tenant #${result.id} (${result.slug}) provisioned. Owner membership #${result.ownerUserId} (account #${result.ownerAccountId}${result.accountCreated ? ", new" : ", existing"}).`,
+        );
         if (result.generatedPassword) {
             this.logger.info(`Temporary owner password (shown once): ${result.generatedPassword}`);
         }

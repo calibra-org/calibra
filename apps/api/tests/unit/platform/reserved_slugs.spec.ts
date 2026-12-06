@@ -2,9 +2,11 @@ import { test } from "@japa/runner";
 import { readdirSync, readFileSync } from "node:fs";
 
 import { isPlatformHost, isPlatformManagedDomain } from "#services/platform/domain_suffixes";
-import { isReservedSlug, RESERVED_SLUGS } from "#services/platform/reserved_slugs";
+import { isAllDigitSlug, isReservedSlug, RESERVED_SLUGS } from "#services/platform/reserved_slugs";
+import { evaluateSignupSlug } from "#services/platform/signup_slug_policy";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
 import env from "#start/env";
+import { createTenantValidator } from "#validators/platform/tenant_validator";
 
 const DEPLOY = new URL("../../../../../deploy/", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, DEPLOY), "utf8");
@@ -71,6 +73,53 @@ test.group("Reserved slugs", () => {
         assert.isTrue(isReservedSlug("STAGING"));
         assert.isFalse(isReservedSlug("aurora"));
         assert.isFalse(isReservedSlug("demo-shop"));
+    });
+
+    test("the admin host's first path segments are reserved, every shared locale code included", ({ assert }) => {
+        const registry = readFileSync(new URL("../../../../../packages/shared/src/i18n.ts", import.meta.url), "utf8");
+        const declared = registry.match(/export const locales = \[([^\]]+)\]/);
+        assert.isNotNull(declared, "packages/shared/src/i18n.ts no longer declares `locales` as a literal list");
+        const locales = [...declared![1]!.matchAll(/"([a-z-]+)"/g)].map((match) => match[1]!);
+        assert.isAbove(locales.length, 0);
+        const segments = [
+            ...locales,
+            "login",
+            "logout",
+            "forgot-password",
+            "reset-password",
+            "invite",
+            "shops",
+            "account",
+            "api",
+            "dev",
+        ];
+        assert.deepEqual(
+            segments.filter((segment) => !isReservedSlug(segment)),
+            [],
+        );
+    });
+
+    test("all-digit slugs are refused by provisioning, the console validator and signup", async ({ assert }) => {
+        assert.isTrue(isAllDigitSlug("42"));
+        assert.isFalse(isAllDigitSlug("shop42"));
+        assert.equal(evaluateSignupSlug("123").reason, "invalid");
+        assert.equal(evaluateSignupSlug("۱۲۳").reason, "invalid");
+        assert.isNull(evaluateSignupSlug("gol-123").reason);
+        await assert.rejects(
+            () => createTenantValidator.validate({ slug: "42", name: "x", plan_key: "starter", currency_code: "IRR" }),
+            /regex|format|validation/i,
+        );
+        await assert.rejects(
+            () =>
+                new TenantProvisioningService().provision({
+                    slug: "4242",
+                    name: "x",
+                    planKey: "starter",
+                    currencyCode: "IRR",
+                    ownerEmail: "a@b.c",
+                }),
+            /invalid|slug/i,
+        );
     });
 
     test("provisioning refuses a reserved slug before touching the database", async ({ assert }) => {

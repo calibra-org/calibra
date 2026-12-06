@@ -65,11 +65,12 @@ test.group("Platform overview", (group) => {
         assert.deepEqual(res.body().data.revenue_series, []);
     });
 
-    test("tenant detail reports orders this month and owners", async ({ client, assert }) => {
+    test("tenant detail reports orders this month, owners and members", async ({ client, assert }) => {
         const pat = await operatorToken(client);
         const res = await client.get(`/api/v1/platform/tenants/${TEST_TENANT_ID}`).header("Authorization", `Bearer ${pat}`);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
-        assert.properties(res.body().data.usage, ["orders_this_month", "owners"]);
+        assert.properties(res.body().data.usage, ["orders_this_month", "owners", "members"]);
+        assert.isAtLeast(res.body().data.usage.members, res.body().data.usage.owners);
     });
 });

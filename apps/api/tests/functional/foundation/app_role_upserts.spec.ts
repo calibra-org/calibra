@@ -6,10 +6,11 @@ import CustomerIranProfile from "#models/customer_iran_profile";
 import PaymentGateway from "#models/payment_gateway";
 import ShippingMethod from "#models/shipping_method";
 import ShippingMethodTranslation from "#models/shipping_method_translation";
-import User from "#models/user";
+import type User from "#models/user";
 import { runWithTenant } from "#services/tenant_context";
 import { appRoleBearer, switchToAppRoleConnection } from "#tests/helpers/app_role";
 import { createTaxableProduct } from "#tests/helpers/cart";
+import { makeUser } from "#tests/helpers/members";
 import { iranRegionId, resetPhase05 } from "#tests/helpers/orders";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
@@ -23,8 +24,8 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
  */
 const FIXTURE_METHOD_CODES = ["rls_rate", "rls_bulk_rate"];
 
-async function createUser(role: "admin" | "customer", email: string): Promise<{ user: User; customer: Customer }> {
-    const user = await User.create({ email, passwordHash: "Passw0rd1!", role, locale: "fa" });
+async function createUser(role: "owner" | "customer", email: string): Promise<{ user: User; customer: Customer }> {
+    const user = await makeUser({ email, passwordHash: "Passw0rd1!", role, locale: "fa" });
     const customer = await Customer.create({
         userId: user.id,
         firstName: "F",
@@ -55,7 +56,7 @@ test.group("tenant upserts under the production role (raayti_app)", (group) => {
     });
 
     test("PATCH shipping method translations updates one locale and inserts the missing one", async ({ client, assert }) => {
-        const { user: admin } = await createUser("admin", "admin-rls@raayti.dev");
+        const { user: admin } = await createUser("owner", "admin-rls@raayti.dev");
         const method = await ShippingMethod.create({ code: "rls_rate", titleDefault: "ارسال عادی", deliveryMode: "carrier" });
         await ShippingMethodTranslation.create({ shippingMethodId: Number(method.id), locale: "fa", title: "ارسال عادی" });
         const bearer = await appRoleBearer(admin);

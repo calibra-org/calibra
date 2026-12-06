@@ -1,7 +1,7 @@
 title: PlatformShopOwner
 description: >
-    One owner account of a shop. Owners are the shop's only admin accounts; a shop has one or more,
-    and they are added and removed only from the console.
+    One owner membership of a shop, with its global account's contacts. A shop always has at least
+    one live owner.
 type: object
 required: [id, email, phone, display_name, last_login_at, created_at]
 properties:

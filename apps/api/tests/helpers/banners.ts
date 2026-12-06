@@ -3,19 +3,20 @@ import { DateTime } from "luxon";
 
 import Customer from "#models/customer";
 import Media from "#models/media";
-import User from "#models/user";
+import type User from "#models/user";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
+import { makeUser } from "#tests/helpers/members";
 
 /** Shared fixtures for the banner specs (admin CRUD, storefront read, isolation). */
 
 export async function createBannerAdmin(): Promise<User> {
-    const user = await User.create({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await makeUser({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "owner", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR", status: "active" });
     return user;
 }
 
 export async function createShopper(): Promise<User> {
-    return User.create({ email: "shopper@raayti.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+    return makeUser({ email: "shopper@raayti.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
 }
 
 /** A library image in the test tenant, with a 150px `thumbnail` variant the storefront must never get. */

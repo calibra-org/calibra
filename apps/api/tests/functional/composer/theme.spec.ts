@@ -195,12 +195,12 @@ test.group("Composer theme ↔ branding", (group) => {
         });
     }
 
-    test("an editor who is no longer an owner cannot change the theme", async ({ client }) => {
+    test("an editor demoted to staff cannot change the theme", async ({ client }) => {
         await createOwner();
         const former = await createOwner();
         const editor = tab(client, await startSession(client, former));
         const { document } = await readyToWrite(editor);
-        await db.from("users").where("id", Number(former.id)).update({ role: "customer" });
+        await db.from("users").where("id", Number(former.id)).update({ role: "staff" });
         document.theme.corners = "round";
         const res = await editor.put("/api/v1/composer/design", { base_revision: 0, document });
         res.assertStatus(403);

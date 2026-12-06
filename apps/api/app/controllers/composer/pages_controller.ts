@@ -18,6 +18,7 @@ import { auditComposer, editorOf, requireLock } from "#services/composer/editor_
 import { refIds, resolveRefs } from "#services/composer/ref_resolver";
 import { untrimmedBody } from "#services/composer/untrimmed_body";
 import { deletedAdminsById } from "#services/deleted_admins";
+import { ActorDirectory } from "#services/members/actor_directory";
 import {
     assertPageRevision,
     assertPublishable,
@@ -59,6 +60,7 @@ async function publishersOf(versions: ShopPageVersion[]) {
         ),
     ];
     const users = ids.length ? await User.query().whereIn("id", ids) : [];
+    await ActorDirectory.attachUsers(users);
     const byId = new Map<number, Pick<User, "id" | "displayName" | "email">>(users.map((user) => [Number(user.id), user]));
     const deleted = await deletedAdminsById(ids.filter((id) => !byId.has(id)));
     for (const [id, user] of deleted) byId.set(id, user);

@@ -5,6 +5,7 @@
     "type": "module",
     "imports": {
         "#abilities/*": "./app/abilities/*.js",
+        "#authz/*": "./app/authz/*.js",
         "#controllers/*": "./app/controllers/*.js",
         "#contracts/*": "./app/contracts/*.js",
         "#events/*": "./app/events/*.js",

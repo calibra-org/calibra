@@ -85,13 +85,14 @@ test.group("Admin products list — bulk-seeded scale", (group) => {
         assert.equal(response.body().meta.total, linkCount);
     });
 
-    test("the bulk seed creates shoppers only, never admin accounts", async ({ assert }) => {
+    test("the bulk seed creates shoppers only, never staff memberships", async ({ assert }) => {
         const rows = (await db
-            .from("users")
-            .select("email")
-            .where("role", "admin")
-            .where("email", "like", "%@bulk.raayti.dev")
-            .whereNot("email", "admin@bulk.raayti.dev")) as Array<{ email: string }>;
+            .from("users as u")
+            .join("accounts as a", "a.id", "u.account_id")
+            .select("a.email")
+            .whereNot("u.role", "customer")
+            .where("a.email", "like", "%@bulk.raayti.dev")
+            .whereNot("a.email", "admin@bulk.raayti.dev")) as Array<{ email: string }>;
         assert.deepEqual(rows, []);
     });
 

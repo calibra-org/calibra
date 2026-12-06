@@ -5,8 +5,9 @@ import { DateTime } from "luxon";
 
 import Customer from "#models/customer";
 import Media from "#models/media";
-import User from "#models/user";
+import type User from "#models/user";
 import { OTHER_TENANT_ID, dropOtherTenant, ensureOtherTenant } from "#tests/helpers/banners";
+import { makeUser } from "#tests/helpers/members";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /**
@@ -18,10 +19,10 @@ const admin = () => db.connection("postgres_admin");
 const now = () => DateTime.utc().toSQL()!;
 
 async function createAdmin(): Promise<User> {
-    const user = await User.create({
+    const user = await makeUser({
         email: "admin@media-folders.test",
         passwordHash: "Passw0rd1!",
-        role: "admin",
+        role: "owner",
         locale: "fa",
     });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR" });

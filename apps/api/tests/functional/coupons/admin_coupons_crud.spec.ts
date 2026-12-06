@@ -5,16 +5,16 @@ import { CouponFactory } from "#factories/coupon_factory";
 import Coupon from "#models/coupon";
 import CouponRedemption from "#models/coupon_redemption";
 import Customer from "#models/customer";
-import User from "#models/user";
 import { createTaxableProduct } from "#tests/helpers/cart";
 import { truncatePhase03Tables } from "#tests/helpers/db";
+import { makeUser } from "#tests/helpers/members";
 import { makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
 
 async function createAdmin() {
-    const user = await User.create({
+    const user = await makeUser({
         email: "admin@raayti.dev",
         passwordHash: "Passw0rd1!",
-        role: "admin",
+        role: "owner",
         locale: "fa",
     });
     await Customer.create({
@@ -27,7 +27,7 @@ async function createAdmin() {
 }
 
 async function createPlain() {
-    const user = await User.create({
+    const user = await makeUser({
         email: "plain@raayti.dev",
         passwordHash: "Passw0rd1!",
         role: "customer",

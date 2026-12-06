@@ -3,8 +3,8 @@ import { test } from "@japa/runner";
 
 import AdminActionPerformed from "#events/admin_action_performed";
 import AdminAuditLog from "#models/admin_audit_log";
-import User from "#models/user";
 import { truncatePhase03Tables } from "#tests/helpers/db";
+import { makeUser } from "#tests/helpers/members";
 
 /**
  * Domain-event smoke. Demonstrates the framework's `emitter.fake()` for `assertEmitted`,
@@ -32,10 +32,10 @@ test.group("AdminActionPerformed", (group) => {
     });
 
     test("listener writes an admin_audit_log row when the event fires", async ({ assert }) => {
-        const actor = await User.create({
+        const actor = await makeUser({
             email: "audit-listener@raayti.dev",
             passwordHash: "Passw0rd1!",
-            role: "admin",
+            role: "owner",
             locale: "fa",
         });
 

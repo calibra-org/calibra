@@ -61,8 +61,8 @@ test.group("/api/v1/admin/notifications", (group) => {
     });
 
     test("lists only the caller's notifications, newest first, with an unread count", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
-        const other = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
+        const other = await UserFactory.apply("owner").create();
         await seedNotification(admin.id, { createdAt: DateTime.utc().minus({ hours: 1 }) } as never);
         await seedNotification(admin.id, { readAt: DateTime.utc(), params: { number: "1043", customer: "x" } } as never);
         await seedNotification(other.id);
@@ -79,7 +79,7 @@ test.group("/api/v1/admin/notifications", (group) => {
     });
 
     test("an order notification with no customer label reads Guest in both locales", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         await seedNotification(admin.id, { params: { number: "1050", customer: "" }, entityId: 999_999 } as never);
         const en = await client.get(URL).header("accept-language", "en").loginAs(admin);
         en.assertStatus(200);
@@ -90,7 +90,7 @@ test.group("/api/v1/admin/notifications", (group) => {
     });
 
     test("an older blank-label order notification is filled from the order at read time", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const named = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
         await addBillingAddress(named.id, { firstName: "Shohreh", lastName: "Mohaddesi", phone: "+989137305871" });
@@ -118,7 +118,7 @@ test.group("/api/v1/admin/notifications", (group) => {
     });
 
     test("filters to unread with the TableView grammar and renders Persian copy", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         await seedNotification(admin.id);
         await seedNotification(admin.id, { readAt: DateTime.utc() } as never);
         const res = await client.get(URL).qs({ "filter[]": "read_at:isnull" }).header("accept-language", "fa").loginAs(admin);
@@ -128,8 +128,8 @@ test.group("/api/v1/admin/notifications", (group) => {
     });
 
     test("marks one read idempotently and 404s for another admin's notification", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
-        const other = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
+        const other = await UserFactory.apply("owner").create();
         const mine = await seedNotification(admin.id);
         const theirs = await seedNotification(other.id);
 
@@ -146,7 +146,7 @@ test.group("/api/v1/admin/notifications", (group) => {
     });
 
     test("marks all read and reports the unread count", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         await seedNotification(admin.id);
         await seedNotification(admin.id);
         const res = await client.post(`${URL}/read-all`).loginAs(admin);
@@ -167,8 +167,8 @@ test.group("admin notification producers", (group) => {
     });
 
     test("placing an order notifies every admin of the shop", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
-        const second = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
+        const second = await UserFactory.apply("owner").create();
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const order = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
 
@@ -185,7 +185,7 @@ test.group("admin notification producers", (group) => {
     });
 
     test("an order notification names the customer from the billing address", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const order = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
         await addBillingAddress(order.id, { firstName: "Mina", lastName: "Karimi", phone: "09121234567" });
@@ -198,7 +198,7 @@ test.group("admin notification producers", (group) => {
     });
 
     test("crossing the low-stock threshold notifies once while unread", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         await InventoryItem.query().where("product_id", String(product.id)).update({ stock_quantity: 6, low_stock_threshold: 5 });
 
@@ -214,7 +214,7 @@ test.group("admin notification producers", (group) => {
     });
 
     test("a new storefront review notifies admins", async ({ client, assert }) => {
-        await UserFactory.apply("admin").create();
+        await UserFactory.apply("owner").create();
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const res = await client.post(`/api/v1/products/${product.id}/reviews`).json({
             reviewer_name: "Mina",

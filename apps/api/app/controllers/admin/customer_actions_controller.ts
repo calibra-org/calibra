@@ -215,9 +215,15 @@ export default class AdminCustomerActionsController {
         };
 
         await withTenantTransaction(async (trx) => {
-            const primary = await Customer.query({ client: trx }).where("id", payload.primary_id).first();
+            const primary = await Customer.query({ client: trx })
+                .where("id", payload.primary_id)
+                .apply((scopes) => scopes.shoppers())
+                .first();
             if (!primary) throw new Exception("Primary customer not found", { status: 404, code: "E_NOT_FOUND" });
-            const duplicates = await Customer.query({ client: trx }).whereIn("id", payload.duplicate_ids).preload("user");
+            const duplicates = await Customer.query({ client: trx })
+                .whereIn("id", payload.duplicate_ids)
+                .apply((scopes) => scopes.shoppers())
+                .preload("user");
             if (duplicates.length !== payload.duplicate_ids.length) {
                 throw new Exception("One or more duplicate customers not found", {
                     status: 404,
@@ -335,7 +341,12 @@ export default class AdminCustomerActionsController {
     private async findCustomerOrFail(id: unknown) {
         const numeric = Number(id);
         if (!Number.isFinite(numeric)) throw new Exception("Customer not found", { status: 404, code: "E_NOT_FOUND" });
-        const customer = await Customer.query().where("id", numeric).whereNull("deleted_at").preload("user").first();
+        const customer = await Customer.query()
+            .where("id", numeric)
+            .whereNull("deleted_at")
+            .apply((scopes) => scopes.shoppers())
+            .preload("user")
+            .first();
         if (!customer) throw new Exception("Customer not found", { status: 404, code: "E_NOT_FOUND" });
         return customer;
     }

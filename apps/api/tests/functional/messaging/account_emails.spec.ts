@@ -1,9 +1,11 @@
+import db from "@adonisjs/lucid/services/db";
 import mail from "@adonisjs/mail/services/main";
 import { test } from "@japa/runner";
 
 import { UserFactory } from "#factories/user_factory";
 import { NotificationMail } from "#mails/notification_mail";
 import Customer from "#models/customer";
+import { createMember } from "#tests/helpers/members";
 import { deliveries, resetMessaging, restoreMessagingDefaults } from "#tests/helpers/messaging";
 
 /** Pull the single-use token out of a rendered reset/invite email. */
@@ -41,12 +43,15 @@ test.group("Messaging / password reset + invite emails", (group) => {
         reset.assertStatus(200);
     });
 
-    test("staff forgot-password links to the shop admin's reset page", async ({ client, assert }) => {
+    test("a staff account's email gets no shopper reset mail", async ({ client, assert }) => {
         const { mails } = mail.fake();
-        const admin = await UserFactory.apply("admin").merge({ email: "reset-admin@example.com" }).create();
-        (await client.post("/api/v1/auth/password/forgot").json({ email: admin.email })).assertStatus(200);
-        const { url } = tokenFrom(mails.sent()[0] as NotificationMail);
-        assert.match(url, /^https:\/\/test\.admin\.raayti\.com\/reset-password\?token=/);
+        const staff = await createMember({ role: "owner", email: "reset-admin@example.com" });
+        (await client.post("/api/v1/auth/password/forgot").json({ email: "reset-admin@example.com" })).assertStatus(200);
+        mails.assertNoneSent();
+        assert.lengthOf(
+            await db.connection("postgres_admin").from("password_reset_tokens").where("user_id", Number(staff.id)),
+            0,
+        );
     });
 
     test("unknown emails still answer 200 and send nothing", async ({ client, assert }) => {
@@ -58,7 +63,7 @@ test.group("Messaging / password reset + invite emails", (group) => {
 
     test("admin send-password-reset emails the customer", async ({ client, assert }) => {
         const { mails } = mail.fake();
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const user = await UserFactory.merge({ email: "linked@example.com" }).create();
         const customer = await Customer.create({
             userId: user.id,
@@ -83,7 +88,7 @@ test.group("Messaging / password reset + invite emails", (group) => {
 
     test("convert-to-account sends an account invite", async ({ client, assert }) => {
         const { mails } = mail.fake();
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const guest = await Customer.create({ firstName: "G", lastName: "G", countryDefault: "IR", status: "active" } as never);
 
         const res = await client

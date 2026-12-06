@@ -16,7 +16,7 @@ import { checkoutWithMock, resetWithMockGateway } from "#tests/helpers/mock_psp"
  */
 
 async function adminUser(displayName = "Maryam") {
-    const admin = await UserFactory.apply("admin").merge({ displayName }).create();
+    const admin = await UserFactory.apply("owner").merge({ displayName }).create();
     await Customer.create({
         userId: admin.id,
         firstName: "Admin",

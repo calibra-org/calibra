@@ -15,6 +15,7 @@ import ShippingZoneMethod from "#models/shipping_zone_method";
 import TaxClass from "#models/tax_class";
 import TaxRate from "#models/tax_rate";
 import type User from "#models/user";
+import { makeUser } from "#tests/helpers/members";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 import { createAdmin, createCategory } from "../catalog/helpers.js";
@@ -91,9 +92,12 @@ test.group("/api/v1/admin/payment-gateways/reorder", (group) => {
 
     test("unauthenticated → 401, non-admin → 403", async ({ client }) => {
         (await client.post("/api/v1/admin/payment-gateways/reorder").json({ ids: [1] })).assertStatus(401);
-        const customer = await createAdmin();
-        customer.role = "customer";
-        await customer.save();
+        const customer = await makeUser({
+            email: `reorder-shopper-${Date.now()}@raayti.dev`,
+            passwordHash: "Passw0rd1!",
+            role: "customer",
+            locale: "fa",
+        });
         (
             await client
                 .post("/api/v1/admin/payment-gateways/reorder")

@@ -3,11 +3,15 @@ import { DateTime } from "luxon";
 
 import User from "#models/user";
 import { recordAuthEvent } from "#services/metrics/domain_metrics";
-import { tenantRequestStats } from "#services/platform/tenant_request_stats";
 import CustomerTransformer from "#transformers/customer_transformer";
 import UserTransformer from "#transformers/user_transformer";
 import { loginValidator } from "#validators/auth/login_validator";
 
+/**
+ * Shopper email-password sign-in on a shop's storefront. Staff sign in once, globally, through their
+ * account (`docs/multi-workspace.md` §2.3); a membership row carries no email or password, so it can
+ * never match here and never obtains an `oat_` token.
+ */
 export default class LoginController {
     /**
      * `User.verifyCredentials` runs the timing-attack-safe lookup + scrypt verify, throwing
@@ -26,7 +30,7 @@ export default class LoginController {
             throw err;
         }
 
-        if (user.deletedAt) {
+        if (user.deletedAt || user.role !== "customer") {
             recordAuthEvent("login_locked");
             return ctx.response.status(401).send({
                 errors: [
@@ -43,7 +47,6 @@ export default class LoginController {
 
         const token = await User.accessTokens.create(user);
         recordAuthEvent("login_success");
-        if (user.role === "admin") tenantRequestStats.recordAdminLogin(Number(user.tenantId));
 
         return {
             user: new UserTransformer(user).toObject(),

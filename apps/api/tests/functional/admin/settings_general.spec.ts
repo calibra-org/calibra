@@ -5,18 +5,18 @@ import FoundationSeeder from "#database/seed_modules/dev/foundation_seeder";
 import CurrenciesSeeder from "#database/seed_modules/system/currencies_seeder";
 import AdminAuditLog from "#models/admin_audit_log";
 import Customer from "#models/customer";
-import User from "#models/user";
 import SettingsService from "#services/settings_service";
 import { truncatePhase03Tables } from "#tests/helpers/db";
+import { makeUser } from "#tests/helpers/members";
 
 async function createAdmin() {
-    const user = await User.create({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await makeUser({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "owner", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR", status: "active" });
     return user;
 }
 
 async function createCustomer() {
-    return User.create({ email: "shopper@raayti.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+    return makeUser({ email: "shopper@raayti.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
 }
 
 const URL = "/api/v1/admin/settings/general";

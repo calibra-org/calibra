@@ -22,7 +22,7 @@ const QUEUE_URL = "/api/v1/admin/orders/exports";
 const OTHER_TENANT_ID = 900_031;
 
 async function adminUser(email?: string) {
-    const admin = await UserFactory.apply("admin")
+    const admin = await UserFactory.apply("owner")
         .merge(email ? { email } : {})
         .create();
     await Customer.create({ userId: admin.id, firstName: "Admin", lastName: "User", countryDefault: "IR" });

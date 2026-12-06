@@ -5,7 +5,7 @@ import { ComposerRuleException } from "#exceptions/domain_exceptions";
 import type ComposerSession from "#models/composer_session";
 import User from "#models/user";
 import { findLiveSession, revokeUserSessions, touchSession } from "#services/composer/session_service";
-import { isShopOwner } from "#services/shop_owner";
+import { isDesigner } from "#services/members/designer";
 import { maybeTenantId } from "#services/tenant_context";
 
 /** The header the shop's editor BFF forwards the editor session token in. */
@@ -37,11 +37,11 @@ export default class ComposerSessionMiddleware {
             );
         }
         const user = await User.find(session.userId);
-        if (!user || !isShopOwner(user) || BigInt(user.tenantId) !== tenantId) {
+        if (!user || !(await isDesigner(user, tenantId))) {
             await revokeUserSessions(tenantId, session.userId, "user_disabled");
             throw new ComposerRuleException(
                 "E_COMPOSER_FORBIDDEN",
-                ctx.i18n.t("messages.errors.composer.forbidden", {}, "Only the shop's owners can design this shop."),
+                ctx.i18n.t("messages.errors.composer.forbidden", {}, "Only the shop's owners and admins can design this shop."),
                 403,
             );
         }

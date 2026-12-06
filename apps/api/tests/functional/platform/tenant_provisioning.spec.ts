@@ -1,6 +1,8 @@
 import { test } from "@japa/runner";
 
+import { AccountFactory } from "#database/factories/account_factory";
 import {
+    AccountUnverified,
     OwnerContactMissing,
     PlanArchived,
     PlanNotFound,
@@ -23,7 +25,7 @@ function input(overrides: Partial<ProvisionInput> = {}): ProvisionInput {
         name: "Shop",
         planKey: "starter",
         currencyCode: "IRR",
-        ownerEmail: "owner@provision.test",
+        ownerEmail: `owner-${uid()}@provision.test`,
         ...overrides,
     };
 }
@@ -45,14 +47,56 @@ test.group("Tenant provisioning", (group) => {
             input({ ownerEmail: null, ownerPhone: " +98 912 111 2233 " }),
         );
         const owner = await admin().from("users").where("id", result.ownerUserId).firstOrFail();
-        assert.equal(owner.phone, "09121112233");
-        assert.isTrue(owner.is_shop_owner);
+        assert.equal(owner.role, "owner");
+        assert.isNull(owner.phone, "the membership row carries no contact");
+        const account = await admin().from("accounts").where("id", owner.account_id).firstOrFail();
+        assert.equal(account.phone, "09121112233");
+        assert.isNull(account.phone_verified_at, "an operator-typed phone is never verified");
     });
 
     test("keeps a phone that is not an Iranian mobile as typed", async ({ assert }) => {
         const result = await new TenantProvisioningService().provision(input({ ownerPhone: "+4915112345678" }));
         const owner = await admin().from("users").where("id", result.ownerUserId).firstOrFail();
-        assert.equal(owner.phone, "+4915112345678");
+        const account = await admin().from("accounts").where("id", owner.account_id).firstOrFail();
+        assert.equal(account.phone, "+4915112345678");
+    });
+
+    test("a new owner email creates an account with a generated password, once", async ({ assert }) => {
+        const email = `fresh-${uid()}@provision.test`;
+        const result = await new TenantProvisioningService().provision(input({ ownerEmail: email }));
+        assert.isTrue(result.accountCreated);
+        assert.isString(result.generatedPassword);
+        const account = await admin().from("accounts").where("email", email).firstOrFail();
+        assert.equal(Number(account.id), result.ownerAccountId);
+        assert.isNull(account.email_verified_at);
+        const membership = await admin().from("users").where("id", result.ownerUserId).firstOrFail();
+        assert.equal(Number(membership.account_id), result.ownerAccountId);
+        assert.isNull(membership.password_hash);
+    });
+
+    test("an account with that email verified is attached: no new account, its password untouched", async ({ assert }) => {
+        const email = `verified-${uid()}@provision.test`;
+        const account = await AccountFactory.merge({ email }).create();
+        const before = (await admin().from("accounts").where("id", Number(account.id)).firstOrFail()).password_hash;
+
+        const result = await new TenantProvisioningService().provision(input({ ownerEmail: email }));
+        assert.isFalse(result.accountCreated);
+        assert.isNull(result.generatedPassword);
+        assert.equal(result.ownerAccountId, Number(account.id));
+        const after = await admin().from("accounts").where("id", Number(account.id)).firstOrFail();
+        assert.equal(after.password_hash, before);
+        const count = await admin().from("accounts").where("email", email).count("* as n").first();
+        assert.equal(Number(count?.n), 1);
+    });
+
+    test("an account holding that email unverified throws AccountUnverified and creates no shop", async ({ assert }) => {
+        const email = `unverified-${uid()}@provision.test`;
+        await AccountFactory.merge({ email, emailVerifiedAt: null }).create();
+        const slug = uid();
+        const err = await rejection(new TenantProvisioningService().provision(input({ slug, ownerEmail: email })));
+        assert.instanceOf(err, AccountUnverified);
+        assert.equal((err as AccountUnverified).contact, "email");
+        assert.isNull(await admin().from("tenants").where("slug", slug).first());
     });
 
     test("{name} throws {error}")
@@ -70,7 +114,7 @@ test.group("Tenant provisioning", (group) => {
 
     test("an archived plan throws PlanArchived", async ({ assert }) => {
         const plan = await createPricedPlan();
-        await admin().from("plans").where("id", plan.id).update({ archived_at: new Date() });
+        await admin().from("plans").where("id", Number(plan.id)).update({ archived_at: new Date() });
         const err = await rejection(new TenantProvisioningService().provision(input({ planKey: plan.key })));
         assert.instanceOf(err, PlanArchived);
     });
@@ -86,7 +130,7 @@ test.group("Tenant provisioning", (group) => {
     test("a slug whose subdomain an archived tenant still holds throws SlugTaken", async ({ assert }) => {
         const slug = uid();
         const first = await new TenantProvisioningService().provision(input({ slug }));
-        await admin().from("tenants").where("id", first.id).update({ status: "archived" });
+        await admin().from("tenants").where("id", Number(first.id)).update({ status: "archived" });
         const err = await rejection(new TenantProvisioningService().provision(input({ slug })));
         assert.instanceOf(err, SlugTaken);
     });
@@ -135,7 +179,7 @@ test.group("Tenant provisioning", (group) => {
         const archived = letters();
         await new TenantProvisioningService().provision(input({ slug: live }));
         const gone = await new TenantProvisioningService().provision(input({ slug: archived }));
-        await admin().from("tenants").where("id", gone.id).update({ status: "archived" });
+        await admin().from("tenants").where("id", Number(gone.id)).update({ status: "archived" });
 
         const taken = await takenOnPlatform([live, archived, "cp-free-label"]);
         assert.sameMembers([...taken], [live, archived]);

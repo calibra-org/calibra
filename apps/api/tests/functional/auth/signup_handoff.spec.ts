@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
+import { createMember } from "#tests/helpers/members";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /**
@@ -47,26 +48,15 @@ async function ensureOtherTenant(): Promise<void> {
     await invalidateTenantResolution();
 }
 
-/** An owner (role admin, `is_shop_owner`) of `tenantId` with a normalised mobile. */
+/** An owner membership of `tenantId` whose account has a normalised mobile. */
 async function createOwner(tenantId: number, options: { deleted?: boolean } = {}): Promise<{ id: number; phone: string }> {
     counter += 1;
-    const now = DateTime.utc().toSQL()!;
     const phone = `093${randomInt(10_000_000, 99_999_999)}`;
-    const [row] = await admin()
-        .table("users")
-        .insert({
-            tenant_id: tenantId,
-            email: `handoff-owner-${counter}-${Date.now()}@signup.test`,
-            phone,
-            password_hash: "x",
-            role: "admin",
-            locale: "fa",
-            created_at: now,
-            updated_at: now,
-            deleted_at: options.deleted ? now : null,
-        })
-        .returning(["id"]);
-    return { id: Number(row.id), phone };
+    const member = await createMember({ tenantId, email: `handoff-owner-${counter}-${Date.now()}@signup.test`, phone });
+    if (options.deleted) {
+        await admin().from("users").where("id", Number(member.id)).update({ deleted_at: DateTime.utc().toSQL()! });
+    }
+    return { id: Number(member.id), phone };
 }
 
 /** A raw `sgh_` code stored (as its sha256) for `userId` on `tenantId`. */
@@ -128,7 +118,7 @@ test.group("Auth signup handoff (E6)", (group) => {
 
         const me = await client.get("/api/v1/auth/me").bearerToken(data.token.value);
         me.assertStatus(200);
-        assert.isTrue(me.body().is_shop_owner);
+        assert.equal(me.body().user.role, "owner");
         assert.isNull(me.body().impersonated_by ?? null);
 
         assert.isNotNull(await consumedAt(code));
@@ -136,7 +126,7 @@ test.group("Auth signup handoff (E6)", (group) => {
             .from("admin_audit_log")
             .where("tenant_id", TEST_TENANT_ID)
             .where("action", "auth.signup_handoff")
-            .where("entity_id", owner.id)
+            .where("entity_id", Number(owner.id))
             .first();
         assert.exists(audit);
 

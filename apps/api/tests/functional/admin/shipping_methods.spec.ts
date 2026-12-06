@@ -5,12 +5,13 @@ import Region from "#models/region";
 import ShippingMethod from "#models/shipping_method";
 import ShippingZone from "#models/shipping_zone";
 import ShippingZoneMethod from "#models/shipping_zone_method";
-import User from "#models/user";
+import type User from "#models/user";
 import { createTaxableProduct, resetWithFoundation } from "#tests/helpers/cart";
+import { makeUser } from "#tests/helpers/members";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
-async function createUser(role: "admin" | "customer", tag = "methods"): Promise<User> {
-    const user = await User.create({ email: `${role}-${tag}@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+async function createUser(role: "owner" | "customer", tag = "methods"): Promise<User> {
+    const user = await makeUser({ email: `${role}-${tag}@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "M", countryDefault: "IR" });
     return user;
 }
@@ -19,7 +20,7 @@ test.group("/api/v1/admin/shipping-methods", (group) => {
     let admin: User;
     group.each.setup(async () => {
         const cleanup = await truncateAndCleanup();
-        admin = await createUser("admin");
+        admin = await createUser("owner");
         return cleanup;
     });
 
@@ -99,7 +100,7 @@ test.group("/api/v1/admin/shipping-zones/:zone_id/methods", (group) => {
 
     group.each.setup(async () => {
         const cleanup = await truncateAndCleanup();
-        admin = await createUser("admin", "zone-methods");
+        admin = await createUser("owner", "zone-methods");
         zone = await ShippingZone.create({ name: "Iran", isFallback: true });
         flat = await ShippingMethod.create({ code: "flat_rate", titleDefault: "Flat rate" });
         free = await ShippingMethod.create({ code: "free_shipping", titleDefault: "Free shipping" });
@@ -226,7 +227,7 @@ test.group("admin shipping writes reach the storefront rates", (group) => {
     });
 
     test("disabling a zone method drops it from cached cart shipping rates", async ({ client, assert }) => {
-        const admin = await createUser("admin", "rates-cache");
+        const admin = await createUser("owner", "rates-cache");
         const product = await createTaxableProduct({ regularPrice: 5_000_000 });
         const tehran = await Region.findByOrFail("code", "IR-24");
         const seeded = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 1 });

@@ -1,4 +1,3 @@
-import hash from "@adonisjs/core/services/hash";
 import logger from "@adonisjs/core/services/logger";
 import db from "@adonisjs/lucid/services/db";
 import mail from "@adonisjs/mail/services/main";
@@ -7,6 +6,9 @@ import crypto from "node:crypto";
 
 import { PlatformError } from "#exceptions/platform_error";
 import { OwnerInviteMail } from "#mails/owner_invite_mail";
+import { AccountService } from "#services/accounts/account_service";
+import { generateTemporaryPassword } from "#services/accounts/temporary_password";
+import { ShopMembers } from "#services/members/shop_members";
 import { adminUrlFor } from "#services/platform/admin_url";
 import env from "#start/env";
 
@@ -19,24 +21,16 @@ function admin() {
     return db.connection("postgres_admin");
 }
 
-/**
- * 20-char URL-safe random password (120 bits). Re-rolled until it carries a letter and a digit so it
- * also satisfies the password-reset rule if the owner pastes it there. Only ever returned once and
- * hashed at rest.
- */
-export function generateTemporaryPassword(): string {
-    for (;;) {
-        const candidate = crypto.randomBytes(15).toString("base64url");
-        if (/[A-Za-z]/.test(candidate) && /\d/.test(candidate)) return candidate;
-    }
-}
+export { generateTemporaryPassword };
 
 function sha256(value: string): string {
     return crypto.createHash("sha256").update(value).digest("hex");
 }
 
 export interface OwnerRow {
+    /** The owner's membership id (`users.id`). */
     id: number;
+    accountId: number;
     tenantId: number;
     email: string | null;
     phone: string | null;
@@ -49,30 +43,26 @@ export interface OwnerCredentials {
 }
 
 /**
- * Owner hand-off for a freshly provisioned (or locked-out) shop. The owner is the tenant's
- * lowest-id, non-deleted `admin` user. Every secret here is single-use and hashed at rest:
+ * Owner hand-off for a freshly provisioned (or locked-out) shop. The owner is the shop's primary
+ * owner (`ShopMembers.primaryOwner`: the live `owner` membership with the lowest id), and the
+ * credentials are its **account's** (`docs/multi-workspace.md` §5.1). Every secret here is single-use
+ * and hashed at rest:
  *
- * - **Invite:** a `password_reset_tokens` row with `purpose='invite'` (SHA-256 digest only, 7-day
- *   TTL) whose plaintext travels exclusively inside the {@link OwnerInviteMail} link. Older unused
- *   invites are burned when a new one is issued, so only the latest link works.
- * - **Reset credentials:** rotates the password to a fresh random one, revokes every bearer token
- *   and every outstanding reset/invite token, and returns the plaintext to the caller once.
+ * - **Invite:** a `password_reset_tokens` row keyed on the account (`account_id`, `purpose='invite'`,
+ *   SHA-256 digest only, 7-day TTL) whose plaintext travels exclusively inside the
+ *   {@link OwnerInviteMail} link. Older unused invites are burned when a new one is issued, so only
+ *   the latest link works. (P3-team replaces this with a team invitation.)
+ * - **Reset credentials:** account-wide. It goes through `AccountService.setPassword`, so the person
+ *   is signed out of **every** shop (every `act_` token deleted, every reset token burned, Composer
+ *   sessions revoked), and returns the plaintext to the caller once.
  *
- * Runs on `postgres_admin` (control-plane, no request tenant context). `password_reset_tokens` is a
- * global table keyed by user, so per-tenant scoping goes through the owner's `users.tenant_id`.
+ * Runs on `postgres_admin` (control-plane, no request tenant context).
  */
 export class OwnerCredentialsService {
     async findOwner(tenantId: number): Promise<OwnerRow | null> {
-        const row = await admin()
-            .from("users")
-            .where("tenant_id", tenantId)
-            .where("role", "admin")
-            .whereNull("deleted_at")
-            .orderBy("id", "asc")
-            .select("id", "tenant_id", "email", "phone")
-            .first();
-        if (!row) return null;
-        return { id: Number(row.id), tenantId: Number(row.tenant_id), email: row.email ?? null, phone: row.phone ?? null };
+        const owner = await ShopMembers.primaryOwner(tenantId);
+        if (!owner) return null;
+        return { id: owner.userId, accountId: owner.accountId, tenantId, email: owner.email, phone: owner.phone };
     }
 
     /**
@@ -90,7 +80,7 @@ export class OwnerCredentialsService {
 
         const recent = await admin()
             .from("password_reset_tokens")
-            .whereIn("user_id", admin().from("users").where("tenant_id", tenantId).select("id"))
+            .where("account_id", owner.accountId)
             .where("purpose", "invite")
             .where("created_at", ">", DateTime.utc().minus({ hours: 1 }).toSQL()!)
             .count("* as n")
@@ -105,12 +95,12 @@ export class OwnerCredentialsService {
         await admin().transaction(async (trx) => {
             await trx
                 .from("password_reset_tokens")
-                .where("user_id", owner.id)
+                .where("account_id", owner.accountId)
                 .where("purpose", "invite")
                 .whereNull("used_at")
                 .update({ used_at: now.toSQL()!, updated_at: now.toSQL()! });
             await trx.table("password_reset_tokens").insert({
-                user_id: owner.id,
+                account_id: owner.accountId,
                 token_hash: sha256(token),
                 purpose: "invite",
                 expires_at: expiresAt.toSQL()!,
@@ -134,7 +124,10 @@ export class OwnerCredentialsService {
         return { sent, expires_at: expiresAt.toISO()! };
     }
 
-    /** Rotate the owner's password, revoke their sessions + pending tokens, and return the new secret once. */
+    /**
+     * Rotate the primary owner's **account** password, sign them out of every shop (tokens, reset
+     * tokens, Composer sessions), and return the new secret once.
+     */
     async resetCredentials(tenantId: number): Promise<OwnerCredentials> {
         const tenant = await admin().from("tenants").where("id", tenantId).whereNull("deleted_at").first();
         if (!tenant) throw new PlatformError(404, "E_TENANT_NOT_FOUND", "Tenant not found");
@@ -142,17 +135,7 @@ export class OwnerCredentialsService {
         if (!owner) throw new PlatformError(404, "E_NO_OWNER", "This shop has no owner account");
 
         const password = generateTemporaryPassword();
-        const passwordHash = await hash.use("scrypt").make(password);
-        const now = DateTime.utc().toSQL()!;
-        await admin().transaction(async (trx) => {
-            await trx.from("users").where("id", owner.id).update({ password_hash: passwordHash, updated_at: now });
-            await trx.from("auth_access_tokens").where("tokenable_id", owner.id).delete();
-            await trx
-                .from("password_reset_tokens")
-                .where("user_id", owner.id)
-                .whereNull("used_at")
-                .update({ used_at: now, updated_at: now });
-        });
+        await AccountService.setPassword(owner.accountId, password, { reason: "password" });
 
         return {
             login: (owner.email ?? owner.phone) as string,

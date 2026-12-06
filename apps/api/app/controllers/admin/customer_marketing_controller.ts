@@ -130,7 +130,11 @@ export default class AdminCustomerMarketingController {
     private async findCustomerOrFail(id: unknown) {
         const numeric = Number(id);
         if (!Number.isFinite(numeric)) throw new Exception("Customer not found", { status: 404, code: "E_NOT_FOUND" });
-        const customer = await Customer.query().where("id", numeric).whereNull("deleted_at").first();
+        const customer = await Customer.query()
+            .where("id", numeric)
+            .whereNull("deleted_at")
+            .apply((scopes) => scopes.shoppers())
+            .first();
         if (!customer) throw new Exception("Customer not found", { status: 404, code: "E_NOT_FOUND" });
         return customer;
     }

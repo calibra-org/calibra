@@ -8,7 +8,7 @@ const OPS_TZ = "Asia/Tehran";
 const COUNTED_SQL = "('processing','completed','refunded')";
 
 /** Metrics this service owns (overwritten per day). Request metrics are written by `TenantRequestStats`. */
-export const ROLLUP_METRICS = ["orders", "gmv", "products", "owners", "storage_bytes"] as const;
+export const ROLLUP_METRICS = ["orders", "gmv", "products", "owners", "members", "storage_bytes"] as const;
 
 /**
  * Nightly per-tenant usage rollup into `tenant_usage_daily` (spec §3.5). For one Tehran day it
@@ -16,7 +16,7 @@ export const ROLLUP_METRICS = ["orders", "gmv", "products", "owners", "storage_b
  *
  *  - `orders` / `gmv` — realized orders and their `grand_total` (minor units) created inside the
  *    day's Tehran bounds, using the same counted statuses as the fleet metrics;
- *  - `products`, `owners` (shop owner accounts), `storage_bytes` — point-in-time gauges as of the run
+ *  - `products`, `owners` (owner memberships), `members` (every live team membership), `storage_bytes` — point-in-time gauges as of the run
  *    (skipped with `gauges: false`, which the history backfill uses for past days — a gauge read
  *    today says nothing about a day three months ago).
  *
@@ -53,13 +53,23 @@ export class UsageRollupService {
         const gauges = await admin.rawQuery(
             `INSERT INTO tenant_usage_daily (tenant_id, day, metric, value, created_at, updated_at)
              SELECT t.id, :day, m.metric,
-                    CASE m.metric WHEN 'products' THEN COALESCE(p.n, 0) WHEN 'owners' THEN COALESCE(u.n, 0) ELSE COALESCE(md.bytes, 0) END,
+                    CASE m.metric
+                        WHEN 'products' THEN COALESCE(p.n, 0)
+                        WHEN 'owners' THEN COALESCE(u.owners, 0)
+                        WHEN 'members' THEN COALESCE(u.members, 0)
+                        ELSE COALESCE(md.bytes, 0)
+                    END,
                     now(), now()
              FROM tenants t
-             CROSS JOIN (VALUES ('products'), ('owners'), ('storage_bytes')) AS m(metric)
+             CROSS JOIN (VALUES ('products'), ('owners'), ('members'), ('storage_bytes')) AS m(metric)
              LEFT JOIN (SELECT tenant_id, COUNT(*)::bigint AS n FROM products WHERE deleted_at IS NULL GROUP BY tenant_id) p
                     ON p.tenant_id = t.id
-             LEFT JOIN (SELECT tenant_id, COUNT(*)::bigint AS n FROM users WHERE role = 'admin' AND deleted_at IS NULL GROUP BY tenant_id) u
+             LEFT JOIN (
+                 SELECT tenant_id,
+                        COUNT(*) FILTER (WHERE role = 'owner')::bigint AS owners,
+                        COUNT(*)::bigint AS members
+                 FROM users WHERE role <> 'customer' AND deleted_at IS NULL GROUP BY tenant_id
+             ) u
                     ON u.tenant_id = t.id
              LEFT JOIN (SELECT tenant_id, COALESCE(SUM(size_bytes), 0)::bigint AS bytes FROM media GROUP BY tenant_id) md
                     ON md.tenant_id = t.id

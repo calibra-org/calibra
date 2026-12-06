@@ -10,28 +10,40 @@ import {
     SlugReserved,
     SlugTaken,
 } from "#exceptions/provisioning_errors";
-import User from "#models/user";
+import { AccountService, type ResolvedAccount } from "#services/accounts/account_service";
 import { normalizeIranianMobile } from "#services/messaging/phone";
 import type { BillingCycle } from "#services/platform/billing_dates";
 import { shopDomainSuffix } from "#services/platform/domain_suffixes";
 import { InvoiceService } from "#services/platform/invoice_service";
-import { generateTemporaryPassword } from "#services/platform/owner_credentials_service";
-import { isReservedSlug } from "#services/platform/reserved_slugs";
+import { isAllDigitSlug, isReservedSlug } from "#services/platform/reserved_slugs";
 import { SubscriptionService } from "#services/platform/subscription_service";
 import { CARRIERS } from "#services/shipping/carriers";
 import { DEFAULT_WORKING_DAYS } from "#services/shipping/delivery_estimate";
 import { type BrandingSettingsInput, brandingSettingRows } from "#services/storefront_branding_service";
 import { DEFAULT_STOREFRONT_TEMPLATE } from "#services/storefront_templates";
-import { runWithTenant } from "#services/tenant_context";
 
 export interface ProvisionInput {
     slug: string;
     name: string;
     planKey: string;
     currencyCode: string;
+    /**
+     * The account that owns the new shop, already resolved by the caller (signup's
+     * `resolveForSignup`). When set, the contact and password fields below are ignored.
+     */
+    ownerAccountId?: number | null;
+    /**
+     * How the owner account is found from the contacts when `ownerAccountId` is unset: `operator`
+     * (console, CLI: `resolveForOperator`, verified contacts only, the default) or `seed` (dev seeders:
+     * by email, both contacts marked verified).
+     */
+    ownerResolution?: "operator" | "seed";
     ownerEmail?: string | null;
     ownerPhone?: string | null;
     ownerPassword?: string | null;
+    ownerDisplayName?: string | null;
+    /** Stamped as `tenants.created_by_account_id` (the shop counts against that account's cap). */
+    createdByAccountId?: number | null;
     /** Initial branding overrides (palette / tagline / logo). Unset tokens fall back to the defaults. */
     branding?: BrandingSettingsInput;
     /** Storefront locale + initial template. Default to Persian / `bazaar` (`DEFAULT_STOREFRONT_TEMPLATE`) when unset. */
@@ -59,14 +71,18 @@ export interface ProvisionBillingInput {
 export interface ProvisionResult {
     id: number;
     slug: string;
+    /** The owner membership (`users.id`, role `owner`). */
     ownerUserId: number;
+    ownerAccountId: number;
+    /** Whether provisioning created the owner account (else an existing one was attached). */
+    accountCreated: boolean;
     subscriptionId: number;
     /** The issued setup-fee invoice, when a setup fee applied. */
     setupInvoiceId: number | null;
     /**
-     * The generated owner password, present only when the caller didn't pass `ownerPassword`. The
-     * caller must hand it to the operator exactly once and never log or persist it — only its hash
-     * is stored.
+     * The generated owner password, present only when provisioning created the account and the caller
+     * didn't pass `ownerPassword`. The caller must hand it to the operator exactly once and never log
+     * or persist it — only its hash is stored. An attached account keeps its own password (`null`).
      */
     generatedPassword: string | null;
 }
@@ -90,17 +106,15 @@ interface CheckedProvision {
     slug: string;
     domain: string;
     ownerEmail: string | null;
-    ownerPhone: string | null;
-    ownerPassword: string;
-    generatedPassword: string | null;
+    owner: ResolvedAccount;
     plan: PlanRow;
     now: string;
 }
 
 /**
- * The canonical slug and owner contact, or a typed error. Emails are lowercased; phones are stored
- * in the local `09…` form when they are an Iranian mobile (so phone login finds the owner however
- * the operator typed it), else as typed.
+ * The canonical slug and owner contact, or a typed error. Emails are lowercased; phones are kept in
+ * the local `09…` form when they are an Iranian mobile, else as typed. A contact is required only
+ * when the caller did not resolve the owner account itself (`ownerAccountId`).
  */
 export function normalizeProvisionInput(input: ProvisionInput): {
     slug: string;
@@ -109,11 +123,11 @@ export function normalizeProvisionInput(input: ProvisionInput): {
 } {
     const slug = input.slug.toLowerCase().trim();
     if (isReservedSlug(slug)) throw new SlugReserved(slug);
-    if (!SLUG_FORMAT.test(slug)) throw new SlugInvalid(slug);
+    if (!SLUG_FORMAT.test(slug) || isAllDigitSlug(slug)) throw new SlugInvalid(slug);
     const ownerEmail = input.ownerEmail?.trim().toLowerCase() || null;
     const typedPhone = input.ownerPhone?.trim() || null;
     const ownerPhone = typedPhone ? (normalizeIranianMobile(typedPhone) ?? typedPhone) : null;
-    if (!ownerEmail && !ownerPhone) throw new OwnerContactMissing();
+    if (!input.ownerAccountId && !ownerEmail && !ownerPhone) throw new OwnerContactMissing();
     return { slug, ownerEmail, ownerPhone };
 }
 
@@ -126,7 +140,7 @@ function isSlugUniqueViolation(err: unknown): boolean {
  * Creates a tenant end-to-end: the `tenants` row, its primary subdomain, per-tenant defaults (Iran
  * tax class + 9% VAT rate, a fallback shipping zone + an Iran Post (Pishtaz) carrier method with
  * fa/en titles, the core `settings` groups (incl. the Saturday–Thursday dispatch calendar),
- * a cash-on-delivery payment gateway), and the owner shop-admin user — all in one `postgres_admin`
+ * a cash-on-delivery payment gateway), and the owner membership (linked to a global account) — all in one `postgres_admin`
  * transaction. Used by the seeder and (Phase 5) the control-plane API. Also creates the shop's
  * subscription (trial / cycle / custom price from `billing`) so every new tenant is billable.
  *
@@ -158,14 +172,6 @@ export class TenantProvisioningService {
      */
     async provisionInTrx(trx: TransactionClientContract, input: ProvisionInput): Promise<ProvisionResult> {
         const { slug, ownerEmail, ownerPhone } = normalizeProvisionInput(input);
-
-        /**
-         * No caller-supplied password → a random one (never a shared default). Seeders and the CLI may
-         * still pass an explicit password for reproducible demo logins.
-         */
-        const generatedPassword = input.ownerPassword ? null : generateTemporaryPassword();
-        const ownerPassword = input.ownerPassword ?? (generatedPassword as string);
-
         const now = DateTime.utc().toSQL()!;
         const plan = (await trx.from("plans").where("key", input.planKey).first()) as (PlanRow & { archived_at: unknown }) | null;
         if (!plan) throw new PlanNotFound(input.planKey);
@@ -181,22 +187,59 @@ export class TenantProvisioningService {
             .first();
         if (taken) throw new SlugTaken(slug);
 
+        const owner = await this.resolveOwner(trx, input, ownerEmail, ownerPhone);
         try {
-            return await this.insertTenant(trx, input, {
-                slug,
-                domain,
-                ownerEmail,
-                ownerPhone,
-                ownerPassword,
-                generatedPassword,
-                plan,
-                now,
-            });
+            return await this.insertTenant(trx, input, { slug, domain, ownerEmail, owner, plan, now });
         } catch (err) {
             /** A create that raced past the check above: one of the two unique slug/subdomain indexes fired. */
             if (isSlugUniqueViolation(err)) throw new SlugTaken(slug);
             throw err;
         }
+    }
+
+    /**
+     * The owner account (`docs/multi-workspace.md` §5.1): the caller's `ownerAccountId`, else
+     * `resolveForOperator` (verified contacts attach, an unverified match throws `AccountUnverified`,
+     * otherwise a new account with a generated password unless one is given), else for seeders an
+     * upsert by email. Never writes a credential onto the membership row.
+     */
+    private async resolveOwner(
+        trx: TransactionClientContract,
+        input: ProvisionInput,
+        ownerEmail: string | null,
+        ownerPhone: string | null,
+    ): Promise<ResolvedAccount> {
+        if (input.ownerAccountId) {
+            const account = (await trx
+                .from("accounts")
+                .where("id", input.ownerAccountId)
+                .select("display_name", "locale")
+                .first()) as {
+                display_name: string | null;
+                locale: string | null;
+            } | null;
+            if (!account) throw new Error(`provisioning: account ${input.ownerAccountId} does not exist`);
+            return {
+                accountId: Number(input.ownerAccountId),
+                created: false,
+                displayName: account.display_name,
+                locale: account.locale ?? "fa",
+                generatedPassword: null,
+            };
+        }
+        if (input.ownerResolution === "seed") {
+            if (!ownerEmail || !input.ownerPassword) throw new OwnerContactMissing();
+            return AccountService.upsertForSeed(
+                { email: ownerEmail, phone: ownerPhone, password: input.ownerPassword, displayName: input.ownerDisplayName },
+                trx,
+            );
+        }
+        return AccountService.resolveForOperator(trx, {
+            email: ownerEmail,
+            phone: ownerPhone,
+            password: input.ownerPassword,
+            displayName: input.ownerDisplayName,
+        });
     }
 
     /** The writes of {@link provisionInTrx} once the input and the plan have been checked. */
@@ -205,7 +248,7 @@ export class TenantProvisioningService {
         input: ProvisionInput,
         p: CheckedProvision,
     ): Promise<ProvisionResult> {
-        const { slug, domain, ownerEmail, ownerPhone, ownerPassword, generatedPassword, plan, now } = p;
+        const { slug, domain, ownerEmail, owner, plan, now } = p;
         const tenantRows = await trx
             .table("tenants")
             .insert({
@@ -217,6 +260,7 @@ export class TenantProvisioningService {
                 template_key: input.templateKey ?? DEFAULT_STOREFRONT_TEMPLATE,
                 currency_code: input.currencyCode,
                 primary_locale: input.primaryLocale ?? "fa",
+                created_by_account_id: input.createdByAccountId ?? null,
                 created_at: now,
                 updated_at: now,
             })
@@ -262,21 +306,30 @@ export class TenantProvisioningService {
         await trx.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenantId)]);
         await this.seedDefaults(trx, tenantId, now, input.branding ?? {}, input.name);
 
-        const ownerUserId = await runWithTenant(BigInt(tenantId), trx, async () => {
-            const user = new User();
-            user.tenantId = tenantId;
-            if (ownerEmail) user.email = ownerEmail;
-            if (ownerPhone) user.phone = ownerPhone;
-            user.passwordHash = ownerPassword;
-            user.role = "admin";
-            /** The provisioned admin is the shop's first owner (more are added from the console). */
-            user.isShopOwner = true;
-            user.locale = "fa";
-            await user.save();
-            return Number(user.id);
-        });
+        /** The owner membership: the account link and the role only, never an email, phone or hash. */
+        const [membership] = (await trx
+            .table("users")
+            .insert({
+                tenant_id: tenantId,
+                account_id: owner.accountId,
+                role: "owner",
+                display_name: input.ownerDisplayName?.trim() || null,
+                locale: owner.locale,
+                created_at: now,
+                updated_at: now,
+            })
+            .returning(["id"])) as Array<{ id: number | string }>;
 
-        return { id: tenantId, slug, ownerUserId, subscriptionId: subscription.id, setupInvoiceId, generatedPassword };
+        return {
+            id: tenantId,
+            slug,
+            ownerUserId: Number(membership.id),
+            ownerAccountId: owner.accountId,
+            accountCreated: owner.created,
+            subscriptionId: subscription.id,
+            setupInvoiceId,
+            generatedPassword: owner.generatedPassword,
+        };
     }
 
     /**

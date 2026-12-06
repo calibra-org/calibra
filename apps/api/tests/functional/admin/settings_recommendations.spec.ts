@@ -1,17 +1,18 @@
 import { test } from "@japa/runner";
 
 import Customer from "#models/customer";
-import User from "#models/user";
+import type User from "#models/user";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { isPersonalizationActive, setRolloutPercent } from "#services/recs/rollout";
 import { readRecommendationsSettings } from "#services/recs/settings";
 import SettingsService from "#services/settings_service";
+import { makeUser } from "#tests/helpers/members";
 import { clearRecsFixtures, inTenant } from "#tests/helpers/recs";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
-async function createUser(role: "admin" | "customer"): Promise<User> {
-    const user = await User.create({ email: `${role}-recs@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+async function createUser(role: "owner" | "customer"): Promise<User> {
+    const user = await makeUser({ email: `${role}-recs@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "R", countryDefault: "IR" });
     return user;
 }
@@ -31,7 +32,7 @@ test.group("/api/v1/admin/settings/recommendations (D-Q3)", (group) => {
     });
 
     test("personalization is on by default", async ({ client, assert }) => {
-        const admin = await createUser("admin");
+        const admin = await createUser("owner");
         const response = await client.get("/api/v1/admin/settings/recommendations").withGuard("api").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -39,7 +40,7 @@ test.group("/api/v1/admin/settings/recommendations (D-Q3)", (group) => {
     });
 
     test("the owner switches it off: personal mode stops even inside the rollout", async ({ client, assert }) => {
-        const admin = await createUser("admin");
+        const admin = await createUser("owner");
         await setRolloutPercent(100);
         assert.isTrue(await inTenant(TEST_TENANT_ID, () => isPersonalizationActive()));
 
@@ -57,7 +58,7 @@ test.group("/api/v1/admin/settings/recommendations (D-Q3)", (group) => {
     });
 
     test("the public tenant profile carries recs_active, busted by the switch and by the rollout", async ({ client, assert }) => {
-        const admin = await createUser("admin");
+        const admin = await createUser("owner");
         await setRolloutPercent(100);
         const profile = async () => {
             const response = await client.get("/api/v1/storefront/tenant").header("X-Raayti-Tenant", String(TEST_TENANT_ID));
@@ -89,7 +90,7 @@ test.group("/api/v1/admin/settings/recommendations (D-Q3)", (group) => {
     });
 
     test("a non-boolean value is a 422", async ({ client }) => {
-        const admin = await createUser("admin");
+        const admin = await createUser("owner");
         const response = await client
             .patch("/api/v1/admin/settings/recommendations")
             .withGuard("api")

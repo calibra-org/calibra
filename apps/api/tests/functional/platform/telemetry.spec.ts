@@ -2,6 +2,8 @@ import type { ApiClient } from "@japa/api-client";
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
+import { AccountFactory } from "#database/factories/account_factory";
+import User from "#models/user";
 import {
     DomainProbeService,
     probeLimits,
@@ -15,7 +17,8 @@ import { admin, operatorToken, provisionShop, resetPlatformFixtures, uid } from 
 
 /**
  * Usage telemetry (M6): the additive request-stats flush, the middleware counting served requests
- * (and never the early 503 gate), shop-admin sign-ins + activity, the idempotent daily rollup, and
+ * (and never the early 503 gate), member activity, the idempotent daily rollup (incl. the owners and
+ * members gauges), and
  * the real domain recheck with scripted DNS / TLS adapters (no network) incl. the 504 budget.
  */
 async function usage(tenantId: number, metric: string, day?: string): Promise<number | null> {
@@ -108,25 +111,24 @@ test.group("Platform telemetry", (group) => {
         assert.isNull(await usage(shop.id, "requests_5xx", today()));
     });
 
-    test("a shop-admin sign-in and admin requests record logins and last activity", async ({ client, assert }) => {
+    test("a member's admin requests record activity", async ({ client, assert }) => {
         const pat = await operatorToken(client);
         const slug = uid();
         const shop = await provisionShop(client, pat, slug, { send_invite: false });
         await admin().from("tenants").where("id", shop.id).update({ last_admin_activity_at: null });
         tenantRequestStats.reset();
 
-        const login = await client
-            .post("/api/v1/auth/login")
-            .header("X-Raayti-Tenant", slug)
-            .json({ email: shop.owner_credentials.login, password: shop.owner_credentials.temporary_password });
-        login.assertStatus(200);
-        const token = login.body().token.value as string;
+        /** Staff sign in through their account (P2-auth); until then the owner membership's token is minted directly. */
+        const owner = (await User.query({ client: admin() })
+            .where("tenant_id", shop.id)
+            .where("role", "owner")
+            .firstOrFail()) as User;
+        const token = (await User.accessTokens.create(owner)).value!.release();
         (
             await client.get("/api/v1/admin/products").header("X-Raayti-Tenant", slug).header("Authorization", `Bearer ${token}`)
         ).assertStatus(200);
 
         await tenantRequestStats.flush();
-        assert.equal(await usage(shop.id, "admin_logins", today()), 1);
         assert.equal(await usage(shop.id, "admin_requests", today()), 1);
         const tenant = await admin().from("tenants").where("id", shop.id).first();
         assert.isNotNull(tenant.last_admin_activity_at);
@@ -163,7 +165,38 @@ test.group("Platform telemetry", (group) => {
         assert.equal(await usage(shop.id, "orders", day), 2);
         assert.equal(await usage(shop.id, "gmv", day), 3_500);
         assert.equal(await usage(shop.id, "owners", day), 1);
+        assert.equal(await usage(shop.id, "members", day), 1);
         assert.equal(await usage(shop.id, "products", day), 0);
+
+        /** `owners` counts owner memberships; `members` every live staff membership (owner, admin, staff). */
+        for (const [role, deleted] of [
+            ["admin", false],
+            ["staff", false],
+            ["staff", true],
+        ] as const) {
+            const account = await AccountFactory.create();
+            await admin()
+                .table("users")
+                .insert({
+                    tenant_id: shop.id,
+                    account_id: Number(account.id),
+                    role,
+                    locale: "fa",
+                    deleted_at: deleted ? DateTime.utc().toSQL() : null,
+                });
+        }
+        await admin()
+            .table("users")
+            .insert({
+                tenant_id: shop.id,
+                email: `buyer-${uid()}@shop.test`,
+                password_hash: "x",
+                role: "customer",
+                locale: "fa",
+            });
+        await service.rollupDay(day);
+        assert.equal(await usage(shop.id, "owners", day), 1);
+        assert.equal(await usage(shop.id, "members", day), 3);
 
         await admin().from("orders").where("id", Number(inserted[0].id)).delete();
         await service.rollupDay(day, { gauges: false });

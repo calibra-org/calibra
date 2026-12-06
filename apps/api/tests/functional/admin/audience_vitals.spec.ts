@@ -14,7 +14,7 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 const ENDPOINT = "/api/v1/admin/reports/audience/vitals";
 
 async function adminUser() {
-    const admin = await UserFactory.apply("admin").create();
+    const admin = await UserFactory.apply("owner").create();
     await Customer.create({
         userId: admin.id,
         firstName: "Admin",

@@ -2,7 +2,7 @@ import db from "@adonisjs/lucid/services/db";
 
 import { toLatinDigits } from "#services/messaging/phone";
 import { shopDomainSuffix } from "#services/platform/domain_suffixes";
-import { isReservedSlug } from "#services/platform/reserved_slugs";
+import { isAllDigitSlug, isReservedSlug } from "#services/platform/reserved_slugs";
 import { signupConfig } from "#services/platform/signup_config";
 
 /**
@@ -162,7 +162,7 @@ function ruleViolation(slug: string, extraBlocked: readonly string[]): SignupSlu
     if (!/^[a-z0-9-]+$/.test(slug)) return "invalid";
     if (slug.length < SIGNUP_SLUG_MIN) return "too_short";
     if (slug.length > SIGNUP_SLUG_MAX) return "too_long";
-    if (!SLUG_FORMAT.test(slug)) return "invalid";
+    if (!SLUG_FORMAT.test(slug) || isAllDigitSlug(slug)) return "invalid";
     if (isReservedSlug(slug)) return "reserved";
     if (isBlocked(slug, extraBlocked)) return "blocked";
     return null;

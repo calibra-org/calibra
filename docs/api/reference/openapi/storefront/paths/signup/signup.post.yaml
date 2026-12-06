@@ -3,7 +3,9 @@ summary: Create a self-serve shop
 description: >
     Spends the verification token and provisions the shop on the default plan with a
     `SIGNUP_TRIAL_DAYS` (14) trial, no setup fee and no day-one invoice; the owner phone is the
-    verified one, never a body field. Answers the one-time admin handoff URL (120 s). In review mode
+    verified one, never a body field. An account that already holds that phone verified gets the new
+    shop attached (its email and password are left alone; the person signs in with it); otherwise a
+    new account is created with the phone verified. Answers the one-time admin handoff URL (120 s). In review mode
     (`SIGNUP_MODE=review`) the storefront stays closed until an operator approves (`status:
     pending_review`); the admin works either way.
 
@@ -12,7 +14,9 @@ description: >
     `E_SLUG_TAKEN` (+ `suggestions`), 422 `E_SLUG_RESERVED` / `E_SLUG_BLOCKED` / `E_SLUG_INVALID`, 410
     `E_VERIFICATION_EXPIRED` (start again at the phone), 409 `E_VERIFICATION_USED` (+ `existing_shops`),
     409 `E_SIGNUP_IN_PROGRESS` (a concurrent submit of the same token), 409 `E_IDEMPOTENCY_CONFLICT`,
-    403 `E_SIGNUP_SHOP_CAP` (`SIGNUP_MAX_SHOPS_PER_PHONE` live self-serve shops, + `existing_shops`).
+    403 `E_SIGNUP_SHOP_CAP` (the account's cap: shops it created that are live or closed within
+    `ACCOUNT_SHOP_COOLDOWN_DAYS`, against its own cap or `ACCOUNT_MAX_SHOPS`; + `limit`, `used`,
+    `existing_shops`).
     5 creates an hour and 10 a day per IP.
 
     Signup ships closed: with `SIGNUP_MODE` unset or `closed` every signup route answers 503

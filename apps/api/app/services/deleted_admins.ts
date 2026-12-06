@@ -1,16 +1,17 @@
 import type { LucidRow } from "@adonisjs/lucid/types/model";
 
 import User from "#models/user";
+import { ActorDirectory } from "#services/members/actor_directory";
 import { currentTrx } from "#services/tenant_context";
 
 type Id = bigint | number | string | null | undefined;
 
 /**
- * Deleted admin (owner) accounts by their former user id, in the request's shop. Audit and history
- * rows keep the actor's id after the account is deleted; `deleted_admins` (filled by a trigger on
- * `users`) keeps the email and name behind it. Each entry is an unsaved {@link User} carrying only
- * `id`, `email`, `phone`, `displayName` and `role`, so the transformers that read a preloaded actor
- * need no special case.
+ * Hard-deleted memberships by their former user id, in the request's shop. Audit and history rows
+ * keep the actor's id after the row is deleted; `deleted_admins` (filled by a trigger on `users`,
+ * reading the email and name from the account) keeps the email and name behind it. Each entry is an
+ * unsaved {@link User} carrying only `id`, `email`, `phone`, `displayName` and `role` (`admin`, a
+ * member role), so the transformers that read a preloaded actor need no special case.
  */
 export async function deletedAdminsById(ids: Id[]): Promise<Map<number, User>> {
     const wanted = [...new Set(ids.filter((id) => id !== null && id !== undefined).map(Number))];
@@ -41,7 +42,9 @@ export async function deletedAdminsById(ids: Id[]): Promise<Map<number, User>> {
 
 /**
  * After `.preload(relation)` on a `belongsTo(User)`: fill the relation of every row whose actor
- * account was deleted (foreign key set, nothing preloaded) from {@link deletedAdminsById}.
+ * account was deleted (foreign key set, nothing preloaded) from {@link deletedAdminsById}, and stamp
+ * every live member actor with its account email and label (`ActorDirectory.attach`), since a
+ * membership row carries no email.
  */
 export async function withDeletedActors<T extends LucidRow>(
     rows: T[],
@@ -49,11 +52,13 @@ export async function withDeletedActors<T extends LucidRow>(
     relation: string,
 ): Promise<T[]> {
     const missing = rows.filter((row) => row[foreignKey] !== null && row[foreignKey] !== undefined && !row.$preloaded[relation]);
-    if (missing.length === 0) return rows;
-    const byId = await deletedAdminsById(missing.map((row) => row[foreignKey] as Id));
-    for (const row of missing) {
-        const actor = byId.get(Number(row[foreignKey]));
-        if (actor) row.$setRelated(relation as never, actor as never);
+    if (missing.length > 0) {
+        const byId = await deletedAdminsById(missing.map((row) => row[foreignKey] as Id));
+        for (const row of missing) {
+            const actor = byId.get(Number(row[foreignKey]));
+            if (actor) row.$setRelated(relation as never, actor as never);
+        }
     }
+    await ActorDirectory.attach(rows, relation);
     return rows;
 }

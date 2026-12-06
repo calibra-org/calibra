@@ -4,9 +4,8 @@ description: >
     Issues a one-time code to the given `identifier` over the chosen `channel` (SMS or email). The
     response is identical whether or not the identifier is registered — a new shopper is created on
     verify, not here — so the endpoint never leaks account-existence signal. Tenant-scoped: the code
-    is bound to the tenant resolved from `X-Raayti-Tenant`. With `audience: admin` an SMS goes only to
-    a live owner of this shop; any other identifier gets the same 200 (after the same rate-limit
-    checks) and nothing is sent.
+    is bound to the tenant resolved from `X-Raayti-Tenant`. Shoppers only: shop staff sign in with
+    their global account.
 tags: [Auth]
 security: []
 
@@ -33,8 +32,10 @@ requestBody:
                         enum: [customer, admin]
                         default: customer
                         description: >
-                            `customer` (the storefront) or `admin` (the shop admin's mobile sign-in,
-                            live owners of this shop only).
+                            Only `customer` is accepted. `admin` (the old per-shop staff mobile
+                            sign-in) is refused with 422 since staff moved to global accounts; the
+                            value is listed until the admin's account sign-in replaces its last
+                            caller.
 
 responses:
     "200":

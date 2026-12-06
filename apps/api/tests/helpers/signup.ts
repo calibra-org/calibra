@@ -53,7 +53,8 @@ export class FakeSignupSms implements SmsProvider {
 const SIGNUP_ENV_KEYS = [
     "SIGNUP_MODE",
     "SIGNUP_TRIAL_DAYS",
-    "SIGNUP_MAX_SHOPS_PER_PHONE",
+    "ACCOUNT_MAX_SHOPS",
+    "ACCOUNT_SHOP_COOLDOWN_DAYS",
     "SIGNUP_SMS_HOURLY_CAP",
     "SIGNUP_BLOCKED_SLUGS",
     "SIGNUP_TEST_PHONES",

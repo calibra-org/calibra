@@ -126,6 +126,7 @@ export default class DbBulkSeed extends BaseCommand {
                 currencyCode: "IRR",
                 ownerEmail: `owner@${slug}.raayti.dev`,
                 ownerPassword: "Passw0rd1!",
+                ownerResolution: "seed",
             });
             ids.push(result.id);
         }

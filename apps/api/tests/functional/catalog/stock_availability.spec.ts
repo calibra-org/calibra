@@ -194,7 +194,7 @@ test.group("Stock availability / admin list, facets, export, storefront", (group
     });
 
     test("each product lands in exactly one stock bucket and the facet counts add up", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const mixed = await variableProduct([0, 0, 3]);
         const soldOut = await variableProduct([0, 0]);
         const backorder = await variableProduct([0], "notify");
@@ -259,7 +259,7 @@ test.group("Stock availability / admin list, facets, export, storefront", (group
         client,
         assert,
     }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const low = await createTaxableProduct({ regularPrice: 1_000_000 });
         await InventoryItem.query().where("product_id", Number(low.id)).update({ stock_quantity: 3 });
         const ownThreshold = await createTaxableProduct({ regularPrice: 1_000_000 });
@@ -279,7 +279,7 @@ test.group("Stock availability / admin list, facets, export, storefront", (group
     });
 
     test("the export filters on the same product-level status", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         await variableProduct([0, 5]);
         const soldOut = await variableProduct([0, 0]);
 
@@ -325,7 +325,7 @@ test.group("Stock availability / admin stock editor", (group) => {
     });
 
     test("quick edit's stock settings round-trip through the ledger and back into the list row", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const listRow = async () => {
             const response = await client
@@ -390,7 +390,7 @@ test.group("Stock availability / admin stock editor", (group) => {
     });
 
     test("a tracked row refuses a contradicting status; an untracked row takes the owner's pick", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
 
         const contradiction = await client

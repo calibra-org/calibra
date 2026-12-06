@@ -4,12 +4,13 @@ import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
 import Customer from "#models/customer";
-import User from "#models/user";
+import type User from "#models/user";
 import { AUDIENCE_TZ } from "#services/audience/rollup";
 import { REC_EVENT_KIND, REC_SOURCE, REC_WIDGET } from "#services/recs/codes";
 import { rollupRecs } from "#services/recs/report";
 import { nextTier } from "#services/recs/report_widgets";
 import { REC_VARIANT } from "#services/recs/rollout";
+import { makeUser } from "#tests/helpers/members";
 import { clearRecsFixtures, createShopProduct, ensureOtherTenant, OTHER_TENANT_ID } from "#tests/helpers/recs";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
@@ -26,8 +27,8 @@ const admin = () => db.connection("postgres_admin");
 const today = () => DateTime.now().setZone(AUDIENCE_TZ).toISODate()!;
 const query = () => ({ date_from: DateTime.now().setZone(AUDIENCE_TZ).minus({ days: 6 }).toISODate()!, date_to: today() });
 
-async function createUser(role: "admin" | "customer"): Promise<User> {
-    const user = await User.create({ email: `${role}-recs-widgets@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+async function createUser(role: "owner" | "customer"): Promise<User> {
+    const user = await makeUser({ email: `${role}-recs-widgets@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "R", countryDefault: "IR" });
     return user;
 }
@@ -72,7 +73,7 @@ test.group("Admin — Analytics → Recommendations: widgets and top products", 
             (await client.get(url).qs(query())).assertStatus(401);
             (await client.get(url).qs(query()).withGuard("api").loginAs(shopper)).assertStatus(403);
         }
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         (await client.get(WIDGETS).qs({ date_from: "x", date_to: "y" }).withGuard("api").loginAs(owner)).assertStatus(422);
     });
 
@@ -114,7 +115,7 @@ test.group("Admin — Analytics → Recommendations: widgets and top products", 
                 last_run_at: new Date(),
             });
 
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const response = await client.get(WIDGETS).qs(query()).withGuard("api").loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -139,7 +140,7 @@ test.group("Admin — Analytics → Recommendations: widgets and top products", 
     });
 
     test("maturity before the first nightly run, and the next-tier rule", async ({ client, assert }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const response = await client.get(WIDGETS).qs(query()).withGuard("api").loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -161,7 +162,7 @@ test.group("Admin — Analytics → Recommendations: widgets and top products", 
         await click(b);
         await click(b, "add");
         for (let i = 0; i < 5; i += 1) await click(foreign, "click", OTHER_TENANT_ID);
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const response = await client.get(PRODUCTS).qs(query()).withGuard("api").loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -172,7 +173,7 @@ test.group("Admin — Analytics → Recommendations: widgets and top products", 
     });
 
     test("cache: cold miss, warm hit, the rollup's bust shows fresh numbers, still on spec", async ({ client, assert }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const cold = await client.get(WIDGETS).qs(query()).withGuard("api").loginAs(owner);
         assert.equal(cold.header("x-raayti-cache"), "miss");
         await dailyRow({ impressions: 5, viewable: 5 });

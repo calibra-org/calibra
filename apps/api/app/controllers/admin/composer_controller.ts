@@ -16,6 +16,7 @@ import { isLive, personName } from "#services/composer/lock_service";
 import { resolveRefs } from "#services/composer/ref_resolver";
 import { themeFromBranding } from "#services/composer/theme_projection";
 import { deletedAdminsById } from "#services/deleted_admins";
+import { ActorDirectory } from "#services/members/actor_directory";
 import { findEditablePage } from "#services/pages/page_service";
 import { shopUrlFor } from "#services/platform/shop_url";
 import { currentTenantId } from "#services/tenant_context";
@@ -38,6 +39,7 @@ type Person = Pick<User, "id" | "displayName" | "email">;
 async function peopleById(ids: Array<bigint | number | null | undefined>): Promise<Map<number, Person>> {
     const wanted = [...new Set(ids.filter((id) => id !== null && id !== undefined).map(Number))];
     const users = wanted.length ? await User.query().whereIn("id", wanted) : [];
+    await ActorDirectory.attachUsers(users);
     const byId = new Map<number, Person>(users.map((user) => [Number(user.id), user]));
     const deleted = await deletedAdminsById(wanted.filter((id) => !byId.has(id)));
     for (const [id, user] of deleted) byId.set(id, user);

@@ -177,7 +177,7 @@ test.group("Product alerts / triggers", (group) => {
     test("admin restock texts + emails the waiting shopper exactly once", async ({ client, assert }) => {
         const { mails } = mail.fake();
         const product = await soldOutProduct();
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const { user, phone } = await createShopper({ email: "sara@example.com" });
         await client
             .post("/api/v1/product-alerts")
@@ -246,7 +246,7 @@ test.group("Product alerts / triggers", (group) => {
         await InventoryItem.query()
             .whereIn("variation_id", [Number(red.id), Number(blue.id)])
             .update({ stock_quantity: 0, stock_status: "outofstock" });
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const { user } = await createShopper();
         await client
             .post("/api/v1/product-alerts")
@@ -273,7 +273,7 @@ test.group("Product alerts / triggers", (group) => {
 
     test("a price drop below the target fires; a smaller drop does not", async ({ client, assert }) => {
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const { user: targeted, phone: targetedPhone } = await createShopper();
         const { user: anyDrop, phone: anyDropPhone } = await createShopper();
         await client
@@ -316,7 +316,7 @@ test.group("Product alerts / triggers", (group) => {
                 .set({ hour: 23, minute: 30, second: 0, millisecond: 0 }),
         );
         const product = await soldOutProduct();
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const { user, phone } = await createShopper({ email: "night@example.com" });
         await client
             .post("/api/v1/product-alerts")
@@ -342,7 +342,7 @@ test.group("Product alerts / triggers", (group) => {
     test("a large fan-out is fulfilled across batches, each shopper once", async ({ client, assert }) => {
         productAlertsConfig.batchSize = 2;
         const product = await soldOutProduct();
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         for (let i = 0; i < 5; i++) {
             const { user } = await createShopper();
             await client
@@ -373,7 +373,7 @@ test.group("Product alerts / triggers", (group) => {
         const { setTenantSetting } = await import("#tests/helpers/messaging");
         await setTenantSetting("notifications", "product_back_in_stock_sms", false, "boolean");
         const product = await soldOutProduct();
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const { user, phone } = await createShopper();
         await client
             .post("/api/v1/product-alerts")
@@ -414,7 +414,7 @@ test.group("Admin / product stock + alerts", (group) => {
         const variation = await createVariation(product, 1_000_000);
         const other = await createTaxableProduct({ regularPrice: 1_000_000, type: "variable" });
         const foreign = await createVariation(other, 1_000_000);
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
 
         const listed = await client.get(`/api/v1/admin/products/${product.id}/inventory`).loginAs(admin);
         listed.assertStatus(200);
@@ -439,7 +439,7 @@ test.group("Admin / product stock + alerts", (group) => {
 
     test("alerts list shows masked recipients and waiting counts", async ({ client, assert }) => {
         const product = await soldOutProduct();
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const { user } = await createShopper();
         await client
             .post("/api/v1/product-alerts")

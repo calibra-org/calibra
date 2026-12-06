@@ -4,13 +4,13 @@ import { test } from "@japa/runner";
 import { canonicalJson } from "@raayti/composer";
 import { createHash, randomUUID } from "node:crypto";
 
-import User from "#models/user";
+import { AccountService } from "#services/accounts/account_service";
 import { createOwner, createImage, homeMain, readyToWrite, startSession, tab, useTemplate } from "#tests/helpers/composer";
 
 /**
  * Regression tests for the Composer security review (integration/composer): built-in object
- * property names as section types, control characters in links, editor sessions that outlived an
- * admin sign-out or password change, limiter keys a caller could rotate, and restores that skipped
+ * property names as section types, control characters in links, editor sessions that outlived a
+ * password change or a deactivated account, limiter keys a caller could rotate, and restores that skipped
  * re-validation.
  */
 function issueCodes(body: unknown): string[] {
@@ -102,28 +102,21 @@ test.group("Composer review fixes: session revocation", (group) => {
         await useTemplate("default");
     });
 
-    test("signing out of the admin ends the admin's editor sessions", async ({ client, assert }) => {
+    test("a new account password ends the editor sessions of every membership", async ({ client, assert }) => {
         const { owner, editor } = await ownerEditor(client);
         (await editor.get("/api/v1/composer/session")).assertStatus(200);
-        const token = await User.accessTokens.create(owner);
-        const logout = await client.post("/api/v1/auth/logout").header("Authorization", `Bearer ${token.value!.release()}`);
-        logout.assertStatus(200);
-        (await editor.get("/api/v1/composer/session")).assertStatus(401);
-        const row = await db.from("composer_sessions").firstOrFail();
-        assert.equal(row.revoked_reason, "logout");
-    });
-
-    test("changing the password (signing out other devices) ends editor sessions", async ({ client, assert }) => {
-        const { owner, editor } = await ownerEditor(client);
-        const res = await client
-            .post("/api/v1/admin/profile/password")
-            .withGuard("api")
-            .loginAs(owner)
-            .json({ current_password: "Passw0rd1!", password: "N3wPassword!", password_confirmation: "N3wPassword!" });
-        res.assertStatus(200);
+        await AccountService.setPassword(Number(owner.accountId), "N3wPassword!");
         (await editor.get("/api/v1/composer/session")).assertStatus(401);
         const row = await db.from("composer_sessions").firstOrFail();
         assert.equal(row.revoked_reason, "password");
+    });
+
+    test("deactivating the account ends its editor sessions", async ({ client, assert }) => {
+        const { owner, editor } = await ownerEditor(client);
+        await AccountService.deactivate(Number(owner.accountId));
+        (await editor.get("/api/v1/composer/session")).assertStatus(401);
+        const row = await db.from("composer_sessions").firstOrFail();
+        assert.equal(row.revoked_reason, "user_disabled");
     });
 });
 

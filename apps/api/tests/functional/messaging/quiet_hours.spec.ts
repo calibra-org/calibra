@@ -143,7 +143,7 @@ test.group("Messaging / quiet hours", (group) => {
     test("the Sent messages log exposes the release time", async ({ client, assert }) => {
         setQuietHoursClock(lateTonight());
         await enqueue("order_placed", "09121110706");
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const res = await client.get("/api/v1/admin/messages").qs({ "filter[]": "channel:eq:sms" }).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();

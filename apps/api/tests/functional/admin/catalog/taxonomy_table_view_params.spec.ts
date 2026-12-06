@@ -6,7 +6,7 @@ import Customer from "#models/customer";
 import ProductBrand from "#models/product_brand";
 import ProductCategory from "#models/product_category";
 import ProductTag from "#models/product_tag";
-import User from "#models/user";
+import { makeUser } from "#tests/helpers/members";
 
 /**
  * Regression coverage for the TableView wire-grammar contract on the catalog taxonomy endpoints.
@@ -23,7 +23,7 @@ import User from "#models/user";
  */
 
 async function createAdmin(email = "admin@taxonomy-params.test") {
-    const user = await User.create({ email, passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await makeUser({ email, passwordHash: "Passw0rd1!", role: "owner", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR" });
     return user;
 }

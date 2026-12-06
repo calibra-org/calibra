@@ -5,12 +5,13 @@ import { DateTime } from "luxon";
 import { randomUUID } from "node:crypto";
 
 import Customer from "#models/customer";
-import User from "#models/user";
+import type User from "#models/user";
 import { AUDIENCE_TZ } from "#services/audience/rollup";
 import { REC_EVENT_KIND, REC_SOURCE, REC_WIDGET } from "#services/recs/codes";
 import { rollupRecs } from "#services/recs/report";
 import { REC_VARIANT, setRolloutPercent } from "#services/recs/rollout";
 import SettingsService from "#services/settings_service";
+import { makeUser } from "#tests/helpers/members";
 import { clearRecsFixtures, createShopProduct, ensureOtherTenant, OTHER_TENANT_ID, seedOrder } from "#tests/helpers/recs";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
@@ -20,8 +21,8 @@ const admin = () => db.connection("postgres_admin");
 const today = () => DateTime.now().setZone(AUDIENCE_TZ).toISODate()!;
 const query = () => ({ date_from: DateTime.now().setZone(AUDIENCE_TZ).minus({ days: 6 }).toISODate()!, date_to: today() });
 
-async function createUser(role: "admin" | "customer"): Promise<User> {
-    const user = await User.create({ email: `${role}-recs-report@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+async function createUser(role: "owner" | "customer"): Promise<User> {
+    const user = await makeUser({ email: `${role}-recs-report@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "R", countryDefault: "IR" });
     return user;
 }
@@ -86,7 +87,7 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
         (await client.get(ENDPOINT).qs(query())).assertStatus(401);
         const shopper = await createUser("customer");
         (await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(shopper)).assertStatus(403);
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         (await client.get(ENDPOINT).qs({ date_from: "x", date_to: "y" }).withGuard("api").loginAs(owner)).assertStatus(422);
     });
 
@@ -95,7 +96,7 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
         await dailyRow({ impressions: 100, viewable: 80, clicks: 8, adds: 2 });
         await dailyRow({ source: REC_SOURCE.fallback, variant: REC_VARIANT.holdout, impressions: 10, viewable: 10, clicks: 1 });
         await dailyRow({ impressions: 999, viewable: 999, clicks: 999 }, OTHER_TENANT_ID);
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const response = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -115,7 +116,7 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
         await armVisit({ variant: "treatment", added: true });
         await armVisit({ tenantId: OTHER_TENANT_ID, variant: "holdout", added: true });
         await rollupRecs(new Date(), TEST_TENANT_ID);
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const response = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -126,7 +127,7 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
     });
 
     test("cache: cold miss, warm hit, the rollup's bust shows fresh numbers, still on spec", async ({ client, assert }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const cold = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
         cold.assertStatus(200);
         assert.equal(cold.header("x-raayti-cache"), "miss");
@@ -173,7 +174,7 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
             day: DateTime.fromJSDate(clickAt).setZone(AUDIENCE_TZ).toISODate(),
         });
         await rollupRecs(new Date(), TEST_TENANT_ID);
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const response = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
         response.assertStatus(200);
         assert.deepInclude(response.body().totals, {

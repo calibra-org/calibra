@@ -77,6 +77,20 @@ export class OwnerContactMissing extends ProvisioningError {
 }
 
 /**
+ * An account already holds the owner's email or phone, but has not verified it. Provisioning never
+ * attaches a shop by an unverified contact (`docs/multi-workspace.md` §3.1): the console answers 409
+ * and offers an invitation instead.
+ */
+export class AccountUnverified extends ProvisioningError {
+    readonly code = "E_ACCOUNT_UNVERIFIED";
+    readonly field = "owner_email";
+    constructor(readonly contact: "email" | "phone") {
+        super(`An account holds the owner's ${contact} without verifying it.`);
+        this.name = "AccountUnverified";
+    }
+}
+
+/**
  * The person-facing text of a provisioning failure in the request's locale
  * (`messages.errors.platform.<code>`), falling back to the English log message when the catalog has
  * no entry for the code or the request carries no i18n.

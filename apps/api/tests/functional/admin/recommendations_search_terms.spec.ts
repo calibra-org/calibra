@@ -3,10 +3,11 @@ import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
 import Customer from "#models/customer";
-import User from "#models/user";
+import type User from "#models/user";
 import { AUDIENCE_TZ } from "#services/audience/rollup";
 import { CacheTags } from "#services/cache_keys";
 import { recordSearch } from "#services/recs/search_terms";
+import { makeUser } from "#tests/helpers/members";
 import { clearRecsFixtures, ensureOtherTenant, inTenant, OTHER_TENANT_ID } from "#tests/helpers/recs";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
@@ -20,8 +21,8 @@ const URL = "/api/v1/admin/reports/recommendations/search-terms";
 const today = () => DateTime.now().setZone(AUDIENCE_TZ).toISODate()!;
 const query = () => ({ date_from: DateTime.now().setZone(AUDIENCE_TZ).minus({ days: 29 }).toISODate()!, date_to: today() });
 
-async function createUser(role: "admin" | "customer"): Promise<User> {
-    const user = await User.create({ email: `${role}-recs-terms@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+async function createUser(role: "owner" | "customer"): Promise<User> {
+    const user = await makeUser({ email: `${role}-recs-terms@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "R", countryDefault: "IR" });
     return user;
 }
@@ -50,7 +51,7 @@ test.group("Admin — Analytics → Recommendations: most searched terms", (grou
                 .withGuard("api")
                 .loginAs(await createUser("customer"))
         ).assertStatus(403);
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         (await client.get(URL).qs({ date_from: "x", date_to: "y" }).withGuard("api").loginAs(owner)).assertStatus(422);
     });
 
@@ -62,7 +63,7 @@ test.group("Admin — Analytics → Recommendations: most searched terms", (grou
         await searches("کفش", 1, false);
         await searches("پیراهن", 2, false);
         await searches("لپتاپ", 9, true, OTHER_TENANT_ID);
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         const response = await client.get(URL).qs(query()).withGuard("api").loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -86,7 +87,7 @@ test.group("Admin — Analytics → Recommendations: most searched terms", (grou
         client,
         assert,
     }) => {
-        const owner = await createUser("admin");
+        const owner = await createUser("owner");
         await searches("کفش", 2);
         const cold = await client.get(URL).qs(query()).withGuard("api").loginAs(owner);
         cold.assertStatus(200);

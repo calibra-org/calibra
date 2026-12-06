@@ -30,7 +30,7 @@ interface Fixture {
 
 /** An admin + a draft order with a billing email and phone, owned by a shopper with `locale`. */
 async function fixture(opts: { locale?: string; phone?: string } = {}): Promise<Fixture> {
-    const admin = await UserFactory.apply("admin").create();
+    const admin = await UserFactory.apply("owner").create();
     const shopperUser = await UserFactory.merge({ locale: opts.locale ?? "fa" }).create();
     const customer = await Customer.create({
         userId: shopperUser.id,

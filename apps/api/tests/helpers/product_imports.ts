@@ -3,7 +3,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import User from "#models/user";
+import type User from "#models/user";
+import { makeUser } from "#tests/helpers/members";
 
 /**
  * Truncate everything the product importer can touch — own tables + product satellites — so
@@ -37,10 +38,10 @@ export async function truncateImportTables(): Promise<void> {
 
 /** Provision an admin user the importer endpoints will accept. */
 export async function createImportAdmin(email: string = "importer-admin@raayti.dev"): Promise<User> {
-    return User.create({
+    return makeUser({
         email,
         passwordHash: "Passw0rd1!",
-        role: "admin",
+        role: "owner",
         locale: "fa",
     });
 }

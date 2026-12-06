@@ -2,6 +2,7 @@ import logger from "@adonisjs/core/services/logger";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import transmit from "@adonisjs/transmit/services/main";
 
+import { MEMBER_ROLES, type MemberRole, ROLE_RANK } from "#authz/roles";
 import AdminNotification, { type NotificationParams } from "#models/admin_notification";
 import User from "#models/user";
 import { maybeTenantContext } from "#services/tenant_context";
@@ -25,8 +26,13 @@ export interface NotifyInput {
     entityId?: bigint | number | null;
     /** Skips recipients who still have an unread notification with this key. */
     dedupeKey?: string | null;
-    /** Recipients; defaults to every active admin of the current shop. */
+    /** Recipients; defaults to every live member of the current shop at or above `minRole`. */
     userIds?: readonly (bigint | number)[];
+    /**
+     * The lowest role that receives the default fan-out (default `staff`: every member). Billing and
+     * subscription kinds use `owner`.
+     */
+    minRole?: MemberRole;
 }
 
 /** The Transmit channel one admin's bell listens on. Tenant + user scoped (see `start/transmit.ts`). */
@@ -41,8 +47,9 @@ export interface NotificationPushEvent {
 }
 
 /**
- * Writes one notification row per recipient admin in the current shop (RLS-scoped, so a producer
- * can only ever reach its own shop's owners) and nudges each recipient's bell over Transmit.
+ * Writes one notification row per recipient member in the current shop (RLS-scoped, so a producer
+ * can only ever reach its own shop's team) and nudges each recipient's bell over Transmit. Only live
+ * memberships receive it, so a removed member stops getting notifications at once.
  *
  * Producers call this from request handlers, domain-event listeners and background jobs. It never
  * throws: a notification is a side channel, and failing an order placement or an import because the
@@ -70,8 +77,10 @@ export async function notifyAdmins(input: NotifyInput): Promise<number> {
 async function write(client: TransactionClientContract, input: NotifyInput): Promise<number[]> {
     let recipients = input.userIds?.map(Number) ?? null;
     if (recipients === null) {
-        const admins = await User.query({ client }).where("role", "admin").whereNull("deleted_at").select("id");
-        recipients = admins.map((u) => Number(u.id));
+        const min = input.minRole ?? "staff";
+        const roles = MEMBER_ROLES.filter((role) => ROLE_RANK[role] >= ROLE_RANK[min]);
+        const members = await User.query({ client }).whereIn("role", roles).whereNull("deleted_at").select("id");
+        recipients = members.map((u) => Number(u.id));
     }
     if (recipients.length === 0) return [];
 

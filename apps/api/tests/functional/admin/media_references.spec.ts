@@ -7,6 +7,7 @@ import Customer from "#models/customer";
 import Media from "#models/media";
 import User from "#models/user";
 import { OTHER_TENANT_ID, dropOtherTenant, ensureOtherTenant } from "#tests/helpers/banners";
+import { makeUser } from "#tests/helpers/members";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /**
@@ -28,7 +29,7 @@ const now = () => DateTime.utc().toSQL()!;
 const admin = () => db.connection("postgres_admin");
 
 async function createAdmin(): Promise<User> {
-    const user = await User.create({ email: "admin@media-refs.test", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await makeUser({ email: "admin@media-refs.test", passwordHash: "Passw0rd1!", role: "owner", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR" });
     return user;
 }

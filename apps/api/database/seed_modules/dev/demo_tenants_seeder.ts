@@ -3,9 +3,11 @@ import logger from "@adonisjs/core/services/logger";
 import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
+import type { MemberRole } from "#authz/roles";
 import AttributesSeeder from "#database/seed_modules/dev/attributes_seeder";
 import BulkDatasetSeeder, { type BulkSeederOptions } from "#database/seed_modules/dev/bulk_dataset_seeder";
 import { DevOnlySeeder } from "#database/seed_modules/dev/dev_only_seeder";
+import { AccountService } from "#services/accounts/account_service";
 import { DEMO_SHOPS } from "#services/dev_demo_shop/shops";
 import { type BrandingSettingsInput, brandingSettingRows } from "#services/storefront_branding_service";
 import { runWithTenant } from "#services/tenant_context";
@@ -86,18 +88,30 @@ const TEST_VOLUMES: Record<string, BulkSeederOptions> = {
  * Digikala-style category tree, brands, tags, ~200+ products (simple/variable with variations,
  * inventory, images, fa+en translations, category/brand/tag links), hundreds of customers with
  * addresses + IR profiles, 500+ orders with consistent totals/statuses/refunds and reviews. Each shop
- * has exactly one admin account, its owner (created by provisioning). Volumes vary per tenant ("one big, two small") to exercise per-tenant isolation
+ * has one owner membership (created by provisioning) plus the shared `team@raayti.dev` membership. Volumes vary per tenant ("one big, two small") to exercise per-tenant isolation
  * and numbering; `kasra` also carries an overdue demo invoice for the dunning UI.
  *
  * Requires the SYSTEM seed first (tenants FK `plans` + `currencies`) — `MainSeeder` orders that.
  *
- * Known dev logins: the per-tenant owners `admin@bulk.raayti.dev` (aurora), `admin@mehr.raayti.dev`
- * and `admin@kasra.raayti.dev`, all `Passw0rd1!`.
+ * Known dev logins (global accounts, verified, all `Passw0rd1!`): the per-tenant owners
+ * `admin@bulk.raayti.dev` (aurora), `admin@mehr.raayti.dev` and `admin@kasra.raayti.dev`, plus
+ * `team@raayti.dev` (owner of aurora, admin of mehr, staff of kasra).
  *
  * Idempotent: per-tenant dataset seeding counts existing bulk rows and inserts only the delta, so a
  * re-seed of an existing spin tops it up to target without duplicating. Attributes are seeded
  * per-tenant first so variable products get real variation axes.
  */
+/** Every dev login's password (never used outside `development` / `test`). */
+const DEV_PASSWORD = "Passw0rd1!";
+
+/** The cross-shop dev account and its role per demo shop. */
+const TEAM_EMAIL = "team@raayti.dev";
+const TEAM_ROLES: ReadonlyArray<readonly [string, MemberRole]> = [
+    ["aurora", "owner"],
+    ["mehr", "admin"],
+    ["kasra", "staff"],
+];
+
 export default class DemoTenantsSeeder extends DevOnlySeeder {
     async run() {
         const provisioning = new TenantProvisioningService();
@@ -116,12 +130,15 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
                           planKey: "scale",
                           currencyCode: "IRR",
                           ownerEmail: tenant.ownerEmail,
-                          ownerPassword: "Passw0rd1!",
+                          ownerPassword: DEV_PASSWORD,
+                          ownerResolution: "seed",
                           branding: tenant.branding,
                           /** Demo shops show the full marketplace template; the starter stays one click away. */
                           templateKey: "bazaar",
                       })
                   ).id;
+            /** The owner account is upserted (verified contacts) so a spin provisioned before accounts gains one. */
+            await this.ensureMembership(tenantId, tenant.ownerEmail, "owner", { keepRole: true });
             /** Branding is upserted unconditionally so spins provisioned before it gain it on re-seed. */
             await this.ensureBranding(admin, tenantId, tenant.name, tenant.branding);
             /**
@@ -135,7 +152,58 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
             await this.seedTenantDataset(tenantId, app.inTest ? (TEST_VOLUMES[tenant.slug] ?? tenant.volumes) : tenant.volumes);
             if (tenant.slug === "kasra") await this.ensureOverdueInvoice(tenantId);
         }
+        await this.ensureTeamAccount();
         await this.ensureBanners(seeded);
+    }
+
+    /**
+     * `team@raayti.dev` belongs to every demo shop with a different role (owner of aurora, admin of
+     * mehr, staff of kasra), so the shop switcher and the role matrix can be exercised locally.
+     */
+    private async ensureTeamAccount(): Promise<void> {
+        const admin = db.connection("postgres_admin");
+        for (const [slug, role] of TEAM_ROLES) {
+            const tenant = await admin.from("tenants").where("slug", slug).first();
+            if (tenant) await this.ensureMembership(Number(tenant.id), TEAM_EMAIL, role);
+        }
+    }
+
+    /**
+     * Upserts the dev account behind `email` (verified contacts, password {@link DEV_PASSWORD} when
+     * it is created) and its membership of the shop, keyed by `(tenant_id, account_id)`. A removed
+     * membership is restored; the role is set unless `keepRole` (a shop's own owner keeps whatever
+     * role an operator gave it on this spin).
+     */
+    private async ensureMembership(
+        tenantId: number,
+        email: string,
+        role: MemberRole,
+        opts: { keepRole?: boolean } = {},
+    ): Promise<void> {
+        const account = await AccountService.upsertForSeed({ email, password: DEV_PASSWORD });
+        const admin = db.connection("postgres_admin");
+        const now = DateTime.utc().toSQL()!;
+        const existing = await admin.from("users").where("tenant_id", tenantId).where("account_id", account.accountId).first();
+        if (existing) {
+            const patch: Record<string, unknown> = {};
+            if (existing.deleted_at !== null) patch.deleted_at = null;
+            if (!opts.keepRole && existing.role !== role) patch.role = role;
+            if (Object.keys(patch).length > 0) {
+                await admin
+                    .from("users")
+                    .where("id", existing.id)
+                    .update({ ...patch, updated_at: now });
+            }
+            return;
+        }
+        await admin.table("users").insert({
+            tenant_id: tenantId,
+            account_id: account.accountId,
+            role,
+            locale: "fa",
+            created_at: now,
+            updated_at: now,
+        });
     }
 
     /**

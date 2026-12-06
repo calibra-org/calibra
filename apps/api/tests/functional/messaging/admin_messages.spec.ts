@@ -20,7 +20,7 @@ test.group("/api/v1/admin/messages", (group) => {
     });
 
     test("lists deliveries with masked recipients and filters by status", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         (await client.post("/api/v1/auth/otp/request").json({ identifier: "09121110400", channel: "sms" })).assertStatus(200);
         mockSmsGateway.configure({ failNext: { kind: "out_of_credit", remaining: 1 } });
         (await client.post("/api/v1/auth/otp/request").json({ identifier: "09121110401", channel: "sms" })).assertStatus(200);
@@ -71,7 +71,7 @@ test.group("/api/v1/admin/settings/notifications", (group) => {
     group.each.setup(() => clearTenantSettings("notifications"));
 
     test("exposes and saves the notification toggles", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const show = await client.get("/api/v1/admin/settings/notifications").loginAs(admin);
         show.assertStatus(200);
         show.assertAgainstApiSpec();

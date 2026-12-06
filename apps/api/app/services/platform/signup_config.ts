@@ -12,14 +12,18 @@ export type SignupMode = (typeof SIGNUP_MODES)[number];
 export const SIGNUP_DEFAULTS = {
     mode: "closed" as SignupMode,
     trialDays: 14,
-    maxShopsPerPhone: 2,
+    accountMaxShops: 5,
+    accountShopCooldownDays: 30,
     smsHourlyCap: 300,
 };
 
 export interface SignupConfig {
     mode: SignupMode;
     trialDays: number;
-    maxShopsPerPhone: number;
+    /** Default cap on shops one account creates (`ACCOUNT_MAX_SHOPS`); `accounts.max_shops` overrides it per account. */
+    accountMaxShops: number;
+    /** Days an archived shop keeps counting against its creator's cap (`ACCOUNT_SHOP_COOLDOWN_DAYS`). */
+    accountShopCooldownDays: number;
     smsHourlyCap: number;
     /** Labels added to the code's blocked list by `SIGNUP_BLOCKED_SLUGS`, lowercased. */
     extraBlockedSlugs: string[];
@@ -60,11 +64,16 @@ function positive(value: number | undefined, fallback: number): number {
     return value !== undefined && Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback;
 }
 
+function nonNegative(value: number | undefined, fallback: number): number {
+    return value !== undefined && Number.isFinite(value) && value >= 0 ? Math.floor(value) : fallback;
+}
+
 export function signupConfig(): SignupConfig {
     return {
         mode: env.get("SIGNUP_MODE") ?? SIGNUP_DEFAULTS.mode,
         trialDays: positive(env.get("SIGNUP_TRIAL_DAYS"), SIGNUP_DEFAULTS.trialDays),
-        maxShopsPerPhone: positive(env.get("SIGNUP_MAX_SHOPS_PER_PHONE"), SIGNUP_DEFAULTS.maxShopsPerPhone),
+        accountMaxShops: nonNegative(env.get("ACCOUNT_MAX_SHOPS"), SIGNUP_DEFAULTS.accountMaxShops),
+        accountShopCooldownDays: nonNegative(env.get("ACCOUNT_SHOP_COOLDOWN_DAYS"), SIGNUP_DEFAULTS.accountShopCooldownDays),
         smsHourlyCap: positive(env.get("SIGNUP_SMS_HOURLY_CAP"), SIGNUP_DEFAULTS.smsHourlyCap),
         extraBlockedSlugs: parseSlugList(env.get("SIGNUP_BLOCKED_SLUGS")),
         testPhones: raaytiEnvironment() === "staging" ? parseTestPhones(env.get("SIGNUP_TEST_PHONES")) : new Map(),

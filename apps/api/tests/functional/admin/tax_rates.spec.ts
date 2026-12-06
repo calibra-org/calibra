@@ -4,11 +4,12 @@ import Customer from "#models/customer";
 import Region from "#models/region";
 import TaxClass from "#models/tax_class";
 import TaxRate from "#models/tax_rate";
-import User from "#models/user";
+import type User from "#models/user";
+import { makeUser } from "#tests/helpers/members";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
-async function createUser(role: "admin" | "customer"): Promise<User> {
-    const user = await User.create({ email: `${role}-tax-rates@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+async function createUser(role: "owner" | "customer"): Promise<User> {
+    const user = await makeUser({ email: `${role}-tax-rates@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "T", lastName: "R", countryDefault: "IR" });
     return user;
 }
@@ -19,7 +20,7 @@ test.group("/api/v1/admin/tax-rates", (group) => {
 
     group.each.setup(async () => {
         const cleanup = await truncateAndCleanup();
-        admin = await createUser("admin");
+        admin = await createUser("owner");
         standard = await TaxClass.create({ slug: "standard", name: "Standard" });
         return cleanup;
     });

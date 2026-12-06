@@ -1,4 +1,4 @@
-import { belongsTo, hasMany, hasOne, manyToMany } from "@adonisjs/lucid/orm";
+import { belongsTo, hasMany, hasOne, manyToMany, scope } from "@adonisjs/lucid/orm";
 import type { BelongsTo, HasMany, HasOne, ManyToMany } from "@adonisjs/lucid/types/relations";
 
 import { CustomerSchema } from "#database/schema";
@@ -14,6 +14,22 @@ import User from "#models/user";
 
 export default class Customer extends CustomerSchema {
     static table = "customers";
+
+    /**
+     * Customers the shop's customer screens may read or act on: guests, and rows linked to a
+     * **shopper** (`users.role = 'customer'`). A customer row linked to a staff membership is never
+     * listed, updated, deleted, impersonated, merged, converted or reset (`docs/multi-workspace.md`
+     * §5.1); the cutover unlinked them, and this keeps any that slip through out of reach.
+     */
+    static shoppers = scope((query) => {
+        query.where((q) =>
+            q
+                .whereNull("customers.user_id")
+                .orWhereExists((user) =>
+                    user.from("users").whereRaw("users.id = customers.user_id").where("users.role", "customer"),
+                ),
+        );
+    });
 
     /**
      * Optional 1:1 link to the auth user. Guest customers have `userId = null` and never join

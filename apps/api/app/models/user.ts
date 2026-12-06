@@ -22,6 +22,14 @@ const AuthFinder = withAuthFinder(() => hash.use("scrypt"), {
     passwordColumnName: "passwordHash",
 });
 
+/**
+ * A per-shop identity. `role` is `customer` (a shopper: per-shop email / phone / password, OTP login)
+ * or a **membership** role, `owner` / `admin` / `staff` (`#authz/roles`): a staff member's row in one
+ * shop, linked to their global account by `accountId` and carrying **no** email, phone or
+ * `passwordHash` (`users_member_account_check` / `users_credentials_check`, `docs/multi-workspace.md`
+ * §3.5). Contacts and the password of a member live on `Account`; read them through `ShopMembers` /
+ * `ActorDirectory`, never off this row.
+ */
 export default class User extends compose(UserSchema, AuthFinder, TenantScoped) {
     static table = "users";
 

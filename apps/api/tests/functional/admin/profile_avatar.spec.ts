@@ -7,6 +7,7 @@ import AdminAuditLog from "#models/admin_audit_log";
 import User from "#models/user";
 import env from "#start/env";
 import { truncatePhase03Tables } from "#tests/helpers/db";
+import { makeUser } from "#tests/helpers/members";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 const URL = "/api/v1/admin/profile/avatar";
@@ -19,7 +20,7 @@ interface AvatarBody {
 }
 
 async function createAdmin(email = "owner@avatar.test") {
-    return User.create({ email, passwordHash: PASSWORD, role: "admin", locale: "fa" });
+    return makeUser({ email, passwordHash: PASSWORD, role: "owner", locale: "fa" });
 }
 
 function keyOf(url: string): string {
@@ -70,7 +71,7 @@ test.group("/api/v1/admin/profile/avatar", (group) => {
     });
 
     test("POST is forbidden for shoppers", async ({ client }) => {
-        const shopper = await User.create({ email: "shopper@avatar.test", passwordHash: PASSWORD, role: "customer" });
+        const shopper = await makeUser({ email: "shopper@avatar.test", passwordHash: PASSWORD, role: "customer" });
         const res = await client
             .post(URL)
             .withGuard("api")

@@ -2,9 +2,9 @@ title: PlatformSignupSettings
 type: object
 description: >
     The self-serve signup settings the api runs with. Env-only (`SIGNUP_MODE`, `SIGNUP_TRIAL_DAYS`,
-    `SIGNUP_MAX_SHOPS_PER_PHONE`, `SIGNUP_SMS_HOURLY_CAP`, `SIGNUP_BLOCKED_SLUGS`, `SIGNUP_TEST_PHONES`,
+    `ACCOUNT_MAX_SHOPS`, `ACCOUNT_SHOP_COOLDOWN_DAYS`, `SIGNUP_SMS_HOURLY_CAP`, `SIGNUP_BLOCKED_SLUGS`, `SIGNUP_TEST_PHONES`,
     `SMS_DRIVER`, `RAAYTI_ENV`): changing one is a server edit and an api restart.
-required: [mode, environment, trial_days, max_shops_per_phone, sms_hourly_cap, sms_driver, blocked_slugs, test_phones]
+required: [mode, environment, trial_days, account_max_shops, account_shop_cooldown_days, sms_hourly_cap, sms_driver, blocked_slugs, test_phones]
 properties:
     mode:
         type: string
@@ -12,7 +12,12 @@ properties:
         description: "`closed` (the default) refuses every signup; `review` creates shops held for approval; `open` creates live shops."
     environment: { type: string, enum: [production, staging] }
     trial_days: { type: integer }
-    max_shops_per_phone: { type: integer }
+    account_max_shops:
+        type: integer
+        description: The default shop cap per account (an operator can override it per account).
+    account_shop_cooldown_days:
+        type: integer
+        description: Days a closed or deleted shop still counts against its creator's cap.
     sms_hourly_cap: { type: integer }
     sms_driver: { type: string, enum: [log, mock, kavenegar, smsir, ghasedak] }
     blocked_slugs: { type: integer, description: Labels added to the code's blocked list by `SIGNUP_BLOCKED_SLUGS`. }

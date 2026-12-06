@@ -19,7 +19,7 @@ const createShape = vine.object({
      */
     email: vine.string().trim().email().maxLength(254).optional(),
     password: passwordRule.optional(),
-    role: vine.enum(["customer", "admin"]).optional(),
+    role: vine.enum(["customer"]).optional(),
     phone: vine.string().trim().minLength(4).maxLength(32).optional().nullable(),
     country_default: vine.string().trim().fixedLength(2).optional(),
     acquisition_channel: vine.string().trim().maxLength(32).optional(),
@@ -30,7 +30,7 @@ const updateShape = vine.object({
     last_name: vine.string().trim().minLength(1).maxLength(80).optional(),
     phone: vine.string().trim().minLength(4).maxLength(32).optional().nullable(),
     country_default: vine.string().trim().fixedLength(2).optional(),
-    role: vine.enum(["customer", "admin"]).optional(),
+    role: vine.enum(["customer"]).optional(),
     locale: vine.string().trim().maxLength(8).optional(),
 });
 
@@ -65,7 +65,7 @@ const csvArray = <T extends string>() =>
 export const adminCustomerListValidator = adminCustomersView.compileStrict({
     extras: {
         q: vine.string().trim().minLength(1).maxLength(120).optional(),
-        role: vine.enum(["customer", "admin"]).optional(),
+        role: vine.enum(["customer"]).optional(),
         include_stats: vine.boolean().optional(),
         tab: vine.enum(["any", "account", "guest", "big", "new", "inactive", "no_address", "trashed"]).optional(),
         cities: csvArray<string>().optional(),
@@ -102,7 +102,7 @@ export const adminCustomerBatchValidator = vine.compile(
                     last_name: vine.string().trim().minLength(1).maxLength(80).optional(),
                     phone: vine.string().trim().minLength(4).maxLength(32).optional().nullable(),
                     country_default: vine.string().trim().fixedLength(2).optional(),
-                    role: vine.enum(["customer", "admin"]).optional(),
+                    role: vine.enum(["customer"]).optional(),
                 }),
             )
             .optional(),

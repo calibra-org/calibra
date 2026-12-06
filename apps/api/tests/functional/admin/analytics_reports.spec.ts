@@ -15,7 +15,7 @@ import { resetWithPhase07 } from "#tests/helpers/refunds";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 async function adminUser() {
-    const admin = await UserFactory.apply("admin").create();
+    const admin = await UserFactory.apply("owner").create();
     await Customer.create({
         userId: admin.id,
         firstName: "Admin",

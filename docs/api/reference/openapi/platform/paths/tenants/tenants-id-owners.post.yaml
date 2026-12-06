@@ -1,9 +1,12 @@
 operationId: platformTenantsOwnersStore
 summary: Add an owner to the shop
 description: >
-    Creates an owner account (sign-in by email) with a fresh random password, returned exactly once.
-    The email must be free in this shop: 409 `E_OWNER_EXISTS` when it already owns the shop,
-    `E_EMAIL_IS_SHOPPER` when it belongs to a shopper account (never promoted). Audited
+    Makes the account behind the email an owner of the shop. An account that has verified the email
+    is attached as it is (`credentials` is `null`: its password is never touched); otherwise a new
+    account is created with a fresh random password, returned exactly once. An existing membership of
+    that account is promoted (or a removed one restored). 409 `E_OWNER_EXISTS` when it already owns
+    the shop, `E_ACCOUNT_UNVERIFIED` when an account holds the email without verifying it (send an
+    invitation instead). A shopper of the shop with the same email is unrelated. Audited
     (`tenant.owner_add`, without the password).
 tags: [Platform Tenants]
 security:
@@ -37,7 +40,10 @@ responses:
                             required: [owner, credentials]
                             properties:
                                 owner: { $ref: "../../components/schemas/PlatformShopOwner.yaml" }
-                                credentials: { $ref: "../../components/schemas/PlatformOwnerCredentials.yaml" }
+                                credentials:
+                                    anyOf:
+                                        - type: "null"
+                                        - $ref: "../../components/schemas/PlatformOwnerCredentials.yaml"
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"
     "404":

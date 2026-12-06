@@ -91,13 +91,14 @@ export default class AdminCustomerTimelineController {
             const notes = await currentTrx()
                 .from("customer_notes as n")
                 .leftJoin("users as u", "u.id", "n.author_user_id")
+                .leftJoin("accounts as a", "a.id", "u.account_id")
                 .leftJoin("deleted_admins as d", "d.user_id", "n.author_user_id")
                 .select(
                     "n.id",
                     "n.body",
                     "n.created_at",
                     db.raw("coalesce(u.id, d.user_id) as author_id"),
-                    db.raw("coalesce(u.email, d.email) as author_email"),
+                    db.raw("coalesce(a.email, u.email, d.email) as author_email"),
                 )
                 .where("n.customer_id", customerId)
                 .orderBy("n.created_at", "desc")
@@ -117,6 +118,7 @@ export default class AdminCustomerTimelineController {
             const status = await currentTrx()
                 .from("customer_status_history as h")
                 .leftJoin("users as u", "u.id", "h.actor_user_id")
+                .leftJoin("accounts as a", "a.id", "u.account_id")
                 .leftJoin("deleted_admins as d", "d.user_id", "h.actor_user_id")
                 .select(
                     "h.id",
@@ -125,7 +127,7 @@ export default class AdminCustomerTimelineController {
                     "h.reason",
                     "h.occurred_at",
                     db.raw("coalesce(u.id, d.user_id) as actor_id"),
-                    db.raw("coalesce(u.email, d.email) as actor_email"),
+                    db.raw("coalesce(a.email, u.email, d.email) as actor_email"),
                 )
                 .where("h.customer_id", customerId)
                 .orderBy("h.occurred_at", "desc")
@@ -145,6 +147,7 @@ export default class AdminCustomerTimelineController {
             const mkt = await currentTrx()
                 .from("customer_marketing_consent_history as h")
                 .leftJoin("users as u", "u.id", "h.actor_user_id")
+                .leftJoin("accounts as a", "a.id", "u.account_id")
                 .leftJoin("deleted_admins as d", "d.user_id", "h.actor_user_id")
                 .select(
                     "h.id",
@@ -153,7 +156,7 @@ export default class AdminCustomerTimelineController {
                     "h.source",
                     "h.occurred_at",
                     db.raw("coalesce(u.id, d.user_id) as actor_id"),
-                    db.raw("coalesce(u.email, d.email) as actor_email"),
+                    db.raw("coalesce(a.email, u.email, d.email) as actor_email"),
                 )
                 .where("h.customer_id", customerId)
                 .orderBy("h.occurred_at", "desc")
@@ -173,13 +176,14 @@ export default class AdminCustomerTimelineController {
             const imp = await currentTrx()
                 .from("customer_impersonation_events as e")
                 .leftJoin("users as u", "u.id", "e.impersonator_user_id")
+                .leftJoin("accounts as a", "a.id", "u.account_id")
                 .leftJoin("deleted_admins as d", "d.user_id", "e.impersonator_user_id")
                 .select(
                     "e.id",
                     "e.started_at",
                     "e.ended_at",
                     db.raw("coalesce(u.id, d.user_id) as actor_id"),
-                    db.raw("coalesce(u.email, d.email) as actor_email"),
+                    db.raw("coalesce(a.email, u.email, d.email) as actor_email"),
                 )
                 .where("e.customer_id", customerId)
                 .orderBy("e.started_at", "desc")
@@ -213,7 +217,11 @@ export default class AdminCustomerTimelineController {
     private async findCustomerOrFail(id: unknown) {
         const numeric = Number(id);
         if (!Number.isFinite(numeric)) throw new Exception("Customer not found", { status: 404, code: "E_NOT_FOUND" });
-        const customer = await Customer.query().where("id", numeric).whereNull("deleted_at").first();
+        const customer = await Customer.query()
+            .where("id", numeric)
+            .whereNull("deleted_at")
+            .apply((scopes) => scopes.shoppers())
+            .first();
         if (!customer) throw new Exception("Customer not found", { status: 404, code: "E_NOT_FOUND" });
         return customer;
     }

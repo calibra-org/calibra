@@ -147,18 +147,12 @@ export default class AdminCustomersController {
         }
 
         /**
-         * SECURITY: by default the customers list hides any row whose linked user is an admin
-         * operator — the Customer ≠ User rule forbids them from surfacing here. Admins manage
-         * other admins on the team page. Passing `role=admin` opts back in (the role filter is
-         * needed for operator-management views) but `role=customer` and the no-role default both
-         * exclude admins.
+         * SECURITY: the customers list never shows a row linked to a staff membership (the Customer ≠
+         * User rule); members are managed on the team page. `role=customer` narrows to account
+         * customers (guests left out); no role keeps guests and shoppers.
          */
-        if (payload.role) {
-            const roleFilter = payload.role;
-            query.whereHas("user", (uq) => uq.where("role", roleFilter));
-        } else {
-            query.where((q) => q.whereNull("customers.user_id").orWhereHas("user", (uq) => uq.where("role", "customer")));
-        }
+        query.apply((scopes) => scopes.shoppers());
+        if (payload.role) query.whereHas("user", (uq) => uq.where("role", "customer"));
         if (payload.tags && payload.tags.length > 0) {
             query.whereExists((sub) =>
                 sub
@@ -340,7 +334,10 @@ export default class AdminCustomersController {
         const customer = await withTenantTransaction(async (trx) => {
             let userId: bigint | number | null = null;
             if (wantsUser && payload.email && payload.password) {
-                const existing = await User.findBy("email", payload.email, { client: trx });
+                const existing = await User.query({ client: trx })
+                    .where("email", payload.email)
+                    .where("role", "customer")
+                    .first();
                 if (existing) {
                     throw new Exception("Email already in use", { status: 422, code: "E_VALIDATION_ERROR" });
                 }
@@ -349,7 +346,7 @@ export default class AdminCustomersController {
                         email: payload.email,
                         passwordHash: payload.password,
                         locale: ctx.i18n.locale,
-                        role: payload.role ?? "customer",
+                        role: "customer",
                     },
                     { client: trx },
                 );
@@ -402,10 +399,9 @@ export default class AdminCustomersController {
             if (normalizedPhone !== undefined) customer.phone = normalizedPhone;
             await customer.save();
 
-            if (customer.user && (payload.role || payload.locale)) {
+            if (customer.user && payload.locale) {
                 customer.user.useTransaction(trx);
-                if (payload.role) customer.user.role = payload.role;
-                if (payload.locale) customer.user.locale = payload.locale;
+                customer.user.locale = payload.locale;
                 await customer.user.save();
             }
         });
@@ -476,7 +472,10 @@ export default class AdminCustomersController {
                 const normalizedPhone = item.phone ? phoneService.normalize(item.phone, country) : null;
                 let userId: bigint | number | null = null;
                 if (wantsUser && item.email && item.password) {
-                    const existing = await User.findBy("email", item.email, { client: trx });
+                    const existing = await User.query({ client: trx })
+                        .where("email", item.email)
+                        .where("role", "customer")
+                        .first();
                     if (existing) {
                         throw new Exception(`email ${item.email} already in use`, {
                             status: 422,
@@ -488,7 +487,7 @@ export default class AdminCustomersController {
                             email: item.email,
                             passwordHash: item.password,
                             locale: ctx.i18n.locale,
-                            role: item.role ?? "customer",
+                            role: "customer",
                         },
                         { client: trx },
                     );
@@ -511,7 +510,10 @@ export default class AdminCustomersController {
             }
 
             for (const patch of payload.update ?? []) {
-                const customer = await Customer.find(patch.id, { client: trx });
+                const customer = await Customer.query({ client: trx })
+                    .where("id", patch.id)
+                    .apply((scopes) => scopes.shoppers())
+                    .first();
                 if (!customer) {
                     throw new Exception(`Customer ${patch.id} not found`, {
                         status: 404,
@@ -531,7 +533,11 @@ export default class AdminCustomersController {
 
             const now = DateTime.utc();
             for (const id of payload.delete ?? []) {
-                const customer = await Customer.query({ client: trx }).where("id", id).preload("user").first();
+                const customer = await Customer.query({ client: trx })
+                    .where("id", id)
+                    .apply((scopes) => scopes.shoppers())
+                    .preload("user")
+                    .first();
                 if (!customer) {
                     throw new Exception(`Customer ${id} not found`, { status: 404, code: "E_NOT_FOUND" });
                 }
@@ -574,6 +580,7 @@ export default class AdminCustomersController {
         const customer = await Customer.query()
             .where("id", numericId)
             .whereNotNull("customers.deleted_at")
+            .apply((scopes) => scopes.shoppers())
             .preload("user")
             .first();
         if (!customer) {
@@ -606,6 +613,7 @@ export default class AdminCustomersController {
         const customer = await Customer.query()
             .where("id", numericId)
             .whereNull("customers.deleted_at")
+            .apply((scopes) => scopes.shoppers())
             .preload("user")
             .preload("iranProfile")
             .first();

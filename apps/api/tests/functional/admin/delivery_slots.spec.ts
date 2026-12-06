@@ -11,7 +11,7 @@ import { bookSlot, configureSlotsForRate, truncateDeliverySlots } from "#tests/h
 import { makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
 
 async function adminUser() {
-    const admin = await UserFactory.apply("admin").create();
+    const admin = await UserFactory.apply("owner").create();
     await Customer.create({ userId: admin.id, firstName: "Admin", lastName: "User", countryDefault: "IR" });
     return admin;
 }

@@ -618,19 +618,20 @@ test.group("Composer owners", (group) => {
         await useTemplate("default");
     });
 
-    test("/auth/me says owner for an admin account and not for a customer; no permission list", async ({ client, assert }) => {
+    test("/auth/me names the member's role; no owner flag and no permission list", async ({ client, assert }) => {
         const owner = await createOwner({ name: "Owner" });
         const me = await client.get("/api/v1/auth/me").withGuard("api").loginAs(owner);
         me.assertStatus(200);
         me.assertAgainstApiSpec();
-        const body = me.body() as Record<string, unknown>;
-        assert.isTrue(body.is_shop_owner);
+        const body = me.body() as { user: { role: string } } & Record<string, unknown>;
+        assert.equal(body.user.role, "owner");
+        assert.notProperty(body, "is_shop_owner");
         assert.notProperty(body, "permissions");
 
         const shopper = await createCustomer();
         const theirs = await client.get("/api/v1/auth/me").withGuard("api").loginAs(shopper);
         theirs.assertStatus(200);
-        assert.isFalse((theirs.body() as { is_shop_owner: boolean }).is_shop_owner);
+        assert.equal((theirs.body() as { user: { role: string } }).user.role, "customer");
     });
 
     test("the staff and permission endpoints are gone", async ({ client }) => {
@@ -645,14 +646,13 @@ test.group("Composer owners", (group) => {
         ).assertStatus(404);
     });
 
-    test("an admin account is always an owner: the database pins the flag to the role", async ({ assert }) => {
+    test("an owner is a membership: linked to an account, with no credentials on the row", async ({ assert }) => {
         const owner = await createOwner();
-        assert.isTrue(owner.isShopOwner);
-        await db.from("users").where("id", Number(owner.id)).update({ is_shop_owner: false });
-        assert.isTrue((await db.from("users").where("id", Number(owner.id)).first()).is_shop_owner);
-        const shopper = await createCustomer();
-        await db.from("users").where("id", Number(shopper.id)).update({ is_shop_owner: true });
-        assert.isFalse((await db.from("users").where("id", Number(shopper.id)).first()).is_shop_owner);
+        const row = await db.from("users").where("id", Number(owner.id)).first();
+        assert.isNotNull(row.account_id);
+        assert.isNull(row.email);
+        assert.isNull(row.phone);
+        assert.isNull(row.password_hash);
     });
 
     test("the status card reports what is live", async ({ client, assert }) => {

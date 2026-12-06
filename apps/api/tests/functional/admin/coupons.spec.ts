@@ -4,7 +4,7 @@ import { test } from "@japa/runner";
 
 import { CouponFactory } from "#database/factories/coupon_factory";
 import Customer from "#models/customer";
-import User from "#models/user";
+import { makeUser } from "#tests/helpers/members";
 
 /**
  * Functional coverage for the admin coupons list. The migration to the TableView grammar moved
@@ -15,13 +15,13 @@ import User from "#models/user";
  */
 
 async function createAdmin(email = "admin@coupons.test") {
-    const user = await User.create({ email, passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await makeUser({ email, passwordHash: "Passw0rd1!", role: "owner", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR" });
     return user;
 }
 
 async function createCustomerUser(email = "customer@coupons.test") {
-    const user = await User.create({ email, passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+    const user = await makeUser({ email, passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "C", lastName: "U", countryDefault: "IR" });
     return user;
 }

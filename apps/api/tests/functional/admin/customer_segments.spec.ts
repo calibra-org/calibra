@@ -1,14 +1,14 @@
 import { test } from "@japa/runner";
 
 import Customer from "#models/customer";
-import User from "#models/user";
 import { truncatePhase03Tables } from "#tests/helpers/db";
+import { makeUser } from "#tests/helpers/members";
 
 async function createAdmin(email = "admin@raayti.dev") {
-    const user = await User.create({
+    const user = await makeUser({
         email,
         passwordHash: "Passw0rd1!",
-        role: "admin",
+        role: "owner",
         locale: "fa",
     });
     await Customer.create({

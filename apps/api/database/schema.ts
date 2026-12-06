@@ -7,6 +7,89 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class AccountAccessTokenSchema extends BaseModel {
+  static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
+  $columns = AccountAccessTokenSchema.$columns
+  @column()
+  declare abilities: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+  @column()
+  declare hash: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare name: string | null
+  @column()
+  declare tokenableId: bigint | number
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class AccountOtpCodeSchema extends BaseModel {
+  static $columns = ['accountId', 'attempts', 'channel', 'codeHash', 'consumedAt', 'createdAt', 'destination', 'expiresAt', 'id', 'purpose'] as const
+  $columns = AccountOtpCodeSchema.$columns
+  @column()
+  declare accountId: bigint | number | null
+  @column()
+  declare attempts: number
+  @column()
+  declare channel: string
+  @column()
+  declare codeHash: string
+  @column.dateTime()
+  declare consumedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare destination: string
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare purpose: string
+}
+
+export class AccountSchema extends BaseModel {
+  static $columns = ['avatar', 'createdAt', 'deactivatedAt', 'displayName', 'email', 'emailVerifiedAt', 'id', 'lastLoginAt', 'locale', 'maxShops', 'passwordHash', 'phone', 'phoneVerifiedAt', 'updatedAt'] as const
+  $columns = AccountSchema.$columns
+  @column()
+  declare avatar: any | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare deactivatedAt: DateTime | null
+  @column()
+  declare displayName: string | null
+  @column()
+  declare email: any | null
+  @column.dateTime()
+  declare emailVerifiedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column.dateTime()
+  declare lastLoginAt: DateTime | null
+  @column()
+  declare locale: string
+  @column()
+  declare maxShops: number | null
+  @column()
+  declare passwordHash: string
+  @column()
+  declare phone: string | null
+  @column.dateTime()
+  declare phoneVerifiedAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class AdminAuditLogSchema extends BaseModel {
   static $columns = ['action', 'actorUserId', 'entityId', 'entityKind', 'id', 'ipAddress', 'occurredAt', 'payload', 'tenantId'] as const
   $columns = AdminAuditLogSchema.$columns
@@ -1317,6 +1400,43 @@ export class InventoryMovementSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class InvitationSchema extends BaseModel {
+  static $columns = ['acceptedAt', 'acceptedByAccountId', 'createdAt', 'email', 'expiresAt', 'id', 'invitedByPlatformUserId', 'invitedByUserId', 'lastSentAt', 'revokeReason', 'revokedAt', 'role', 'sendCount', 'tenantId', 'tokenHash', 'updatedAt'] as const
+  $columns = InvitationSchema.$columns
+  @column.dateTime()
+  declare acceptedAt: DateTime | null
+  @column()
+  declare acceptedByAccountId: bigint | number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: any
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare invitedByPlatformUserId: bigint | number | null
+  @column()
+  declare invitedByUserId: bigint | number | null
+  @column.dateTime()
+  declare lastSentAt: DateTime
+  @column()
+  declare revokeReason: string | null
+  @column.dateTime()
+  declare revokedAt: DateTime | null
+  @column()
+  declare role: string
+  @column()
+  declare sendCount: number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare tokenHash: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class InvoiceLineSchema extends BaseModel {
   static $columns = ['description', 'id', 'invoiceId', 'kind', 'lineTotal', 'periodEnd', 'periodStart', 'planId', 'position', 'quantity', 'unitAmount'] as const
   $columns = InvoiceLineSchema.$columns
@@ -2109,8 +2229,10 @@ export class OtpCodeSchema extends BaseModel {
 }
 
 export class PasswordResetTokenSchema extends BaseModel {
-  static $columns = ['createdAt', 'expiresAt', 'id', 'purpose', 'tokenHash', 'updatedAt', 'usedAt', 'userId'] as const
+  static $columns = ['accountId', 'createdAt', 'expiresAt', 'id', 'purpose', 'tokenHash', 'updatedAt', 'usedAt', 'userId'] as const
   $columns = PasswordResetTokenSchema.$columns
+  @column()
+  declare accountId: bigint | number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime()
@@ -2126,7 +2248,7 @@ export class PasswordResetTokenSchema extends BaseModel {
   @column.dateTime()
   declare usedAt: DateTime | null
   @column()
-  declare userId: bigint | number
+  declare userId: bigint | number | null
 }
 
 export class PaymentAttemptSchema extends BaseModel {
@@ -4536,7 +4658,7 @@ export class TenantUsageSampleSchema extends BaseModel {
 }
 
 export class TenantSchema extends BaseModel {
-  static $columns = ['archivedAt', 'attributes', 'billingBalanceDue', 'billingFlaggedAt', 'billingOverdueSince', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'healthBand', 'healthComputedAt', 'healthScore', 'id', 'lastAdminActivityAt', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
+  static $columns = ['archivedAt', 'attributes', 'billingBalanceDue', 'billingFlaggedAt', 'billingOverdueSince', 'connectionName', 'createdAt', 'createdByAccountId', 'currencyCode', 'dbTier', 'deletedAt', 'healthBand', 'healthComputedAt', 'healthScore', 'id', 'lastAdminActivityAt', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
   $columns = TenantSchema.$columns
   @column.dateTime()
   declare archivedAt: DateTime | null
@@ -4552,6 +4674,8 @@ export class TenantSchema extends BaseModel {
   declare connectionName: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare createdByAccountId: bigint | number | null
   @column()
   declare currencyCode: string
   @column()
@@ -4595,8 +4719,10 @@ export class TenantSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['avatar', 'createdAt', 'deletedAt', 'displayName', 'email', 'emailVerifiedAt', 'id', 'isShopOwner', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
+  static $columns = ['accountId', 'avatar', 'createdAt', 'deletedAt', 'displayName', 'email', 'emailVerifiedAt', 'id', 'invitedByUserId', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
   $columns = UserSchema.$columns
+  @column()
+  declare accountId: bigint | number | null
   @column()
   declare avatar: any | null
   @column.dateTime({ autoCreate: true })
@@ -4612,13 +4738,13 @@ export class UserSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
-  declare isShopOwner: boolean
+  declare invitedByUserId: bigint | number | null
   @column.dateTime()
   declare lastLoginAt: DateTime | null
   @column()
   declare locale: string
   @column()
-  declare passwordHash: string
+  declare passwordHash: string | null
   @column()
   declare phone: string | null
   @column()

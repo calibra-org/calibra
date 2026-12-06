@@ -1,5 +1,7 @@
 import type { QueryClientContract } from "@adonisjs/lucid/types/database";
 
+import { accountGrantStatements } from "#database/sql/account_grants";
+
 /**
  * Idempotent bootstrap of the two Postgres roles the multi-tenant runtime depends on. Must run on a
  * **superuser** connection — `BYPASSRLS` can only be granted by a superuser.
@@ -84,6 +86,18 @@ export async function bootstrapRoles(client: QueryClientContract, config: Bootst
     ];
 
     for (const sql of statements) {
+        await client.rawQuery(sql);
+    }
+
+    /**
+     * The blanket grant above re-opened the global account tables; narrow them again so the app role
+     * never reads a password hash (`docs/multi-workspace.md` §3.1).
+     */
+    const present = await client.rawQuery(
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('accounts', 'account_access_tokens', 'account_otp_codes')",
+    );
+    const tables = new Set<string>((present.rows as Array<{ tablename: string }>).map((row) => row.tablename));
+    for (const sql of accountGrantStatements(config.appUser, tables)) {
         await client.rawQuery(sql);
     }
 }

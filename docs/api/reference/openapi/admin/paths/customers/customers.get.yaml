@@ -20,7 +20,8 @@ description: >
           `phone`, address `city`/`postcode`, and Iran `national_id`.
         - `tab` — bespoke scope (any / account / guest / big / new / inactive / no_address /
           trashed). The `big` bucket uses a 90th-percentile spend threshold over paid orders.
-        - `role` — restrict via the joined `users.role` (`customer` / `admin`).
+        - `role` — `customer` keeps account customers only (guests left out). A customer linked to a
+          staff membership is never listed.
         - `tags`, `cities`, `regions` — multi-value joins through the respective pivot/related
           tables.
         - `opt_in_email`, `opt_in_sms`, `email_verified`, `has_national_id` — existence checks on
@@ -57,7 +58,7 @@ parameters:
               },
           description: Selects the tab bucket. Counterpart of the `/counts` endpoint.,
       }
-    - { name: role, in: query, schema: { type: string, enum: [customer, admin] }, description: Restrict via the joined `users.role`. Defaults to `customer` + null user. }
+    - { name: role, in: query, schema: { type: string, enum: [customer] }, description: "`customer` keeps account customers only; the default also lists guests." }
     - { name: cities, in: query, schema: { type: string }, description: "Comma-separated city names (case-insensitive)." }
     - { name: regions, in: query, schema: { type: string } }
     - { name: tags, in: query, schema: { type: string }, description: "Comma-separated tag names." }

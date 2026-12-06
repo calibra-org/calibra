@@ -5,9 +5,7 @@ import { DateTime } from "luxon";
 import { TABLE_VIEW_MAX_LIMIT } from "#lib/table_view/index";
 import Media from "#models/media";
 import MediaFolder from "#models/media_folder";
-import User from "#models/user";
 import { CacheInvalidation } from "#services/cache_invalidation";
-import { deletedAdminsById } from "#services/deleted_admins";
 import {
     MEDIA_GROUP_KEYS,
     type MediaGroup,
@@ -17,6 +15,7 @@ import {
     unusedMediaClause,
 } from "#services/media_references";
 import { deleteMediaObjects, save, type SavedMediaFile } from "#services/media_storage";
+import { ActorDirectory } from "#services/members/actor_directory";
 import SettingsService from "#services/settings_service";
 import { InvalidSvgError } from "#services/svg_sanitizer";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
@@ -356,7 +355,7 @@ async function uploaderOf(
 ): Promise<{ id: number; name: string | null } | null> {
     if (userId === null || userId === undefined) return null;
     const id = Number(userId);
-    const user = (await User.find(id)) ?? (await deletedAdminsById([id])).get(id);
-    if (user === undefined || user === null) return null;
-    return { id, name: user.displayName ?? user.email ?? null };
+    const label = (await ActorDirectory.labels(currentTenantId(), [id])).get(id);
+    if (label === undefined) return null;
+    return { id, name: label.label };
 }

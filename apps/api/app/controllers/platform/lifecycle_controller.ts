@@ -109,6 +109,7 @@ export default class PlatformLifecycleController {
             .from("tenant_impersonation_events as i")
             .leftJoin("platform_users as p", "p.id", "i.platform_user_id")
             .leftJoin("users as t", "t.id", "i.target_user_id")
+            .leftJoin("accounts as ta", "ta.id", "t.account_id")
             .leftJoin("deleted_admins as dt", "dt.user_id", "i.target_user_id")
             .where("i.tenant_id", id)
             .orderBy("i.started_at", "desc")
@@ -124,7 +125,7 @@ export default class PlatformLifecycleController {
                 "p.id as operator_id",
                 "p.name as operator_name",
                 admin().raw("coalesce(t.id, dt.user_id) as target_id"),
-                admin().raw("coalesce(t.email, dt.email) as target_email"),
+                admin().raw("coalesce(ta.email, t.email, dt.email) as target_email"),
             )) as ImpersonationRow[];
         return paginate(rows.map(toImpersonationEvent), page, limit, total);
     }

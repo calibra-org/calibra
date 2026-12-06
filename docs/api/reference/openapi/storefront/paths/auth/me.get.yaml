@@ -1,12 +1,10 @@
 operationId: authMe
 summary: Identity of the signed-in user
 description: >
-    Returns the user identity bound to the current bearer token. Used by the storefront and admin to
-    hydrate the auth context on page load. `customer` is `null` for shop owners (admin users), who have
-    no commerce profile. `impersonated_by` is the platform-operator id when the session is an
-    impersonation, else `null` — the admin panel renders the "you are impersonating" banner from it.
-    `is_shop_owner` is true for the shop's owners (every admin account is one; a shop may have
-    several) and false for customers. An owner can do everything in the admin.
+    Returns the shopper identity bound to the current bearer token. Used by the storefront to hydrate
+    the auth context on page load. `customer` is `null` for a shopper who has not completed a profile.
+    `impersonated_by` is the platform-operator id when the session is an impersonation, else `null`.
+    Shop staff sign in with a global account and never reach this endpoint.
 tags: [Auth]
 security:
     - BearerAuth: []
@@ -18,7 +16,7 @@ responses:
             application/json:
                 schema:
                     type: object
-                    required: [user, customer, impersonated_by, is_shop_owner]
+                    required: [user, customer, impersonated_by]
                     properties:
                         user: { $ref: "../../components/schemas/AuthUser.yaml" }
                         customer:
@@ -28,9 +26,6 @@ responses:
                         impersonated_by:
                             type: [integer, "null"]
                             description: Platform-operator id when impersonating, else null.
-                        is_shop_owner:
-                            type: boolean
-                            description: An owner of the shop (every admin account is one).
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"
     "404":

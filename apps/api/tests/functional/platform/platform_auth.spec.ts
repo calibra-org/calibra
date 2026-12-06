@@ -1,10 +1,10 @@
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
-import { DateTime } from "luxon";
 
 import PlatformUser from "#models/platform_user";
 import User from "#models/user";
 import { truncatePhase03Tables } from "#tests/helpers/db";
+import { createMember, makeUser } from "#tests/helpers/members";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /**
@@ -16,24 +16,9 @@ async function createOperator(email = "ops@raayti.dev", password = "Passw0rd1!")
     return PlatformUser.create({ email, passwordHash: password, name: "Ops", role: "owner" });
 }
 
+/** The shop's owner membership, the target a support operator impersonates. */
 async function createShopAdmin(): Promise<User> {
-    const now = DateTime.utc().toSQL()!;
-    const rows = await db
-        .connection("postgres_admin")
-        .table("users")
-        .insert({
-            tenant_id: TEST_TENANT_ID,
-            email: `admin-${Date.now()}@shop.test`,
-            password_hash: "x",
-            role: "admin",
-            locale: "fa",
-            created_at: now,
-            updated_at: now,
-        })
-        .returning(["id"]);
-    return (await User.query({ client: db.connection("postgres_admin") })
-        .where("id", Number(rows[0].id))
-        .firstOrFail()) as User;
+    return createMember({ tenantId: TEST_TENANT_ID, role: "owner", email: `admin-${Date.now()}@shop.test` });
 }
 
 test.group("Platform auth + impersonation", (group) => {
@@ -76,7 +61,7 @@ test.group("Platform auth + impersonation", (group) => {
     });
 
     test("impersonate rejects a shopper bearer token (401)", async ({ client }) => {
-        const shopper = await User.create({
+        const shopper = await makeUser({
             email: "shopper@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "customer",

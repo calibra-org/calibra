@@ -2,14 +2,14 @@ import { test } from "@japa/runner";
 
 import Customer from "#models/customer";
 import CustomerNote from "#models/customer_note";
-import User from "#models/user";
 import { truncatePhase03Tables } from "#tests/helpers/db";
+import { makeUser } from "#tests/helpers/members";
 
 async function createAdmin() {
-    const user = await User.create({
+    const user = await makeUser({
         email: "admin@raayti.dev",
         passwordHash: "Passw0rd1!",
-        role: "admin",
+        role: "owner",
         locale: "fa",
     });
     await Customer.create({
@@ -53,7 +53,7 @@ test.group("/api/v1/admin/customers actions", (group) => {
 
     test("convert-to-account 409 when customer already has an account", async ({ client }) => {
         const admin = await createAdmin();
-        const existingUser = await User.create({
+        const existingUser = await makeUser({
             email: "has-account@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "customer",

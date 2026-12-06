@@ -4,6 +4,7 @@ import type { QueryClientContract, TransactionClientContract } from "@adonisjs/l
 import { DateTime } from "luxon";
 
 import { PlatformError } from "#exceptions/platform_error";
+import { ShopMembers } from "#services/members/shop_members";
 import { addCycle, addDays, type BillingCycle, billingToday, daysBetween, toIsoDate } from "#services/platform/billing_dates";
 import { type BillingSettings, BillingSettingsService } from "#services/platform/billing_settings_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
@@ -275,14 +276,7 @@ export class SubscriptionService {
         if (existing) return existing;
         const tenant = await trx.from("tenants").where("id", tenantId).whereNull("deleted_at").first();
         if (!tenant) throw new PlatformError(404, "E_TENANT_NOT_FOUND", "Tenant not found");
-        const owner = await trx
-            .from("users")
-            .where("tenant_id", tenantId)
-            .where("role", "admin")
-            .whereNull("deleted_at")
-            .whereNotNull("email")
-            .orderBy("id", "asc")
-            .first();
+        const owner = (await ShopMembers.owners(tenantId, trx)).find((member) => member.email !== null) ?? null;
         const created = await this.create(trx, {
             tenantId,
             planId: Number(tenant.plan_id),

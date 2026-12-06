@@ -1,6 +1,7 @@
 import type { ApiClient } from "@japa/api-client";
 import { test } from "@japa/runner";
 
+import User from "#models/user";
 import { addDays, billingToday } from "#services/platform/billing_dates";
 import { BillingRenewService } from "#services/platform/billing_renew_service";
 import { liftTrialPauseAfterPayment, TrialService, trialReminderText } from "#services/platform/trial_service";
@@ -131,12 +132,12 @@ test.group("Platform trial expiry", (group) => {
         assert.equal(store.body().errors[0].name, shop.name);
         assert.property(store.body().errors[0], "logo_url");
 
-        const login = await client
-            .post("/api/v1/auth/login")
-            .header("X-Raayti-Tenant", shop.slug)
-            .json({ email: shop.owner_credentials.login, password: shop.owner_credentials.temporary_password });
-        login.assertStatus(200);
-        const bearer = (login.body() as { token: { value: string } }).token.value;
+        /** Staff sign in through their account (P2-auth); until then the owner membership's token is minted directly. */
+        const owner = (await User.query({ client: admin() })
+            .where("tenant_id", shop.id)
+            .where("role", "owner")
+            .firstOrFail()) as User;
+        const bearer = (await User.accessTokens.create(owner)).value!.release();
         const me = await client
             .get("/api/v1/auth/me")
             .header("X-Raayti-Tenant", shop.slug)

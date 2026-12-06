@@ -15,8 +15,9 @@ description: >
     carries a bearer token: store it as the session, then `PUT /checkout` + `POST /checkout/submit`
     as the signed-in shopper (the same `Idempotency-Key` keeps working), so a payment-gateway
     return lands signed in. 403 `E_GUEST_ACCOUNT_DISABLED` when the shop turned the feature off
-    (`GET /storefront/checkout-settings`); 409 `E_ALREADY_SIGNED_IN` for a signed-in request and
-    `E_STAFF_ACCOUNT` when the number belongs to a shop owner account; 422 `E_PHONE_INVALID` /
+    (`GET /storefront/checkout-settings`); 409 `E_ALREADY_SIGNED_IN` for a signed-in request (a
+    shop's staff member checking out with their own number is a shopper here: staff sign in through
+    their account, never a shop's storefront); 422 `E_PHONE_INVALID` /
     `E_INVALID_OTP`; 429 `E_OTP_LOCKED` after too many wrong codes. A refused request changes
     nothing.
 tags: [Checkout]

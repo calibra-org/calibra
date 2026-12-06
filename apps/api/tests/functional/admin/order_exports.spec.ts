@@ -10,7 +10,7 @@ import { makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
 const URL = "/api/v1/admin/orders/export";
 
 async function adminUser() {
-    const admin = await UserFactory.apply("admin").create();
+    const admin = await UserFactory.apply("owner").create();
     await Customer.create({ userId: admin.id, firstName: "Admin", lastName: "User", countryDefault: "IR" });
     return admin;
 }

@@ -2,17 +2,18 @@ import { test } from "@japa/runner";
 
 import Customer from "#models/customer";
 import PaymentGateway from "#models/payment_gateway";
-import User from "#models/user";
+import type User from "#models/user";
+import { makeUser } from "#tests/helpers/members";
 import { resetPhase08 } from "#tests/helpers/payments";
 
 async function createAdmin(): Promise<User> {
-    const user = await User.create({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await makeUser({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "owner", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "A", lastName: "U", countryDefault: "IR" });
     return user;
 }
 
 async function createPlainUser(email: string): Promise<User> {
-    const user = await User.create({ email, passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+    const user = await makeUser({ email, passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "C", lastName: "U", countryDefault: "IR" });
     return user;
 }

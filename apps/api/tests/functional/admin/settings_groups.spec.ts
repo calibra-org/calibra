@@ -2,14 +2,15 @@ import { test } from "@japa/runner";
 
 import AdminAuditLog from "#models/admin_audit_log";
 import Customer from "#models/customer";
-import User from "#models/user";
+import type User from "#models/user";
 import { RETURNS_SETTINGS_GROUP } from "#services/return_policy";
 import { SETTINGS_GROUP_KEYS } from "#services/settings_groups";
 import SettingsService from "#services/settings_service";
+import { makeUser } from "#tests/helpers/members";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
-async function createUser(role: "admin" | "customer"): Promise<User> {
-    const user = await User.create({ email: `${role}-groups@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+async function createUser(role: "owner" | "customer"): Promise<User> {
+    const user = await makeUser({ email: `${role}-groups@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "G", countryDefault: "IR" });
     return user;
 }
@@ -29,7 +30,7 @@ test.group("/api/v1/admin/settings/:group", (group) => {
     });
 
     test("unknown groups 404 and the bespoke groups keep their own routes", async ({ client }) => {
-        const admin = await createUser("admin");
+        const admin = await createUser("owner");
         (await client.get("/api/v1/admin/settings/email").withGuard("api").loginAs(admin)).assertStatus(404);
         const general = await client.get("/api/v1/admin/settings/general").withGuard("api").loginAs(admin);
         general.assertStatus(200);
@@ -37,7 +38,7 @@ test.group("/api/v1/admin/settings/:group", (group) => {
     });
 
     test("GET reports the consumers' defaults before anything is saved", async ({ client, assert }) => {
-        const admin = await createUser("admin");
+        const admin = await createUser("owner");
         const products = await client.get("/api/v1/admin/settings/products").withGuard("api").loginAs(admin);
         products.assertStatus(200);
         products.assertAgainstApiSpec();
@@ -49,7 +50,7 @@ test.group("/api/v1/admin/settings/:group", (group) => {
     });
 
     test("PATCH writes to the storage group the app reads from", async ({ client, assert }) => {
-        const admin = await createUser("admin");
+        const admin = await createUser("owner");
         const response = await client
             .patch("/api/v1/admin/settings/returns")
             .withGuard("api")
@@ -75,7 +76,7 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         client,
         assert,
     }) => {
-        const admin = await createUser("admin");
+        const admin = await createUser("owner");
         (await client.get("/api/v1/admin/settings/advanced").withGuard("api").loginAs(admin)).assertStatus(404);
         (
             await client
@@ -89,7 +90,7 @@ test.group("/api/v1/admin/settings/:group", (group) => {
     });
 
     test("PATCH validates values against the group schema", async ({ client }) => {
-        const admin = await createUser("admin");
+        const admin = await createUser("owner");
         const tooLong = await client
             .patch("/api/v1/admin/settings/returns")
             .withGuard("api")
@@ -106,7 +107,7 @@ test.group("/api/v1/admin/settings/:group", (group) => {
     });
 
     test("same-value PATCH writes no audit row", async ({ client, assert }) => {
-        const admin = await createUser("admin");
+        const admin = await createUser("owner");
         const first = await client
             .patch("/api/v1/admin/settings/tax")
             .withGuard("api")
@@ -129,7 +130,7 @@ test.group("/api/v1/admin/settings/:group", (group) => {
     });
 
     test("every registry group is routable, returns included", async ({ client, assert }) => {
-        const admin = await createUser("admin");
+        const admin = await createUser("owner");
         for (const key of SETTINGS_GROUP_KEYS) {
             const response = await client.get(`/api/v1/admin/settings/${key}`).withGuard("api").loginAs(admin);
             response.assertStatus(200);

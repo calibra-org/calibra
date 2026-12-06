@@ -66,7 +66,8 @@ test.group("Signup slug policy: rules", () => {
             { raw: "xn--mgbh0fb", reason: "blocked" },
             { raw: "XN--abc", reason: "blocked" },
             { raw: "gol1234", reason: "blocked" },
-            { raw: "09121234567", reason: "blocked" },
+            { raw: "09121234567", reason: "invalid" },
+            { raw: "shop-09121234567", reason: "blocked" },
             { raw: "shop-۱۴۰۳", reason: "blocked" },
             { raw: "gol123", reason: null },
             { raw: "sepahan", reason: null },
@@ -166,7 +167,8 @@ test.group("Signup settings", (group) => {
     const keys = [
         "SIGNUP_MODE",
         "SIGNUP_TRIAL_DAYS",
-        "SIGNUP_MAX_SHOPS_PER_PHONE",
+        "ACCOUNT_MAX_SHOPS",
+        "ACCOUNT_SHOP_COOLDOWN_DAYS",
         "SIGNUP_SMS_HOURLY_CAP",
         "SIGNUP_BLOCKED_SLUGS",
         "SIGNUP_TEST_PHONES",
@@ -190,7 +192,8 @@ test.group("Signup settings", (group) => {
         const config = signupConfig();
         assert.equal(config.mode, "closed");
         assert.equal(config.trialDays, 14);
-        assert.equal(config.maxShopsPerPhone, 2);
+        assert.equal(config.accountMaxShops, 5);
+        assert.equal(config.accountShopCooldownDays, 30);
         assert.equal(config.smsHourlyCap, 300);
         assert.deepEqual(config.extraBlockedSlugs, []);
         assert.equal(config.testPhones.size, 0);
@@ -199,12 +202,14 @@ test.group("Signup settings", (group) => {
     test("SIGNUP_MODE and the numbers are read from env", ({ assert }) => {
         set("SIGNUP_MODE", "review");
         set("SIGNUP_TRIAL_DAYS", 7);
-        set("SIGNUP_MAX_SHOPS_PER_PHONE", 1);
+        set("ACCOUNT_MAX_SHOPS", 1);
+        set("ACCOUNT_SHOP_COOLDOWN_DAYS", 0);
         set("SIGNUP_BLOCKED_SLUGS", " Acme , ,globex");
         const config = signupConfig();
         assert.equal(config.mode, "review");
         assert.equal(config.trialDays, 7);
-        assert.equal(config.maxShopsPerPhone, 1);
+        assert.equal(config.accountMaxShops, 1);
+        assert.equal(config.accountShopCooldownDays, 0);
         assert.deepEqual(config.extraBlockedSlugs, ["acme", "globex"]);
     });
 

@@ -203,11 +203,11 @@ test.group("Composer banners: legacy adoption + slides in the design", (group) =
         assert.includeMembers(codes, ["text_html", "link_invalid", "schedule_invalid"]);
     });
 
-    test("an editor who is no longer an owner cannot read the legacy banners", async ({ client }) => {
+    test("an editor demoted to staff cannot read the legacy banners", async ({ client }) => {
         const former = await createOwner();
         const editor = tab(client, await startSession(client, former));
         (await editor.get("/api/v1/composer/legacy-slides")).assertStatus(200);
-        await db.from("users").where("id", Number(former.id)).update({ role: "customer" });
+        await db.from("users").where("id", Number(former.id)).update({ role: "staff" });
         (await editor.get("/api/v1/composer/legacy-slides")).assertStatus(403);
     });
 

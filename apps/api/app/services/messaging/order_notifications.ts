@@ -6,6 +6,7 @@ import type Order from "#models/order";
 import OrderAddress from "#models/order_address";
 import User from "#models/user";
 import { resolveCurrencyConfig, toMoneyFormatConfig } from "#services/currency_config_service";
+import { ShopMembers } from "#services/members/shop_members";
 import type { MessageType } from "#services/messaging/contracts";
 import { type MessageRecipient, messagingService } from "#services/messaging/messaging_service";
 import { adminOriginFor, shopIdentity } from "#services/messaging/shop_urls";
@@ -96,21 +97,27 @@ export const orderNotifications = {
             await notifyShopper(order, "order_placed", { total }, `order_placed:${order.id}${suffix}`);
             if (opts.resendKey) return;
 
-            const owner = await User.query().where("role", "admin").whereNull("deleted_at").orderBy("id", "asc").first();
-            if (owner?.email) {
+            /**
+             * Every live owner and admin whose account has an email, in their account's language. The
+             * key carries the membership id, so each recipient gets exactly one email per order.
+             */
+            const recipients = (await ShopMembers.members(order.tenantId, { min: "admin" })).filter((member) => member.email);
+            if (recipients.length > 0) {
                 const shop = await shopIdentity(order.tenantId);
-                await messagingService.enqueue({
-                    type: "owner_new_order",
-                    to: { email: owner.email, locale: owner.locale },
-                    params: {
-                        order_number: String(order.orderNumber),
-                        total,
-                        customer: order.billingEmail ?? "",
-                        admin_url: `${adminOriginFor(shop)}/orders/${order.id}`,
-                    },
-                    idempotencyKey: `owner_new_order:${order.id}`,
-                    entity: { kind: "order", id: order.id },
-                });
+                for (const member of recipients) {
+                    await messagingService.enqueue({
+                        type: "owner_new_order",
+                        to: { email: member.email as string, locale: member.locale },
+                        params: {
+                            order_number: String(order.orderNumber),
+                            total,
+                            customer: order.billingEmail ?? "",
+                            admin_url: `${adminOriginFor(shop)}/orders/${order.id}`,
+                        },
+                        idempotencyKey: `owner_new_order:${order.id}:${member.userId}`,
+                        entity: { kind: "order", id: order.id },
+                    });
+                }
             }
         });
     },

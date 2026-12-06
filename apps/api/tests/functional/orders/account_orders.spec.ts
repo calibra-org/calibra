@@ -105,7 +105,7 @@ test.group("admin_orders.spec", (group) => {
     });
 
     test("admin list paginated with filter by status", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         await Customer.create({
             userId: admin.id,
             firstName: "Admin",
@@ -144,7 +144,7 @@ test.group("admin_orders.spec", (group) => {
     });
 
     test("admin transition endpoint runs the state machine + writes history", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         await Customer.create({
             userId: admin.id,
             firstName: "Admin",
@@ -178,7 +178,7 @@ test.group("admin_orders.spec", (group) => {
     });
 
     test("illegal admin transition returns 422", async ({ client }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         await Customer.create({
             userId: admin.id,
             firstName: "Admin",
@@ -203,7 +203,7 @@ test.group("admin_orders.spec", (group) => {
     });
 
     test("admin soft-delete sets deleted_at and removes from list", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         await Customer.create({
             userId: admin.id,
             firstName: "Admin",

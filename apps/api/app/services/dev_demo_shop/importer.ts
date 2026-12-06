@@ -227,6 +227,7 @@ export async function ensureTenant(preset: DemoShopPreset): Promise<number> {
         currencyCode: "IRR",
         ownerEmail: preset.ownerEmail,
         ownerPassword: DEMO_SHOP_PASSWORD,
+        ownerResolution: "seed",
         primaryLocale: "fa",
         /** Demo shops show the full marketplace template; the starter stays one click away. */
         templateKey: "bazaar",

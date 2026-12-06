@@ -1,3 +1,4 @@
+import hash from "@adonisjs/core/services/hash";
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
@@ -5,17 +6,19 @@ import { admin, operatorToken, provisionShop, resetPlatformFixtures, uid } from 
 
 /**
  * Owner hand-off (C8): provisioning returns a random one-time password (never the old shared
- * default), invite tokens are hashed + single-use with a 7-day TTL, and a credentials reset revokes
- * the owner's existing sessions.
+ * default) for the owner's new **account**, invite tokens are hashed, account-keyed and single-use
+ * with a 7-day TTL, and a credentials reset rotates the account password and signs it out
+ * everywhere. Signing in with these credentials is the staff login's job (P2-auth / P4-admin).
  */
-async function ownerLogin(client: import("@japa/api-client").ApiClient, slug: string, email: string, password: string) {
-    return client.post("/api/v1/auth/login").header("X-Raayti-Tenant", slug).json({ email, password });
+async function ownerAccount(tenantId: number) {
+    const owner = await admin().from("users").where("tenant_id", tenantId).where("role", "owner").firstOrFail();
+    return admin().from("accounts").where("id", owner.account_id).firstOrFail();
 }
 
 test.group("Platform owner credentials", (group) => {
     group.each.setup(() => resetPlatformFixtures());
 
-    test("provisioning returns a one-time password that logs in, and the old default does not", async ({ client, assert }) => {
+    test("provisioning returns a one-time password for the owner's new account", async ({ client, assert }) => {
         const pat = await operatorToken(client);
         const slug = uid();
         const shop = await provisionShop(client, pat, slug, { send_invite: false });
@@ -27,31 +30,47 @@ test.group("Platform owner credentials", (group) => {
         assert.match(creds.admin_url, new RegExp(slug));
         assert.isFalse(creds.invite_sent);
 
-        const ok = await ownerLogin(client, slug, creds.login, creds.temporary_password);
-        ok.assertStatus(200);
-
-        const legacy = await ownerLogin(client, slug, creds.login, "ChangeMe123!");
-        assert.oneOf(legacy.status(), [401, 422, 400]);
+        const account = await ownerAccount(shop.id);
+        assert.equal(account.email, `${slug}@owner.test`);
+        assert.isTrue(await hash.verify(account.password_hash, creds.temporary_password));
+        assert.isFalse(await hash.verify(account.password_hash, "ChangeMe123!"));
     });
 
-    test("the provisioned admin is the shop's owner", async ({ client, assert }) => {
+    test("the provisioned owner is an owner membership with no credentials on the row", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const slug = uid();
-        const shop = await provisionShop(client, pat, slug, { send_invite: false });
-        const owner = await admin().from("users").where("tenant_id", shop.id).where("role", "admin").firstOrFail();
-        assert.isTrue(owner.is_shop_owner);
+        const shop = await provisionShop(client, pat, uid(), { send_invite: false });
+        const owner = await admin().from("users").where("tenant_id", shop.id).where("role", "owner").firstOrFail();
+        assert.isNotNull(owner.account_id);
+        assert.isNull(owner.email);
+        assert.isNull(owner.password_hash);
+        const tenant = await admin().from("tenants").where("id", shop.id).firstOrFail();
+        assert.isNull(tenant.created_by_account_id, "only a self-serve signup stamps the creator");
+    });
 
-        const login = await ownerLogin(client, slug, shop.owner_credentials.login, shop.owner_credentials.temporary_password);
-        login.assertStatus(200);
-        const bearer = (login.body() as { token: { value: string } }).token.value;
-        const me = await client
-            .get("/api/v1/auth/me")
-            .header("X-Raayti-Tenant", slug)
-            .header("Authorization", `Bearer ${bearer}`);
-        me.assertStatus(200);
-        const access = me.body() as Record<string, unknown>;
-        assert.isTrue(access.is_shop_owner);
-        assert.notProperty(access, "permissions");
+    test("provisioning for a verified account attaches it: no credentials, no invite", async ({ client, assert }) => {
+        const pat = await operatorToken(client);
+        const first = await provisionShop(client, pat, uid(), { send_invite: false });
+        const account = await ownerAccount(first.id);
+        await admin().from("accounts").where("id", account.id).update({ email_verified_at: DateTime.utc().toSQL() });
+
+        const second = await provisionShop(client, pat, uid(), { owner_email: account.email });
+        assert.isNull(second.owner_credentials);
+        assert.equal(Number((await ownerAccount(second.id)).id), Number(account.id));
+        assert.lengthOf(await admin().from("password_reset_tokens").where("account_id", account.id), 0);
+    });
+
+    test("provisioning for an unverified account's email is 409 E_ACCOUNT_UNVERIFIED", async ({ client, assert }) => {
+        const pat = await operatorToken(client);
+        const first = await provisionShop(client, pat, uid(), { send_invite: false });
+        const account = await ownerAccount(first.id);
+        const slug = uid();
+        const res = await client
+            .post("/api/v1/platform/tenants")
+            .header("Authorization", `Bearer ${pat}`)
+            .json({ slug, name: "Second", plan_key: "starter", currency_code: "IRR", owner_email: account.email });
+        res.assertStatus(409);
+        assert.equal(res.body().errors[0].code, "E_ACCOUNT_UNVERIFIED");
+        assert.isNull(await admin().from("tenants").where("slug", slug).first());
     });
 
     test("two provisions get different passwords", async ({ client, assert }) => {
@@ -83,8 +102,8 @@ test.group("Platform owner credentials", (group) => {
             .header("Authorization", `Bearer ${pat}`);
         second.assertStatus(200);
 
-        const owner = await admin().from("users").where("tenant_id", shop.id).where("role", "admin").first();
-        const rows = await admin().from("password_reset_tokens").where("user_id", owner.id).orderBy("id", "asc");
+        const account = await ownerAccount(shop.id);
+        const rows = await admin().from("password_reset_tokens").where("account_id", account.id).orderBy("id", "asc");
         assert.lengthOf(rows, 2);
         assert.isTrue(rows.every((r) => r.purpose === "invite" && /^[0-9a-f]{64}$/.test(r.token_hash)));
         assert.isNotNull(rows[0].used_at);
@@ -116,6 +135,7 @@ test.group("Platform owner credentials", (group) => {
             .json({ slug, name: "Phone only", plan_key: "starter", currency_code: "IRR", owner_phone: "+989121112233" });
         res.assertStatus(201);
         assert.equal(res.body().data.owner_credentials.login, "+989121112233");
+        assert.equal((await ownerAccount(res.body().data.id)).phone, "09121112233");
 
         const invite = await client
             .post(`/api/v1/platform/tenants/${res.body().data.id}/owner/invite`)
@@ -130,37 +150,6 @@ test.group("Platform owner credentials", (group) => {
         res.assertStatus(404);
     });
 
-    test("an invite token sets the owner password via the reset endpoint, once", async ({ client, assert }) => {
-        const pat = await operatorToken(client);
-        const slug = uid();
-        const shop = await provisionShop(client, pat, slug, { send_invite: false });
-        const plain = "a1".repeat(32);
-        const { createHash } = await import("node:crypto");
-        const owner = await admin().from("users").where("tenant_id", shop.id).first();
-        await admin()
-            .table("password_reset_tokens")
-            .insert({
-                user_id: owner.id,
-                token_hash: createHash("sha256").update(plain).digest("hex"),
-                purpose: "invite",
-                expires_at: DateTime.utc().plus({ days: 7 }).toSQL(),
-            });
-
-        const reset = await client
-            .post("/api/v1/auth/password/reset")
-            .header("X-Raayti-Tenant", slug)
-            .json({ token: plain, password: "BrandNew-Passw0rd!", password_confirmation: "BrandNew-Passw0rd!" });
-        reset.assertStatus(200);
-        const login = await ownerLogin(client, slug, `${slug}@owner.test`, "BrandNew-Passw0rd!");
-        login.assertStatus(200);
-
-        const again = await client
-            .post("/api/v1/auth/password/reset")
-            .header("X-Raayti-Tenant", slug)
-            .json({ token: plain, password: "Another-Passw0rd!", password_confirmation: "Another-Passw0rd!" });
-        assert.equal(again.status(), 422);
-    });
-
     test("reset-credentials requires a reason (422)", async ({ client }) => {
         const pat = await operatorToken(client);
         const shop = await provisionShop(client, pat, uid(), { send_invite: false });
@@ -171,15 +160,23 @@ test.group("Platform owner credentials", (group) => {
         res.assertStatus(422);
     });
 
-    test("reset-credentials rotates the password and revokes existing sessions", async ({ client, assert }) => {
+    test("reset-credentials rotates the account password and signs the account out everywhere", async ({ client, assert }) => {
         const pat = await operatorToken(client);
         const slug = uid();
         const shop = await provisionShop(client, pat, slug, { send_invite: false });
         const original = shop.owner_credentials.temporary_password as string;
-
-        const login = await ownerLogin(client, slug, `${slug}@owner.test`, original);
-        login.assertStatus(200);
-        const oldToken = login.body().token.value as string;
+        const account = await ownerAccount(shop.id);
+        await admin()
+            .table("account_access_tokens")
+            .insert({
+                tokenable_id: account.id,
+                type: "auth_token",
+                hash: "f".repeat(64),
+                abilities: JSON.stringify(["*"]),
+                created_at: DateTime.utc().toSQL(),
+                updated_at: DateTime.utc().toSQL(),
+            });
+        await client.post(`/api/v1/platform/tenants/${shop.id}/owner/invite`).header("Authorization", `Bearer ${pat}`);
 
         const res = await client
             .post(`/api/v1/platform/tenants/${shop.id}/owner/reset-credentials`)
@@ -190,15 +187,11 @@ test.group("Platform owner credentials", (group) => {
         const next = res.body().data.temporary_password as string;
         assert.notEqual(next, original);
 
-        const me = await client
-            .get("/api/v1/auth/me")
-            .header("X-Raayti-Tenant", slug)
-            .header("Authorization", `Bearer ${oldToken}`);
-        me.assertStatus(401);
-
-        const stale = await ownerLogin(client, slug, `${slug}@owner.test`, original);
-        assert.notEqual(stale.status(), 200);
-        const fresh = await ownerLogin(client, slug, `${slug}@owner.test`, next);
-        fresh.assertStatus(200);
+        const after = await admin().from("accounts").where("id", account.id).firstOrFail();
+        assert.isTrue(await hash.verify(after.password_hash, next));
+        assert.isFalse(await hash.verify(after.password_hash, original));
+        assert.lengthOf(await admin().from("account_access_tokens").where("tokenable_id", account.id), 0);
+        const live = await admin().from("password_reset_tokens").where("account_id", account.id).whereNull("used_at");
+        assert.lengthOf(live, 0, "the reset burns every unused invite");
     });
 });

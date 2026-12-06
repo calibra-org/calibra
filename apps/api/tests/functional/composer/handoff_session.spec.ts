@@ -148,10 +148,10 @@ test.group("Composer token exchange", (group) => {
         (await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() })).assertStatus(201);
     });
 
-    test("an owner demoted between mint and exchange is refused", async ({ client }) => {
+    test("an owner demoted to staff between mint and exchange is refused", async ({ client }) => {
         const owner = await createOwner();
         const token = await mintToken(client, owner);
-        await db.from("users").where("id", Number(owner.id)).update({ role: "customer" });
+        await db.from("users").where("id", Number(owner.id)).update({ role: "staff" });
         (await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() })).assertStatus(403);
     });
 
@@ -231,15 +231,15 @@ test.group("Composer editor sessions", (group) => {
         (await editor.get("/api/v1/composer/session").header("X-Raayti-Tenant", OTHER_TENANT_SLUG)).assertStatus(401);
     });
 
-    test("an owner demoted to customer mid-session is 403 and the session dies", async ({ client, assert }) => {
+    test("an owner demoted to staff mid-session is 403 and the session dies", async ({ client, assert }) => {
         const owner = await createOwner();
         const editor = tab(client, await startSession(client, owner));
         (await editor.get("/api/v1/composer/session")).assertStatus(200);
-        await db.from("users").where("id", Number(owner.id)).update({ role: "customer" });
+        await db.from("users").where("id", Number(owner.id)).update({ role: "staff" });
         (await editor.get("/api/v1/composer/session")).assertStatus(403);
         const row = await db.from("composer_sessions").first();
         assert.equal(row.revoked_reason, "user_disabled");
-        await db.from("users").where("id", Number(owner.id)).update({ role: "admin" });
+        await db.from("users").where("id", Number(owner.id)).update({ role: "owner" });
         (await editor.get("/api/v1/composer/session")).assertStatus(401);
     });
 

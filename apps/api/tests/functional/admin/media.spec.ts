@@ -7,18 +7,18 @@ import sharp from "sharp";
 
 import Customer from "#models/customer";
 import Media from "#models/media";
-import User from "#models/user";
 import env from "#start/env";
+import { makeUser } from "#tests/helpers/members";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 async function createAdmin(email = "admin@media.test") {
-    const user = await User.create({ email, passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await makeUser({ email, passwordHash: "Passw0rd1!", role: "owner", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR" });
     return user;
 }
 
 async function createCustomerUser(email: string) {
-    const user = await User.create({ email, passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+    const user = await makeUser({ email, passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "C", lastName: "U", countryDefault: "IR" });
     return user;
 }

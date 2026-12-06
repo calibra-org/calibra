@@ -31,7 +31,7 @@ test.group("i18n: errors render in the requested locale", () => {
         const response = await client.get("/api/v1/admin/coupons/counts").withGuard("api").loginAs(user);
         response.assertStatus(403);
         assert.equal(response.body().code, "E_FORBIDDEN_ADMIN");
-        assert.equal(response.body().message, "فقط مالکان فروشگاه به پنل مدیریت دسترسی دارند.");
+        assert.equal(response.body().message, "فقط اعضای تیم فروشگاه به پنل مدیریت دسترسی دارند.");
     });
 
     test("unauthenticated 401 from the auth guard follows Accept-Language", async ({ client, assert }) => {

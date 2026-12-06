@@ -55,7 +55,7 @@ interface Summary {
 }
 
 async function adminUser() {
-    const admin = await UserFactory.apply("admin").create();
+    const admin = await UserFactory.apply("owner").create();
     await Customer.create({
         userId: admin.id,
         firstName: "Admin",
@@ -139,7 +139,7 @@ test.group("GET /api/v1/admin/reports/dashboard", (group) => {
     });
 
     test("an empty shop gets zeros, full-length series and no comparisons", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const response = await client.get(URL).qs({ days: 7 }).withGuard("api").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();

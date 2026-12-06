@@ -1,12 +1,12 @@
 import { Bouncer } from "@adonisjs/bouncer";
 
+import { atLeast, isMemberRole } from "#authz/roles";
 import type Order from "#models/order";
 import type OrderExport from "#models/order_export";
 import type Product from "#models/product";
 import type ProductExport from "#models/product_export";
 import type ProductImport from "#models/product_import";
 import type User from "#models/user";
-import { isShopOwner } from "#services/shop_owner";
 
 /**
  * Resolve the {@link User#customer} relation on demand. The account-side routes accept
@@ -19,8 +19,11 @@ async function customerOf(user: User) {
     return user.customer ?? null;
 }
 
-/** Admin-side abilities: a live owner of the shop (every admin account is an owner). */
-const isAdmin = (user: User) => isShopOwner(user);
+/**
+ * Admin-side abilities: a membership at `admin` or above (`docs/multi-workspace.md` §4.1). Role
+ * gating of whole routes lives in the route middleware; these abilities stay for row ownership.
+ */
+const isAdmin = (user: User) => atLeast(user.role, "admin") && !user.deletedAt;
 
 /**
  * Read an order. Admins see every order; a customer only sees the rows whose `customer_id`
@@ -43,40 +46,16 @@ export const cancelOrder = Bouncer.ability(async (user: User, order: Order) => {
     return customer ? Number(order.customerId) === Number(customer.id) : false;
 });
 
-/** Issue a refund. Admin-only. */
-export const refundOrder = Bouncer.ability((user: User) => isAdmin(user));
-
-/** Edit line items, totals, addresses, or shipping on an existing order. Admin-only. */
-export const editOrder = Bouncer.ability((user: User) => isAdmin(user));
-
-/** Read a customer's admin record (segments, notes, lifetime value, …). Admin-only. */
-export const viewCustomer = Bouncer.ability((user: User) => isAdmin(user));
-
-/** Edit a customer's profile, status, or marketing prefs from the admin surface. Admin-only. */
-export const editCustomer = Bouncer.ability((user: User) => isAdmin(user));
-
-/** Begin an admin impersonation session on behalf of a customer. Admin-only. */
-export const impersonateCustomer = Bouncer.ability((user: User) => isAdmin(user));
-
-/** Merge two customer records into one. Admin-only. */
-export const mergeCustomer = Bouncer.ability((user: User) => isAdmin(user));
-
 /**
  * Read a product. Guests + customers see published, non-trashed rows; admins see everything
- * including drafts and trashed rows. The storefront query is normally filtered at the SQL
+ * including drafts and trashed rows (any member role). The storefront query is normally filtered at the SQL
  * layer (see `Product.published`), so this ability is mostly for admin-side detail views.
  */
 export const viewProduct = Bouncer.ability({ allowGuest: true }, (user: User | null, product: Product) => {
-    if (product.deletedAt) return user?.role === "admin";
+    if (product.deletedAt) return isMemberRole(user?.role);
     if (product.status === "publish") return true;
-    return user?.role === "admin";
+    return isMemberRole(user?.role);
 });
-
-/** Mutate a product (price, stock, copy, categories, …). Admin-only. */
-export const editProduct = Bouncer.ability((user: User) => isAdmin(user));
-
-/** Soft-delete a product. Admin-only. */
-export const deleteProduct = Bouncer.ability((user: User) => isAdmin(user));
 
 /**
  * Product imports/exports are owned by the admin who started them. Another admin (even with
@@ -107,10 +86,3 @@ export const downloadExport = Bouncer.ability((user: User, row: ProductExport) =
 export const ownOrderExport = Bouncer.ability(
     (user: User, row: OrderExport) => Number(row.userId) === Number(user.id) && String(row.tenantId) === String(user.tenantId),
 );
-
-/**
- * Generic admin gate for endpoints with no per-row owner — duplicates `admin_middleware`'s
- * role check at the controller layer so policies can compose with it (e.g. an audit endpoint
- * that wants `bouncer.authorize(adminOnly)` then a further per-record check).
- */
-export const adminOnly = Bouncer.ability((user: User) => isAdmin(user));

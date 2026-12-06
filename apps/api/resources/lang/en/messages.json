@@ -13,11 +13,10 @@
             "invalid_otp": "Invalid or expired code.",
             "otp_locked": "Too many wrong codes. Please try again later.",
             "otp_rate_limited": "Too many codes requested. Please try again later.",
-            "forbidden_admin": "Only the shop's owners can use the admin.",
+            "forbidden_admin": "Only the shop's team can use the admin.",
             "tenant_mismatch": "Account does not belong to this shop.",
             "signup_handoff_invalid": "This sign-in link is not valid. Sign in with your mobile number.",
-            "signup_handoff_expired": "This sign-in link has expired. Sign in with your mobile number.",
-            "otp_not_customer": "This number belongs to the shop's admin. Sign in on the shop's admin panel instead."
+            "signup_handoff_expired": "This sign-in link has expired. Sign in with your mobile number."
         },
         "coupons": {
             "not_found": "Coupon code not found.",
@@ -115,6 +114,7 @@
             "invalid_phone": "Enter a valid Iranian mobile number."
         },
         "profile": {
+            "account_managed": "Your email, mobile number and password are managed in your account.",
             "email_taken": "That email is already in use.",
             "phone_taken": "That phone number is already in use.",
             "phone_invalid": "That phone number is not valid.",
@@ -149,6 +149,7 @@
             "E_SLUG_RESERVED": "This address is reserved for Raayti itself. Choose another one.",
             "E_SLUG_INVALID": "Use lowercase latin letters and digits for the address, with single dashes between them.",
             "E_OWNER_REQUIRED": "Enter an email or a mobile number for the shop owner so they can sign in.",
+            "E_ACCOUNT_UNVERIFIED": "An account already uses this email or mobile number but has not verified it. Send the person an invitation instead.",
             "E_PLAN_REORDER_MISMATCH": "Send every active plan exactly once, and nothing else.",
             "E_ALREADY_CANCELED": "This subscription is already canceled.",
             "E_NOT_CANCELED": "Only a canceled subscription can be reactivated.",
@@ -175,7 +176,6 @@
             "E_DUE_BEFORE_ISSUE": "The due date can't be before today.",
             "E_PROBE_TIMEOUT": "The domain check timed out. Try again shortly.",
             "E_OWNER_EXISTS": "This email is already an owner of the shop.",
-            "E_EMAIL_IS_SHOPPER": "This email belongs to a shopper account in this shop. Use another email.",
             "E_OWNER_NOT_FOUND": "Owner not found.",
             "E_LAST_OWNER": "A shop keeps at least one owner. Add another owner before removing this one.",
             "E_LEAD_NOT_FOUND": "Lead not found.",
@@ -195,8 +195,7 @@
             "review_vote_own": "You can't vote on your own review.",
             "already_signed_in": "You are already signed in.",
             "guest_account_disabled": "This shop doesn't create accounts at checkout.",
-            "phone_invalid": "Enter a valid mobile number.",
-            "staff_account": "This number belongs to a shop owner's account. Sign in from the shop's admin instead."
+            "phone_invalid": "Enter a valid mobile number."
         },
         "returns": {
             "disabled": "This shop doesn't accept return requests.",
@@ -275,7 +274,7 @@
         "composer": {
             "branding_moved": "Branding moved to Shop design: open “Edit shop design” to change it.",
             "session": "Your editing session has ended. Open “Edit shop design” from the admin panel again.",
-            "forbidden": "Only the shop's owners can design this shop.",
+            "forbidden": "Only the shop's owners and admins can design this shop.",
             "not_composable": "This shop's template can't be customized yet.",
             "handoff_invalid": "This editing link is not valid.",
             "handoff_expired": "This editing link has expired. Open “Edit shop design” from the admin panel again.",

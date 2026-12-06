@@ -111,7 +111,6 @@ export default await Env.create(new URL("../", import.meta.url), {
      * (`SMS_DRIVER` + `SMS_*`), so any gateway plugs in by env alone.
      *
      * `SIGNUP_TRIAL_DAYS` (default 14) overrides the plan's trial for self-serve shops;
-     * `SIGNUP_MAX_SHOPS_PER_PHONE` (default 2) caps live self-serve shops per verified phone;
      * `SIGNUP_SMS_HOURLY_CAP` (default 300) is the platform-wide breaker on signup SMS;
      * `SIGNUP_BLOCKED_SLUGS` adds comma-separated labels to the code's brand list;
      * `SIGNUP_TEST_PHONES` (`09120000001:11111,…`, fixed codes, no SMS) is honoured only when
@@ -119,7 +118,17 @@ export default await Env.create(new URL("../", import.meta.url), {
      */
     SIGNUP_MODE: Env.schema.enum.optional(["closed", "review", "open"] as const),
     SIGNUP_TRIAL_DAYS: Env.schema.number.optional(),
-    SIGNUP_MAX_SHOPS_PER_PHONE: Env.schema.number.optional(),
+
+    /**
+     * Shops per staff account (`docs/multi-workspace.md` §3.9). `ACCOUNT_MAX_SHOPS` (default 5) is the
+     * cap on shops an account creates (self-serve signup and the shop switcher), unless the console
+     * set `accounts.max_shops` for that account. A shop it closed keeps counting for
+     * `ACCOUNT_SHOP_COOLDOWN_DAYS` (default 30) after archiving, so close → create cannot mint endless
+     * trials. `INVITATION_TTL_HOURS` (default 168) is how long a team invitation stays redeemable.
+     */
+    ACCOUNT_MAX_SHOPS: Env.schema.number.optional(),
+    ACCOUNT_SHOP_COOLDOWN_DAYS: Env.schema.number.optional(),
+    INVITATION_TTL_HOURS: Env.schema.number.optional(),
     SIGNUP_SMS_HOURLY_CAP: Env.schema.number.optional(),
     SIGNUP_BLOCKED_SLUGS: Env.schema.string.optional(),
     SIGNUP_TEST_PHONES: Env.schema.string.optional(),

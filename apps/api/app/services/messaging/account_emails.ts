@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import PasswordResetToken from "#models/password_reset_token";
 import type User from "#models/user";
 import { messagingService } from "#services/messaging/messaging_service";
-import { adminOriginFor, shopIdentity, storefrontUrlFor } from "#services/messaging/shop_urls";
+import { shopIdentity, storefrontUrlFor } from "#services/messaging/shop_urls";
 
 export type AccountLinkPurpose = "reset" | "invite";
 
@@ -17,9 +17,10 @@ export interface AccountLinkResult {
 
 /**
  * Mint a single-use set-password token (SHA-256 digest at rest) and queue the email carrying its
- * link through the messaging engine. Shop owners (`role = admin`) land on the shop admin's
- * `/reset-password` page; shoppers on the storefront's. `invite` links add `&invite=1` so the page
- * shows the welcome copy. The plaintext token exists only in the encrypted outbox row, the email,
+ * link through the messaging engine. **Shoppers only**: the link opens the storefront's
+ * `/reset-password` page. A membership row has no password (staff credentials live on the account,
+ * reset through `/api/v1/staff/auth/password/*`), so passing one throws. `invite` links add
+ * `&invite=1` so the page shows the welcome copy. The plaintext token exists only in the encrypted outbox row, the email,
  * and this function's return value — callers must never log it.
  */
 export async function sendAccountLink(
@@ -28,6 +29,7 @@ export async function sendAccountLink(
     ttlMinutes: number,
     opts: { trx?: TransactionClientContract } = {},
 ): Promise<AccountLinkResult> {
+    if (user.role !== "customer") throw new Error("sendAccountLink is for shoppers; staff reset through their account");
     const token = crypto.randomBytes(32).toString("hex");
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     await PasswordResetToken.create(
@@ -36,14 +38,14 @@ export async function sendAccountLink(
     );
 
     const shop = await shopIdentity(user.tenantId);
-    const origin = user.role === "admin" ? adminOriginFor(shop) : await storefrontUrlFor(shop);
+    const origin = await storefrontUrlFor(shop);
     const url = `${origin}/reset-password?token=${encodeURIComponent(token)}${purpose === "invite" ? "&invite=1" : ""}`;
 
     const deliveries = user.email
         ? await messagingService.enqueue({
               type: purpose === "invite" ? "account_invite" : "password_reset",
               to: { email: user.email, locale: user.locale },
-              params: { ttl_minutes: ttlMinutes, audience: user.role === "admin" ? "admin" : "shopper" },
+              params: { ttl_minutes: ttlMinutes, audience: "shopper" },
               secret: { url },
               idempotencyKey: `${purpose}:${tokenHash.slice(0, 32)}`,
               entity: { kind: "user", id: user.id },

@@ -1,9 +1,9 @@
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
-import User from "#models/user";
 import env from "#start/env";
 import { truncatePhase03Tables } from "#tests/helpers/db";
+import { makeUser } from "#tests/helpers/members";
 import { TEST_TENANT_ID, TEST_TENANT_SLUG } from "#tests/helpers/tenant";
 
 const URL = "/api/v1/admin/shop";
@@ -47,14 +47,14 @@ test.group("/api/v1/admin/shop", (group) => {
     });
 
     test("GET is forbidden for non-admins", async ({ client }) => {
-        const shopper = await User.create({ email: "shopper@raayti.dev", passwordHash: PASSWORD, role: "customer" });
+        const shopper = await makeUser({ email: "shopper@raayti.dev", passwordHash: PASSWORD, role: "customer" });
         const res = await client.get(URL).withGuard("api").loginAs(shopper);
         res.assertStatus(403);
     });
 
     test("GET returns the shop with its live custom domain as the storefront URL", async ({ client, assert }) => {
         await attachCustomDomain("active");
-        const owner = await User.create({ email: "owner@raayti.dev", passwordHash: PASSWORD, role: "admin" });
+        const owner = await makeUser({ email: "owner@raayti.dev", passwordHash: PASSWORD, role: "owner" });
         const res = await client.get(URL).withGuard("api").loginAs(owner);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
@@ -65,7 +65,7 @@ test.group("/api/v1/admin/shop", (group) => {
 
     test("GET skips a custom domain that is not live yet", async ({ client, assert }) => {
         await attachCustomDomain("pending");
-        const owner = await User.create({ email: "owner@raayti.dev", passwordHash: PASSWORD, role: "admin" });
+        const owner = await makeUser({ email: "owner@raayti.dev", passwordHash: PASSWORD, role: "owner" });
         const res = await client.get(URL).withGuard("api").loginAs(owner);
         res.assertStatus(200);
         assert.notInclude(res.body().data.storefront_url, CUSTOM_DOMAIN);
@@ -74,7 +74,7 @@ test.group("/api/v1/admin/shop", (group) => {
 
     test("GET follows SHOP_URL_TEMPLATE when the deployment sets one", async ({ client, assert }) => {
         env.set("SHOP_URL_TEMPLATE", "http://{slug}.shops.localhost:13002/");
-        const owner = await User.create({ email: "owner@raayti.dev", passwordHash: PASSWORD, role: "admin" });
+        const owner = await makeUser({ email: "owner@raayti.dev", passwordHash: PASSWORD, role: "owner" });
         const res = await client.get(URL).withGuard("api").loginAs(owner);
         res.assertStatus(200);
         assert.equal(res.body().data.storefront_url, `http://${TEST_TENANT_SLUG}.shops.localhost:13002`);

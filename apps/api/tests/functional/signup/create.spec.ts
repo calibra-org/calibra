@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 import { createHash } from "node:crypto";
 
 import { PlanArchived } from "#exceptions/provisioning_errors";
+import { AccountFactory } from "#factories/account_factory";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
 import { signupBuckets } from "#start/limiter";
 import { admin, resetPlatformFixtures } from "#tests/helpers/platform";
@@ -23,7 +24,7 @@ import {
  * E5 `POST /api/v1/signup` (PLAN P8.3/P8.4, design 05 §3.3, §6, §8 Phase 1): the provisioned
  * self-serve shop (trialing, today + 14, no invoice, normalised owner phone from the token,
  * `attributes.signup`, audit row, handoff), idempotent replay with a fresh handoff, spent / expired
- * tokens, the slug race, the per-phone cap, typed provisioning failures, a forced failure that rolls
+ * tokens, the slug race, the per-account cap and account resolution, typed provisioning failures, a forced failure that rolls
  * everything back and leaves the token reusable, review mode, and the closed gate.
  */
 const ENDPOINT = "/api/v1/signup";
@@ -118,10 +119,16 @@ test.group("Signup / create a shop", (group) => {
         assert.lengthOf(await admin().from("invoices").where("tenant_id", data.tenant.id), 0, "no day-one invoice");
 
         const owner = await admin().from("users").where("tenant_id", data.tenant.id).firstOrFail();
-        assert.equal(owner.phone, phone, "the owner phone comes from the verification, never the body");
-        assert.equal(owner.email, "owner@example.com");
-        assert.isTrue(owner.is_shop_owner);
-        assert.equal(owner.role, "admin");
+        assert.equal(owner.role, "owner");
+        assert.isNull(owner.email, "a membership carries no contact");
+        assert.isNull(owner.phone);
+        assert.isNull(owner.password_hash);
+        const account = await admin().from("accounts").where("id", owner.account_id).firstOrFail();
+        assert.equal(account.phone, phone, "the account phone comes from the verification, never the body");
+        assert.isNotNull(account.phone_verified_at);
+        assert.equal(account.email, "owner@example.com");
+        assert.isNull(account.email_verified_at, "a typed email is never verified by signup");
+        assert.equal(Number(tenant.created_by_account_id), Number(account.id));
 
         const ledger = await admin().from("signups").where("idempotency_key", key).firstOrFail();
         assert.equal(ledger.status, "completed");
@@ -262,8 +269,11 @@ test.group("Signup / create a shop", (group) => {
         assert.equal((await admin().from("signups").where("idempotency_key", key).firstOrFail()).status, "completed");
     });
 
-    test("past SIGNUP_MAX_SHOPS_PER_PHONE live self-serve shops: 403 E_SIGNUP_SHOP_CAP", async ({ client, assert }) => {
-        setSignupEnv({ SIGNUP_MAX_SHOPS_PER_PHONE: 1 });
+    test("past the account cap: 403 E_SIGNUP_SHOP_CAP with limit, used and the shops to sign in to", async ({
+        client,
+        assert,
+    }) => {
+        setSignupEnv({ ACCOUNT_MAX_SHOPS: 1 });
         const phone = freshPhone();
         const first = await verifiedToken(client, sms, phone);
         const slug = signupSlug();
@@ -275,14 +285,52 @@ test.group("Signup / create a shop", (group) => {
         res.assertStatus(403);
         assert.equal(res.body().errors[0].code, "E_SIGNUP_SHOP_CAP");
         assert.equal(res.body().errors[0].limit, 1);
+        assert.equal(res.body().errors[0].used, 1);
         assert.equal(res.body().errors[0].existing_shops[0].slug, slug);
 
         const verification = await admin().from("signup_verifications").where("phone", phone).orderBy("id", "desc").firstOrFail();
         assert.isNull(verification.token_consumed_at, "a refused create leaves the token usable");
     });
 
+    test("an operator override on the account beats ACCOUNT_MAX_SHOPS", async ({ client }) => {
+        setSignupEnv({ ACCOUNT_MAX_SHOPS: 1 });
+        const phone = freshPhone();
+        (await create(client, { token: await verifiedToken(client, sms, phone) })).assertStatus(201);
+        await admin().from("accounts").where("phone", phone).update({ max_shops: 2 });
+        await signupBuckets().otpPhoneMinute.delete(`signup:otp:phone:1m:${phone}`);
+        (await create(client, { token: await verifiedToken(client, sms, phone) })).assertStatus(201);
+    });
+
+    test("a shop closed 10 days ago still counts against the cap; one closed 40 days ago does not", async ({
+        client,
+        assert,
+    }) => {
+        setSignupEnv({ ACCOUNT_MAX_SHOPS: 1 });
+        const phone = freshPhone();
+        const first = await create(client, { token: await verifiedToken(client, sms, phone) });
+        first.assertStatus(201);
+        const tenantId = first.body().data.tenant.id as number;
+        const closed = (days: number) => DateTime.utc().minus({ days }).toJSDate();
+
+        await admin()
+            .from("tenants")
+            .where("id", tenantId)
+            .update({ status: "archived", archived_at: closed(10) });
+        await signupBuckets().otpPhoneMinute.delete(`signup:otp:phone:1m:${phone}`);
+        const refused = await create(client, { token: await verifiedToken(client, sms, phone) });
+        refused.assertStatus(403);
+        assert.equal(refused.body().errors[0].code, "E_SIGNUP_SHOP_CAP");
+
+        await admin()
+            .from("tenants")
+            .where("id", tenantId)
+            .update({ archived_at: closed(40) });
+        await signupBuckets().otpPhoneMinute.delete(`signup:otp:phone:1m:${phone}`);
+        (await create(client, { token: await verifiedToken(client, sms, phone) })).assertStatus(201);
+    });
+
     test("two live tokens of one phone racing at the cap minus one: one 201 and one 403", async ({ client, assert }) => {
-        setSignupEnv({ SIGNUP_MAX_SHOPS_PER_PHONE: 2 });
+        setSignupEnv({ ACCOUNT_MAX_SHOPS: 2 });
         const phone = freshPhone();
         (await create(client, { token: await verifiedToken(client, sms, phone) })).assertStatus(201);
         await signupBuckets().otpPhoneMinute.delete(`signup:otp:phone:1m:${phone}`);
@@ -293,13 +341,85 @@ test.group("Signup / create a shop", (group) => {
         const results = await Promise.all([create(client, { token: a }), create(client, { token: b })]);
         assert.deepEqual(results.map((res) => res.status()).sort(), [201, 403]);
         assert.equal(results.find((res) => res.status() === 403)!.body().errors[0].code, "E_SIGNUP_SHOP_CAP");
+        const accounts = await admin().from("accounts").where("phone", phone);
+        assert.lengthOf(accounts, 1, "one account per phone, however the creates race");
         const owned = await admin()
             .from("users")
-            .where("phone", phone)
-            .where("is_shop_owner", true)
+            .where("account_id", accounts[0].id)
+            .where("role", "owner")
             .countDistinct("tenant_id as total")
             .firstOrFail();
         assert.equal(Number(owned.total), 2);
+    });
+
+    test("a phone already verified on an account attaches the new shop to it, leaving its password and email alone", async ({
+        client,
+        assert,
+    }) => {
+        const phone = freshPhone();
+        const existing = await AccountFactory.merge({
+            email: "known@example.test",
+            phone,
+            phoneVerifiedAt: DateTime.utc(),
+        }).create();
+        const hashBefore = (await admin().from("accounts").where("id", Number(existing.id)).firstOrFail()).password_hash;
+
+        const res = await create(client, {
+            token: await verifiedToken(client, sms, phone),
+            extra: { email: "other@example.test", password: "Another-Passw0rd!" },
+        });
+        res.assertStatus(201);
+        const owner = await admin().from("users").where("tenant_id", res.body().data.tenant.id).firstOrFail();
+        assert.equal(Number(owner.account_id), Number(existing.id));
+        assert.equal(owner.role, "owner");
+        const after = await admin().from("accounts").where("id", Number(existing.id)).firstOrFail();
+        assert.equal(after.password_hash, hashBefore);
+        assert.equal(after.email, "known@example.test");
+        assert.lengthOf(await admin().from("accounts").where("phone", phone), 1);
+    });
+
+    test("an existing account's email with a new phone gets a new account, without that email", async ({ client, assert }) => {
+        const taken = await AccountFactory.merge({ email: "taken@example.test" }).create();
+        const phone = freshPhone();
+        const res = await create(client, {
+            token: await verifiedToken(client, sms, phone),
+            extra: { email: "Taken@Example.test" },
+        });
+        res.assertStatus(201);
+        const owner = await admin().from("users").where("tenant_id", res.body().data.tenant.id).firstOrFail();
+        assert.notEqual(Number(owner.account_id), Number(taken.id), "signup never matches by email");
+        const account = await admin().from("accounts").where("id", owner.account_id).firstOrFail();
+        assert.equal(account.phone, phone);
+        assert.isNull(account.email);
+    });
+
+    test("an account holding the phone unverified loses it and does not get the shop", async ({ client, assert }) => {
+        const phone = freshPhone();
+        const holder = await AccountFactory.merge({ email: "typo@example.test", phone, phoneVerifiedAt: null }).create();
+        const phoneOnly = freshPhone();
+        const orphan = await AccountFactory.merge({
+            email: null,
+            emailVerifiedAt: null,
+            phone: phoneOnly,
+            phoneVerifiedAt: null,
+        }).create();
+
+        const res = await create(client, { token: await verifiedToken(client, sms, phone) });
+        res.assertStatus(201);
+        const owner = await admin().from("users").where("tenant_id", res.body().data.tenant.id).firstOrFail();
+        assert.notEqual(Number(owner.account_id), Number(holder.id));
+        const stripped = await admin().from("accounts").where("id", Number(holder.id)).firstOrFail();
+        assert.isNull(stripped.phone);
+        assert.isNull(stripped.deactivated_at, "an account with an email left keeps working");
+
+        await signupBuckets().otpPhoneMinute.delete(`signup:otp:phone:1m:${phoneOnly}`);
+        const second = await create(client, { token: await verifiedToken(client, sms, phoneOnly) });
+        second.assertStatus(201);
+        const secondOwner = await admin().from("users").where("tenant_id", second.body().data.tenant.id).firstOrFail();
+        assert.notEqual(Number(secondOwner.account_id), Number(orphan.id), "an unproven phone never attaches a shop");
+        const orphaned = await admin().from("accounts").where("id", Number(orphan.id)).firstOrFail();
+        assert.isNull(orphaned.phone);
+        assert.isNotNull(orphaned.deactivated_at, "a phone-only account left without a contact is deactivated");
     });
 
     test("a provisioning failure rolls everything back and leaves the token and key reusable", async ({ client, assert }) => {
@@ -358,7 +478,7 @@ test.group("Signup / create a shop", (group) => {
         assert.equal(tenant.attributes.signup.mode, "review");
         const event = await admin()
             .from("tenant_lifecycle_events")
-            .where("tenant_id", tenant.id)
+            .where("tenant_id", Number(tenant.id))
             .where("kind", "maintenance_on")
             .first();
         assert.exists(event);

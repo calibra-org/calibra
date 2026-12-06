@@ -2,14 +2,14 @@ import type { HttpContext } from "@adonisjs/core/http";
 import vine from "@vinejs/vine";
 import { DateTime } from "luxon";
 
+import { isLiveMember } from "#authz/roles";
 import User from "#models/user";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { consumeSignupHandoff, isPrefetchRequest } from "#services/auth/signup_handoff_service";
 import { maskRecipient } from "#services/messaging/phone";
 import { recordAuthEvent } from "#services/metrics/domain_metrics";
 import { tenantRequestStats } from "#services/platform/tenant_request_stats";
-import { isShopOwner } from "#services/shop_owner";
-import { currentTenantId } from "#services/tenant_context";
+import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { resolveTenantByRef } from "#services/tenant_resolver";
 import UserTransformer from "#transformers/user_transformer";
 
@@ -31,8 +31,8 @@ function refuse(ctx: HttpContext, status: number, code: string, key: string, fal
 export default class SignupHandoffController {
     /**
      * `POST /api/v1/auth/handoff/exchange` — consume the code on the tenant request transaction (a
-     * code of another shop is unknown here: 404), re-check that its user is still a live owner of this
-     * shop (403), and mint a normal 30-day owner token (no impersonation). A spent or expired code is
+     * code of another shop is unknown here: 404), re-check that its membership is still a live owner or
+     * admin of this shop (403; P2 replaces this route with the staff handoff), and mint a normal 30-day owner token (no impersonation). A spent or expired code is
      * 410. A request marked as a prefetch is answered 204 and consumes nothing, so a link preview or
      * a speculative load can never burn the one-time code.
      */
@@ -54,9 +54,9 @@ export default class SignupHandoffController {
             .where("id", consumed.userId)
             .where("tenant_id", String(tenantId))
             .first()) as User | null;
-        if (!user || !isShopOwner(user)) {
+        if (!user || !isLiveMember(user, "admin")) {
             recordAuthEvent("login_locked");
-            return refuse(ctx, 403, "E_FORBIDDEN_ADMIN", "forbidden_admin", "Only the shop's owners can use the admin.");
+            return refuse(ctx, 403, "E_FORBIDDEN_ADMIN", "forbidden_admin", "Only the shop's team can use the admin.");
         }
 
         user.lastLoginAt = DateTime.utc();
@@ -74,6 +74,10 @@ export default class SignupHandoffController {
         });
 
         const tenant = await resolveTenantByRef(String(tenantId));
+        /** The membership carries no phone: the masked one is the account's (a column the runtime role may read). */
+        const account = (await currentTrx().from("accounts").where("id", String(user.accountId)).select("phone").first()) as {
+            phone: string | null;
+        } | null;
         return {
             data: {
                 user: new UserTransformer(user).toObject(),
@@ -83,7 +87,7 @@ export default class SignupHandoffController {
                     expires_at: token.expiresAt?.toISOString() ?? null,
                 },
                 shop: { slug: tenant?.slug ?? "", name: tenant?.name ?? "" },
-                owner_phone_masked: user.phone ? maskRecipient(user.phone) : null,
+                owner_phone_masked: account?.phone ? maskRecipient(account.phone) : null,
             },
         };
     }

@@ -1,10 +1,11 @@
 import vine from "@vinejs/vine";
 
 /**
- * Who is signing in: `customer` (the storefront, the default — find-or-creates a shopper) or `admin`
- * (the shop admin's mobile sign-in — a live owner of this shop only, never creates anyone).
+ * Who is signing in. Only `customer` (the storefront, the default — find-or-creates a shopper): staff
+ * sign in through their global account (`docs/multi-workspace.md` §2.3), so the former `admin`
+ * audience is refused with a 422 rather than silently treated as a shopper sign-in.
  */
-export const OTP_AUDIENCES = ["customer", "admin"] as const;
+export const OTP_AUDIENCES = ["customer"] as const;
 export type OtpAudience = (typeof OTP_AUDIENCES)[number];
 
 /**

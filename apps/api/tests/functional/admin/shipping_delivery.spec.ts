@@ -6,13 +6,14 @@ import ShippingMethod from "#models/shipping_method";
 import ShippingMethodTranslation from "#models/shipping_method_translation";
 import ShippingZone from "#models/shipping_zone";
 import ShippingZoneMethod from "#models/shipping_zone_method";
-import User from "#models/user";
+import type User from "#models/user";
 import SettingsService from "#services/settings_service";
 import { pinSlotClock, tehran } from "#tests/helpers/delivery_slots";
+import { makeUser } from "#tests/helpers/members";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
-async function createUser(role: "admin" | "customer", tag = "delivery"): Promise<User> {
-    const user = await User.create({ email: `${role}-${tag}@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+async function createUser(role: "owner" | "customer", tag = "delivery"): Promise<User> {
+    const user = await makeUser({ email: `${role}-${tag}@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "M", countryDefault: "IR" });
     return user;
 }
@@ -28,7 +29,7 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
     group.each.setup(async () => {
         const cleanup = await truncateAndCleanup();
         await new SettingsService().clearCache();
-        admin = await createUser("admin");
+        admin = await createUser("owner");
         /** Monday ۹ آذر ۱۴۰۵, 10:00 Tehran. */
         restoreClock = pinSlotClock(tehran("2026-11-30T10:00"));
         return cleanup;

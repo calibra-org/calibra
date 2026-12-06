@@ -5,10 +5,10 @@ import Customer from "#models/customer";
 import Media from "#models/media";
 import ProductBrand from "#models/product_brand";
 import ProductCategory from "#models/product_category";
-import User from "#models/user";
+import { makeUser } from "#tests/helpers/members";
 
 async function createAdmin(email = "admin@taxonomy-media.test") {
-    const user = await User.create({ email, passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await makeUser({ email, passwordHash: "Passw0rd1!", role: "owner", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR" });
     return user;
 }

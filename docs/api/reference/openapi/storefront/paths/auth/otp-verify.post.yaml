@@ -3,10 +3,9 @@ summary: Verify a one-time code and mint a token
 description: >
     Verifies the 6-digit `code` for the `identifier`. On success, finds or creates the shopper within
     the current tenant (two tenants with the same phone get two distinct users) and returns a fresh
-    bearer token. An invalid or expired code returns 422 with `code: E_INVALID_OTP`. The customer
-    audience (the default) never signs in a shop owner: a phone or email of an admin account is 409
-    `E_STAFF_ACCOUNT` with no token. `audience: admin` signs in only a live owner of this shop with
-    that mobile and never creates a user (no owner → the same 422 `E_INVALID_OTP`).
+    bearer token. An invalid or expired code returns 422 with `code: E_INVALID_OTP`. Shoppers only:
+    shop staff sign in with their global account, so a staff membership is never found here (a
+    shopper and a staff member may share a phone or email in one shop).
 tags: [Auth]
 security: []
 
@@ -33,8 +32,10 @@ requestBody:
                         enum: [customer, admin]
                         default: customer
                         description: >
-                            `customer` (the storefront) or `admin` (the shop admin's mobile sign-in,
-                            live owners of this shop only).
+                            Only `customer` is accepted. `admin` (the old per-shop staff mobile
+                            sign-in) is refused with 422 since staff moved to global accounts; the
+                            value is listed until the admin's account sign-in replaces its last
+                            caller.
 
 responses:
     "200":

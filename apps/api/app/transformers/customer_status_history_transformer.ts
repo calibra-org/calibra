@@ -1,6 +1,7 @@
 import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type CustomerStatusHistory from "#models/customer_status_history";
+import { actorEmail } from "#services/members/actor_directory";
 
 export default class CustomerStatusHistoryTransformer extends BaseTransformer<CustomerStatusHistory> {
     toObject() {
@@ -11,7 +12,7 @@ export default class CustomerStatusHistoryTransformer extends BaseTransformer<Cu
             from_status: this.resource.fromStatus,
             to_status: this.resource.toStatus,
             reason: this.resource.reason,
-            actor: actor ? { id: String(actor.id), email: actor.email } : null,
+            actor: actor ? { id: String(actor.id), email: actorEmail(actor) } : null,
             occurred_at: this.resource.occurredAt?.toISO() ?? null,
         };
     }

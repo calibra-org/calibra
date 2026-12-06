@@ -7,6 +7,7 @@ import Product from "#models/product";
 import ProductReview from "#models/product_review";
 import ProductTranslation from "#models/product_translation";
 import User from "#models/user";
+import { makeUser } from "#tests/helpers/members";
 import { fixedStatementCount, payloadBytes, recordStatements, requestStatements } from "#tests/helpers/statements";
 import { TEST_TENANT_SLUG } from "#tests/helpers/tenant";
 
@@ -18,13 +19,13 @@ import { TEST_TENANT_SLUG } from "#tests/helpers/tenant";
  */
 
 async function createAdmin(email = "admin@reviews.test") {
-    const user = await User.create({ email, passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await makeUser({ email, passwordHash: "Passw0rd1!", role: "owner", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR" });
     return user;
 }
 
 async function createCustomerUser(email = "customer@reviews.test") {
-    const user = await User.create({ email, passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+    const user = await makeUser({ email, passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "C", lastName: "U", countryDefault: "IR" });
     return user;
 }

@@ -48,8 +48,8 @@ export async function backfillSubscriptions(client: QueryClientContract): Promis
                    (p.period_start + interval '1 month')::date,
                    CASE WHEN p.status = 'archived' THEN COALESCE(p.archived_at, now()) END,
                    false,
-                   (SELECT u.email FROM users u
-                     WHERE u.tenant_id = p.tenant_id AND u.role = 'admin' AND u.deleted_at IS NULL AND u.email IS NOT NULL
+                   (SELECT a.email FROM users u JOIN accounts a ON a.id = u.account_id
+                     WHERE u.tenant_id = p.tenant_id AND u.role = 'owner' AND u.deleted_at IS NULL AND a.email IS NOT NULL
                      ORDER BY u.id LIMIT 1)
             FROM periods p
             ON CONFLICT (tenant_id) DO NOTHING

@@ -1,9 +1,13 @@
 operationId: platformTenantsStore
 summary: Provision a new shop
-description: Creates a tenant end-to-end via the provisioning service (tenant row + primary
-    subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new
-    tenant plus its `<slug>.raayti.com` URL (and creates its subscription) and a one-time owner hand-off (random temporary
-    password, shown once, never stored in plaintext).
+description: >
+    Creates a tenant end-to-end via the provisioning service (tenant row + primary subdomain + Iran
+    defaults + the owner membership). Requires an owner email OR phone. An account that verified that
+    email (else that phone) becomes the owner as it is and `owner_credentials` is `null`. An account
+    holding it unverified is refused with 409 `E_ACCOUNT_UNVERIFIED` (send an invitation instead).
+    Otherwise a new account is created and the one-time owner hand-off (random temporary password,
+    shown once, never stored in plaintext) is returned. Also returns the new tenant's
+    `<slug>.raayti.com` URL and creates its subscription.
 tags: [Platform Tenants]
 security:
     - PlatformAuth: []
@@ -55,7 +59,10 @@ responses:
                                               total: { $ref: "../../../common/components/schemas/Money.yaml" }
                                           required: [id, number, total]
                                       shop_url: { type: string, format: uri, examples: ["https://aurora.raayti.com"] }
-                                      owner_credentials: { $ref: "../../components/schemas/PlatformProvisionedOwner.yaml" }
+                                      owner_credentials:
+                                          anyOf:
+                                              - type: "null"
+                                              - $ref: "../../components/schemas/PlatformProvisionedOwner.yaml"
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"
     "409":

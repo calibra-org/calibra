@@ -138,7 +138,27 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
     "support",
     "terms",
     "trust",
+    /**
+     * First path segments of the shared admin host (`admin.<domain>/<shop-slug>/…`,
+     * `docs/multi-workspace.md` §2.1): the locale codes of `@raayti/shared/i18n` (listed literally;
+     * the spec checks the registry) and the account-level pages. `login`, `shops`, `account`, `api`
+     * and `dev` are reserved above already.
+     */
+    "en",
+    "fa",
+    "forgot-password",
+    "invite",
+    "logout",
+    "reset-password",
 ]);
+
+/**
+ * Whether `slug` is all digits. Refused everywhere a slug is chosen: a numeric reference is read as
+ * a tenant id (`resolveTenantByRef`), so `/42/orders` on the admin host must never name a shop.
+ */
+export function isAllDigitSlug(slug: string): boolean {
+    return /^\d+$/.test(slug.trim());
+}
 
 /** Whether `slug` (any case, surrounding whitespace ignored) is a reserved platform label. */
 export function isReservedSlug(slug: string): boolean {

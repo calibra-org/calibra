@@ -15,6 +15,9 @@ import {
 } from "#exceptions/provisioning_errors";
 import { SignupError, signupPaused } from "#exceptions/signup_error";
 import { ledgerFields } from "#models/signup";
+import { AccountDirectory, type AccountShopUsage } from "#services/accounts/account_directory";
+import { AccountService } from "#services/accounts/account_service";
+import { lockAccountShops, ShopMembers } from "#services/members/shop_members";
 import { maskRecipient } from "#services/messaging/phone";
 import { recordSignupResult } from "#services/metrics/domain_metrics";
 import { adminUrlFor } from "#services/platform/admin_url";
@@ -43,12 +46,16 @@ import { TenantProvisioningService } from "#services/tenant_provisioning_service
  *    burn its key, so a retry after `E_SLUG_TAKEN` with the same key and a new slug works.
  * 3. Checks before any write: the token (unknown / expired → 410 `E_VERIFICATION_EXPIRED`, spent by
  *    another key → 409 `E_VERIFICATION_USED` + `existing_shops`), the slug rules (the E2 answer), and
- *    the per-phone cap (`SIGNUP_MAX_SHOPS_PER_PHONE` live self-serve shops, counted across tenants)
- *    → 403 `E_SIGNUP_SHOP_CAP` + `existing_shops`.
- * 4. One `postgres_admin` transaction: a per-phone advisory lock and a re-count of the cap (two live
- *    tokens of one phone cannot both slip past it) → consume the `svt_` token (conditional update) →
- *    `provisionInTrx` on the default plan with `trialDays = SIGNUP_TRIAL_DAYS`, `setupFee: 0` (no
- *    day-one invoice) and the owner phone **from the token's row, never the body** → the ledger row
+ *    the per-account cap of the account holding the phone verified (`docs/multi-workspace.md` §3.9:
+ *    shops it created that are live or closed within `ACCOUNT_SHOP_COOLDOWN_DAYS`, against
+ *    `accounts.max_shops`, else `ACCOUNT_MAX_SHOPS`) → 403 `E_SIGNUP_SHOP_CAP` + `limit`, `used`,
+ *    `existing_shops`.
+ * 4. One `postgres_admin` transaction: a per-phone advisory lock (two first signups of one phone
+ *    cannot both mint an account) → `AccountService.resolveForSignup` with the phone **from the
+ *    token's row, never the body** (an account holding it verified gets the shop attached; else a new
+ *    account) → the account's shop lock and a re-count of the cap → consume the `svt_` token
+ *    (conditional update) → `provisionInTrx` with that account as owner and creator, on the default
+ *    plan with `trialDays = SIGNUP_TRIAL_DAYS` and `setupFee: 0` (no day-one invoice) → the ledger row
  *    → `tenants.attributes.signup` (and, in `review` mode, maintenance on with
  *    `attributes.pause.reason = "signup_review"`) → mint the `sgh_` handoff. Any failure rolls all of
  *    it back, so the token stays usable; the failure is then recorded in the ledger on its own.
@@ -143,27 +150,19 @@ async function verificationUsed(phone: string): Promise<SignupError> {
     });
 }
 
-/** 403 `E_SIGNUP_SHOP_CAP` with the shops the phone can sign in to instead. */
-async function shopCapRefusal(phone: string, limit: number): Promise<SignupError> {
-    return new SignupError(403, "E_SIGNUP_SHOP_CAP", "This phone already has the most shops it can open.", {
-        limit,
+/** 403 `E_SIGNUP_SHOP_CAP` with the shops the phone's account can sign in to instead. */
+async function shopCapRefusal(phone: string, usage: AccountShopUsage): Promise<SignupError> {
+    return new SignupError(403, "E_SIGNUP_SHOP_CAP", "This account already has the most shops it can open.", {
+        limit: usage.max,
+        used: usage.used,
         existing_shops: await existingShopsFor(phone),
     });
 }
 
-/** Live self-serve shops whose owner has this phone, across every tenant. */
-async function selfServeShopCount(phone: string, client: TransactionClientContract | null = null): Promise<number> {
-    const row = (await (client ?? admin())
-        .from("tenants")
-        .join("users", "users.tenant_id", "tenants.id")
-        .where("users.phone", phone)
-        .where("users.is_shop_owner", true)
-        .whereNull("tenants.deleted_at")
-        .whereNot("tenants.status", "archived")
-        .whereRaw("tenants.attributes -> 'signup' IS NOT NULL")
-        .countDistinct("tenants.id as total")
-        .first()) as { total: number | string } | null;
-    return Number(row?.total ?? 0);
+/** The cap usage of the account holding `phone` verified; `null` when no account holds it (a new one starts at zero). */
+async function capUsageFor(phone: string): Promise<AccountShopUsage | null> {
+    const accountId = await AccountDirectory.verifiedPhoneHolder(phone);
+    return accountId === null ? null : AccountDirectory.shopUsage(accountId);
 }
 
 /** The plan self-serve shops start on: the default one, else the first live plan in catalogue order. */
@@ -273,8 +272,9 @@ export const SignupService = {
         }
 
         const config = signupConfig();
-        if ((await selfServeShopCount(phone)) >= config.maxShopsPerPhone) {
-            const refusal = await shopCapRefusal(phone, config.maxShopsPerPhone);
+        const usage = await capUsageFor(phone);
+        if (usage && usage.used >= usage.max) {
+            const refusal = await shopCapRefusal(phone, usage);
             await recordFailure(input, phone, verification.id, refusal.code);
             throw refusal;
         }
@@ -287,15 +287,7 @@ export const SignupService = {
         }
 
         try {
-            return await this.provision(
-                input,
-                { ...verification, phone },
-                verdict.slug,
-                planKey,
-                mode,
-                config.trialDays,
-                config.maxShopsPerPhone,
-            );
+            return await this.provision(input, { ...verification, phone }, verdict.slug, planKey, mode, config.trialDays);
         } catch (error) {
             if (error instanceof SignupError) {
                 await recordFailure(input, phone, verification.id, error.code);
@@ -318,7 +310,6 @@ export const SignupService = {
         planKey: string,
         mode: SignupMode,
         trialDays: number,
-        maxShopsPerPhone: number,
     ): Promise<SignupCreateResult> {
         const email = input.email?.trim().toLowerCase() || null;
         const shopName = input.shopName.trim();
@@ -329,13 +320,19 @@ export const SignupService = {
 
         const outcome = await admin().transaction(async (trx) => {
             /**
-             * The per-token lock does not stop two live tokens of one phone racing past the cap
-             * pre-check, so the cap is re-counted under a per-phone transaction lock.
+             * The per-token lock does not stop two live tokens of one phone racing: the per-phone lock
+             * serialises the account resolution (one account per phone), and the cap is re-counted
+             * under the account's shop lock, which every shop creation of that account takes.
              */
             await trx.rawQuery("SELECT pg_advisory_xact_lock(hashtext(?))", [`signup:phone:${verification.phone}`]);
-            if ((await selfServeShopCount(verification.phone, trx)) >= maxShopsPerPhone) {
-                throw await shopCapRefusal(verification.phone, maxShopsPerPhone);
-            }
+            const account = await AccountService.resolveForSignup(trx, {
+                verifiedPhone: verification.phone,
+                email,
+                password: input.password || null,
+            });
+            await lockAccountShops(trx, account.accountId);
+            const usage = await AccountDirectory.shopUsage(account.accountId, trx);
+            if (usage.used >= usage.max) throw await shopCapRefusal(verification.phone, usage);
 
             const consumed = await trx
                 .from("signup_verifications")
@@ -351,9 +348,8 @@ export const SignupService = {
                 name: shopName,
                 planKey,
                 currencyCode: SIGNUP_CURRENCY,
-                ownerPhone: verification.phone,
-                ownerEmail: email,
-                ownerPassword: input.password || null,
+                ownerAccountId: account.accountId,
+                createdByAccountId: account.accountId,
                 billing: { trialDays, setupFee: 0, billingPhone: verification.phone, billingEmail: email },
             });
 
@@ -445,7 +441,7 @@ export const SignupService = {
         };
     },
 
-    /** The stored shop of a completed key, with a fresh handoff for its owner. */
+    /** The stored shop of a completed key, with a fresh handoff for the owner membership of the phone's account. */
     async replay(tenantId: number, phone: string): Promise<SignupCreateResult> {
         const tenant = (await admin()
             .from("tenants")
@@ -453,16 +449,9 @@ export const SignupService = {
             .whereNull("deleted_at")
             .select("id", "slug", "name", "maintenance_mode")
             .first()) as { id: number | string; slug: string; name: string; maintenance_mode: boolean } | null;
-        const owner = tenant
-            ? ((await admin()
-                  .from("users")
-                  .where("tenant_id", tenantId)
-                  .where("phone", phone)
-                  .where("is_shop_owner", true)
-                  .orderBy("id", "asc")
-                  .select("id")
-                  .first()) as { id: number | string } | null)
-            : null;
+        const accountId = tenant ? await AccountDirectory.verifiedPhoneHolder(phone) : null;
+        const membership = accountId === null ? null : await ShopMembers.membershipOf(tenantId, accountId, admin());
+        const owner = membership && membership.role === "owner" ? { id: membership.userId } : null;
         if (!tenant || !owner) throw expired();
 
         const slug = String(tenant.slug);

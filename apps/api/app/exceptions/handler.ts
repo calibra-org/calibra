@@ -18,7 +18,6 @@ const LOCALIZED_ORDER_CODES: Record<string, string> = {
     E_ALREADY_SIGNED_IN: "messages.errors.account.already_signed_in",
     E_GUEST_ACCOUNT_DISABLED: "messages.errors.account.guest_account_disabled",
     E_PHONE_INVALID: "messages.errors.account.phone_invalid",
-    E_STAFF_ACCOUNT: "messages.errors.account.staff_account",
     E_EMAIL_ALREADY_VERIFIED: "messages.errors.account.email_already_verified",
     E_EMAIL_VERIFY_THROTTLED: "messages.errors.account.email_verify_throttled",
     E_EMAIL_TOKEN_INVALID: "messages.errors.account.email_token_invalid",

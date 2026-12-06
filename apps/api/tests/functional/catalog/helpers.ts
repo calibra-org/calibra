@@ -11,7 +11,8 @@ import ProductCategoryTranslation from "#models/product_category_translation";
 import ProductTag from "#models/product_tag";
 import ProductTagTranslation from "#models/product_tag_translation";
 import ProductTranslation from "#models/product_translation";
-import User from "#models/user";
+import type User from "#models/user";
+import { makeUser } from "#tests/helpers/members";
 
 let serial = 1;
 
@@ -26,10 +27,10 @@ function nextSerial() {
  * DB reset truncates the `users` table.
  */
 export async function createAdmin(): Promise<User> {
-    const user = await User.create({
+    const user = await makeUser({
         email: `admin-${nextSerial()}@catalog-test.dev`,
         passwordHash: "Passw0rd1!",
-        role: "admin",
+        role: "owner",
         locale: "fa",
     });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR" });

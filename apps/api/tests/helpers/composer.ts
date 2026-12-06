@@ -9,6 +9,7 @@ import Media from "#models/media";
 import User from "#models/user";
 import { adminUrlFor } from "#services/platform/admin_url";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
+import { makeUser } from "#tests/helpers/members";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /** Shared fixtures for the Composer specs (handoff, sessions, design, publish, lock). */
@@ -75,10 +76,10 @@ let counter = 0;
 /** An owner of the test shop (every admin account is an owner; a shop may have several). */
 export async function createOwner(options: { name?: string } = {}): Promise<User> {
     counter += 1;
-    const user = await User.create({
+    const user = await makeUser({
         email: `owner${counter}@composer.test`,
         passwordHash: "Passw0rd1!",
-        role: "admin",
+        role: "owner",
         locale: "fa",
         displayName: options.name ?? `Owner ${counter}`,
     });
@@ -88,7 +89,7 @@ export async function createOwner(options: { name?: string } = {}): Promise<User
 
 export async function createCustomer(): Promise<User> {
     counter += 1;
-    return User.create({ email: `shopper${counter}@composer.test`, passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+    return makeUser({ email: `shopper${counter}@composer.test`, passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
 }
 
 /** An image in the test tenant's media library. */

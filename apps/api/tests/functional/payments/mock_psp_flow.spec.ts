@@ -7,8 +7,8 @@ import InventoryItem from "#models/inventory_item";
 import Order from "#models/order";
 import PaymentAttempt from "#models/payment_attempt";
 import ProcessedWebhookEvent from "#models/processed_webhook_event";
-import User from "#models/user";
 import { createTaxableProduct } from "#tests/helpers/cart";
+import { makeUser } from "#tests/helpers/members";
 import {
     checkoutWithMock,
     clickOutcome,
@@ -109,10 +109,10 @@ test.group("Mock PSP — successful payment", (group) => {
         await followCallback(client, click.location!);
         const psp = mockPayment(submit.body.payment.redirect_url!);
 
-        const admin = await User.create({
+        const admin = await makeUser({
             email: "psp-admin@raayti.dev",
             passwordHash: "Passw0rd1!",
-            role: "admin",
+            role: "owner",
             locale: "fa",
         });
         await Customer.create({ userId: admin.id, firstName: "A", lastName: "D", countryDefault: "IR" });
@@ -429,10 +429,10 @@ test.group("Mock PSP — refunds", (group) => {
         const click = await clickOutcome(client, submit.body.payment.redirect_url!, "success");
         await followCallback(client, click.location!);
 
-        const admin = await User.create({
+        const admin = await makeUser({
             email: "psp-refund@raayti.dev",
             passwordHash: "Passw0rd1!",
-            role: "admin",
+            role: "owner",
             locale: "fa",
         });
         await Customer.create({ userId: admin.id, firstName: "A", lastName: "R", countryDefault: "IR" });

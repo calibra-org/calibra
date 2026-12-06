@@ -50,7 +50,7 @@ test.group("/api/v1/admin/settings/sms", (group) => {
     });
 
     test("defaults to the platform account", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const res = await client.get(URL).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
@@ -67,7 +67,7 @@ test.group("/api/v1/admin/settings/sms", (group) => {
     });
 
     test("saving an own account encrypts the key, masks it on read and shows the shop webhook", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const res = await client
             .patch(URL)
             .loginAs(admin)
@@ -96,7 +96,7 @@ test.group("/api/v1/admin/settings/sms", (group) => {
         client,
         assert,
     }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         (await client.patch(URL).loginAs(admin).json({ driver: "smsir", api_key: SHOP_KEY })).assertStatus(200);
         const before = await storedSetting("api_key");
         const auditsBefore = (await AdminAuditLog.query().where("action", "settings.sms.patch")).length;
@@ -118,7 +118,7 @@ test.group("/api/v1/admin/settings/sms", (group) => {
     });
 
     test("an OTP goes through the shop's own account with its line and template", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         (
             await client
                 .patch(URL)
@@ -139,7 +139,7 @@ test.group("/api/v1/admin/settings/sms", (group) => {
     });
 
     test("delivery reports stay inside their account scope", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         (await client.patch(URL).loginAs(admin).json({ driver: "kavenegar", api_key: SHOP_KEY })).assertStatus(200);
         mockFetch({ [`${KAVENEGAR}/${SHOP_KEY}/sms/send.json`]: { body: kavenegarFixtures.sendOk } });
         (await client.post("/api/v1/auth/otp/request").json({ identifier: "09121110801", channel: "sms" })).assertStatus(200);
@@ -176,7 +176,7 @@ test.group("/api/v1/admin/settings/sms", (group) => {
     });
 
     test("send test SMS reports the provider's verdict and credit (platform mock)", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         const res = await client.post(`${URL}/test`).loginAs(admin).json({ to: "۰۹۱۲۱۱۱۰۸۰۲" });
         res.assertStatus(200);
         res.assertAgainstApiSpec();
@@ -192,7 +192,7 @@ test.group("/api/v1/admin/settings/sms", (group) => {
     });
 
     test("send test SMS shows a provider rejection as data, not an HTTP error", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         (
             await client.patch(URL).loginAs(admin).json({ driver: "smsir", api_key: SHOP_KEY, from_number: "30004505000017" })
         ).assertStatus(200);
@@ -212,7 +212,7 @@ test.group("/api/v1/admin/settings/sms", (group) => {
     });
 
     test("send test SMS validates the number and is rate limited per shop", async ({ client }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         (await client.post(`${URL}/test`).loginAs(admin).json({ to: "02188776655" })).assertStatus(422);
         for (let i = 0; i < 4; i += 1) {
             (await client.post(`${URL}/test`).loginAs(admin).json({ to: "09121110804" })).assertStatus(200);
@@ -221,7 +221,7 @@ test.group("/api/v1/admin/settings/sms", (group) => {
     });
 
     test("the sweep polls SMS.ir rows (no push reports) with the shop's key", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         (
             await client.patch(URL).loginAs(admin).json({ driver: "smsir", api_key: SHOP_KEY, from_number: "30004505000017" })
         ).assertStatus(200);
@@ -247,7 +247,7 @@ test.group("/api/v1/admin/settings/sms", (group) => {
     });
 
     test("refreshStatus polls with the row's own account", async ({ client, assert }) => {
-        const admin = await UserFactory.apply("admin").create();
+        const admin = await UserFactory.apply("owner").create();
         (await client.patch(URL).loginAs(admin).json({ driver: "kavenegar", api_key: SHOP_KEY })).assertStatus(200);
         mockFetch({
             [`${KAVENEGAR}/${SHOP_KEY}/sms/send.json`]: { body: kavenegarFixtures.sendOk },

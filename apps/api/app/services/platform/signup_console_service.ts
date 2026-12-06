@@ -198,7 +198,7 @@ export const SignupConsoleService = {
     },
 
     /**
-     * What the server is running with. Signup is configured by env only (`SIGNUP_*`, `SMS_DRIVER`), so
+     * What the server is running with. Signup is configured by env only (`SIGNUP_*`, `ACCOUNT_*`, `SMS_DRIVER`), so
      * the console shows it and an operator changes it on the server and restarts the api.
      */
     settings() {
@@ -207,7 +207,8 @@ export const SignupConsoleService = {
             mode: config.mode,
             environment: raaytiEnvironment(),
             trial_days: config.trialDays,
-            max_shops_per_phone: config.maxShopsPerPhone,
+            account_max_shops: config.accountMaxShops,
+            account_shop_cooldown_days: config.accountShopCooldownDays,
             sms_hourly_cap: config.smsHourlyCap,
             sms_driver: activeSmsDriver(),
             blocked_slugs: config.extraBlockedSlugs.length,

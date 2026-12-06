@@ -1,6 +1,7 @@
 import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type CustomerNote from "#models/customer_note";
+import { actorEmail } from "#services/members/actor_directory";
 
 export default class CustomerNoteTransformer extends BaseTransformer<CustomerNote> {
     toObject() {
@@ -12,7 +13,7 @@ export default class CustomerNoteTransformer extends BaseTransformer<CustomerNot
             author: author
                 ? {
                       id: String(author.id),
-                      email: author.email,
+                      email: actorEmail(author),
                   }
                 : null,
             author_user_id: this.resource.authorUserId === null ? null : String(this.resource.authorUserId),

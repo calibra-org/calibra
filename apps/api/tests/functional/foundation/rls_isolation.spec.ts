@@ -25,7 +25,18 @@ const TENANT_A = 900_001;
 const TENANT_B = 900_002;
 
 /** Global / control-plane tables that must carry NEITHER RLS nor a `tenant_id` column. */
-const GLOBAL_TABLES = ["tenants", "plans", "regions", "currencies", "platform_leads", "signup_verifications"];
+const GLOBAL_TABLES = [
+    "tenants",
+    "plans",
+    "regions",
+    "currencies",
+    "platform_leads",
+    "signup_verifications",
+    /** Global staff identities (`docs/multi-workspace.md` §3.1): narrowed by column grants instead of RLS. */
+    "accounts",
+    "account_access_tokens",
+    "account_otp_codes",
+];
 
 /**
  * Control-plane tables that reference a tenant but are NOT tenant-scoped *data* — they are platform
@@ -247,5 +258,30 @@ test.group("RLS tenant isolation (raayti_app)", (group) => {
             ).rows;
             assert.lengthOf(col, 0, `${table} should not have a tenant_id column`);
         }
+    });
+
+    test("raayti_app reads only the public columns of accounts and never an account credential", async ({ assert }) => {
+        const app = db.connection(APP_CONNECTION);
+        const denied = async (sql: string): Promise<boolean> => {
+            try {
+                await app.rawQuery(sql);
+                return false;
+            } catch (error) {
+                return (error as { code?: string }).code === "42501";
+            }
+        };
+
+        await app.rawQuery("SELECT id, email, phone, display_name, locale, deactivated_at FROM accounts LIMIT 1");
+        assert.isTrue(await denied("SELECT password_hash FROM accounts LIMIT 1"), "password_hash is not readable");
+        assert.isTrue(await denied("SELECT max_shops FROM accounts LIMIT 1"), "max_shops is not readable");
+        assert.isTrue(await denied("UPDATE accounts SET display_name = display_name WHERE false"), "accounts are not writable");
+        assert.isTrue(
+            await denied("INSERT INTO accounts (email, password_hash) VALUES ('x@y.z', 'x')"),
+            "accounts are not insertable",
+        );
+        assert.isTrue(await denied("SELECT 1 FROM account_otp_codes LIMIT 1"), "account OTP codes are invisible");
+        await app.rawQuery("UPDATE account_access_tokens SET last_used_at = last_used_at WHERE false");
+        assert.isTrue(await denied("UPDATE account_access_tokens SET hash = hash WHERE false"), "only last_used_at is writable");
+        assert.isTrue(await denied("DELETE FROM account_access_tokens WHERE false"), "tokens are not deletable");
     });
 });

@@ -53,9 +53,17 @@ function patchTruncateExclusions(): void {
         return;
     }
     const original = proto.truncateAllTables;
-    proto.truncateAllTables = function patched(exclude, schemas) {
-        const merged = [...new Set([...(exclude ?? []), ...RESERVED_TRUNCATE_TABLES])];
-        return original.call(this, merged, schemas);
+    proto.truncateAllTables = async function patched(exclude, schemas) {
+        const merged = [...new Set([...(exclude ?? []), ...RESERVED_TRUNCATE_TABLES, "accounts"])];
+        await original.call(this, merged, schemas);
+        /**
+         * `accounts` is emptied with a DELETE, not a TRUNCATE: `TRUNCATE … CASCADE` would follow
+         * `tenants.created_by_account_id` and wipe the reserved test tenant. The DELETE nulls that
+         * column instead (ON DELETE SET NULL), and memberships are already truncated.
+         */
+        if (!(exclude ?? []).includes("accounts")) {
+            await (this as unknown as { rawQuery(sql: string): Promise<unknown> }).rawQuery("DELETE FROM accounts");
+        }
     };
     proto[TRUNCATE_PATCH_FLAG] = true;
 }

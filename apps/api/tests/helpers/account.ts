@@ -46,7 +46,7 @@ export async function createShopper(opts: { email?: string | null; locale?: stri
 }
 
 export async function createAdmin(): Promise<User> {
-    return UserFactory.apply("admin").create();
+    return UserFactory.apply("owner").create();
 }
 
 /**

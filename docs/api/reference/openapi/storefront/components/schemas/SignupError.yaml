@@ -3,7 +3,7 @@ description: >
     A refusal from a signup endpoint. `message` is localized (Persian by default); `code` is stable.
     Rate limits also carry `retry_after` (seconds, same as the `Retry-After` header); slug refusals
     carry `field`, `slug`, `reason` and `suggestions`; `E_VERIFICATION_USED` and `E_SIGNUP_SHOP_CAP`
-    carry `existing_shops`.
+    carry `existing_shops`; `E_SIGNUP_SHOP_CAP` also carries the account's `limit` and `used`.
 type: object
 properties:
     message: { type: string }
@@ -29,6 +29,8 @@ properties:
             - E_SIGNUP_SHOP_CAP
             - E_PLAN_ARCHIVED
     retry_after: { type: integer }
+    limit: { type: integer, description: "`E_SIGNUP_SHOP_CAP`: the account's shop cap." }
+    used: { type: integer, description: "`E_SIGNUP_SHOP_CAP`: shops counted against the cap." }
     field: { type: string }
     existing_shops:
         type: array

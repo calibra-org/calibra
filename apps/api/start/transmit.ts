@@ -1,5 +1,6 @@
 import transmit from "@adonisjs/transmit/services/main";
 
+import { isMemberRole } from "#authz/roles";
 import OrderExport from "#models/order_export";
 import ProductExport from "#models/product_export";
 import ProductImport from "#models/product_import";
@@ -51,12 +52,12 @@ transmit.authorize<{ exportId: string }>("order-exports/:exportId", async (ctx, 
 });
 
 /**
- * `notifications/:tenantId/:userId` — one admin's bell. Only that user may subscribe, and only
+ * `notifications/:tenantId/:userId` — one team member's bell. Only that user may subscribe, and only
  * within their own shop (user ids are global, the tenant segment is defense in depth).
  */
 transmit.authorize<{ tenantId: string; userId: string }>("notifications/:tenantId/:userId", async (ctx, { tenantId, userId }) => {
     const user = ctx.auth.user;
-    if (user === undefined || user === null || user.role !== "admin") return false;
+    if (user === undefined || user === null || !isMemberRole(user.role) || user.deletedAt) return false;
     return String(user.id) === userId && String(user.tenantId) === tenantId;
 });
 
