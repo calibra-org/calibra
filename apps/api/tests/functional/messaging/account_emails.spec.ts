@@ -73,10 +73,7 @@ test.group("Messaging / password reset + invite emails", (group) => {
             status: "active",
         } as never);
 
-        const res = await client
-            .post(`/api/v1/admin/customers/${customer.id}/send-password-reset`)
-            .withGuard("api")
-            .loginAs(admin);
+        const res = await client.post(`/api/v1/admin/customers/${customer.id}/send-password-reset`).loginAs(admin);
         res.assertStatus(200);
         mails.assertSentCount(1);
         assert.equal(
@@ -93,7 +90,6 @@ test.group("Messaging / password reset + invite emails", (group) => {
 
         const res = await client
             .post(`/api/v1/admin/customers/${guest.id}/convert-to-account`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ email: "invited@example.com", send_password_reset_email: true });
         res.assertStatus(200);

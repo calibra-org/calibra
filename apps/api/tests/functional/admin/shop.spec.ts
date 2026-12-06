@@ -48,14 +48,14 @@ test.group("/api/v1/admin/shop", (group) => {
 
     test("GET is forbidden for non-admins", async ({ client }) => {
         const shopper = await makeUser({ email: "shopper@raayti.dev", passwordHash: PASSWORD, role: "customer" });
-        const res = await client.get(URL).withGuard("api").loginAs(shopper);
-        res.assertStatus(403);
+        const res = await client.get(URL).loginAs(shopper);
+        res.assertStatus(401);
     });
 
     test("GET returns the shop with its live custom domain as the storefront URL", async ({ client, assert }) => {
         await attachCustomDomain("active");
         const owner = await makeUser({ email: "owner@raayti.dev", passwordHash: PASSWORD, role: "owner" });
-        const res = await client.get(URL).withGuard("api").loginAs(owner);
+        const res = await client.get(URL).loginAs(owner);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.equal(res.body().data.slug, TEST_TENANT_SLUG);
@@ -66,7 +66,7 @@ test.group("/api/v1/admin/shop", (group) => {
     test("GET skips a custom domain that is not live yet", async ({ client, assert }) => {
         await attachCustomDomain("pending");
         const owner = await makeUser({ email: "owner@raayti.dev", passwordHash: PASSWORD, role: "owner" });
-        const res = await client.get(URL).withGuard("api").loginAs(owner);
+        const res = await client.get(URL).loginAs(owner);
         res.assertStatus(200);
         assert.notInclude(res.body().data.storefront_url, CUSTOM_DOMAIN);
         assert.match(res.body().data.storefront_url, /^https:\/\//);
@@ -75,7 +75,7 @@ test.group("/api/v1/admin/shop", (group) => {
     test("GET follows SHOP_URL_TEMPLATE when the deployment sets one", async ({ client, assert }) => {
         env.set("SHOP_URL_TEMPLATE", "http://{slug}.shops.localhost:13002/");
         const owner = await makeUser({ email: "owner@raayti.dev", passwordHash: PASSWORD, role: "owner" });
-        const res = await client.get(URL).withGuard("api").loginAs(owner);
+        const res = await client.get(URL).loginAs(owner);
         res.assertStatus(200);
         assert.equal(res.body().data.storefront_url, `http://${TEST_TENANT_SLUG}.shops.localhost:13002`);
     });

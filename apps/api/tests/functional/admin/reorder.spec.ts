@@ -81,16 +81,12 @@ test.group("/api/v1/admin/payment-gateways/reorder", (group) => {
     });
 
     async function gatewayIds(client: ApiClient): Promise<number[]> {
-        const response = await client
-            .get("/api/v1/admin/payment-gateways")
-            .qs({ "sort[]": "ordering:asc" })
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/payment-gateways").qs({ "sort[]": "ordering:asc" }).loginAs(admin);
         response.assertStatus(200);
         return (response.body().data as Array<{ id: number }>).map((row) => row.id);
     }
 
-    test("unauthenticated → 401, non-admin → 403", async ({ client }) => {
+    test("unauthenticated → 401, shopper token → 401", async ({ client }) => {
         (await client.post("/api/v1/admin/payment-gateways/reorder").json({ ids: [1] })).assertStatus(401);
         const customer = await makeUser({
             email: `reorder-shopper-${Date.now()}@raayti.dev`,
@@ -101,21 +97,16 @@ test.group("/api/v1/admin/payment-gateways/reorder", (group) => {
         (
             await client
                 .post("/api/v1/admin/payment-gateways/reorder")
-                .withGuard("api")
                 .loginAs(customer)
                 .json({ ids: [1] })
-        ).assertStatus(403);
+        ).assertStatus(401);
     });
 
     test("reorder writes contiguous positions and audits once", async ({ client, assert }) => {
         const current = await gatewayIds(client);
         assert.isAbove(current.length, 1);
         const next = [...current].reverse();
-        const response = await client
-            .post("/api/v1/admin/payment-gateways/reorder")
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ ids: next });
+        const response = await client.post("/api/v1/admin/payment-gateways/reorder").loginAs(admin).json({ ids: next });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.deepEqual(
@@ -131,11 +122,7 @@ test.group("/api/v1/admin/payment-gateways/reorder", (group) => {
         const current = await gatewayIds(client);
         const before = await PaymentGateway.query().whereIn("id", current);
         const stamps = new Map(before.map((row) => [Number(row.id), row.updatedAt.toISO()]));
-        const response = await client
-            .post("/api/v1/admin/payment-gateways/reorder")
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ ids: current });
+        const response = await client.post("/api/v1/admin/payment-gateways/reorder").loginAs(admin).json({ ids: current });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.equal(await auditCount("payment_gateways.reorder"), 0);
@@ -150,7 +137,6 @@ test.group("/api/v1/admin/payment-gateways/reorder", (group) => {
 
         const withForeign = await client
             .post("/api/v1/admin/payment-gateways/reorder")
-            .withGuard("api")
             .loginAs(admin)
             .json({ ids: [...current.slice(1), foreign] });
         withForeign.assertStatus(422);
@@ -158,14 +144,12 @@ test.group("/api/v1/admin/payment-gateways/reorder", (group) => {
 
         const partial = await client
             .post("/api/v1/admin/payment-gateways/reorder")
-            .withGuard("api")
             .loginAs(admin)
             .json({ ids: current.slice(1) });
         partial.assertStatus(422);
 
         const own = await client
             .post("/api/v1/admin/payment-gateways/reorder")
-            .withGuard("api")
             .loginAs(admin)
             .json({ ids: [...current].reverse() });
         own.assertStatus(200);
@@ -200,7 +184,6 @@ test.group("/api/v1/admin/tax-rates/reorder", (group) => {
         const next = [rates[2], rates[0], rates[1]].map((row) => Number(row.id));
         const response = await client
             .post("/api/v1/admin/tax-rates/reorder")
-            .withGuard("api")
             .loginAs(admin)
             .json({ tax_class_id: Number(standard.id), ids: next });
         response.assertStatus(200);
@@ -216,7 +199,6 @@ test.group("/api/v1/admin/tax-rates/reorder", (group) => {
     test("an unchanged order is a no-op", async ({ client, assert }) => {
         const response = await client
             .post("/api/v1/admin/tax-rates/reorder")
-            .withGuard("api")
             .loginAs(admin)
             .json({ tax_class_id: Number(standard.id), ids: ids(rates) });
         response.assertStatus(200);
@@ -233,7 +215,6 @@ test.group("/api/v1/admin/tax-rates/reorder", (group) => {
         });
         const response = await client
             .post("/api/v1/admin/tax-rates/reorder")
-            .withGuard("api")
             .loginAs(admin)
             .json({ tax_class_id: Number(standard.id), ids: [...ids(rates), foreign] });
         response.assertStatus(422);
@@ -241,7 +222,6 @@ test.group("/api/v1/admin/tax-rates/reorder", (group) => {
 
         const own = await client
             .post("/api/v1/admin/tax-rates/reorder")
-            .withGuard("api")
             .loginAs(admin)
             .json({ tax_class_id: Number(standard.id), ids: ids(rates).reverse() });
         own.assertStatus(200);
@@ -251,7 +231,6 @@ test.group("/api/v1/admin/tax-rates/reorder", (group) => {
     test("a new rate without an explicit ordering lands at the end of its class", async ({ client, assert }) => {
         const response = await client
             .post("/api/v1/admin/tax-rates")
-            .withGuard("api")
             .loginAs(admin)
             .json({ tax_class_id: Number(standard.id), rate: 3, label: "D" });
         response.assertStatus(201);
@@ -287,7 +266,6 @@ test.group("/api/v1/admin/categories/reorder", (group) => {
         const next = [roots[2], roots[0], roots[1]].map((row) => Number(row.id));
         const response = await client
             .post("/api/v1/admin/categories/reorder")
-            .withGuard("api")
             .loginAs(admin)
             .json({ parent_id: null, ids: next });
         response.assertStatus(200);
@@ -300,7 +278,6 @@ test.group("/api/v1/admin/categories/reorder", (group) => {
         const next = [roots[0], child, roots[1], roots[2]].map((row) => Number(row.id));
         const response = await client
             .post("/api/v1/admin/categories/reorder")
-            .withGuard("api")
             .loginAs(admin)
             .json({ parent_id: null, ids: next });
         response.assertStatus(200);
@@ -314,7 +291,6 @@ test.group("/api/v1/admin/categories/reorder", (group) => {
     test("an unchanged order is a no-op", async ({ client, assert }) => {
         const response = await client
             .post("/api/v1/admin/categories/reorder")
-            .withGuard("api")
             .loginAs(admin)
             .json({ parent_id: null, ids: ids(roots) });
         response.assertStatus(200);
@@ -323,8 +299,7 @@ test.group("/api/v1/admin/categories/reorder", (group) => {
     });
 
     test("rejects incomplete lists, cycles, missing parents and foreign ids", async ({ client, assert }) => {
-        const post = (body: Record<string, unknown>) =>
-            client.post("/api/v1/admin/categories/reorder").withGuard("api").loginAs(admin).json(body);
+        const post = (body: Record<string, unknown>) => client.post("/api/v1/admin/categories/reorder").loginAs(admin).json(body);
 
         const partial = await post({ parent_id: null, ids: ids(roots).slice(1) });
         partial.assertStatus(422);
@@ -388,7 +363,6 @@ test.group("/api/v1/admin/attributes/:attribute_id/terms/reorder", (group) => {
         (
             await client
                 .post("/api/v1/admin/attributes/999999/terms/reorder")
-                .withGuard("api")
                 .loginAs(admin)
                 .json({ ids: [1] })
         ).assertStatus(404);
@@ -396,7 +370,7 @@ test.group("/api/v1/admin/attributes/:attribute_id/terms/reorder", (group) => {
 
     test("reorders the terms", async ({ client, assert }) => {
         const next = ids(terms).reverse();
-        const response = await client.post(url()).withGuard("api").loginAs(admin).json({ ids: next });
+        const response = await client.post(url()).loginAs(admin).json({ ids: next });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         for (const [index, id] of next.entries()) assert.equal((await ProductAttributeTerm.findOrFail(id)).menuOrder, index);
@@ -406,7 +380,6 @@ test.group("/api/v1/admin/attributes/:attribute_id/terms/reorder", (group) => {
     test("an unchanged order is a no-op", async ({ client, assert }) => {
         const response = await client
             .post(url())
-            .withGuard("api")
             .loginAs(admin)
             .json({ ids: ids(terms) });
         response.assertStatus(200);
@@ -418,7 +391,6 @@ test.group("/api/v1/admin/attributes/:attribute_id/terms/reorder", (group) => {
         const foreign = await insertForeign("product_attribute_terms", { attribute_id: Number(attribute.id), menu_order: 4 });
         const response = await client
             .post(url())
-            .withGuard("api")
             .loginAs(admin)
             .json({ ids: [...ids(terms), foreign] });
         response.assertStatus(422);
@@ -426,7 +398,6 @@ test.group("/api/v1/admin/attributes/:attribute_id/terms/reorder", (group) => {
         (
             await client
                 .post(url())
-                .withGuard("api")
                 .loginAs(admin)
                 .json({ ids: ids(terms).reverse() })
         ).assertStatus(200);
@@ -461,7 +432,6 @@ test.group("/api/v1/admin/shipping-zones/:zone_id/methods/reorder (no-op + tenan
     test("an unchanged order is a no-op and a changed one audits", async ({ client, assert }) => {
         const same = await client
             .post(url())
-            .withGuard("api")
             .loginAs(admin)
             .json({ ids: ids(rows) });
         same.assertStatus(200);
@@ -470,7 +440,6 @@ test.group("/api/v1/admin/shipping-zones/:zone_id/methods/reorder (no-op + tenan
 
         const swapped = await client
             .post(url())
-            .withGuard("api")
             .loginAs(admin)
             .json({ ids: ids(rows).reverse() });
         swapped.assertStatus(200);
@@ -487,7 +456,6 @@ test.group("/api/v1/admin/shipping-zones/:zone_id/methods/reorder (no-op + tenan
         });
         const response = await client
             .post(url())
-            .withGuard("api")
             .loginAs(admin)
             .json({ ids: [...ids(rows), foreign] });
         response.assertStatus(422);

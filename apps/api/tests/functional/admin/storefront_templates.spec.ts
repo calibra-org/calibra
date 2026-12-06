@@ -68,17 +68,17 @@ test.group("Admin storefront templates", (group) => {
         await useTemplate("default");
     });
 
-    test("requires an owner: anonymous 401, a customer token 403", async ({ client }) => {
+    test("requires an owner: anonymous 401, a customer token 401", async ({ client }) => {
         (await client.get(TEMPLATES_URL)).assertStatus(401);
         (await client.put(TEMPLATE_URL).json({ template_key: "bazaar" })).assertStatus(401);
         const shopper = await createCustomer();
-        (await client.get(TEMPLATES_URL).withGuard("api").loginAs(shopper)).assertStatus(403);
-        (await client.put(TEMPLATE_URL).withGuard("api").loginAs(shopper).json({ template_key: "bazaar" })).assertStatus(403);
+        (await client.get(TEMPLATES_URL).loginAs(shopper)).assertStatus(401);
+        (await client.put(TEMPLATE_URL).loginAs(shopper).json({ template_key: "bazaar" })).assertStatus(401);
     });
 
     test("lists the registry in the request locale with the shop's current template", async ({ client, assert }) => {
         const owner = await createOwner();
-        const res = await client.get(TEMPLATES_URL).header("Accept-Language", "fa").withGuard("api").loginAs(owner);
+        const res = await client.get(TEMPLATES_URL).header("Accept-Language", "fa").loginAs(owner);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const body = res.body().data as Picker;
@@ -101,16 +101,16 @@ test.group("Admin storefront templates", (group) => {
         /** The current template's link clears a preview the owner left on. */
         assert.match(starter!.preview_url!, /\/\?template=$/);
 
-        const en = await client.get(TEMPLATES_URL).header("Accept-Language", "en").withGuard("api").loginAs(owner);
+        const en = await client.get(TEMPLATES_URL).header("Accept-Language", "en").loginAs(owner);
         assert.equal((en.body().data as Picker).templates[0]!.name, "Bazaar");
     });
 
     test("rejects a template the registry does not know (422)", async ({ client, assert }) => {
         const owner = await createOwner();
-        const res = await client.put(TEMPLATE_URL).withGuard("api").loginAs(owner).json({ template_key: "nope" });
+        const res = await client.put(TEMPLATE_URL).loginAs(owner).json({ template_key: "nope" });
         res.assertStatus(422);
         assert.equal(res.body().errors[0].field, "template_key");
-        (await client.put(TEMPLATE_URL).withGuard("api").loginAs(owner).json({})).assertStatus(422);
+        (await client.put(TEMPLATE_URL).loginAs(owner).json({})).assertStatus(422);
         assert.equal(await templateKey(), "default");
         assert.equal(await auditCount("storefront.template.update"), 0);
     });
@@ -120,7 +120,7 @@ test.group("Admin storefront templates", (group) => {
         /** Warm the resolution cache the storefront proxy and the request gate read. */
         assert.equal((await resolveTenantByRef(String(TEST_TENANT_ID)))?.templateKey, "default");
 
-        const res = await client.put(TEMPLATE_URL).withGuard("api").loginAs(owner).json({ template_key: "bazaar" });
+        const res = await client.put(TEMPLATE_URL).loginAs(owner).json({ template_key: "bazaar" });
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const body = res.body().data as Picker;
@@ -142,7 +142,7 @@ test.group("Admin storefront templates", (group) => {
             [`t:${TEST_TENANT_SLUG}`],
         );
 
-        const after = await client.get(TEMPLATES_URL).withGuard("api").loginAs(owner);
+        const after = await client.get(TEMPLATES_URL).loginAs(owner);
         assert.equal((after.body().data as Picker).current, "bazaar");
     });
 
@@ -156,7 +156,7 @@ test.group("Admin storefront templates", (group) => {
             .select("updated_at")
             .first();
 
-        const res = await client.put(TEMPLATE_URL).withGuard("api").loginAs(owner).json({ template_key: "bazaar" });
+        const res = await client.put(TEMPLATE_URL).loginAs(owner).json({ template_key: "bazaar" });
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.equal((res.body().data as Picker).current, "bazaar");
@@ -185,9 +185,9 @@ test.group("Admin storefront templates", (group) => {
             created_at: new Date(),
             updated_at: new Date(),
         });
-        (await client.put(TEMPLATE_URL).withGuard("api").loginAs(owner).json({ template_key: "bazaar" })).assertStatus(200);
-        (await client.put(TEMPLATE_URL).withGuard("api").loginAs(owner).json({ template_key: "default" })).assertStatus(200);
-        (await client.put(TEMPLATE_URL).withGuard("api").loginAs(owner).json({ template_key: "bazaar" })).assertStatus(200);
+        (await client.put(TEMPLATE_URL).loginAs(owner).json({ template_key: "bazaar" })).assertStatus(200);
+        (await client.put(TEMPLATE_URL).loginAs(owner).json({ template_key: "default" })).assertStatus(200);
+        (await client.put(TEMPLATE_URL).loginAs(owner).json({ template_key: "bazaar" })).assertStatus(200);
         const design = await db
             .from("storefront_designs")
             .where("tenant_id", TEST_TENANT_ID)

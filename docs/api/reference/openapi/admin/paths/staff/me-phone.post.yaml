@@ -1,0 +1,34 @@
+operationId: staffMePhoneRequest
+summary: Start changing the account mobile number
+description: >
+    Step one of two: the current password and the new mobile number. A 6-digit code goes by SMS to the
+    new address (15 minutes); the account changes only on confirm. Another account holding it →
+    422 `E_PHONE_TAKEN`; the current one → 422 `E_CONTACT_UNCHANGED`. 5 an hour per account.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [phone, current_password]
+                properties:
+                    phone: { type: string, minLength: 5, maxLength: 32 }
+                    current_password: { type: string, minLength: 1, maxLength: 200 }
+responses:
+    "202":
+        description: The code went out.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StaffCodeSent.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "503": { $ref: "../../../common/components/responses/ServiceUnavailable.yaml" }

@@ -1,7 +1,7 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
 import { adminWriteLimiter } from "#start/limiter";
+import { staffGate } from "#start/staff_routes";
 
 const AdminPagesController = () => import("#controllers/admin/pages_controller");
 
@@ -40,5 +40,4 @@ router
         router.get("/pages/:id/references", [AdminPagesController, "references"]).as("admin.pages.references");
     })
     .prefix("/api/v1/admin")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "content.manage" }));

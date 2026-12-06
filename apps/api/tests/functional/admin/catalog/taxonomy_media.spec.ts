@@ -53,7 +53,6 @@ test.group("admin taxonomy media wiring — brands", (group) => {
                 image_media_id: Number(media.id),
                 translations: [{ locale: "fa", name: "برند تست", slug: "test-brand" }],
             })
-            .withGuard("api")
             .loginAs(admin);
         create.assertStatus(201);
         create.assertAgainstApiSpec();
@@ -61,14 +60,14 @@ test.group("admin taxonomy media wiring — brands", (group) => {
         assert.equal(created.data.image_media_id, Number(media.id));
         assert.equal(created.data.image_url, "https://cdn.example.com/brand-logo.jpg");
 
-        const show = await client.get(`/api/v1/admin/brands/${created.data.id}`).withGuard("api").loginAs(admin);
+        const show = await client.get(`/api/v1/admin/brands/${created.data.id}`).loginAs(admin);
         show.assertStatus(200);
         show.assertAgainstApiSpec();
         const detail = show.body() as { data: { image_media_id: number | null; image_url: string | null } };
         assert.equal(detail.data.image_media_id, Number(media.id));
         assert.equal(detail.data.image_url, "https://cdn.example.com/brand-logo.jpg");
 
-        const list = await client.get("/api/v1/admin/brands").withGuard("api").loginAs(admin);
+        const list = await client.get("/api/v1/admin/brands").loginAs(admin);
         list.assertStatus(200);
         const body = list.body() as { data: Array<{ id: number; image_url: string | null; image_media_id: number | null }> };
         const row = body.data.find((b) => b.id === created.data.id);
@@ -95,7 +94,6 @@ test.group("admin taxonomy media wiring — brands", (group) => {
         const swap = await client
             .patch(`/api/v1/admin/brands/${brand.id}`)
             .json({ image_media_id: Number(second.id) })
-            .withGuard("api")
             .loginAs(admin);
         swap.assertStatus(200);
         swap.assertAgainstApiSpec();
@@ -103,11 +101,7 @@ test.group("admin taxonomy media wiring — brands", (group) => {
         assert.equal(swapped.data.image_media_id, Number(second.id));
         assert.equal(swapped.data.image_url, "https://cdn.example.com/second.jpg");
 
-        const clear = await client
-            .patch(`/api/v1/admin/brands/${brand.id}`)
-            .json({ image_media_id: null })
-            .withGuard("api")
-            .loginAs(admin);
+        const clear = await client.patch(`/api/v1/admin/brands/${brand.id}`).json({ image_media_id: null }).loginAs(admin);
         clear.assertStatus(200);
         clear.assertAgainstApiSpec();
         const cleared = clear.body() as { data: { image_media_id: number | null; image_url: string | null } };
@@ -131,7 +125,6 @@ test.group("admin taxonomy media wiring — categories", (group) => {
                 image_media_id: Number(media.id),
                 translations: [{ locale: "fa", name: "دسته تست", slug: "test-category" }],
             })
-            .withGuard("api")
             .loginAs(admin);
         create.assertStatus(201);
         create.assertAgainstApiSpec();
@@ -139,14 +132,14 @@ test.group("admin taxonomy media wiring — categories", (group) => {
         assert.equal(created.data.image_media_id, Number(media.id));
         assert.equal(created.data.image_url, "https://cdn.example.com/cover.jpg");
 
-        const show = await client.get(`/api/v1/admin/categories/${created.data.id}`).withGuard("api").loginAs(admin);
+        const show = await client.get(`/api/v1/admin/categories/${created.data.id}`).loginAs(admin);
         show.assertStatus(200);
         show.assertAgainstApiSpec();
         const detail = show.body() as { data: { image_media_id: number | null; image_url: string | null } };
         assert.equal(detail.data.image_media_id, Number(media.id));
         assert.equal(detail.data.image_url, "https://cdn.example.com/cover.jpg");
 
-        const list = await client.get("/api/v1/admin/categories").withGuard("api").loginAs(admin);
+        const list = await client.get("/api/v1/admin/categories").loginAs(admin);
         list.assertStatus(200);
         const body = list.body() as { data: Array<{ id: number; image_url: string | null; image_media_id: number | null }> };
         const row = body.data.find((c) => c.id === created.data.id);
@@ -173,7 +166,6 @@ test.group("admin taxonomy media wiring — categories", (group) => {
         const swap = await client
             .patch(`/api/v1/admin/categories/${cat.id}`)
             .json({ image_media_id: Number(second.id) })
-            .withGuard("api")
             .loginAs(admin);
         swap.assertStatus(200);
         swap.assertAgainstApiSpec();
@@ -181,11 +173,7 @@ test.group("admin taxonomy media wiring — categories", (group) => {
         assert.equal(swapped.data.image_media_id, Number(second.id));
         assert.equal(swapped.data.image_url, "https://cdn.example.com/cover-b.jpg");
 
-        const clear = await client
-            .patch(`/api/v1/admin/categories/${cat.id}`)
-            .json({ image_media_id: null })
-            .withGuard("api")
-            .loginAs(admin);
+        const clear = await client.patch(`/api/v1/admin/categories/${cat.id}`).json({ image_media_id: null }).loginAs(admin);
         clear.assertStatus(200);
         clear.assertAgainstApiSpec();
         const cleared = clear.body() as { data: { image_media_id: number | null; image_url: string | null } };

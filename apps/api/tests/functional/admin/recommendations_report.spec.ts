@@ -83,12 +83,12 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
         return cleanup;
     });
 
-    test("unauthenticated → 401, a shopper → 403, a bad window → 422", async ({ client }) => {
+    test("unauthenticated → 401, a shopper → 401, a bad window → 422", async ({ client }) => {
         (await client.get(ENDPOINT).qs(query())).assertStatus(401);
         const shopper = await createUser("customer");
-        (await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(shopper)).assertStatus(403);
+        (await client.get(ENDPOINT).qs(query()).loginAs(shopper)).assertStatus(401);
         const owner = await createUser("owner");
-        (await client.get(ENDPOINT).qs({ date_from: "x", date_to: "y" }).withGuard("api").loginAs(owner)).assertStatus(422);
+        (await client.get(ENDPOINT).qs({ date_from: "x", date_to: "y" }).loginAs(owner)).assertStatus(422);
     });
 
     test("the shop's numbers: impressions, CTR on viewable, fallback share; no other shop's rows", async ({ client, assert }) => {
@@ -97,7 +97,7 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
         await dailyRow({ source: REC_SOURCE.fallback, variant: REC_VARIANT.holdout, impressions: 10, viewable: 10, clicks: 1 });
         await dailyRow({ impressions: 999, viewable: 999, clicks: 999 }, OTHER_TENANT_ID);
         const owner = await createUser("owner");
-        const response = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
+        const response = await client.get(ENDPOINT).qs(query()).loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body();
@@ -117,7 +117,7 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
         await armVisit({ tenantId: OTHER_TENANT_ID, variant: "holdout", added: true });
         await rollupRecs(new Date(), TEST_TENANT_ID);
         const owner = await createUser("owner");
-        const response = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
+        const response = await client.get(ENDPOINT).qs(query()).loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body();
@@ -128,18 +128,18 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
 
     test("cache: cold miss, warm hit, the rollup's bust shows fresh numbers, still on spec", async ({ client, assert }) => {
         const owner = await createUser("owner");
-        const cold = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
+        const cold = await client.get(ENDPOINT).qs(query()).loginAs(owner);
         cold.assertStatus(200);
         assert.equal(cold.header("x-raayti-cache"), "miss");
         assert.equal(cold.body().totals.impressions, 0);
 
         await dailyRow({ impressions: 5, viewable: 5 });
-        const warm = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
+        const warm = await client.get(ENDPOINT).qs(query()).loginAs(owner);
         assert.equal(warm.header("x-raayti-cache"), "hit");
         assert.equal(warm.body().totals.impressions, 0, "served from the cache");
 
         await rollupRecs(new Date(), TEST_TENANT_ID);
-        const fresh = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
+        const fresh = await client.get(ENDPOINT).qs(query()).loginAs(owner);
         assert.equal(fresh.header("x-raayti-cache"), "miss");
         assert.equal(fresh.body().totals.impressions, 5);
         fresh.assertAgainstApiSpec();
@@ -175,7 +175,7 @@ test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
         });
         await rollupRecs(new Date(), TEST_TENANT_ID);
         const owner = await createUser("owner");
-        const response = await client.get(ENDPOINT).qs(query()).withGuard("api").loginAs(owner);
+        const response = await client.get(ENDPOINT).qs(query()).loginAs(owner);
         response.assertStatus(200);
         assert.deepInclude(response.body().totals, {
             orders_direct: 1,

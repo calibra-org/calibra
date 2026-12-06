@@ -36,12 +36,12 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
     });
     group.each.teardown(() => restoreClock());
 
-    test("carriers: 401 / 403, then the registry with logos keys and default titles", async ({ client, assert }) => {
+    test("carriers: 401 / 401, then the registry with logos keys and default titles", async ({ client, assert }) => {
         (await client.get("/api/v1/admin/shipping-carriers")).assertStatus(401);
         const customer = await createUser("customer");
-        (await client.get("/api/v1/admin/shipping-carriers").withGuard("api").loginAs(customer)).assertStatus(403);
+        (await client.get("/api/v1/admin/shipping-carriers").loginAs(customer)).assertStatus(401);
 
-        const response = await client.get("/api/v1/admin/shipping-carriers").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/shipping-carriers").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const tipax = response.body().data.find((row: { code: string }) => row.code === "tipax");
@@ -53,14 +53,13 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
     });
 
     test("calendar defaults to Saturday–Thursday; a same-value save writes no audit row", async ({ client, assert }) => {
-        const initial = await client.get("/api/v1/admin/shipping-calendar").withGuard("api").loginAs(admin);
+        const initial = await client.get("/api/v1/admin/shipping-calendar").loginAs(admin);
         initial.assertStatus(200);
         initial.assertAgainstApiSpec();
         assert.deepEqual(initial.body().data, { working_days: [1, 2, 3, 4, 6, 7], holidays: [] });
 
         const saved = await client
             .put("/api/v1/admin/shipping-calendar")
-            .withGuard("api")
             .loginAs(admin)
             .json({ working_days: [6, 7, 1, 2, 3], holidays: ["2027-03-21", "2027-03-20", "2027-03-21"] });
         saved.assertStatus(200);
@@ -70,7 +69,6 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
 
         const again = await client
             .put("/api/v1/admin/shipping-calendar")
-            .withGuard("api")
             .loginAs(admin)
             .json({ working_days: [7, 6, 3, 2, 1], holidays: ["2027-03-20", "2027-03-21"] });
         again.assertStatus(200);
@@ -78,24 +76,19 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
 
         const invalid = await client
             .put("/api/v1/admin/shipping-calendar")
-            .withGuard("api")
             .loginAs(admin)
             .json({ working_days: [], holidays: [] });
         invalid.assertStatus(422);
     });
 
     test("estimate preview applies cutoff, handling and the saved calendar", async ({ client, assert }) => {
-        const preview = await client
-            .post("/api/v1/admin/shipping-methods/estimate-preview")
-            .withGuard("api")
-            .loginAs(admin)
-            .json({
-                delivery_mode: "carrier",
-                handling_days: 1,
-                dispatch_cutoff: "09:00",
-                transit_min_days: 1,
-                transit_max_days: 3,
-            });
+        const preview = await client.post("/api/v1/admin/shipping-methods/estimate-preview").loginAs(admin).json({
+            delivery_mode: "carrier",
+            handling_days: 1,
+            dispatch_cutoff: "09:00",
+            transit_min_days: 1,
+            transit_max_days: 3,
+        });
         preview.assertStatus(200);
         preview.assertAgainstApiSpec();
         /** After 09:00 → accepted Tuesday, +1 handling → Wednesday dispatch; Friday skipped in transit. */
@@ -106,7 +99,6 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
 
         const scheduled = await client
             .post("/api/v1/admin/shipping-methods/estimate-preview")
-            .withGuard("api")
             .loginAs(admin)
             .json({ delivery_mode: "scheduled", handling_days: 0 });
         assert.deepEqual(scheduled.body().data, { dispatch_date: null, estimated_delivery: null });
@@ -115,7 +107,6 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
     test("creating a carrier method derives its code, localized titles and transit", async ({ client, assert }) => {
         const created = await client
             .post("/api/v1/admin/shipping-methods")
-            .withGuard("api")
             .loginAs(admin)
             .json({ delivery_mode: "carrier", carrier_code: "tipax" });
         created.assertStatus(201);
@@ -135,14 +126,12 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
 
         const second = await client
             .post("/api/v1/admin/shipping-methods")
-            .withGuard("api")
             .loginAs(admin)
             .json({ delivery_mode: "carrier", carrier_code: "tipax" });
         assert.equal(second.body().data.code, "tipax_2");
 
         const courier = await client
             .post("/api/v1/admin/shipping-methods")
-            .withGuard("api")
             .loginAs(admin)
             .header("Accept-Language", "en")
             .json({ delivery_mode: "scheduled" });
@@ -151,7 +140,6 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
 
         const other = await client
             .post("/api/v1/admin/shipping-methods")
-            .withGuard("api")
             .loginAs(admin)
             .json({ delivery_mode: "carrier", carrier_code: "other" });
         other.assertStatus(422);
@@ -161,7 +149,6 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
         const method = await ShippingMethod.create({ code: "flat_rate", titleDefault: "ارسال عادی", deliveryMode: "carrier" });
         const updated = await client
             .patch(`/api/v1/admin/shipping-methods/${method.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 carrier_code: "post_pishtaz",
@@ -185,7 +172,6 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
         const translationStamp = (await ShippingMethodTranslation.findByOrFail("locale", "fa")).updatedAt.toISO();
         const noop = await client
             .patch(`/api/v1/admin/shipping-methods/${method.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 carrier_code: "post_pishtaz",
@@ -197,7 +183,6 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
 
         const badRange = await client
             .patch(`/api/v1/admin/shipping-methods/${method.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ transit_min_days: 6 });
         badRange.assertStatus(422);
@@ -216,7 +201,6 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
         const instance = await ShippingZoneMethod.create({ zoneId: zone.id, methodId: method.id, settings: { cost: 900_000 } });
         const updated = await client
             .patch(`/api/v1/admin/shipping-zones/${zone.id}/methods/${instance.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ transit_min_days: 1, transit_max_days: 2 });
         updated.assertStatus(200);
@@ -233,14 +217,12 @@ test.group("/api/v1/admin shipping delivery (carriers, calendar, estimate previe
 
         const reset = await client
             .patch(`/api/v1/admin/shipping-zones/${zone.id}/methods/${instance.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ transit_min_days: null, transit_max_days: null });
         assert.isNull(reset.body().data.transit_min_days);
 
         const inverted = await client
             .patch(`/api/v1/admin/shipping-zones/${zone.id}/methods/${instance.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ transit_min_days: 4, transit_max_days: 2 });
         inverted.assertStatus(422);

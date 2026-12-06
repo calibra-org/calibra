@@ -107,11 +107,7 @@ test.group("Storefront revalidation webhook", (group) => {
     test("an admin product edit sends one signed POST with the shop's product tags after commit", async ({ client, assert }) => {
         const admin = await createAdmin();
         const product = await createProduct({ fa: { name: "الف" }, en: { name: "A" } });
-        const response = await client
-            .patch(`/api/v1/admin/products/${product.id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ featured: true });
+        const response = await client.patch(`/api/v1/admin/products/${product.id}`).loginAs(admin).json({ featured: true });
         response.assertStatus(200);
 
         assert.deepEqual(pendingStorefrontRevalidation(), [String(TEST_TENANT_ID)], "queued for the committed write");
@@ -193,7 +189,6 @@ test.group("Storefront revalidation webhook", (group) => {
             await client
                 .patch(`/api/v1/admin/categories/${category.id}`)
                 .json({ translations: [{ locale: "en", name: "New" }] })
-                .withGuard("api")
                 .loginAs(admin)
         ).assertStatus(200);
         await drainStorefrontRevalidation();
@@ -210,7 +205,6 @@ test.group("Storefront revalidation webhook", (group) => {
         (
             await client
                 .patch("/api/v1/admin/settings/merchandising")
-                .withGuard("api")
                 .loginAs(admin)
                 .json({ values: { deals_fallback: false } })
         ).assertStatus(200);

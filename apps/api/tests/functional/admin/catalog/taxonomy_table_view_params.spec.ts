@@ -76,14 +76,14 @@ test.group("admin taxonomy — TableView limit ceiling", (group) => {
     for (const path of SELECTOR_ENDPOINTS) {
         test(`${path} accepts limit=500 (selector page size)`, async ({ client }) => {
             const admin = await createAdmin();
-            const res = await client.get(`${path}?limit=500`).withGuard("api").loginAs(admin);
+            const res = await client.get(`${path}?limit=500`).loginAs(admin);
             res.assertStatus(200);
             res.assertAgainstApiSpec();
         });
 
         test(`${path} rejects limit=501 (one past the raised cap)`, async ({ client }) => {
             const admin = await createAdmin();
-            const res = await client.get(`${path}?limit=501`).withGuard("api").loginAs(admin);
+            const res = await client.get(`${path}?limit=501`).loginAs(admin);
             res.assertStatus(422);
         });
     }
@@ -97,7 +97,7 @@ test.group("admin taxonomy — q-search matches translated name OR slug", (group
         const hit = await seedCategory("Alpha Category", "bravo-slug");
         await seedCategory("Gamma Category", "delta-slug");
 
-        const bySlug = await client.get("/api/v1/admin/categories").qs({ q: "bravo" }).withGuard("api").loginAs(admin);
+        const bySlug = await client.get("/api/v1/admin/categories").qs({ q: "bravo" }).loginAs(admin);
         bySlug.assertStatus(200);
         bySlug.assertAgainstApiSpec();
         assert.deepEqual(
@@ -105,14 +105,14 @@ test.group("admin taxonomy — q-search matches translated name OR slug", (group
             [Number(hit.id)],
         );
 
-        const byName = await client.get("/api/v1/admin/categories").qs({ q: "alpha" }).withGuard("api").loginAs(admin);
+        const byName = await client.get("/api/v1/admin/categories").qs({ q: "alpha" }).loginAs(admin);
         byName.assertStatus(200);
         assert.deepEqual(
             (byName.body() as { data: Array<{ id: number }> }).data.map((r) => Number(r.id)),
             [Number(hit.id)],
         );
 
-        const miss = await client.get("/api/v1/admin/categories").qs({ q: "zzzzzz" }).withGuard("api").loginAs(admin);
+        const miss = await client.get("/api/v1/admin/categories").qs({ q: "zzzzzz" }).loginAs(admin);
         miss.assertStatus(200);
         assert.lengthOf((miss.body() as { data: unknown[] }).data, 0);
     });
@@ -121,7 +121,7 @@ test.group("admin taxonomy — q-search matches translated name OR slug", (group
         const admin = await createAdmin();
         const hit = await seedTag("Alpha Tag", "bravo-tag");
         await seedTag("Gamma Tag", "delta-tag");
-        const res = await client.get("/api/v1/admin/tags").qs({ q: "bravo" }).withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/tags").qs({ q: "bravo" }).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.deepEqual(
@@ -134,7 +134,7 @@ test.group("admin taxonomy — q-search matches translated name OR slug", (group
         const admin = await createAdmin();
         const hit = await seedBrand("Alpha Brand", "bravo-brand");
         await seedBrand("Gamma Brand", "delta-brand");
-        const res = await client.get("/api/v1/admin/brands").qs({ q: "bravo" }).withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/brands").qs({ q: "bravo" }).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.deepEqual(
@@ -151,7 +151,7 @@ test.group("admin taxonomy — slug is sort-only (translations-backed)", (group)
         const admin = await createAdmin();
         const zed = await seedCategory("Zed", "zed-slug");
         const amp = await seedCategory("Amp", "amp-slug");
-        const res = await client.get("/api/v1/admin/categories").qs({ "sort[]": "slug:asc" }).withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/categories").qs({ "sort[]": "slug:asc" }).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const order = (res.body() as { data: Array<{ id: number }> }).data.map((r) => Number(r.id));
@@ -160,11 +160,7 @@ test.group("admin taxonomy — slug is sort-only (translations-backed)", (group)
 
     test("categories: filter[]=slug rejects cleanly (422, not a 500)", async ({ client }) => {
         const admin = await createAdmin();
-        const res = await client
-            .get("/api/v1/admin/categories")
-            .qs({ "filter[]": "slug:like:x" })
-            .withGuard("api")
-            .loginAs(admin);
+        const res = await client.get("/api/v1/admin/categories").qs({ "filter[]": "slug:like:x" }).loginAs(admin);
         res.assertStatus(422);
     });
 });
@@ -177,14 +173,13 @@ test.group("admin taxonomy — entity-picker wire shapes", (group) => {
         const a = await seedCategory("Pick A", "pick-a");
         const b = await seedCategory("Pick B", "pick-b");
 
-        const search = await client.get("/api/v1/admin/categories").qs({ q: "pick", limit: 50 }).withGuard("api").loginAs(admin);
+        const search = await client.get("/api/v1/admin/categories").qs({ q: "pick", limit: 50 }).loginAs(admin);
         search.assertStatus(200);
         search.assertAgainstApiSpec();
 
         const resolve = await client
             .get("/api/v1/admin/categories")
             .qs({ "filter[]": `id:in:${a.id},${b.id}`, limit: 2 })
-            .withGuard("api")
             .loginAs(admin);
         resolve.assertStatus(200);
         assert.sameMembers(
@@ -199,7 +194,6 @@ test.group("admin taxonomy — entity-picker wire shapes", (group) => {
         const res = await client
             .get("/api/v1/admin/brands")
             .qs({ "filter[]": `id:in:${a.id}`, limit: 1 })
-            .withGuard("api")
             .loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
@@ -211,7 +205,7 @@ test.group("admin taxonomy — entity-picker wire shapes", (group) => {
 
     test("product picker: q search shape 200", async ({ client }) => {
         const admin = await createAdmin();
-        const res = await client.get("/api/v1/admin/products").qs({ q: "anything", limit: 20 }).withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/products").qs({ q: "anything", limit: 20 }).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
     });

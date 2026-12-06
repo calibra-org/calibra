@@ -41,11 +41,11 @@ test.group("/api/v1/admin/shipping-methods/:id/delivery-slots", (group) => {
         await resetPhase05();
     });
 
-    test("unauthenticated → 401, non-admin → 403, unknown method → 404", async ({ client }) => {
+    test("unauthenticated → 401, shopper token → 401, unknown method → 404", async ({ client }) => {
         const method = await pishtaz();
         (await client.get(`/api/v1/admin/shipping-methods/${method.id}/delivery-slots`)).assertStatus(401);
         const shopper = await UserFactory.create();
-        (await client.get(`/api/v1/admin/shipping-methods/${method.id}/delivery-slots`).loginAs(shopper)).assertStatus(403);
+        (await client.get(`/api/v1/admin/shipping-methods/${method.id}/delivery-slots`).loginAs(shopper)).assertStatus(401);
         const admin = await adminUser();
         (await client.get("/api/v1/admin/shipping-methods/999999/delivery-slots").loginAs(admin)).assertStatus(404);
     });

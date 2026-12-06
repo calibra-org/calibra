@@ -37,6 +37,14 @@ const LOCALIZED_ORDER_CODES: Record<string, string> = {
     E_RETURN_ILLEGAL_TRANSITION: "messages.errors.returns.illegal_transition",
     E_RETURN_PHOTO_INVALID: "messages.errors.returns.photo_invalid",
     E_LEAD_PHONE_INVALID: "messages.errors.lead.phone_invalid",
+    E_PHONE_TAKEN: "messages.errors.staff.phone_taken",
+    E_CONTACT_UNCHANGED: "messages.errors.staff.contact_unchanged",
+    E_CURRENT_PASSWORD_INVALID: "messages.errors.staff.current_password_invalid",
+    E_PASSWORD_UNCHANGED: "messages.errors.staff.password_unchanged",
+    E_STAFF_RESET_INVALID: "messages.errors.staff.reset_token_invalid",
+    E_ACCOUNT_CODE_INVALID: "messages.errors.staff.invalid_code",
+    E_ACCOUNT_CODE_UNAVAILABLE: "messages.errors.staff.code_unavailable",
+    E_STAFF_PHONE_INVALID: "messages.errors.staff.phone_invalid",
 };
 
 /**

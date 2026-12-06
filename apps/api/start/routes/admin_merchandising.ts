@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminBannersController = () => import("#controllers/admin/banners_controller");
 
@@ -19,5 +19,4 @@ router
         router.delete("/banners/:id", [AdminBannersController, "moved"]).as("admin.banners.destroy");
     })
     .prefix("/api/v1/admin")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "catalog.manage" }));

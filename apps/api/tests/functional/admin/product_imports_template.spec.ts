@@ -158,7 +158,7 @@ test.group("/api/v1/admin/products/import/template — trip-wires", (group) => {
 
     test("HTTP response parses cleanly and matches the in-memory template", async ({ client, assert }) => {
         const admin = await createImportAdmin();
-        const response = await client.get("/api/v1/admin/products/import/template").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/products/import/template").loginAs(admin);
         response.assertStatus(200);
         const body = response.text();
         assert.isTrue(body.startsWith("﻿"), "template must begin with UTF-8 BOM");

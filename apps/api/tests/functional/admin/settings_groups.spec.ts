@@ -22,29 +22,29 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         return cleanup;
     });
 
-    test("unauthenticated → 401, non-admin → 403", async ({ client }) => {
+    test("unauthenticated → 401, shopper token → 401", async ({ client }) => {
         (await client.get("/api/v1/admin/settings/products")).assertStatus(401);
         const customer = await createUser("customer");
-        const response = await client.get("/api/v1/admin/settings/products").withGuard("api").loginAs(customer);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/settings/products").loginAs(customer);
+        response.assertStatus(401);
     });
 
     test("unknown groups 404 and the bespoke groups keep their own routes", async ({ client }) => {
         const admin = await createUser("owner");
-        (await client.get("/api/v1/admin/settings/email").withGuard("api").loginAs(admin)).assertStatus(404);
-        const general = await client.get("/api/v1/admin/settings/general").withGuard("api").loginAs(admin);
+        (await client.get("/api/v1/admin/settings/email").loginAs(admin)).assertStatus(404);
+        const general = await client.get("/api/v1/admin/settings/general").loginAs(admin);
         general.assertStatus(200);
         general.assertAgainstApiSpec();
     });
 
     test("GET reports the consumers' defaults before anything is saved", async ({ client, assert }) => {
         const admin = await createUser("owner");
-        const products = await client.get("/api/v1/admin/settings/products").withGuard("api").loginAs(admin);
+        const products = await client.get("/api/v1/admin/settings/products").loginAs(admin);
         products.assertStatus(200);
         products.assertAgainstApiSpec();
         assert.deepEqual(products.body().data, { group: "products", values: { low_stock_threshold_default: 5 } });
 
-        const tax = await client.get("/api/v1/admin/settings/tax").withGuard("api").loginAs(admin);
+        const tax = await client.get("/api/v1/admin/settings/tax").loginAs(admin);
         tax.assertStatus(200);
         assert.isTrue(tax.body().data.values.prices_include_tax);
     });
@@ -53,7 +53,6 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         const admin = await createUser("owner");
         const response = await client
             .patch("/api/v1/admin/settings/returns")
-            .withGuard("api")
             .loginAs(admin)
             .json({ values: { enabled: false, window_days: 10 } });
         response.assertStatus(200);
@@ -65,7 +64,6 @@ test.group("/api/v1/admin/settings/:group", (group) => {
 
         const products = await client
             .patch("/api/v1/admin/settings/products")
-            .withGuard("api")
             .loginAs(admin)
             .json({ values: { low_stock_threshold_default: 12 } });
         products.assertStatus(200);
@@ -77,11 +75,10 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         assert,
     }) => {
         const admin = await createUser("owner");
-        (await client.get("/api/v1/admin/settings/advanced").withGuard("api").loginAs(admin)).assertStatus(404);
+        (await client.get("/api/v1/admin/settings/advanced").loginAs(admin)).assertStatus(404);
         (
             await client
                 .patch("/api/v1/admin/settings/advanced")
-                .withGuard("api")
                 .loginAs(admin)
                 .json({ values: { checkout_return_url_success: "https://evil.example.com" } })
         ).assertStatus(404);
@@ -93,14 +90,12 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         const admin = await createUser("owner");
         const tooLong = await client
             .patch("/api/v1/admin/settings/returns")
-            .withGuard("api")
             .loginAs(admin)
             .json({ values: { window_days: 9999 } });
         tooLong.assertStatus(422);
 
         const negative = await client
             .patch("/api/v1/admin/settings/products")
-            .withGuard("api")
             .loginAs(admin)
             .json({ values: { low_stock_threshold_default: -1 } });
         negative.assertStatus(422);
@@ -110,7 +105,6 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         const admin = await createUser("owner");
         const first = await client
             .patch("/api/v1/admin/settings/tax")
-            .withGuard("api")
             .loginAs(admin)
             .json({ values: { prices_include_tax: false } });
         first.assertStatus(200);
@@ -120,7 +114,6 @@ test.group("/api/v1/admin/settings/:group", (group) => {
 
         const again = await client
             .patch("/api/v1/admin/settings/tax")
-            .withGuard("api")
             .loginAs(admin)
             .json({ values: { prices_include_tax: false } });
         again.assertStatus(200);
@@ -132,13 +125,12 @@ test.group("/api/v1/admin/settings/:group", (group) => {
     test("every registry group is routable, returns included", async ({ client, assert }) => {
         const admin = await createUser("owner");
         for (const key of SETTINGS_GROUP_KEYS) {
-            const response = await client.get(`/api/v1/admin/settings/${key}`).withGuard("api").loginAs(admin);
+            const response = await client.get(`/api/v1/admin/settings/${key}`).loginAs(admin);
             response.assertStatus(200);
             response.assertAgainstApiSpec();
         }
         const patched = await client
             .patch("/api/v1/admin/settings/returns")
-            .withGuard("api")
             .loginAs(admin)
             .json({ values: { window_days: 14 } });
         patched.assertStatus(200);

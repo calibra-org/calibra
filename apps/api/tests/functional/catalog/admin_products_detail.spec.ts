@@ -38,7 +38,6 @@ test.group("Admin product detail extensions", (group) => {
         });
         const response = await client
             .patch(`/api/v1/admin/products/${subject.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 upsell_ids: [Number(up.id)],
@@ -56,7 +55,6 @@ test.group("Admin product detail extensions", (group) => {
         const subject = await createProduct({ fa: { name: "س", slug: "s-fa" }, en: { name: "S", slug: "s-en" } });
         const response = await client
             .patch(`/api/v1/admin/products/${subject.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 upsell_ids: [999_999],
@@ -70,7 +68,6 @@ test.group("Admin product detail extensions", (group) => {
         const m2 = await createMedia("second");
         let response = await client
             .patch(`/api/v1/admin/products/${subject.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 downloads: [
@@ -85,7 +82,6 @@ test.group("Admin product detail extensions", (group) => {
         const firstId = stored[0]!.id;
         response = await client
             .patch(`/api/v1/admin/products/${subject.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 downloads: [{ id: Number(firstId), media_id: Number(m1.id), file_label: "First v2", download_limit: 9 }],
@@ -98,11 +94,7 @@ test.group("Admin product detail extensions", (group) => {
 
     test("pos_available round-trips through the validator + transformer", async ({ client, assert }) => {
         const subject = await createProduct({ fa: { name: "پوس", slug: "pos-fa" }, en: { name: "POS", slug: "pos-en" } });
-        const response = await client
-            .patch(`/api/v1/admin/products/${subject.id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ pos_available: false });
+        const response = await client.patch(`/api/v1/admin/products/${subject.id}`).loginAs(admin).json({ pos_available: false });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.isFalse(response.body().data.pos_available);
@@ -116,7 +108,6 @@ test.group("Admin product detail extensions", (group) => {
             .patch(`/api/v1/admin/products/${subject.id}`)
             .header("If-Match", updatedAt!)
             .json({ featured: true })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
     });
@@ -130,7 +121,6 @@ test.group("Admin product detail extensions", (group) => {
             .patch(`/api/v1/admin/products/${subject.id}`)
             .header("If-Match", "1970-01-01T00:00:00.000Z")
             .json({ featured: true })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(409);
         assert.exists(response.body().data?.updated_at);
@@ -138,20 +128,14 @@ test.group("Admin product detail extensions", (group) => {
 
     test("check-slug returns false for taken slug", async ({ client, assert }) => {
         await createProduct({ fa: { name: "تکراری", slug: "duplicate-fa" }, en: { name: "Dup", slug: "duplicate-en" } });
-        const response = await client
-            .get("/api/v1/admin/products/check-slug?slug=duplicate-en&locale=en")
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/products/check-slug?slug=duplicate-en&locale=en").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.isFalse(response.body().data.available);
     });
 
     test("check-slug returns true for free slug", async ({ client, assert }) => {
-        const response = await client
-            .get("/api/v1/admin/products/check-slug?slug=brand-new-slug&locale=en")
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/products/check-slug?slug=brand-new-slug&locale=en").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.isTrue(response.body().data.available);
@@ -161,7 +145,6 @@ test.group("Admin product detail extensions", (group) => {
         const p = await createProduct({ fa: { name: "خ", slug: "mine-fa" }, en: { name: "Mine", slug: "mine-en" } });
         const response = await client
             .get(`/api/v1/admin/products/check-slug?slug=mine-en&locale=en&excludeId=${Number(p.id)}`)
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();

@@ -1,0 +1,31 @@
+operationId: staffMeUpdate
+summary: Edit the account profile
+description: >
+    Display name (`null` or empty clears it) and locale, for every shop at once. A same-value write
+    changes nothing. Email and phone have their own two-step routes. Refused under an impersonation
+    token (403 `E_IMPERSONATION_SCOPE`).
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    display_name: { type: [string, "null"], maxLength: 120 }
+                    locale: { type: string, enum: [fa, en] }
+responses:
+    "200":
+        description: The account.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StaffAccount.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

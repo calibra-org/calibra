@@ -1,7 +1,7 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
 import { webhookLimiter } from "#start/limiter";
+import { staffGate } from "#start/staff_routes";
 
 const SmsDeliveryReportsController = () => import("#controllers/webhooks/sms_delivery_reports_controller");
 const AdminMessageDeliveriesController = () => import("#controllers/admin/message_deliveries_controller");
@@ -20,5 +20,4 @@ router
         router.get("/messages", [AdminMessageDeliveriesController, "index"]).as("admin.messages.index");
     })
     .prefix("/api/v1/admin")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "marketing.manage" }));

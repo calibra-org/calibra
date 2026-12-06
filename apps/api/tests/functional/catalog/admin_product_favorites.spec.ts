@@ -22,29 +22,23 @@ test.group("Admin product favorites", (group) => {
         const a = await createProduct({ fa: { name: "آ" }, en: { name: "A" } });
         const b = await createProduct({ fa: { name: "ب" }, en: { name: "B" } });
 
-        const put = await client
-            .put(`/api/v1/admin/products/${Number(a.id)}/favorite`)
-            .withGuard("api")
-            .loginAs(admin);
+        const put = await client.put(`/api/v1/admin/products/${Number(a.id)}/favorite`).loginAs(admin);
         put.assertStatus(200);
         put.assertAgainstApiSpec();
         assert.equal(put.body().data.id, Number(a.id));
         assert.equal(put.body().data.is_favorite, true);
 
         /** Idempotent — re-starring is a no-op, still 200. */
-        const again = await client
-            .put(`/api/v1/admin/products/${Number(a.id)}/favorite`)
-            .withGuard("api")
-            .loginAs(admin);
+        const again = await client.put(`/api/v1/admin/products/${Number(a.id)}/favorite`).loginAs(admin);
         again.assertStatus(200);
 
-        const fav = await client.get("/api/v1/admin/products?favorites=1").withGuard("api").loginAs(admin);
+        const fav = await client.get("/api/v1/admin/products?favorites=1").loginAs(admin);
         fav.assertStatus(200);
         assert.equal(fav.body().meta.total, 1);
         assert.equal(fav.body().data[0].id, Number(a.id));
         assert.equal(fav.body().data[0].is_favorite, true);
 
-        const all = await client.get("/api/v1/admin/products").withGuard("api").loginAs(admin);
+        const all = await client.get("/api/v1/admin/products").loginAs(admin);
         all.assertStatus(200);
         const flag = new Map((all.body().data as Array<{ id: number; is_favorite: boolean }>).map((r) => [r.id, r.is_favorite]));
         assert.equal(flag.get(Number(a.id)), true);
@@ -53,35 +47,23 @@ test.group("Admin product favorites", (group) => {
 
     test("DELETE unstars the product (idempotent 204)", async ({ client, assert }) => {
         const a = await createProduct({ fa: { name: "آ" }, en: { name: "A" } });
-        await client
-            .put(`/api/v1/admin/products/${Number(a.id)}/favorite`)
-            .withGuard("api")
-            .loginAs(admin);
+        await client.put(`/api/v1/admin/products/${Number(a.id)}/favorite`).loginAs(admin);
 
-        const del = await client
-            .delete(`/api/v1/admin/products/${Number(a.id)}/favorite`)
-            .withGuard("api")
-            .loginAs(admin);
+        const del = await client.delete(`/api/v1/admin/products/${Number(a.id)}/favorite`).loginAs(admin);
         del.assertStatus(204);
-        const again = await client
-            .delete(`/api/v1/admin/products/${Number(a.id)}/favorite`)
-            .withGuard("api")
-            .loginAs(admin);
+        const again = await client.delete(`/api/v1/admin/products/${Number(a.id)}/favorite`).loginAs(admin);
         again.assertStatus(204);
 
-        const fav = await client.get("/api/v1/admin/products?favorites=1").withGuard("api").loginAs(admin);
+        const fav = await client.get("/api/v1/admin/products?favorites=1").loginAs(admin);
         assert.equal(fav.body().meta.total, 0);
     });
 
     test("favorites are per-user — one admin's stars don't leak to another", async ({ client, assert }) => {
         const other = await createAdmin();
         const a = await createProduct({ fa: { name: "آ" }, en: { name: "A" } });
-        await client
-            .put(`/api/v1/admin/products/${Number(a.id)}/favorite`)
-            .withGuard("api")
-            .loginAs(admin);
+        await client.put(`/api/v1/admin/products/${Number(a.id)}/favorite`).loginAs(admin);
 
-        const otherFav = await client.get("/api/v1/admin/products?favorites=1").withGuard("api").loginAs(other);
+        const otherFav = await client.get("/api/v1/admin/products?favorites=1").loginAs(other);
         otherFav.assertStatus(200);
         assert.equal(otherFav.body().meta.total, 0);
     });
@@ -92,7 +74,7 @@ test.group("Admin product favorites", (group) => {
         res.assertStatus(401);
     });
 
-    test("requires admin role (403)", async ({ client }) => {
+    test("refuses a shopper token (401)", async ({ client }) => {
         const a = await createProduct({ fa: { name: "آ" }, en: { name: "A" } });
         const nonAdmin = await User.create({
             email: `cust-${Date.now()}@catalog-test.dev`,
@@ -100,10 +82,7 @@ test.group("Admin product favorites", (group) => {
             role: "customer",
             locale: "fa",
         });
-        const res = await client
-            .put(`/api/v1/admin/products/${Number(a.id)}/favorite`)
-            .withGuard("api")
-            .loginAs(nonAdmin);
-        res.assertStatus(403);
+        const res = await client.put(`/api/v1/admin/products/${Number(a.id)}/favorite`).loginAs(nonAdmin);
+        res.assertStatus(401);
     });
 });

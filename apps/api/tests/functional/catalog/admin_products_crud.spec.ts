@@ -18,7 +18,6 @@ test.group("Admin products CRUD", (group) => {
     test("create with required fields returns the new product with translations", async ({ client, assert }) => {
         const response = await client
             .post("/api/v1/admin/products")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 type: "simple",
@@ -38,7 +37,7 @@ test.group("Admin products CRUD", (group) => {
 
     test("PATCH updates a single field", async ({ client, assert }) => {
         const p = await createProduct({ fa: { name: "پچ", slug: "patch-fa" }, en: { name: "Patch", slug: "patch-en" } });
-        const response = await client.patch(`/api/v1/admin/products/${p.id}`).withGuard("api").loginAs(admin).json({
+        const response = await client.patch(`/api/v1/admin/products/${p.id}`).loginAs(admin).json({
             featured: true,
         });
         response.assertStatus(200);
@@ -48,7 +47,7 @@ test.group("Admin products CRUD", (group) => {
 
     test("DELETE sets deleted_at instead of hard-deleting", async ({ client, assert }) => {
         const p = await createProduct({ fa: { name: "حذف", slug: "delete-fa" }, en: { name: "Delete", slug: "delete-en" } });
-        const response = await client.delete(`/api/v1/admin/products/${p.id}`).withGuard("api").loginAs(admin);
+        const response = await client.delete(`/api/v1/admin/products/${p.id}`).loginAs(admin);
         response.assertStatus(204);
         const reloaded = await Product.findOrFail(p.id);
         assert.isNotNull(reloaded.deletedAt);
@@ -56,7 +55,7 @@ test.group("Admin products CRUD", (group) => {
 
     test("duplicate copies translations and images", async ({ client, assert }) => {
         const source = await createProduct({ fa: { name: "اصل", slug: "src-fa" }, en: { name: "Source", slug: "src-en" } });
-        const response = await client.post(`/api/v1/admin/products/${source.id}/duplicate`).withGuard("api").loginAs(admin);
+        const response = await client.post(`/api/v1/admin/products/${source.id}/duplicate`).loginAs(admin);
         response.assertStatus(201);
         response.assertAgainstApiSpec();
         const newId = response.body().data.id;
@@ -73,7 +72,6 @@ test.group("Admin products CRUD", (group) => {
         });
         const response = await client
             .post("/api/v1/admin/products/batch")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 create: [

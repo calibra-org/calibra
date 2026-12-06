@@ -277,7 +277,7 @@ test.group("Composer publish, versions, rollback", (group) => {
     test("the admin status reports the draft, who is editing, recent versions and the live look", async ({ client, assert }) => {
         const { owner, editor } = await editorFor(client);
         const status = async () => {
-            const res = await client.get("/api/v1/admin/composer/status").withGuard("api").loginAs(owner);
+            const res = await client.get("/api/v1/admin/composer/status").loginAs(owner);
             res.assertStatus(200);
             res.assertAgainstApiSpec();
             return (res.body() as { data: Record<string, any> }).data;
@@ -331,7 +331,7 @@ test.group("Composer publish, versions, rollback", (group) => {
     test("the admin status of a template the Composer cannot edit is empty", async ({ client, assert }) => {
         const owner = await createOwner();
         await useTemplate("default");
-        const res = await client.get("/api/v1/admin/composer/status").withGuard("api").loginAs(owner);
+        const res = await client.get("/api/v1/admin/composer/status").loginAs(owner);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const data = (res.body() as { data: Record<string, unknown> }).data;
@@ -618,32 +618,29 @@ test.group("Composer owners", (group) => {
         await useTemplate("default");
     });
 
-    test("/auth/me names the member's role; no owner flag and no permission list", async ({ client, assert }) => {
+    test("/admin/membership names the member's role; no owner flag and no permission list", async ({ client, assert }) => {
         const owner = await createOwner({ name: "Owner" });
-        const me = await client.get("/api/v1/auth/me").withGuard("api").loginAs(owner);
+        const me = await client.get("/api/v1/admin/membership").loginAs(owner);
         me.assertStatus(200);
         me.assertAgainstApiSpec();
-        const body = me.body() as { user: { role: string } } & Record<string, unknown>;
-        assert.equal(body.user.role, "owner");
-        assert.notProperty(body, "is_shop_owner");
-        assert.notProperty(body, "permissions");
+        const body = me.body() as { data: { membership: { role: string } } & Record<string, unknown> };
+        assert.equal(body.data.membership.role, "owner");
+        assert.notProperty(body.data, "is_shop_owner");
+        assert.notProperty(body.data, "permissions");
+        assert.notProperty(body.data.membership, "permissions");
 
         const shopper = await createCustomer();
-        const theirs = await client.get("/api/v1/auth/me").withGuard("api").loginAs(shopper);
+        const theirs = await client.get("/api/v1/auth/me").loginAs(shopper);
         theirs.assertStatus(200);
         assert.equal((theirs.body() as { user: { role: string } }).user.role, "customer");
     });
 
     test("the staff and permission endpoints are gone", async ({ client }) => {
         const owner = await createOwner();
-        (await client.get("/api/v1/admin/staff").withGuard("api").loginAs(owner)).assertStatus(404);
-        (
-            await client
-                .put(`/api/v1/admin/staff/${owner.id}/permissions`)
-                .withGuard("api")
-                .loginAs(owner)
-                .json({ permissions: [] })
-        ).assertStatus(404);
+        (await client.get("/api/v1/admin/staff").loginAs(owner)).assertStatus(404);
+        (await client.put(`/api/v1/admin/staff/${owner.id}/permissions`).loginAs(owner).json({ permissions: [] })).assertStatus(
+            404,
+        );
     });
 
     test("an owner is a membership: linked to an account, with no credentials on the row", async ({ assert }) => {
@@ -657,7 +654,7 @@ test.group("Composer owners", (group) => {
 
     test("the status card reports what is live", async ({ client, assert }) => {
         const owner = await createOwner();
-        const res = await client.get("/api/v1/admin/composer/status").withGuard("api").loginAs(owner);
+        const res = await client.get("/api/v1/admin/composer/status").loginAs(owner);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.isTrue((res.body() as { data: { composable: boolean } }).data.composable);

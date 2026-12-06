@@ -51,13 +51,11 @@ test.group("usage_limit_per_user", (group) => {
 
         const added = await client
             .post("/api/v1/cart/items")
-            .withGuard("api")
             .loginAs(user)
             .json({ product_id: Number(product.id), quantity: 1 });
 
         const result = await client
             .post("/api/v1/cart/coupons")
-            .withGuard("api")
             .loginAs(user)
             .cookie("cart_token", added.cookie("cart_token")?.value as string)
             .json({ code: "U1" });
@@ -85,12 +83,10 @@ test.group("usage_limit_per_user", (group) => {
         const { user } = await loginUser("fresh@example.com");
         const added = await client
             .post("/api/v1/cart/items")
-            .withGuard("api")
             .loginAs(user)
             .json({ product_id: Number(product.id), quantity: 1 });
         const result = await client
             .post("/api/v1/cart/coupons")
-            .withGuard("api")
             .loginAs(user)
             .cookie("cart_token", added.cookie("cart_token")?.value as string)
             .json({ code: "U2" });

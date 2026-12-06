@@ -165,7 +165,7 @@ export const composerExchangeLimiter = limiter.define("composer_exchange", (ctx)
 });
 
 /**
- * The signup handoff exchange (`POST /api/v1/auth/handoff/exchange`): 10 a minute per IP. The code is
+ * The signup handoff exchange (`POST /api/v1/staff/auth/handoff/exchange`): 10 a minute per IP. The code is
  * single use, lives 120 seconds and is 32 random bytes, so this only caps guessing noise.
  */
 export const signupHandoffLimiter = limiter.define("signup_handoff", (ctx) => {
@@ -174,6 +174,59 @@ export const signupHandoffLimiter = limiter.define("signup_handoff", (ctx) => {
         .every("1 minute")
         .usingKey(`signup_handoff:ip:${ctx.request.ip()}`)
         .limitExceeded(() => recordRateLimitThrottled("signup_handoff"));
+});
+
+/**
+ * Staff account budgets (`docs/multi-workspace.md` §5.1). Keys are global (no tenant): a staff login
+ * has no shop. Login is 5 a minute per IP and 5 a minute per email (the route mounts both, so a sweep
+ * of one account from many addresses and of many accounts from one address are both cut off); the
+ * phone-code routes 10 per 10 minutes per IP (the per-phone budget lives in `AccountOtpService`);
+ * contact changes 5 an hour per account (each destination is also capped by `AccountOtpService`).
+ */
+export const staffLoginIpLimiter = limiter.define("staff_login_ip", (ctx) => {
+    return limiter
+        .allowRequests(5)
+        .every("1 minute")
+        .usingKey(`staff_login:ip:${ctx.request.ip()}`)
+        .limitExceeded(() => recordRateLimitThrottled("staff_login_ip"));
+});
+
+export const staffLoginEmailLimiter = limiter.define("staff_login_email", (ctx) => {
+    const email = String(ctx.request.input("email", "")).trim().toLowerCase();
+    return limiter
+        .allowRequests(5)
+        .every("1 minute")
+        .usingKey(`staff_login:email:${email}`)
+        .limitExceeded(() => recordRateLimitThrottled("staff_login_email"));
+});
+
+export const staffOtpLimiter = limiter.define("staff_otp", (ctx) => {
+    return limiter
+        .allowRequests(10)
+        .every("10 minutes")
+        .usingKey(`staff_otp:ip:${ctx.request.ip()}`)
+        .limitExceeded(() => recordRateLimitThrottled("staff_otp"));
+});
+
+export const contactChangeLimiter = limiter.define("contact_change", (ctx) => {
+    return limiter
+        .allowRequests(5)
+        .every("1 hour")
+        .usingKey(`contact_change:account:${String(ctx.account?.id ?? ctx.request.ip())}`)
+        .limitExceeded(() => recordRateLimitThrottled("contact_change"));
+});
+
+/**
+ * The confirm step of an email or phone change: 20 an hour per account. Kept apart from
+ * {@link contactChangeLimiter} so a mistyped code never spends the budget for sending one; each code
+ * still allows only 5 guesses (`AccountOtpService`).
+ */
+export const contactConfirmLimiter = limiter.define("contact_confirm", (ctx) => {
+    return limiter
+        .allowRequests(20)
+        .every("1 hour")
+        .usingKey(`contact_confirm:account:${String(ctx.account?.id ?? ctx.request.ip())}`)
+        .limitExceeded(() => recordRateLimitThrottled("contact_confirm"));
 });
 
 /** The editor session's id when the request carries a live one, else the IP. */

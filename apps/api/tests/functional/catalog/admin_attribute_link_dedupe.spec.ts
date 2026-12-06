@@ -57,7 +57,6 @@ test.group("Admin product attribute_links dedupe", (group) => {
 
         const response = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 attribute_links: [
@@ -108,7 +107,6 @@ test.group("Admin product attribute_links dedupe", (group) => {
 
         const response = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 attribute_links: [link, link, link],

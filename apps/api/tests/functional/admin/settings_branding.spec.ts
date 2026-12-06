@@ -34,13 +34,13 @@ test.group("/api/v1/admin/settings/branding", (group) => {
 
     test("admin GET is forbidden for non-admins", async ({ client }) => {
         const user = await createCustomer();
-        const res = await client.get(URL).withGuard("api").loginAs(user);
-        res.assertStatus(403);
+        const res = await client.get(URL).loginAs(user);
+        res.assertStatus(401);
     });
 
     test("admin GET returns branding with OKLCH palette defaults", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const res = await client.get(URL).withGuard("api").loginAs(admin);
+        const res = await client.get(URL).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const body = res.body() as {

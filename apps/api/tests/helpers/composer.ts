@@ -131,7 +131,7 @@ export async function createForeignImage(): Promise<number> {
 
 /** Mints a handoff token through the admin endpoint and returns the raw token. */
 export async function mintToken(client: ApiClient, admin: User, page = "home"): Promise<string> {
-    const res = await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(admin).json({ page });
+    const res = await client.post("/api/v1/admin/composer/handoff").loginAs(admin).json({ page });
     res.assertStatus(201);
     const url = new URL((res.body() as { data: { start_url: string } }).data.start_url);
     return url.searchParams.get("t")!;

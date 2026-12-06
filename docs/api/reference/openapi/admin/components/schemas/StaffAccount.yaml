@@ -1,0 +1,19 @@
+title: StaffAccount
+description: >
+    A global staff account (`docs/multi-workspace.md` §3.1): one login per person for every shop it
+    belongs to. Never carries the password hash, the shop cap or the deactivation stamp.
+type: object
+properties:
+    id: { type: integer }
+    email: { type: [string, "null"], format: email }
+    phone: { type: [string, "null"], description: "Iranian mobile in the local `09…` form." }
+    display_name: { type: [string, "null"], maxLength: 120 }
+    locale: { type: string, enum: [fa, en] }
+    avatar:
+        description: The profile photo, or `null` when none is set (show initials).
+        anyOf:
+            - $ref: "./AdminAvatar.yaml"
+            - type: "null"
+    email_verified: { type: boolean, description: "The email was proven (invitations need it)." }
+    phone_verified: { type: boolean, description: "The phone was proven (creating a shop needs it)." }
+required: [id, email, phone, display_name, locale, avatar, email_verified, phone_verified]

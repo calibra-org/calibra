@@ -26,7 +26,7 @@ async function createCustomer(email: string): Promise<User> {
 
 async function uploadFile(client: import("@japa/api-client").ApiClient, admin: User, body: string, name = "import.csv") {
     const path = await writeTempCsv(name, body);
-    return client.post("/api/v1/admin/products/import/upload").withGuard("api").loginAs(admin).file("file", path);
+    return client.post("/api/v1/admin/products/import/upload").loginAs(admin).file("file", path);
 }
 
 test.group("/api/v1/admin/products/import — auth", (group) => {
@@ -36,8 +36,8 @@ test.group("/api/v1/admin/products/import — auth", (group) => {
 
     test("non-admin user cannot reach the template endpoint", async ({ client }) => {
         const customer = await createCustomer("nope@raayti.dev");
-        const response = await client.get("/api/v1/admin/products/import/template").withGuard("api").loginAs(customer);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/products/import/template").loginAs(customer);
+        response.assertStatus(401);
     });
 
     test("unauthenticated request to upload is rejected", async ({ client }) => {
@@ -52,7 +52,7 @@ test.group("/api/v1/admin/products/import — auth", (group) => {
         upload.assertStatus(201);
         const importId = upload.body().data.id;
 
-        const show = await client.get(`/api/v1/admin/products/import/${importId}`).withGuard("api").loginAs(intruder);
+        const show = await client.get(`/api/v1/admin/products/import/${importId}`).loginAs(intruder);
         show.assertStatus(403);
     });
 });
@@ -64,7 +64,7 @@ test.group("/api/v1/admin/products/import — template", (group) => {
 
     test("template endpoint returns a UTF-8 BOM CSV with example rows", async ({ client, assert }) => {
         const admin = await createImportAdmin();
-        const response = await client.get("/api/v1/admin/products/import/template").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/products/import/template").loginAs(admin);
         response.assertStatus(200);
         const text = response.text();
         assert.isTrue(text.startsWith("﻿"), "template should begin with UTF-8 BOM");
@@ -108,11 +108,7 @@ test.group("/api/v1/admin/products/import — xlsx upload", (group) => {
             ["x-001", "محصول اکسل", 2990000],
             ["x-002", "Second", 1500000],
         ]);
-        const response = await client
-            .post("/api/v1/admin/products/import/upload")
-            .withGuard("api")
-            .loginAs(admin)
-            .file("file", path);
+        const response = await client.post("/api/v1/admin/products/import/upload").loginAs(admin).file("file", path);
         response.assertStatus(201);
         const body = response.body() as {
             data: { total_rows: number; mapping: Record<string, string | null> };
@@ -129,7 +125,6 @@ test.group("/api/v1/admin/products/import — xlsx upload", (group) => {
         const response = await client
             .post("/api/v1/admin/products/import/upload")
             .header("Accept-Language", "en")
-            .withGuard("api")
             .loginAs(admin)
             .file("file", path);
         response.assertStatus(422);
@@ -151,7 +146,6 @@ test.group("/api/v1/admin/products/import — xlsx upload", (group) => {
         const response = await client
             .post("/api/v1/admin/products/import/upload")
             .header("Accept-Language", "fa")
-            .withGuard("api")
             .loginAs(admin)
             .file("file", path);
         response.assertStatus(422);
@@ -168,7 +162,6 @@ test.group("/api/v1/admin/products/import — xlsx upload", (group) => {
         const response = await client
             .post("/api/v1/admin/products/import/upload")
             .header("Accept-Language", "en")
-            .withGuard("api")
             .loginAs(admin)
             .file("file", path);
         response.assertStatus(422);
@@ -186,7 +179,6 @@ test.group("/api/v1/admin/products/import — xlsx upload", (group) => {
             const response = await client
                 .post("/api/v1/admin/products/import/upload")
                 .header("Accept-Language", "en")
-                .withGuard("api")
                 .loginAs(admin)
                 .file("file", path);
             response.assertStatus(422);
@@ -211,7 +203,6 @@ test.group("/api/v1/admin/products/import — preview", (group) => {
 
         const preview = await client
             .post("/api/v1/admin/products/import/preview")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 import_id: importId,
@@ -244,7 +235,6 @@ test.group("/api/v1/admin/products/import — preview", (group) => {
         const seededId = (seeded.body() as { data: { id: number } }).data.id;
         await client
             .post("/api/v1/admin/products/import/start")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 import_id: seededId,
@@ -263,7 +253,6 @@ new-002,محصول تازه,1000
         const runPreview = async (updateExisting: boolean) => {
             const response = await client
                 .post("/api/v1/admin/products/import/preview")
-                .withGuard("api")
                 .loginAs(admin)
                 .json({
                     import_id: importId,
@@ -291,7 +280,6 @@ test.group("/api/v1/admin/products/import — start + run", (group) => {
 
         const start = await client
             .post("/api/v1/admin/products/import/start")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 import_id: importId,
@@ -332,7 +320,6 @@ test.group("/api/v1/admin/products/import — start + run", (group) => {
         const firstId = (first.body() as { data: { id: number } }).data.id;
         await client
             .post("/api/v1/admin/products/import/start")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 import_id: firstId,
@@ -352,7 +339,6 @@ test.group("/api/v1/admin/products/import — start + run", (group) => {
         const secondId = (second.body() as { data: { id: number } }).data.id;
         await client
             .post("/api/v1/admin/products/import/start")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 import_id: secondId,
@@ -372,7 +358,6 @@ test.group("/api/v1/admin/products/import — start + run", (group) => {
         const firstId = (first.body() as { data: { id: number } }).data.id;
         await client
             .post("/api/v1/admin/products/import/start")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 import_id: firstId,
@@ -392,7 +377,6 @@ test.group("/api/v1/admin/products/import — start + run", (group) => {
         const secondId = (second.body() as { data: { id: number } }).data.id;
         await client
             .post("/api/v1/admin/products/import/start")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 import_id: secondId,
@@ -417,7 +401,7 @@ test.group("/api/v1/admin/products/import — cancel + history", (group) => {
         const uploaded = await uploadFile(client, admin, BASE_CSV);
         const id = (uploaded.body() as { data: { id: number } }).data.id;
 
-        const response = await client.post(`/api/v1/admin/products/import/${id}/cancel`).withGuard("api").loginAs(admin);
+        const response = await client.post(`/api/v1/admin/products/import/${id}/cancel`).loginAs(admin);
         response.assertStatus(200);
 
         const fresh = await ProductImport.findOrFail(id);
@@ -429,7 +413,7 @@ test.group("/api/v1/admin/products/import — cancel + history", (group) => {
         const uploaded = await uploadFile(client, admin, BASE_CSV);
         const id = (uploaded.body() as { data: { id: number } }).data.id;
 
-        const history = await client.get("/api/v1/admin/products/import/history").withGuard("api").loginAs(admin);
+        const history = await client.get("/api/v1/admin/products/import/history").loginAs(admin);
         history.assertStatus(200);
         const body = history.body() as { data: Array<{ id: number; original_filename: string }> };
         assert.isAtLeast(body.data.length, 1);

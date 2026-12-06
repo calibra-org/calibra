@@ -286,7 +286,6 @@ test.group("Storefront content pages", (group) => {
         assert.equal(await cacheState(client, `/api/v1/storefront/pages/${page.id}`), "hit");
         const address = await client
             .patch("/api/v1/admin/settings/general")
-            .withGuard("api")
             .loginAs(owner)
             .json({ store_address: { postcode: "1111111111" } });
         address.assertStatus(200);
@@ -324,7 +323,6 @@ test.group("Storefront content pages", (group) => {
         const { owner, editor } = await setup(client);
         await client
             .patch("/api/v1/admin/settings/general")
-            .withGuard("api")
             .loginAs(owner)
             .json({ store_address: { address_1: "Home address 12, Alley 3" } })
             .then((res) => res.assertStatus(200));

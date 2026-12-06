@@ -111,10 +111,10 @@ test.group("Admin pages bulk", (group) => {
         await dropOtherTenant();
     });
 
-    test("owners only: 401 without a token, 403 for a shopper", async ({ client }) => {
+    test("owners only: 401 without a token, 401 for a shopper", async ({ client }) => {
         (await client.post(URL).json({ action: "trash", ids: [1] })).assertStatus(401);
         const shopper = await createCustomer();
-        (await adminPost(client, shopper, URL, { action: "trash", ids: [1] })).assertStatus(403);
+        (await adminPost(client, shopper, URL, { action: "trash", ids: [1] })).assertStatus(401);
     });
 
     test("trash then restore: per-page results, audit rows, no-ops reported as unchanged", async ({ client, assert }) => {

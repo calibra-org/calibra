@@ -1,0 +1,10 @@
+title: CapabilityGrant
+description: Whether the caller's role holds one capability; a refused one names the role it needs.
+type: object
+properties:
+    allowed: { type: boolean }
+    required:
+        type: string
+        enum: [owner, admin, staff]
+        description: Present only when `allowed` is false — the least role that holds the capability.
+required: [allowed]

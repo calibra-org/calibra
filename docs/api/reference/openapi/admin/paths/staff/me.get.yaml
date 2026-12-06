@@ -1,0 +1,19 @@
+operationId: staffMeShow
+summary: Read the signed-in account and its shops
+description: >
+    The account, its shops for the switcher, pending invitations and the shop-creation meter. Cached
+    a minute per account; membership, profile and contact changes refresh it.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The account.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StaffMe.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }

@@ -403,9 +403,9 @@ test.group("Admin / product stock + alerts", (group) => {
         const { user } = await createShopper();
         (await client.get(`/api/v1/admin/products/${product.id}/inventory`)).assertStatus(401);
         (await client.get(`/api/v1/admin/products/${product.id}/alerts`)).assertStatus(401);
-        (await client.get(`/api/v1/admin/products/${product.id}/alerts`).loginAs(user)).assertStatus(403);
+        (await client.get(`/api/v1/admin/products/${product.id}/alerts`).loginAs(user)).assertStatus(401);
         (await client.patch(`/api/v1/admin/products/${product.id}/inventory`).loginAs(user).json({ items: [] })).assertStatus(
-            403,
+            401,
         );
     });
 

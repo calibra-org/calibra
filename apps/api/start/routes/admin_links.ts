@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const LinksController = () => import("#controllers/admin/links_controller");
 
@@ -15,5 +15,4 @@ router
         router.get("/resolve", [LinksController, "resolve"]).as("admin.links.resolve");
     })
     .prefix("/api/v1/admin/links")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "catalog.manage" }));

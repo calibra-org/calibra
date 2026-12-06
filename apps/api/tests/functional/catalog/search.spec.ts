@@ -172,16 +172,13 @@ test.group("Storefront search — Meilisearch engine", (group) => {
         (
             await client
                 .patch(`/api/v1/admin/products/${product.id}`)
-                .withGuard("api")
                 .loginAs(admin)
                 .json({ translations: [{ locale: "en", name: "Renamed speaker", slug: "renamed-speaker" }] })
         ).assertStatus(200);
         await drainSearchSync();
         assert.equal(engine.products.get(String(TEST_TENANT_ID))!.get(Number(product.id))!.name_en, "renamed speaker");
 
-        (
-            await client.patch(`/api/v1/admin/products/${product.id}`).withGuard("api").loginAs(admin).json({ status: "draft" })
-        ).assertStatus(200);
+        (await client.patch(`/api/v1/admin/products/${product.id}`).loginAs(admin).json({ status: "draft" })).assertStatus(200);
         await drainSearchSync();
         assert.notInclude(engine.productIds(TEST_TENANT_ID), Number(product.id));
     });

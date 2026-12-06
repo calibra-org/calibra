@@ -1,7 +1,7 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
 import { adminWriteLimiter } from "#start/limiter";
+import { staffGate } from "#start/staff_routes";
 
 const RefundsController = () => import("#controllers/admin/refunds_controller");
 
@@ -13,5 +13,4 @@ router
         router.delete("/:id", [RefundsController, "destroy"]).as("admin.orders.refunds.destroy").use(adminWriteLimiter);
     })
     .prefix("/api/v1/admin/orders/:order_id/refunds")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "orders.manage" }));

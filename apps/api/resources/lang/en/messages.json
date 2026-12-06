@@ -309,6 +309,23 @@
             "E_SLUG_INVALID": "Use 3–30 lowercase English letters, digits and dashes.",
             "E_SIGNUP_SHOP_CAP": "This number already has {limit} shops, the most it can open. Sign in to your shops instead.",
             "E_PLAN_ARCHIVED": "This plan is no longer offered. Refresh the page."
+        },
+        "staff": {
+            "role_required": "Your role in this shop cannot do this.",
+            "impersonation_scope": "This is not available while you are signed in as a shop member from the console.",
+            "invalid_credentials": "The email or password is incorrect.",
+            "invalid_code": "The code is wrong or has expired.",
+            "code_throttled": "Too many requests. Try again later.",
+            "code_locked": "Too many wrong codes. Try again later.",
+            "phone_invalid": "That mobile number is not valid.",
+            "email_taken": "That email belongs to another account.",
+            "phone_taken": "That mobile number belongs to another account.",
+            "contact_unchanged": "That is already your account's address.",
+            "current_password_invalid": "The current password is incorrect.",
+            "password_unchanged": "The new password must differ from the current one.",
+            "reset_token_invalid": "The reset link is invalid or has expired.",
+            "code_unavailable": "We cannot send a code right now. Try again later.",
+            "not_impersonating": "This session is not a console sign-in."
         }
     },
     "order": {

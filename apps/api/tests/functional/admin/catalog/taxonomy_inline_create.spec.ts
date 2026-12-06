@@ -33,7 +33,6 @@ test.group("admin taxonomy inline-create — minimal payload", (group) => {
         const create = await client
             .post("/api/v1/admin/categories")
             .json({ translations: [{ locale: "fa", name: "دستهٔ تازه" }] })
-            .withGuard("api")
             .loginAs(admin);
         create.assertStatus(201);
         create.assertAgainstApiSpec();
@@ -47,14 +46,12 @@ test.group("admin taxonomy inline-create — minimal payload", (group) => {
         const parent = await client
             .post("/api/v1/admin/categories")
             .json({ translations: [{ locale: "fa", name: "والد" }] })
-            .withGuard("api")
             .loginAs(admin);
         const parentId = (parent.body() as { data: { id: number } }).data.id;
 
         const child = await client
             .post("/api/v1/admin/categories")
             .json({ parent_id: parentId, translations: [{ locale: "fa", name: "فرزند" }] })
-            .withGuard("api")
             .loginAs(admin);
         child.assertStatus(201);
         child.assertAgainstApiSpec();
@@ -67,7 +64,6 @@ test.group("admin taxonomy inline-create — minimal payload", (group) => {
         const create = await client
             .post("/api/v1/admin/tags")
             .json({ translations: [{ locale: "fa", name: "برچسب تازه" }] })
-            .withGuard("api")
             .loginAs(admin);
         create.assertStatus(201);
         create.assertAgainstApiSpec();
@@ -80,7 +76,6 @@ test.group("admin taxonomy inline-create — minimal payload", (group) => {
         const create = await client
             .post("/api/v1/admin/brands")
             .json({ translations: [{ locale: "fa", name: "برند تازه" }] })
-            .withGuard("api")
             .loginAs(admin);
         create.assertStatus(201);
         create.assertAgainstApiSpec();
@@ -91,7 +86,7 @@ test.group("admin taxonomy inline-create — minimal payload", (group) => {
     test("rejects an empty translations array on all three resources", async ({ client }) => {
         const admin = await createAdmin();
         for (const resource of ["categories", "tags", "brands"]) {
-            const res = await client.post(`/api/v1/admin/${resource}`).json({ translations: [] }).withGuard("api").loginAs(admin);
+            const res = await client.post(`/api/v1/admin/${resource}`).json({ translations: [] }).loginAs(admin);
             res.assertStatus(422);
         }
     });

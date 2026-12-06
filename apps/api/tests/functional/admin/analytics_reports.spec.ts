@@ -126,10 +126,10 @@ test.group("GET /api/v1/admin/reports/sales-stats", (group) => {
         response.assertStatus(401);
     });
 
-    test("rejects non-admin sessions with 403", async ({ client }) => {
+    test("rejects shopper sessions with 401", async ({ client }) => {
         const user = await plainUser();
-        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).loginAs(user);
+        response.assertStatus(401);
     });
 
     test("net sales excludes tax + shipping; total sales is all-in", async ({ client, assert }) => {
@@ -146,7 +146,7 @@ test.group("GET /api/v1/admin/reports/sales-stats", (group) => {
             grandTotal: 114_000,
         });
 
-        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 
@@ -178,7 +178,7 @@ test.group("GET /api/v1/admin/reports/sales-stats", (group) => {
             .table("order_coupon_lines")
             .insert({ order_id: Number(order.id), coupon_id: null, code_snapshot: "SAVE20", discount: 20_000, discount_tax: 0 });
 
-        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { totals: Record<string, number> };
@@ -203,7 +203,7 @@ test.group("GET /api/v1/admin/reports/sales-stats", (group) => {
             tax_amount_minor: 0,
         });
 
-        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { totals: Record<string, number> };
@@ -231,7 +231,7 @@ test.group("GET /api/v1/admin/reports/sales-stats", (group) => {
             grandTotal: 100_000,
         });
 
-        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).loginAs(admin);
         response.assertStatus(200);
         const body = response.body() as { totals: Record<string, number> };
         assert.equal(body.totals.orders, 0);
@@ -255,7 +255,7 @@ test.group("GET /api/v1/admin/reports/sales-stats", (group) => {
         });
         await db.from("orders").where("id", Number(staff.id)).update({ placed_by_staff: true });
 
-        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).loginAs(admin);
         response.assertStatus(200);
         const body = response.body() as { totals: Record<string, number> };
         assert.equal(body.totals.orders, 1);
@@ -280,7 +280,6 @@ test.group("GET /api/v1/admin/reports/sales-stats", (group) => {
                 compare_from: DateTime.utc().minus({ days: 21 }).toISODate()!,
                 compare_to: DateTime.utc().minus({ days: 8 }).toISO()!,
             })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -295,7 +294,6 @@ test.group("GET /api/v1/admin/reports/sales-stats", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/sales-stats")
             .qs({ date_from: DateTime.utc().toISO()!, date_to: DateTime.utc().minus({ days: 5 }).toISO()! })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(422);
     });
@@ -311,18 +309,18 @@ test.group("GET /api/v1/admin/reports/sales-stats", (group) => {
         });
         const w = window();
 
-        const first = await client.get("/api/v1/admin/reports/sales-stats").qs(w).withGuard("api").loginAs(admin);
+        const first = await client.get("/api/v1/admin/reports/sales-stats").qs(w).loginAs(admin);
         first.assertStatus(200);
         assert.equal((first.body() as { totals: { net_sales: number } }).totals.net_sales, 100_000);
 
         /** A write the cache layer doesn't know about — the warm hit must still serve the cached value. */
         await makeCountedOrder({ productId: Number(product.id), lineSubtotal: 50_000, itemsTotal: 50_000, grandTotal: 50_000 });
-        const warm = await client.get("/api/v1/admin/reports/sales-stats").qs(w).withGuard("api").loginAs(admin);
+        const warm = await client.get("/api/v1/admin/reports/sales-stats").qs(w).loginAs(admin);
         assert.equal((warm.body() as { totals: { net_sales: number } }).totals.net_sales, 100_000);
 
         /** Every order write busts `admin:reports` (see start/events.ts) — simulate that here. */
         await cache.deleteByTag({ tags: [CacheTags.adminReports(TEST_TENANT_ID)] });
-        const fresh = await client.get("/api/v1/admin/reports/sales-stats").qs(w).withGuard("api").loginAs(admin);
+        const fresh = await client.get("/api/v1/admin/reports/sales-stats").qs(w).loginAs(admin);
         assert.equal((fresh.body() as { totals: { net_sales: number } }).totals.net_sales, 150_000);
     });
 });
@@ -345,7 +343,7 @@ test.group("GET /api/v1/admin/reports table endpoints", (group) => {
             grandTotal: 114_000,
         });
 
-        const response = await client.get("/api/v1/admin/reports/revenue").qs(window()).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/revenue").qs(window()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: Record<string, number>[]; totals: Record<string, number> };
@@ -391,7 +389,6 @@ test.group("GET /api/v1/admin/reports table endpoints", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/orders")
             .qs({ ...window(), order_by: "date", order_dir: "asc" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -414,7 +411,7 @@ test.group("GET /api/v1/admin/reports table endpoints", (group) => {
             grandTotal: 300_000,
         });
 
-        const response = await client.get("/api/v1/admin/reports/products").qs(window()).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/products").qs(window()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as {
@@ -441,7 +438,7 @@ test.group("GET /api/v1/admin/reports table endpoints", (group) => {
             .table("order_coupon_lines")
             .insert({ order_id: Number(order.id), coupon_id: null, code_snapshot: "WELCOME", discount: 15_000, discount_tax: 0 });
 
-        const response = await client.get("/api/v1/admin/reports/coupons").qs(window()).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/coupons").qs(window()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: { code: string; orders: number; amount: number }[] };
@@ -472,7 +469,7 @@ test.group("GET /api/v1/admin/reports table endpoints", (group) => {
             shipping_tax_total: 0,
         });
 
-        const response = await client.get("/api/v1/admin/reports/taxes").qs(window()).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/taxes").qs(window()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: { code: string; total_tax: number; orders: number }[] };
@@ -502,7 +499,7 @@ test.group("GET /api/v1/admin/reports table endpoints", (group) => {
             grandTotal: 200_000,
         });
 
-        const response = await client.get("/api/v1/admin/reports/categories").qs(window()).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/categories").qs(window()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: { category_id: number; items_sold: number; orders: number }[] };
@@ -519,10 +516,10 @@ test.group("GET /api/v1/admin/reports/stock", (group) => {
         await cache.clear();
     });
 
-    test("rejects non-admin sessions with 403", async ({ client }) => {
+    test("rejects shopper sessions with 401", async ({ client }) => {
         const user = await plainUser();
-        const response = await client.get("/api/v1/admin/reports/stock").withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/reports/stock").loginAs(user);
+        response.assertStatus(401);
     });
 
     test("lists inventory with footer counts and respects the status filter", async ({ client, assert }) => {
@@ -530,7 +527,7 @@ test.group("GET /api/v1/admin/reports/stock", (group) => {
         await createTaxableProduct({ regularPrice: 100_000, stockStatus: "instock" });
         await createTaxableProduct({ regularPrice: 100_000, stockStatus: "outofstock" });
 
-        const all = await client.get("/api/v1/admin/reports/stock").withGuard("api").loginAs(admin);
+        const all = await client.get("/api/v1/admin/reports/stock").loginAs(admin);
         all.assertStatus(200);
         all.assertAgainstApiSpec();
         const body = all.body() as { data: unknown[]; counts: Record<string, number> };
@@ -538,11 +535,7 @@ test.group("GET /api/v1/admin/reports/stock", (group) => {
         assert.equal(body.counts.instock, 1);
         assert.equal(body.counts.outofstock, 1);
 
-        const outOnly = await client
-            .get("/api/v1/admin/reports/stock")
-            .qs({ status: "outofstock" })
-            .withGuard("api")
-            .loginAs(admin);
+        const outOnly = await client.get("/api/v1/admin/reports/stock").qs({ status: "outofstock" }).loginAs(admin);
         outOnly.assertStatus(200);
         const outBody = outOnly.body() as { data: { status: string }[] };
         assert.equal(outBody.data.length, 1);
@@ -576,7 +569,7 @@ test.group("GET /api/v1/admin/reports/top-categories", (group) => {
             grandTotal: 400_000,
         });
 
-        const response = await client.get("/api/v1/admin/reports/top-categories").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/top-categories").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: { category_id: number; units: number }[] };
@@ -612,7 +605,6 @@ test.group("Report windows are Tehran shop days", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/sales-stats")
             .qs({ date_from: "2026-11-22", date_to: "2026-11-22" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -636,7 +628,6 @@ test.group("Report windows are Tehran shop days", (group) => {
             const response = await client
                 .get("/api/v1/admin/reports/sales-stats")
                 .qs({ date_from: date, date_to: date })
-                .withGuard("api")
                 .loginAs(admin);
             response.assertStatus(200);
             return response.body() as StatsBody;
@@ -647,7 +638,6 @@ test.group("Report windows are Tehran shop days", (group) => {
         const table = await client
             .get("/api/v1/admin/reports/orders")
             .qs({ date_from: "2026-11-23", date_to: "2026-11-23" })
-            .withGuard("api")
             .loginAs(admin);
         table.assertStatus(200);
         table.assertAgainstApiSpec();
@@ -664,7 +654,6 @@ test.group("Report windows are Tehran shop days", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/sales-stats")
             .qs({ date_from: "2026-11-10", date_to: "2026-11-30" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         const body = response.body() as StatsBody;
@@ -685,7 +674,6 @@ test.group("Report windows are Tehran shop days", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/sales-stats")
             .qs({ date_from: "2026-11-22", date_to: "2026-11-30", compare_from: "2026-11-01", compare_to: "2026-11-09" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -700,7 +688,6 @@ test.group("Report windows are Tehran shop days", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/sales-stats")
             .qs({ date_from: "2026-11-22", date_to: "2026-11-30", compare_from: "2026-11-01" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(422);
     });
@@ -714,7 +701,6 @@ test.group("Report windows are Tehran shop days", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/sales-stats")
             .qs({ date_from: "2026-11-10", date_to: "2026-12-03", interval: "month", calendar: "jalali" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -730,7 +716,6 @@ test.group("Report windows are Tehran shop days", (group) => {
         const revenue = await client
             .get("/api/v1/admin/reports/revenue")
             .qs({ date_from: "2026-11-10", date_to: "2026-12-03", interval: "month", calendar: "jalali" })
-            .withGuard("api")
             .loginAs(admin);
         revenue.assertStatus(200);
         revenue.assertAgainstApiSpec();
@@ -749,7 +734,6 @@ test.group("Report windows are Tehran shop days", (group) => {
             const response = await client
                 .get("/api/v1/admin/reports/sales-stats")
                 .qs({ date_from: from, date_to: to })
-                .withGuard("api")
                 .loginAs(admin);
             response.assertStatus(200);
             return (response.body() as StatsBody).totals.net_sales;
@@ -768,7 +752,6 @@ test.group("Report windows are Tehran shop days", (group) => {
         const inside = await client
             .get("/api/v1/admin/reports/top-products")
             .qs({ date_from: "2026-11-22", date_to: "2026-11-30" })
-            .withGuard("api")
             .loginAs(admin);
         inside.assertStatus(200);
         inside.assertAgainstApiSpec();
@@ -779,7 +762,6 @@ test.group("Report windows are Tehran shop days", (group) => {
         const outside = await client
             .get("/api/v1/admin/reports/top-products")
             .qs({ date_from: "2026-11-01", date_to: "2026-11-21" })
-            .withGuard("api")
             .loginAs(admin);
         outside.assertStatus(200);
         assert.lengthOf((outside.body() as { data: unknown[] }).data, 0);

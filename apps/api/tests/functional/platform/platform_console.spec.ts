@@ -69,7 +69,7 @@ test.group("Platform console", (group) => {
             role: "customer",
             locale: "fa",
         });
-        const res = await client.get("/api/v1/platform/overview").withGuard("api").loginAs(shopper);
+        const res = await client.get("/api/v1/platform/overview").loginAs(shopper);
         res.assertStatus(401);
     });
 

@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminMediaController = () => import("#controllers/admin/media_controller");
 const AdminMediaFoldersController = () => import("#controllers/admin/media_folders_controller");
@@ -30,5 +30,4 @@ router
         router.delete("/:id", [AdminMediaController, "destroy"]).as("admin.media.destroy");
     })
     .prefix("/api/v1/admin/media")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "content.manage" }));

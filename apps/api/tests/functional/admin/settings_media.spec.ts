@@ -35,13 +35,13 @@ test.group("/api/v1/admin/settings/media", (group) => {
 
     test("admin GET is forbidden for non-admins", async ({ client }) => {
         const user = await createCustomer();
-        const res = await client.get(URL).withGuard("api").loginAs(user);
-        res.assertStatus(403);
+        const res = await client.get(URL).loginAs(user);
+        res.assertStatus(401);
     });
 
     test("admin GET returns image-size presets + upload options", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const res = await client.get(URL).withGuard("api").loginAs(admin);
+        const res = await client.get(URL).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const body = res.body() as {
@@ -62,7 +62,6 @@ test.group("/api/v1/admin/settings/media", (group) => {
         const admin = await createAdmin();
         const res = await client
             .patch(URL)
-            .withGuard("api")
             .loginAs(admin)
             .json({ thumbnail: { width: 200, crop: false }, uploads: { organize_by_date: false } });
         res.assertStatus(200);
@@ -81,7 +80,6 @@ test.group("/api/v1/admin/settings/media", (group) => {
         const before = await AdminAuditLog.query().where("action", "settings.media.patch").count("* as total");
         const res = await client
             .patch(URL)
-            .withGuard("api")
             .loginAs(admin)
             .json({ thumbnail: { width: 150 } });
         res.assertStatus(200);
@@ -93,7 +91,6 @@ test.group("/api/v1/admin/settings/media", (group) => {
         const admin = await createAdmin();
         const res = await client
             .patch(URL)
-            .withGuard("api")
             .loginAs(admin)
             .json({ thumbnail: { width: 99999 } });
         res.assertStatus(422);

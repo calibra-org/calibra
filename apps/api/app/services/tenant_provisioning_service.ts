@@ -10,6 +10,7 @@ import {
     SlugReserved,
     SlugTaken,
 } from "#exceptions/provisioning_errors";
+import { invalidateAccountView } from "#services/accounts/account_profile_service";
 import { AccountService, type ResolvedAccount } from "#services/accounts/account_service";
 import { normalizeIranianMobile } from "#services/messaging/phone";
 import type { BillingCycle } from "#services/platform/billing_dates";
@@ -319,6 +320,8 @@ export class TenantProvisioningService {
                 updated_at: now,
             })
             .returning(["id"])) as Array<{ id: number | string }>;
+        /** The owner's switcher (`GET /staff/me`) lists the new shop once this commits. */
+        trx.after("commit", () => invalidateAccountView([owner.accountId]));
 
         return {
             id: tenantId,

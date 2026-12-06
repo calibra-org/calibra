@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminInsightsController = () => import("#controllers/admin/insights_controller");
 const AdminInsightsRegionalController = () => import("#controllers/admin/insights_regional_controller");
@@ -15,5 +15,4 @@ router
             .as("admin.insights.regional.province");
     })
     .prefix("/api/v1/admin/insights")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "analytics.view" }));

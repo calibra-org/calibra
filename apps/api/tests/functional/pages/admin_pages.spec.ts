@@ -54,10 +54,10 @@ test.group("Admin pages", (group) => {
         await dropOtherTenant();
     });
 
-    test("owners only: 401 without a token, 403 for a shopper", async ({ client }) => {
+    test("owners only: 401 without a token, 401 for a shopper", async ({ client }) => {
         (await client.get("/api/v1/admin/pages")).assertStatus(401);
         const shopper = await createCustomer();
-        (await adminGet(client, shopper, "/api/v1/admin/pages")).assertStatus(403);
+        (await adminGet(client, shopper, "/api/v1/admin/pages")).assertStatus(401);
     });
 
     test("creates a page from a preset: hidden, never published, Persian copy only", async ({ client, assert }) => {

@@ -5,14 +5,16 @@ import testUtils from "@adonisjs/core/services/test_utils";
 import drive from "@adonisjs/drive/services/main";
 import limiter from "@adonisjs/limiter/services/main";
 import db from "@adonisjs/lucid/services/db";
-import { ApiClient, apiClient } from "@japa/api-client";
+import { ApiClient, apiClient, ApiRequest } from "@japa/api-client";
 import { assert } from "@japa/assert";
 import { openapi } from "@japa/openapi-assertions";
 import { pluginAdonisJS } from "@japa/plugin-adonisjs";
 import type { Config } from "@japa/runner/types";
 import { resolve } from "node:path";
 
+import { isMemberRole } from "#authz/roles";
 import { flushLastUsedWrites, resetLastUsedWrites } from "#services/auth/access_tokens_provider";
+import { ephemeralStore } from "#services/ephemeral_store";
 import { setDomainProbeAdapters } from "#services/platform/domain_probe_service";
 import { bootstrapTestRoles, ensureTestTenant, seedTestTenant, TEST_TENANT_SLUG } from "#tests/helpers/tenant";
 
@@ -85,12 +87,30 @@ ApiClient.onRequest((request) => {
  */
 const API_SPEC_PATH = resolve(import.meta.dirname, "../../../docs/api/dist/_merged.test.json");
 
+/**
+ * `.loginAs(user)` picks the guard from the user (`docs/multi-workspace.md` §2.3): a membership row
+ * (`owner` / `admin` / `staff`) signs in through the `staff` guard, which mints a global account
+ * token (`act_`) for its account; a shopper keeps the default `api` guard (`oat_`). Specs therefore
+ * write `.loginAs(member)` for admin routes; `.withGuard("staff" | "api").loginAs(…)` still forces
+ * a guard (e.g. to prove a shopper token is refused on an admin route).
+ */
+function memberAwareLoginAs() {
+    ApiRequest.macro("loginAs", function (this: ApiRequest, user: { role?: string }, ...args: unknown[]) {
+        (this as unknown as { authData: unknown }).authData = {
+            guard: isMemberRole(user?.role) ? "staff" : "__default__",
+            args: [user, ...args],
+        };
+        return this;
+    });
+}
+
 export const plugins: Config["plugins"] = [
     assert(),
     openapi({ schemas: [API_SPEC_PATH] }),
     apiClient(),
     pluginAdonisJS(app),
     authApiClient(app),
+    memberAwareLoginAs,
 ];
 
 /**
@@ -164,6 +184,8 @@ export const configureSuite: Config["configureSuite"] = (suite) => {
             resetLastUsedWrites();
             await cache.clear();
             await cache.use("memory").clear();
+            /** The staff guard's "seen today" markers (memory store under Japa). */
+            ephemeralStore.resetMemory();
             /**
              * Re-ensure the reserved test tenant before every test. `suite.onGroup` hooks run after a
              * group's own `each.setup`, so this restores the tenant even after a spec that ran

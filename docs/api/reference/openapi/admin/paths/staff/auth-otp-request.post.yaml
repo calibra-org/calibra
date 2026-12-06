@@ -1,0 +1,31 @@
+operationId: staffAuthOtpRequest
+summary: Ask for a phone sign-in code
+description: >
+    Sends a login code by SMS to the account holding this mobile number. The answer is the same `202`
+    whether or not an account holds it. 3 codes per number per 10 minutes, 10 requests per IP per 10
+    minutes; a number locked by wrong codes answers 429 `E_OTP_LOCKED`.
+tags: [Staff]
+security: []
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [phone]
+                properties:
+                    phone: { type: string, minLength: 5, maxLength: 32 }
+responses:
+    "202":
+        description: Accepted.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StaffCodeSent.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

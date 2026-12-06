@@ -41,8 +41,11 @@ router.use([
 export const middleware = router.named({
     auth: () => import("#middleware/auth_middleware"),
     platformAuth: () => import("#middleware/platform_auth_middleware"),
+    /** Account-level staff routes (`/api/v1/staff/*`): a global `act_` token, no tenant. */
+    accountAuth: () => import("#middleware/account_auth_middleware"),
     composerSession: () => import("#middleware/composer_session_middleware"),
-    admin: () => import("#middleware/admin_middleware"),
+    /** The role gate of every shop-admin route, after `auth({ guards: ["staff"] })` (`#authz/capabilities`). */
+    member: () => import("#middleware/member_middleware"),
     cart: () => import("#middleware/cart_middleware"),
     idempotency: () => import("#middleware/idempotency_middleware"),
     webhookSignature: () => import("#middleware/webhook_signature_middleware"),

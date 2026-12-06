@@ -1,0 +1,20 @@
+operationId: staffAuthImpersonationStop
+summary: End a console impersonation
+description: >
+    Closes the operator's impersonation event on the pinned shop and deletes only this token. A token
+    that is not an impersonation token is 403 `E_NOT_IMPERSONATING`.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: Ended.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { type: object, required: [ended], properties: { ended: { type: boolean } } }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

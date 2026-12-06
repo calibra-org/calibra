@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminOrdersController = () => import("#controllers/admin/orders_controller");
 const AdminOrderEditController = () => import("#controllers/admin/order_edit_controller");
@@ -55,5 +55,4 @@ router
         router.get("/:id/customer-stats", [AdminOrderEditController, "customerStats"]).as("admin.orders.customerStats");
     })
     .prefix("/api/v1/admin/orders")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "orders.manage" }));

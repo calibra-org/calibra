@@ -7,10 +7,10 @@ import { OrderStatus } from "#enums/order_status";
 import { UserFactory } from "#factories/user_factory";
 import Customer from "#models/customer";
 import type Order from "#models/order";
-import User from "#models/user";
 import { CacheTags } from "#services/cache_keys";
 import { DASHBOARD_TZ } from "#services/reports/dashboard_service";
 import { createTaxableProduct } from "#tests/helpers/cart";
+import { staffBearer } from "#tests/helpers/members";
 import { makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
 import { advanceOrderTo } from "#tests/helpers/refunds";
 import { fixedStatementCount, payloadBytes, recordStatements, requestStatements } from "#tests/helpers/statements";
@@ -126,21 +126,21 @@ test.group("GET /api/v1/admin/reports/dashboard", (group) => {
         response.assertStatus(401);
     });
 
-    test("rejects non-admin sessions with 403", async ({ client }) => {
+    test("rejects shopper sessions with 401", async ({ client }) => {
         const user = await UserFactory.create();
-        const response = await client.get(URL).withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get(URL).loginAs(user);
+        response.assertStatus(401);
     });
 
     test("refuses a window that is not one of the dashboard periods", async ({ client }) => {
         const admin = await adminUser();
-        const response = await client.get(URL).qs({ days: 5 }).withGuard("api").loginAs(admin);
+        const response = await client.get(URL).qs({ days: 5 }).loginAs(admin);
         response.assertStatus(422);
     });
 
     test("an empty shop gets zeros, full-length series and no comparisons", async ({ client, assert }) => {
         const admin = await UserFactory.apply("owner").create();
-        const response = await client.get(URL).qs({ days: 7 }).withGuard("api").loginAs(admin);
+        const response = await client.get(URL).qs({ days: 7 }).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 
@@ -183,7 +183,7 @@ test.group("GET /api/v1/admin/reports/dashboard", (group) => {
         await stamp(staff, { paid: shopNoon(0).set({ hour: 2 }) });
         await db.from("orders").where("id", Number(staff.id)).update({ placed_by_staff: true });
 
-        const response = await client.get(URL).qs({ days: 7 }).withGuard("api").loginAs(admin);
+        const response = await client.get(URL).qs({ days: 7 }).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const data = (response.body() as { data: Summary }).data;
@@ -234,7 +234,7 @@ test.group("GET /api/v1/admin/reports/dashboard", (group) => {
             .where("id", Number(weekAgo.id))
             .update({ created_at: sql(shopNoon(7)) });
 
-        const response = await client.get(URL).qs({ days: 14 }).withGuard("api").loginAs(admin);
+        const response = await client.get(URL).qs({ days: 14 }).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const data = (response.body() as { data: Summary }).data;
@@ -305,7 +305,7 @@ test.group("GET /api/v1/admin/reports/dashboard", (group) => {
         });
         await db.from("customers").where("id", Number(stranger.id)).update({ tenant_id: OTHER_TENANT_ID });
 
-        const response = await client.get(URL).withGuard("api").loginAs(admin);
+        const response = await client.get(URL).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const data = (response.body() as { data: Summary }).data;
@@ -330,19 +330,19 @@ test.group("GET /api/v1/admin/reports/dashboard", (group) => {
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const order = await placeOrder(Number(product.id), 1, 1_000_000, OrderStatus.Completed);
 
-        const first = await client.get(URL).withGuard("api").loginAs(admin);
+        const first = await client.get(URL).loginAs(admin);
         first.assertStatus(200);
         assert.equal((first.body() as { data: Summary }).data.kpis.orders_today.value, 1);
 
         /** Written straight to the table: no event, no invalidation, so the cached slot still answers. */
         await stamp(order, { created: shopNoon(1) });
-        const warm = await client.get(URL).withGuard("api").loginAs(admin);
+        const warm = await client.get(URL).loginAs(admin);
         warm.assertStatus(200);
         warm.assertAgainstApiSpec();
         assert.equal((warm.body() as { data: Summary }).data.kpis.orders_today.value, 1);
 
         await cache.deleteByTag({ tags: [CacheTags.adminReports(TEST_TENANT_ID)] });
-        const fresh = await client.get(URL).withGuard("api").loginAs(admin);
+        const fresh = await client.get(URL).loginAs(admin);
         fresh.assertStatus(200);
         assert.equal((fresh.body() as { data: Summary }).data.kpis.orders_today.value, 0);
         assert.equal((fresh.body() as { data: Summary }).data.kpis.orders_today.previous, 1);
@@ -352,12 +352,12 @@ test.group("GET /api/v1/admin/reports/dashboard", (group) => {
         const admin = await adminUser();
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
 
-        const before = await client.get(URL).withGuard("api").loginAs(admin);
+        const before = await client.get(URL).loginAs(admin);
         before.assertStatus(200);
         assert.equal((before.body() as { data: Summary }).data.kpis.orders_today.value, 0);
 
         await placeOrder(Number(product.id), 1, 1_000_000, OrderStatus.Processing);
-        const after = await client.get(URL).withGuard("api").loginAs(admin);
+        const after = await client.get(URL).loginAs(admin);
         after.assertStatus(200);
         assert.equal((after.body() as { data: Summary }).data.kpis.orders_today.value, 1);
         assert.equal((after.body() as { data: Summary }).data.kpis.awaiting_shipment.value, 1);
@@ -374,7 +374,7 @@ test.group("GET /api/v1/admin/reports/dashboard", (group) => {
         assert,
     }) => {
         const admin = await adminUser();
-        const bearer = (await User.accessTokens.create(admin)).value!.release();
+        const bearer = await staffBearer(admin);
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         await placeOrder(Number(product.id), 1, 1_000_000, OrderStatus.Completed);
         await cache.deleteByTag({ tags: [CacheTags.adminReports(TEST_TENANT_ID)] });

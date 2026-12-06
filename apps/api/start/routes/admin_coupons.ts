@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminCouponsController = () => import("#controllers/admin/coupons_controller");
 
@@ -20,5 +20,4 @@ router
         router.post("/:id/test", [AdminCouponsController, "test"]).as("admin.coupons.test");
     })
     .prefix("/api/v1/admin/coupons")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "marketing.manage" }));

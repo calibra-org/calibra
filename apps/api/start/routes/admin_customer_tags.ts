@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminCustomerTagsController = () => import("#controllers/admin/customer_tags_controller");
 
@@ -13,5 +13,4 @@ router
         router.delete("/customers/:id/tags/:tagId", [AdminCustomerTagsController, "detach"]).as("admin.customers.tags.detach");
     })
     .prefix("/api/v1/admin")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "customers.manage" }));

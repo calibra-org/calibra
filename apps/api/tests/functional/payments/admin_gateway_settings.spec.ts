@@ -23,15 +23,15 @@ test.group("/api/v1/admin/payment-gateways", (group) => {
         await resetPhase08();
     });
 
-    test("non-admin → 403", async ({ client }) => {
+    test("shopper token → 401", async ({ client }) => {
         const user = await createPlainUser("nope@raayti.dev");
-        const response = await client.get("/api/v1/admin/payment-gateways").withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/payment-gateways").loginAs(user);
+        response.assertStatus(401);
     });
 
     test("admin GET lists all gateways and surfaces implementation_status for each", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const response = await client.get("/api/v1/admin/payment-gateways").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/payment-gateways").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const list = response.body().data as Array<{ code: string; implementation_status: "stub" | "live" }>;
@@ -46,16 +46,13 @@ test.group("/api/v1/admin/payment-gateways", (group) => {
     test("each gateway carries the callback address the PSP panel needs", async ({ client, assert }) => {
         const admin = await createAdmin();
         const zarinpal = await PaymentGateway.findByOrFail("code", "zarinpal");
-        const list = await client.get("/api/v1/admin/payment-gateways").withGuard("api").loginAs(admin);
+        const list = await client.get("/api/v1/admin/payment-gateways").loginAs(admin);
         list.assertStatus(200);
         list.assertAgainstApiSpec();
         const row = (list.body().data as Array<{ code: string; callback_url: string }>).find((g) => g.code === "zarinpal");
         assert.match(row?.callback_url ?? "", /\/api\/v1\/payment\/callback\/zarinpal(\?|$)/);
 
-        const show = await client
-            .get(`/api/v1/admin/payment-gateways/${Number(zarinpal.id)}`)
-            .withGuard("api")
-            .loginAs(admin);
+        const show = await client.get(`/api/v1/admin/payment-gateways/${Number(zarinpal.id)}`).loginAs(admin);
         show.assertStatus(200);
         show.assertAgainstApiSpec();
         assert.equal(show.body().data.callback_url, row?.callback_url);
@@ -67,7 +64,6 @@ test.group("/api/v1/admin/payment-gateways", (group) => {
 
         const response = await client
             .patch(`/api/v1/admin/payment-gateways/${Number(bank.id)}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ enabled: true, settings: { iban: "IR0123456789012345678901", currency_display: "IRT" } });
 
@@ -91,7 +87,6 @@ test.group("/api/v1/admin/payment-gateways", (group) => {
 
         const response = await client
             .patch(`/api/v1/admin/payment-gateways/${Number(cod.id)}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ settings: { currency_display: "IRR" } });
 
@@ -110,7 +105,6 @@ test.group("/api/v1/admin/payment-gateways", (group) => {
 
         const response = await client
             .patch(`/api/v1/admin/payment-gateways/${Number(bank.id)}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ settings: { api_key: "***", bank_name: "Melli" } });
 

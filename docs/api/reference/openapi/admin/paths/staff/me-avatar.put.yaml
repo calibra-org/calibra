@@ -1,0 +1,32 @@
+operationId: staffMeAvatarPut
+summary: Upload or replace the account photo
+description: >
+    Multipart field `avatar`: JPEG, PNG or WebP (by the decoded content) up to 5 MB. Auto-rotated,
+    stripped of metadata, center-cropped and stored as 64 / 128 / 256 px WebP renditions under
+    `accounts/{accountId}/avatar/` in the media bucket; the previous photo is deleted. A missing file,
+    another format or a larger file is 422 with `field: "avatar"`.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        multipart/form-data:
+            schema:
+                type: object
+                required: [avatar]
+                properties:
+                    avatar: { type: string, format: binary }
+responses:
+    "200":
+        description: The account with its new photo.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StaffAccount.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

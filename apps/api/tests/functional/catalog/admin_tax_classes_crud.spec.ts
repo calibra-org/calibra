@@ -19,7 +19,7 @@ test.group("Admin tax-classes CRUD", (group) => {
             { slug: "standard", name: "Standard rate" },
             { slug: "reduced", name: "Reduced rate" },
         ]);
-        const response = await client.get("/api/v1/admin/tax-classes").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/tax-classes").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const slugs = response.body().data.map((row: { slug: string }) => row.slug);
@@ -27,11 +27,7 @@ test.group("Admin tax-classes CRUD", (group) => {
     });
 
     test("store creates a tax class", async ({ client, assert }) => {
-        const response = await client
-            .post("/api/v1/admin/tax-classes")
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ slug: "zero", name: "Zero-rated" });
+        const response = await client.post("/api/v1/admin/tax-classes").loginAs(admin).json({ slug: "zero", name: "Zero-rated" });
         response.assertStatus(201);
         response.assertAgainstApiSpec();
         const created = await TaxClass.findBy("slug", "zero");
@@ -41,21 +37,13 @@ test.group("Admin tax-classes CRUD", (group) => {
 
     test("store rejects duplicate slug with 409", async ({ client }) => {
         await TaxClass.create({ slug: "standard", name: "Standard rate" });
-        const response = await client
-            .post("/api/v1/admin/tax-classes")
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ slug: "standard", name: "Other" });
+        const response = await client.post("/api/v1/admin/tax-classes").loginAs(admin).json({ slug: "standard", name: "Other" });
         response.assertStatus(409);
     });
 
     test("update mutates name + slug", async ({ client, assert }) => {
         const row = await TaxClass.create({ slug: "to-edit", name: "Initial" });
-        const response = await client
-            .patch(`/api/v1/admin/tax-classes/${row.id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ name: "Updated" });
+        const response = await client.patch(`/api/v1/admin/tax-classes/${row.id}`).loginAs(admin).json({ name: "Updated" });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const reloaded = await TaxClass.findOrFail(row.id);
@@ -64,14 +52,14 @@ test.group("Admin tax-classes CRUD", (group) => {
 
     test("delete removes the row", async ({ client, assert }) => {
         const row = await TaxClass.create({ slug: "to-drop", name: "Drop" });
-        const response = await client.delete(`/api/v1/admin/tax-classes/${row.id}`).withGuard("api").loginAs(admin);
+        const response = await client.delete(`/api/v1/admin/tax-classes/${row.id}`).loginAs(admin);
         response.assertStatus(204);
         const reloaded = await TaxClass.find(row.id);
         assert.isNull(reloaded);
     });
 
     test("show returns 404 when missing", async ({ client }) => {
-        const response = await client.get("/api/v1/admin/tax-classes/999999").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/tax-classes/999999").loginAs(admin);
         response.assertStatus(404);
     });
 
@@ -82,7 +70,7 @@ test.group("Admin tax-classes CRUD", (group) => {
             { taxClassId: standard.id, rate: "9.0000", label: "VAT" },
             { taxClassId: standard.id, rate: "1.0000", label: "Levy", priority: 2 },
         ]);
-        const response = await client.get("/api/v1/admin/tax-classes").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/tax-classes").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const bySlug = new Map(
@@ -95,7 +83,7 @@ test.group("Admin tax-classes CRUD", (group) => {
     test("delete refuses a class that still owns rates with 409", async ({ client, assert }) => {
         const row = await TaxClass.create({ slug: "busy", name: "Busy" });
         await TaxRate.create({ taxClassId: row.id, rate: "9.0000", label: "VAT" });
-        const response = await client.delete(`/api/v1/admin/tax-classes/${row.id}`).withGuard("api").loginAs(admin);
+        const response = await client.delete(`/api/v1/admin/tax-classes/${row.id}`).loginAs(admin);
         response.assertStatus(409);
         assert.equal(response.body().errors[0].code, "tax_class_has_rates");
         assert.exists(await TaxClass.find(row.id));

@@ -94,13 +94,13 @@ test.group("Admin reports — fresh reads (?fresh=1)", (group) => {
         await silentOrder(Number(product.id), 100_000);
         const w = window();
 
-        const cold = await client.get("/api/v1/admin/reports/sales-stats").qs(w).withGuard("api").loginAs(admin);
+        const cold = await client.get("/api/v1/admin/reports/sales-stats").qs(w).loginAs(admin);
         cold.assertStatus(200);
         assert.equal(cold.header("x-raayti-cache"), "miss");
 
         await silentOrder(Number(product.id), 50_000);
         await tick();
-        const warm = await client.get("/api/v1/admin/reports/sales-stats").qs(w).withGuard("api").loginAs(admin);
+        const warm = await client.get("/api/v1/admin/reports/sales-stats").qs(w).loginAs(admin);
         warm.assertStatus(200);
         assert.equal(warm.header("x-raayti-cache"), "hit");
         assert.equal((warm.body() as Stats).totals.net_sales, 100_000);
@@ -113,14 +113,13 @@ test.group("Admin reports — fresh reads (?fresh=1)", (group) => {
         await silentOrder(Number(product.id), 100_000);
         const w = window();
 
-        const cold = await client.get("/api/v1/admin/reports/sales-stats").qs(w).withGuard("api").loginAs(admin);
+        const cold = await client.get("/api/v1/admin/reports/sales-stats").qs(w).loginAs(admin);
         await silentOrder(Number(product.id), 50_000);
         await tick();
 
         const fresh = await client
             .get("/api/v1/admin/reports/sales-stats")
             .qs({ ...w, fresh: "1" })
-            .withGuard("api")
             .loginAs(admin);
         fresh.assertStatus(200);
         fresh.assertAgainstApiSpec();
@@ -129,7 +128,7 @@ test.group("Admin reports — fresh reads (?fresh=1)", (group) => {
         assert.isAbove(Date.parse((fresh.body() as Stats).generated_at), Date.parse((cold.body() as Stats).generated_at));
 
         /** The recompute replaced the entry: the next normal read is a hit on the new numbers. */
-        const next = await client.get("/api/v1/admin/reports/sales-stats").qs(w).withGuard("api").loginAs(admin);
+        const next = await client.get("/api/v1/admin/reports/sales-stats").qs(w).loginAs(admin);
         assert.equal(next.header("x-raayti-cache"), "hit");
         assert.equal((next.body() as Stats).generated_at, (fresh.body() as Stats).generated_at);
         assert.equal((next.body() as Stats).totals.net_sales, 150_000);
@@ -141,20 +140,20 @@ test.group("Admin reports — fresh reads (?fresh=1)", (group) => {
         await silentOrder(Number(product.id), 100_000);
         const w = { ...window(), fresh: "1" };
 
-        const first = await client.get("/api/v1/admin/reports/sales-stats").qs(w).withGuard("api").loginAs(admin);
+        const first = await client.get("/api/v1/admin/reports/sales-stats").qs(w).loginAs(admin);
         assert.equal(first.header("x-raayti-cache"), "miss");
 
         await silentOrder(Number(product.id), 50_000);
         await tick();
         now += FRESH_COALESCE_MS - 1;
-        const throttled = await client.get("/api/v1/admin/reports/sales-stats").qs(w).withGuard("api").loginAs(admin);
+        const throttled = await client.get("/api/v1/admin/reports/sales-stats").qs(w).loginAs(admin);
         throttled.assertStatus(200);
         assert.equal(throttled.header("x-raayti-cache"), "hit");
         assert.equal((throttled.body() as Stats).generated_at, (first.body() as Stats).generated_at);
         assert.equal((throttled.body() as Stats).totals.net_sales, 100_000);
 
         now += 1;
-        const again = await client.get("/api/v1/admin/reports/sales-stats").qs(w).withGuard("api").loginAs(admin);
+        const again = await client.get("/api/v1/admin/reports/sales-stats").qs(w).loginAs(admin);
         assert.equal(again.header("x-raayti-cache"), "miss");
         assert.equal((again.body() as Stats).totals.net_sales, 150_000);
         assert.notEqual((again.body() as Stats).generated_at, (first.body() as Stats).generated_at);
@@ -223,11 +222,10 @@ test.group("Admin reports — fresh reads (?fresh=1)", (group) => {
             ["/api/v1/admin/insights/regional/provinces", {}],
         ];
         for (const [path, qs] of paths) {
-            await client.get(path).qs(qs).withGuard("api").loginAs(admin);
+            await client.get(path).qs(qs).loginAs(admin);
             const fresh = await client
                 .get(path)
                 .qs({ ...qs, fresh: "1" })
-                .withGuard("api")
                 .loginAs(admin);
             fresh.assertStatus(200);
             fresh.assertAgainstApiSpec();

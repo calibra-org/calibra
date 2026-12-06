@@ -140,7 +140,7 @@ test.group("POST /api/v1/admin/orders/exports", (group) => {
     test("requires the admin role", async ({ client }) => {
         const shopper = await UserFactory.create();
         const res = await client.post(QUEUE_URL).loginAs(shopper);
-        res.assertStatus(403);
+        res.assertStatus(401);
     });
 
     test("rejects unknown query keys like the list endpoint", async ({ client }) => {

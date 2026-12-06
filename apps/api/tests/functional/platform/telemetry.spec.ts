@@ -13,6 +13,7 @@ import {
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 import { TenantRequestStats, tenantRequestStats } from "#services/platform/tenant_request_stats";
 import { UsageRollupService } from "#services/platform/usage_rollup_service";
+import { staffBearer } from "#tests/helpers/members";
 import { admin, operatorToken, provisionShop, resetPlatformFixtures, uid } from "#tests/helpers/platform";
 
 /**
@@ -118,12 +119,11 @@ test.group("Platform telemetry", (group) => {
         await admin().from("tenants").where("id", shop.id).update({ last_admin_activity_at: null });
         tenantRequestStats.reset();
 
-        /** Staff sign in through their account (P2-auth); until then the owner membership's token is minted directly. */
         const owner = (await User.query({ client: admin() })
             .where("tenant_id", shop.id)
             .where("role", "owner")
             .firstOrFail()) as User;
-        const token = (await User.accessTokens.create(owner)).value!.release();
+        const token = await staffBearer(owner);
         (
             await client.get("/api/v1/admin/products").header("X-Raayti-Tenant", slug).header("Authorization", `Bearer ${token}`)
         ).assertStatus(200);

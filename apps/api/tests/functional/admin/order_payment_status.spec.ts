@@ -255,7 +255,7 @@ test.group("POST /api/v1/admin/orders/:id/mark-paid", (group) => {
     test("requires admin role", async ({ client }) => {
         const shopper = await UserFactory.create();
         const res = await client.post("/api/v1/admin/orders/1/mark-paid").loginAs(shopper);
-        res.assertStatus(403);
+        res.assertStatus(401);
     });
 
     test("requires authentication", async ({ client }) => {

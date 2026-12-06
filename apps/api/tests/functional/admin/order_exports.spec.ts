@@ -53,7 +53,7 @@ test.group("GET /api/v1/admin/orders/export", (group) => {
     test("requires the admin role", async ({ client }) => {
         const shopper = await UserFactory.create();
         const res = await client.get(URL).loginAs(shopper);
-        res.assertStatus(403);
+        res.assertStatus(401);
     });
 
     test("streams every filtered order as a UTF-8 CSV with a BOM", async ({ client, assert }) => {

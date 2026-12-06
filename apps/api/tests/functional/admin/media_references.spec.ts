@@ -86,7 +86,7 @@ async function product(sku: string): Promise<number> {
 }
 
 async function references(client: ApiClient, user: User, mediaId: number) {
-    return client.get(`/api/v1/admin/media/${mediaId}/references`).header("Accept-Language", "fa").withGuard("api").loginAs(user);
+    return client.get(`/api/v1/admin/media/${mediaId}/references`).header("Accept-Language", "fa").loginAs(user);
 }
 
 test.group("/api/v1/admin/media/{id}/references", (group) => {
@@ -121,11 +121,11 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
         response.assertAgainstApiSpec();
         assert.deepEqual(response.body(), { data: [], meta: { total: 0 } });
 
-        const list = await client.get("/api/v1/admin/media").withGuard("api").loginAs(user);
+        const list = await client.get("/api/v1/admin/media").loginAs(user);
         list.assertStatus(200);
         list.assertAgainstApiSpec();
         assert.equal(list.body().data[0].usage_count, 0);
-        const unused = await client.get("/api/v1/admin/media").qs({ type: "unattached" }).withGuard("api").loginAs(user);
+        const unused = await client.get("/api/v1/admin/media").qs({ type: "unattached" }).loginAs(user);
         assert.deepEqual(
             unused.body().data.map((row: { id: number }) => row.id),
             [Number(file.id)],
@@ -194,7 +194,7 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
         );
         assert.equal(response.body().meta.total, 4);
 
-        const list = await client.get("/api/v1/admin/media").withGuard("api").loginAs(user);
+        const list = await client.get("/api/v1/admin/media").loginAs(user);
         const counts = Object.fromEntries(
             list.body().data.map((row: { id: number; usage_count: number }) => [row.id, row.usage_count]),
         );
@@ -306,21 +306,20 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
         const english = await client
             .get(`/api/v1/admin/media/${file.id}/references`)
             .header("Accept-Language", "en")
-            .withGuard("api")
             .loginAs(user);
         assert.include(
             (english.body().data as ReferenceBody[]).map((row) => row.label),
             "Samsung",
         );
 
-        const overview = await client.get("/api/v1/admin/media/overview").withGuard("api").loginAs(user);
+        const overview = await client.get("/api/v1/admin/media/overview").loginAs(user);
         overview.assertAgainstApiSpec();
         const groups = overview.body().data.groups;
         assert.equal(groups.categories, 1);
         assert.equal(groups.brands, 1);
         assert.equal(groups.collections, 1);
         for (const group of ["categories", "brands", "collections"]) {
-            const listed = await client.get("/api/v1/admin/media").qs({ group }).withGuard("api").loginAs(user);
+            const listed = await client.get("/api/v1/admin/media").qs({ group }).loginAs(user);
             listed.assertStatus(200);
             assert.include(
                 listed.body().data.map((row: { id: number }) => row.id),
@@ -371,7 +370,7 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
             updated_at: now(),
         });
 
-        (await client.delete(`/api/v1/admin/media/${file.id}`).withGuard("api").loginAs(user)).assertStatus(204);
+        (await client.delete(`/api/v1/admin/media/${file.id}`).loginAs(user)).assertStatus(204);
         const left = await admin().from("product_images").where("product_id", String(owner)).count("* as total");
         assert.equal(Number(left[0].total), 0);
     });

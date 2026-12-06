@@ -45,6 +45,7 @@ router.get("/metrics", async ({ response }) => {
 
 await import("./routes/catalog.js");
 await import("./routes/auth.js");
+await import("./routes/staff.js");
 await import("./routes/platform.js");
 await import("./routes/public.js");
 await import("./routes/signup.js");
@@ -79,7 +80,6 @@ await import("./routes/admin_media.js");
 await import("./routes/admin_links.js");
 await import("./routes/admin_product_imports.js");
 await import("./routes/admin_product_exports.js");
-await import("./routes/admin_profile.js");
 await import("./routes/admin_review_replies.js");
 await import("./routes/admin_notifications.js");
 await import("./routes/admin_shop.js");

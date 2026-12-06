@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminDealsController = () => import("#controllers/admin/deals_controller");
 const AdminCollectionsController = () => import("#controllers/admin/collections_controller");
@@ -26,8 +26,7 @@ router
         router.delete("/collections/:id", [AdminCollectionsController, "destroy"]).as("admin.collections.destroy");
     })
     .prefix("/api/v1/admin")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "catalog.manage" }));
 
 /** Public merchandising reads (the deals block, collection headers, home collection rails). */
 router.get("/api/v1/storefront/deals", [StorefrontMerchandisingController, "deals"]).as("storefront.deals.index");

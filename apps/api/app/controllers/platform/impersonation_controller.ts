@@ -3,17 +3,22 @@ import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
 import { MEMBER_ROLES } from "#authz/roles";
+import Account from "#models/account";
 import User from "#models/user";
+import { impersonationAbilities } from "#services/auth/impersonation";
 import { ShopMembers } from "#services/members/shop_members";
-import { adminUrlFor } from "#services/platform/admin_url";
+import { adminOrigin, adminUrlFor } from "#services/platform/admin_url";
 import { PlatformAudit } from "#services/platform/platform_audit";
 import { impersonateValidator } from "#validators/platform/tenant_validator";
 
 /**
- * Platform → shop-owner impersonation ("log in as"). Guarded by the `platform` guard. Mints a
- * short-lived token for one of the shop's members (default: its primary owner) carrying an `impersonated_by:<platformUserId>`
- * ability so `/auth/me` can render a persistent banner, and records an audit row. Platform routes
- * are global, so the target user is looked up on the admin connection (no tenant RLS context here).
+ * Platform → shop-member impersonation ("log in as", `docs/multi-workspace.md` §2.3). Guarded by
+ * `platformAuth`. Mints a 30-minute **account** token (`act_`) for the account behind one of the
+ * shop's members (default: its primary owner), pinned to this shop by the abilities
+ * `impersonated_by:<operatorId>` + `tenant:<id>`: the staff guard accepts it on this shop only (any
+ * other shop answers the shared 404), the account routes refuse it except `GET /staff/me`, logout and
+ * impersonation stop. Records an audit row and a `tenant_impersonation_events` row. Platform routes
+ * are global, so the target is looked up on the admin connection.
  */
 export default class ImpersonationController {
     async start(ctx: HttpContext) {
@@ -46,7 +51,13 @@ export default class ImpersonationController {
             return ctx.response.status(404).send({ errors: [{ message: "No shop admin to impersonate", code: "E_NO_TARGET" }] });
         }
 
-        const token = await User.accessTokens.create(target, [`impersonated_by:${operator.id}`], { expiresIn: "30 mins" });
+        const account = target.accountId === null ? null : await Account.find(target.accountId);
+        if (!account || account.deactivatedAt) {
+            return ctx.response.status(404).send({ errors: [{ message: "No shop admin to impersonate", code: "E_NO_TARGET" }] });
+        }
+        const token = await Account.accessTokens.create(account, impersonationAbilities(operator.id, tenantId), {
+            expiresIn: "30 mins",
+        });
 
         await db
             .connection("postgres_admin")
@@ -76,6 +87,7 @@ export default class ImpersonationController {
                     expires_at: token.expiresAt?.toISOString() ?? null,
                 },
                 admin_url: adminUrlFor(String(tenant.slug)),
+                impersonate_url: `${adminOrigin()}/api/impersonate`,
             },
         };
     }

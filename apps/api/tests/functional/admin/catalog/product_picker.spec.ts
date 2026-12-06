@@ -59,8 +59,8 @@ test.group("Admin product picker", (group) => {
             role: "customer",
             locale: "fa",
         });
-        (await client.get(PICKER).loginAs(shopper)).assertStatus(403);
-        (await client.get("/api/v1/admin/products/1/picker-variations").loginAs(shopper)).assertStatus(403);
+        (await client.get(PICKER).loginAs(shopper)).assertStatus(401);
+        (await client.get("/api/v1/admin/products/1/picker-variations").loginAs(shopper)).assertStatus(401);
     });
 
     test("finds a product however the Persian is typed", async ({ client, assert }) => {

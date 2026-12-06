@@ -24,13 +24,12 @@ export interface AdminPageBody {
 }
 
 export function adminGet(client: ApiClient, owner: User, url: string) {
-    return client.get(url).withGuard("api").loginAs(owner);
+    return client.get(url).loginAs(owner);
 }
 
 export function adminPost(client: ApiClient, owner: User, url: string, body: object = {}) {
     return client
         .post(url)
-        .withGuard("api")
         .loginAs(owner)
         .json(body as never);
 }
@@ -38,13 +37,12 @@ export function adminPost(client: ApiClient, owner: User, url: string, body: obj
 export function adminPatch(client: ApiClient, owner: User, url: string, body: object) {
     return client
         .patch(url)
-        .withGuard("api")
         .loginAs(owner)
         .json(body as never);
 }
 
 export function adminDelete(client: ApiClient, owner: User, url: string) {
-    return client.delete(url).withGuard("api").loginAs(owner);
+    return client.delete(url).loginAs(owner);
 }
 
 /** Creates a page through the admin API and returns its body. */

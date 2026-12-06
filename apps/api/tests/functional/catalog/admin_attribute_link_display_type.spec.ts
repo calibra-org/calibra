@@ -32,7 +32,6 @@ test.group("Admin attribute link display_type", (group) => {
 
         const response = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 attribute_links: [
@@ -50,7 +49,7 @@ test.group("Admin attribute link display_type", (group) => {
         assert.lengthOf(links, 1);
         assert.equal(links[0]!.display_type, "color_swatch");
 
-        const fetched = await client.get(`/api/v1/admin/products/${p.id}`).withGuard("api").loginAs(admin);
+        const fetched = await client.get(`/api/v1/admin/products/${p.id}`).loginAs(admin);
         fetched.assertStatus(200);
         fetched.assertAgainstApiSpec();
         const reloaded = fetched.body().data.attribute_links as { display_type: string }[];
@@ -72,7 +71,6 @@ test.group("Admin attribute link display_type", (group) => {
 
         const response = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 attribute_links: [
@@ -103,7 +101,6 @@ test.group("Admin attribute link display_type", (group) => {
         });
         const response = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 attribute_links: [

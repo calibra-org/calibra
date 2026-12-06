@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminReportsController = () => import("#controllers/admin/reports_controller");
 const AudienceReportController = () => import("#controllers/admin/audience_report_controller");
@@ -36,5 +36,4 @@ router
             .as("admin.reports.recommendations.search_terms");
     })
     .prefix("/api/v1/admin/reports")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "analytics.view" }));

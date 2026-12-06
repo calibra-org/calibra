@@ -42,7 +42,7 @@ test.group("Admin top-products report caching", (group) => {
         });
         await advanceOrderTo(order, OrderStatus.Completed);
 
-        const first = await client.get("/api/v1/admin/reports/top-products").withGuard("api").loginAs(admin);
+        const first = await client.get("/api/v1/admin/reports/top-products").loginAs(admin);
         first.assertStatus(200);
         first.assertAgainstApiSpec();
         const firstBody = first.body() as { data: { product_id: number; revenue: number }[] };
@@ -51,13 +51,13 @@ test.group("Admin top-products report caching", (group) => {
 
         await OrderLineItem.query().where("order_id", Number(order.id)).update({ total: 9_000_000 });
 
-        const warm = await client.get("/api/v1/admin/reports/top-products").withGuard("api").loginAs(admin);
+        const warm = await client.get("/api/v1/admin/reports/top-products").loginAs(admin);
         const warmBody = warm.body() as { data: { revenue: number }[] };
         assert.equal(warmBody.data[0]!.revenue, 2_000_000, "warm hit should serve cached revenue");
 
         await cache.deleteByTag({ tags: [CacheTags.adminReports(TEST_TENANT_ID)] });
 
-        const refreshed = await client.get("/api/v1/admin/reports/top-products").withGuard("api").loginAs(admin);
+        const refreshed = await client.get("/api/v1/admin/reports/top-products").loginAs(admin);
         const refreshedBody = refreshed.body() as { data: { revenue: number }[] };
         assert.equal(refreshedBody.data[0]!.revenue, 9_000_000);
     });
@@ -73,8 +73,8 @@ test.group("Admin top-products report caching", (group) => {
         });
         await advanceOrderTo(order, OrderStatus.Completed);
 
-        const days30 = await client.get("/api/v1/admin/reports/top-products").qs({ days: 30 }).withGuard("api").loginAs(admin);
-        const days7 = await client.get("/api/v1/admin/reports/top-products").qs({ days: 7 }).withGuard("api").loginAs(admin);
+        const days30 = await client.get("/api/v1/admin/reports/top-products").qs({ days: 30 }).loginAs(admin);
+        const days7 = await client.get("/api/v1/admin/reports/top-products").qs({ days: 7 }).loginAs(admin);
         days30.assertStatus(200);
         days7.assertStatus(200);
         const body30 = days30.body() as { range: { days: number } };

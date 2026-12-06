@@ -15,3 +15,12 @@ function adminUrlTemplate(): string {
 export function adminUrlFor(slug: string): string {
     return adminUrlTemplate().replace("{slug}", slug).replace(/\/+$/, "");
 }
+
+/**
+ * The single admin origin (no trailing slash): `ADMIN_ORIGIN`, else `https://<ADMIN_DOMAIN_SUFFIX>`
+ * (`docs/multi-workspace.md` §2.1). Account-level links (impersonation, staff mails) use it.
+ */
+export function adminOrigin(): string {
+    const configured = env.get("ADMIN_ORIGIN");
+    return (configured || `https://${adminDomainSuffix()}`).replace(/\/+$/, "");
+}

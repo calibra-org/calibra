@@ -24,10 +24,10 @@ test.group("/api/v1/admin/products/export — auth", (group) => {
         await truncateExportTables();
     });
 
-    test("non-admin user gets 403 on count", async ({ client }) => {
+    test("a shopper token gets 401 on count", async ({ client }) => {
         const customer = await createCustomer("nope-exp@raayti.dev");
-        const response = await client.get("/api/v1/admin/products/export/count").withGuard("api").loginAs(customer);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/products/export/count").loginAs(customer);
+        response.assertStatus(401);
     });
 
     test("unauthenticated request to start is rejected", async ({ client }) => {
@@ -44,7 +44,7 @@ test.group("/api/v1/admin/products/export — count", (group) => {
 
     test("unfiltered count returns every product", async ({ client, assert }) => {
         const admin = await createExportAdmin();
-        const response = await client.get("/api/v1/admin/products/export/count").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/products/export/count").loginAs(admin);
         response.assertStatus(200);
         const body = response.body() as { data: { products: number; variations: number; total_rows: number } };
         assert.equal(body.data.products, 3);
@@ -53,11 +53,7 @@ test.group("/api/v1/admin/products/export — count", (group) => {
 
     test("status filter narrows the count", async ({ client, assert }) => {
         const admin = await createExportAdmin();
-        const response = await client
-            .get("/api/v1/admin/products/export/count")
-            .qs({ "status[]": "publish" })
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/products/export/count").qs({ "status[]": "publish" }).loginAs(admin);
         response.assertStatus(200);
         const body = response.body() as { data: { products: number } };
         assert.equal(body.data.products, 2);
@@ -68,7 +64,6 @@ test.group("/api/v1/admin/products/export — count", (group) => {
         const response = await client
             .get("/api/v1/admin/products/export/count")
             .qs({ "type[]": "simple", featured: "true" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         const body = response.body() as { data: { products: number } };
@@ -80,7 +75,6 @@ test.group("/api/v1/admin/products/export — count", (group) => {
         const response = await client
             .get("/api/v1/admin/products/export/count")
             .qs({ sku_pattern: "test-export-*" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         const body = response.body() as { data: { products: number } };
@@ -98,7 +92,6 @@ test.group("/api/v1/admin/products/export — start + lifecycle", (group) => {
         const admin = await createExportAdmin();
         const start = await client
             .post("/api/v1/admin/products/export/start")
-            .withGuard("api")
             .loginAs(admin)
             .json({ columns: ["sku", "name", "regular_price"], status: ["publish"] });
         start.assertStatus(202);
@@ -116,12 +109,11 @@ test.group("/api/v1/admin/products/export — start + lifecycle", (group) => {
         const admin = await createExportAdmin();
         const start = await client
             .post("/api/v1/admin/products/export/start")
-            .withGuard("api")
             .loginAs(admin)
             .json({ columns: ["sku"], status: ["publish"] });
         const id = (start.body() as { data: { id: number } }).data.id;
 
-        const cancel = await client.post(`/api/v1/admin/products/export/${id}/cancel`).withGuard("api").loginAs(admin);
+        const cancel = await client.post(`/api/v1/admin/products/export/${id}/cancel`).loginAs(admin);
         cancel.assertStatus(200);
         const fresh = await ProductExport.findOrFail(id);
         assert.isNotNull(fresh.cancellationRequestedAt);
@@ -133,16 +125,14 @@ test.group("/api/v1/admin/products/export — start + lifecycle", (group) => {
 
         const a = await client
             .post("/api/v1/admin/products/export/start")
-            .withGuard("api")
             .loginAs(admin)
             .json({ columns: ["sku"] });
         const otherStart = await client
             .post("/api/v1/admin/products/export/start")
-            .withGuard("api")
             .loginAs(other)
             .json({ columns: ["sku"] });
 
-        const list = await client.get("/api/v1/admin/products/export/history").withGuard("api").loginAs(admin);
+        const list = await client.get("/api/v1/admin/products/export/history").loginAs(admin);
         list.assertStatus(200);
         const body = list.body() as { data: Array<{ id: number; user_id: number }> };
         assert.isAtLeast(body.data.length, 1);
@@ -163,7 +153,6 @@ test.group("/api/v1/admin/products/export — download signed URL", (group) => {
         const admin = await createExportAdmin();
         const start = await client
             .post("/api/v1/admin/products/export/start")
-            .withGuard("api")
             .loginAs(admin)
             .json({ columns: ["sku"], status: ["publish"] });
         const id = (start.body() as { data: { id: number } }).data.id;
@@ -172,7 +161,6 @@ test.group("/api/v1/admin/products/export — download signed URL", (group) => {
         const response = await client
             .get(`/api/v1/admin/products/export/${id}/download`)
             .qs({ token: "forged.token" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(403);
     });
@@ -189,13 +177,12 @@ test.group("/api/v1/admin/products/export — download signed URL", (group) => {
         const admin = await createExportAdmin();
         const start = await client
             .post("/api/v1/admin/products/export/start")
-            .withGuard("api")
             .loginAs(admin)
             .json({ columns: ["sku"], status: ["publish"] });
         const id = (start.body() as { data: { id: number } }).data.id;
         await waitForCompletion(id);
 
-        const show = await client.get(`/api/v1/admin/products/export/${id}`).withGuard("api").loginAs(admin);
+        const show = await client.get(`/api/v1/admin/products/export/${id}`).loginAs(admin);
         show.assertStatus(200);
         const token = (show.body() as { download_token: string | null }).download_token;
         assert.isString(token);
@@ -223,11 +210,7 @@ test.group("/api/v1/admin/products/export — download signed URL", (group) => {
             `download token TTL ${ttlMs}ms is < 1h — likely the seconds-vs-ms regression returned`,
         );
 
-        const download = await client
-            .get(`/api/v1/admin/products/export/${id}/download`)
-            .qs({ token: token! })
-            .withGuard("api")
-            .loginAs(admin);
+        const download = await client.get(`/api/v1/admin/products/export/${id}/download`).qs({ token: token! }).loginAs(admin);
         download.assertStatus(200);
         assert.match(download.headers()["content-type"] ?? "", /text\/csv/);
         assert.include(download.text(), "sku");
@@ -320,16 +303,11 @@ test.group("/api/v1/admin/products/export — xlsx", (group) => {
 
         await truncateImportTables();
         const importer = await createImportAdmin();
-        const upload = await client
-            .post("/api/v1/admin/products/import/upload")
-            .withGuard("api")
-            .loginAs(importer)
-            .file("file", path);
+        const upload = await client.post("/api/v1/admin/products/import/upload").loginAs(importer).file("file", path);
         upload.assertStatus(201);
         const importId = (upload.body() as { data: { id: number } }).data.id;
         const start = await client
             .post("/api/v1/admin/products/import/start")
-            .withGuard("api")
             .loginAs(importer)
             .json({
                 import_id: importId,
@@ -370,16 +348,11 @@ test.group("/api/v1/admin/products/export — xlsx", (group) => {
 
         await truncateImportTables();
         const importer = await createImportAdmin();
-        const upload = await client
-            .post("/api/v1/admin/products/import/upload")
-            .withGuard("api")
-            .loginAs(importer)
-            .file("file", path);
+        const upload = await client.post("/api/v1/admin/products/import/upload").loginAs(importer).file("file", path);
         upload.assertStatus(201);
         const importId = (upload.body() as { data: { id: number } }).data.id;
         const start = await client
             .post("/api/v1/admin/products/import/start")
-            .withGuard("api")
             .loginAs(importer)
             .json({
                 import_id: importId,
@@ -409,7 +382,6 @@ async function startExport(client: ApiClient, admin: User, body: Record<string, 
     const start = await client
         .post("/api/v1/admin/products/export/start")
         .header("Accept-Language", locale)
-        .withGuard("api")
         .loginAs(admin)
         .json(body);
     start.assertStatus(202);
@@ -421,9 +393,9 @@ async function startExport(client: ApiClient, admin: User, body: Record<string, 
 
 /** Fetch the signed token from the detail endpoint and hit the download route with it. */
 async function downloadExport(client: ApiClient, admin: User, id: number) {
-    const show = await client.get(`/api/v1/admin/products/export/${id}`).withGuard("api").loginAs(admin);
+    const show = await client.get(`/api/v1/admin/products/export/${id}`).loginAs(admin);
     const token = (show.body() as { download_token: string }).download_token;
-    return client.get(`/api/v1/admin/products/export/${id}/download`).qs({ token }).withGuard("api").loginAs(admin);
+    return client.get(`/api/v1/admin/products/export/${id}/download`).qs({ token }).loginAs(admin);
 }
 
 /** Load a stored export (Drive key) into an in-memory ExcelJS workbook. */
@@ -458,19 +430,18 @@ test.group("/api/v1/admin/products/export — presets CRUD", (group) => {
         const admin = await createExportAdmin();
         const created = await client
             .post("/api/v1/admin/products/export/presets")
-            .withGuard("api")
             .loginAs(admin)
             .json({ name: "Catalog brands", filters: { type: ["simple"] }, columns: ["sku", "name"] });
         created.assertStatus(201);
         const id = (created.body() as { data: { id: number } }).data.id;
 
-        const list = await client.get("/api/v1/admin/products/export/presets").withGuard("api").loginAs(admin);
+        const list = await client.get("/api/v1/admin/products/export/presets").loginAs(admin);
         list.assertStatus(200);
         const items = (list.body() as { data: Array<{ id: number; name: string }> }).data;
         assert.equal(items.length, 1);
         assert.equal(items[0]!.name, "Catalog brands");
 
-        const del = await client.delete(`/api/v1/admin/products/export/presets/${id}`).withGuard("api").loginAs(admin);
+        const del = await client.delete(`/api/v1/admin/products/export/presets/${id}`).loginAs(admin);
         del.assertStatus(204);
         const fresh = await ProductExportFilterPreset.find(id);
         assert.isNull(fresh);

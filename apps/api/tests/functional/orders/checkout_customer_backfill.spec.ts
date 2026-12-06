@@ -33,18 +33,12 @@ async function submitAs(client: any, user: User, email: string) {
     const gateway = await PaymentGateway.findByOrFail("code", "cod");
     const seeded = await client
         .post("/api/v1/cart/items")
-        .withGuard("api")
         .loginAs(user)
         .json({ product_id: Number(product.id), quantity: 1 });
     seeded.assertStatus(200);
-    await client
-        .post("/api/v1/cart/customer")
-        .withGuard("api")
-        .loginAs(user)
-        .json({ country: "IR", region_id: regionId, postcode: "1234567890" });
+    await client.post("/api/v1/cart/customer").loginAs(user).json({ country: "IR", region_id: regionId, postcode: "1234567890" });
     const draft = await client
         .put("/api/v1/checkout")
-        .withGuard("api")
         .loginAs(user)
         .json({
             billing_address: {
@@ -61,7 +55,7 @@ async function submitAs(client: any, user: User, email: string) {
             payment_gateway_id: Number(gateway.id),
         });
     draft.assertStatus(200);
-    return client.post("/api/v1/checkout/submit").withGuard("api").loginAs(user).header("Idempotency-Key", `backfill-${email}`);
+    return client.post("/api/v1/checkout/submit").loginAs(user).header("Idempotency-Key", `backfill-${email}`);
 }
 
 test.group("checkout fills a nameless customer's profile", (group) => {

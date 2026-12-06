@@ -4,6 +4,7 @@ import app from "@adonisjs/core/services/app";
 import { DateTime } from "luxon";
 import crypto from "node:crypto";
 
+import { requireCapability } from "#middleware/member_middleware";
 import Customer from "#models/customer";
 import CustomerImpersonationEvent from "#models/customer_impersonation_event";
 import CustomerMergeHistory from "#models/customer_merge_history";
@@ -35,6 +36,8 @@ export default class AdminCustomerActionsController {
      * account invite (single-use set-password link, digest-only in `password_reset_tokens`).
      */
     async convertToAccount(ctx: HttpContext) {
+        /** Choosing the shopper's password is admin+ (`customers.impersonate`, §4.2); staff send the invite link. */
+        if (ctx.request.input("password")) requireCapability(ctx, "customers.impersonate");
         const customer = await this.findCustomerOrFail(ctx.params.id);
         if (customer.userId !== null) {
             throw new Exception("Customer already has an account", {
@@ -43,6 +46,7 @@ export default class AdminCustomerActionsController {
             });
         }
         const payload = await ctx.request.validateUsing(adminCustomerConvertToAccountValidator);
+        if (payload.password) requireCapability(ctx, "customers.impersonate");
         if (!payload.password && !payload.send_password_reset_email) {
             throw new Exception("password or send_password_reset_email is required", {
                 status: 422,
@@ -154,7 +158,7 @@ export default class AdminCustomerActionsController {
             throw new Exception("Linked user not found", { status: 404, code: "E_NOT_FOUND" });
         }
 
-        const auth = await ctx.auth.authenticate();
+        const auth = ctx.auth.getUserOrFail();
         const tokenResult = await User.accessTokens.create(customer.user, ["impersonate"], {
             expiresIn: `${IMPERSONATION_TTL_MINUTES} minutes`,
         });
@@ -207,7 +211,7 @@ export default class AdminCustomerActionsController {
                 code: "E_VALIDATION_ERROR",
             });
         }
-        const auth = await ctx.auth.authenticate();
+        const auth = ctx.auth.getUserOrFail();
         const strategy = {
             addresses: payload.strategy?.addresses ?? "merge_all",
             tags: payload.strategy?.tags ?? "union",

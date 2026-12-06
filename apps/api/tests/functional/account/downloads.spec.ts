@@ -56,7 +56,7 @@ test.group("GET /api/v1/account/downloads", (group) => {
             downloadsUsed: 0,
         });
 
-        const response = await client.get("/api/v1/account/downloads").withGuard("api").loginAs(user);
+        const response = await client.get("/api/v1/account/downloads").loginAs(user);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const data = response.body().data as Array<{ id: number; product_id: number }>;
@@ -72,7 +72,7 @@ test.group("GET /api/v1/account/downloads", (group) => {
             grantedAt: DateTime.utc(),
         });
 
-        const response = await client.get(`/api/v1/account/downloads/${grant.id}/url`).withGuard("api").loginAs(user);
+        const response = await client.get(`/api/v1/account/downloads/${grant.id}/url`).loginAs(user);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body();

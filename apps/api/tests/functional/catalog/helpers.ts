@@ -23,7 +23,7 @@ function nextSerial() {
 
 /**
  * Seed an admin user (with the customer profile the auth pipeline expects) for authenticating
- * admin-catalog requests via `.withGuard("api").loginAs(admin)`. Recreate it per test after the
+ * admin-catalog requests via `.loginAs(admin)`. Recreate it per test after the
  * DB reset truncates the `users` table.
  */
 export async function createAdmin(): Promise<User> {

@@ -49,18 +49,14 @@ test.group("/api/v1/admin/reviews/:id/reply", (group) => {
     test("is forbidden for non-admins", async ({ client }) => {
         const review = await seedReview();
         const shopper = await createUser("customer");
-        const res = await client.post(url(review.id)).withGuard("api").loginAs(shopper).json({ body: "Thanks!" });
-        res.assertStatus(403);
+        const res = await client.post(url(review.id)).loginAs(shopper).json({ body: "Thanks!" });
+        res.assertStatus(401);
     });
 
     test("POST writes the reply with its author and timestamp", async ({ client, assert }) => {
         const review = await seedReview();
         const admin = await createUser("owner");
-        const res = await client
-            .post(url(review.id))
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ body: "  Thanks for the review!  " });
+        const res = await client.post(url(review.id)).loginAs(admin).json({ body: "  Thanks for the review!  " });
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const reply = res.body().data.reply;
@@ -73,8 +69,8 @@ test.group("/api/v1/admin/reviews/:id/reply", (group) => {
     test("saving the same text again is a no-op", async ({ client, assert }) => {
         const review = await seedReview();
         const admin = await createUser("owner");
-        const first = await client.post(url(review.id)).withGuard("api").loginAs(admin).json({ body: "Thanks!" });
-        const second = await client.post(url(review.id)).withGuard("api").loginAs(admin).json({ body: "Thanks!" });
+        const first = await client.post(url(review.id)).loginAs(admin).json({ body: "Thanks!" });
+        const second = await client.post(url(review.id)).loginAs(admin).json({ body: "Thanks!" });
         second.assertStatus(200);
         assert.equal(second.body().data.reply.replied_at, first.body().data.reply.replied_at);
         const audits = await AdminAuditLog.query().whereIn("action", ["review.reply.created", "review.reply.updated"]);
@@ -84,11 +80,11 @@ test.group("/api/v1/admin/reviews/:id/reply", (group) => {
     test("PATCH edits an existing reply and 404s without one", async ({ client, assert }) => {
         const review = await seedReview();
         const admin = await createUser("owner");
-        const missing = await client.patch(url(review.id)).withGuard("api").loginAs(admin).json({ body: "Edited" });
+        const missing = await client.patch(url(review.id)).loginAs(admin).json({ body: "Edited" });
         missing.assertStatus(404);
 
-        await client.post(url(review.id)).withGuard("api").loginAs(admin).json({ body: "First" });
-        const res = await client.patch(url(review.id)).withGuard("api").loginAs(admin).json({ body: "Edited" });
+        await client.post(url(review.id)).loginAs(admin).json({ body: "First" });
+        const res = await client.patch(url(review.id)).loginAs(admin).json({ body: "Edited" });
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.equal(res.body().data.reply.body, "Edited");
@@ -97,34 +93,34 @@ test.group("/api/v1/admin/reviews/:id/reply", (group) => {
     test("rejects an empty reply", async ({ client }) => {
         const review = await seedReview();
         const admin = await createUser("owner");
-        const res = await client.post(url(review.id)).withGuard("api").loginAs(admin).json({ body: "   " });
+        const res = await client.post(url(review.id)).loginAs(admin).json({ body: "   " });
         res.assertStatus(422);
     });
 
     test("DELETE removes the reply and is idempotent", async ({ client, assert }) => {
         const review = await seedReview();
         const admin = await createUser("owner");
-        await client.post(url(review.id)).withGuard("api").loginAs(admin).json({ body: "Thanks!" });
-        const res = await client.delete(url(review.id)).withGuard("api").loginAs(admin);
+        await client.post(url(review.id)).loginAs(admin).json({ body: "Thanks!" });
+        const res = await client.delete(url(review.id)).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.isNull(res.body().data.reply);
-        const again = await client.delete(url(review.id)).withGuard("api").loginAs(admin);
+        const again = await client.delete(url(review.id)).loginAs(admin);
         again.assertStatus(200);
     });
 
     test("404s for an unknown review", async ({ client }) => {
         const admin = await createUser("owner");
-        const res = await client.post(url(999999)).withGuard("api").loginAs(admin).json({ body: "Thanks!" });
+        const res = await client.post(url(999999)).loginAs(admin).json({ body: "Thanks!" });
         res.assertStatus(404);
     });
 
     test("the admin list and the public product reviews carry the reply", async ({ client, assert }) => {
         const review = await seedReview("approved");
         const admin = await createUser("owner");
-        await client.post(url(review.id)).withGuard("api").loginAs(admin).json({ body: "Thanks!" });
+        await client.post(url(review.id)).loginAs(admin).json({ body: "Thanks!" });
 
-        const list = await client.get("/api/v1/admin/reviews").withGuard("api").loginAs(admin);
+        const list = await client.get("/api/v1/admin/reviews").loginAs(admin);
         list.assertStatus(200);
         list.assertAgainstApiSpec();
         assert.equal(list.body().data[0].reply.body, "Thanks!");

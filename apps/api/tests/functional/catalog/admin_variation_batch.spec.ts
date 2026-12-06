@@ -46,7 +46,6 @@ test.group("Admin variations batch", (group) => {
 
         const response = await client
             .post(`/api/v1/admin/products/${p.id}/variations/batch`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 create: [
@@ -82,7 +81,6 @@ test.group("Admin variations batch", (group) => {
         });
         const response = await client
             .post(`/api/v1/admin/products/${p.id}/variations/batch`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 create: [
@@ -118,7 +116,6 @@ test.group("Admin variations batch", (group) => {
         });
         const response = await client
             .post(`/api/v1/admin/products/${p.id}/variations/batch`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 create: [
@@ -140,19 +137,18 @@ test.group("Admin variations batch", (group) => {
             en: { name: "Batch Update", slug: "batch-update-en" },
             type: "variable",
         });
-        const first = await client.post(`/api/v1/admin/products/${p.id}/variations`).withGuard("api").loginAs(admin).json({
+        const first = await client.post(`/api/v1/admin/products/${p.id}/variations`).loginAs(admin).json({
             sku: "BU-1",
             regular_price: 100_000,
             status: "draft",
         });
-        const second = await client.post(`/api/v1/admin/products/${p.id}/variations`).withGuard("api").loginAs(admin).json({
+        const second = await client.post(`/api/v1/admin/products/${p.id}/variations`).loginAs(admin).json({
             sku: "BU-2",
             regular_price: 200_000,
             status: "draft",
         });
         const response = await client
             .post(`/api/v1/admin/products/${p.id}/variations/batch`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 update: [

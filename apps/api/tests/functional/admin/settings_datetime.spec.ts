@@ -35,13 +35,13 @@ test.group("/api/v1/admin/settings/datetime", (group) => {
 
     test("admin GET is forbidden for non-admins", async ({ client }) => {
         const user = await createCustomer();
-        const res = await client.get(URL).withGuard("api").loginAs(user);
-        res.assertStatus(403);
+        const res = await client.get(URL).loginAs(user);
+        res.assertStatus(401);
     });
 
     test("admin GET returns active formats + preset lists", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const res = await client.get(URL).withGuard("api").loginAs(admin);
+        const res = await client.get(URL).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const body = res.body() as {
@@ -60,7 +60,7 @@ test.group("/api/v1/admin/settings/datetime", (group) => {
 
     test("admin PATCH persists a changed format", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const res = await client.patch(URL).withGuard("api").loginAs(admin).json({ date_format: "yyyy-MM-dd" });
+        const res = await client.patch(URL).loginAs(admin).json({ date_format: "yyyy-MM-dd" });
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const body = res.body() as { data: { date_format: string; time_format: string } };
@@ -71,7 +71,7 @@ test.group("/api/v1/admin/settings/datetime", (group) => {
     test("same-value PATCH is a no-op (writes no audit row)", async ({ client, assert }) => {
         const admin = await createAdmin();
         const before = await AdminAuditLog.query().where("action", "settings.datetime.patch").count("* as total");
-        const res = await client.patch(URL).withGuard("api").loginAs(admin).json({ date_format: "d MMMM yyyy" });
+        const res = await client.patch(URL).loginAs(admin).json({ date_format: "d MMMM yyyy" });
         res.assertStatus(200);
         const after = await AdminAuditLog.query().where("action", "settings.datetime.patch").count("* as total");
         assert.equal(Number(after[0].$extras.total), Number(before[0].$extras.total));
@@ -79,25 +79,25 @@ test.group("/api/v1/admin/settings/datetime", (group) => {
 
     test("PATCH rejects an invalid format pattern", async ({ client }) => {
         const admin = await createAdmin();
-        const res = await client.patch(URL).withGuard("api").loginAs(admin).json({ date_format: "YYYY!bad" });
+        const res = await client.patch(URL).loginAs(admin).json({ date_format: "YYYY!bad" });
         res.assertStatus(422);
     });
 
     test("PATCH rejects time tokens in the date format", async ({ client }) => {
         const admin = await createAdmin();
-        const res = await client.patch(URL).withGuard("api").loginAs(admin).json({ date_format: "HH:mm" });
+        const res = await client.patch(URL).loginAs(admin).json({ date_format: "HH:mm" });
         res.assertStatus(422);
     });
 
     test("PATCH rejects date tokens in the time format", async ({ client }) => {
         const admin = await createAdmin();
-        const res = await client.patch(URL).withGuard("api").loginAs(admin).json({ time_format: "yyyy/MM/dd" });
+        const res = await client.patch(URL).loginAs(admin).json({ time_format: "yyyy/MM/dd" });
         res.assertStatus(422);
     });
 
     test("PATCH accepts a valid custom time format", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const res = await client.patch(URL).withGuard("api").loginAs(admin).json({ time_format: "h:mm a" });
+        const res = await client.patch(URL).loginAs(admin).json({ time_format: "h:mm a" });
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const body = res.body() as { data: { time_format: string } };

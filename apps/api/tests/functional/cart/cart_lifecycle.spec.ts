@@ -60,7 +60,7 @@ test.group("cart lifecycle", (group) => {
 
     test("authenticated request creates a customer-linked cart on first hit", async ({ client, assert }) => {
         const { user, customer } = await createCustomer("auth-cart@raayti.dev");
-        const response = await client.get("/api/v1/cart").withGuard("api").loginAs(user);
+        const response = await client.get("/api/v1/cart").loginAs(user);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.equal(response.body().data.customer_id, Number(customer.id));
@@ -75,7 +75,6 @@ test.group("cart lifecycle", (group) => {
         /** Step 1: while logged in, seed the customer cart with quantity 2. */
         const customerSeed = await client
             .post("/api/v1/cart/items")
-            .withGuard("api")
             .loginAs(user)
             .json({ product_id: Number(product.id), quantity: 2 });
         customerSeed.assertStatus(200);
@@ -88,7 +87,7 @@ test.group("cart lifecycle", (group) => {
         const anonToken = tokenFromResponse(anonSeed);
 
         /** Step 3: login while carrying the anonymous cart_token cookie — middleware should merge. */
-        const merged = await client.get("/api/v1/cart").cookie("cart_token", anonToken).withGuard("api").loginAs(user);
+        const merged = await client.get("/api/v1/cart").cookie("cart_token", anonToken).loginAs(user);
         merged.assertStatus(200);
         merged.assertAgainstApiSpec();
         const body = merged.body();

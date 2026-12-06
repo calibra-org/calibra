@@ -35,6 +35,11 @@ type TenantId = number | string | bigint;
 export const CacheTags = {
     /** Tenant registry / host→tenant resolution map. Invalidated when a tenant or domain changes (Phase 5). */
     tenants: "tenant:registry",
+    /**
+     * One staff account's cross-shop view (`GET /staff/me`): control plane, un-namespaced like
+     * {@link CacheTags.tenants}. Busted by membership writes, profile and contact changes.
+     */
+    staffAccount: (accountId: number | string | bigint): string => `account:${String(accountId)}`,
     catalogProducts: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:catalog:products`,
     catalogProduct: (tenantId: TenantId, productId: number | string | bigint): string =>
         `${tenantSegment(tenantId)}:catalog:product:${String(productId)}`,
@@ -219,6 +224,10 @@ export const CacheKeys = {
     tenant: {
         byHost: (host: string): string => `tenant:host:${host.toLowerCase()}`,
         byRef: (ref: string | number | bigint): string => `tenant:ref:${String(ref).toLowerCase()}`,
+    },
+    staff: {
+        /** `GET /staff/me` for one account (control plane, locale-independent). */
+        me: (accountId: number | string | bigint): string => `account:${String(accountId)}:me`,
     },
     currency: {
         config: (tenantId: TenantId, locale: string): string => `${tenantSegment(tenantId)}:currency:config:${locale}`,

@@ -195,18 +195,15 @@ test.group("checkout ships to a saved address", (group) => {
         const gateway = await PaymentGateway.findByOrFail("code", "cod");
         await client
             .post("/api/v1/cart/items")
-            .withGuard("api")
             .loginAs(user)
             .json({ product_id: Number(product.id), quantity: 1 });
         await client
             .post("/api/v1/cart/customer")
-            .withGuard("api")
             .loginAs(user)
             .json({ country: "IR", region_id: Number(region.id), postcode: "1965843311" });
 
         const draft = await client
             .put("/api/v1/checkout")
-            .withGuard("api")
             .loginAs(user)
             .json({
                 shipping_address_id: Number(address.id),
@@ -225,11 +222,7 @@ test.group("checkout ships to a saved address", (group) => {
         await address.refresh();
         assert.isNotNull(address.lastUsedAt);
 
-        const submit = await client
-            .post("/api/v1/checkout/submit")
-            .withGuard("api")
-            .loginAs(user)
-            .header("Idempotency-Key", "saved-1");
+        const submit = await client.post("/api/v1/checkout/submit").loginAs(user).header("Idempotency-Key", "saved-1");
         submit.assertStatus(200);
         assert.equal(submit.body().data.shipping_address.phone, "+989351112233");
     });
@@ -245,7 +238,6 @@ test.group("checkout ships to a saved address", (group) => {
         const product = await createTaxableProduct({ regularPrice: 2_000_000 });
         await client
             .post("/api/v1/cart/items")
-            .withGuard("api")
             .loginAs(user)
             .json({ product_id: Number(product.id), quantity: 1 });
         const typed = {
@@ -257,14 +249,13 @@ test.group("checkout ships to a saved address", (group) => {
             recipient_is_self: true,
         };
 
-        const refused = await client.put("/api/v1/checkout").withGuard("api").loginAs(user).json({ shipping_address: typed });
+        const refused = await client.put("/api/v1/checkout").loginAs(user).json({ shipping_address: typed });
         refused.assertStatus(422);
         assert.equal(refused.body().errors[0].field, "shipping_address.first_name");
         assert.equal(refused.body().errors[0].rule, "self_required");
 
         const draft = await client
             .put("/api/v1/checkout")
-            .withGuard("api")
             .loginAs(user)
             .json({ shipping_address: { ...typed, first_name: "نرگس", last_name: "احمدی" } });
         draft.assertStatus(200);
@@ -311,17 +302,14 @@ test.group("checkout ships to a saved address", (group) => {
         const product = await createTaxableProduct({ regularPrice: 2_000_000 });
         await client
             .post("/api/v1/cart/items")
-            .withGuard("api")
             .loginAs(intruder)
             .json({ product_id: Number(product.id), quantity: 1 });
         await client
             .post("/api/v1/cart/customer")
-            .withGuard("api")
             .loginAs(intruder)
             .json({ country: "IR", region_id: Number(region.id), postcode: "1965843311" });
         const stolen = await client
             .put("/api/v1/checkout")
-            .withGuard("api")
             .loginAs(intruder)
             .json({ shipping_address_id: Number(address.id) });
         stolen.assertStatus(404);
@@ -366,16 +354,14 @@ test.group("checkout ships to a saved address", (group) => {
         const product = await createTaxableProduct({ regularPrice: 2_000_000 });
         await client
             .post("/api/v1/cart/items")
-            .withGuard("api")
             .loginAs(user)
             .json({ product_id: Number(product.id), quantity: 1 });
         await client
             .put("/api/v1/checkout")
-            .withGuard("api")
             .loginAs(user)
             .json({ shipping_address_id: Number(recent.id) });
 
-        const list = await client.get("/api/v1/account/addresses").withGuard("api").loginAs(user);
+        const list = await client.get("/api/v1/account/addresses").loginAs(user);
         const ids = (list.body().data as Array<{ id: number }>).map((row) => Number(row.id));
         assert.deepEqual(ids, [Number(address.id), Number(recent.id), Number(older.id)]);
     });

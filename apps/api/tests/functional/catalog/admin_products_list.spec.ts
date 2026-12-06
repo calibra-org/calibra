@@ -22,7 +22,7 @@ test.group("Admin products list filters", (group) => {
     test("default request returns the paginated envelope", async ({ client, assert }) => {
         await createProduct({ fa: { name: "اول" }, en: { name: "First" } });
         await createProduct({ fa: { name: "دوم" }, en: { name: "Second" } });
-        const response = await client.get("/api/v1/admin/products").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/products").loginAs(admin);
         response.assertStatus(200);
         assert.equal(response.body().meta.total, 2);
         assert.equal(response.body().data.length, 2);
@@ -32,8 +32,8 @@ test.group("Admin products list filters", (group) => {
         await createProduct({ fa: { name: "الف" }, en: { name: "A" } });
         await createProduct({ fa: { name: "ب" }, en: { name: "B" } });
         await createProduct({ fa: { name: "ج" }, en: { name: "C" } });
-        const single = await client.get("/api/v1/admin/products?limit=1").withGuard("api").loginAs(admin);
-        const couple = await client.get("/api/v1/admin/products?limit=2").withGuard("api").loginAs(admin);
+        const single = await client.get("/api/v1/admin/products?limit=1").loginAs(admin);
+        const couple = await client.get("/api/v1/admin/products?limit=2").loginAs(admin);
         assert.equal(single.body().meta.limit, 1);
         assert.equal(single.body().data.length, 1);
         assert.equal(couple.body().meta.limit, 2);
@@ -48,10 +48,7 @@ test.group("Admin products list filters", (group) => {
             en: { name: "Phones" },
             products: [matching],
         });
-        const response = await client
-            .get(`/api/v1/admin/products?category=${Number(category.id)}`)
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get(`/api/v1/admin/products?category=${Number(category.id)}`).loginAs(admin);
         response.assertStatus(200);
         assert.equal(response.body().meta.total, 1);
         assert.equal(response.body().data[0].id, Number(matching.id));
@@ -59,7 +56,7 @@ test.group("Admin products list filters", (group) => {
 
     test("unknown category id returns an empty page (not the global total)", async ({ client, assert }) => {
         await createProduct({ fa: { name: "تنها" }, en: { name: "Lonely" } });
-        const response = await client.get("/api/v1/admin/products?category=999999").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/products?category=999999").loginAs(admin);
         response.assertStatus(200);
         assert.equal(response.body().meta.total, 0);
         assert.equal(response.body().data.length, 0);
@@ -73,10 +70,7 @@ test.group("Admin products list filters", (group) => {
             en: { name: "Special", slug: "special-admin" },
         });
         await tag.related("products").attach([String(tagged.id)]);
-        const response = await client
-            .get(`/api/v1/admin/products?tag=${Number(tag.id)}`)
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get(`/api/v1/admin/products?tag=${Number(tag.id)}`).loginAs(admin);
         response.assertStatus(200);
         assert.equal(response.body().meta.total, 1);
         assert.equal(response.body().data[0].id, Number(tagged.id));
@@ -90,10 +84,7 @@ test.group("Admin products list filters", (group) => {
             en: { name: "Raayti", slug: "raayti-admin" },
         });
         await brand.related("products").attach([String(branded.id)]);
-        const response = await client
-            .get(`/api/v1/admin/products?brand=${Number(brand.id)}`)
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get(`/api/v1/admin/products?brand=${Number(brand.id)}`).loginAs(admin);
         response.assertStatus(200);
         assert.equal(response.body().meta.total, 1);
         assert.equal(response.body().data[0].id, Number(branded.id));
@@ -107,7 +98,7 @@ test.group("Admin products list filters", (group) => {
             salePrice: 1_500_000,
         });
         await createProduct({ fa: { name: "بدون حراج" }, en: { name: "Regular" }, regularPrice: 2_000_000 });
-        const response = await client.get("/api/v1/admin/products?on_sale=1").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/products?on_sale=1").loginAs(admin);
         response.assertStatus(200);
         assert.equal(response.body().meta.total, 1);
         assert.equal(response.body().data[0].id, Number(onSale.id));
@@ -130,7 +121,7 @@ test.group("Admin products list filters", (group) => {
             backorders: "no",
             stockStatus: "outofstock",
         });
-        const response = await client.get("/api/v1/admin/products?stock_status=outofstock").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/products?stock_status=outofstock").loginAs(admin);
         response.assertStatus(200);
         assert.equal(response.body().meta.total, 1);
         assert.equal(response.body().data[0].id, Number(outOfStock.id));
@@ -142,10 +133,7 @@ test.group("Admin products list filters", (group) => {
         await createProduct({ fa: { name: "ج" }, en: { name: "Neither" } });
         const catA = await createCategory({ fa: { name: "دسته آ" }, en: { name: "Cat A" }, products: [inA] });
         const catB = await createCategory({ fa: { name: "دسته ب" }, en: { name: "Cat B" }, products: [inB] });
-        const response = await client
-            .get(`/api/v1/admin/products?category=${Number(catA.id)},${Number(catB.id)}`)
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get(`/api/v1/admin/products?category=${Number(catA.id)},${Number(catB.id)}`).loginAs(admin);
         response.assertStatus(200);
         assert.equal(response.body().meta.total, 2);
         const ids = response
@@ -166,11 +154,7 @@ test.group("Admin products list filters", (group) => {
         await tag.related("products").attach([String(product.id)]);
         await brand.related("products").attach([String(product.id)]);
 
-        const response = await client
-            .get("/api/v1/admin/products")
-            .header("Accept-Language", "en")
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/products").header("Accept-Language", "en").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 
@@ -215,10 +199,7 @@ test.group("Admin products list filters", (group) => {
             backorders: "notify",
             stockStatus: "onbackorder",
         });
-        const response = await client
-            .get("/api/v1/admin/products?stock_status=instock,outofstock")
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/products?stock_status=instock,outofstock").loginAs(admin);
         response.assertStatus(200);
         assert.equal(response.body().meta.total, 2);
         const ids = response

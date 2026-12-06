@@ -17,7 +17,6 @@ test.group("Admin product custom attributes", (group) => {
         const p = await createProduct({ fa: { name: "محصول", slug: "p-fa" }, en: { name: "Product", slug: "p-en" } });
         const response = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 custom_attributes: [{ name: "Material", values: ["cotton", "polyester"], position: 0, visible: true }],
@@ -28,7 +27,7 @@ test.group("Admin product custom attributes", (group) => {
         assert.equal(response.body().data.custom_attributes[0].name, "Material");
         assert.deepEqual(response.body().data.custom_attributes[0].values, ["cotton", "polyester"]);
 
-        const fetched = await client.get(`/api/v1/admin/products/${p.id}`).withGuard("api").loginAs(admin);
+        const fetched = await client.get(`/api/v1/admin/products/${p.id}`).loginAs(admin);
         fetched.assertStatus(200);
         fetched.assertAgainstApiSpec();
         assert.lengthOf(fetched.body().data.custom_attributes, 1);
@@ -39,7 +38,6 @@ test.group("Admin product custom attributes", (group) => {
         const p = await createProduct({ fa: { name: "محصول دو", slug: "p2-fa" }, en: { name: "Product 2", slug: "p2-en" } });
         const first = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 custom_attributes: [
@@ -55,7 +53,6 @@ test.group("Admin product custom attributes", (group) => {
 
         const second = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 custom_attributes: [{ id: material!.id, name: "Material", values: ["cotton", "linen"], position: 0 }],
@@ -75,16 +72,11 @@ test.group("Admin product custom attributes", (group) => {
         const p = await createProduct({ fa: { name: "حذف", slug: "wipe-fa" }, en: { name: "Wipe", slug: "wipe-en" } });
         await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 custom_attributes: [{ name: "Material", values: ["cotton"] }],
             });
-        const cleared = await client
-            .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ custom_attributes: [] });
+        const cleared = await client.patch(`/api/v1/admin/products/${p.id}`).loginAs(admin).json({ custom_attributes: [] });
         cleared.assertStatus(200);
         cleared.assertAgainstApiSpec();
         assert.lengthOf(cleared.body().data.custom_attributes, 0);
@@ -96,7 +88,6 @@ test.group("Admin product custom attributes", (group) => {
         const p = await createProduct({ fa: { name: "بد", slug: "bad-fa" }, en: { name: "Bad", slug: "bad-en" } });
         const response = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 custom_attributes: [{ name: "", values: ["x"] }],
@@ -111,12 +102,11 @@ test.group("Admin product custom attributes", (group) => {
         const p = await createProduct({ fa: { name: "لیست", slug: "list-fa" }, en: { name: "List", slug: "list-en" } });
         await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 custom_attributes: [{ name: "Material", values: ["cotton"] }],
             });
-        const list = await client.get("/api/v1/admin/products").withGuard("api").loginAs(admin);
+        const list = await client.get("/api/v1/admin/products").loginAs(admin);
         list.assertStatus(200);
         list.assertAgainstApiSpec();
         const row = (list.body().data as { id: number; custom_attributes?: unknown[] }[]).find(
@@ -143,7 +133,6 @@ test.group("Admin product custom attributes", (group) => {
         });
         const response = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 attribute_links: [

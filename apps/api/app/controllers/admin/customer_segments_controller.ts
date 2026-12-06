@@ -12,7 +12,7 @@ const adminCustomerSegmentsListValidator = adminCustomerSegmentsView.compileStri
 export default class AdminCustomerSegmentsController {
     /** GET /api/v1/admin/customer-segments — owner-scoped; pinned first then by name. */
     async index(ctx: HttpContext) {
-        const auth = await ctx.auth.authenticate();
+        const auth = ctx.auth.getUserOrFail();
         const parsed = await adminCustomerSegmentsListValidator.validate(ctx.request.qs());
         /** Owner-scope pre-applied as a security invariant — a forged `?filter[]=user_id:eq:N`
          * cannot read another operator's saved segments. */
@@ -23,7 +23,7 @@ export default class AdminCustomerSegmentsController {
 
     async store(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminCustomerSegmentValidator);
-        const auth = await ctx.auth.authenticate();
+        const auth = ctx.auth.getUserOrFail();
         const segment = await CustomerSegment.create({
             userId: Number(auth.id),
             name: payload.name,
@@ -52,7 +52,7 @@ export default class AdminCustomerSegmentsController {
     }
 
     private async findOwnedOrFail(ctx: HttpContext) {
-        const auth = await ctx.auth.authenticate();
+        const auth = ctx.auth.getUserOrFail();
         const id = Number(ctx.params.id);
         if (!Number.isFinite(id)) throw new Exception("Segment not found", { status: 404, code: "E_NOT_FOUND" });
         const segment = await CustomerSegment.query().where("id", id).where("user_id", Number(auth.id)).first();

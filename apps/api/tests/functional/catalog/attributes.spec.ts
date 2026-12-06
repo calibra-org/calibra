@@ -15,7 +15,6 @@ test.group("Catalog attributes", (group) => {
     test("attribute slug never gets a pa_ prefix (created via admin endpoint)", async ({ client, assert }) => {
         const response = await client
             .post("/api/v1/admin/attributes")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 code: "color",
@@ -39,7 +38,6 @@ test.group("Catalog attributes", (group) => {
         });
         const response = await client
             .post(`/api/v1/admin/attributes/${attribute.id}/terms`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 menu_order: 1,
@@ -62,7 +60,6 @@ test.group("Catalog attributes", (group) => {
         });
         const response = await client
             .get(`/api/v1/attributes/${attribute.id}/terms`)
-            .withGuard("api")
             .loginAs(admin)
             .header("Accept-Language", "fa");
         response.assertStatus(200);

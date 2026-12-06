@@ -67,14 +67,14 @@ test.group("Admin — Analytics → Recommendations: widgets and top products", 
         return cleanup;
     });
 
-    test("unauthenticated → 401, a shopper → 403, a bad window → 422", async ({ client }) => {
+    test("unauthenticated → 401, a shopper → 401, a bad window → 422", async ({ client }) => {
         const shopper = await createUser("customer");
         for (const url of [WIDGETS, PRODUCTS]) {
             (await client.get(url).qs(query())).assertStatus(401);
-            (await client.get(url).qs(query()).withGuard("api").loginAs(shopper)).assertStatus(403);
+            (await client.get(url).qs(query()).loginAs(shopper)).assertStatus(401);
         }
         const owner = await createUser("owner");
-        (await client.get(WIDGETS).qs({ date_from: "x", date_to: "y" }).withGuard("api").loginAs(owner)).assertStatus(422);
+        (await client.get(WIDGETS).qs({ date_from: "x", date_to: "y" }).loginAs(owner)).assertStatus(422);
     });
 
     test("one row per widget, totals across widgets, fallback share and the daily series; no other shop's rows", async ({
@@ -116,7 +116,7 @@ test.group("Admin — Analytics → Recommendations: widgets and top products", 
             });
 
         const owner = await createUser("owner");
-        const response = await client.get(WIDGETS).qs(query()).withGuard("api").loginAs(owner);
+        const response = await client.get(WIDGETS).qs(query()).loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body();
@@ -141,7 +141,7 @@ test.group("Admin — Analytics → Recommendations: widgets and top products", 
 
     test("maturity before the first nightly run, and the next-tier rule", async ({ client, assert }) => {
         const owner = await createUser("owner");
-        const response = await client.get(WIDGETS).qs(query()).withGuard("api").loginAs(owner);
+        const response = await client.get(WIDGETS).qs(query()).loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.isNull(response.body().maturity.tier);
@@ -163,7 +163,7 @@ test.group("Admin — Analytics → Recommendations: widgets and top products", 
         await click(b, "add");
         for (let i = 0; i < 5; i += 1) await click(foreign, "click", OTHER_TENANT_ID);
         const owner = await createUser("owner");
-        const response = await client.get(PRODUCTS).qs(query()).withGuard("api").loginAs(owner);
+        const response = await client.get(PRODUCTS).qs(query()).loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.deepEqual(response.body().data, [
@@ -174,14 +174,14 @@ test.group("Admin — Analytics → Recommendations: widgets and top products", 
 
     test("cache: cold miss, warm hit, the rollup's bust shows fresh numbers, still on spec", async ({ client, assert }) => {
         const owner = await createUser("owner");
-        const cold = await client.get(WIDGETS).qs(query()).withGuard("api").loginAs(owner);
+        const cold = await client.get(WIDGETS).qs(query()).loginAs(owner);
         assert.equal(cold.header("x-raayti-cache"), "miss");
         await dailyRow({ impressions: 5, viewable: 5 });
-        const warm = await client.get(WIDGETS).qs(query()).withGuard("api").loginAs(owner);
+        const warm = await client.get(WIDGETS).qs(query()).loginAs(owner);
         assert.equal(warm.header("x-raayti-cache"), "hit");
         assert.equal(warm.body().totals.impressions, 0);
         await rollupRecs(new Date(), TEST_TENANT_ID);
-        const fresh = await client.get(WIDGETS).qs(query()).withGuard("api").loginAs(owner);
+        const fresh = await client.get(WIDGETS).qs(query()).loginAs(owner);
         assert.equal(fresh.header("x-raayti-cache"), "miss");
         assert.equal(fresh.body().totals.impressions, 5);
         fresh.assertAgainstApiSpec();

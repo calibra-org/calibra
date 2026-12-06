@@ -97,6 +97,12 @@ tags:
       description: Store configuration — the General (همگانی) tab, currency, store address, taxes & coupons.
     - name: Admin / Profile
       description: The signed-in admin's own identity fields and password.
+    - name: Staff
+      description: >
+          Account-level staff routes (`/api/v1/staff/*`): one global sign-in (password, phone code,
+          signup handoff), logout, password reset, the account profile and its two-step email and
+          phone changes, and the shop list for the switcher. They carry no shop header; the account
+          token they return works on every `/api/v1/admin/*` route of a shop the account belongs to.
     - name: Admin / Shop
       description: The shop the signed-in owner manages (name, live storefront URL) and its own subscription.
     - name: Admin / Notifications
@@ -1115,21 +1121,62 @@ paths:
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
 
-    /api/v1/admin/profile:
+    /api/v1/staff/auth/login:
+        post:
+            $ref: "./admin/paths/staff/auth-login.post.yaml"
+    /api/v1/staff/auth/otp/request:
+        post:
+            $ref: "./admin/paths/staff/auth-otp-request.post.yaml"
+    /api/v1/staff/auth/otp/verify:
+        post:
+            $ref: "./admin/paths/staff/auth-otp-verify.post.yaml"
+    /api/v1/staff/auth/logout:
+        post:
+            $ref: "./admin/paths/staff/auth-logout.post.yaml"
+    /api/v1/staff/auth/password/forgot:
+        post:
+            $ref: "./admin/paths/staff/auth-password-forgot.post.yaml"
+    /api/v1/staff/auth/password/reset:
+        post:
+            $ref: "./admin/paths/staff/auth-password-reset.post.yaml"
+    /api/v1/staff/auth/handoff/exchange:
+        post:
+            $ref: "./admin/paths/staff/auth-handoff-exchange.post.yaml"
+    /api/v1/staff/auth/impersonation/stop:
+        post:
+            $ref: "./admin/paths/staff/auth-impersonation-stop.post.yaml"
+    /api/v1/staff/me:
         get:
-            $ref: "./admin/paths/profile/profile.get.yaml"
+            $ref: "./admin/paths/staff/me.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         patch:
-            $ref: "./admin/paths/profile/profile.patch.yaml"
-    /api/v1/admin/profile/password:
+            $ref: "./admin/paths/staff/me.patch.yaml"
+    /api/v1/staff/me/password:
         post:
-            $ref: "./admin/paths/profile/profile-password.post.yaml"
-    /api/v1/admin/profile/avatar:
-        post:
-            $ref: "./admin/paths/profile/profile-avatar.post.yaml"
+            $ref: "./admin/paths/staff/me-password.post.yaml"
+    /api/v1/staff/me/avatar:
+        put:
+            $ref: "./admin/paths/staff/me-avatar.put.yaml"
         delete:
-            $ref: "./admin/paths/profile/profile-avatar.delete.yaml"
+            $ref: "./admin/paths/staff/me-avatar.delete.yaml"
+    /api/v1/staff/me/email:
+        post:
+            $ref: "./admin/paths/staff/me-email.post.yaml"
+    /api/v1/staff/me/email/confirm:
+        post:
+            $ref: "./admin/paths/staff/me-email-confirm.post.yaml"
+    /api/v1/staff/me/phone:
+        post:
+            $ref: "./admin/paths/staff/me-phone.post.yaml"
+    /api/v1/staff/me/phone/confirm:
+        post:
+            $ref: "./admin/paths/staff/me-phone-confirm.post.yaml"
+    /api/v1/admin/membership:
+        get:
+            $ref: "./admin/paths/shop/membership.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/shop:
         get:
             $ref: "./admin/paths/shop/shop.get.yaml"

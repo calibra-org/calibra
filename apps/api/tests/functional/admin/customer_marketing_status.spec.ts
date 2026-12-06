@@ -41,7 +41,7 @@ test.group("/api/v1/admin/customers/:id/marketing + status", (group) => {
     test("marketing GET returns defaults when no prefs row exists", async ({ client }) => {
         const admin = await createAdmin();
         const customer = await createCustomer();
-        const response = await client.get(`/api/v1/admin/customers/${customer.id}/marketing`).withGuard("api").loginAs(admin);
+        const response = await client.get(`/api/v1/admin/customers/${customer.id}/marketing`).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as {
@@ -58,7 +58,6 @@ test.group("/api/v1/admin/customers/:id/marketing + status", (group) => {
         const customer = await createCustomer();
         const response = await client
             .patch(`/api/v1/admin/customers/${customer.id}/marketing`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ channel: "email", opt_in: true, source: "support-call" });
         response.assertStatus(200);
@@ -91,14 +90,12 @@ test.group("/api/v1/admin/customers/:id/marketing + status", (group) => {
 
         const flipOn = await client
             .patch(`/api/v1/admin/customers/${customer.id}/marketing`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ channel: "email", opt_in: true });
         flipOn.assertStatus(200);
 
         const sameValue = await client
             .patch(`/api/v1/admin/customers/${customer.id}/marketing`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ channel: "email", opt_in: true });
         sameValue.assertStatus(200);
@@ -117,7 +114,6 @@ test.group("/api/v1/admin/customers/:id/marketing + status", (group) => {
         const customer = await createCustomer();
         const response = await client
             .patch(`/api/v1/admin/customers/${customer.id}/status`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ status: "suspended", reason: "abuse" });
         response.assertStatus(200);
@@ -139,7 +135,6 @@ test.group("/api/v1/admin/customers/:id/marketing + status", (group) => {
         const customer = await createCustomer();
         const response = await client
             .patch(`/api/v1/admin/customers/${customer.id}/status`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ status: "active" });
         response.assertStatus(200);

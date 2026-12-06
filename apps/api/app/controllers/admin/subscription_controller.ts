@@ -1,5 +1,7 @@
+import type { HttpContext } from "@adonisjs/core/http";
 import db from "@adonisjs/lucid/services/db";
 
+import { can } from "#authz/capabilities";
 import { toIsoDate } from "#services/platform/billing_dates";
 import { BillingSettingsService } from "#services/platform/billing_settings_service";
 import { pauseOf } from "#services/platform/tenant_lifecycle_service";
@@ -17,9 +19,14 @@ function admin() {
  * bank details and support phone, and an operator records the payment in the console.
  */
 export default class AdminSubscriptionController {
-    /** `GET /api/v1/admin/subscription` — status, trial end, the system pause, open invoices and how to pay. */
-    async show() {
+    /**
+     * `GET /api/v1/admin/subscription` — status, trial end, the system pause; plus the open invoices
+     * and how to pay them only for a role holding `billing.manage` (§4.2: staff and admins see the
+     * trial banner, not the invoices).
+     */
+    async show(ctx: HttpContext) {
         const tenantId = String(currentTenantId());
+        const billing = can(ctx.auth.getUserOrFail().role, "billing.manage");
         const [tenant, sub, settings] = await Promise.all([
             admin().from("tenants").where("id", tenantId).select("attributes", "maintenance_mode").first(),
             admin()
@@ -30,6 +37,15 @@ export default class AdminSubscriptionController {
                 .first(),
             BillingSettingsService.get(),
         ]);
+        const summary = {
+            status: sub?.status ?? null,
+            plan_name: sub?.plan_name ?? null,
+            billing_cycle: sub?.billing_cycle ?? null,
+            trial_ends_at: toIsoDate(sub?.trial_ends_at),
+            current_period_end: toIsoDate(sub?.current_period_end),
+            paused_reason: (tenant?.maintenance_mode ? pauseOf(tenant.attributes) : null)?.reason ?? null,
+        };
+        if (!billing) return { data: summary };
         const invoices = await admin()
             .from("invoices")
             .where("tenant_id", tenantId)
@@ -37,15 +53,9 @@ export default class AdminSubscriptionController {
             .orderBy("due_at", "asc")
             .orderBy("id", "asc")
             .select("id", "number", "total", "amount_due", "due_at", "period_start", "period_end");
-        const pause = tenant?.maintenance_mode ? pauseOf(tenant.attributes) : null;
         return {
             data: {
-                status: sub?.status ?? null,
-                plan_name: sub?.plan_name ?? null,
-                billing_cycle: sub?.billing_cycle ?? null,
-                trial_ends_at: toIsoDate(sub?.trial_ends_at),
-                current_period_end: toIsoDate(sub?.current_period_end),
-                paused_reason: pause?.reason ?? null,
+                ...summary,
                 open_invoices: invoices.map((row: Record<string, unknown>) => ({
                     id: Number(row.id),
                     number: (row.number as string | null) ?? null,

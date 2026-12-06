@@ -171,3 +171,16 @@ export class PageFieldException extends Exception {
         return ctx.response.status(422).json({ errors: [item] });
     }
 }
+
+/**
+ * A staff account or team rule (`docs/multi-workspace.md`): a role below a route's minimum
+ * (`E_ROLE_REQUIRED` + `required`), an impersonation token on a route it may not use
+ * (`E_IMPERSONATION_SCOPE`), a wrong code or password on a contact change, a taken email or phone.
+ * Same wire shape as {@link AccountRuleException}: the stable `E_*` code plus a localized message.
+ */
+export class StaffRuleException extends DomainException {
+    constructor(code: string, message: string, status = 422, meta?: Record<string, unknown>) {
+        super(message, { status, code });
+        this.meta = meta;
+    }
+}

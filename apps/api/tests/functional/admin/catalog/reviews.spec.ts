@@ -6,8 +6,7 @@ import Customer from "#models/customer";
 import Product from "#models/product";
 import ProductReview from "#models/product_review";
 import ProductTranslation from "#models/product_translation";
-import User from "#models/user";
-import { makeUser } from "#tests/helpers/members";
+import { makeUser, staffBearer } from "#tests/helpers/members";
 import { fixedStatementCount, payloadBytes, recordStatements, requestStatements } from "#tests/helpers/statements";
 import { TEST_TENANT_SLUG } from "#tests/helpers/tenant";
 
@@ -64,17 +63,17 @@ test.group("/api/v1/admin/reviews", (group) => {
         res.assertStatus(401);
     });
 
-    test("non-admin GET returns 403", async ({ client }) => {
+    test("a shopper token GET returns 401", async ({ client }) => {
         const customer = await createCustomerUser();
-        const res = await client.get("/api/v1/admin/reviews").withGuard("api").loginAs(customer);
-        res.assertStatus(403);
+        const res = await client.get("/api/v1/admin/reviews").loginAs(customer);
+        res.assertStatus(401);
     });
 
     test("admin list resolves the transformer collection into a spec-valid envelope", async ({ client, assert }) => {
         const admin = await createAdmin();
         await seedReview("pending");
         await seedReview("approved");
-        const res = await client.get("/api/v1/admin/reviews").withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/reviews").loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const body = res.body() as { data: unknown[]; meta: { total: number } };
@@ -86,11 +85,7 @@ test.group("/api/v1/admin/reviews", (group) => {
         const admin = await createAdmin();
         await seedReview("pending");
         await seedReview("approved");
-        const res = await client
-            .get("/api/v1/admin/reviews")
-            .qs({ "filter[]": "status:eq:pending" })
-            .withGuard("api")
-            .loginAs(admin);
+        const res = await client.get("/api/v1/admin/reviews").qs({ "filter[]": "status:eq:pending" }).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.lengthOf((res.body() as { data: unknown[] }).data, 1);
@@ -114,7 +109,7 @@ test.group("/api/v1/admin/reviews", (group) => {
                 externalButtonText: null,
             });
         }
-        const res = await client.get("/api/v1/admin/reviews").withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/reviews").loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const [row] = (
@@ -136,9 +131,9 @@ test.group("/api/v1/admin/reviews", (group) => {
         product.catalogVisibility = "visible";
         await product.save();
         for (let i = 0; i < 20; i += 1) await seedReview("approved", i % 2 === 0 ? product : undefined);
-        await client.get("/api/v1/admin/reviews").withGuard("api").loginAs(admin);
+        await client.get("/api/v1/admin/reviews").loginAs(admin);
 
-        const bearer = (await User.accessTokens.create(admin)).value!.release();
+        const bearer = await staffBearer(admin);
         const { result, statements } = await recordStatements(() =>
             client
                 .get("/api/v1/admin/reviews")
@@ -163,7 +158,7 @@ test.group("/api/v1/admin/reviews", (group) => {
         await db.from("product_reviews").where("id", Number(older.id)).update({ created_at: "2026-11-02T10:00:00Z" });
         await db.from("product_reviews").where("id", Number(newer.id)).update({ created_at: "2026-10-01T10:00:00Z" });
 
-        const res = await client.get("/api/v1/admin/reviews").withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/reviews").loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const ids = (res.body() as { data: Array<{ id: number }> }).data.map((row) => row.id);
@@ -182,7 +177,7 @@ test.group("/api/v1/admin/reviews", (group) => {
         await db.from("product_reviews").update({ created_at: "2026-11-01T08:00:00Z" });
 
         const pageOf = async (limit: number) => {
-            const res = await client.get("/api/v1/admin/reviews").qs({ limit }).withGuard("api").loginAs(admin);
+            const res = await client.get("/api/v1/admin/reviews").qs({ limit }).loginAs(admin);
             res.assertStatus(200);
             return (res.body() as { data: Array<{ id: number }> }).data.map((row) => row.id);
         };
@@ -201,7 +196,7 @@ test.group("/api/v1/admin/reviews", (group) => {
             [...hundred].sort((a, b) => b - a),
         );
 
-        const secondPage = await client.get("/api/v1/admin/reviews").qs({ limit: 10, page: 2 }).withGuard("api").loginAs(admin);
+        const secondPage = await client.get("/api/v1/admin/reviews").qs({ limit: 10, page: 2 }).loginAs(admin);
         const second = (secondPage.body() as { data: Array<{ id: number }> }).data.map((row) => row.id);
         assert.deepEqual(second, twenty.slice(10, 20));
     });
@@ -214,9 +209,9 @@ test.group("GET /api/v1/admin/reviews/counts", (group) => {
         (await client.get("/api/v1/admin/reviews/counts")).assertStatus(401);
     });
 
-    test("non-admin GET returns 403", async ({ client }) => {
+    test("a shopper token GET returns 401", async ({ client }) => {
         const customer = await createCustomerUser();
-        (await client.get("/api/v1/admin/reviews/counts").withGuard("api").loginAs(customer)).assertStatus(403);
+        (await client.get("/api/v1/admin/reviews/counts").loginAs(customer)).assertStatus(401);
     });
 
     test("counts every status, and All leaves out the trash", async ({ client, assert }) => {
@@ -226,7 +221,7 @@ test.group("GET /api/v1/admin/reviews/counts", (group) => {
         await seedReview("approved");
         await seedReview("spam");
         await seedReview("trash");
-        const res = await client.get("/api/v1/admin/reviews/counts").withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/reviews/counts").loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.deepEqual(res.body().data, { any: 4, pending: 2, approved: 1, spam: 1, trash: 1 });
@@ -243,7 +238,6 @@ test.group("GET /api/v1/admin/reviews/counts", (group) => {
         const res = await client
             .get("/api/v1/admin/reviews/counts")
             .qs({ "filter[]": [`product_id:in:${product.id}`, "status:eq:approved"] })
-            .withGuard("api")
             .loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
@@ -255,7 +249,6 @@ test.group("GET /api/v1/admin/reviews/counts", (group) => {
         const res = await client
             .get("/api/v1/admin/reviews/counts")
             .qs({ "filter[]": ["reviewer_email:eq:a@b.c"] })
-            .withGuard("api")
             .loginAs(admin);
         res.assertStatus(422);
     });
@@ -264,7 +257,7 @@ test.group("GET /api/v1/admin/reviews/counts", (group) => {
         const admin = await createAdmin();
         await seedReview("pending");
         await seedReview("approved");
-        const bearer = (await User.accessTokens.create(admin)).value!.release();
+        const bearer = await staffBearer(admin);
         const get = () =>
             client
                 .get("/api/v1/admin/reviews/counts")

@@ -1,0 +1,19 @@
+operationId: staffAuthLogout
+summary: Sign out
+description: >
+    Deletes the current account token. A person's own logout also closes the storefront editor in
+    every shop; under a console impersonation token only that token is deleted.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: Signed out.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { type: object, required: [signed_out], properties: { signed_out: { type: boolean } } }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }

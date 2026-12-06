@@ -16,7 +16,7 @@ test.group("/api/v1/admin/messages", (group) => {
 
     test("is forbidden for non-admins", async ({ client }) => {
         const shopper = await UserFactory.create();
-        (await client.get(URL).loginAs(shopper)).assertStatus(403);
+        (await client.get(URL).loginAs(shopper)).assertStatus(401);
     });
 
     test("lists deliveries with masked recipients and filters by status", async ({ client, assert }) => {

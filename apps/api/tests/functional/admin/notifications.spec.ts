@@ -57,7 +57,7 @@ test.group("/api/v1/admin/notifications", (group) => {
     test("is forbidden for non-admins", async ({ client }) => {
         const shopper = await UserFactory.create();
         const res = await client.get(URL).loginAs(shopper);
-        res.assertStatus(403);
+        res.assertStatus(401);
     });
 
     test("lists only the caller's notifications, newest first, with an unread count", async ({ client, assert }) => {

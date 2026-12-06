@@ -30,10 +30,10 @@ test.group("/api/v1/admin/tax-rates", (group) => {
         response.assertStatus(401);
     });
 
-    test("non-admin → 403", async ({ client }) => {
+    test("shopper token → 401", async ({ client }) => {
         const customer = await createUser("customer");
-        const response = await client.get("/api/v1/admin/tax-rates").withGuard("api").loginAs(customer);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/tax-rates").loginAs(customer);
+        response.assertStatus(401);
     });
 
     test("index lists rates in calculator order and filters by class", async ({ client, assert }) => {
@@ -44,7 +44,7 @@ test.group("/api/v1/admin/tax-rates", (group) => {
             { taxClassId: reduced.id, rate: "3.0000", label: "Reduced VAT" },
         ]);
 
-        const all = await client.get("/api/v1/admin/tax-rates").withGuard("api").loginAs(admin);
+        const all = await client.get("/api/v1/admin/tax-rates").loginAs(admin);
         all.assertStatus(200);
         all.assertAgainstApiSpec();
         assert.deepEqual(
@@ -55,7 +55,6 @@ test.group("/api/v1/admin/tax-rates", (group) => {
         const filtered = await client
             .get("/api/v1/admin/tax-rates")
             .qs({ "filter[]": `tax_class_id:eq:${standard.id}` })
-            .withGuard("api")
             .loginAs(admin);
         filtered.assertStatus(200);
         filtered.assertAgainstApiSpec();
@@ -68,7 +67,6 @@ test.group("/api/v1/admin/tax-rates", (group) => {
     test("store creates a rate, infers country from the region, and normalises lists", async ({ client, assert }) => {
         const response = await client
             .post("/api/v1/admin/tax-rates")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 tax_class_id: Number(standard.id),
@@ -98,7 +96,6 @@ test.group("/api/v1/admin/tax-rates", (group) => {
     test("store rejects a region outside the given country with 422", async ({ client }) => {
         const response = await client
             .post("/api/v1/admin/tax-rates")
-            .withGuard("api")
             .loginAs(admin)
             .json({ tax_class_id: Number(standard.id), country: "TR", region_code: "IR-24", rate: 9, label: "Bad" });
         response.assertStatus(422);
@@ -107,7 +104,6 @@ test.group("/api/v1/admin/tax-rates", (group) => {
     test("store rejects an unknown tax class with 422", async ({ client }) => {
         const response = await client
             .post("/api/v1/admin/tax-rates")
-            .withGuard("api")
             .loginAs(admin)
             .json({ tax_class_id: 999999, rate: 9, label: "Orphan" });
         response.assertStatus(422);
@@ -116,7 +112,6 @@ test.group("/api/v1/admin/tax-rates", (group) => {
     test("store validates the rate bounds", async ({ client }) => {
         const response = await client
             .post("/api/v1/admin/tax-rates")
-            .withGuard("api")
             .loginAs(admin)
             .json({ tax_class_id: Number(standard.id), rate: 150, label: "Too much" });
         response.assertStatus(422);
@@ -133,7 +128,6 @@ test.group("/api/v1/admin/tax-rates", (group) => {
         });
         const response = await client
             .patch(`/api/v1/admin/tax-rates/${rate.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ compound: true, applies_to_shipping: true, region_code: null });
         response.assertStatus(200);
@@ -148,11 +142,7 @@ test.group("/api/v1/admin/tax-rates", (group) => {
     test("same-value PATCH is a no-op", async ({ client, assert }) => {
         const rate = await TaxRate.create({ taxClassId: standard.id, rate: "9.0000", label: "VAT" });
         const before = (await TaxRate.findOrFail(rate.id)).updatedAt.toISO();
-        const response = await client
-            .patch(`/api/v1/admin/tax-rates/${rate.id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ rate: 9, label: "VAT" });
+        const response = await client.patch(`/api/v1/admin/tax-rates/${rate.id}`).loginAs(admin).json({ rate: 9, label: "VAT" });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const after = (await TaxRate.findOrFail(rate.id)).updatedAt.toISO();
@@ -160,15 +150,15 @@ test.group("/api/v1/admin/tax-rates", (group) => {
     });
 
     test("show 404s for a missing rate; delete removes the row", async ({ client, assert }) => {
-        const missing = await client.get("/api/v1/admin/tax-rates/999999").withGuard("api").loginAs(admin);
+        const missing = await client.get("/api/v1/admin/tax-rates/999999").loginAs(admin);
         missing.assertStatus(404);
 
         const rate = await TaxRate.create({ taxClassId: standard.id, rate: "9.0000", label: "VAT" });
-        const shown = await client.get(`/api/v1/admin/tax-rates/${rate.id}`).withGuard("api").loginAs(admin);
+        const shown = await client.get(`/api/v1/admin/tax-rates/${rate.id}`).loginAs(admin);
         shown.assertStatus(200);
         shown.assertAgainstApiSpec();
 
-        const deleted = await client.delete(`/api/v1/admin/tax-rates/${rate.id}`).withGuard("api").loginAs(admin);
+        const deleted = await client.delete(`/api/v1/admin/tax-rates/${rate.id}`).loginAs(admin);
         deleted.assertStatus(204);
         assert.isNull(await TaxRate.find(rate.id));
     });

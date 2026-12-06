@@ -27,7 +27,6 @@ test.group("Admin products summary view", (group) => {
             .get("/api/v1/admin/products")
             .qs({ view: "summary" })
             .header("Accept-Language", "en")
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -51,7 +50,6 @@ test.group("Admin products summary view", (group) => {
         const response = await client
             .get("/api/v1/admin/products")
             .qs({ view: "summary", category: String(category.id) })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         assert.equal(response.body().meta.total, 1);
@@ -60,16 +58,14 @@ test.group("Admin products summary view", (group) => {
 
     test("a page of 20 reads its rows in a few statements and stays small", async ({ client, assert }) => {
         for (let i = 0; i < 20; i += 1) await createProduct({ fa: { name: `محصول ${i}` }, en: { name: `Product ${i}` } });
-        await client.get("/api/v1/admin/products").qs({ view: "summary", limit: 20 }).withGuard("api").loginAs(admin);
+        await client.get("/api/v1/admin/products").qs({ view: "summary", limit: 20 }).loginAs(admin);
 
         const { result, statements } = await recordStatements(() =>
-            client.get("/api/v1/admin/products").qs({ view: "summary", limit: 20 }).withGuard("api").loginAs(admin),
+            client.get("/api/v1/admin/products").qs({ view: "summary", limit: 20 }).loginAs(admin),
         );
         result.assertStatus(200);
         assert.lengthOf(result.body().data, 20);
-        const full = await recordStatements(() =>
-            client.get("/api/v1/admin/products").qs({ limit: 20 }).withGuard("api").loginAs(admin),
-        );
+        const full = await recordStatements(() => client.get("/api/v1/admin/products").qs({ limit: 20 }).loginAs(admin));
         assert.isBelow(requestStatements(statements).length, requestStatements(full.statements).length);
         assert.isAtMost(requestStatements(statements).length, 10);
         assert.isAtMost(payloadBytes(result.body()), 40 * 1024);

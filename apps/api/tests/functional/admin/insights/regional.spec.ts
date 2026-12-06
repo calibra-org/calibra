@@ -126,15 +126,15 @@ test.group("GET /api/v1/admin/insights/regional/provinces", (group) => {
         response.assertStatus(401);
     });
 
-    test("rejects non-admin sessions with 403", async ({ client }) => {
+    test("rejects shopper sessions with 401", async ({ client }) => {
         const user = await plainUser();
-        const response = await client.get("/api/v1/admin/insights/regional/provinces").withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/insights/regional/provinces").loginAs(user);
+        response.assertStatus(401);
     });
 
     test("returns 31 province rows even when there are zero orders", async ({ client, assert }) => {
         const admin = await adminUser();
-        const response = await client.get("/api/v1/admin/insights/regional/provinces").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/insights/regional/provinces").loginAs(admin);
 
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -187,7 +187,7 @@ test.group("GET /api/v1/admin/insights/regional/provinces", (group) => {
         orderB.customerId = buyerBCustomer.id;
         await orderB.save();
 
-        const response = await client.get("/api/v1/admin/insights/regional/provinces").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/insights/regional/provinces").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 
@@ -212,7 +212,7 @@ test.group("GET /api/v1/admin/insights/regional/provinces", (group) => {
         await seedOrder({ regionCode: "IR-08", grandTotal: 500_000 });
         await seedOrder({ regionCode: "IR-24", grandTotal: 250_000 });
 
-        const response = await client.get("/api/v1/admin/insights/regional/provinces").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/insights/regional/provinces").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 
@@ -240,7 +240,6 @@ test.group("GET /api/v1/admin/insights/regional/provinces", (group) => {
         const to = DateTime.utc().toISO();
         const response = await client
             .get(`/api/v1/admin/insights/regional/provinces?from=${encodeURIComponent(from!)}&to=${encodeURIComponent(to!)}`)
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -265,15 +264,15 @@ test.group("GET /api/v1/admin/insights/regional/provinces/:code", (group) => {
         response.assertStatus(401);
     });
 
-    test("rejects non-admin sessions with 403", async ({ client }) => {
+    test("rejects shopper sessions with 401", async ({ client }) => {
         const user = await plainUser();
-        const response = await client.get("/api/v1/admin/insights/regional/provinces/IR-24").withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/insights/regional/provinces/IR-24").loginAs(user);
+        response.assertStatus(401);
     });
 
     test("returns 422 for a malformed code", async ({ client }) => {
         const admin = await adminUser();
-        const response = await client.get("/api/v1/admin/insights/regional/provinces/IR-99").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/insights/regional/provinces/IR-99").loginAs(admin);
         response.assertStatus(422);
     });
 
@@ -302,10 +301,7 @@ test.group("GET /api/v1/admin/insights/regional/provinces/:code", (group) => {
         });
         await seedOrder({ regionCode: "IR-24", grandTotal: 200_000, city: "ری" });
 
-        const response = await client
-            .get("/api/v1/admin/insights/regional/provinces/IR-24?top_products=1")
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/insights/regional/provinces/IR-24?top_products=1").loginAs(admin);
 
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -343,7 +339,7 @@ test.group("GET /api/v1/admin/insights/regional/provinces/:code", (group) => {
         await seedOrder({ regionCode: "IR-31", grandTotal: 100, city: "کرج" });
         await seedOrder({ regionCode: "IR-31", grandTotal: 100, city: "شهر کرج" });
 
-        const response = await client.get("/api/v1/admin/insights/regional/provinces/IR-31").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/insights/regional/provinces/IR-31").loginAs(admin);
 
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -360,7 +356,7 @@ test.group("GET /api/v1/admin/insights/regional/provinces/:code", (group) => {
         const admin = await adminUser();
         await seedOrder({ regionCode: "IR-24", grandTotal: 100, city: "اسپانیا-آباد" });
 
-        const response = await client.get("/api/v1/admin/insights/regional/provinces/IR-24").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/insights/regional/provinces/IR-24").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 

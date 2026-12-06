@@ -31,19 +31,18 @@ test.group("admin categories — lucide icon", (group) => {
         const create = await client
             .post("/api/v1/admin/categories")
             .json({ icon: "gamepad-2", translations: [{ locale: "fa", name: "کنسول بازی", slug: "console" }] })
-            .withGuard("api")
             .loginAs(admin);
         create.assertStatus(201);
         create.assertAgainstApiSpec();
         const created = create.body() as CategoryBody;
         assert.equal(created.data.icon, "gamepad-2");
 
-        const show = await client.get(`/api/v1/admin/categories/${created.data.id}`).withGuard("api").loginAs(admin);
+        const show = await client.get(`/api/v1/admin/categories/${created.data.id}`).loginAs(admin);
         show.assertStatus(200);
         show.assertAgainstApiSpec();
         assert.equal((show.body() as CategoryBody).data.icon, "gamepad-2");
 
-        const list = await client.get("/api/v1/admin/categories").withGuard("api").loginAs(admin);
+        const list = await client.get("/api/v1/admin/categories").loginAs(admin);
         list.assertStatus(200);
         list.assertAgainstApiSpec();
         const rows = (list.body() as { data: Array<{ id: number; icon: string | null }> }).data;
@@ -61,7 +60,6 @@ test.group("admin categories — lucide icon", (group) => {
         const create = await client
             .post("/api/v1/admin/categories")
             .json({ translations: [{ locale: "fa", name: "بدون آیکون" }] })
-            .withGuard("api")
             .loginAs(admin);
         create.assertStatus(201);
         assert.isNull((create.body() as CategoryBody).data.icon);
@@ -72,24 +70,19 @@ test.group("admin categories — lucide icon", (group) => {
         const create = await client
             .post("/api/v1/admin/categories")
             .json({ translations: [{ locale: "fa", name: "موبایل" }] })
-            .withGuard("api")
             .loginAs(admin);
         const id = (create.body() as CategoryBody).data.id;
 
-        const set = await client
-            .patch(`/api/v1/admin/categories/${id}`)
-            .json({ icon: "Smartphone " })
-            .withGuard("api")
-            .loginAs(admin);
+        const set = await client.patch(`/api/v1/admin/categories/${id}`).json({ icon: "Smartphone " }).loginAs(admin);
         set.assertStatus(200);
         set.assertAgainstApiSpec();
         assert.equal((set.body() as CategoryBody).data.icon, "smartphone", "trimmed and lower-cased");
 
-        const keep = await client.patch(`/api/v1/admin/categories/${id}`).json({ menu_order: 3 }).withGuard("api").loginAs(admin);
+        const keep = await client.patch(`/api/v1/admin/categories/${id}`).json({ menu_order: 3 }).loginAs(admin);
         keep.assertStatus(200);
         assert.equal((keep.body() as CategoryBody).data.icon, "smartphone");
 
-        const clear = await client.patch(`/api/v1/admin/categories/${id}`).json({ icon: null }).withGuard("api").loginAs(admin);
+        const clear = await client.patch(`/api/v1/admin/categories/${id}`).json({ icon: null }).loginAs(admin);
         clear.assertStatus(200);
         assert.isNull((clear.body() as CategoryBody).data.icon);
         const row = await ProductCategory.findOrFail(id);
@@ -102,7 +95,6 @@ test.group("admin categories — lucide icon", (group) => {
             .post("/api/v1/admin/categories")
             .header("Accept-Language", "en")
             .json({ icon: "not-a-real-icon", translations: [{ locale: "fa", name: "نامعتبر" }] })
-            .withGuard("api")
             .loginAs(admin);
         create.assertStatus(422);
         const errors = (create.body() as { errors: Array<{ field: string; rule: string; message: string }> }).errors;
@@ -116,20 +108,14 @@ test.group("admin categories — lucide icon", (group) => {
         const seeded = await client
             .post("/api/v1/admin/categories")
             .json({ translations: [{ locale: "fa", name: "دسته" }] })
-            .withGuard("api")
             .loginAs(admin);
         const id = (seeded.body() as CategoryBody).data.id;
         /** `alarm-check` is a deprecated lucide alias of `alarm-clock-check`: only canonical names are stored. */
-        const alias = await client
-            .patch(`/api/v1/admin/categories/${id}`)
-            .json({ icon: "alarm-check" })
-            .withGuard("api")
-            .loginAs(admin);
+        const alias = await client.patch(`/api/v1/admin/categories/${id}`).json({ icon: "alarm-check" }).loginAs(admin);
         alias.assertStatus(422);
         const fa = await client
             .patch(`/api/v1/admin/categories/${id}`)
             .json({ icon: "x".repeat(65) })
-            .withGuard("api")
             .loginAs(admin);
         fa.assertStatus(422);
     });
@@ -139,11 +125,10 @@ test.group("admin categories — lucide icon", (group) => {
         const create = await client
             .post("/api/v1/admin/categories")
             .json({ icon: "laptop", translations: [{ locale: "fa", name: "لپ تاپ" }] })
-            .withGuard("api")
             .loginAs(admin);
         const id = (create.body() as CategoryBody).data.id;
-        await client.patch(`/api/v1/admin/categories/${id}`).json({ icon: "monitor" }).withGuard("api").loginAs(admin);
-        await client.delete(`/api/v1/admin/categories/${id}`).withGuard("api").loginAs(admin);
+        await client.patch(`/api/v1/admin/categories/${id}`).json({ icon: "monitor" }).loginAs(admin);
+        await client.delete(`/api/v1/admin/categories/${id}`).loginAs(admin);
 
         const rows = await AdminAuditLog.query().where("entity_kind", "product_category").orderBy("id", "asc");
         assert.deepEqual(

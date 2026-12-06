@@ -18,14 +18,10 @@ test.group("Admin variations CRUD", (group) => {
             fa: { name: "ساده", slug: "simple-fa" },
             en: { name: "Simple", slug: "simple-en" },
         });
-        const response = await client
-            .post(`/api/v1/admin/products/${product.id}/variations`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({
-                sku: "VAR-1",
-                regular_price: 1_000_000,
-            });
+        const response = await client.post(`/api/v1/admin/products/${product.id}/variations`).loginAs(admin).json({
+            sku: "VAR-1",
+            regular_price: 1_000_000,
+        });
         response.assertStatus(422);
     });
 
@@ -51,7 +47,6 @@ test.group("Admin variations CRUD", (group) => {
         });
         const response = await client
             .post(`/api/v1/admin/products/${product.id}/variations`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 sku: "VAR-2",
@@ -68,15 +63,11 @@ test.group("Admin variations CRUD", (group) => {
             en: { name: "Parent", slug: "parent-en" },
             type: "variable",
         });
-        const response = await client
-            .post(`/api/v1/admin/products/${product.id}/variations`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({
-                sku: "VAR-3",
-                regular_price: 1_000_000,
-                manage_stock_mode: "parent",
-            });
+        const response = await client.post(`/api/v1/admin/products/${product.id}/variations`).loginAs(admin).json({
+            sku: "VAR-3",
+            regular_price: 1_000_000,
+            manage_stock_mode: "parent",
+        });
         response.assertStatus(201);
         response.assertAgainstApiSpec();
     });

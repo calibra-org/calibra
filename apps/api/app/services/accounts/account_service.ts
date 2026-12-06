@@ -281,6 +281,11 @@ export const AccountService = {
         await revokeComposerSessions(accountId, "user_disabled");
     },
 
+    /** Revokes the Composer editor sessions of every membership of the account (a staff logout). */
+    async revokeComposerSessions(accountId: Id, reason: RevokeReason): Promise<void> {
+        await revokeComposerSessions(accountId, reason);
+    },
+
     /** The account's contacts and profile, without a credential (`postgres_admin`). */
     async find(accountId: Id, client?: QueryClientContract): Promise<Account | null> {
         return Account.query({ client: client ?? admin() })

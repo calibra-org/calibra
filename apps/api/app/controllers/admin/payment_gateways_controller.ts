@@ -1,6 +1,7 @@
 import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
 
+import { can } from "#authz/capabilities";
 import { GatewayNotImplementedException } from "#exceptions/payment_exceptions";
 import PaymentGateway from "#models/payment_gateway";
 import { paymentAdapterRegistry } from "#services/payment_adapter_registry";
@@ -30,8 +31,17 @@ export default class AdminPaymentGatewaysController {
         /** Rows whose adapter isn't registered here (e.g. the dev-only mock in production) stay hidden. */
         const query = PaymentGateway.query().whereIn("code", paymentAdapterRegistry.codes());
         const { data: rows, meta } = await adminPaymentGatewaysView.run<PaymentGateway>(query, parsed);
+        /** Settings (provider configuration, masked secrets) are for `payments.manage` only (§4.2). */
+        const withSettings = can(ctx.auth.getUserOrFail().role, "payments.manage");
         return {
-            data: await Promise.all(rows.map((row) => withCallbackUrl(row))),
+            data: await Promise.all(
+                rows.map(async (row) => {
+                    const shaped = await withCallbackUrl(row);
+                    if (withSettings) return shaped;
+                    const { settings: _settings, ...rest } = shaped;
+                    return rest;
+                }),
+            ),
             meta,
         };
     }

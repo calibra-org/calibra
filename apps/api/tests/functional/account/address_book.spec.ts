@@ -57,7 +57,6 @@ test.group("Address book — fields, defaults and limits", (group) => {
 
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id), { city: null, city_id: Number(city.id), latitude: 35.7, longitude: 51.4 }));
 
@@ -83,7 +82,6 @@ test.group("Address book — fields, defaults and limits", (group) => {
         const { province } = await tehranWithCity();
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id), { first_name: "علی", last_name: "کریمی", phone: "۰۹۳۵۱۲۳۴۵۶۷" }));
         response.assertStatus(201);
@@ -98,7 +96,6 @@ test.group("Address book — fields, defaults and limits", (group) => {
         const elsewhere = await Region.query().where("parent_id", Number(isfahan.id)).firstOrFail();
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id), { city_id: Number(elsewhere.id) }));
         response.assertStatus(422);
@@ -111,7 +108,6 @@ test.group("Address book — fields, defaults and limits", (group) => {
 
         const fa = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .header("Accept-Language", "fa")
             .json(homeAddress(Number(province.id), { postcode: "12345" }));
@@ -121,7 +117,6 @@ test.group("Address book — fields, defaults and limits", (group) => {
 
         const en = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .header("Accept-Language", "en")
             .json(homeAddress(Number(province.id), { postcode: "12345" }));
@@ -129,7 +124,6 @@ test.group("Address book — fields, defaults and limits", (group) => {
 
         const phone = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .header("Accept-Language", "en")
             .json(homeAddress(Number(province.id), { phone: "02188776655" }));
@@ -143,13 +137,11 @@ test.group("Address book — fields, defaults and limits", (group) => {
         const { province } = await tehranWithCity();
         const first = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id)));
         first.assertStatus(201);
         const again = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id)));
         again.assertStatus(200);
@@ -178,7 +170,6 @@ test.group("Address book — fields, defaults and limits", (group) => {
         );
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .header("Accept-Language", "en")
             .json(homeAddress(Number(province.id)));
@@ -192,31 +183,23 @@ test.group("Address book — fields, defaults and limits", (group) => {
         const { province } = await tehranWithCity();
         const home = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id)));
         const work = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id), { label_kind: "work", address_line_1: "میدان ونک، برج" }));
         assert.isFalse(work.body().data.is_default);
 
-        const forbidden = await client
-            .post(`/api/v1/account/addresses/${work.body().data.id}/default`)
-            .withGuard("api")
-            .loginAs(other);
+        const forbidden = await client.post(`/api/v1/account/addresses/${work.body().data.id}/default`).loginAs(other);
         forbidden.assertStatus(404);
 
-        const response = await client
-            .post(`/api/v1/account/addresses/${work.body().data.id}/default`)
-            .withGuard("api")
-            .loginAs(user);
+        const response = await client.post(`/api/v1/account/addresses/${work.body().data.id}/default`).loginAs(user);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.isTrue(response.body().data.is_default);
 
-        const list = await client.get("/api/v1/account/addresses").withGuard("api").loginAs(user);
+        const list = await client.get("/api/v1/account/addresses").loginAs(user);
         list.assertAgainstApiSpec();
         const rows = list.body().data as Array<{ id: number; is_default: boolean }>;
         assert.equal(Number(rows[0]!.id), Number(work.body().data.id));
@@ -229,18 +212,13 @@ test.group("Address book — fields, defaults and limits", (group) => {
         const { province } = await tehranWithCity();
         const created = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id)));
         const id = created.body().data.id;
-        (
-            await client
-                .patch(`/api/v1/account/addresses/${id}`)
-                .withGuard("api")
-                .loginAs(other)
-                .json({ country: "IR", plaque: "1" })
-        ).assertStatus(404);
-        (await client.delete(`/api/v1/account/addresses/${id}`).withGuard("api").loginAs(other)).assertStatus(404);
+        (await client.patch(`/api/v1/account/addresses/${id}`).loginAs(other).json({ country: "IR", plaque: "1" })).assertStatus(
+            404,
+        );
+        (await client.delete(`/api/v1/account/addresses/${id}`).loginAs(other)).assertStatus(404);
     });
 
     test("patch updates plaque, unit and label", async ({ client, assert }) => {
@@ -248,12 +226,10 @@ test.group("Address book — fields, defaults and limits", (group) => {
         const { province } = await tehranWithCity();
         const created = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id)));
         const response = await client
             .patch(`/api/v1/account/addresses/${created.body().data.id}`)
-            .withGuard("api")
             .loginAs(user)
             .json({ country: "IR", plaque: "40", unit: "۷", label_kind: "other", label: "خانهٔ مادر" });
         response.assertStatus(200);
@@ -274,7 +250,6 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
         const { province } = await tehranWithCity();
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id), { plaque: null, unit: null }));
         response.assertStatus(201);
@@ -289,7 +264,7 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
         } = homeAddress(Number(province.id), {
             address_line_1: "خیابان انقلاب، کوچه دوم",
         });
-        const second = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json(omitted);
+        const second = await client.post("/api/v1/account/addresses").loginAs(user).json(omitted);
         second.assertStatus(201);
         assert.isNull(second.body().data.plaque);
     });
@@ -302,7 +277,6 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
         const { province } = await tehranWithCity();
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id), { recipient_is_self: true, first_name: "دیگری", phone: "09350000000" }));
         response.assertStatus(201);
@@ -322,7 +296,6 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
 
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id), { recipient_is_self: true, first_name: "سارا", last_name: "کاظمی" }));
         response.assertStatus(201);
@@ -336,7 +309,6 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
         /** From now on the profile name wins; nothing has to be asked again. */
         const next = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id), { recipient_is_self: true, address_line_1: "خیابان آزادی، کوچه دوم" }));
         next.assertStatus(201);
@@ -353,7 +325,6 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
 
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .header("Accept-Language", "fa")
             .json(homeAddress(Number(province.id), { recipient_is_self: true }));
@@ -373,7 +344,6 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
         const { province } = await tehranWithCity();
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id), { recipient_is_self: false, first_name: "علی", last_name: "", phone: "" }));
         response.assertStatus(422);
@@ -383,7 +353,6 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
 
         const ok = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(
                 homeAddress(Number(province.id), {
@@ -403,13 +372,11 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
         const { province } = await tehranWithCity();
         const created = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json(homeAddress(Number(province.id), { first_name: "علی", last_name: "کریمی", phone: "09351234567" }));
         const id = created.body().data.id;
         const response = await client
             .patch(`/api/v1/account/addresses/${id}`)
-            .withGuard("api")
             .loginAs(user)
             .json({ country: "IR", recipient_is_self: true });
         response.assertStatus(200);

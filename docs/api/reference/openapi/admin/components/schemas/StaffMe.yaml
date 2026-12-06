@@ -1,0 +1,26 @@
+title: StaffMe
+description: >
+    `GET /staff/me`: the account, its shops, how many invitations wait for it and its shop-creation
+    meter. Under a console impersonation token only the pinned shop is listed, `pending_invitations`
+    is 0, `shops` is `{used: 0, max: 0}` and `impersonated_by` names the operator.
+type: object
+properties:
+    account: { $ref: "./StaffAccount.yaml" }
+    memberships:
+        type: array
+        items: { $ref: "./StaffMembership.yaml" }
+    pending_invitations:
+        type: integer
+        minimum: 0
+        description: Live invitations addressed to the account's email; 0 while that email is unverified.
+    shops:
+        type: object
+        description: Shops the account created that count against its cap, and the cap.
+        properties:
+            used: { type: integer, minimum: 0 }
+            max: { type: integer, minimum: 0 }
+        required: [used, max]
+    impersonated_by:
+        type: [integer, "null"]
+        description: The console operator behind an impersonation token, else `null`.
+required: [account, memberships, pending_invitations, shops, impersonated_by]

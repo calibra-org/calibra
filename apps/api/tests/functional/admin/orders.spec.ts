@@ -162,7 +162,7 @@ test.group("GET /api/v1/admin/orders/counts", (group) => {
     test("requires admin role", async ({ client }) => {
         const { user } = await buyer();
         const res = await client.get("/api/v1/admin/orders/counts").loginAs(user);
-        res.assertStatus(403);
+        res.assertStatus(401);
     });
 
     test("requires authentication", async ({ client }) => {
@@ -224,7 +224,7 @@ test.group("POST /api/v1/admin/orders/:id/mark-shipped", (group) => {
     test("requires admin role", async ({ client }) => {
         const { user } = await buyer();
         const res = await client.post("/api/v1/admin/orders/1/mark-shipped").loginAs(user).json({});
-        res.assertStatus(403);
+        res.assertStatus(401);
     });
 });
 
@@ -247,7 +247,7 @@ test.group("POST /api/v1/admin/orders/:id/resend-confirmation", (group) => {
     test("requires admin role", async ({ client }) => {
         const { user } = await buyer();
         const res = await client.post("/api/v1/admin/orders/1/resend-confirmation").loginAs(user);
-        res.assertStatus(403);
+        res.assertStatus(401);
     });
 });
 
@@ -522,6 +522,6 @@ test.group("GET /api/v1/admin/orders (TableView grammar)", (group) => {
     test("requires admin role", async ({ client }) => {
         const { user } = await buyer();
         const res = await client.get("/api/v1/admin/orders").loginAs(user);
-        res.assertStatus(403);
+        res.assertStatus(401);
     });
 });

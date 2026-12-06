@@ -1,7 +1,7 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
 import { adminWriteLimiter } from "#start/limiter";
+import { staffGate } from "#start/staff_routes";
 
 const AdminRecommendationsController = () => import("#controllers/admin/recommendations_controller");
 
@@ -44,5 +44,4 @@ router
             .as("admin.recommendations.explain");
     })
     .prefix("/api/v1/admin/recommendations")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "catalog.manage" }));

@@ -38,7 +38,6 @@ test.group("/api/v1/admin/customers actions", (group) => {
 
         const response = await client
             .post(`/api/v1/admin/customers/${guest.id}/convert-to-account`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ email: "new-account@raayti.dev", password: "Passw0rd1!" });
         response.assertStatus(200);
@@ -69,7 +68,6 @@ test.group("/api/v1/admin/customers actions", (group) => {
 
         const response = await client
             .post(`/api/v1/admin/customers/${customer.id}/convert-to-account`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ email: "new@raayti.dev", password: "Passw0rd1!" });
         response.assertStatus(409);
@@ -83,10 +81,7 @@ test.group("/api/v1/admin/customers actions", (group) => {
             countryDefault: "IR",
             status: "active",
         });
-        const response = await client
-            .post(`/api/v1/admin/customers/${guest.id}/send-password-reset`)
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.post(`/api/v1/admin/customers/${guest.id}/send-password-reset`).loginAs(admin);
         response.assertStatus(400);
     });
 
@@ -108,7 +103,6 @@ test.group("/api/v1/admin/customers actions", (group) => {
 
         const response = await client
             .post("/api/v1/admin/customers/merge")
-            .withGuard("api")
             .loginAs(admin)
             .json({ primary_id: Number(primary.id), duplicate_ids: [Number(dup.id)] });
         response.assertStatus(200);
@@ -131,14 +125,10 @@ test.group("/api/v1/admin/customers actions", (group) => {
             countryDefault: "IR",
             status: "active",
         });
-        await client.post(`/api/v1/admin/customers/${customer.id}/notes`).withGuard("api").loginAs(admin).json({ body: "noted" });
-        await client
-            .patch(`/api/v1/admin/customers/${customer.id}/status`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ status: "suspended" });
+        await client.post(`/api/v1/admin/customers/${customer.id}/notes`).loginAs(admin).json({ body: "noted" });
+        await client.patch(`/api/v1/admin/customers/${customer.id}/status`).loginAs(admin).json({ status: "suspended" });
 
-        const response = await client.get(`/api/v1/admin/customers/${customer.id}/timeline`).withGuard("api").loginAs(admin);
+        const response = await client.get(`/api/v1/admin/customers/${customer.id}/timeline`).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: Array<{ kind: string }> };

@@ -424,9 +424,9 @@ test.group("Admin / returns — lifecycle", (group) => {
         show.assertStatus(200);
         show.assertAgainstApiSpec();
 
-        (await client.get("/api/v1/admin/returns").loginAs(shopper.user)).assertStatus(403);
+        (await client.get("/api/v1/admin/returns").loginAs(shopper.user)).assertStatus(401);
         (await client.get("/api/v1/admin/returns")).assertStatus(401);
-        (await client.post(`/api/v1/admin/returns/${row.id}/approve`).loginAs(shopper.user).json({})).assertStatus(403);
+        (await client.post(`/api/v1/admin/returns/${row.id}/approve`).loginAs(shopper.user).json({})).assertStatus(401);
         const missing = await ReturnRequest.query().max("id as max").first();
         (await client.get(`/api/v1/admin/returns/${Number(missing?.$extras.max ?? 0) + 99}`).loginAs(admin)).assertStatus(404);
     });

@@ -1,0 +1,21 @@
+operationId: adminMembershipShow
+summary: Read the caller's membership in this shop
+description: >
+    The membership and its role, the account, the shop, and every capability of the authorization
+    matrix for that role (`docs/multi-workspace.md` §4.2). Any member may read it; an account that is
+    not a member of the shop gets the same 404 as an unknown shop.
+tags: [Admin / Shop]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The membership.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminMembership.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

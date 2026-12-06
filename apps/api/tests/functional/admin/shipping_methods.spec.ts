@@ -24,11 +24,11 @@ test.group("/api/v1/admin/shipping-methods", (group) => {
         return cleanup;
     });
 
-    test("unauthenticated → 401, non-admin → 403", async ({ client }) => {
+    test("unauthenticated → 401, shopper token → 401", async ({ client }) => {
         (await client.get("/api/v1/admin/shipping-methods")).assertStatus(401);
         const customer = await createUser("customer");
-        const response = await client.get("/api/v1/admin/shipping-methods").withGuard("api").loginAs(customer);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/shipping-methods").loginAs(customer);
+        response.assertStatus(401);
     });
 
     test("index lists methods with their zone counts", async ({ client, assert }) => {
@@ -37,7 +37,7 @@ test.group("/api/v1/admin/shipping-methods", (group) => {
         await ShippingMethod.create({ code: "pickup", titleDefault: "Pickup" });
         await ShippingZoneMethod.create({ zoneId: zone.id, methodId: flat.id, settings: { cost: 500_000 } });
 
-        const response = await client.get("/api/v1/admin/shipping-methods").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/shipping-methods").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const counts = new Map(response.body().data.map((m: { code: string; zone_count: number }) => [m.code, m.zone_count]));
@@ -48,7 +48,6 @@ test.group("/api/v1/admin/shipping-methods", (group) => {
     test("store creates a method; a duplicate code is a 409", async ({ client, assert }) => {
         const created = await client
             .post("/api/v1/admin/shipping-methods")
-            .withGuard("api")
             .loginAs(admin)
             .json({ code: "Tipax", title_default: "تیپاکس" });
         created.assertStatus(201);
@@ -57,7 +56,6 @@ test.group("/api/v1/admin/shipping-methods", (group) => {
 
         const duplicate = await client
             .post("/api/v1/admin/shipping-methods")
-            .withGuard("api")
             .loginAs(admin)
             .json({ code: "tipax", title_default: "Again" });
         duplicate.assertStatus(409);
@@ -67,7 +65,6 @@ test.group("/api/v1/admin/shipping-methods", (group) => {
         const method = await ShippingMethod.create({ code: "post", titleDefault: "Post" });
         const response = await client
             .patch(`/api/v1/admin/shipping-methods/${method.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ title_default: "Iran Post", description_default: "3–5 days" });
         response.assertStatus(200);
@@ -82,11 +79,11 @@ test.group("/api/v1/admin/shipping-methods", (group) => {
         const method = await ShippingMethod.create({ code: "courier", titleDefault: "Courier" });
         const instance = await ShippingZoneMethod.create({ zoneId: zone.id, methodId: method.id, settings: {} });
 
-        const refused = await client.delete(`/api/v1/admin/shipping-methods/${method.id}`).withGuard("api").loginAs(admin);
+        const refused = await client.delete(`/api/v1/admin/shipping-methods/${method.id}`).loginAs(admin);
         refused.assertStatus(409);
 
         await instance.delete();
-        const deleted = await client.delete(`/api/v1/admin/shipping-methods/${method.id}`).withGuard("api").loginAs(admin);
+        const deleted = await client.delete(`/api/v1/admin/shipping-methods/${method.id}`).loginAs(admin);
         deleted.assertStatus(204);
         assert.isNull(await ShippingMethod.find(method.id));
     });
@@ -110,7 +107,6 @@ test.group("/api/v1/admin/shipping-zones/:zone_id/methods", (group) => {
     test("store appends instances, index returns them in order", async ({ client, assert }) => {
         const first = await client
             .post(`/api/v1/admin/shipping-zones/${zone.id}/methods`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ method_id: Number(flat.id), settings: { cost: 450_000, taxable: false } });
         first.assertStatus(201);
@@ -120,14 +116,13 @@ test.group("/api/v1/admin/shipping-zones/:zone_id/methods", (group) => {
 
         const second = await client
             .post(`/api/v1/admin/shipping-zones/${zone.id}/methods`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ method_id: Number(free.id), title_override: "ارسال رایگان", settings: { min_amount: 10_000_000 } });
         second.assertStatus(201);
         assert.equal(second.body().data.ordering, 1);
         assert.equal(second.body().data.title, "ارسال رایگان");
 
-        const index = await client.get(`/api/v1/admin/shipping-zones/${zone.id}/methods`).withGuard("api").loginAs(admin);
+        const index = await client.get(`/api/v1/admin/shipping-zones/${zone.id}/methods`).loginAs(admin);
         index.assertStatus(200);
         index.assertAgainstApiSpec();
         assert.deepEqual(
@@ -140,14 +135,12 @@ test.group("/api/v1/admin/shipping-zones/:zone_id/methods", (group) => {
         await ShippingZoneMethod.create({ zoneId: zone.id, methodId: flat.id, settings: {} });
         const duplicate = await client
             .post(`/api/v1/admin/shipping-zones/${zone.id}/methods`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ method_id: Number(flat.id) });
         duplicate.assertStatus(409);
 
         const offStep = await client
             .post(`/api/v1/admin/shipping-zones/${zone.id}/methods`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ method_id: Number(free.id), settings: { min_amount: 12_345 } });
         offStep.assertStatus(422);
@@ -161,7 +154,6 @@ test.group("/api/v1/admin/shipping-zones/:zone_id/methods", (group) => {
         });
         const updated = await client
             .patch(`/api/v1/admin/shipping-zones/${zone.id}/methods/${instance.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ enabled: false, settings: { cost: 200_000 } });
         updated.assertStatus(200);
@@ -173,7 +165,6 @@ test.group("/api/v1/admin/shipping-zones/:zone_id/methods", (group) => {
         const stamp = reloaded.updatedAt.toISO();
         const noop = await client
             .patch(`/api/v1/admin/shipping-zones/${zone.id}/methods/${instance.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ enabled: false, settings: { cost: 200_000 } });
         noop.assertStatus(200);
@@ -186,14 +177,12 @@ test.group("/api/v1/admin/shipping-zones/:zone_id/methods", (group) => {
 
         const partial = await client
             .post(`/api/v1/admin/shipping-zones/${zone.id}/methods/reorder`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ ids: [Number(b.id)] });
         partial.assertStatus(422);
 
         const response = await client
             .post(`/api/v1/admin/shipping-zones/${zone.id}/methods/reorder`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ ids: [Number(b.id), Number(a.id)] });
         response.assertStatus(200);
@@ -205,17 +194,11 @@ test.group("/api/v1/admin/shipping-zones/:zone_id/methods", (group) => {
     test("delete removes the instance; another zone's instance 404s", async ({ client, assert }) => {
         const other = await ShippingZone.create({ name: "Other", isFallback: false });
         const foreign = await ShippingZoneMethod.create({ zoneId: other.id, methodId: flat.id, settings: {} });
-        const mismatched = await client
-            .delete(`/api/v1/admin/shipping-zones/${zone.id}/methods/${foreign.id}`)
-            .withGuard("api")
-            .loginAs(admin);
+        const mismatched = await client.delete(`/api/v1/admin/shipping-zones/${zone.id}/methods/${foreign.id}`).loginAs(admin);
         mismatched.assertStatus(404);
 
         const own = await ShippingZoneMethod.create({ zoneId: zone.id, methodId: flat.id, settings: {} });
-        const deleted = await client
-            .delete(`/api/v1/admin/shipping-zones/${zone.id}/methods/${own.id}`)
-            .withGuard("api")
-            .loginAs(admin);
+        const deleted = await client.delete(`/api/v1/admin/shipping-zones/${zone.id}/methods/${own.id}`).loginAs(admin);
         deleted.assertStatus(204);
         assert.isNull(await ShippingZoneMethod.find(own.id));
     });
@@ -241,7 +224,6 @@ test.group("admin shipping writes reach the storefront rates", (group) => {
 
         const patched = await client
             .patch(`/api/v1/admin/shipping-zones/${target.zoneId}/methods/${target.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ enabled: false });
         patched.assertStatus(200);

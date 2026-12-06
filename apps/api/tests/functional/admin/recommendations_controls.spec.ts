@@ -81,7 +81,7 @@ test.group("Admin — recommendation controls", (group) => {
         return cleanup;
     });
 
-    test("every route: unauthenticated → 401, a shopper → 403", async ({ client }) => {
+    test("every route: unauthenticated → 401, a shopper → 401", async ({ client }) => {
         const shopper = await createUser("customer");
         const routes: Array<["get" | "patch", string]> = [
             ["get", `${BASE}/settings`],
@@ -95,7 +95,7 @@ test.group("Admin — recommendation controls", (group) => {
         ];
         for (const [method, url] of routes) {
             (await client[method](url)).assertStatus(401);
-            (await client[method](url).withGuard("api").loginAs(shopper)).assertStatus(403);
+            (await client[method](url).loginAs(shopper)).assertStatus(401);
         }
     });
 
@@ -112,13 +112,13 @@ test.group("Admin — recommendation controls", (group) => {
         await storeList(main!, "similar", [a!, b!, c!, d!, e!, f!, g!], "content");
         assert.sameMembers(await similarIds(main!), [a!, b!, c!, d!, e!, f!, g!]);
 
-        const empty = await client.get(`${BASE}/settings`).withGuard("api").loginAs(owner);
+        const empty = await client.get(`${BASE}/settings`).loginAs(owner);
         empty.assertStatus(200);
         empty.assertAgainstApiSpec();
         assert.deepInclude(empty.body().data, { excluded_product_ids: [], excluded_category_ids: [], excluded_brand_ids: [] });
 
         const body = { excluded_product_ids: [a!], excluded_category_ids: [leaf], excluded_brand_ids: [brand] };
-        const write = await client.patch(`${BASE}/settings`).withGuard("api").loginAs(owner).json(body);
+        const write = await client.patch(`${BASE}/settings`).loginAs(owner).json(body);
         write.assertStatus(200);
         write.assertAgainstApiSpec();
         assert.isTrue(write.body().changed);
@@ -127,7 +127,6 @@ test.group("Admin — recommendation controls", (group) => {
 
         const again = await client
             .patch(`${BASE}/settings`)
-            .withGuard("api")
             .loginAs(owner)
             .json({ excluded_product_ids: [a!, a!], excluded_brand_ids: [brand] });
         again.assertStatus(200);
@@ -146,7 +145,6 @@ test.group("Admin — recommendation controls", (group) => {
         const [foreign] = await products(1, OTHER_TENANT_ID);
         const refused = await client
             .patch(`${BASE}/settings`)
-            .withGuard("api")
             .loginAs(owner)
             .json({ excluded_product_ids: [foreign!] });
         refused.assertStatus(422);
@@ -155,7 +153,6 @@ test.group("Admin — recommendation controls", (group) => {
         (
             await client
                 .patch(`${BASE}/settings`)
-                .withGuard("api")
                 .loginAs(owner)
                 .json({ excluded_brand_ids: ["x"] })
         ).assertStatus(422);
@@ -179,7 +176,7 @@ test.group("Admin — recommendation controls", (group) => {
             );
         await storeList(main!, "similar", [x1!, x2!, x3!, x4!], "co_view");
 
-        const before = await client.get(`${BASE}/products/${main}`).withGuard("api").loginAs(owner);
+        const before = await client.get(`${BASE}/products/${main}`).loginAs(owner);
         before.assertStatus(200);
         before.assertAgainstApiSpec();
         assert.deepEqual(before.body().data, {
@@ -196,29 +193,27 @@ test.group("Admin — recommendation controls", (group) => {
         );
         assert.includeMembers(mixed, [x1!, x2!]);
 
-        const off = await client.patch(`${BASE}/products/${main}`).withGuard("api").loginAs(owner).json({ automatic: false });
+        const off = await client.patch(`${BASE}/products/${main}`).loginAs(owner).json({ automatic: false });
         off.assertStatus(200);
         off.assertAgainstApiSpec();
         assert.isTrue(off.body().changed);
         assert.isFalse(off.body().data.automatic);
         assert.deepEqual(await similarIds(main!), [p1!, p2!, p3!, p4!]);
 
-        const same = await client.patch(`${BASE}/products/${main}`).withGuard("api").loginAs(owner).json({ automatic: false });
+        const same = await client.patch(`${BASE}/products/${main}`).loginAs(owner).json({ automatic: false });
         assert.isFalse(same.body().changed);
         assert.equal(await auditRows("recommendations.product.automatic"), 1);
 
-        await client.patch(`${BASE}/products/${main}`).withGuard("api").loginAs(owner).json({ automatic: true });
+        await client.patch(`${BASE}/products/${main}`).loginAs(owner).json({ automatic: true });
         assert.includeMembers(await similarIds(main!), [x1!, x2!]);
     });
 
     test("a product of another shop is a 404 on every product route", async ({ client }) => {
         const owner = await createUser("owner");
         const [foreign] = await products(1, OTHER_TENANT_ID);
-        (await client.get(`${BASE}/products/${foreign}`).withGuard("api").loginAs(owner)).assertStatus(404);
-        (
-            await client.patch(`${BASE}/products/${foreign}`).withGuard("api").loginAs(owner).json({ automatic: false })
-        ).assertStatus(404);
-        (await client.get(`${BASE}/explain/${foreign}`).withGuard("api").loginAs(owner)).assertStatus(404);
+        (await client.get(`${BASE}/products/${foreign}`).loginAs(owner)).assertStatus(404);
+        (await client.patch(`${BASE}/products/${foreign}`).loginAs(owner).json({ automatic: false })).assertStatus(404);
+        (await client.get(`${BASE}/explain/${foreign}`).loginAs(owner)).assertStatus(404);
     });
 
     test("card headlines: one language at a time, cleared languages fall back, an empty headline is removed", async ({
@@ -229,14 +224,13 @@ test.group("Admin — recommendation controls", (group) => {
         const category = await createCategory(TEST_TENANT_ID);
         const url = `${BASE}/categories/${category}`;
 
-        const empty = await client.get(url).withGuard("api").loginAs(owner);
+        const empty = await client.get(url).loginAs(owner);
         empty.assertStatus(200);
         empty.assertAgainstApiSpec();
         assert.deepEqual(empty.body().data.headline, {});
 
         const fa = await client
             .patch(url)
-            .withGuard("api")
             .loginAs(owner)
             .json({ headline: { fa: "  آماده برای ورزش  " } });
         fa.assertStatus(200);
@@ -244,7 +238,6 @@ test.group("Admin — recommendation controls", (group) => {
         assert.deepEqual(fa.body().data.headline, { fa: "آماده برای ورزش" });
         const en = await client
             .patch(url)
-            .withGuard("api")
             .loginAs(owner)
             .json({ headline: { en: "Gear up to get fit" } });
         assert.deepEqual(
@@ -254,13 +247,12 @@ test.group("Admin — recommendation controls", (group) => {
         );
         const same = await client
             .patch(url)
-            .withGuard("api")
             .loginAs(owner)
             .json({ headline: { en: "Gear up to get fit" } });
         assert.isFalse(same.body().changed);
         assert.equal(await auditRows("recommendations.category.headline"), 2);
 
-        const list = await client.get(`${BASE}/categories`).withGuard("api").loginAs(owner);
+        const list = await client.get(`${BASE}/categories`).loginAs(owner);
         list.assertStatus(200);
         list.assertAgainstApiSpec();
         assert.deepEqual(
@@ -270,7 +262,6 @@ test.group("Admin — recommendation controls", (group) => {
 
         await client
             .patch(url)
-            .withGuard("api")
             .loginAs(owner)
             .json({ headline: { en: null } });
         assert.deepEqual(
@@ -280,7 +271,6 @@ test.group("Admin — recommendation controls", (group) => {
         );
         const cleared = await client
             .patch(url)
-            .withGuard("api")
             .loginAs(owner)
             .json({ headline: { fa: "" } });
         assert.deepEqual(cleared.body().data, {
@@ -293,19 +283,17 @@ test.group("Admin — recommendation controls", (group) => {
 
         const promise = await client
             .patch(url)
-            .withGuard("api")
             .loginAs(owner)
             .json({ headline: { fa: "تخفیف مخصوص شما" } });
         promise.assertStatus(422);
         assert.equal(promise.body().errors[0].rule, "recs_headline_personal_price");
         const long = await client
             .patch(url)
-            .withGuard("api")
             .loginAs(owner)
             .json({ headline: { fa: "ا".repeat(61) } });
         long.assertStatus(422);
         const foreign = await createCategory(OTHER_TENANT_ID);
-        (await client.get(`${BASE}/categories/${foreign}`).withGuard("api").loginAs(owner)).assertStatus(404);
+        (await client.get(`${BASE}/categories/${foreign}`).loginAs(owner)).assertStatus(404);
     });
 
     test("price band per category: a threshold in minor units, the switch, no-op writes, back to defaults", async ({
@@ -315,14 +303,13 @@ test.group("Admin — recommendation controls", (group) => {
         const owner = await createUser("owner");
         const category = await createCategory(TEST_TENANT_ID);
         const url = `${BASE}/categories/${category}`;
-        const fresh = await client.get(url).withGuard("api").loginAs(owner);
+        const fresh = await client.get(url).loginAs(owner);
         fresh.assertStatus(200);
         fresh.assertAgainstApiSpec();
         assert.deepEqual(fresh.body().data.price_band, { threshold: null, enabled: true });
 
         const set = await client
             .patch(url)
-            .withGuard("api")
             .loginAs(owner)
             .json({ price_band: { threshold: 5_000_000 } });
         set.assertStatus(200);
@@ -333,33 +320,29 @@ test.group("Admin — recommendation controls", (group) => {
 
         const same = await client
             .patch(url)
-            .withGuard("api")
             .loginAs(owner)
             .json({ price_band: { threshold: 5_000_000, enabled: true } });
         assert.isFalse(same.body().changed);
         const off = await client
             .patch(url)
-            .withGuard("api")
             .loginAs(owner)
             .json({ price_band: { enabled: false } });
         assert.deepEqual(off.body().data.price_band, { threshold: 5_000_000, enabled: false });
         assert.equal(await auditRows("recommendations.category.price_band"), 2);
         assert.equal(await auditRows("recommendations.category.headline"), 0);
 
-        const list = await client.get(`${BASE}/categories`).withGuard("api").loginAs(owner);
+        const list = await client.get(`${BASE}/categories`).loginAs(owner);
         list.assertAgainstApiSpec();
         assert.deepEqual(list.body().data[0].price_band, { threshold: 5_000_000, enabled: false });
 
         (
             await client
                 .patch(url)
-                .withGuard("api")
                 .loginAs(owner)
                 .json({ price_band: { threshold: 0 } })
         ).assertStatus(422);
         const reset = await client
             .patch(url)
-            .withGuard("api")
             .loginAs(owner)
             .json({ price_band: { threshold: null, enabled: true } });
         assert.deepEqual(reset.body().data.price_band, { threshold: null, enabled: true });
@@ -388,11 +371,10 @@ test.group("Admin — recommendation controls", (group) => {
         await seedOrder({ lines: [{ productId: main! }, { productId: content! }], phone: "09120000002", staff: true });
         await client
             .patch(`${BASE}/settings`)
-            .withGuard("api")
             .loginAs(owner)
             .json({ excluded_product_ids: [excluded!] });
 
-        const response = await client.get(`${BASE}/explain/${main}`).withGuard("api").loginAs(owner);
+        const response = await client.get(`${BASE}/explain/${main}`).loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const data = response.body().data;

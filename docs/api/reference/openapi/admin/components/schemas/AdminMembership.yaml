@@ -1,0 +1,29 @@
+title: AdminMembership
+description: >
+    `GET /admin/membership`: who the caller is in this shop. `capabilities` lists every capability of
+    the authorization matrix (`docs/multi-workspace.md` §4.2) for the caller's role; a refused one
+    names the lowest role that holds it. The admin UI gates on this only.
+type: object
+properties:
+    membership:
+        type: object
+        properties:
+            id: { type: integer }
+            role: { type: string, enum: [owner, admin, staff] }
+        required: [id, role]
+    account: { $ref: "./StaffAccount.yaml" }
+    shop:
+        type: object
+        properties:
+            id: { type: integer }
+            slug: { type: string }
+            name: { type: string }
+            status: { type: string }
+        required: [id, slug, name, status]
+    capabilities:
+        type: object
+        additionalProperties: { $ref: "./CapabilityGrant.yaml" }
+        examples:
+            - { "catalog.manage": { allowed: true }, "settings.manage": { allowed: false, required: admin } }
+    impersonated_by: { type: [integer, "null"] }
+required: [membership, account, shop, capabilities, impersonated_by]

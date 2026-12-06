@@ -25,7 +25,7 @@ test.group("Admin variation status", (group) => {
             en: { name: "Variable", slug: "var-en" },
             type: "variable",
         });
-        const response = await client.post(`/api/v1/admin/products/${p.id}/variations`).withGuard("api").loginAs(admin).json({
+        const response = await client.post(`/api/v1/admin/products/${p.id}/variations`).loginAs(admin).json({
             sku: "STAT-DEF",
             regular_price: 1_000_000,
         });
@@ -40,7 +40,7 @@ test.group("Admin variation status", (group) => {
             en: { name: "Variable 2", slug: "var2-en" },
             type: "variable",
         });
-        const created = await client.post(`/api/v1/admin/products/${p.id}/variations`).withGuard("api").loginAs(admin).json({
+        const created = await client.post(`/api/v1/admin/products/${p.id}/variations`).loginAs(admin).json({
             sku: "STAT-DRAFT",
             regular_price: 1_000_000,
             status: "draft",
@@ -49,7 +49,7 @@ test.group("Admin variation status", (group) => {
         created.assertAgainstApiSpec();
         assert.equal(created.body().data.status, "draft");
 
-        const fetched = await client.get(`/api/v1/admin/products/${p.id}/variations`).withGuard("api").loginAs(admin);
+        const fetched = await client.get(`/api/v1/admin/products/${p.id}/variations`).loginAs(admin);
         fetched.assertStatus(200);
         fetched.assertAgainstApiSpec();
         const row = (fetched.body().data as { id: number; status: string }[]).find((r) => r.id === created.body().data.id);
@@ -63,7 +63,7 @@ test.group("Admin variation status", (group) => {
             en: { name: "Lifecycle", slug: "lifecycle-en" },
             type: "variable",
         });
-        const created = await client.post(`/api/v1/admin/products/${p.id}/variations`).withGuard("api").loginAs(admin).json({
+        const created = await client.post(`/api/v1/admin/products/${p.id}/variations`).loginAs(admin).json({
             sku: "LC-1",
             regular_price: 500_000,
             status: "draft",
@@ -71,24 +71,16 @@ test.group("Admin variation status", (group) => {
         created.assertStatus(201);
         const id = created.body().data.id as number;
 
-        const toActive = await client
-            .patch(`/api/v1/admin/products/${p.id}/variations/${id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({
-                status: "active",
-            });
+        const toActive = await client.patch(`/api/v1/admin/products/${p.id}/variations/${id}`).loginAs(admin).json({
+            status: "active",
+        });
         toActive.assertStatus(200);
         toActive.assertAgainstApiSpec();
         assert.equal(toActive.body().data.status, "active");
 
-        const toArchived = await client
-            .patch(`/api/v1/admin/products/${p.id}/variations/${id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({
-                status: "archived",
-            });
+        const toArchived = await client.patch(`/api/v1/admin/products/${p.id}/variations/${id}`).loginAs(admin).json({
+            status: "archived",
+        });
         toArchived.assertStatus(200);
         toArchived.assertAgainstApiSpec();
         assert.equal(toArchived.body().data.status, "archived");
@@ -100,7 +92,7 @@ test.group("Admin variation status", (group) => {
             en: { name: "Reject", slug: "reject-en" },
             type: "variable",
         });
-        const response = await client.post(`/api/v1/admin/products/${p.id}/variations`).withGuard("api").loginAs(admin).json({
+        const response = await client.post(`/api/v1/admin/products/${p.id}/variations`).loginAs(admin).json({
             sku: "BAD",
             regular_price: 100_000,
             status: "bogus",
@@ -114,12 +106,12 @@ test.group("Admin variation status", (group) => {
             en: { name: "Batch", slug: "batch-en" },
             type: "variable",
         });
-        const first = await client.post(`/api/v1/admin/products/${p.id}/variations`).withGuard("api").loginAs(admin).json({
+        const first = await client.post(`/api/v1/admin/products/${p.id}/variations`).loginAs(admin).json({
             sku: "B-1",
             regular_price: 100_000,
             status: "draft",
         });
-        const second = await client.post(`/api/v1/admin/products/${p.id}/variations`).withGuard("api").loginAs(admin).json({
+        const second = await client.post(`/api/v1/admin/products/${p.id}/variations`).loginAs(admin).json({
             sku: "B-2",
             regular_price: 200_000,
             status: "draft",
@@ -127,7 +119,6 @@ test.group("Admin variation status", (group) => {
 
         const batch = await client
             .post(`/api/v1/admin/products/${p.id}/variations/batch`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 update: [
@@ -164,7 +155,6 @@ test.group("Admin variation status", (group) => {
         });
         await client
             .post(`/api/v1/admin/products/${p.id}/variations`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 sku: "SHOW-1",
@@ -172,7 +162,7 @@ test.group("Admin variation status", (group) => {
                 status: "active",
                 attribute_pins: [{ attribute_id: Number(attribute.id), term_id: Number(term.id) }],
             });
-        const detail = await client.get(`/api/v1/admin/products/${p.id}`).withGuard("api").loginAs(admin);
+        const detail = await client.get(`/api/v1/admin/products/${p.id}`).loginAs(admin);
         detail.assertStatus(200);
         detail.assertAgainstApiSpec();
         const variations = detail.body().data.variations as { status: string }[];

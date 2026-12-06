@@ -51,11 +51,11 @@ test.group("/api/v1/admin/payment-attempts", (group) => {
         await resetPhase08();
     });
 
-    test("non-admin → 403", async ({ client }) => {
+    test("shopper token → 401", async ({ client }) => {
         const user = await makeUser({ email: "nope@raayti.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
         await Customer.create({ userId: user.id, firstName: "C", lastName: "U", countryDefault: "IR" });
-        const response = await client.get("/api/v1/admin/payment-attempts").withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/payment-attempts").loginAs(user);
+        response.assertStatus(401);
     });
 
     test("admin lists attempts paginated with filter by gateway_code", async ({ client, assert }) => {
@@ -65,7 +65,7 @@ test.group("/api/v1/admin/payment-attempts", (group) => {
         await seedAttempt({ gatewayCode: "zarinpal", status: PaymentAttemptStatus.Failed, productId: Number(product.id) });
         await seedAttempt({ gatewayCode: "cod", status: PaymentAttemptStatus.Verified, productId: Number(product.id) });
 
-        const all = await client.get("/api/v1/admin/payment-attempts").withGuard("api").loginAs(admin);
+        const all = await client.get("/api/v1/admin/payment-attempts").loginAs(admin);
         all.assertStatus(200);
         all.assertAgainstApiSpec();
         assert.equal(all.body().meta.total, 3);
@@ -73,7 +73,6 @@ test.group("/api/v1/admin/payment-attempts", (group) => {
         const filtered = await client
             .get("/api/v1/admin/payment-attempts")
             .qs({ "filter[]": "gateway_code_snapshot:eq:zarinpal" })
-            .withGuard("api")
             .loginAs(admin);
         filtered.assertStatus(200);
         filtered.assertAgainstApiSpec();
@@ -97,7 +96,6 @@ test.group("/api/v1/admin/payment-attempts", (group) => {
         const response = await client
             .get("/api/v1/admin/payment-attempts")
             .qs({ "filter[]": "gateway_code_snapshot:eq:zarinpal", limit: 10 })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -115,10 +113,7 @@ test.group("/api/v1/admin/payment-attempts", (group) => {
             productId: Number(product.id),
         });
 
-        const response = await client
-            .get(`/api/v1/admin/payment-attempts/${Number(attempt.id)}`)
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get(`/api/v1/admin/payment-attempts/${Number(attempt.id)}`).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body().data as { gateway_payload: Record<string, unknown> };

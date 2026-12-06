@@ -2,6 +2,7 @@ import router from "@adonisjs/core/services/router";
 
 import { middleware } from "#start/kernel";
 import { adminWriteLimiter, authLimiter } from "#start/limiter";
+import { staffGate } from "#start/staff_routes";
 
 const ProfileController = () => import("#controllers/account/profile_controller");
 const AccountReturnsController = () => import("#controllers/account/returns_controller");
@@ -53,5 +54,4 @@ router
         router.post("/:id/refund", [AdminReturnsController, "refund"]).as("admin.returns.refund").use(adminWriteLimiter);
     })
     .prefix("/api/v1/admin/returns")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "orders.manage" }));

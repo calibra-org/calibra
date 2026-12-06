@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminProductExportsController = () => import("#controllers/admin/catalog/product_exports_controller");
 
@@ -30,8 +30,7 @@ router
         router.delete("/:id", [AdminProductExportsController, "destroy"]).as("admin.exports.destroy");
     })
     .prefix("/api/v1/admin/products/export")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "catalog.manage" }));
 
 /**
  * `/distinct-meta-keys` is a sibling endpoint that doesn't fit under `/export/*` — it lives
@@ -45,5 +44,4 @@ router
             .as("admin.products.distinctMetaKeys");
     })
     .prefix("/api/v1/admin/products")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "catalog.manage" }));

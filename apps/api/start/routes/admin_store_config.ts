@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminTaxRatesController = () => import("#controllers/admin/tax_rates_controller");
 const AdminShippingMethodsController = () => import("#controllers/admin/shipping_methods_controller");
@@ -60,5 +60,4 @@ router
             .as("admin.shippingZoneMethods.destroy");
     })
     .prefix("/api/v1/admin")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "settings.view", write: "settings.manage" }));

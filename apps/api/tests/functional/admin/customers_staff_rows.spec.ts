@@ -30,7 +30,7 @@ test.group("/api/v1/admin/customers never reaches a staff row", (group) => {
 
     test("the list leaves a staff-linked customer out", async ({ client, assert }) => {
         const { owner, linked, guest } = await setup();
-        const res = await client.get("/api/v1/admin/customers?limit=50").withGuard("api").loginAs(owner);
+        const res = await client.get("/api/v1/admin/customers?limit=50").loginAs(owner);
         res.assertStatus(200);
         const ids = (res.body() as { data: Array<{ id: string | number }> }).data.map((row) => Number(row.id));
         assert.include(ids, Number(guest.id));
@@ -57,18 +57,14 @@ test.group("/api/v1/admin/customers never reaches a staff row", (group) => {
         ] as Array<{ method: "get" | "post" | "patch" | "delete"; path: string; body?: Record<string, unknown> }>)
         .run(async ({ client }, { method, path, body }) => {
             const { owner, linked } = await setup();
-            const request = client[method](`/api/v1/admin/customers/${linked.id}${path}`).withGuard("api").loginAs(owner);
+            const request = client[method](`/api/v1/admin/customers/${linked.id}${path}`).loginAs(owner);
             const res = body ? await request.json(body) : await request;
             res.assertStatus(404);
         });
 
     test("tags cannot be attached to a staff-linked customer", async ({ client }) => {
         const { owner, linked } = await setup();
-        const res = await client
-            .post(`/api/v1/admin/customers/${linked.id}/tags`)
-            .withGuard("api")
-            .loginAs(owner)
-            .json({ tag: "vip" });
+        const res = await client.post(`/api/v1/admin/customers/${linked.id}/tags`).loginAs(owner).json({ tag: "vip" });
         res.assertStatus(404);
     });
 
@@ -76,7 +72,6 @@ test.group("/api/v1/admin/customers never reaches a staff row", (group) => {
         const { owner, linked, guest } = await setup();
         const res = await client
             .post("/api/v1/admin/customers/merge")
-            .withGuard("api")
             .loginAs(owner)
             .json({ primary_id: Number(guest.id), duplicate_ids: [Number(linked.id)] });
         assert.oneOf(res.status(), [404, 422]);
@@ -88,15 +83,10 @@ test.group("/api/v1/admin/customers never reaches a staff row", (group) => {
         const { owner, guest } = await setup();
         const created = await client
             .post("/api/v1/admin/customers")
-            .withGuard("api")
             .loginAs(owner)
             .json({ first_name: "New", last_name: "Admin", email: "new-admin@staff-rows.test", role: "admin" });
         created.assertStatus(422);
-        const updated = await client
-            .patch(`/api/v1/admin/customers/${guest.id}`)
-            .withGuard("api")
-            .loginAs(owner)
-            .json({ role: "admin" });
+        const updated = await client.patch(`/api/v1/admin/customers/${guest.id}`).loginAs(owner).json({ role: "admin" });
         updated.assertStatus(422);
     });
 });

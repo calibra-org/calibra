@@ -79,8 +79,8 @@ test.group("/api/v1/admin/banners (read only; writes moved to the Composer)", (g
 
     test("is forbidden for non-admins, reads and retired writes alike", async ({ client }) => {
         const shopper = await createShopper();
-        (await client.get("/api/v1/admin/banners?placement=home_hero").withGuard("api").loginAs(shopper)).assertStatus(403);
-        (await client.post("/api/v1/admin/banners").withGuard("api").loginAs(shopper).json({})).assertStatus(403);
+        (await client.get("/api/v1/admin/banners?placement=home_hero").loginAs(shopper)).assertStatus(401);
+        (await client.post("/api/v1/admin/banners").loginAs(shopper).json({})).assertStatus(401);
     });
 
     test("lists the placement registry with counts", async ({ client, assert }) => {
@@ -89,7 +89,7 @@ test.group("/api/v1/admin/banners (read only; writes moved to the Composer)", (g
         await makeBanner(image);
         await makeBanner(image, { position: 1, isActive: false });
 
-        const res = await client.get("/api/v1/admin/banner-placements").withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/banner-placements").loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const body = res.body() as { data: Array<{ key: string; layout: string; banner_count: number; live_count: number }> };
@@ -107,7 +107,7 @@ test.group("/api/v1/admin/banners (read only; writes moved to the Composer)", (g
         await makeBanner(image, { position: 1, endsAt: DateTime.utc().minus({ days: 2 }) });
         await makeBanner(image, { position: 2 });
 
-        const res = await client.get("/api/v1/admin/banners?placement=home_hero").withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/banners?placement=home_hero").loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const rows = (res.body() as { data: AdminBannerBody[] }).data;
@@ -122,7 +122,7 @@ test.group("/api/v1/admin/banners (read only; writes moved to the Composer)", (g
         const image = await createImage("gone");
         const banner = await makeBanner(image);
         await image.delete();
-        const res = await client.get(`/api/v1/admin/banners/${banner.id}`).withGuard("api").loginAs(admin);
+        const res = await client.get(`/api/v1/admin/banners/${banner.id}`).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const data = (res.body() as { data: AdminBannerBody }).data;
@@ -143,7 +143,7 @@ test.group("/api/v1/admin/banners (read only; writes moved to the Composer)", (g
             client.post("/api/v1/admin/banners/reorder").json({ placement: "home_hero", ids: [banner.id] }),
         ];
         for (const attempt of attempts) {
-            const res = await attempt.withGuard("api").loginAs(admin).header("Accept-Language", "en");
+            const res = await attempt.loginAs(admin).header("Accept-Language", "en");
             res.assertStatus(410);
             assert.equal((res.body() as { errors: Array<{ code: string }> }).errors[0]!.code, "E_MOVED_TO_COMPOSER");
         }
@@ -158,10 +158,10 @@ test.group("/api/v1/admin/banners (read only; writes moved to the Composer)", (g
     test("another shop's banner is invisible", async ({ client, assert }) => {
         const admin = await createBannerAdmin();
         const foreign = await createOtherTenantBanner();
-        (await client.get(`/api/v1/admin/banners/${foreign}`).withGuard("api").loginAs(admin)).assertStatus(404);
-        (await client.delete(`/api/v1/admin/banners/${foreign}`).withGuard("api").loginAs(admin)).assertStatus(410);
+        (await client.get(`/api/v1/admin/banners/${foreign}`).loginAs(admin)).assertStatus(404);
+        (await client.delete(`/api/v1/admin/banners/${foreign}`).loginAs(admin)).assertStatus(410);
 
-        const list = await client.get("/api/v1/admin/banners?placement=home_hero").withGuard("api").loginAs(admin);
+        const list = await client.get("/api/v1/admin/banners?placement=home_hero").loginAs(admin);
         assert.lengthOf((list.body() as { data: unknown[] }).data, 0);
 
         const row = await Banner.query({ connection: "postgres_admin" }).where("id", foreign).firstOrFail();

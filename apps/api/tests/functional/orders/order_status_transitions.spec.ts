@@ -100,6 +100,6 @@ test.group("POST /api/v1/admin/orders/:id/status (transition matrix)", (group) =
             .post(`/api/v1/admin/orders/${draft.id}/status`)
             .loginAs(customer)
             .json({ to_status: "pending" });
-        response.assertStatus(403);
+        response.assertStatus(401);
     });
 });

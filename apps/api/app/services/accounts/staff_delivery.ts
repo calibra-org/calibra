@@ -1,0 +1,132 @@
+import logger from "@adonisjs/core/services/logger";
+import mail from "@adonisjs/mail/services/main";
+
+import { StaffCodeMail, StaffContactNoticeMail, StaffResetMail } from "#mails/staff_mails";
+import type { SmsProvider } from "#services/messaging/contracts";
+import { smsProvider } from "#services/messaging/sms_registry";
+import { adminOrigin } from "#services/platform/admin_url";
+import env from "#start/env";
+
+/**
+ * One message to a staff account's own address. Staff messages are platform messages: they have no
+ * tenant, so they never go through the tenant-scoped messaging outbox (`message_deliveries` is FORCE
+ * RLS). SMS goes synchronously through the platform SMS account, mail through the queued mailer.
+ */
+export type StaffMessage =
+    | { kind: "code"; channel: "sms" | "email"; to: string; code: string; ttlMinutes: number; locale: string }
+    | { kind: "reset"; to: string; token: string; url: string; ttlMinutes: number; locale: string }
+    | { kind: "contact_notice"; channel: "sms" | "email"; to: string; field: "email" | "phone"; masked: string; locale: string };
+
+type Sink = (message: StaffMessage) => void | Promise<void>;
+
+let sink: Sink | null = null;
+let providerOverride: SmsProvider | null = null;
+
+/**
+ * Test seam: capture every staff message instead of sending it (codes, reset links, notices).
+ * Returns a restore function.
+ */
+export function setStaffMessageSink(next: Sink | null): () => void {
+    const previous = sink;
+    sink = next;
+    return () => {
+        sink = previous;
+    };
+}
+
+/** Test seam: the SMS transport staff codes go out on (the platform account by default). */
+export function setStaffSmsProvider(next: SmsProvider | null): () => void {
+    const previous = providerOverride;
+    providerOverride = next;
+    return () => {
+        providerOverride = previous;
+    };
+}
+
+function locale(value: string): "fa" | "en" {
+    return value === "en" ? "en" : "fa";
+}
+
+/** The admin host, for the WebOTP binding line (`@<host> #<code>`). */
+function adminHost(): string {
+    try {
+        return new URL(adminOrigin()).host;
+    } catch {
+        return "admin.raayti.com";
+    }
+}
+
+/** The SMS text of a staff code: the code, a do-not-share line, and the WebOTP binding last. */
+export function staffCodeSmsText(code: string): string {
+    return [`کد ورود رایتی: ${code}`, "این کد را به کسی ندهید.", "", `@${adminHost()} #${code}`].join("\n");
+}
+
+async function sendSms(to: string, text: string, code?: string): Promise<void> {
+    const provider = providerOverride ?? smsProvider();
+    const template = env.get("SMS_TEMPLATE_OTP")?.trim();
+    if (code && template && provider.sendTemplate) {
+        await provider.sendTemplate({ to, template, tokens: [code], text });
+        return;
+    }
+    await provider.sendText({ to, from: env.get("SMS_FROM") ?? null, text });
+}
+
+async function sendMail(message: StaffMessage): Promise<void> {
+    if (!env.get("MAIL_NOTIFICATIONS_ENABLED")) {
+        logger.warn({ kind: message.kind }, "staff mail skipped: MAIL_NOTIFICATIONS_ENABLED is false");
+        return;
+    }
+    if (message.kind === "reset") {
+        await mail.sendLater(
+            new StaffResetMail({
+                to: message.to,
+                resetUrl: message.url,
+                ttlMinutes: message.ttlMinutes,
+                locale: locale(message.locale),
+            }),
+        );
+    } else if (message.kind === "code") {
+        await mail.sendLater(
+            new StaffCodeMail({
+                to: message.to,
+                code: message.code,
+                ttlMinutes: message.ttlMinutes,
+                locale: locale(message.locale),
+            }),
+        );
+    } else {
+        await mail.sendLater(
+            new StaffContactNoticeMail({
+                to: message.to,
+                field: message.field,
+                masked: message.masked,
+                locale: locale(message.locale),
+            }),
+        );
+    }
+}
+
+/**
+ * Sends one staff message. Never logs the code, token or link. Throws on a provider failure, so the
+ * caller decides whether the failure may show (a contact-change code) or must not (a login code or a
+ * reset mail, whose answer has to look the same whether or not an account exists).
+ */
+export async function deliverStaffMessage(message: StaffMessage): Promise<void> {
+    if (sink) {
+        await sink(message);
+        return;
+    }
+    if (message.kind === "code" && message.channel === "sms") {
+        await sendSms(message.to, staffCodeSmsText(message.code), message.code);
+        return;
+    }
+    if (message.kind === "contact_notice" && message.channel === "sms") {
+        const text =
+            message.field === "phone"
+                ? `شمارهٔ موبایل حساب رایتی شما به ${message.masked} تغییر کرد. اگر کار شما نبوده، با پشتیبانی تماس بگیرید.`
+                : `ایمیل حساب رایتی شما به ${message.masked} تغییر کرد. اگر کار شما نبوده، با پشتیبانی تماس بگیرید.`;
+        await sendSms(message.to, text);
+        return;
+    }
+    await sendMail(message);
+}

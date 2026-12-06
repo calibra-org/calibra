@@ -1,8 +1,10 @@
 import db from "@adonisjs/lucid/services/db";
 
+import { isMemberRole } from "#authz/roles";
 import User from "#models/user";
 import { bootstrapRoles } from "#services/db_roles";
 import env from "#start/env";
+import { staffBearer } from "#tests/helpers/members";
 
 interface PgConnection {
     query(sql: string): Promise<unknown>;
@@ -77,8 +79,13 @@ export async function switchToAppRoleConnection(): Promise<() => Promise<void>> 
     };
 }
 
-/** A bearer token for `user`, minted on the suite's connection (call before {@link switchToAppRoleConnection}). */
+/**
+ * A bearer token for `user`, minted on the suite's connection (call before
+ * {@link switchToAppRoleConnection}): an account token (`act_`) for a membership, an `oat_` for a
+ * shopper.
+ */
 export async function appRoleBearer(user: User): Promise<string> {
+    if (isMemberRole(user.role)) return staffBearer(user);
     const token = await User.accessTokens.create(user);
     return token.value!.release();
 }

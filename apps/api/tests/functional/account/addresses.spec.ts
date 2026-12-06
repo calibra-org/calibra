@@ -42,7 +42,6 @@ test.group("POST /api/v1/account/addresses", (group) => {
 
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json({
                 kind: "billing",
@@ -71,7 +70,7 @@ test.group("POST /api/v1/account/addresses", (group) => {
     test("creates a US address with region_text and no region_id", async ({ client, assert }) => {
         const { user } = await createCustomer("us-addr@raayti.dev");
 
-        const response = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json({
+        const response = await client.post("/api/v1/account/addresses").loginAs(user).json({
             kind: "billing",
             first_name: "John",
             last_name: "Doe",
@@ -94,7 +93,7 @@ test.group("POST /api/v1/account/addresses", (group) => {
 
     test("rejects an Iran address with no region_id with 422", async ({ client }) => {
         const { user } = await createCustomer("missing-region@raayti.dev");
-        const response = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json({
+        const response = await client.post("/api/v1/account/addresses").loginAs(user).json({
             kind: "billing",
             first_name: "X",
             last_name: "Y",
@@ -112,7 +111,6 @@ test.group("POST /api/v1/account/addresses", (group) => {
         const region = await seedTehranRegion();
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json({
                 kind: "billing",
@@ -134,7 +132,6 @@ test.group("POST /api/v1/account/addresses", (group) => {
         const region = await seedTehranRegion();
         const response = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json({
                 kind: "billing",
@@ -169,7 +166,6 @@ test.group("POST /api/v1/account/addresses", (group) => {
 
         const first = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json({ ...baseBody, is_default: true });
         first.assertStatus(201);
@@ -178,13 +174,12 @@ test.group("POST /api/v1/account/addresses", (group) => {
 
         const second = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(user)
             .json({ ...baseBody, address_line_1: "خیابان دوم", is_default: true });
         second.assertStatus(201);
         second.assertAgainstApiSpec();
 
-        const list = await client.get("/api/v1/account/addresses").withGuard("api").loginAs(user);
+        const list = await client.get("/api/v1/account/addresses").loginAs(user);
         const data = list.body().data as Array<{ id: number; is_default: boolean }>;
         const oldDefault = data.find((a) => a.id === firstId);
         assert.isFalse(oldDefault?.is_default);
@@ -205,27 +200,27 @@ test.group("POST /api/v1/account/addresses", (group) => {
             country: "IR",
             phone: "09121234567",
         });
-        const first = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json(body("اول"));
-        const second = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json(body("دوم"));
-        const third = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json(body("سوم"));
+        const first = await client.post("/api/v1/account/addresses").loginAs(user).json(body("اول"));
+        const second = await client.post("/api/v1/account/addresses").loginAs(user).json(body("دوم"));
+        const third = await client.post("/api/v1/account/addresses").loginAs(user).json(body("سوم"));
         assert.isTrue(first.body().data.is_default);
         await CustomerAddress.query()
             .where("id", Number(second.body().data.id))
             .update({ last_used_at: DateTime.utc().minus({ days: 1 }).toSQL() });
 
-        const removed = await client.delete(`/api/v1/account/addresses/${first.body().data.id}`).withGuard("api").loginAs(user);
+        const removed = await client.delete(`/api/v1/account/addresses/${first.body().data.id}`).loginAs(user);
         removed.assertStatus(204);
 
-        const list = await client.get("/api/v1/account/addresses").withGuard("api").loginAs(user);
+        const list = await client.get("/api/v1/account/addresses").loginAs(user);
         const rows = list.body().data as Array<{ id: number; is_default: boolean }>;
         assert.lengthOf(rows, 2);
         assert.equal(Number(rows[0]!.id), Number(second.body().data.id));
         assert.isTrue(rows[0]!.is_default);
         assert.isFalse(rows.find((r) => Number(r.id) === Number(third.body().data.id))!.is_default);
 
-        const last = await client.delete(`/api/v1/account/addresses/${rows[1]!.id}`).withGuard("api").loginAs(user);
+        const last = await client.delete(`/api/v1/account/addresses/${rows[1]!.id}`).loginAs(user);
         last.assertStatus(204);
-        const only = await client.delete(`/api/v1/account/addresses/${rows[0]!.id}`).withGuard("api").loginAs(user);
+        const only = await client.delete(`/api/v1/account/addresses/${rows[0]!.id}`).loginAs(user);
         only.assertStatus(204);
     });
 
@@ -236,7 +231,6 @@ test.group("POST /api/v1/account/addresses", (group) => {
 
         const created = await client
             .post("/api/v1/account/addresses")
-            .withGuard("api")
             .loginAs(alice)
             .json({
                 kind: "billing",
@@ -251,7 +245,7 @@ test.group("POST /api/v1/account/addresses", (group) => {
             });
         const id = created.body().data.id;
 
-        const access = await client.get(`/api/v1/account/addresses/${id}`).withGuard("api").loginAs(bob);
+        const access = await client.get(`/api/v1/account/addresses/${id}`).loginAs(bob);
         access.assertStatus(404);
     });
 });

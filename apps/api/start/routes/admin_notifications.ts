@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminNotificationsController = () => import("#controllers/admin/notifications_controller");
 
@@ -13,5 +13,4 @@ router
         router.post("/:id/read", [AdminNotificationsController, "markRead"]).as("admin.notifications.read");
     })
     .prefix("/api/v1/admin/notifications")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "profile.self" }));

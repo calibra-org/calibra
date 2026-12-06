@@ -5,15 +5,18 @@ import OrderExport from "#models/order_export";
 import ProductExport from "#models/product_export";
 import ProductImport from "#models/product_import";
 import { setSseClients } from "#services/metrics/domain_metrics";
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 /**
  * Server-Sent Events backbone — `@adonisjs/transmit` handles the HTTP plumbing, channel registry,
  * heartbeats, and lifecycle. We only define:
  *
- *   1. The Transmit HTTP routes (`/__transmit/{events,subscribe,unsubscribe}`), gated by the
- *      same `auth` middleware the rest of the admin API uses — an anonymous browser can't open an
- *      SSE channel.
+ *   1. The Transmit HTTP routes (`/__transmit/{events,subscribe,unsubscribe}`), gated like every
+ *      shop-admin route (`docs/multi-workspace.md` §2.4): the `staff` guard resolves the caller's
+ *      live membership in the shop named by `X-Raayti-Tenant` (set by the admin's transmit BFF), then
+ *      `member({ min: "staff" })`. A shopper token or an anonymous browser cannot open a stream; a
+ *      non-member gets the shared 404. A stream already open survives a removal until it reconnects
+ *      (new notifications stop at once: the notifier fans out to live memberships only).
  *   2. `authorize` callbacks for the `imports/:importId` and `exports/:exportId` channels —
  *      every subscribe attempt must own the row.
  *   3. Subscribe / unsubscribe metric hooks — the per-channel-root subscriber gauge
@@ -25,8 +28,7 @@ import { middleware } from "#start/kernel";
  */
 
 transmit.registerRoutes((route) => {
-    /** Apply the same `api` guard chain the rest of the admin routes use. */
-    route.use(middleware.auth({ guards: ["api"] }));
+    route.use(staffGate({ min: "staff" }));
 });
 
 transmit.authorize<{ importId: string }>("imports/:importId", async (ctx, { importId }) => {

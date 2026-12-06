@@ -35,7 +35,9 @@ properties:
         description: Provider metadata for rendering the settings form; null for an unregistered code.
     settings:
         type: object
-        description: Free-form per-gateway settings. Sensitive keys masked to `"***"` on GET.
+        description: >
+            Free-form per-gateway settings. Sensitive keys masked to `"***"` on GET. Left out of the
+            list for a role without `payments.manage` (staff, `docs/multi-workspace.md` §4.2).
         additionalProperties: true
     created_at: { type: [string, "null"], format: date-time }
     updated_at: { type: [string, "null"], format: date-time }
@@ -46,4 +48,3 @@ required:
     - ordering
     - supports
     - implementation_status
-    - settings

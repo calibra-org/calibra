@@ -131,6 +131,6 @@ test.group("GET /api/v1/admin/orders/:id (customer summary)", (group) => {
         const { user, customer } = await otpShopper();
         const order = await placedOrder(Number(customer.id), null);
         const res = await client.get(`/api/v1/admin/orders/${order.id}`).loginAs(user);
-        res.assertStatus(403);
+        res.assertStatus(401);
     });
 });

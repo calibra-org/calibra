@@ -1,0 +1,22 @@
+title: StaffSession
+description: >
+    A fresh staff sign-in (password, phone code or signup handoff): the token, the account and its
+    shops. The signup handoff also returns the new `shop` and the masked owner phone.
+type: object
+properties:
+    token: { $ref: "./StaffBearerToken.yaml" }
+    account: { $ref: "./StaffAccount.yaml" }
+    memberships:
+        type: array
+        items: { $ref: "./StaffMembership.yaml" }
+    shop:
+        type: object
+        description: Signup handoff only — the shop just created.
+        properties:
+            slug: { type: string }
+            name: { type: string }
+        required: [slug, name]
+    owner_phone_masked:
+        type: [string, "null"]
+        description: Signup handoff only — the account's phone, masked.
+required: [token, account, memberships]

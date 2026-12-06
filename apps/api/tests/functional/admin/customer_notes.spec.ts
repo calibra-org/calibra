@@ -35,7 +35,7 @@ test.group("/api/v1/admin/customers/:customer_id/notes", (group) => {
         await truncatePhase03Tables();
     });
 
-    test("non-admin user gets 403", async ({ client }) => {
+    test("a shopper token gets 401", async ({ client }) => {
         const user = await makeUser({
             email: "u@raayti.dev",
             passwordHash: "Passw0rd1!",
@@ -44,8 +44,8 @@ test.group("/api/v1/admin/customers/:customer_id/notes", (group) => {
         });
         await Customer.create({ userId: user.id, firstName: "U", lastName: "U", countryDefault: "IR", status: "active" });
         const customer = await createCustomer();
-        const response = await client.get(`/api/v1/admin/customers/${customer.id}/notes`).withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get(`/api/v1/admin/customers/${customer.id}/notes`).loginAs(user);
+        response.assertStatus(401);
     });
 
     test("admin can create, list, edit, and delete a note", async ({ client, assert }) => {
@@ -54,14 +54,13 @@ test.group("/api/v1/admin/customers/:customer_id/notes", (group) => {
 
         const create = await client
             .post(`/api/v1/admin/customers/${customer.id}/notes`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ body: "first contact recorded" });
         create.assertStatus(201);
         create.assertAgainstApiSpec();
         const noteId = create.body().data.id as string;
 
-        const list = await client.get(`/api/v1/admin/customers/${customer.id}/notes`).withGuard("api").loginAs(admin);
+        const list = await client.get(`/api/v1/admin/customers/${customer.id}/notes`).loginAs(admin);
         list.assertStatus(200);
         list.assertAgainstApiSpec();
         assert.equal(list.body().data.length, 1);
@@ -70,39 +69,29 @@ test.group("/api/v1/admin/customers/:customer_id/notes", (group) => {
 
         const update = await client
             .patch(`/api/v1/admin/customers/${customer.id}/notes/${noteId}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ body: "updated body" });
         update.assertStatus(200);
         update.assertAgainstApiSpec();
         assert.equal(update.body().data.body, "updated body");
 
-        const del = await client.delete(`/api/v1/admin/customers/${customer.id}/notes/${noteId}`).withGuard("api").loginAs(admin);
+        const del = await client.delete(`/api/v1/admin/customers/${customer.id}/notes/${noteId}`).loginAs(admin);
         del.assertStatus(204);
     });
 
     test("note on missing customer returns 404", async ({ client }) => {
         const admin = await createAdmin();
-        const response = await client
-            .post(`/api/v1/admin/customers/9999/notes`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ body: "ghost note" });
+        const response = await client.post(`/api/v1/admin/customers/9999/notes`).loginAs(admin).json({ body: "ghost note" });
         response.assertStatus(404);
     });
 
     test("body length validation rejects empty and over-2000 char bodies", async ({ client }) => {
         const admin = await createAdmin();
         const customer = await createCustomer();
-        const empty = await client
-            .post(`/api/v1/admin/customers/${customer.id}/notes`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ body: "" });
+        const empty = await client.post(`/api/v1/admin/customers/${customer.id}/notes`).loginAs(admin).json({ body: "" });
         empty.assertStatus(422);
         const tooLong = await client
             .post(`/api/v1/admin/customers/${customer.id}/notes`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ body: "a".repeat(2001) });
         tooLong.assertStatus(422);

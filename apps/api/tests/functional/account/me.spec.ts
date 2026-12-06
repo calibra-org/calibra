@@ -30,7 +30,7 @@ test.group("GET /api/v1/account/me", (group) => {
     test("returns user, customer, and profile_extensions when iran profile is absent", async ({ client, assert }) => {
         const { user } = await createCustomer("me@raayti.dev", "IR");
 
-        const response = await client.get("/api/v1/account/me").withGuard("api").loginAs(user);
+        const response = await client.get("/api/v1/account/me").loginAs(user);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 
@@ -48,7 +48,7 @@ test.group("GET /api/v1/account/me", (group) => {
             legalCompanyNameFa: "شرکت تست",
         });
 
-        const response = await client.get("/api/v1/account/me").withGuard("api").loginAs(user);
+        const response = await client.get("/api/v1/account/me").loginAs(user);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body();
@@ -73,7 +73,6 @@ test.group("PUT /api/v1/account/me", (group) => {
 
         const response = await client
             .put("/api/v1/account/me")
-            .withGuard("api")
             .loginAs(user)
             .json({
                 first_name: "تغییر",
@@ -95,7 +94,6 @@ test.group("PUT /api/v1/account/me", (group) => {
         const { user } = await createCustomer("badnid@raayti.dev");
         const response = await client
             .put("/api/v1/account/me")
-            .withGuard("api")
             .loginAs(user)
             .json({ iran_extension: { national_id: "1234567890" } });
         response.assertStatus(422);
@@ -103,14 +101,14 @@ test.group("PUT /api/v1/account/me", (group) => {
 
     test("succeeds when the iran_extension is omitted entirely", async ({ client }) => {
         const { user } = await createCustomer("noiran@raayti.dev");
-        const response = await client.put("/api/v1/account/me").withGuard("api").loginAs(user).json({ first_name: "X" });
+        const response = await client.put("/api/v1/account/me").loginAs(user).json({ first_name: "X" });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
     });
 
     test("does not expose iran extension for a US-default customer that never set one", async ({ client, assert }) => {
         const { user } = await createCustomer("us@raayti.dev", "US");
-        const response = await client.put("/api/v1/account/me").withGuard("api").loginAs(user).json({ first_name: "John" });
+        const response = await client.put("/api/v1/account/me").loginAs(user).json({ first_name: "John" });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.notProperty(response.body().customer.profile_extensions, "iran");
@@ -120,7 +118,6 @@ test.group("PUT /api/v1/account/me", (group) => {
         const { user } = await createCustomer("noemailchange@raayti.dev");
         const response = await client
             .put("/api/v1/account/me")
-            .withGuard("api")
             .loginAs(user)
             .json({ email: "hijack@raayti.dev", first_name: "Stable" });
         response.assertStatus(200);

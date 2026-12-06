@@ -14,6 +14,7 @@ import AdminTagsController from "#controllers/admin/catalog/tags_controller";
 import AdminTaxClassesController from "#controllers/admin/catalog/tax_classes_controller";
 import AdminVariationsController from "#controllers/admin/catalog/variations_controller";
 import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 router
     .group(() => {
@@ -99,11 +100,23 @@ router
         router.delete("/shipping-classes/:id", [AdminShippingClassesController, "destroy"]).as("admin.shippingClasses.destroy");
 
         router.get("/tax-classes", [AdminTaxClassesController, "index"]).as("admin.taxClasses.index");
-        router.post("/tax-classes", [AdminTaxClassesController, "store"]).as("admin.taxClasses.store");
+        router
+            .post("/tax-classes", [AdminTaxClassesController, "store"])
+            .as("admin.taxClasses.store")
+            .use(middleware.member({ can: "settings.manage" }));
         router.get("/tax-classes/:id", [AdminTaxClassesController, "show"]).as("admin.taxClasses.show");
-        router.put("/tax-classes/:id", [AdminTaxClassesController, "update"]).as("admin.taxClasses.update");
-        router.patch("/tax-classes/:id", [AdminTaxClassesController, "update"]).as("admin.taxClasses.patch");
-        router.delete("/tax-classes/:id", [AdminTaxClassesController, "destroy"]).as("admin.taxClasses.destroy");
+        router
+            .put("/tax-classes/:id", [AdminTaxClassesController, "update"])
+            .as("admin.taxClasses.update")
+            .use(middleware.member({ can: "settings.manage" }));
+        router
+            .patch("/tax-classes/:id", [AdminTaxClassesController, "update"])
+            .as("admin.taxClasses.patch")
+            .use(middleware.member({ can: "settings.manage" }));
+        router
+            .delete("/tax-classes/:id", [AdminTaxClassesController, "destroy"])
+            .as("admin.taxClasses.destroy")
+            .use(middleware.member({ can: "settings.manage" }));
 
         router.get("/reviews", [AdminReviewsController, "index"]).as("admin.reviews.index");
         router.get("/reviews/counts", [AdminReviewsController, "counts"]).as("admin.reviews.counts");
@@ -111,5 +124,4 @@ router
         router.delete("/reviews/:id", [AdminReviewsController, "destroy"]).as("admin.reviews.destroy");
     })
     .prefix("/api/v1/admin")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "catalog.manage" }));

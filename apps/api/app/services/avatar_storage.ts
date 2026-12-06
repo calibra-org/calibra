@@ -2,21 +2,21 @@ import { randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
 import sharp from "sharp";
 
-import { deleteMediaObjects, processMedia, publicUrlForKey, putObject, tenantMediaPrefix } from "#services/media_storage";
+import { deleteMediaObjects, processMedia, publicUrlForKey, putObject } from "#services/media_storage";
 import type { VariantSpec } from "#transformers/media_settings_transformer";
 
 /**
- * Profile photos (avatars) for users, on the same object-storage pipeline as the media library
+ * Profile photos (avatars), on the same object-storage pipeline as the media library
  * (`#services/media_storage`): bytes are processed in memory and written to the `media` Drive disk
  * (ArvanCloud in production, the spin's MinIO in dev, Drive's fake under Japa). Nothing touches the
- * server disk and no `media` row is created, so a photo never shows up in the shop's media library.
+ * server disk and no `media` row is created, so a photo never shows up in a shop's media library.
  *
- * **Key layout** — inside the tenant's media prefix, so a shop's objects still list / export /
- * delete together:
+ * **Key layout** — a staff account's photo belongs to the person, not to one shop
+ * (`docs/multi-workspace.md` §5.1), so it lives under the account prefix:
  *
- *   tenants/{tenantId}/media/avatars/{userId}/{stableId}-thumbnail.webp   64 × 64
- *   tenants/{tenantId}/media/avatars/{userId}/{stableId}-medium.webp      128 × 128
- *   tenants/{tenantId}/media/avatars/{userId}/{stableId}-large.webp       256 × 256
+ *   accounts/{accountId}/avatar/{stableId}-thumbnail.webp   64 × 64
+ *   accounts/{accountId}/avatar/{stableId}-medium.webp      128 × 128
+ *   accounts/{accountId}/avatar/{stableId}-large.webp       256 × 256
  *
  * `stableId` is random per upload, so a replaced photo gets new keys (objects stay `immutable`
  * cached) and the previous set is deleted once the new one is committed.
@@ -52,7 +52,7 @@ export interface StoredAvatarVariant {
     height: number;
 }
 
-/** The `users.avatar` column: `url` is the largest rendition; `variants` lists every size. */
+/** The `accounts.avatar` column: `url` is the largest rendition; `variants` lists every size. */
 export interface StoredAvatar {
     url: string;
     variants: Record<string, StoredAvatarVariant>;
@@ -66,9 +66,9 @@ export class UnsupportedAvatarError extends Error {
     }
 }
 
-/** Key prefix holding one user's avatar objects. */
-export function avatarPrefix(tenantId: bigint | number | string, userId: bigint | number | string): string {
-    return `${tenantMediaPrefix(tenantId)}/avatars/${String(userId)}`;
+/** Key prefix holding one staff account's avatar objects. */
+export function accountAvatarPrefix(accountId: bigint | number | string): string {
+    return `accounts/${String(accountId)}/avatar`;
 }
 
 /** Narrow the untyped jsonb column to a {@link StoredAvatar}, or `null` when unset / malformed. */
@@ -94,15 +94,11 @@ async function acceptedImageMime(bytes: Buffer): Promise<string> {
 }
 
 /**
- * Validate, crop and store an uploaded photo for `userId` of `tenantId`. Returns the value for
- * `users.avatar`. Throws {@link UnsupportedAvatarError} before anything is written when the bytes
- * are not an accepted image.
+ * Validate, crop and store an uploaded photo under `prefix` (e.g. {@link accountAvatarPrefix}).
+ * Returns the value for the `avatar` column. Throws {@link UnsupportedAvatarError} before anything is
+ * written when the bytes are not an accepted image.
  */
-export async function storeAvatar(
-    tmpPath: string,
-    tenantId: bigint | number | string,
-    userId: bigint | number | string,
-): Promise<StoredAvatar> {
+export async function storeAvatar(tmpPath: string, prefix: string): Promise<StoredAvatar> {
     const bytes = await fs.readFile(tmpPath);
     const mime = await acceptedImageMime(bytes);
 
@@ -112,7 +108,7 @@ export async function storeAvatar(
         throw new UnsupportedAvatarError();
     }
 
-    const keyBase = `${avatarPrefix(tenantId, userId)}/${randomBytes(16).toString("hex")}`;
+    const keyBase = `${prefix}/${randomBytes(16).toString("hex")}`;
     const variants: Record<string, StoredAvatarVariant> = {};
     await Promise.all(
         processed.variants.map(async (variant) => {

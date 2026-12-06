@@ -211,7 +211,6 @@ test.group("Stock availability / admin list, facets, export, storefront", (group
         const out = await client
             .get("/api/v1/admin/products")
             .qs({ stock_status: "outofstock", include: "facet_counts" })
-            .withGuard("api")
             .loginAs(admin);
         out.assertStatus(200);
         out.assertAgainstApiSpec();
@@ -220,36 +219,23 @@ test.group("Stock availability / admin list, facets, export, storefront", (group
 
         const facets = out.body().facets.stock_status as Record<string, number>;
         assert.deepEqual(facets, { instock: 2, outofstock: 2, onbackorder: 1 });
-        const total = await client.get("/api/v1/admin/products").withGuard("api").loginAs(admin);
+        const total = await client.get("/api/v1/admin/products").loginAs(admin);
         assert.equal(facets.instock + facets.outofstock + facets.onbackorder, total.body().meta.total);
 
-        const inStock = await client
-            .get("/api/v1/admin/products")
-            .qs({ stock_status: "instock" })
-            .withGuard("api")
-            .loginAs(admin);
+        const inStock = await client.get("/api/v1/admin/products").qs({ stock_status: "instock" }).loginAs(admin);
         assert.deepEqual(ids(inStock), sorted(mixed.product, simpleIn));
 
-        const onBackorder = await client
-            .get("/api/v1/admin/products")
-            .qs({ stock_status: "onbackorder" })
-            .withGuard("api")
-            .loginAs(admin);
+        const onBackorder = await client.get("/api/v1/admin/products").qs({ stock_status: "onbackorder" }).loginAs(admin);
         assert.deepEqual(ids(onBackorder), sorted(backorder.product));
 
         /** `stock_level` instock / outofstock are aliases of the same column. */
-        const level = await client
-            .get("/api/v1/admin/products")
-            .qs({ stock_level: "outofstock" })
-            .withGuard("api")
-            .loginAs(admin);
+        const level = await client.get("/api/v1/admin/products").qs({ stock_level: "outofstock" }).loginAs(admin);
         assert.deepEqual(ids(level), sorted(soldOut.product, simpleOut));
 
         /** `facets=` narrows the facet block. */
         const narrowed = await client
             .get("/api/v1/admin/products")
             .qs({ include: "facet_counts", facets: "stock_status" })
-            .withGuard("api")
             .loginAs(admin);
         narrowed.assertStatus(200);
         assert.deepEqual(Object.keys(narrowed.body().facets), ["stock_status"]);
@@ -269,7 +255,7 @@ test.group("Stock availability / admin list, facets, export, storefront", (group
         await createTaxableProduct({ regularPrice: 1_000_000, stockStatus: "outofstock" });
         await createTaxableProduct({ regularPrice: 1_000_000 });
 
-        const response = await client.get("/api/v1/admin/products").qs({ stock_level: "low" }).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/products").qs({ stock_level: "low" }).loginAs(admin);
         response.assertStatus(200);
         assert.sameMembers(
             response.body().data.map((row: { id: number }) => row.id),
@@ -286,7 +272,6 @@ test.group("Stock availability / admin list, facets, export, storefront", (group
         const response = await client
             .get("/api/v1/admin/products/export/count")
             .qs({ "stock_status[]": "outofstock" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         assert.equal(response.body().data.products, 1);
@@ -294,7 +279,6 @@ test.group("Stock availability / admin list, facets, export, storefront", (group
         const preview = await client
             .get("/api/v1/admin/products/export/count")
             .qs({ "stock_status[]": "instock" })
-            .withGuard("api")
             .loginAs(admin);
         assert.equal(preview.body().data.products, 1);
         assert.isAbove(Number(soldOut.product.id), 0);
@@ -331,7 +315,6 @@ test.group("Stock availability / admin stock editor", (group) => {
             const response = await client
                 .get("/api/v1/admin/products")
                 .qs({ ids: String(product.id) })
-                .withGuard("api")
                 .loginAs(admin);
             response.assertStatus(200);
             response.assertAgainstApiSpec();

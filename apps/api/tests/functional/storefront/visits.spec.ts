@@ -136,7 +136,7 @@ test.group("POST /api/v1/storefront/visits — ingestion", (group) => {
 
     test("links a signed-in shopper as a member", async ({ client, assert }) => {
         const { user, customer } = await createShopper();
-        const response = await signedBeacon(client.post(ENDPOINT), visit()).withGuard("api").loginAs(user);
+        const response = await signedBeacon(client.post(ENDPOINT), visit()).loginAs(user);
         response.assertStatus(204);
         const [session] = await sessions();
         assert.equal(Number(session.customer_id), Number(customer.id));

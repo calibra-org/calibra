@@ -188,6 +188,13 @@ export default await Env.create(new URL("../", import.meta.url), {
     ADMIN_URL_TEMPLATE: Env.schema.string.optional(),
 
     /**
+     * The one admin origin (`docs/multi-workspace.md` §2.1): every shop's admin lives at
+     * `<ADMIN_ORIGIN>/<slug>/…`. Unset → `https://<ADMIN_DOMAIN_SUFFIX>` (`https://admin.raayti.com`).
+     * The console impersonation grant's `impersonate_url` and staff mail links are built on it.
+     */
+    ADMIN_ORIGIN: Env.schema.string.optional({ format: "url", tld: false }),
+
+    /**
      * Per-tenant storefront URL template for the Composer handoff ("Customize shop" opens
      * `<shop>/__editor/start?t=…`). `{slug}` is substituted. Unset → `https://{slug}.<SHOP_DOMAIN_SUFFIX>`;
      * the spin writes the local shop host (`https://{slug}.web.local.raayti.localhost:<port>`).

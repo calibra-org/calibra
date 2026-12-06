@@ -44,10 +44,10 @@ async function file(name: string, mime = "image/webp", createdAt?: DateTime): Pr
 }
 
 const as = (client: ApiClient, user: User) => ({
-    get: (url: string, qs: Record<string, unknown> = {}) => client.get(url).qs(qs).withGuard("api").loginAs(user),
-    post: (url: string, body: object) => client.post(url).json(body).withGuard("api").loginAs(user),
-    patch: (url: string, body: object) => client.patch(url).json(body).withGuard("api").loginAs(user),
-    delete: (url: string) => client.delete(url).withGuard("api").loginAs(user),
+    get: (url: string, qs: Record<string, unknown> = {}) => client.get(url).qs(qs).loginAs(user),
+    post: (url: string, body: object) => client.post(url).json(body).loginAs(user),
+    patch: (url: string, body: object) => client.patch(url).json(body).loginAs(user),
+    delete: (url: string) => client.delete(url).loginAs(user),
 });
 
 test.group("/api/v1/admin/media folders", (group) => {

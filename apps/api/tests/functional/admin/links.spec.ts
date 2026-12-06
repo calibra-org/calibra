@@ -93,7 +93,7 @@ test.group("Link picker: search + resolve", (group) => {
             role: "customer",
             locale: "fa",
         });
-        (await client.get("/api/v1/admin/links/search").loginAs(shopper)).assertStatus(403);
+        (await client.get("/api/v1/admin/links/search").loginAs(shopper)).assertStatus(401);
     });
 
     test("ranks mixed kinds and matches however Persian is typed", async ({ client, assert }) => {

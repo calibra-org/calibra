@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminProductImportsController = () => import("#controllers/admin/catalog/product_imports_controller");
 
@@ -30,5 +30,4 @@ router
         router.get("/:id/changes", [AdminProductImportsController, "changes"]).as("admin.imports.changes");
     })
     .prefix("/api/v1/admin/products/import")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "catalog.manage" }));

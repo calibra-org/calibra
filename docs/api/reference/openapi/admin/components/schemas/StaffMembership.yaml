@@ -1,0 +1,18 @@
+title: StaffMembership
+description: One shop the account belongs to, as the shop switcher shows it.
+type: object
+properties:
+    membership_id: { type: integer, description: "The membership (`users` row) id in that shop." }
+    role: { type: string, enum: [owner, admin, staff] }
+    shop:
+        type: object
+        properties:
+            id: { type: integer }
+            slug: { type: string }
+            name: { type: string }
+            logo: { type: [string, "null"], format: uri, description: "The branding logo URL, if any." }
+            status:
+                type: string
+                description: "`active`, `suspended`, … (archived and deleted shops are left out)."
+        required: [id, slug, name, logo, status]
+required: [membership_id, role, shop]

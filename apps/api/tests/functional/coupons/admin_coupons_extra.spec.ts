@@ -53,10 +53,10 @@ test.group("GET /api/v1/admin/coupons/counts", (group) => {
         response.assertStatus(401);
     });
 
-    test("rejects non-admin sessions with 403", async ({ client }) => {
+    test("rejects shopper sessions with 401", async ({ client }) => {
         const user = await createPlain();
-        const response = await client.get("/api/v1/admin/coupons/counts").withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/coupons/counts").loginAs(user);
+        response.assertStatus(401);
     });
 
     test("buckets coupons by tab predicate", async ({ client, assert }) => {
@@ -76,7 +76,7 @@ test.group("GET /api/v1/admin/coupons/counts", (group) => {
         /** Expiring soon (within 7 days). */
         await CouponFactory.merge({ status: "active", expiresAt: now.plus({ days: 3 }), code: "SOON1" }).create();
 
-        const response = await client.get("/api/v1/admin/coupons/counts").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/coupons/counts").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 
@@ -102,11 +102,7 @@ test.group("GET /api/v1/admin/coupons/code-check", (group) => {
 
     test("returns available=true when no coupon claims the code", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const response = await client
-            .get("/api/v1/admin/coupons/code-check")
-            .qs({ code: "NEVERSEEN" })
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/coupons/code-check").qs({ code: "NEVERSEEN" }).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: { available: boolean; suggestion: string | null } };
@@ -118,11 +114,7 @@ test.group("GET /api/v1/admin/coupons/code-check", (group) => {
         const admin = await createAdmin();
         await CouponFactory.merge({ code: "WELCOME" }).create();
 
-        const response = await client
-            .get("/api/v1/admin/coupons/code-check")
-            .qs({ code: "welcome" })
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/coupons/code-check").qs({ code: "welcome" }).loginAs(admin);
 
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -133,7 +125,7 @@ test.group("GET /api/v1/admin/coupons/code-check", (group) => {
 
     test("returns invalid_length when below the 2-char floor", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const response = await client.get("/api/v1/admin/coupons/code-check").qs({ code: "A" }).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/coupons/code-check").qs({ code: "A" }).loginAs(admin);
         response.assertStatus(200);
         const body = response.body() as { data: { available: boolean; reason?: string } };
         assert.equal(body.data.available, false);
@@ -154,7 +146,6 @@ test.group("POST /api/v1/admin/coupons/:id/test", (group) => {
         const response = await client
             .post("/api/v1/admin/coupons/9999/test")
             .json({ line_items: [{ product_id: 1, quantity: 1 }] })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(404);
     });
@@ -178,7 +169,6 @@ test.group("POST /api/v1/admin/coupons/:id/test", (group) => {
                 line_items: [{ product_id: Number(product.id), quantity: 2 }],
                 country: "IR",
             })
-            .withGuard("api")
             .loginAs(admin);
 
         response.assertStatus(200);
@@ -205,7 +195,6 @@ test.group("POST /api/v1/admin/coupons/:id/test", (group) => {
         const response = await client
             .post(`/api/v1/admin/coupons/${coupon.id}/test`)
             .json({ line_items: [{ product_id: Number(product.id), quantity: 1 }] })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -228,7 +217,6 @@ test.group("POST /api/v1/admin/coupons/:id/test", (group) => {
         await client
             .post(`/api/v1/admin/coupons/${coupon.id}/test`)
             .json({ line_items: [{ product_id: Number(product.id), quantity: 1 }] })
-            .withGuard("api")
             .loginAs(admin);
 
         const rows = await Coupon.query().where("id", Number(coupon.id)).withCount("redemptions").firstOrFail();
@@ -255,7 +243,7 @@ test.group("GET /api/v1/admin/coupons/export", (group) => {
             amountPercent: null,
         }).create();
 
-        const response = await client.get("/api/v1/admin/coupons/export").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/coupons/export").loginAs(admin);
         response.assertStatus(200);
 
         const body = response.text();
@@ -276,11 +264,7 @@ test.group("GET /api/v1/admin/coupons/export", (group) => {
         await CouponFactory.merge({ code: "FREESHIP", discountType: "free_shipping", amountPercent: null }).create();
         await CouponFactory.merge({ code: "TENOFF", discountType: "percent", amountPercent: "10" }).create();
 
-        const filtered = await client
-            .get("/api/v1/admin/coupons/export")
-            .qs({ discount_type: "percent" })
-            .withGuard("api")
-            .loginAs(admin);
+        const filtered = await client.get("/api/v1/admin/coupons/export").qs({ discount_type: "percent" }).loginAs(admin);
         filtered.assertStatus(200);
         const body = filtered.text();
         assert.notMatch(body, /FREESHIP/);

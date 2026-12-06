@@ -51,7 +51,7 @@ test.group("POST /api/v1/admin/orders/:order_id/refunds (full)", (group) => {
         assert.equal(order.status, OrderStatus.Refunded);
     });
 
-    test("non-admin caller → 403", async ({ client }) => {
+    test("shopper caller → 401", async ({ client }) => {
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const order = await makeDraftOrder({
             customerId: null,
@@ -74,7 +74,7 @@ test.group("POST /api/v1/admin/orders/:order_id/refunds (full)", (group) => {
             .post(`/api/v1/admin/orders/${order.id}/refunds`)
             .loginAs(customer)
             .json({ amount_minor: 1_000_000 });
-        response.assertStatus(403);
+        response.assertStatus(401);
     });
 
     test("already-refunded order returns 409", async ({ client }) => {

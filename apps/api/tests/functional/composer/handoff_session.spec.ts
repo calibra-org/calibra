@@ -33,28 +33,27 @@ test.group("Composer handoff (admin → shop)", (group) => {
         await useTemplate("default");
     });
 
-    test("requires an authenticated owner: anonymous 401, a customer token 403", async ({ client }) => {
+    test("requires an authenticated owner: anonymous 401, a customer token 401", async ({ client }) => {
         (await client.post("/api/v1/admin/composer/handoff").json({})).assertStatus(401);
         const shopper = await createCustomer();
-        (await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(shopper).json({})).assertStatus(403);
+        (await client.post("/api/v1/admin/composer/handoff").loginAs(shopper).json({})).assertStatus(401);
     });
 
-    test("an owner of another shop is refused (403)", async ({ client }) => {
+    test("an owner of another shop gets the shared not-found (404)", async ({ client }) => {
         await ensureOtherTenant();
         const owner = await createOwner();
         const res = await client
             .post("/api/v1/admin/composer/handoff")
             .header("X-Raayti-Tenant", OTHER_TENANT_SLUG)
-            .withGuard("api")
             .loginAs(owner)
             .json({});
-        res.assertStatus(403);
+        res.assertStatus(404);
         await dropOtherTenant();
     });
 
     test("the owner mints a one-time start URL on the shop domain, audited", async ({ client, assert }) => {
         const owner = await createOwner();
-        const res = await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(owner).json({ page: "product" });
+        const res = await client.post("/api/v1/admin/composer/handoff").loginAs(owner).json({ page: "product" });
         res.assertStatus(201);
         res.assertAgainstApiSpec();
         const body = res.body() as { data: { start_url: string; expires_at: string } };
@@ -71,13 +70,13 @@ test.group("Composer handoff (admin → shop)", (group) => {
     test("every owner of the shop can mint (a shop may have several)", async ({ client }) => {
         await createOwner({ name: "First" });
         const second = await createOwner({ name: "Second" });
-        (await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(second).json({})).assertStatus(201);
+        (await client.post("/api/v1/admin/composer/handoff").loginAs(second).json({})).assertStatus(201);
     });
 
     test("a template without a Composer manifest is refused", async ({ client }) => {
         await useTemplate("default");
         const owner = await createOwner();
-        const res = await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(owner).json({});
+        const res = await client.post("/api/v1/admin/composer/handoff").loginAs(owner).json({});
         res.assertStatus(409);
         res.assertBodyContains({ errors: [{ code: "E_COMPOSER_NOT_COMPOSABLE" }] });
     });
@@ -85,9 +84,9 @@ test.group("Composer handoff (admin → shop)", (group) => {
     test("is rate limited per admin", async ({ client }) => {
         const owner = await createOwner();
         for (let i = 0; i < 10; i += 1) {
-            (await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(owner).json({})).assertStatus(201);
+            (await client.post("/api/v1/admin/composer/handoff").loginAs(owner).json({})).assertStatus(201);
         }
-        (await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(owner).json({})).assertStatus(429);
+        (await client.post("/api/v1/admin/composer/handoff").loginAs(owner).json({})).assertStatus(429);
     });
 });
 

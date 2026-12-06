@@ -86,3 +86,19 @@ export async function makeUser(attributes: UserAttributes, options?: { client?: 
     }
     return User.create(attributes as Partial<User>, options);
 }
+
+/**
+ * A raw global account token (`act_…`) for a membership's account, for specs that set the
+ * `Authorization` header by hand (statement budgets, raw concurrency). `abilities` / `options` let a
+ * spec mint a console impersonation token (`impersonationAbilities`).
+ */
+export async function staffBearer(
+    member: User,
+    abilities?: string[],
+    options?: { expiresIn?: string | number },
+): Promise<string> {
+    if (member.accountId === null || member.accountId === undefined)
+        throw new Error("staffBearer: the membership has no account");
+    const account = await Account.findOrFail(member.accountId);
+    return (await Account.accessTokens.create(account, abilities, options)).value!.release();
+}

@@ -38,15 +38,15 @@ test.group("GET /api/v1/admin/insights/customers", (group) => {
         response.assertStatus(401);
     });
 
-    test("rejects non-admin sessions with 403", async ({ client }) => {
+    test("rejects shopper sessions with 401", async ({ client }) => {
         const user = await plainUser();
-        const response = await client.get("/api/v1/admin/insights/customers").withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/insights/customers").loginAs(user);
+        response.assertStatus(401);
     });
 
     test("returns the full insights payload with 30-day sparklines", async ({ client, assert }) => {
         const admin = await adminUser();
-        const response = await client.get("/api/v1/admin/insights/customers").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/insights/customers").loginAs(admin);
 
         response.assertStatus(200);
         response.assertAgainstApiSpec();

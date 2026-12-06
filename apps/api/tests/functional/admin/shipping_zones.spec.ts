@@ -26,11 +26,11 @@ test.group("/api/v1/admin/shipping-zones", (group) => {
         return cleanup;
     });
 
-    test("unauthenticated → 401, non-admin → 403", async ({ client }) => {
+    test("unauthenticated → 401, shopper token → 401", async ({ client }) => {
         (await client.get("/api/v1/admin/shipping-zones")).assertStatus(401);
         const customer = await createUser("customer");
-        const response = await client.get("/api/v1/admin/shipping-zones").withGuard("api").loginAs(customer);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/shipping-zones").loginAs(customer);
+        response.assertStatus(401);
     });
 
     test("index lists zones with locations and method counts, fallback last", async ({ client, assert }) => {
@@ -39,7 +39,7 @@ test.group("/api/v1/admin/shipping-zones", (group) => {
         const method = await ShippingMethod.create({ code: "flat_rate", titleDefault: "Flat" });
         await ShippingZoneMethod.create({ zoneId: tehran.id, methodId: method.id, settings: {} });
 
-        const response = await client.get("/api/v1/admin/shipping-zones").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/shipping-zones").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const rows = response.body().data as Array<{ name: string; locations: unknown[]; method_count: number }>;
@@ -54,7 +54,6 @@ test.group("/api/v1/admin/shipping-zones", (group) => {
     test("store canonicalises and de-duplicates locations", async ({ client, assert }) => {
         const response = await client
             .post("/api/v1/admin/shipping-zones")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 name: "Tehran + Alborz",
@@ -81,7 +80,6 @@ test.group("/api/v1/admin/shipping-zones", (group) => {
     test("store rejects an unknown state code with 422", async ({ client }) => {
         const response = await client
             .post("/api/v1/admin/shipping-zones")
-            .withGuard("api")
             .loginAs(admin)
             .json({ name: "Nowhere", locations: [{ type: "state", code: "XX-99" }] });
         response.assertStatus(422);
@@ -92,21 +90,13 @@ test.group("/api/v1/admin/shipping-zones", (group) => {
         assert,
     }) => {
         const zone = await ShippingZone.create({ name: "Iran", isFallback: false });
-        const promoted = await client
-            .patch(`/api/v1/admin/shipping-zones/${zone.id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ is_fallback: true });
+        const promoted = await client.patch(`/api/v1/admin/shipping-zones/${zone.id}`).loginAs(admin).json({ is_fallback: true });
         promoted.assertStatus(200);
         promoted.assertAgainstApiSpec();
         assert.isTrue((await ShippingZone.findOrFail(zone.id)).isFallback);
         assert.isFalse((await ShippingZone.findOrFail(fallback.id)).isFallback);
 
-        const demote = await client
-            .patch(`/api/v1/admin/shipping-zones/${zone.id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ is_fallback: false });
+        const demote = await client.patch(`/api/v1/admin/shipping-zones/${zone.id}`).loginAs(admin).json({ is_fallback: false });
         demote.assertStatus(422);
     });
 
@@ -116,7 +106,6 @@ test.group("/api/v1/admin/shipping-zones", (group) => {
 
         const replaced = await client
             .patch(`/api/v1/admin/shipping-zones/${zone.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 locations: [
@@ -131,7 +120,6 @@ test.group("/api/v1/admin/shipping-zones", (group) => {
 
         const same = await client
             .patch(`/api/v1/admin/shipping-zones/${zone.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 locations: [
@@ -145,7 +133,7 @@ test.group("/api/v1/admin/shipping-zones", (group) => {
     });
 
     test("delete removes the zone with its locations and methods; the fallback can't be deleted", async ({ client, assert }) => {
-        const refused = await client.delete(`/api/v1/admin/shipping-zones/${fallback.id}`).withGuard("api").loginAs(admin);
+        const refused = await client.delete(`/api/v1/admin/shipping-zones/${fallback.id}`).loginAs(admin);
         refused.assertStatus(409);
 
         const zone = await ShippingZone.create({ name: "Temp", isFallback: false });
@@ -153,7 +141,7 @@ test.group("/api/v1/admin/shipping-zones", (group) => {
         const method = await ShippingMethod.create({ code: "flat_rate", titleDefault: "Flat" });
         await ShippingZoneMethod.create({ zoneId: zone.id, methodId: method.id, settings: {} });
 
-        const deleted = await client.delete(`/api/v1/admin/shipping-zones/${zone.id}`).withGuard("api").loginAs(admin);
+        const deleted = await client.delete(`/api/v1/admin/shipping-zones/${zone.id}`).loginAs(admin);
         deleted.assertStatus(204);
         assert.isNull(await ShippingZone.find(zone.id));
         assert.lengthOf(await ShippingZoneLocation.query().where("zone_id", Number(zone.id)), 0);
@@ -161,7 +149,7 @@ test.group("/api/v1/admin/shipping-zones", (group) => {
     });
 
     test("show 404s for a missing zone", async ({ client }) => {
-        const response = await client.get("/api/v1/admin/shipping-zones/999999").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/shipping-zones/999999").loginAs(admin);
         response.assertStatus(404);
     });
 });

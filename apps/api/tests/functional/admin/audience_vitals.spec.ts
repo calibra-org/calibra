@@ -101,14 +101,14 @@ test.group("GET /api/v1/admin/reports/audience/vitals", (group) => {
         (await client.get(ENDPOINT).qs(windowQuery())).assertStatus(401);
     });
 
-    test("rejects non-admin sessions with 403", async ({ client }) => {
+    test("rejects shopper sessions with 401", async ({ client }) => {
         const { user } = await createShopper();
-        (await client.get(ENDPOINT).qs(windowQuery()).withGuard("api").loginAs(user)).assertStatus(403);
+        (await client.get(ENDPOINT).qs(windowQuery()).loginAs(user)).assertStatus(401);
     });
 
     test("a shop with no samples answers has_data false with empty cells", async ({ client, assert }) => {
         const admin = await adminUser();
-        const response = await client.get(ENDPOINT).qs(windowQuery()).withGuard("api").loginAs(admin);
+        const response = await client.get(ENDPOINT).qs(windowQuery()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body();
@@ -130,7 +130,7 @@ test.group("GET /api/v1/admin/reports/audience/vitals", (group) => {
     test("reports exact p75s, rating counts, slices, worst pages and the daily trend", async ({ client, assert }) => {
         await seedShop();
         const admin = await adminUser();
-        const response = await client.get(ENDPOINT).qs(windowQuery()).withGuard("api").loginAs(admin);
+        const response = await client.get(ENDPOINT).qs(windowQuery()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body();
@@ -201,7 +201,6 @@ test.group("GET /api/v1/admin/reports/audience/vitals", (group) => {
         const response = await client
             .get(ENDPOINT)
             .qs({ date_from: old, date_to: DateTime.fromISO(old).plus({ days: 1 }).toISODate()! })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -214,18 +213,18 @@ test.group("GET /api/v1/admin/reports/audience/vitals", (group) => {
     test("cached per window: a warm hit skips the query and the rollup busts it", async ({ client, assert }) => {
         await seedShop();
         const admin = await adminUser();
-        const first = await client.get(ENDPOINT).qs(windowQuery()).withGuard("api").loginAs(admin);
+        const first = await client.get(ENDPOINT).qs(windowQuery()).loginAs(admin);
         const lcpOf = (body: { metrics: Array<{ metric: string; samples: number }> }) =>
             body.metrics.find((m) => m.metric === "LCP")!.samples;
         assert.equal(lcpOf(first.body()), 6);
 
         await seedVitals([{ metric: "LCP", value: 900, occurredAt: noon(0) }]);
-        const warm = await client.get(ENDPOINT).qs(windowQuery()).withGuard("api").loginAs(admin);
+        const warm = await client.get(ENDPOINT).qs(windowQuery()).loginAs(admin);
         warm.assertAgainstApiSpec();
         assert.equal(lcpOf(warm.body()), 6, "served from cache");
 
         await rollupAudience(today(), today());
-        const fresh = await client.get(ENDPOINT).qs(windowQuery()).withGuard("api").loginAs(admin);
+        const fresh = await client.get(ENDPOINT).qs(windowQuery()).loginAs(admin);
         assert.equal(lcpOf(fresh.body()), 7, "the rollup busted the Audience tag");
     });
 
@@ -234,7 +233,6 @@ test.group("GET /api/v1/admin/reports/audience/vitals", (group) => {
         const response = await client
             .get(ENDPOINT)
             .qs({ date_from: today(), date_to: daysAgo(3) })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(422);
     });

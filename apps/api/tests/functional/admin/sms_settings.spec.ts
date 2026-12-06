@@ -42,11 +42,11 @@ test.group("/api/v1/admin/settings/sms", (group) => {
     group.each.teardown(() => unmockFetch());
     group.teardown(() => restoreMessagingDefaults());
 
-    test("unauthenticated → 401, non-admin → 403", async ({ client }) => {
+    test("unauthenticated → 401, shopper token → 401", async ({ client }) => {
         (await client.get(URL)).assertStatus(401);
         const customer = await UserFactory.create();
-        (await client.get(URL).loginAs(customer)).assertStatus(403);
-        (await client.post(`${URL}/test`).loginAs(customer).json({ to: "09121234567" })).assertStatus(403);
+        (await client.get(URL).loginAs(customer)).assertStatus(401);
+        (await client.post(`${URL}/test`).loginAs(customer).json({ to: "09121234567" })).assertStatus(401);
     });
 
     test("defaults to the platform account", async ({ client, assert }) => {

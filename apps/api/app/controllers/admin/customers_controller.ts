@@ -3,6 +3,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
+import { requireCapability } from "#middleware/member_middleware";
 import Customer from "#models/customer";
 import CustomerDownload from "#models/customer_download";
 import User from "#models/user";
@@ -318,7 +319,14 @@ export default class AdminCustomersController {
      * customer (user without customer or vice versa) is never possible.
      */
     async store(ctx: HttpContext) {
+        /**
+         * Choosing a shopper's password is admin+ (`customers.impersonate`, §4.2); staff send a
+         * set-password link. Checked on the raw body first, so the refusal never depends on the rest of
+         * the form validating.
+         */
+        if (ctx.request.input("password")) requireCapability(ctx, "customers.impersonate");
         const payload = await ctx.request.validateUsing(adminCustomerCreateValidator);
+        if (payload.password) requireCapability(ctx, "customers.impersonate");
 
         const wantsUser = Boolean(payload.email || payload.password);
         if (wantsUser && (!payload.email || !payload.password)) {
@@ -453,7 +461,12 @@ export default class AdminCustomersController {
      * status-change grouped under one trx so any failure rolls every change back.
      */
     async batch(ctx: HttpContext) {
+        const raw = ctx.request.input("create");
+        if (Array.isArray(raw) && raw.some((item) => item && typeof item === "object" && "password" in item && item.password)) {
+            requireCapability(ctx, "customers.impersonate");
+        }
         const payload = await ctx.request.validateUsing(adminCustomerBatchValidator);
+        if ((payload.create ?? []).some((item) => item.password)) requireCapability(ctx, "customers.impersonate");
 
         const result = await withTenantTransaction(async (trx) => {
             const created: Customer[] = [];

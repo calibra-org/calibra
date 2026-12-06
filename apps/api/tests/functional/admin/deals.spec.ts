@@ -33,7 +33,7 @@ test.group("Admin deals", (group) => {
             role: "customer",
             locale: "fa",
         });
-        (await client.get("/api/v1/admin/deals").loginAs(shopper)).assertStatus(403);
+        (await client.get("/api/v1/admin/deals").loginAs(shopper)).assertStatus(401);
     });
 
     test("creates a deal, lists it with its status and counts, and audits it", async ({ client, assert }) => {

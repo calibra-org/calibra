@@ -1,0 +1,47 @@
+operationId: staffAuthHandoffExchange
+summary: Exchange a signup handoff code
+description: >
+    Called server-side by the admin's `/api/signup-handoff` route right after self-serve signup. The
+    single-use `sgh_` code (120 seconds) names its shop; the answer signs the new owner in. Unknown →
+    404 `E_SIGNUP_HANDOFF_INVALID`, spent or expired → 410 `E_SIGNUP_HANDOFF_EXPIRED`, the membership is
+    no longer owner or admin → 403. A prefetch (`Sec-Purpose: prefetch`) is `204` and spends nothing.
+tags: [Staff]
+security: []
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [code]
+                properties:
+                    code: { type: string, maxLength: 200 }
+responses:
+    "200":
+        description: Signed in.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StaffSession.yaml" }
+    "204":
+        description: A prefetch; nothing was spent.
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "410":
+        description: The code was already used or has expired.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../../common/components/schemas/BasicMessage.yaml" }

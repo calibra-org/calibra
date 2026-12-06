@@ -65,15 +65,15 @@ test.group("GET /api/v1/admin/reports/audience", (group) => {
         response.assertStatus(401);
     });
 
-    test("rejects non-admin sessions with 403", async ({ client }) => {
+    test("rejects shopper sessions with 401", async ({ client }) => {
         const { user } = await createShopper();
-        const response = await client.get("/api/v1/admin/reports/audience").qs(windowQuery()).withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/reports/audience").qs(windowQuery()).loginAs(user);
+        response.assertStatus(401);
     });
 
     test("an empty shop answers with zeros and has_data false", async ({ client, assert }) => {
         const admin = await adminUser();
-        const response = await client.get("/api/v1/admin/reports/audience").qs(windowQuery()).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/audience").qs(windowQuery()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body();
@@ -93,7 +93,6 @@ test.group("GET /api/v1/admin/reports/audience", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/audience")
             .qs({ ...windowQuery(), interval: "day" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -126,7 +125,6 @@ test.group("GET /api/v1/admin/reports/audience", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/audience")
             .qs({ date_from: today(), date_to: today(), compare_from: daysAgo(1), compare_to: daysAgo(1) })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -139,7 +137,6 @@ test.group("GET /api/v1/admin/reports/audience", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/audience")
             .qs({ date_from: today(), date_to: daysAgo(3) })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(422);
     });
@@ -148,7 +145,7 @@ test.group("GET /api/v1/admin/reports/audience", (group) => {
         await seedShop();
         const admin = await adminUser();
         const fetch = async () => {
-            const response = await client.get("/api/v1/admin/reports/audience").qs(windowQuery()).withGuard("api").loginAs(admin);
+            const response = await client.get("/api/v1/admin/reports/audience").qs(windowQuery()).loginAs(admin);
             response.assertStatus(200);
             response.assertAgainstApiSpec();
             return response.body().totals.sessions as number;
@@ -178,20 +175,14 @@ test.group("GET /api/v1/admin/reports/audience/sources + /pages", (group) => {
         const { user } = await createShopper();
         for (const path of ["sources", "pages"]) {
             (await client.get(`/api/v1/admin/reports/audience/${path}`).qs(windowQuery())).assertStatus(401);
-            (
-                await client.get(`/api/v1/admin/reports/audience/${path}`).qs(windowQuery()).withGuard("api").loginAs(user)
-            ).assertStatus(403);
+            (await client.get(`/api/v1/admin/reports/audience/${path}`).qs(windowQuery()).loginAs(user)).assertStatus(401);
         }
     });
 
     test("sources rank by visits with category and name", async ({ client, assert }) => {
         await seedShop();
         const admin = await adminUser();
-        const response = await client
-            .get("/api/v1/admin/reports/audience/sources")
-            .qs(windowQuery())
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/audience/sources").qs(windowQuery()).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const rows = response.body().data;
@@ -209,7 +200,6 @@ test.group("GET /api/v1/admin/reports/audience/sources + /pages", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/audience/sources")
             .qs({ ...windowQuery(), limit: 2, page: 2, order_by: "conversion_rate", order_dir: "desc" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -220,11 +210,7 @@ test.group("GET /api/v1/admin/reports/audience/sources + /pages", (group) => {
     test("landing pages and all pages", async ({ client, assert }) => {
         await seedShop();
         const admin = await adminUser();
-        const landing = await client
-            .get("/api/v1/admin/reports/audience/pages")
-            .qs(windowQuery())
-            .withGuard("api")
-            .loginAs(admin);
+        const landing = await client.get("/api/v1/admin/reports/audience/pages").qs(windowQuery()).loginAs(admin);
         landing.assertStatus(200);
         landing.assertAgainstApiSpec();
         assert.deepEqual(
@@ -235,7 +221,6 @@ test.group("GET /api/v1/admin/reports/audience/sources + /pages", (group) => {
         const pages = await client
             .get("/api/v1/admin/reports/audience/pages")
             .qs({ ...windowQuery(), kind: "page", order_by: "pageviews" })
-            .withGuard("api")
             .loginAs(admin);
         pages.assertStatus(200);
         pages.assertAgainstApiSpec();
@@ -250,7 +235,6 @@ test.group("GET /api/v1/admin/reports/audience/sources + /pages", (group) => {
         const response = await client
             .get("/api/v1/admin/reports/audience/sources")
             .qs({ ...windowQuery(), format: "csv" })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         assert.include(response.header("content-type"), "text/csv");

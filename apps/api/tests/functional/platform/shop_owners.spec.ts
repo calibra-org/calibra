@@ -3,6 +3,7 @@ import { test } from "@japa/runner";
 
 import { AccountFactory } from "#database/factories/account_factory";
 import User from "#models/user";
+import { staffBearer } from "#tests/helpers/members";
 import { admin, operatorToken, provisionShop, resetPlatformFixtures, uid } from "#tests/helpers/platform";
 
 /**
@@ -21,10 +22,10 @@ async function shopWithOwner(client: ApiClient) {
     return { pat, slug, shop: shop as { id: number; owner_credentials: { login: string; temporary_password: string } | null } };
 }
 
+/** A global account token (`act_`) for the membership's account. */
 async function bearerFor(userId: number): Promise<string> {
     const user = (await User.query({ client: admin() }).where("id", userId).firstOrFail()) as User;
-    const token = await User.accessTokens.create(user);
-    return token.value!.release();
+    return staffBearer(user);
 }
 
 test.group("Platform shop owners", (group) => {
@@ -178,7 +179,10 @@ test.group("Platform shop owners", (group) => {
         ).assertStatus(404);
     });
 
-    test("removing an owner is soft: tokens die, the account lives, history keeps naming them", async ({ client, assert }) => {
+    test("removing an owner is soft: the shop answers 404, the account lives, history keeps naming them", async ({
+        client,
+        assert,
+    }) => {
         const { pat, slug, shop } = await shopWithOwner(client);
         const added = await client
             .post(`/api/v1/platform/tenants/${shop.id}/owners`)
@@ -206,8 +210,11 @@ test.group("Platform shop owners", (group) => {
         assert.isOk(await admin().from("accounts").where("id", row.account_id).first(), "the account outlives the membership");
         assert.lengthOf(await admin().from("auth_access_tokens").where("tokenable_id", Number(owner.id)), 0);
         (
-            await client.get("/api/v1/auth/me").header("X-Raayti-Tenant", slug).header("Authorization", `Bearer ${bearer}`)
-        ).assertStatus(401);
+            await client
+                .get("/api/v1/admin/membership")
+                .header("X-Raayti-Tenant", slug)
+                .header("Authorization", `Bearer ${bearer}`)
+        ).assertStatus(404);
         const audit = await admin()
             .from("platform_audit_log")
             .where("action", "tenant.owner_remove")

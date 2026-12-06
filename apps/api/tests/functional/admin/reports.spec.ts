@@ -54,10 +54,10 @@ test.group("GET /api/v1/admin/reports/top-products", (group) => {
         response.assertStatus(401);
     });
 
-    test("rejects non-admin sessions with 403", async ({ client }) => {
+    test("rejects shopper sessions with 401", async ({ client }) => {
         const user = await plainUser();
-        const response = await client.get("/api/v1/admin/reports/top-products").withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/reports/top-products").loginAs(user);
+        response.assertStatus(401);
     });
 
     test("ranks products by gross revenue across completed + processing orders", async ({ client, assert }) => {
@@ -83,7 +83,7 @@ test.group("GET /api/v1/admin/reports/top-products", (group) => {
         });
         await advanceOrderTo(orderB, OrderStatus.Processing);
 
-        const response = await client.get("/api/v1/admin/reports/top-products").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/top-products").loginAs(admin);
 
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -122,7 +122,7 @@ test.group("GET /api/v1/admin/reports/top-products", (group) => {
         cancelled.status = OrderStatus.Cancelled;
         await cancelled.save();
 
-        const response = await client.get("/api/v1/admin/reports/top-products").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/top-products").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.deepEqual(response.body().data, []);
@@ -150,12 +150,12 @@ test.group("GET /api/v1/admin/reports/top-products", (group) => {
         await advanceOrderTo(staleOrder, OrderStatus.Completed);
         await backdate(staleOrder, 60);
 
-        const wide = await client.get("/api/v1/admin/reports/top-products").qs({ days: 90 }).withGuard("api").loginAs(admin);
+        const wide = await client.get("/api/v1/admin/reports/top-products").qs({ days: 90 }).loginAs(admin);
         wide.assertStatus(200);
         wide.assertAgainstApiSpec();
         assert.equal((wide.body().data as unknown[]).length, 2);
 
-        const narrow = await client.get("/api/v1/admin/reports/top-products").qs({ days: 7 }).withGuard("api").loginAs(admin);
+        const narrow = await client.get("/api/v1/admin/reports/top-products").qs({ days: 7 }).loginAs(admin);
         narrow.assertStatus(200);
         narrow.assertAgainstApiSpec();
         const narrowData = narrow.body().data as { product_id: number }[];
@@ -176,7 +176,7 @@ test.group("GET /api/v1/admin/reports/top-products", (group) => {
             await advanceOrderTo(order, OrderStatus.Completed);
         }
 
-        const response = await client.get("/api/v1/admin/reports/top-products").qs({ limit: 2 }).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/top-products").qs({ limit: 2 }).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.equal((response.body().data as unknown[]).length, 2);
@@ -184,11 +184,7 @@ test.group("GET /api/v1/admin/reports/top-products", (group) => {
 
     test("rejects invalid query params (days > 365)", async ({ client }) => {
         const admin = await adminUser();
-        const response = await client
-            .get("/api/v1/admin/reports/top-products")
-            .qs({ days: 9999 })
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/reports/top-products").qs({ days: 9999 }).loginAs(admin);
         response.assertStatus(422);
     });
 });

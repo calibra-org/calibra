@@ -20,7 +20,7 @@ test.group("Admin products — trash, restore, force-delete, counts", (group) =>
 
     test("DELETE soft-deletes the product (deleted_at is set)", async ({ client, assert }) => {
         const product = await createProduct({ fa: { name: "حذف" }, en: { name: "Trashy" } });
-        const res = await client.delete(`/api/v1/admin/products/${product.id}`).withGuard("api").loginAs(admin);
+        const res = await client.delete(`/api/v1/admin/products/${product.id}`).loginAs(admin);
         res.assertStatus(204);
         const reloaded = await Product.query().where("id", Number(product.id)).first();
         assert.isNotNull(reloaded);
@@ -33,12 +33,12 @@ test.group("Admin products — trash, restore, force-delete, counts", (group) =>
         trashed.deletedAt = DateTime.utc();
         await trashed.save();
 
-        const onlyTrash = await client.get("/api/v1/admin/products?only_trashed=1").withGuard("api").loginAs(admin);
+        const onlyTrash = await client.get("/api/v1/admin/products?only_trashed=1").loginAs(admin);
         onlyTrash.assertStatus(200);
         assert.equal(onlyTrash.body().meta.total, 1);
         assert.equal(onlyTrash.body().data[0].id, Number(trashed.id));
 
-        const liveOnly = await client.get("/api/v1/admin/products").withGuard("api").loginAs(admin);
+        const liveOnly = await client.get("/api/v1/admin/products").loginAs(admin);
         liveOnly.assertStatus(200);
         assert.equal(liveOnly.body().meta.total, 1);
         assert.equal(liveOnly.body().data[0].id, Number(live.id));
@@ -49,7 +49,7 @@ test.group("Admin products — trash, restore, force-delete, counts", (group) =>
         product.deletedAt = DateTime.utc();
         await product.save();
 
-        const res = await client.post(`/api/v1/admin/products/${product.id}/restore`).withGuard("api").loginAs(admin);
+        const res = await client.post(`/api/v1/admin/products/${product.id}/restore`).loginAs(admin);
         res.assertStatus(200);
         assert.isNull(res.body().data.deleted_at);
 
@@ -67,7 +67,6 @@ test.group("Admin products — trash, restore, force-delete, counts", (group) =>
 
         const res = await client
             .post("/api/v1/admin/products/restore")
-            .withGuard("api")
             .loginAs(admin)
             .json({ ids: [Number(a.id), Number(b.id)] });
         res.assertStatus(200);
@@ -82,7 +81,7 @@ test.group("Admin products — trash, restore, force-delete, counts", (group) =>
     test("DELETE ?force=1 hard-deletes when no active order references the product", async ({ client, assert }) => {
         const product = await createProduct({ fa: { name: "حذف کامل" }, en: { name: "Force kill" } });
         const id = Number(product.id);
-        const res = await client.delete(`/api/v1/admin/products/${id}?force=1`).withGuard("api").loginAs(admin);
+        const res = await client.delete(`/api/v1/admin/products/${id}?force=1`).loginAs(admin);
         res.assertStatus(204);
         const stillThere = await Product.query().where("id", id).first();
         assert.isNull(stillThere ?? null);
@@ -95,7 +94,7 @@ test.group("Admin products — trash, restore, force-delete, counts", (group) =>
         trashed.deletedAt = DateTime.utc();
         await trashed.save();
 
-        const res = await client.get("/api/v1/admin/products/counts").withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/products/counts").loginAs(admin);
         res.assertStatus(200);
         const data = res.body().data;
         assert.equal(data.publish, 1);
@@ -122,7 +121,6 @@ test.group("Admin products — trash, restore, force-delete, counts", (group) =>
         const res = await client
             .get("/api/v1/admin/products/counts")
             .qs({ category: String(category.id) })
-            .withGuard("api")
             .loginAs(admin);
         res.assertStatus(200);
         const data = res.body().data;
@@ -146,7 +144,7 @@ test.group("Admin products — trash, restore, force-delete, counts", (group) =>
         await onSale.save();
         void noSale;
 
-        const res = await client.get("/api/v1/admin/products?on_sale=1").withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/products?on_sale=1").loginAs(admin);
         res.assertStatus(200);
         assert.equal(res.body().meta.total, 1);
         assert.equal(res.body().data[0].id, Number(onSale.id));

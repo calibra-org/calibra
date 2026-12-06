@@ -43,10 +43,10 @@ test.group("/api/v1/admin/customers", (group) => {
         await truncatePhase03Tables();
     });
 
-    test("non-admin user gets 403", async ({ client }) => {
+    test("a shopper token gets 401", async ({ client }) => {
         const { user } = await createPlainCustomer("nope@raayti.dev");
-        const response = await client.get("/api/v1/admin/customers").withGuard("api").loginAs(user);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/customers").loginAs(user);
+        response.assertStatus(401);
     });
 
     test("admin can list and search customers", async ({ client, assert }) => {
@@ -54,13 +54,13 @@ test.group("/api/v1/admin/customers", (group) => {
         await createPlainCustomer("alice@raayti.dev");
         await createPlainCustomer("bob@raayti.dev");
 
-        const list = await client.get("/api/v1/admin/customers").withGuard("api").loginAs(admin);
+        const list = await client.get("/api/v1/admin/customers").loginAs(admin);
         list.assertStatus(200);
         list.assertAgainstApiSpec();
         /** Default list excludes admins per Customer ≠ User: only the two plain customers come back. */
         assert.equal(list.body().data.length, 2);
 
-        const search = await client.get("/api/v1/admin/customers").qs({ q: "alice" }).withGuard("api").loginAs(admin);
+        const search = await client.get("/api/v1/admin/customers").qs({ q: "alice" }).loginAs(admin);
         search.assertStatus(200);
         search.assertAgainstApiSpec();
         const matched = search.body().data as Array<{ user: { email: string } | null }>;
@@ -75,7 +75,7 @@ test.group("/api/v1/admin/customers", (group) => {
         await CustomerAddress.create({ ...address, customerId: alice.customer.id, city: "تهران", postcode: "1965843311" });
         await CustomerAddress.create({ ...address, customerId: bob.customer.id, city: "شیراز", postcode: "7134567890" });
 
-        const search = await client.get("/api/v1/admin/customers").qs({ q: "19658" }).withGuard("api").loginAs(admin);
+        const search = await client.get("/api/v1/admin/customers").qs({ q: "19658" }).loginAs(admin);
         search.assertStatus(200);
         search.assertAgainstApiSpec();
         const emails = (search.body().data as Array<{ user: { email: string } | null }>).map((row) => row.user?.email);
@@ -88,13 +88,9 @@ test.group("/api/v1/admin/customers", (group) => {
         const address = { kind: "shipping" as const, firstName: "C", lastName: "U", addressLine1: "خیابان", country: "IR" };
         await CustomerAddress.create({ ...address, customerId: alice.customer.id, city: "شیراز", isDefault: false });
         await CustomerAddress.create({ ...address, customerId: alice.customer.id, city: "تهران", isDefault: true });
-        await client
-            .post(`/api/v1/admin/customers/${alice.customer.id}/tags`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ tag: "VIP" });
+        await client.post(`/api/v1/admin/customers/${alice.customer.id}/tags`).loginAs(admin).json({ tag: "VIP" });
 
-        const show = await client.get(`/api/v1/admin/customers/${alice.customer.id}`).withGuard("api").loginAs(admin);
+        const show = await client.get(`/api/v1/admin/customers/${alice.customer.id}`).loginAs(admin);
         show.assertStatus(200);
         show.assertAgainstApiSpec();
         const data = show.body().data as {
@@ -115,10 +111,9 @@ test.group("/api/v1/admin/customers", (group) => {
 
         const detach = await client
             .delete(`/api/v1/admin/customers/${alice.customer.id}/tags/${data.tag_items[0].id}`)
-            .withGuard("api")
             .loginAs(admin);
         detach.assertStatus(204);
-        const after = await client.get(`/api/v1/admin/customers/${alice.customer.id}`).withGuard("api").loginAs(admin);
+        const after = await client.get(`/api/v1/admin/customers/${alice.customer.id}`).loginAs(admin);
         assert.deepEqual(after.body().data.tag_items, []);
     });
 
@@ -127,7 +122,6 @@ test.group("/api/v1/admin/customers", (group) => {
         for (const role of ["owner", "admin", "staff"]) {
             const response = await client
                 .post("/api/v1/admin/customers")
-                .withGuard("api")
                 .loginAs(admin)
                 .json({
                     email: `new-${role}@raayti.dev`,
@@ -146,7 +140,7 @@ test.group("/api/v1/admin/customers", (group) => {
         const admin = await createAdmin();
         const { user, customer } = await createPlainCustomer("del@raayti.dev");
 
-        const response = await client.delete(`/api/v1/admin/customers/${customer.id}`).withGuard("api").loginAs(admin);
+        const response = await client.delete(`/api/v1/admin/customers/${customer.id}`).loginAs(admin);
         response.assertStatus(204);
 
         const refreshedUser = await User.find(user.id);
@@ -162,7 +156,6 @@ test.group("/api/v1/admin/customers", (group) => {
 
         const response = await client
             .post("/api/v1/admin/customers/batch")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 create: [
@@ -183,7 +176,7 @@ test.group("/api/v1/admin/customers", (group) => {
         await createPlainCustomer("b@raayti.dev");
         await Customer.create({ firstName: "Guest", lastName: "One", countryDefault: "IR" });
 
-        const response = await client.get("/api/v1/admin/customers/counts").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/customers/counts").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 
@@ -207,7 +200,7 @@ test.group("/api/v1/admin/customers", (group) => {
         const admin = await createAdmin();
         const { customer } = await createPlainCustomer("stats@raayti.dev");
 
-        const response = await client.get(`/api/v1/admin/customers/${customer.id}/stats`).withGuard("api").loginAs(admin);
+        const response = await client.get(`/api/v1/admin/customers/${customer.id}/stats`).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as {
@@ -229,11 +222,7 @@ test.group("/api/v1/admin/customers", (group) => {
         await createPlainCustomer("s1@raayti.dev");
         await createPlainCustomer("s2@raayti.dev");
 
-        const response = await client
-            .get("/api/v1/admin/customers")
-            .qs({ include_stats: true, limit: 5 })
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/customers").qs({ include_stats: true, limit: 5 }).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as {
@@ -259,7 +248,7 @@ test.group("/api/v1/admin/customers", (group) => {
 
         const tabs = ["any", "account", "guest", "new"] as const;
         for (const tab of tabs) {
-            const response = await client.get("/api/v1/admin/customers").qs({ tab, limit: 100 }).withGuard("api").loginAs(admin);
+            const response = await client.get("/api/v1/admin/customers").qs({ tab, limit: 100 }).loginAs(admin);
             response.assertStatus(200);
             const body = response.body() as { data: Array<{ user: { role?: string } | null }> };
             for (const row of body.data) {
@@ -274,11 +263,7 @@ test.group("/api/v1/admin/customers", (group) => {
         const admin = await createAdmin();
         await Customer.create({ firstName: "Guest", lastName: "Walker", countryDefault: "IR" });
 
-        const response = await client
-            .get("/api/v1/admin/customers")
-            .qs({ tab: "guest", limit: 100 })
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/customers").qs({ tab: "guest", limit: 100 }).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: Array<{ user: unknown | null }> };
@@ -296,11 +281,7 @@ test.group("/api/v1/admin/customers", (group) => {
         const admin = await createAdmin();
         await createPlainCustomer("noorders@raayti.dev");
 
-        const response = await client
-            .get("/api/v1/admin/customers")
-            .qs({ tab: "big", limit: 100 })
-            .withGuard("api")
-            .loginAs(admin);
+        const response = await client.get("/api/v1/admin/customers").qs({ tab: "big", limit: 100 }).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: unknown[] };
@@ -310,21 +291,17 @@ test.group("/api/v1/admin/customers", (group) => {
     test("list endpoint accepts tab=trashed and returns soft-deleted rows only", async ({ client, assert }) => {
         const admin = await createAdmin();
         const { customer } = await createPlainCustomer("trash@raayti.dev");
-        const del = await client.delete(`/api/v1/admin/customers/${customer.id}`).withGuard("api").loginAs(admin);
+        const del = await client.delete(`/api/v1/admin/customers/${customer.id}`).loginAs(admin);
         del.assertStatus(204);
 
-        const visible = await client.get("/api/v1/admin/customers").qs({ limit: 100 }).withGuard("api").loginAs(admin);
+        const visible = await client.get("/api/v1/admin/customers").qs({ limit: 100 }).loginAs(admin);
         visible.assertStatus(200);
         const visibleEmails = (visible.body() as { data: Array<{ user: { email: string } | null }> }).data.map(
             (r) => r.user?.email,
         );
         assert.notInclude(visibleEmails, "trash@raayti.dev");
 
-        const trashed = await client
-            .get("/api/v1/admin/customers")
-            .qs({ tab: "trashed", limit: 100 })
-            .withGuard("api")
-            .loginAs(admin);
+        const trashed = await client.get("/api/v1/admin/customers").qs({ tab: "trashed", limit: 100 }).loginAs(admin);
         trashed.assertStatus(200);
         trashed.assertAgainstApiSpec();
         const trashedEmails = (trashed.body() as { data: Array<{ user: { email: string } | null }> }).data.map(
@@ -336,9 +313,9 @@ test.group("/api/v1/admin/customers", (group) => {
     test("restore endpoint clears deleted_at on customer + user", async ({ client, assert }) => {
         const admin = await createAdmin();
         const { user, customer } = await createPlainCustomer("restorable@raayti.dev");
-        await client.delete(`/api/v1/admin/customers/${customer.id}`).withGuard("api").loginAs(admin);
+        await client.delete(`/api/v1/admin/customers/${customer.id}`).loginAs(admin);
 
-        const restore = await client.post(`/api/v1/admin/customers/${customer.id}/restore`).withGuard("api").loginAs(admin);
+        const restore = await client.post(`/api/v1/admin/customers/${customer.id}/restore`).loginAs(admin);
         restore.assertStatus(200);
         restore.assertAgainstApiSpec();
 

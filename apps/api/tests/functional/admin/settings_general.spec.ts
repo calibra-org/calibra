@@ -47,13 +47,13 @@ test.group("/api/v1/admin/settings/general + /api/v1/currency", (group) => {
 
     test("admin GET is forbidden for non-admins", async ({ client }) => {
         const user = await createCustomer();
-        const res = await client.get(URL).withGuard("api").loginAs(user);
-        res.assertStatus(403);
+        const res = await client.get(URL).loginAs(user);
+        res.assertStatus(401);
     });
 
     test("admin GET returns typed settings + option lists", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const res = await client.get(URL).withGuard("api").loginAs(admin);
+        const res = await client.get(URL).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const body = res.body() as {
@@ -73,7 +73,6 @@ test.group("/api/v1/admin/settings/general + /api/v1/currency", (group) => {
         const admin = await createAdmin();
         const res = await client
             .patch(URL)
-            .withGuard("api")
             .loginAs(admin)
             .json({ currency: { display: "IRR" }, store_address: { state: "IR-24", city: "تهران" } });
         res.assertStatus(200);
@@ -92,7 +91,6 @@ test.group("/api/v1/admin/settings/general + /api/v1/currency", (group) => {
         const before = await AdminAuditLog.query().where("action", "settings.general.patch").count("* as total");
         const res = await client
             .patch(URL)
-            .withGuard("api")
             .loginAs(admin)
             .json({ taxes_and_coupons: { taxes_enabled: true } });
         res.assertStatus(200);
@@ -104,7 +102,6 @@ test.group("/api/v1/admin/settings/general + /api/v1/currency", (group) => {
         const admin = await createAdmin();
         const res = await client
             .patch(URL)
-            .withGuard("api")
             .loginAs(admin)
             .json({ currency: { thousand_sep: ".", decimal_sep: "." } });
         res.assertStatus(422);
@@ -114,7 +111,6 @@ test.group("/api/v1/admin/settings/general + /api/v1/currency", (group) => {
         const admin = await createAdmin();
         const res = await client
             .patch(URL)
-            .withGuard("api")
             .loginAs(admin)
             .json({ currency: { display: "USD" } });
         res.assertStatus(422);
@@ -124,7 +120,6 @@ test.group("/api/v1/admin/settings/general + /api/v1/currency", (group) => {
         const admin = await createAdmin();
         const res = await client
             .patch(URL)
-            .withGuard("api")
             .loginAs(admin)
             .json({ store_address: { state: "IR-99" } });
         res.assertStatus(422);
@@ -135,7 +130,6 @@ test.group("/api/v1/admin/settings/general + /api/v1/currency", (group) => {
         await client.get("/api/v1/currency");
         await client
             .patch(URL)
-            .withGuard("api")
             .loginAs(admin)
             .json({ currency: { display: "IRR" } });
         const res = await client.get("/api/v1/currency");

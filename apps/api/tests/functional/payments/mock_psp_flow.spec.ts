@@ -119,7 +119,6 @@ test.group("Mock PSP — successful payment", (group) => {
         const response = await client
             .get("/api/v1/admin/payment-attempts")
             .qs({ "filter[]": `order_id:eq:${submit.body.data.id}` })
-            .withGuard("api")
             .loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -438,7 +437,6 @@ test.group("Mock PSP — refunds", (group) => {
         await Customer.create({ userId: admin.id, firstName: "A", lastName: "R", countryDefault: "IR" });
         const response = await client
             .post(`/api/v1/admin/orders/${submit.body.data.id}/refunds`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ amount_minor: 100_000, reason: "test partial refund" });
         response.assertStatus(201);

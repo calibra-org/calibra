@@ -86,10 +86,10 @@ test.group("/api/v1/admin/media", (group) => {
         response.assertStatus(401);
     });
 
-    test("non-admin GET returns 403", async ({ client }) => {
+    test("a shopper token GET returns 401", async ({ client }) => {
         const customer = await createCustomerUser("nope@media.test");
-        const response = await client.get("/api/v1/admin/media").withGuard("api").loginAs(customer);
-        response.assertStatus(403);
+        const response = await client.get("/api/v1/admin/media").loginAs(customer);
+        response.assertStatus(401);
     });
 
     test("admin lists media newest-first", async ({ client, assert }) => {
@@ -97,7 +97,7 @@ test.group("/api/v1/admin/media", (group) => {
         await seedRow({ url: "https://example.com/a.jpg", filename: "a.jpg" });
         const newer = await seedRow({ url: "https://example.com/b.jpg", filename: "b.jpg" });
 
-        const response = await client.get("/api/v1/admin/media").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/media").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: Array<{ id: number; filename: string }>; meta: { total: number } };
@@ -112,8 +112,8 @@ test.group("/api/v1/admin/media", (group) => {
         const admin = await createAdmin();
         for (let i = 1; i <= 5; i++) await seedRow({ url: `https://example.com/${i}.jpg`, filename: `${i}.jpg` });
 
-        const first = await client.get("/api/v1/admin/media").qs({ page: 1, limit: 2 }).withGuard("api").loginAs(admin);
-        const second = await client.get("/api/v1/admin/media").qs({ page: 2, limit: 2 }).withGuard("api").loginAs(admin);
+        const first = await client.get("/api/v1/admin/media").qs({ page: 1, limit: 2 }).loginAs(admin);
+        const second = await client.get("/api/v1/admin/media").qs({ page: 2, limit: 2 }).loginAs(admin);
         second.assertStatus(200);
         second.assertAgainstApiSpec();
         const firstIds = (first.body() as { data: Array<{ id: number }> }).data.map((row) => row.id);
@@ -130,27 +130,17 @@ test.group("/api/v1/admin/media", (group) => {
             firstIds,
         );
 
-        const atCap = await client.get("/api/v1/admin/media").qs({ limit: 100 }).withGuard("api").loginAs(admin);
+        const atCap = await client.get("/api/v1/admin/media").qs({ limit: 100 }).loginAs(admin);
         atCap.assertStatus(200);
 
-        const en = await client
-            .get("/api/v1/admin/media")
-            .qs({ limit: 101 })
-            .header("Accept-Language", "en")
-            .withGuard("api")
-            .loginAs(admin);
+        const en = await client.get("/api/v1/admin/media").qs({ limit: 101 }).header("Accept-Language", "en").loginAs(admin);
         en.assertStatus(422);
         const enError = (en.body() as { errors: Array<{ message: string; rule: string; field: string }> }).errors[0];
         assert.equal(enError?.field, "limit");
         assert.equal(enError?.rule, "max");
         assert.equal(enError?.message, "The page size cannot be more than 100 items. Load the next page instead.");
 
-        const fa = await client
-            .get("/api/v1/admin/media")
-            .qs({ limit: 120 })
-            .header("Accept-Language", "fa")
-            .withGuard("api")
-            .loginAs(admin);
+        const fa = await client.get("/api/v1/admin/media").qs({ limit: 120 }).header("Accept-Language", "fa").loginAs(admin);
         fa.assertStatus(422);
         const faError = (fa.body() as { errors: Array<{ message: string; field: string }> }).errors[0];
         assert.equal(faError?.field, "limit");
@@ -163,14 +153,14 @@ test.group("/api/v1/admin/media", (group) => {
         await seedRow({ kind: "file", mime: "application/pdf", filename: "doc.pdf" });
         await seedRow({ kind: "file", mime: "audio/mpeg", filename: "song.mp3" });
 
-        const images = await client.get("/api/v1/admin/media").qs({ type: "image" }).withGuard("api").loginAs(admin);
+        const images = await client.get("/api/v1/admin/media").qs({ type: "image" }).loginAs(admin);
         images.assertStatus(200);
         images.assertAgainstApiSpec();
         const imageBody = images.body() as { data: Array<{ mime: string }> };
         assert.equal(imageBody.data.length, 1);
         assert.equal(imageBody.data[0]?.mime, "image/png");
 
-        const docs = await client.get("/api/v1/admin/media").qs({ type: "document" }).withGuard("api").loginAs(admin);
+        const docs = await client.get("/api/v1/admin/media").qs({ type: "document" }).loginAs(admin);
         docs.assertStatus(200);
         const docsBody = docs.body() as { data: Array<{ mime: string }> };
         assert.equal(docsBody.data.length, 1);
@@ -183,7 +173,7 @@ test.group("/api/v1/admin/media", (group) => {
         await seedRow({ createdAt: DateTime.utc(2026, 5, 20), filename: "may.jpg" });
         await seedRow({ createdAt: DateTime.utc(2026, 5, 1), filename: "may-other.jpg" });
 
-        const response = await client.get("/api/v1/admin/media").qs({ month: "2026-05" }).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/media").qs({ month: "2026-05" }).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: Array<{ filename: string }> };
@@ -198,7 +188,7 @@ test.group("/api/v1/admin/media", (group) => {
         await seedRow({ filename: "summer.jpg", title: "Summer day", alt: "winter spirit in summer" });
         await seedRow({ filename: "spring.jpg", title: "Bloom" });
 
-        const response = await client.get("/api/v1/admin/media").qs({ q: "winter" }).withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/media").qs({ q: "winter" }).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: Array<{ filename: string }> };
@@ -211,7 +201,7 @@ test.group("/api/v1/admin/media", (group) => {
         await seedRow({ createdAt: DateTime.utc(2026, 5, 28), filename: "b.jpg" });
         await seedRow({ createdAt: DateTime.utc(2025, 12, 5), filename: "c.jpg" });
 
-        const response = await client.get("/api/v1/admin/media/months").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/media/months").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: string[] };
@@ -222,7 +212,7 @@ test.group("/api/v1/admin/media", (group) => {
         const admin = await createAdmin();
         const row = await seedRow({ filename: "one.jpg", title: "One" });
 
-        const response = await client.get(`/api/v1/admin/media/${row.id}`).withGuard("api").loginAs(admin);
+        const response = await client.get(`/api/v1/admin/media/${row.id}`).loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: { id: number; filename: string } };
@@ -239,7 +229,7 @@ test.group("/api/v1/admin/media", (group) => {
         await uploaded.save();
         const seeded = await seedRow({ filename: "seed.jpg" });
 
-        const mine = await client.get(`/api/v1/admin/media/${uploaded.id}`).withGuard("api").loginAs(admin);
+        const mine = await client.get(`/api/v1/admin/media/${uploaded.id}`).loginAs(admin);
         mine.assertStatus(200);
         mine.assertAgainstApiSpec();
         assert.deepEqual((mine.body() as { data: { uploaded_by: unknown } }).data.uploaded_by, {
@@ -247,7 +237,7 @@ test.group("/api/v1/admin/media", (group) => {
             name: "مریم",
         });
 
-        const system = await client.get(`/api/v1/admin/media/${seeded.id}`).withGuard("api").loginAs(admin);
+        const system = await client.get(`/api/v1/admin/media/${seeded.id}`).loginAs(admin);
         system.assertStatus(200);
         assert.isNull((system.body() as { data: { uploaded_by: unknown } }).data.uploaded_by);
     });
@@ -258,7 +248,7 @@ test.group("/api/v1/admin/media", (group) => {
         row.uploadedByUserId = admin.id;
         await row.save();
 
-        const response = await client.get(`/api/v1/admin/media/${row.id}`).withGuard("api").loginAs(admin);
+        const response = await client.get(`/api/v1/admin/media/${row.id}`).loginAs(admin);
         response.assertStatus(200);
         assert.equal(
             (response.body() as { data: { uploaded_by: { name: string } } }).data.uploaded_by.name,
@@ -268,7 +258,7 @@ test.group("/api/v1/admin/media", (group) => {
 
     test("show 404s for unknown id", async ({ client }) => {
         const admin = await createAdmin();
-        const response = await client.get("/api/v1/admin/media/999999").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/media/999999").loginAs(admin);
         response.assertStatus(404);
         response.assertAgainstApiSpec();
     });
@@ -279,7 +269,6 @@ test.group("/api/v1/admin/media", (group) => {
 
         const response = await client
             .patch(`/api/v1/admin/media/${row.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ alt: "fresh alt", title: "Fresh title", caption: "  Hello  " });
         response.assertStatus(200);
@@ -294,7 +283,7 @@ test.group("/api/v1/admin/media", (group) => {
         const admin = await createAdmin();
         const row = await seedRow();
 
-        const response = await client.delete(`/api/v1/admin/media/${row.id}`).withGuard("api").loginAs(admin);
+        const response = await client.delete(`/api/v1/admin/media/${row.id}`).loginAs(admin);
         response.assertStatus(204);
 
         const remaining = await Media.find(row.id);
@@ -308,7 +297,7 @@ test.group("/api/v1/admin/media", (group) => {
         const tmpFile = `${tmpDir}/hello.txt`;
         await fs.writeFile(tmpFile, "hello world\n", "utf8");
 
-        const response = await client.post("/api/v1/admin/media").withGuard("api").loginAs(admin).file("file", tmpFile);
+        const response = await client.post("/api/v1/admin/media").loginAs(admin).file("file", tmpFile);
 
         response.assertStatus(201);
         response.assertAgainstApiSpec();
@@ -349,7 +338,7 @@ test.group("/api/v1/admin/media", (group) => {
             .png()
             .toFile(tmpFile);
 
-        const response = await client.post("/api/v1/admin/media").withGuard("api").loginAs(admin).file("file", tmpFile);
+        const response = await client.post("/api/v1/admin/media").loginAs(admin).file("file", tmpFile);
         response.assertStatus(201);
         response.assertAgainstApiSpec();
         const body = response.body() as {
@@ -394,7 +383,7 @@ test.group("/api/v1/admin/media", (group) => {
             "utf8",
         );
 
-        const response = await client.post("/api/v1/admin/media").withGuard("api").loginAs(admin).file("file", tmpFile);
+        const response = await client.post("/api/v1/admin/media").loginAs(admin).file("file", tmpFile);
         response.assertStatus(201);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: { url: string; mime: string; variants: unknown; width: number | null } };
@@ -424,7 +413,7 @@ test.group("/api/v1/admin/media", (group) => {
             "utf8",
         );
 
-        const response = await client.post("/api/v1/admin/media").withGuard("api").loginAs(admin).file("file", tmpFile);
+        const response = await client.post("/api/v1/admin/media").loginAs(admin).file("file", tmpFile);
         response.assertStatus(201);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: { url: string; mime: string; size_bytes: number; kind: string } };
@@ -452,7 +441,6 @@ test.group("/api/v1/admin/media", (group) => {
 
         const response = await client
             .post("/api/v1/admin/media")
-            .withGuard("api")
             .loginAs(admin)
             .file("file", tmpFile, { contentType: "image/png" });
         response.assertStatus(201);
@@ -481,18 +469,12 @@ test.group("/api/v1/admin/media", (group) => {
         await fs.writeFile(xmlPng, '<?xml version="1.0"?><note><script>alert(1)</script></note>', "utf8");
         const objectsBefore = await countMediaObjects();
 
-        const en = await client
-            .post("/api/v1/admin/media")
-            .withGuard("api")
-            .loginAs(admin)
-            .header("Accept-Language", "en")
-            .file("file", fakeSvg);
+        const en = await client.post("/api/v1/admin/media").loginAs(admin).header("Accept-Language", "en").file("file", fakeSvg);
         en.assertStatus(422);
         en.assertBody({ errors: [{ message: "The file is not a valid SVG image.", rule: "svg", field: "file" }] });
 
         const fa = await client
             .post("/api/v1/admin/media")
-            .withGuard("api")
             .loginAs(admin)
             .header("Accept-Language", "fa")
             .file("file", xmlPng, { contentType: "image/png" });
@@ -517,7 +499,7 @@ test.group("/api/v1/admin/media", (group) => {
             .withMetadata({ orientation: 6, exif: { IFD0: { Make: "RaaytiCam", Model: "Leaky GPS" } } })
             .toFile(tmpFile);
 
-        const response = await client.post("/api/v1/admin/media").withGuard("api").loginAs(admin).file("file", tmpFile);
+        const response = await client.post("/api/v1/admin/media").loginAs(admin).file("file", tmpFile);
         response.assertStatus(201);
         response.assertAgainstApiSpec();
         const body = response.body() as {
@@ -547,7 +529,6 @@ test.group("/api/v1/admin/media", (group) => {
 
         const response = await client
             .post("/api/v1/admin/media")
-            .withGuard("api")
             .loginAs(admin)
             .file("file", tmpFile, { contentType: "image/png" });
         response.assertStatus(201);
@@ -569,14 +550,14 @@ test.group("/api/v1/admin/media", (group) => {
         await sharp({ create: { width: 400, height: 400, channels: 3, background: { r: 1, g: 2, b: 3 } } })
             .png()
             .toFile(tmpFile);
-        const upload = await client.post("/api/v1/admin/media").withGuard("api").loginAs(admin).file("file", tmpFile);
+        const upload = await client.post("/api/v1/admin/media").loginAs(admin).file("file", tmpFile);
         upload.assertStatus(201);
         const created = upload.body() as { data: { id: number; url: string; variants: Record<string, { url: string }> } };
         const keys = [created.data.url, ...Object.values(created.data.variants).map((v) => v.url)].map(keyOf);
         assert.lengthOf(keys, 4);
         for (const key of keys) assert.isTrue(await drive.use("media").exists(key));
 
-        const response = await client.delete(`/api/v1/admin/media/${created.data.id}`).withGuard("api").loginAs(admin);
+        const response = await client.delete(`/api/v1/admin/media/${created.data.id}`).loginAs(admin);
         response.assertStatus(204);
         for (const key of keys) assert.isFalse(await drive.use("media").exists(key));
 

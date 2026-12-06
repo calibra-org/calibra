@@ -44,17 +44,16 @@ test.group("/api/v1/admin/coupons", (group) => {
         await truncatePhase03Tables();
     });
 
-    test("non-admin is rejected with 403", async ({ client }) => {
+    test("a shopper token is rejected with 401", async ({ client }) => {
         const user = await createPlain();
-        const r = await client.get("/api/v1/admin/coupons").withGuard("api").loginAs(user);
-        r.assertStatus(403);
+        const r = await client.get("/api/v1/admin/coupons").loginAs(user);
+        r.assertStatus(401);
     });
 
     test("admin can create a coupon", async ({ client, assert }) => {
         const admin = await createAdmin();
         const r = await client
             .post("/api/v1/admin/coupons")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 code: "NEW10",
@@ -81,11 +80,7 @@ test.group("/api/v1/admin/coupons", (group) => {
             emailSnapshot: "buyer@x.com",
         });
 
-        const r = await client
-            .put(`/api/v1/admin/coupons/${coupon.id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ amount_percent: 25 });
+        const r = await client.put(`/api/v1/admin/coupons/${coupon.id}`).loginAs(admin).json({ amount_percent: 25 });
         r.assertStatus(200);
         r.assertAgainstApiSpec();
         assert.equal(Number(r.body().data.amount_percent), 25);
@@ -107,7 +102,7 @@ test.group("/api/v1/admin/coupons", (group) => {
             emailSnapshot: "h@x.com",
         });
 
-        const r = await client.delete(`/api/v1/admin/coupons/${coupon.id}`).withGuard("api").loginAs(admin);
+        const r = await client.delete(`/api/v1/admin/coupons/${coupon.id}`).loginAs(admin);
         r.assertStatus(204);
 
         const reloaded = await Coupon.find(coupon.id);
@@ -128,7 +123,6 @@ test.group("/api/v1/admin/coupons", (group) => {
 
         const r = await client
             .post("/api/v1/admin/coupons/batch")
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 create: [{ code: "NEW1", discount_type: "percent", amount_percent: 15 }],
@@ -153,7 +147,7 @@ test.group("/api/v1/admin/coupons", (group) => {
             { couponId: coupon.id, orderId: orderB.id, customerId: null, emailSnapshot: "b@x.com" },
         ]);
 
-        const r = await client.get(`/api/v1/admin/coupons/${coupon.id}/redemptions`).withGuard("api").loginAs(admin);
+        const r = await client.get(`/api/v1/admin/coupons/${coupon.id}/redemptions`).loginAs(admin);
         r.assertStatus(200);
         r.assertAgainstApiSpec();
         assert.equal(r.body().data.length, 2);

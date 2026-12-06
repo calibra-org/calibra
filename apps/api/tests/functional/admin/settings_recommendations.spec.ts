@@ -25,15 +25,15 @@ test.group("/api/v1/admin/settings/recommendations (D-Q3)", (group) => {
         return cleanup;
     });
 
-    test("unauthenticated → 401, a shopper → 403", async ({ client }) => {
+    test("unauthenticated → 401, a shopper → 401", async ({ client }) => {
         (await client.get("/api/v1/admin/settings/recommendations")).assertStatus(401);
         const customer = await createUser("customer");
-        (await client.get("/api/v1/admin/settings/recommendations").withGuard("api").loginAs(customer)).assertStatus(403);
+        (await client.get("/api/v1/admin/settings/recommendations").loginAs(customer)).assertStatus(401);
     });
 
     test("personalization is on by default", async ({ client, assert }) => {
         const admin = await createUser("owner");
-        const response = await client.get("/api/v1/admin/settings/recommendations").withGuard("api").loginAs(admin);
+        const response = await client.get("/api/v1/admin/settings/recommendations").loginAs(admin);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         assert.deepEqual(response.body().data, { group: "recommendations", values: { personalization: true } });
@@ -46,7 +46,6 @@ test.group("/api/v1/admin/settings/recommendations (D-Q3)", (group) => {
 
         const response = await client
             .patch("/api/v1/admin/settings/recommendations")
-            .withGuard("api")
             .loginAs(admin)
             .json({ values: { personalization: false } });
         response.assertStatus(200);
@@ -71,7 +70,6 @@ test.group("/api/v1/admin/settings/recommendations (D-Q3)", (group) => {
 
         await client
             .patch("/api/v1/admin/settings/recommendations")
-            .withGuard("api")
             .loginAs(admin)
             .json({ values: { personalization: false } })
             .then((response) => response.assertStatus(200));
@@ -79,7 +77,6 @@ test.group("/api/v1/admin/settings/recommendations (D-Q3)", (group) => {
 
         await client
             .patch("/api/v1/admin/settings/recommendations")
-            .withGuard("api")
             .loginAs(admin)
             .json({ values: { personalization: true } });
         assert.isTrue(await profile());
@@ -93,7 +90,6 @@ test.group("/api/v1/admin/settings/recommendations (D-Q3)", (group) => {
         const admin = await createUser("owner");
         const response = await client
             .patch("/api/v1/admin/settings/recommendations")
-            .withGuard("api")
             .loginAs(admin)
             .json({ values: { personalization: "maybe" } });
         response.assertStatus(422);

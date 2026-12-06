@@ -42,17 +42,16 @@ test.group("Admin — Analytics → Recommendations: most searched terms", (grou
         return cleanup;
     });
 
-    test("unauthenticated → 401, a shopper → 403, a bad window → 422", async ({ client }) => {
+    test("unauthenticated → 401, a shopper → 401, a bad window → 422", async ({ client }) => {
         (await client.get(URL).qs(query())).assertStatus(401);
         (
             await client
                 .get(URL)
                 .qs(query())
-                .withGuard("api")
                 .loginAs(await createUser("customer"))
-        ).assertStatus(403);
+        ).assertStatus(401);
         const owner = await createUser("owner");
-        (await client.get(URL).qs({ date_from: "x", date_to: "y" }).withGuard("api").loginAs(owner)).assertStatus(422);
+        (await client.get(URL).qs({ date_from: "x", date_to: "y" }).loginAs(owner)).assertStatus(422);
     });
 
     test("the window's terms, most searched first, with their zero-result counts; never another shop's", async ({
@@ -64,7 +63,7 @@ test.group("Admin — Analytics → Recommendations: most searched terms", (grou
         await searches("پیراهن", 2, false);
         await searches("لپتاپ", 9, true, OTHER_TENANT_ID);
         const owner = await createUser("owner");
-        const response = await client.get(URL).qs(query()).withGuard("api").loginAs(owner);
+        const response = await client.get(URL).qs(query()).loginAs(owner);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body();
@@ -89,19 +88,19 @@ test.group("Admin — Analytics → Recommendations: most searched terms", (grou
     }) => {
         const owner = await createUser("owner");
         await searches("کفش", 2);
-        const cold = await client.get(URL).qs(query()).withGuard("api").loginAs(owner);
+        const cold = await client.get(URL).qs(query()).loginAs(owner);
         cold.assertStatus(200);
         cold.assertAgainstApiSpec();
         assert.equal(cold.body().totals.searches, 2);
 
         await searches("کفش", 3);
-        const warm = await client.get(URL).qs(query()).withGuard("api").loginAs(owner);
+        const warm = await client.get(URL).qs(query()).loginAs(owner);
         assert.equal(warm.body().totals.searches, 2, "a warm hit does not re-query");
         assert.equal(warm.body().generated_at, cold.body().generated_at);
 
         /** What the `recs-rollup` schedule does for every shop it touched. */
         await cache.deleteByTag({ tags: [CacheTags.adminRecs(TEST_TENANT_ID)] });
-        const busted = await client.get(URL).qs(query()).withGuard("api").loginAs(owner);
+        const busted = await client.get(URL).qs(query()).loginAs(owner);
         busted.assertStatus(200);
         busted.assertAgainstApiSpec();
         assert.equal(busted.body().totals.searches, 5, "after the tag bust the answer is fresh");
@@ -110,7 +109,6 @@ test.group("Admin — Analytics → Recommendations: most searched terms", (grou
         const forced = await client
             .get(URL)
             .qs({ ...query(), fresh: 1 })
-            .withGuard("api")
             .loginAs(owner);
         assert.equal(forced.body().totals.searches, 6);
     });

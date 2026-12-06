@@ -67,15 +67,14 @@ test.group("Platform auth + impersonation", (group) => {
             role: "customer",
             locale: "fa",
         });
-        const response = await client
-            .post(`/api/v1/platform/tenants/${TEST_TENANT_ID}/impersonate`)
-            .withGuard("api")
-            .loginAs(shopper)
-            .json({});
+        const response = await client.post(`/api/v1/platform/tenants/${TEST_TENANT_ID}/impersonate`).loginAs(shopper).json({});
         response.assertStatus(401);
     });
 
-    test("impersonate mints a shop-admin token, audits, and /auth/me reports impersonated_by", async ({ client, assert }) => {
+    test("impersonate mints an account token pinned to the shop, audits, and /admin/membership reports impersonated_by", async ({
+        client,
+        assert,
+    }) => {
         const operator = await createOperator();
         const admin = await createShopAdmin();
         const login = await client.post("/api/v1/platform/auth/login").json({ email: "ops@raayti.dev", password: "Passw0rd1!" });
@@ -88,8 +87,9 @@ test.group("Platform auth + impersonation", (group) => {
         impersonate.assertStatus(200);
         impersonate.assertAgainstApiSpec();
         const grant = impersonate.body().data;
-        assert.isString(grant.token.value);
+        assert.match(grant.token.value, /^act_/);
         assert.isString(grant.admin_url);
+        assert.isString(grant.impersonate_url);
 
         const event = await db
             .connection("postgres_admin")
@@ -100,10 +100,10 @@ test.group("Platform auth + impersonation", (group) => {
         assert.isNotNull(event);
         assert.equal(Number(event.platform_user_id), Number(operator.id));
 
-        const me = await client.get("/api/v1/auth/me").header("Authorization", `Bearer ${grant.token.value}`);
+        const me = await client.get("/api/v1/admin/membership").header("Authorization", `Bearer ${grant.token.value}`);
         me.assertStatus(200);
         me.assertAgainstApiSpec();
-        assert.equal(me.body().impersonated_by, Number(operator.id));
+        assert.equal(me.body().data.impersonated_by, Number(operator.id));
     });
 
     test("impersonation/stop ends the audit event and revokes the token", async ({ client, assert }) => {
@@ -117,7 +117,7 @@ test.group("Platform auth + impersonation", (group) => {
             .json({ target_user_id: Number(admin.id), reason: "Support ticket" });
         const sessionToken = impersonate.body().data.token.value as string;
 
-        const stop = await client.post("/api/v1/auth/impersonation/stop").header("Authorization", `Bearer ${sessionToken}`);
+        const stop = await client.post("/api/v1/staff/auth/impersonation/stop").header("Authorization", `Bearer ${sessionToken}`);
         stop.assertStatus(200);
         stop.assertAgainstApiSpec();
         assert.isTrue(stop.body().data.ended);
@@ -130,7 +130,7 @@ test.group("Platform auth + impersonation", (group) => {
         assert.isNotNull(event.ended_at);
 
         /** The revoked token can no longer authenticate. */
-        const after = await client.get("/api/v1/auth/me").header("Authorization", `Bearer ${sessionToken}`);
+        const after = await client.get("/api/v1/admin/membership").header("Authorization", `Bearer ${sessionToken}`);
         after.assertStatus(401);
     });
 });

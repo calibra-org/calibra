@@ -1,0 +1,11 @@
+title: StaffBearerToken
+description: >
+    A global staff account token (`act_` prefix, 30 days). It carries no shop and no role: send it as
+    `Authorization: Bearer <value>` to `/api/v1/staff/*` and, with `X-Raayti-Tenant: <shop>`, to every
+    `/api/v1/admin/*` route of a shop the account belongs to. The `value` is returned once.
+type: object
+properties:
+    type: { type: string, examples: ["bearer"] }
+    value: { type: string, description: "Opaque token. Treat as a credential — never log or display." }
+    expires_at: { type: [string, "null"], format: date-time }
+required: [type, value, expires_at]

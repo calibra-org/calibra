@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { middleware } from "#start/kernel";
+import { staffGate } from "#start/staff_routes";
 
 const AdminCustomerSegmentsController = () => import("#controllers/admin/customer_segments_controller");
 
@@ -12,5 +12,4 @@ router
         router.delete("/:id", [AdminCustomerSegmentsController, "destroy"]).as("admin.customer-segments.destroy");
     })
     .prefix("/api/v1/admin/customer-segments")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "customers.manage" }));

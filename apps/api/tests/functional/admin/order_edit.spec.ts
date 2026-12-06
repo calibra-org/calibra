@@ -270,7 +270,7 @@ test.group("Order edit — coupons + auth gates", (group) => {
             .patch(`/api/v1/admin/orders/${order.id}/meta`)
             .loginAs(customerUser)
             .json({ key: "x", value: "y" });
-        res.assertStatus(403);
+        res.assertStatus(401);
     });
 
     test("Removing a non-applied coupon 404s", async ({ client }) => {

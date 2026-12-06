@@ -33,7 +33,7 @@ test.group("Admin customer-stats caching", (group) => {
     }) => {
         const admin = await adminUser();
 
-        const first = await client.get("/api/v1/admin/customers/counts").withGuard("api").loginAs(admin);
+        const first = await client.get("/api/v1/admin/customers/counts").loginAs(admin);
         first.assertStatus(200);
         first.assertAgainstApiSpec();
         const firstAll = first.body().data.all;
@@ -45,12 +45,12 @@ test.group("Admin customer-stats caching", (group) => {
             isPayingCustomer: false,
         });
 
-        const warm = await client.get("/api/v1/admin/customers/counts").withGuard("api").loginAs(admin);
+        const warm = await client.get("/api/v1/admin/customers/counts").loginAs(admin);
         assert.equal(warm.body().data.all, firstAll, "warm hit should serve cached counts");
 
         await cache.deleteByTag({ tags: [CacheTags.adminCustomers(TEST_TENANT_ID)] });
 
-        const refreshed = await client.get("/api/v1/admin/customers/counts").withGuard("api").loginAs(admin);
+        const refreshed = await client.get("/api/v1/admin/customers/counts").loginAs(admin);
         assert.equal(refreshed.body().data.all, firstAll + 1);
     });
 
@@ -64,10 +64,7 @@ test.group("Admin customer-stats caching", (group) => {
         });
         const product = await createTaxableProduct({ regularPrice: 500_000 });
 
-        const first = await client
-            .get(`/api/v1/admin/customers/${Number(customer.id)}/stats`)
-            .withGuard("api")
-            .loginAs(admin);
+        const first = await client.get(`/api/v1/admin/customers/${Number(customer.id)}/stats`).loginAs(admin);
         first.assertStatus(200);
         first.assertAgainstApiSpec();
         assert.equal(first.body().data.lifetime_order_count, 0);
@@ -80,10 +77,7 @@ test.group("Admin customer-stats caching", (group) => {
         });
         await advanceOrderTo(order, OrderStatus.Completed);
 
-        const refreshed = await client
-            .get(`/api/v1/admin/customers/${Number(customer.id)}/stats`)
-            .withGuard("api")
-            .loginAs(admin);
+        const refreshed = await client.get(`/api/v1/admin/customers/${Number(customer.id)}/stats`).loginAs(admin);
         assert.equal(refreshed.body().data.lifetime_order_count, 1, "order:completed should invalidate this customer's cache");
     });
 });

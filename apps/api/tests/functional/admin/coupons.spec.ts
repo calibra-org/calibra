@@ -48,16 +48,16 @@ test.group("/api/v1/admin/coupons", (group) => {
         res.assertStatus(401);
     });
 
-    test("non-admin GET returns 403", async ({ client }) => {
+    test("a shopper token GET returns 401", async ({ client }) => {
         const customer = await createCustomerUser();
-        const res = await client.get("/api/v1/admin/coupons").withGuard("api").loginAs(customer);
-        res.assertStatus(403);
+        const res = await client.get("/api/v1/admin/coupons").loginAs(customer);
+        res.assertStatus(401);
     });
 
     test("admin lists coupons", async ({ client, assert }) => {
         const admin = await createAdmin();
         await seedCoupons();
-        const res = await client.get("/api/v1/admin/coupons").withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/coupons").loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.isAtLeast((res.body() as { data: unknown[] }).data.length, 4);
@@ -66,7 +66,7 @@ test.group("/api/v1/admin/coupons", (group) => {
     test("initial client load shape (page + limit, no toggles) returns 200", async ({ client }) => {
         const admin = await createAdmin();
         await seedCoupons();
-        const res = await client.get("/api/v1/admin/coupons").qs({ page: 1, limit: 25 }).withGuard("api").loginAs(admin);
+        const res = await client.get("/api/v1/admin/coupons").qs({ page: 1, limit: 25 }).loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
     });
@@ -85,7 +85,6 @@ test.group("/api/v1/admin/coupons", (group) => {
                 "filter[]": ["discount_type:in:percent,fixed_cart", "free_shipping:eq:true"],
                 expiring_soon: true,
             })
-            .withGuard("api")
             .loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
@@ -94,11 +93,7 @@ test.group("/api/v1/admin/coupons", (group) => {
     test("filter[]=discount_type:in narrows the result set", async ({ client, assert }) => {
         const admin = await createAdmin();
         await seedCoupons();
-        const res = await client
-            .get("/api/v1/admin/coupons")
-            .qs({ "filter[]": "discount_type:in:free_shipping" })
-            .withGuard("api")
-            .loginAs(admin);
+        const res = await client.get("/api/v1/admin/coupons").qs({ "filter[]": "discount_type:in:free_shipping" }).loginAs(admin);
         res.assertStatus(200);
         const rows = (res.body() as { data: Array<{ discount_type: string }> }).data;
         assert.isAbove(rows.length, 0);
@@ -107,9 +102,9 @@ test.group("/api/v1/admin/coupons", (group) => {
 
     test("limit cap stays at the default 100 (not a selector endpoint)", async ({ client }) => {
         const admin = await createAdmin();
-        const ok = await client.get("/api/v1/admin/coupons").qs({ limit: 100 }).withGuard("api").loginAs(admin);
+        const ok = await client.get("/api/v1/admin/coupons").qs({ limit: 100 }).loginAs(admin);
         ok.assertStatus(200);
-        const tooBig = await client.get("/api/v1/admin/coupons").qs({ limit: 101 }).withGuard("api").loginAs(admin);
+        const tooBig = await client.get("/api/v1/admin/coupons").qs({ limit: 101 }).loginAs(admin);
         tooBig.assertStatus(422);
     });
 });

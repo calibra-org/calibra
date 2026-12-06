@@ -158,14 +158,13 @@ test.group("Account credentials", (group) => {
         assert.lengthOf(memberRows, 2, "memberships stay for an operator to reassign");
     });
 
-    test("a membership token minted after deactivation is refused by the admin", async ({ client, assert }) => {
+    test("an account token minted after deactivation is refused by the admin", async ({ client }) => {
         const { accountId, memberships } = await personInTwoShops();
         const owner = (await User.query({ client: admin() }).where("id", memberships[0]).firstOrFail()) as User;
-        (await client.get("/api/v1/admin/profile").withGuard("api").loginAs(owner)).assertStatus(200);
+        (await client.get("/api/v1/admin/membership").loginAs(owner)).assertStatus(200);
 
         await AccountService.deactivate(accountId);
-        const res = await client.get("/api/v1/admin/profile").withGuard("api").loginAs(owner);
-        res.assertStatus(403);
-        assert.equal(res.body().code, "E_FORBIDDEN_ADMIN");
+        const res = await client.get("/api/v1/admin/membership").loginAs(owner);
+        res.assertStatus(401);
     });
 });

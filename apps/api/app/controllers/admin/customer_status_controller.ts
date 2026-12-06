@@ -57,7 +57,7 @@ export default class AdminCustomerStatusController {
             history.occurredAt = DateTime.utc();
             history.useTransaction(trx);
             try {
-                const auth = await ctx.auth.authenticate();
+                const auth = ctx.auth.getUserOrFail();
                 history.actorUserId = Number(auth.id);
             } catch {
                 history.actorUserId = null;

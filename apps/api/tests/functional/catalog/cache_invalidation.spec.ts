@@ -188,11 +188,7 @@ test.group("Cache invalidation — missing write paths", (group) => {
         const warm = await get(client, "/api/v1/products");
         assert.equal(warm.body().data[0].review_count, 0);
 
-        const moderated = await client
-            .patch(`/api/v1/admin/reviews/${review.id}`)
-            .json({ status: "approved" })
-            .withGuard("api")
-            .loginAs(admin);
+        const moderated = await client.patch(`/api/v1/admin/reviews/${review.id}`).json({ status: "approved" }).loginAs(admin);
         moderated.assertStatus(200);
 
         const after = await get(client, "/api/v1/products");
@@ -216,11 +212,7 @@ test.group("Cache invalidation — missing write paths", (group) => {
         await db.from("product_translations").where("product_id", String(product.id)).where("locale", "en").update({
             name: "Behind",
         });
-        const reply = await client
-            .post(`/api/v1/admin/reviews/${review.id}/reply`)
-            .json({ body: "Thanks!" })
-            .withGuard("api")
-            .loginAs(admin);
+        const reply = await client.post(`/api/v1/admin/reviews/${review.id}/reply`).json({ body: "Thanks!" }).loginAs(admin);
         reply.assertStatus(200);
         assert.deepEqual(await names(client), ["Replied"]);
     });
@@ -244,11 +236,7 @@ test.group("Cache invalidation — missing write paths", (group) => {
         const first = await get(client, "/api/v1/products/pic-en");
         assert.equal(first.body().data.images[0].alt, "old alt");
 
-        const patched = await client
-            .patch(`/api/v1/admin/media/${media.id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ alt: "new alt" });
+        const patched = await client.patch(`/api/v1/admin/media/${media.id}`).loginAs(admin).json({ alt: "new alt" });
         patched.assertStatus(200);
 
         const second = await get(client, "/api/v1/products/pic-en");
@@ -266,7 +254,6 @@ test.group("Cache invalidation — missing write paths", (group) => {
         const renamed = await client
             .patch(`/api/v1/admin/categories/${category.id}`)
             .json({ translations: [{ locale: "en", name: "New" }] })
-            .withGuard("api")
             .loginAs(admin);
         renamed.assertStatus(200);
 

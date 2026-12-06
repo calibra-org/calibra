@@ -24,7 +24,7 @@ export default class AdminCustomerNotesController {
     async store(ctx: HttpContext) {
         const customer = await this.findCustomerOrFail(ctx.params.customer_id);
         const payload = await ctx.request.validateUsing(adminCustomerNoteCreateValidator);
-        const auth = await ctx.auth.authenticate();
+        const auth = ctx.auth.getUserOrFail();
         const note = await CustomerNote.create({
             customerId: Number(customer.id),
             authorUserId: Number(auth.id),

@@ -218,7 +218,6 @@ test.group("Admin branding PATCH (retired)", (group) => {
         const admin = await createOwner();
         const res = await client
             .patch("/api/v1/admin/settings/branding")
-            .withGuard("api")
             .loginAs(admin)
             .json({ name: "Bypass", palette: { accent: "oklch(64% 0.16 45)" } });
         res.assertStatus(410);

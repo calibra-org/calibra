@@ -35,7 +35,7 @@ test.group("Admin + storefront collections", (group) => {
             role: "customer",
             locale: "fa",
         });
-        (await client.get("/api/v1/admin/collections").loginAs(shopper)).assertStatus(403);
+        (await client.get("/api/v1/admin/collections").loginAs(shopper)).assertStatus(401);
     });
 
     test("manual collection: create with ordered items, reorder them, and read it on the storefront", async ({

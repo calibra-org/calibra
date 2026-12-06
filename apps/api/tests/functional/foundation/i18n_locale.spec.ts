@@ -1,6 +1,6 @@
 import { test } from "@japa/runner";
 
-import User from "#models/user";
+import { createMember, staffBearer } from "#tests/helpers/members";
 
 /**
  * End-to-end check that error copy follows `Accept-Language`. These paths used to look up keys
@@ -20,18 +20,13 @@ test.group("i18n: errors render in the requested locale", () => {
         assert.equal(en.body().errors[0].message, "Invalid or expired code.");
     });
 
-    test("non-admin on an admin route gets the Persian 403 message by default", async ({ client, assert }) => {
-        const user = await User.create({
-            email: `i18n-plain-${Date.now()}@raayti.dev`,
-            passwordHash: "Passw0rd1!",
-            role: "customer",
-            locale: "fa",
-        });
+    test("a member below the route's role gets the Persian 403 message by default", async ({ client, assert }) => {
+        const member = await createMember({ email: `i18n-staff-${Date.now()}@raayti.dev`, role: "staff" });
 
-        const response = await client.get("/api/v1/admin/coupons/counts").withGuard("api").loginAs(user);
+        const response = await client.get("/api/v1/admin/payment-gateways/1").bearerToken(await staffBearer(member));
         response.assertStatus(403);
-        assert.equal(response.body().code, "E_FORBIDDEN_ADMIN");
-        assert.equal(response.body().message, "فقط اعضای تیم فروشگاه به پنل مدیریت دسترسی دارند.");
+        assert.equal(response.body().errors[0].code, "E_ROLE_REQUIRED");
+        assert.equal(response.body().errors[0].message, "نقش شما در این فروشگاه اجازهٔ این کار را نمی‌دهد.");
     });
 
     test("unauthenticated 401 from the auth guard follows Accept-Language", async ({ client, assert }) => {
@@ -42,5 +37,9 @@ test.group("i18n: errors render in the requested locale", () => {
         const en = await client.get("/api/v1/admin/coupons/counts").header("Accept-Language", "en");
         en.assertStatus(401);
         assert.equal(en.body().errors[0].message, "Unauthorized access");
+
+        const account = await client.get("/api/v1/staff/me").header("Accept-Language", "fa");
+        account.assertStatus(401);
+        assert.equal(account.body().errors[0].message, "ابتدا باید وارد شوید.");
     });
 });

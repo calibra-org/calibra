@@ -1,0 +1,33 @@
+operationId: staffAuthLogin
+summary: Sign in to a staff account with email and password
+description: >
+    Global staff sign-in: no shop header. Returns a 30-day account token and every shop the account
+    belongs to. Every failure (unknown email, wrong password, deactivated account) is the same 401
+    `E_INVALID_CREDENTIALS`. Limited to 5 a minute per IP and per email.
+tags: [Staff]
+security: []
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [email, password]
+                properties:
+                    email: { type: string, format: email, maxLength: 254 }
+                    password: { type: string, minLength: 1, maxLength: 200 }
+responses:
+    "200":
+        description: Signed in.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StaffSession.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

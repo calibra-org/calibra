@@ -4,8 +4,10 @@ description: >
     The shop's own subscription as its owner sees it: status, trial end, whether the system has paused
     the storefront, the open invoices and how to pay them. There is no online payment yet: the owner
     pays by card-to-card or bank transfer to `pay_to` and calls `support_phone`, and an operator records
-    the payment in the console, which reopens a storefront the trial end paused.
-required: [status, plan_name, billing_cycle, trial_ends_at, current_period_end, paused_reason, open_invoices, pay_to]
+    the payment in the console, which reopens a storefront the trial end paused. Every member may read
+    the summary (the trial banner); `open_invoices` and `pay_to` are present only for a role holding
+    `billing.manage` (owners, `docs/multi-workspace.md` §4.2).
+required: [status, plan_name, billing_cycle, trial_ends_at, current_period_end, paused_reason]
 properties:
     status:
         type: [string, "null"]
@@ -29,7 +31,7 @@ properties:
             waiting for an operator). `null` when open or closed by an operator.
     open_invoices:
         type: array
-        description: Issued, unpaid invoices, oldest due date first.
+        description: Issued, unpaid invoices, oldest due date first. Owners only (`billing.manage`).
         items:
             type: object
             required: [id, number, total, amount_due, due_at, period_start, period_end]
@@ -43,7 +45,7 @@ properties:
                 period_end: { type: [string, "null"], format: date }
     pay_to:
         type: object
-        description: The platform's payment details from the console's billing settings; any may be unset.
+        description: The platform's payment details from the console's billing settings; any may be unset. Owners only (`billing.manage`).
         required: [support_phone, bank_card_number, bank_iban, bank_account_holder, bank_name]
         properties:
             support_phone: { type: [string, "null"] }

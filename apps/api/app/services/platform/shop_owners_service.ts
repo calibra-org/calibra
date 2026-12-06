@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 
 import { PlatformError } from "#exceptions/platform_error";
 import { AccountUnverified } from "#exceptions/provisioning_errors";
+import { invalidateAccountView } from "#services/accounts/account_profile_service";
 import { AccountService } from "#services/accounts/account_service";
 import { revokeUserSessions } from "#services/composer/session_service";
 import { lockTenantMemberships, ShopMembers } from "#services/members/shop_members";
@@ -158,6 +159,7 @@ export class ShopOwnersService {
                       admin_url: adminUrlFor(String(tenant.slug)),
                   }
                 : null;
+            trx.after("commit", () => invalidateAccountView([account.accountId]));
             return { owner: toOwner(owner), credentials };
         });
     }
@@ -186,6 +188,10 @@ export class ShopOwnersService {
                 .update({ deleted_at: now, updated_at: now });
             if (Number(affected) !== 1) throw new PlatformError(404, "E_OWNER_NOT_FOUND", "Owner not found");
             await trx.from("auth_access_tokens").where("tokenable_id", userId).delete();
+            const removedAccount = (await trx.from("users").where("id", userId).select("account_id").first()) as {
+                account_id: number | string | null;
+            } | null;
+            trx.after("commit", () => invalidateAccountView([removedAccount?.account_id]));
             return toOwner(target);
         });
         await revokeUserSessions(tenantId, userId, "user_disabled");

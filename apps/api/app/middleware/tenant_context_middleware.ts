@@ -9,6 +9,7 @@ import { pausedShopFace } from "#services/paused_shop_face";
 import { tenantRequestStats } from "#services/platform/tenant_request_stats";
 import { currentRequestStats } from "#services/request_stats";
 import { runWithLazyTenant, runWithTenant } from "#services/tenant_context";
+import { tenantNotFound } from "#services/tenant_not_found";
 import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#services/tenant_resolver";
 
 /**
@@ -17,8 +18,9 @@ import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#s
  * request.
  *
  * Resolution order: the `X-Raayti-Tenant` header (id or slug, set by the web/admin BFFs) first, then
- * the request Host → `tenant_domains`. Platform (`/api/v1/platform/*`) and infra (`/health*`,
- * `/metrics`, `/internal/*`) routes are global and skip resolution entirely.
+ * the request Host → `tenant_domains`. Platform (`/api/v1/platform/*`), account-level staff
+ * (`/api/v1/staff/*`, `docs/multi-workspace.md` §2.2) and infra (`/health*`, `/metrics`,
+ * `/internal/*`) routes are global and skip resolution entirely.
  *
  * When a tenant resolves, the middleware opens a transaction on the tenant's connection, sets the
  * `app.current_tenant` GUC transaction-locally (`set_config(..., true)` ≡ `SET LOCAL`, safe under
@@ -26,7 +28,8 @@ import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#s
  * success, rollback on error.
  *
  * Resolution outcomes:
- *  - tenant indicated (header) but not found → **404** (no silent fallthrough to another tenant).
+ *  - tenant indicated (header) but not found → **404**, written by `tenantNotFound` so it is
+ *    byte-identical to the `staff` guard's answer for a shop the caller is not a member of.
  *  - tenant resolved but `status != active` → **503** (`reason: suspended | archived`); an active shop
  *    in maintenance mode → **503** `reason: maintenance` (+ `Retry-After`) except on the admin /
  *    auth / uploads paths (see {@link unavailableReason}).
@@ -101,6 +104,7 @@ export default class TenantContextMiddleware {
         const path = ctx.request.url();
         if (
             path.startsWith("/api/v1/platform") ||
+            path.startsWith("/api/v1/staff/") ||
             path === "/api/v1/leads" ||
             path === "/api/v1/signup" ||
             path.startsWith("/api/v1/signup/") ||
@@ -119,7 +123,7 @@ export default class TenantContextMiddleware {
         if (headerRef) {
             tenant = await resolveTenantByRef(headerRef);
             if (!tenant) {
-                return ctx.response.status(404).send({ errors: [{ message: "Tenant not found", code: "E_TENANT_NOT_FOUND" }] });
+                return tenantNotFound(ctx);
             }
         } else {
             const host = ctx.request.header("Host")?.split(":")[0];

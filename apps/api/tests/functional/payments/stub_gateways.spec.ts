@@ -42,7 +42,6 @@ test.group("Stub PSP gateways", (group) => {
 
         const response = await client
             .patch(`/api/v1/admin/payment-gateways/${Number(stub.id)}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ enabled: true });
 
@@ -62,7 +61,6 @@ test.group("Stub PSP gateways", (group) => {
 
         const response = await client
             .patch(`/api/v1/admin/payment-gateways/${Number(stub.id)}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ settings: { merchant_id: "PREP-FOR-INTEGRATION" } });
 

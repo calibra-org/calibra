@@ -25,7 +25,6 @@ test.group("Rich catalog fields", (group) => {
         const p = await createProduct({ fa: { name: "گوشی", slug: "rich-fa" }, en: { name: "Phone", slug: "rich-en" } });
         const first = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 translations: [
@@ -42,7 +41,6 @@ test.group("Rich catalog fields", (group) => {
 
         const second = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({
                 translations: [{ locale: "fa", name: "گوشی تازه" }],
@@ -62,13 +60,11 @@ test.group("Rich catalog fields", (group) => {
         const p = await createProduct({ fa: { name: "الف", slug: "limits-fa" }, en: { name: "A", slug: "limits-en" } });
         const tooLong = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ custom_attributes: [{ name: "x", values: ["y".repeat(1001)] }] });
         tooLong.assertStatus(422);
         const tooMany = await client
             .patch(`/api/v1/admin/products/${p.id}`)
-            .withGuard("api")
             .loginAs(admin)
             .json({ translations: [{ locale: "fa", name: "الف", key_features: Array.from({ length: 21 }, (_, i) => `f${i}`) }] });
         tooMany.assertStatus(422);
@@ -154,7 +150,7 @@ test.group("Rich catalog fields", (group) => {
         assert.isTrue(review.recommended);
         assert.equal(review.likes_count, 7);
 
-        const adminList = await client.get("/api/v1/admin/reviews").withGuard("api").loginAs(admin);
+        const adminList = await client.get("/api/v1/admin/reviews").loginAs(admin);
         adminList.assertStatus(200);
         adminList.assertAgainstApiSpec();
         assert.equal(adminList.body().data[0].dislikes_count, 1);

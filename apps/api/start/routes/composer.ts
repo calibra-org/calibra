@@ -9,6 +9,7 @@ import {
     composerPublishLimiter,
     composerWriteLimiter,
 } from "#start/limiter";
+import { staffGate } from "#start/staff_routes";
 
 const SessionsController = () => import("#controllers/composer/sessions_controller");
 const DesignController = () => import("#controllers/composer/design_controller");
@@ -123,5 +124,4 @@ router
         router.get("/composer/status", [AdminComposerController, "status"]).as("admin.composer.status");
     })
     .prefix("/api/v1/admin")
-    .use(middleware.auth({ guards: ["api"] }))
-    .use(middleware.admin());
+    .use(staffGate({ can: "design.manage" }));

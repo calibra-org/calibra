@@ -292,13 +292,13 @@ test.group("Detail pages API: product performance", (group) => {
         assert.isAbove(paid.body().data.revenue_minor, 0);
     });
 
-    test("401 without a session and 403 for a shopper", async ({ client }) => {
+    test("401 without a session and 401 for a shopper", async ({ client }) => {
         const product = await createTaxableProduct({ regularPrice: 1_000 });
         const anonymous = await client.get(`/api/v1/admin/products/${product.id}/performance`);
         anonymous.assertStatus(401);
         const shopper = await UserFactory.create();
         const forbidden = await client.get(`/api/v1/admin/products/${product.id}/performance`).loginAs(shopper);
-        forbidden.assertStatus(403);
+        forbidden.assertStatus(401);
     });
 
     test("404 for a missing product and 422 for a bad window", async ({ client }) => {
