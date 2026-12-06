@@ -1,8 +1,9 @@
 import "server-only";
 import { createApiClient } from "@raayti/sdk";
 import { getLocale } from "next-intl/server";
+import { headers } from "next/headers";
 
-import { apiOrigin } from "./api-origin";
+import { apiOrigin, clientIpHeaders } from "./api-origin";
 import { getSession } from "./auth";
 import { TENANT_HEADER } from "./tenant/constants";
 import { tenantRefFromHeaders } from "./tenant/current-tenant";
@@ -24,4 +25,14 @@ export async function apiServer() {
         ...(session ? { token: session.token } : {}),
         ...(tenant ? { headers: { [TENANT_HEADER]: tenant } } : {}),
     });
+}
+
+/**
+ * Server-only SDK factory for the tenant-less staff account surface (`/api/v1/staff/auth/*`) before
+ * a session exists: the form's `locale` as `Accept-Language`, the browser's IP (so the API's per-IP
+ * limits count this visitor, not this server), no bearer token and no shop header (the account is
+ * global, `docs/multi-workspace.md` §5.1).
+ */
+export async function staffAuthApiServer(locale: string) {
+    return createApiClient({ baseUrl: apiOrigin(), locale, headers: clientIpHeaders(await headers()) });
 }
