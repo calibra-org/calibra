@@ -20,7 +20,7 @@ ENV_FILE_FOR_REDACT="${ENV_FILE_FOR_REDACT:-}"
 # Exit codes, one per failure class (documented in bootstrap.sh --help and RUNBOOK.md).
 readonly EXIT_OK=0 EXIT_GENERIC=1 EXIT_USAGE=2
 readonly EXIT_PREFLIGHT=10 EXIT_NETWORK=11 EXIT_DOCKER=12 EXIT_CONFIG=13 EXIT_REGISTRY=14
-readonly EXIT_DATABASE=15 EXIT_HEALTH=16 EXIT_TLS=17 EXIT_SSH=18 EXIT_MAIL=19
+readonly EXIT_DATABASE=15 EXIT_HEALTH=16 EXIT_TLS=17 EXIT_SSH=18 EXIT_MAIL=19 EXIT_BACKUP=20
 
 # ------------------------------------------------------------------------------ console + log
 

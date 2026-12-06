@@ -720,22 +720,33 @@ loses every order since that backup.
   `rec_shop_state`, `product_neighbors`) are left out; they are rebuilt from source data after a restore.
 - `storage.tar.gz`: the `api_storage` volume (uploads, imports, exports), checked with `tar -t`.
 - `SHA256SUMS`.
-- Optional encryption: `BACKUP_AGE_RECIPIENT` (age, preferred) or `BACKUP_GPG_RECIPIENT`.
+- Encryption, **required**: `BACKUP_AGE_RECIPIENT` (age, preferred) or `BACKUP_GPG_RECIPIENT`.
 - Retention: 7 daily, 4 weekly (Sundays), 6 monthly (the 1st), all configurable.
-- Off-box copy: `BACKUP_RCLONE_REMOTE` for S3-compatible storage (ArvanCloud Object Storage, MinIO,
-  any S3 API) and/or `BACKUP_RSYNC_TARGET` for a second host over ssh. **Configure at least one.**
-  A backup that only lives on the VPS is not a backup.
+- Off-box copy, **required**: `BACKUP_RCLONE_REMOTE` for S3-compatible storage (ArvanCloud Object
+  Storage, MinIO, any S3 API) and/or `BACKUP_RSYNC_TARGET` for a second host over ssh. A backup that
+  only lives on the VPS is not a backup. `backup.sh` and bootstrap's `backups` step refuse to run
+  without encryption and an off-box target; `BACKUP_ALLOW_UNSAFE=1` is the escape for rehearsal hosts.
+- Media: `BACKUP_MEDIA_REMOTE` (e.g. `arvan:raayti-backups/media`) mirrors the media bucket (product
+  images, read with the app's own `MEDIA_S3_*` settings; the on-box MinIO is reached through its
+  container address). Images the sync would delete or overwrite move to
+  `<remote:bucket>/media-trash/<stamp>/` and are kept `BACKUP_MEDIA_TRASH_DAYS` (30) days.
+- The status file records `encrypted`, `offbox` and `media`, so the console shows what a run covered.
 
-Setup:
+Setup (bootstrap's `backups` step does the cron, logrotate and first run; it fails with exit 20
+until encryption and an off-box target are configured):
 
 ```sh
-age-keygen -o /root/raayti-backup.agekey   # keep the PRIVATE key OFF the VPS (password manager); put
-                                            # only the public "age1…" line in BACKUP_AGE_RECIPIENT
-rclone config                               # remote "arvan": type s3, provider Other/Arvan, endpoint
-                                            # s3.ir-thr-at1.arvanstorage.ir (or your region), keys
-echo '45 22 * * * root /srv/raayti/deploy/backup/backup.sh >>/var/log/raayti-backup.log 2>&1' \
-  > /etc/cron.d/raayti-backup
+age-keygen -o raayti-<env>.agekey           # on YOUR machine, never the VPS: the private key goes to
+                                            # the password manager; only the public "age1…" line goes
+                                            # in BACKUP_AGE_RECIPIENT
+# On the VPS: /root/.config/rclone/rclone.conf (0600), remote "arvan": type s3, provider Other,
+# endpoint s3.ir-thr-at1.arvanstorage.ir (or your region), the bucket's access keys. Turn on
+# versioning on the backup bucket.
+bootstrap.sh --only backups                 # installs /etc/cron.d/raayti-backup + logrotate, runs one
 ```
+
+Restore media (after a lost or wiped bucket): `rclone sync arvan:raayti-backups/media
+<media remote>:<bucket>`; a single deleted image is under `media-trash/<stamp>/` for 30 days.
 
 Restore:
 

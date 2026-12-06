@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Nightly Raayti backup: Postgres (pg_dump custom format, compressed) + the api storage volume
-# (uploads, import/export files), optional encryption, local retention, optional off-box copy.
+# (uploads, import/export files), encryption, local retention, an off-box copy, and a mirror of the
+# media bucket (product images) with deleted/overwritten objects kept for BACKUP_MEDIA_TRASH_DAYS.
+#
+# Safety gate: the run refuses to start without encryption (BACKUP_AGE_RECIPIENT or
+# BACKUP_GPG_RECIPIENT) and an off-box target (BACKUP_RCLONE_REMOTE or BACKUP_RSYNC_TARGET): a
+# plaintext backup that only lives on the VPS is not a backup. BACKUP_ALLOW_UNSAFE=1 overrides it
+# (local rehearsals only).
 #
 #   deploy/backup/backup.sh                  # reads deploy/.env
 #   ENV_FILE=/srv/raayti/deploy/.env deploy/backup/backup.sh
@@ -16,7 +22,14 @@
 #   PG_EXEC       command prefix that runs pg_dump inside the db host   (default: compose exec postgres)
 #   STORAGE_EXEC  command prefix that runs tar where storage lives      (default: compose exec api)
 #   STORAGE_PATH  storage root inside that environment                  (default: /app/storage)
-#   SKIP_STORAGE=1 / SKIP_OFFBOX=1 to skip those steps.
+#   SKIP_STORAGE=1 / SKIP_OFFBOX=1 / SKIP_MEDIA=1 to skip those steps (SKIP_OFFBOX also lifts the
+#   off-box half of the safety gate, for tests).
+#
+# Media mirror (needs rclone): BACKUP_MEDIA_REMOTE, an rclone remote:bucket/path, e.g.
+# arvan:raayti-backups/media. The source is the app's own MEDIA_S3_* settings; an endpoint on a compose
+# service name (the on-box MinIO, http://minio:9000) is reached through that container's address.
+# Objects the sync would delete or overwrite move to <remote:bucket>/media-trash/<stamp>/ and are
+# pruned after BACKUP_MEDIA_TRASH_DAYS (default 30).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -40,6 +53,7 @@ BACKUP_DIR="${BACKUP_DIR:-/var/backups/raayti}"
 KEEP_DAILY="${BACKUP_KEEP_DAILY:-7}"
 KEEP_WEEKLY="${BACKUP_KEEP_WEEKLY:-4}"
 KEEP_MONTHLY="${BACKUP_KEEP_MONTHLY:-6}"
+MEDIA_TRASH_DAYS="${BACKUP_MEDIA_TRASH_DAYS:-30}"
 
 log() { printf '%s backup: %s\n' "$(date -u +%FT%TZ)" "$*"; }
 die() { log "ERROR: $*"; exit 1; }
@@ -68,6 +82,15 @@ prune() {
         rm -rf "$old"
     done
 }
+
+if [ "${BACKUP_ALLOW_UNSAFE:-0}" != "1" ]; then
+    if [ -z "${BACKUP_AGE_RECIPIENT:-}" ] && [ -z "${BACKUP_GPG_RECIPIENT:-}" ]; then
+        die "no encryption configured: set BACKUP_AGE_RECIPIENT (an age1… public key; the private key stays off this server) or BACKUP_GPG_RECIPIENT. BACKUP_ALLOW_UNSAFE=1 overrides (rehearsals only)"
+    fi
+    if [ "${SKIP_OFFBOX:-0}" != "1" ] && [ -z "${BACKUP_RCLONE_REMOTE:-}" ] && [ -z "${BACKUP_RSYNC_TARGET:-}" ]; then
+        die "no off-box target configured: set BACKUP_RCLONE_REMOTE (e.g. arvan:raayti-backups/snapshots) or BACKUP_RSYNC_TARGET. BACKUP_ALLOW_UNSAFE=1 overrides (rehearsals only)"
+    fi
+fi
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 DEST="$BACKUP_DIR/daily/$STAMP"
@@ -120,9 +143,39 @@ if [ "${SKIP_OFFBOX:-0}" != "1" ]; then
         log "rsyncing to $BACKUP_RSYNC_TARGET"
         rsync -a --delete -H "$BACKUP_DIR/" "$BACKUP_RSYNC_TARGET/"
     fi
-    if [ -z "${BACKUP_RCLONE_REMOTE:-}" ] && [ -z "${BACKUP_RSYNC_TARGET:-}" ]; then
-        log "WARNING: no off-box target configured — backups exist only on this VPS"
+fi
+
+# Media mirror: product images live in object storage, not in the dump or the storage volume.
+media=false
+if [ "${SKIP_MEDIA:-0}" != "1" ] && [ -n "${BACKUP_MEDIA_REMOTE:-}" ]; then
+    command -v rclone >/dev/null || die "BACKUP_MEDIA_REMOTE set but 'rclone' is not installed"
+    [ -n "${MEDIA_S3_BUCKET:-}" ] || die "BACKUP_MEDIA_REMOTE set but MEDIA_S3_BUCKET is empty"
+    case "$BACKUP_MEDIA_REMOTE" in
+        *:*/*) ;;
+        *) die "BACKUP_MEDIA_REMOTE must be remote:bucket/path (e.g. arvan:raayti-backups/media)" ;;
+    esac
+    endpoint="${MEDIA_S3_ENDPOINT:-}"
+    host="$(printf '%s' "$endpoint" | sed -E 's#^[a-z]+://##; s#[:/].*$##')"
+    if [ -n "$host" ] && ! getent hosts "$host" >/dev/null 2>&1; then
+        cid="$($COMPOSE ps -q "$host" 2>/dev/null | head -n1)"
+        [ -n "$cid" ] || die "media endpoint host '$host' does not resolve and is not a running compose service"
+        ip="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$cid" | awk '{print $1}')"
+        [ -n "$ip" ] || die "could not find the address of the '$host' container"
+        endpoint="$(printf '%s' "$endpoint" | sed -E "s#^([a-z]+://)$host#\1$ip#")"
     fi
+    trash_root="${BACKUP_MEDIA_REMOTE%%/*}/media-trash"
+    log "mirroring media bucket $MEDIA_S3_BUCKET to $BACKUP_MEDIA_REMOTE"
+    RCLONE_CONFIG_RAAYTIMEDIA_TYPE=s3 \
+        RCLONE_CONFIG_RAAYTIMEDIA_PROVIDER=Other \
+        RCLONE_CONFIG_RAAYTIMEDIA_ENDPOINT="$endpoint" \
+        RCLONE_CONFIG_RAAYTIMEDIA_REGION="${MEDIA_S3_REGION:-us-east-1}" \
+        RCLONE_CONFIG_RAAYTIMEDIA_ACCESS_KEY_ID="${MEDIA_S3_ACCESS_KEY_ID:-}" \
+        RCLONE_CONFIG_RAAYTIMEDIA_SECRET_ACCESS_KEY="${MEDIA_S3_SECRET_ACCESS_KEY:-}" \
+        RCLONE_CONFIG_RAAYTIMEDIA_FORCE_PATH_STYLE="${MEDIA_S3_FORCE_PATH_STYLE:-true}" \
+        rclone sync "raaytimedia:$MEDIA_S3_BUCKET" "$BACKUP_MEDIA_REMOTE" \
+        --backup-dir "$trash_root/$STAMP" --fast-list --transfers 4 --checkers 8
+    rclone delete "$trash_root" --min-age "${MEDIA_TRASH_DAYS}d" --rmdirs 2>/dev/null || true
+    media=true
 fi
 
 # Success marker for the console's Infrastructure → Backups panel. The api mounts ONLY this status
@@ -141,8 +194,8 @@ if [ -n "${BACKUP_AGE_RECIPIENT:-}" ] || [ -n "${BACKUP_GPG_RECIPIENT:-}" ]; the
     encrypted=true
 fi
 files_json="$(printf '"%s",' "${files[@]}")"
-printf '{"finished_at":"%s","stamp":"%s","size_bytes":%s,"files":[%s],"encrypted":%s,"offbox":%s}\n' \
-    "$(date -u +%FT%TZ)" "$STAMP" "$(du -sb "$DEST" | cut -f1)" "${files_json%,}" "$encrypted" "$offbox" \
+printf '{"finished_at":"%s","stamp":"%s","size_bytes":%s,"files":[%s],"encrypted":%s,"offbox":%s,"media":%s}\n' \
+    "$(date -u +%FT%TZ)" "$STAMP" "$(du -sb "$DEST" | cut -f1)" "${files_json%,}" "$encrypted" "$offbox" "$media" \
     >"$STATUS_DIR/.last-success.json.tmp"
 chmod 644 "$STATUS_DIR/.last-success.json.tmp"
 mv -f "$STATUS_DIR/.last-success.json.tmp" "$STATUS_DIR/last-success.json"
