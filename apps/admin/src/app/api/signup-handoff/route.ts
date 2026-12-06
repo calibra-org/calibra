@@ -12,25 +12,14 @@ import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
 /**
  * Signup handoff (P8.5): lands a brand-new owner logged in on their shop's admin. The marketing page
  * sends the browser here with a one-time `sgh_` code; this handler exchanges it server-side
- * (`POST /api/v1/auth/handoff/exchange`, shop from this Host) and writes the session cookies. The
+ * (`POST /api/v1/staff/auth/handoff/exchange`: the code is global, the answer is an account token
+ * plus the new shop) and writes the session cookies. The
  * decision itself lives in `#/lib/signup-handoff` (unit tested); this file only wires the Host, the
  * API and the browser IP.
  *
  * Excluded from the per-tenant proxy by the `/api` matcher carve-out, so it runs as a normal route
  * handler — the only place httpOnly cookies can be set *and* a redirect sent in one response.
  */
-
-/** A display name from the owner's admin profile, or `null` (sign-in never fails on it). */
-async function profileDisplayName(token: string, tenant: string): Promise<string | null> {
-    try {
-        const api = createApiClient({ baseUrl: apiOrigin(), token, locale: "fa", headers: { [TENANT_HEADER]: tenant } });
-        const { data } = await api.admin.GET("/api/v1/admin/profile");
-        const name = data?.data.display_name;
-        return typeof name === "string" && name.trim().length > 0 ? name.trim() : null;
-    } catch {
-        return null;
-    }
-}
 
 export async function GET(request: NextRequest) {
     const tenant = await tenantRefFromHeaders();
@@ -43,16 +32,19 @@ export async function GET(request: NextRequest) {
             headers: { [TENANT_HEADER]: shop, ...clientIpHeaders(request.headers) },
         });
         try {
-            const { data } = await api.storefront.POST("/api/v1/auth/handoff/exchange", { body: { code } });
+            const { data } = await api.admin.POST("/api/v1/staff/auth/handoff/exchange", { body: { code } });
             if (!data?.data?.token?.value) return null;
             const session = data.data;
+            const shopSlug = session.shop?.slug ?? shop;
+            const membership = session.memberships.find((m) => m.shop.slug === shopSlug);
+            const name = session.account.display_name?.trim();
             return {
                 token: session.token.value,
-                userId: Number(session.user.id),
-                email: session.user.email ?? null,
-                displayName: await profileDisplayName(session.token.value, shop),
-                shopName: session.shop.name,
-                ownerPhoneMasked: session.owner_phone_masked,
+                userId: Number(membership?.membership_id ?? session.account.id),
+                email: session.account.email ?? null,
+                displayName: name ? name : null,
+                shopName: session.shop?.name ?? membership?.shop.name ?? shopSlug,
+                ownerPhoneMasked: session.owner_phone_masked ?? null,
             };
         } catch (err) {
             if (err instanceof BackendError) return null;

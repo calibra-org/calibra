@@ -52,7 +52,7 @@ export async function getSession(): Promise<AdminSession | null> {
     }
 }
 
-/** A validated session plus the impersonation state surfaced by `/auth/me` (Phase 4 RULE D). */
+/** A validated session plus the impersonation state surfaced by `GET /admin/membership` (RULE D). */
 export interface AuthenticatedSession {
     session: AdminSession;
     /**
@@ -65,7 +65,7 @@ export interface AuthenticatedSession {
 /**
  * Server-side guard for the authenticated layout. Redirects to `/login` when the cookie is
  * absent, malformed, the `Host` resolves to a different tenant (RULE A), or the token has been
- * revoked / expired (cleared on DB reset, peer logout, etc.). The single `/auth/me` call both
+ * revoked / expired (cleared on DB reset, peer logout, etc.). The single `/admin/membership` call both
  * validates the token and reports whether the session is an impersonation (RULE D), so the layout
  * can render the banner without a second round-trip.
  *
@@ -98,19 +98,20 @@ export async function requireSession(locale: string): Promise<AuthenticatedSessi
             locale,
             headers: { [TENANT_HEADER]: hostRef },
         });
-        const { data } = await api.storefront.GET("/api/v1/auth/me", {});
+        const { data } = await api.admin.GET("/api/v1/admin/membership", {});
         /**
-         * Only the shop's owners and admins use the admin (the API refuses everyone else on every admin
-         * route too). Bridge until the account-based sign-in replaces this per-host session.
+         * The staff guard re-reads the membership on every request (a non-member gets 404). The panel
+         * still admits owners and admins only until P4-admin ships the role-aware UI
+         * (`docs/multi-workspace.md` §5.2.7).
          */
-        if (!data || !canUseAdminPanel(data.user.role)) {
+        if (!data || !canUseAdminPanel(data.data.membership.role)) {
             redirect({ href: routes.login.generate(), locale });
             return null as unknown as AuthenticatedSession;
         }
-        const impersonatedBy = typeof data.impersonated_by === "number" ? data.impersonated_by : null;
+        const impersonatedBy = typeof data.data.impersonated_by === "number" ? data.data.impersonated_by : null;
         return { session, impersonatedBy };
     } catch (err) {
-        if (err instanceof BackendError && (err.status === 401 || err.status === 403)) {
+        if (err instanceof BackendError && (err.status === 401 || err.status === 403 || err.status === 404)) {
             /**
              * Next.js 16 forbids `cookies().delete()` outside server actions / route handlers,
              * and {@link requireSession} runs during the authenticated layout render — a

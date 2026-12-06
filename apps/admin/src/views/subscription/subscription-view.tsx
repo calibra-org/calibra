@@ -62,7 +62,7 @@ function groupCard(value: string): string {
     return value.replace(/\D/g, "").replace(/(\d{4})(?=\d)/g, "$1 ");
 }
 
-type Invoice = ShopSubscription["open_invoices"][number];
+type Invoice = NonNullable<ShopSubscription["open_invoices"]>[number];
 
 /** The invoice's second line: its period and its due date, whichever it has, joined by a dot. */
 function invoiceMeta(invoice: Invoice, locale: Locale, t: Awaited<ReturnType<typeof getTranslations<"Subscription">>>): string {

@@ -13,11 +13,11 @@ import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
 const IMPERSONATION_TTL_SECONDS = 60 * 30;
 
 /**
- * Impersonation hand-off (Phase 5, RULE D). The control plane mints a short-lived shop-admin token
- * and opens `<slug>.admin.<host>/api/impersonate?token=…` in a new tab. This route exchanges that
- * token for an `admin_session`: it validates the token against the tenant the `Host` resolves to
- * (so an Aurora token can't seed a Mehr session — RULE A) via `/auth/me`, writes the session +
- * CSRF cookies (httpOnly bearer), and redirects to the dashboard. `/auth/me` reports
+ * Impersonation hand-off (Phase 5, RULE D). The control plane mints a short-lived account token
+ * pinned to one shop and opens this route with it. This route exchanges that token for an
+ * `admin_session`: it validates the token against the tenant the `Host` resolves to (a token pinned
+ * to another shop gets the API's 404 — RULE A) via `GET /admin/membership`, writes the session +
+ * CSRF cookies (httpOnly bearer), and redirects to the dashboard. The membership answer reports
  * `impersonated_by`, so the authenticated layout then renders the persistent "impersonating" banner
  * + exit control. On any failure (no/expired token, a role other than owner or admin, tenant
  * mismatch) it bounces to login.
@@ -42,20 +42,16 @@ export async function GET(request: NextRequest) {
             token,
             headers: { [TENANT_HEADER]: tenant },
         });
-        const { data } = await api.storefront.GET("/api/v1/auth/me", {});
-        if (!data || !canUseAdminPanel(data.user.role)) return NextResponse.redirect(login);
+        const { data } = await api.admin.GET("/api/v1/admin/membership", {});
+        if (!data || !canUseAdminPanel(data.data.membership.role)) return NextResponse.redirect(login);
 
-        const customer = data.customer;
-        const displayName =
-            customer && (customer.first_name || customer.last_name)
-                ? `${customer.first_name ?? ""} ${customer.last_name ?? ""}`.trim()
-                : (data.user.email ?? `#${data.user.id}`);
-
+        const { account, membership } = data.data;
+        const name = account.display_name?.trim();
         const session = {
             token,
-            userId: Number(data.user.id),
-            email: data.user.email ?? "",
-            displayName,
+            userId: Number(membership.id),
+            email: account.email ?? "",
+            displayName: name ? name : (account.email ?? `#${account.id}`),
             tenantSlug: tenant,
         };
 

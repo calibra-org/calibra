@@ -305,8 +305,8 @@ function AccountFacts({ profile }: { profile: AdminProfile }) {
     const t = useTranslations("Profile.facts");
     const locale = useLocale() as Locale;
     /** Date and time joined by a localized connector ("۷ آذر ۱۴۰۵، ساعت ۱۸:۳۷") instead of running together. */
-    const format = (iso: string | null) => {
-        if (iso === null) return "—";
+    const format = (iso: string | null | undefined) => {
+        if (iso === null || iso === undefined) return "—";
         const { dateFormat, timeFormat } = getActiveDateTimeConfig();
         return t("dateTime", {
             date: formatWithPattern(iso, dateFormat, locale),

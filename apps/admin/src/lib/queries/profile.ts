@@ -7,7 +7,15 @@ import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate, apiUpload } from "./api-client";
 
-export type AdminProfile = AdminSchemas["schemas"]["AdminProfile"];
+/**
+ * The signed-in person's profile. TODO: P4-admin moves this screen to `/account` on
+ * `/api/v1/staff/me` (`docs/multi-workspace.md` §5.2.6); the legacy `/admin/profile` routes are gone,
+ * so these hooks answer 404 until then. Typed as the account object so the screen keeps compiling.
+ */
+export type AdminProfile = AdminSchemas["schemas"]["StaffAccount"] & {
+    last_login_at?: string | null;
+    created_at?: string | null;
+};
 
 const PROFILE_KEY = ["admin", "profile"] as const;
 

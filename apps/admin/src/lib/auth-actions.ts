@@ -1,12 +1,13 @@
 "use server";
 
-import { BackendError, createApiClient } from "@raayti/sdk";
+import { type AdminSchemas, BackendError, createApiClient } from "@raayti/sdk";
 import { toEnglishDigits } from "@raayti/shared/digits";
 import { normalizeIranianMobile } from "@raayti/shared/phone";
 import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 
 import { getPathname } from "#/lib/i18n/navigation";
+import { canUseAdminPanel } from "#/lib/panel-roles";
 import { routes } from "#/lib/routes";
 import { CONSOLE_URL, TENANT_HEADER } from "#/lib/tenant/constants";
 import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
@@ -30,16 +31,40 @@ interface LoginState {
     redirectTo?: string;
 }
 
+/** One staff sign-in answer (`StaffSession`). */
+type StaffSession = AdminSchemas["schemas"]["StaffSession"];
+
 /**
- * Calls `POST /api/v1/auth/login`, enforces an admin role, and stores the bearer token plus the
- * resolved user identity in the `admin_session` cookie (httpOnly). The cookie payload is
- * `{ token, userId, email, displayName, tenantSlug }` JSON so `getSession()` can deserialise it
- * without round-tripping to the API on every page render.
+ * The session fields for this Host's shop out of a global staff sign-in, or `null` when the account
+ * has no membership here (or only one the panel does not admit yet). Bridge until P4-admin moves
+ * the admin onto one host (`docs/multi-workspace.md` §5.2.3): the account token is global, the
+ * cookie stays pinned to this Host's shop.
+ */
+function sessionForShop(
+    staff: StaffSession,
+    tenant: string,
+): { token: string; userId: number; email: string; displayName: string; tenantSlug: string } | null {
+    const membership = staff.memberships.find((m) => m.shop.slug === tenant || String(m.shop.id) === tenant);
+    if (!membership || !canUseAdminPanel(membership.role)) return null;
+    const name = staff.account.display_name?.trim();
+    return {
+        token: staff.token.value,
+        userId: Number(membership.membership_id),
+        email: staff.account.email ?? "",
+        displayName: name ? name : (staff.account.email ?? staff.account.phone ?? `#${staff.account.id}`),
+        tenantSlug: tenant,
+    };
+}
+
+/**
+ * Calls the global staff sign-in (`POST /api/v1/staff/auth/login`, no shop header) and stores the
+ * account token plus the identity in the `admin_session` cookie (httpOnly) when the account belongs
+ * to this Host's shop. The cookie payload is `{ token, userId, email, displayName, tenantSlug }`
+ * JSON so `getSession()` can deserialise it without round-tripping to the API on every page render.
  *
- * Login is tenant-scoped (RULE A): the host resolves to a tenant ref, which is forwarded as
- * `X-Raayti-Tenant` so the API authenticates the user *within that shop* (RLS scopes the lookup —
- * a user from another shop simply isn't found, yielding "invalid credentials"). The ref is then
- * pinned into the session and re-checked on every request against the `Host`.
+ * The Host still names the shop (RULE A) until P4-admin: the ref is pinned into the session and
+ * re-checked on every request against the `Host`, and every admin call forwards it as
+ * `X-Raayti-Tenant` (the API re-reads the membership each time).
  */
 export async function loginAction(_state: LoginState, formData: FormData): Promise<LoginState> {
     const email = formData.get("email");
@@ -66,52 +91,41 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
         baseUrl: apiOrigin(),
         locale,
         /** The browser's IP, so the API's per-IP sign-in limit counts this visitor, not the server. */
-        headers: { [TENANT_HEADER]: tenant, ...clientIpHeaders(await headers()) },
+        headers: clientIpHeaders(await headers()),
     });
-    let data: NonNullable<Awaited<ReturnType<typeof api.storefront.POST>>["data"]> | undefined;
+    let staff: StaffSession | undefined;
     try {
-        const result = await api.storefront.POST("/api/v1/auth/login", { body: { email, password } });
-        data = result.data;
+        const result = await api.admin.POST("/api/v1/staff/auth/login", { body: { email, password } });
+        staff = result.data?.data;
     } catch (err) {
-        if (err instanceof BackendError && (err.status === 400 || err.status === 422)) {
+        if (err instanceof BackendError && (err.status === 401 || err.status === 422)) {
             return { ok: false, error: locale === "fa" ? "ایمیل یا رمز عبور نادرست است." : "Invalid email or password." };
+        }
+        if (err instanceof BackendError && err.status === 429) {
+            return {
+                ok: false,
+                error:
+                    locale === "fa"
+                        ? "تلاش‌ها زیاد بود. یک دقیقهٔ دیگر دوباره امتحان کنید."
+                        : "Too many attempts. Try again in a minute.",
+            };
         }
         return { ok: false, error: locale === "fa" ? "ورود ناموفق بود. دوباره تلاش کنید." : "Sign-in failed. Please try again." };
     }
-    if (!data || typeof data !== "object" || !("user" in data) || !("token" in data)) {
+    if (!staff?.token?.value) {
         return { ok: false, error: locale === "fa" ? "ورود ناموفق بود. دوباره تلاش کنید." : "Sign-in failed. Please try again." };
     }
-    const loginData = data as {
-        user: { id: string; email: string; role: string };
-        customer: { first_name?: string | null; last_name?: string | null } | null;
-        token: { value: string };
-    };
 
-    if (loginData.user.role !== "admin") {
+    const session = sessionForShop(staff, tenant);
+    if (session === null) {
         return {
             ok: false,
             error:
                 locale === "fa"
-                    ? "حساب کاربری شما اجازه ورود به پنل را ندارد."
-                    : "This account is not allowed in the admin panel.",
+                    ? "حساب کاربری شما اجازه ورود به پنل این فروشگاه را ندارد."
+                    : "This account is not allowed in this shop's admin panel.",
         };
     }
-
-    const customer = loginData.customer;
-    const profileName = await fetchProfileDisplayName(loginData.token.value, locale, tenant);
-    const displayName =
-        profileName ??
-        (customer && (customer.first_name || customer.last_name)
-            ? `${customer.first_name ?? ""} ${customer.last_name ?? ""}`.trim()
-            : loginData.user.email);
-
-    const session = {
-        token: loginData.token.value,
-        userId: Number(loginData.user.id),
-        email: loginData.user.email,
-        displayName,
-        tenantSlug: tenant,
-    };
 
     const store = await cookies();
     store.set(SESSION_COOKIE, JSON.stringify(session), {
@@ -177,10 +191,10 @@ async function writeSessionCookies(session: {
 }
 
 /**
- * Step 1 of the mobile sign-in: `POST /api/v1/auth/otp/request` with `audience: "admin"`. The API
- * texts a code only to a live owner of this shop and answers the same for any other number, so this
- * always moves on to the code step (no owner enumeration); only a malformed number or a rate limit
- * stays on the phone step.
+ * Step 1 of the mobile sign-in: `POST /api/v1/staff/auth/otp/request` (global, no shop header). The
+ * API texts a code only to an account's phone and answers the same for any other number, so this
+ * always moves on to the code step (no account enumeration); only a malformed number or a rate
+ * limit stays on the phone step.
  */
 async function requestLoginCode(formData: FormData, locale: string): Promise<OtpLoginState> {
     const raw = String(formData.get("phone") ?? "");
@@ -199,10 +213,10 @@ async function requestLoginCode(formData: FormData, locale: string): Promise<Otp
     const api = createApiClient({
         baseUrl: apiOrigin(),
         locale,
-        headers: { [TENANT_HEADER]: resolved.tenant, ...clientIpHeaders(await headers()) },
+        headers: clientIpHeaders(await headers()),
     });
     try {
-        await api.storefront.POST("/api/v1/auth/otp/request", { body: { identifier: phone, channel: "sms", audience: "admin" } });
+        await api.admin.POST("/api/v1/staff/auth/otp/request", { body: { phone } });
     } catch (err) {
         if (err instanceof BackendError && err.status === 429) {
             return {
@@ -226,8 +240,8 @@ async function requestLoginCode(formData: FormData, locale: string): Promise<Otp
 }
 
 /**
- * Step 2: `POST /api/v1/auth/otp/verify` with `audience: "admin"` (owners only, never creates a
- * user), then the same cookies as {@link loginAction}.
+ * Step 2: `POST /api/v1/staff/auth/otp/verify` (never creates an account), then the same cookies as
+ * {@link loginAction} when the account belongs to this Host's shop.
  */
 async function verifyLoginCode(formData: FormData, locale: string): Promise<OtpLoginState> {
     const phone = normalizeIranianMobile(String(formData.get("phone") ?? ""));
@@ -249,14 +263,12 @@ async function verifyLoginCode(formData: FormData, locale: string): Promise<OtpL
     const api = createApiClient({
         baseUrl: apiOrigin(),
         locale,
-        headers: { [TENANT_HEADER]: resolved.tenant, ...clientIpHeaders(await headers()) },
+        headers: clientIpHeaders(await headers()),
     });
-    let session: { token: { value: string }; user: { id: string; email: string | null; role: string } } | undefined;
+    let staff: StaffSession | undefined;
     try {
-        const { data } = await api.storefront.POST("/api/v1/auth/otp/verify", {
-            body: { identifier: phone, code, audience: "admin" },
-        });
-        session = data?.data;
+        const { data } = await api.admin.POST("/api/v1/staff/auth/otp/verify", { body: { phone, code } });
+        staff = data?.data;
     } catch (err) {
         if (err instanceof BackendError && err.status === 429) {
             return {
@@ -284,7 +296,8 @@ async function verifyLoginCode(formData: FormData, locale: string): Promise<OtpL
             error: locale === "fa" ? "ورود ناموفق بود. دوباره تلاش کنید." : "Sign-in failed. Please try again.",
         };
     }
-    if (!session?.token?.value || session.user.role !== "admin") {
+    const session = staff?.token?.value ? sessionForShop(staff, resolved.tenant) : null;
+    if (session === null) {
         return {
             ok: false,
             step: "code",
@@ -293,14 +306,7 @@ async function verifyLoginCode(formData: FormData, locale: string): Promise<OtpL
         };
     }
 
-    const profileName = await fetchProfileDisplayName(session.token.value, locale, resolved.tenant);
-    await writeSessionCookies({
-        token: session.token.value,
-        userId: Number(session.user.id),
-        email: session.user.email ?? "",
-        displayName: profileName ?? session.user.email ?? phone,
-        tenantSlug: resolved.tenant,
-    });
+    await writeSessionCookies(session);
     return { ok: true, step: "code", phone, error: null, redirectTo: getPathname({ href: routes.dashboard.generate(), locale }) };
 }
 
@@ -339,27 +345,6 @@ export async function loginWithOtpAction(_state: OtpLoginState, formData: FormDa
  * with the returned path so the post-logout `/login` render lands on the shop's own `Host`.
  */
 /**
- * The admin's own `display_name` from `GET /admin/profile`, or `null` when unset or unreachable —
- * login must never fail because the profile read did, so the caller falls back to the customer
- * name / email.
- */
-async function fetchProfileDisplayName(token: string, locale: string, tenant: string): Promise<string | null> {
-    try {
-        const api = createApiClient({
-            baseUrl: apiOrigin(),
-            locale,
-            token,
-            headers: { [TENANT_HEADER]: tenant },
-        });
-        const { data } = await api.admin.GET("/api/v1/admin/profile");
-        const name = data?.data.display_name;
-        return typeof name === "string" && name.trim().length > 0 ? name.trim() : null;
-    } catch {
-        return null;
-    }
-}
-
-/**
  * Re-stamps the identity fields cached in the `admin_session` cookie after the admin edits their
  * profile, so the topbar's name + email update without a re-login. The token and tenant are kept.
  */
@@ -385,7 +370,7 @@ export async function logoutAction(): Promise<{ redirectTo: string }> {
                 baseUrl: apiOrigin(),
                 token: session.token,
             });
-            await api.storefront.POST("/api/v1/auth/logout", {});
+            await api.admin.POST("/api/v1/staff/auth/logout", {});
         } catch {
             /** Best-effort revocation. The cookie is cleared either way. */
         }
@@ -396,8 +381,8 @@ export async function logoutAction(): Promise<{ redirectTo: string }> {
 }
 
 /**
- * Exit an impersonation session (RULE D). Calls `POST /api/v1/auth/impersonation/stop` so the API
- * revokes the short-lived impersonation token and stamps `ended_at` on the audit event, clears the
+ * Exit an impersonation session (RULE D). Calls `POST /api/v1/staff/auth/impersonation/stop` so the
+ * API deletes the short-lived pinned token and stamps `ended_at` on the audit event, clears the
  * admin cookies, and returns the platform operator to the control plane (`NEXT_PUBLIC_CONSOLE_URL`)
  * — or this shop's login when no console URL is configured. Best-effort on the revoke: the cookies
  * are cleared regardless, so the operator always leaves the impersonated session.
@@ -416,7 +401,7 @@ export async function stopImpersonationAction(): Promise<{ redirectTo: string }>
                 token: session.token,
                 ...(tenant ? { headers: { [TENANT_HEADER]: tenant } } : {}),
             });
-            await api.storefront.POST("/api/v1/auth/impersonation/stop", {});
+            await api.admin.POST("/api/v1/staff/auth/impersonation/stop", {});
         } catch {
             /** Best-effort: the cookies are cleared either way so the impersonation can't continue. */
         }
