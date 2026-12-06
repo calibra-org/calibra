@@ -1974,11 +1974,20 @@ Deviations from the plan, and why:
   nothing until the staff reset or invitation flow lands (P2-auth / P3-team).
 - **`admin_middleware` admits `owner` and `admin` memberships** of the request's tenant until
   P2-auth replaces it, as planned. The admin's `requireSession` mirrors that rule (`user.role` is
-  owner or admin) instead of `is_shop_owner`.
+  owner or admin) instead of `is_shop_owner`, through one helper (`canUseAdminPanel`) that the
+  console's impersonation landing (`/api/impersonate`) also uses, since impersonation defaults to
+  the primary owner. The middleware and the signup handoff exchange also refuse a membership whose
+  account is deactivated.
+- **Signing an account out also kills its membership `oat_` tokens.** Until the staff guard lands,
+  the live admin sessions are membership tokens in `auth_access_tokens` (the signup handoff's
+  30-day token, console impersonation), not `act_` tokens. `AccountService.setPassword` (the
+  console's credentials reset), `deactivate` and the signup's orphaned-account branch delete both,
+  in the same `postgres_admin` transaction.
 - **`/admin/profile` is a bridge.** It edits only the membership's display name and locale. An email
   or phone change and the password route answer 422 with `rule: profile.account_managed` (fa + en
   copy). The route is deleted when the account profile (`/staff/me`) lands. Its `phone` field reads
-  null, because the membership row carries none.
+  null, because the membership row carries none, so a `null` phone and the current email are
+  accepted as unchanged (the admin's profile form sends its whole body on every save).
 - **The console's add-owner promotes or restores an existing membership** of the account in that
   shop instead of failing on the `(tenant_id, account_id)` unique index. A live owner with that
   email is 409 `E_OWNER_EXISTS`, checked before account resolution so an unverified owner gets that
