@@ -51,10 +51,13 @@ export interface SetupInvoiceSummary {
     number: string;
     total: number;
 }
-/** The provisioning 201 body: tenant detail + shop URL + one-time owner hand-off. */
+/**
+ * The provisioning 201 body: tenant detail + shop URL + one-time owner hand-off (`null` when an
+ * existing verified account became the owner and keeps its own password).
+ */
 export type ProvisionedTenant = TenantDetail & {
     shop_url: string;
-    owner_credentials: ProvisionedOwner;
+    owner_credentials: ProvisionedOwner | null;
     setup_invoice: SetupInvoiceSummary | null;
 };
 

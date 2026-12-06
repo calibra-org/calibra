@@ -50,7 +50,10 @@ export function SignupSettingsSection() {
                         <StatusPill tone={MODE_TONE[data.mode]}>{t(`mode_${data.mode}`)}</StatusPill>
                     </Row>
                     <Row label={t("settingsTrialDays")}>{t("days", { n: formatNumber(data.trial_days, locale) })}</Row>
-                    <Row label={t("settingsShopsPerPhone")}>{formatNumber(data.max_shops_per_phone, locale)}</Row>
+                    <Row label={t("settingsShopsPerAccount")}>{formatNumber(data.account_max_shops, locale)}</Row>
+                    <Row label={t("settingsShopCooldown")}>
+                        {t("days", { n: formatNumber(data.account_shop_cooldown_days, locale) })}
+                    </Row>
                     <Row label={t("settingsSmsCap")}>{t("perHour", { n: formatNumber(data.sms_hourly_cap, locale) })}</Row>
                     <Row label={t("settingsSmsDriver")}>
                         <Code>{data.sms_driver}</Code>

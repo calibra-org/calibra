@@ -178,14 +178,16 @@ export function NewShopView() {
                         ) : null}
                     </CardContent>
                 </Card>
-                <OwnerHandoffCard
-                    tenantId={created.id}
-                    shopName={created.name}
-                    shopUrl={created.shop_url}
-                    credentials={created.owner_credentials}
-                    inviteSent={created.owner_credentials.invite_sent}
-                    inviteEmail={form.owner_email || null}
-                />
+                {created.owner_credentials ? (
+                    <OwnerHandoffCard
+                        tenantId={created.id}
+                        shopName={created.name}
+                        shopUrl={created.shop_url}
+                        credentials={created.owner_credentials}
+                        inviteSent={created.owner_credentials.invite_sent}
+                        inviteEmail={form.owner_email || null}
+                    />
+                ) : null}
                 <div className="flex justify-center gap-2">
                     <Button variant="primary" render={<Link href={routes.tenants.detail.generate({ id: created.id })} />}>
                         {t("viewDetail")}

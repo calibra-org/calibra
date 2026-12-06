@@ -218,12 +218,15 @@ export function useShopOwners(id: number | string) {
     });
 }
 
-/** Add an owner by email; the one-time password comes back once, for the hand-off card. */
+/**
+ * Add an owner by email. A new account's one-time password comes back once, for the hand-off card;
+ * an existing verified account is attached with `credentials: null`.
+ */
 export function useAddShopOwner(id: number | string) {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (input: { email: string; display_name?: string | null }) =>
-            platformSend<Envelope<{ owner: ShopOwner; credentials: OwnerCredentials }>>(
+            platformSend<Envelope<{ owner: ShopOwner; credentials: OwnerCredentials | null }>>(
                 "POST",
                 `tenants/${id}/owners`,
                 input,

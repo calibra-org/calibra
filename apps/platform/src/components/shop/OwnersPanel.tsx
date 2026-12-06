@@ -154,7 +154,12 @@ function AddOwnerDialog({
                             onClick={() =>
                                 add.mutate(
                                     { email: email.trim(), display_name: name.trim() || null },
-                                    { onSuccess: (result) => setCredentials(result.credentials) },
+                                    {
+                                        onSuccess: (result) => {
+                                            if (result.credentials) setCredentials(result.credentials);
+                                            else onOpenChange(false);
+                                        },
+                                    },
                                 )
                             }
                         >
