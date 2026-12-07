@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ToolError } from "../api/errors";
+
 import {
     addDays,
     dateOut,
@@ -106,7 +107,10 @@ describe("presets", () => {
     it("compares with the previous Jalali or Gregorian year", () => {
         const range = { from: "2026-11-22", to: "2026-12-07" };
         expect(jalaliOf(previousYear(range, "jalali").from)).toBe("1404-09-01");
-        expect(previousYear({ from: "2028-02-29", to: "2028-02-29" }, "gregorian")).toEqual({ from: "2027-02-28", to: "2027-02-28" });
+        expect(previousYear({ from: "2028-02-29", to: "2028-02-29" }, "gregorian")).toEqual({
+            from: "2027-02-28",
+            to: "2027-02-28",
+        });
     });
 
     it("labels a range in Jalali", () => {

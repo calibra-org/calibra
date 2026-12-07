@@ -1,4 +1,5 @@
 import type { AnyToolDefinition } from "../types";
+
 import { productsSearch } from "./products_search";
 
 /**

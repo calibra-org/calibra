@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ToolError } from "../../api/errors";
 import { makeCtx, runOk, stubApi } from "../../testing/fixtures";
 import { readShopContext } from "../shop_context";
+
 import { orderListQuery, ordersSearch } from "./orders_search";
 
 const CONTEXT = readShopContext({ datetime: { timezone: "Asia/Tehran", now: "2026-12-07T06:30:00.000Z" } });
@@ -32,7 +33,15 @@ describe("orders_search params", () => {
     });
 
     it("maps status, paid, customer, totals and sort", () => {
-        expect(parse({ status: ["processing", "on_hold"], paid: false, customer_id: 8, total_min: { amount: 1_000_000, unit: "toman" }, sort: "total_desc" })).toEqual({
+        expect(
+            parse({
+                status: ["processing", "on_hold"],
+                paid: false,
+                customer_id: 8,
+                total_min: { amount: 1_000_000, unit: "toman" },
+                sort: "total_desc",
+            }),
+        ).toEqual({
             q: undefined,
             province: undefined,
             "filter[]": ["status:in:processing,on_hold", "date_paid_at:isnull", "customer_id:eq:8", "grand_total:gte:10000000"],
@@ -41,7 +50,10 @@ describe("orders_search params", () => {
     });
 
     it("turns a period preset into shop-zone instants", () => {
-        expect(parse({ period: "today" })["filter[]"]).toEqual(["created_at:gte:2026-12-06T20:30:00.000Z", "created_at:lte:2026-12-07T20:29:59.999Z"]);
+        expect(parse({ period: "today" })["filter[]"]).toEqual([
+            "created_at:gte:2026-12-06T20:30:00.000Z",
+            "created_at:lte:2026-12-07T20:29:59.999Z",
+        ]);
         expect(parse({ created_from: "1405-09-01" })["filter[]"]).toEqual(["created_at:gte:2026-11-21T20:30:00.000Z"]);
     });
 

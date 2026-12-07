@@ -21,7 +21,11 @@ function bytes(value: unknown): number {
  * The longest prefix of `items` whose result (`build(prefix)`) fits `budget` bytes, at least one
  * item when one fits the hard cap. Returns the kept items and whether any were cut.
  */
-export function fitItems<T, R>(items: readonly T[], build: (kept: readonly T[]) => R, budget = TARGET_BYTES): { kept: T[]; truncated: boolean } {
+export function fitItems<T, R>(
+    items: readonly T[],
+    build: (kept: readonly T[]) => R,
+    budget = TARGET_BYTES,
+): { kept: T[]; truncated: boolean } {
     if (bytes(build(items)) <= budget) return { kept: [...items], truncated: false };
     let low = 0;
     let high = items.length;

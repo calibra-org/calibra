@@ -58,5 +58,7 @@ export function toolsFor(grant: GrantInfo): AnyToolDefinition[] {
 
 /** The tool sets with at least one tool `grant` sees, in registry order. */
 export function toolsetsFor(grant: GrantInfo): Toolset[] {
-    return (Object.keys(TOOLSET_TOOLS) as Toolset[]).filter((set) => TOOLSET_TOOLS[set].some((tool) => isToolVisible(tool, grant)));
+    return (Object.keys(TOOLSET_TOOLS) as Toolset[]).filter((set) =>
+        TOOLSET_TOOLS[set].some((tool) => isToolVisible(tool, grant)),
+    );
 }

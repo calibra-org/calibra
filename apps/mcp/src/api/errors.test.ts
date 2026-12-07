@@ -34,7 +34,9 @@ describe("API error mapping", () => {
     });
 
     it("carries the required role, field and dashboard link where they help", () => {
-        expect(mapApiError({ status: 403, body: envelope("E_ROLE_REQUIRED", { required: "owner" }) }, WRITE).payload).toMatchObject({
+        expect(
+            mapApiError({ status: 403, body: envelope("E_ROLE_REQUIRED", { required: "owner" }) }, WRITE).payload,
+        ).toMatchObject({
             required_role: "owner",
         });
         expect(mapApiError({ status: 422, body: envelope("E_VALIDATION", { field: "name" }) }, WRITE).payload.field).toBe("name");

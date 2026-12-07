@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiCallFailed, type ApiTransport, type TransportRequest } from "../lib/api";
-import { ACCESS_TOKEN, makeIntrospection } from "../testing/fixtures";
 import type { McpEnv } from "../env";
+import { ApiCallFailed, type ApiTransport, type TransportRequest } from "../lib/api";
 import { silentLogger } from "../telemetry/log";
 import { Metrics } from "../telemetry/metrics";
+import { ACCESS_TOKEN, makeIntrospection } from "../testing/fixtures";
+
 import { createApp } from "./router";
 
 const KEY = Buffer.alloc(32, 7).toString("base64url");
@@ -27,7 +28,10 @@ const ENV: McpEnv = {
 
 const CONTEXT = { data: { datetime: { timezone: "Asia/Tehran", now: "2026-12-07T06:30:00.000Z" } } };
 
-function app(transport: ApiTransport = async () => ({ status: 200, data: CONTEXT, headers: new Headers() }), introspection = makeIntrospection()) {
+function app(
+    transport: ApiTransport = async () => ({ status: 200, data: CONTEXT, headers: new Headers() }),
+    introspection = makeIntrospection(),
+) {
     const introspect = vi.fn(async () => introspection);
     return { app: createApp({ env: ENV, introspect, transport, logger: silentLogger, metrics: new Metrics() }), introspect };
 }
@@ -68,14 +72,20 @@ describe("HTTP surface", () => {
         expect((await server.fetch(new Request("http://127.0.0.1/health/live"))).status).toBe(200);
         expect((await server.fetch(new Request("http://127.0.0.1/health/ready"))).status).toBe(200);
         expect((await server.fetch(new Request("http://127.0.0.1/metrics"))).status).toBe(200);
-        expect((await server.fetch(new Request("http://127.0.0.1/metrics", { headers: { "x-real-ip": "1.2.3.4" } }))).status).toBe(404);
+        expect(
+            (await server.fetch(new Request("http://127.0.0.1/metrics", { headers: { "x-real-ip": "1.2.3.4" } }))).status,
+        ).toBe(404);
         await server.close();
         expect((await server.fetch(new Request("http://127.0.0.1/health/ready"))).status).toBe(503);
     });
 
     it("serves the protected resource metadata", async () => {
         const { app: server } = app();
-        const response = await server.fetch(new Request("https://mcp.raayti.test/.well-known/oauth-protected-resource/mcp", { headers: { host: "mcp.raayti.test" } }));
+        const response = await server.fetch(
+            new Request("https://mcp.raayti.test/.well-known/oauth-protected-resource/mcp", {
+                headers: { host: "mcp.raayti.test" },
+            }),
+        );
         expect(await response.json()).toEqual({
             resource: "https://mcp.raayti.test/mcp",
             authorization_servers: ["https://mcp.raayti.test"],
@@ -95,7 +105,9 @@ describe("HTTP surface", () => {
     it("answers GET and DELETE with 405 and Allow: POST", async () => {
         const { app: server } = app();
         for (const method of ["GET", "DELETE"]) {
-            const response = await server.fetch(new Request("https://mcp.raayti.test/mcp", { method, headers: { host: "mcp.raayti.test" } }));
+            const response = await server.fetch(
+                new Request("https://mcp.raayti.test/mcp", { method, headers: { host: "mcp.raayti.test" } }),
+            );
             expect(response.status).toBe(405);
             expect(response.headers.get("allow")).toBe("POST");
         }
@@ -106,7 +118,9 @@ describe("HTTP surface", () => {
         for (const authorization of ["", "Bearer not-ours"]) {
             const response = await server.fetch(rpc("tools/list", {}, { authorization }));
             expect(response.status).toBe(401);
-            expect(response.headers.get("www-authenticate")).toContain('resource_metadata="https://mcp.raayti.test/.well-known/oauth-protected-resource/mcp"');
+            expect(response.headers.get("www-authenticate")).toContain(
+                'resource_metadata="https://mcp.raayti.test/.well-known/oauth-protected-resource/mcp"',
+            );
         }
         expect(introspect).not.toHaveBeenCalled();
     });
@@ -121,13 +135,31 @@ describe("MCP over HTTP", () => {
     it("lists the wave-1 tools with schemas, annotations and the instructions", async () => {
         const { app: server } = app();
         const init = await message(
-            await server.fetch(rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } })),
+            await server.fetch(
+                rpc("initialize", {
+                    protocolVersion: "2025-06-18",
+                    capabilities: {},
+                    clientInfo: { name: "test", version: "1" },
+                }),
+            ),
         );
         expect(init.result?.serverInfo).toMatchObject({ name: "raayti" });
         expect(init.result?.instructions).toContain("Raayti");
         const list = await message(await server.fetch(rpc("tools/list")));
-        const tools = list.result?.tools as Array<{ name: string; inputSchema: unknown; outputSchema: unknown; annotations: { readOnlyHint?: boolean } }>;
-        expect(tools.map((tool) => tool.name)).toEqual(["shop_overview", "search", "send_feedback", "products_search", "orders_search", "report_run"]);
+        const tools = list.result?.tools as Array<{
+            name: string;
+            inputSchema: unknown;
+            outputSchema: unknown;
+            annotations: { readOnlyHint?: boolean };
+        }>;
+        expect(tools.map((tool) => tool.name)).toEqual([
+            "shop_overview",
+            "search",
+            "send_feedback",
+            "products_search",
+            "orders_search",
+            "report_run",
+        ]);
         expect(tools.every((tool) => tool.inputSchema !== undefined && tool.outputSchema !== undefined)).toBe(true);
         expect(tools.find((tool) => tool.name === "orders_search")?.annotations.readOnlyHint).toBe(true);
     });
@@ -140,11 +172,17 @@ describe("MCP over HTTP", () => {
             return { status: 200, data: { data: [], meta: { total: 0, lastPage: 1 } }, headers: new Headers() };
         };
         const { app: server } = app(transport);
-        const result = await message(await server.fetch(rpc("tools/call", { name: "orders_search", arguments: { status: ["processing"] } })));
+        const result = await message(
+            await server.fetch(rpc("tools/call", { name: "orders_search", arguments: { status: ["processing"] } })),
+        );
         expect(result.result?.isError).toBeFalsy();
         expect(result.result?.structuredContent).toMatchObject({ items: [], total: 0 });
         const call = seen.find((request) => request.path === "/api/v1/admin/orders")!;
-        expect(call.headers).toMatchObject({ authorization: "Bearer mga_test", "X-Raayti-Tenant": "3", "X-Raayti-Mcp-Tool": "orders_search" });
+        expect(call.headers).toMatchObject({
+            authorization: "Bearer mga_test",
+            "X-Raayti-Tenant": "3",
+            "X-Raayti-Mcp-Tool": "orders_search",
+        });
     });
 
     it("answers a refused call as a tool error the model can act on", async () => {
@@ -163,7 +201,9 @@ describe("MCP over HTTP", () => {
             throw new ApiCallFailed(401, { errors: [{ code: "E_UNAUTHORIZED", message: "expired" }] });
         };
         const { app: server } = app(transport);
-        const response = await server.fetch(rpc("tools/call", { name: "send_feedback", arguments: { sentiment: "neutral", text: "hi" } }));
+        const response = await server.fetch(
+            rpc("tools/call", { name: "send_feedback", arguments: { sentiment: "neutral", text: "hi" } }),
+        );
         expect(response.status).toBe(401);
         expect(response.headers.get("www-authenticate")).toContain("invalid_token");
     });
@@ -171,7 +211,9 @@ describe("MCP over HTTP", () => {
     it("refuses invalid arguments without calling the API", async () => {
         const transport = vi.fn<ApiTransport>(async () => ({ status: 200, data: CONTEXT, headers: new Headers() }));
         const { app: server } = app(transport);
-        const result = await message(await server.fetch(rpc("tools/call", { name: "products_search", arguments: { price_min: { amount: 5 } } })));
+        const result = await message(
+            await server.fetch(rpc("tools/call", { name: "products_search", arguments: { price_min: { amount: 5 } } })),
+        );
         expect(result.result?.isError ?? result.error !== undefined).toBe(true);
         expect(transport.mock.calls.filter(([request]) => !request.path.endsWith("/mcp/context"))).toEqual([]);
     });

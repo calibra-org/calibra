@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-
 import { z } from "zod";
 
 import { toolError } from "../api/errors";
@@ -61,7 +60,12 @@ export interface PageRequest {
  * Resolve `cursor` + `limit` for a list with `filters`. A cursor fixes its own page size; a cursor
  * that does not decode, or was made for other filters, is `CURSOR_MISMATCH`.
  */
-export function readCursor(cursor: string | undefined, limit: number | undefined, filters: unknown, max = MAX_LIMIT): PageRequest {
+export function readCursor(
+    cursor: string | undefined,
+    limit: number | undefined,
+    filters: unknown,
+    max = MAX_LIMIT,
+): PageRequest {
     const size = Math.min(Math.max(limit ?? DEFAULT_LIMIT, 1), max);
     if (cursor === undefined) return { page: 1, limit: size };
     let body: CursorBody;

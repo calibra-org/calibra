@@ -4,6 +4,7 @@ import { ToolError } from "../../api/errors";
 import { jalaliOf } from "../../conventions/dates";
 import { makeCtx, runOk, stubApi } from "../../testing/fixtures";
 import type { ApiRequest } from "../types";
+
 import { readReport, REPORT_SPECS, reportRun } from "./report_run";
 
 const SALES = {
@@ -20,14 +21,29 @@ const SALES = {
 describe("report_run", () => {
     it("runs sales for a Jalali-month preset with the previous period compared natively", async () => {
         const api = stubApi({ "admin.reports.sales_stats": SALES });
-        const out = await runOk(reportRun, { report: "sales", period: "this_month", compare: "previous_period", interval: "day" }, makeCtx(api));
+        const out = await runOk(
+            reportRun,
+            { report: "sales", period: "this_month", compare: "previous_period", interval: "day" },
+            makeCtx(api),
+        );
         expect(api.calls).toHaveLength(1);
         expect(api.calls[0]).toMatchObject({
             path: "/api/v1/admin/reports/sales-stats",
-            query: { date_from: "2026-11-22", date_to: "2026-12-07", calendar: "jalali", interval: "day", compare_from: "2026-11-06", compare_to: "2026-11-21" },
+            query: {
+                date_from: "2026-11-22",
+                date_to: "2026-12-07",
+                calendar: "jalali",
+                interval: "day",
+                compare_from: "2026-11-06",
+                compare_to: "2026-11-21",
+            },
         });
         expect(api.calls[0]!.query).not.toHaveProperty("fresh");
-        expect(out.period).toMatchObject({ from: { iso: "2026-11-22", jalali: "1405-09-01" }, to: { jalali: "1405-09-16" }, label: "1405-09-01 – 1405-09-16" });
+        expect(out.period).toMatchObject({
+            from: { iso: "2026-11-22", jalali: "1405-09-01" },
+            to: { jalali: "1405-09-16" },
+            label: "1405-09-01 – 1405-09-16",
+        });
         expect(out.totals.net_sales).toMatchObject({ rial: 40_000_000, toman: 4_000_000 });
         expect(out.totals.avg_order_value.rial).toBe(3_750_000);
         expect(out.totals.orders_count).toBe(12);
@@ -39,13 +55,29 @@ describe("report_run", () => {
 
     it("pages a table report with the server's page and limit", async () => {
         const api = stubApi({
-            "admin.reports.products": { data: [{ product_id: 1, name: { fa: "کیف", en: "Bag" }, net_sales: 10_000_000, items_sold: 3 }], meta: { total: 30, lastPage: 3 } },
+            "admin.reports.products": {
+                data: [{ product_id: 1, name: { fa: "کیف", en: "Bag" }, net_sales: 10_000_000, items_sold: 3 }],
+                meta: { total: 30, lastPage: 3 },
+            },
         });
-        const first = await runOk(reportRun, { report: "products", period: { from: "1405-09-01", to: "1405-09-16" }, limit: 10 }, makeCtx(api));
+        const first = await runOk(
+            reportRun,
+            { report: "products", period: { from: "1405-09-01", to: "1405-09-16" }, limit: 10 },
+            makeCtx(api),
+        );
         expect(api.calls[0]!.query).toMatchObject({ date_from: "2026-11-22", date_to: "2026-12-07", page: 1, limit: 10 });
-        expect(first.rows[0]).toEqual({ product_id: 1, name: "کیف", net_sales: expect.objectContaining({ rial: 10_000_000 }), items_sold: 3 });
+        expect(first.rows[0]).toEqual({
+            product_id: 1,
+            name: "کیف",
+            net_sales: expect.objectContaining({ rial: 10_000_000 }),
+            items_sold: 3,
+        });
         expect(first.total_rows).toBe(30);
-        await runOk(reportRun, { report: "products", period: { from: "1405-09-01", to: "1405-09-16" }, cursor: first.next_cursor }, makeCtx(api));
+        await runOk(
+            reportRun,
+            { report: "products", period: { from: "1405-09-01", to: "1405-09-16" }, cursor: first.next_cursor },
+            makeCtx(api),
+        );
         expect(api.calls[1]!.query).toMatchObject({ page: 2, limit: 10 });
     });
 
@@ -71,14 +103,18 @@ describe("report_run", () => {
     });
 
     it("reads the customer insight object as totals", async () => {
-        const api = stubApi({ "admin.insights.customers": { data: { total_customers: 120, avg_lifetime_spend_minor: 9_000_000 } } });
+        const api = stubApi({
+            "admin.insights.customers": { data: { total_customers: 120, avg_lifetime_spend_minor: 9_000_000 } },
+        });
         const out = await runOk(reportRun, { report: "customers_insight", period: "last_30_days" }, makeCtx(api));
         expect(out.totals).toMatchObject({ total_customers: 120, avg_lifetime_spend_minor: { rial: 9_000_000 } });
         expect(out.rows).toEqual([]);
     });
 
     it("sends provinces ISO instants for whole shop days and reads string money", async () => {
-        const api = stubApi({ "admin.insights.regional.provinces": { data: [{ code: "THR", orders: 4, revenue_minor: "12000000" }] } });
+        const api = stubApi({
+            "admin.insights.regional.provinces": { data: [{ code: "THR", orders: 4, revenue_minor: "12000000" }] },
+        });
         const out = await runOk(reportRun, { report: "provinces", period: "today" }, makeCtx(api));
         expect(api.calls[0]!.query).toEqual({ from: "2026-12-06T20:30:00.000Z", to: "2026-12-07T20:29:59.999Z" });
         expect(out.rows[0].revenue_minor.rial).toBe(12_000_000);
@@ -86,8 +122,18 @@ describe("report_run", () => {
 
     it("uses Gregorian months when asked and compares with the previous Gregorian year", async () => {
         const api = stubApi({ "admin.reports.sales_stats": SALES });
-        await runOk(reportRun, { report: "sales", period: "this_month", calendar: "gregorian", compare: "previous_year" }, makeCtx(api));
-        expect(api.calls[0]!.query).toMatchObject({ date_from: "2026-12-01", date_to: "2026-12-07", calendar: "gregorian", compare_from: "2025-12-01", compare_to: "2025-12-07" });
+        await runOk(
+            reportRun,
+            { report: "sales", period: "this_month", calendar: "gregorian", compare: "previous_year" },
+            makeCtx(api),
+        );
+        expect(api.calls[0]!.query).toMatchObject({
+            date_from: "2026-12-01",
+            date_to: "2026-12-07",
+            calendar: "gregorian",
+            compare_from: "2025-12-01",
+            compare_to: "2025-12-07",
+        });
     });
 
     it("compares with the previous Jalali year by default", async () => {

@@ -28,7 +28,13 @@ const id = z.number().int().positive();
 
 export const productsFilterInput = z
     .object({
-        query: z.string().trim().min(1).max(120).optional().describe("Name or SKU words, Persian or English (spelling variants folded)."),
+        query: z
+            .string()
+            .trim()
+            .min(1)
+            .max(120)
+            .optional()
+            .describe("Name or SKU words, Persian or English (spelling variants folded)."),
         status: z.array(z.enum(STATUSES)).min(1).max(STATUSES.length).optional(),
         category_id: id.optional(),
         brand_id: id.optional(),
@@ -127,7 +133,10 @@ function summary(items: Item[], total: number): string {
     if (items.length === 0) return "No products match.";
     const lines = items
         .slice(0, 15)
-        .map((entry) => `- ${entry.id} «${entry.name}»${entry.sku ? ` [${entry.sku}]` : ""} ${entry.status}, ${entry.price?.display ?? "no price"}, ${entry.stock.status ?? "?"}`);
+        .map(
+            (entry) =>
+                `- ${entry.id} «${entry.name}»${entry.sku ? ` [${entry.sku}]` : ""} ${entry.status}, ${entry.price?.display ?? "no price"}, ${entry.stock.status ?? "?"}`,
+        );
     const more = items.length > 15 ? `\n… and ${items.length - 15} more in structured content.` : "";
     return `${items.length} of ${total} product(s):\n${lines.join("\n")}${more}`;
 }

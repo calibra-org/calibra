@@ -1,6 +1,7 @@
 import type { AuthInfo } from "@modelcontextprotocol/server";
 
 import type { Capability, GrantInfo } from "../tools/types";
+
 import type { IntrospectionActive, MemberRole } from "./introspection_types";
 
 /**
@@ -52,7 +53,12 @@ export interface AuthExtra {
 /** The verifier's extra fields, or `null` when `authInfo` did not come from it. */
 export function authExtra(authInfo: AuthInfo | undefined): AuthExtra | null {
     const extra = authInfo?.extra as Partial<AuthExtra> | undefined;
-    if (extra === undefined || typeof extra.assertion !== "string" || typeof extra.requestId !== "string" || extra.grant === undefined) {
+    if (
+        extra === undefined ||
+        typeof extra.assertion !== "string" ||
+        typeof extra.requestId !== "string" ||
+        extra.grant === undefined
+    ) {
         return null;
     }
     return extra as AuthExtra;

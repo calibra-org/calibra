@@ -1,6 +1,5 @@
-import { createServer } from "node:http";
-
 import { toNodeHandler } from "@modelcontextprotocol/node";
+import { createServer } from "node:http";
 
 import { createIntrospect } from "./auth/introspect";
 import { parseEnv } from "./env";

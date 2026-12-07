@@ -1,8 +1,9 @@
 import type { MoneyFormatConfig } from "@raayti/shared/money";
 
-import { readMoneyFormat } from "../conventions/money";
 import type { MemberRole, StaffMode } from "../auth/introspection_types";
 import { DEFAULT_TIMEZONE } from "../conventions/dates";
+import { readMoneyFormat } from "../conventions/money";
+
 import type { ToolApi } from "./types";
 
 /**
@@ -51,6 +52,9 @@ export const MCP_CONTEXT_PATH = "/api/v1/admin/mcp/context";
 export async function fetchShopContext(api: ToolApi): Promise<ShopContext> {
     const response = await api.request<unknown>({ route: MCP_CONTEXT_ROUTE, method: "GET", path: MCP_CONTEXT_PATH });
     const body = response.data as { data?: McpContextResponse } | McpContextResponse | null;
-    const data = body !== null && typeof body === "object" && "data" in body && typeof body.data === "object" ? body.data : (body as McpContextResponse | null);
+    const data =
+        body !== null && typeof body === "object" && "data" in body && typeof body.data === "object"
+            ? body.data
+            : (body as McpContextResponse | null);
     return readShopContext(data ?? null);
 }

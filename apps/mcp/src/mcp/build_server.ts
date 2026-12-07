@@ -1,4 +1,10 @@
-import { type AuthInfo, type CallToolResult, McpServer, type ServerContext, TRACEPARENT_META_KEY } from "@modelcontextprotocol/server";
+import {
+    type AuthInfo,
+    type CallToolResult,
+    McpServer,
+    type ServerContext,
+    TRACEPARENT_META_KEY,
+} from "@modelcontextprotocol/server";
 
 import { createToolApi, newToolCallId } from "../api/call";
 import { AuthChallenge, ToolError, toolError } from "../api/errors";
@@ -13,6 +19,7 @@ import { nextTraceparent } from "../telemetry/trace";
 import { toolsFor, toolsetsFor } from "../tools/registry";
 import { fetchShopContext, type ShopContext } from "../tools/shop_context";
 import type { AnyToolDefinition, GrantInfo, ToolContext, ToolErrorPayload } from "../tools/types";
+
 import type { GrantLimits } from "./limits";
 
 /**
@@ -78,7 +85,12 @@ export async function runTool(
     const { grant, extra } = state;
     const record = (result: string) => {
         deps.metrics.inc(METRIC.toolCalls, "Tool calls by outcome", { tool: tool.name, result });
-        deps.metrics.inc(METRIC.toolDurationMs, "Total tool call time in milliseconds", { tool: tool.name }, Date.now() - started);
+        deps.metrics.inc(
+            METRIC.toolDurationMs,
+            "Total tool call time in milliseconds",
+            { tool: tool.name },
+            Date.now() - started,
+        );
         deps.logger.info("tool call", {
             tool: tool.name,
             result,
@@ -92,7 +104,9 @@ export async function runTool(
     const release = deps.limits.acquire(grant.id);
     if (release === null) {
         record("rate_limited");
-        return errorResult(toolError("RATE_LIMITED", "Too many tool calls on this connection.", { vars: { retry_after: 10 } }).payload);
+        return errorResult(
+            toolError("RATE_LIMITED", "Too many tool calls on this connection.", { vars: { retry_after: 10 } }).payload,
+        );
     }
 
     const toolCallId = newToolCallId();

@@ -77,7 +77,11 @@ export const shopOverview: ToolDefinition<typeof input, typeof output> = {
                 : Promise.resolve(null),
             grant.capabilities.has("orders.manage")
                 ? optional(() =>
-                      ctx.api.request<CountsBody>({ route: "admin.orders.counts", method: "GET", path: "/api/v1/admin/orders/counts" }),
+                      ctx.api.request<CountsBody>({
+                          route: "admin.orders.counts",
+                          method: "GET",
+                          path: "/api/v1/admin/orders/counts",
+                      }),
                   )
                 : Promise.resolve(null),
         ]);

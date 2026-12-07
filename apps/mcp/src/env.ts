@@ -17,9 +17,7 @@ const secret = (name: string) =>
         });
 
 /** An absolute http(s) URL without a trailing slash. */
-const origin = z
-    .url({ protocol: /^https?$/ })
-    .transform((value) => value.replace(/\/+$/, ""));
+const origin = z.url({ protocol: /^https?$/ }).transform((value) => value.replace(/\/+$/, ""));
 
 /** A comma-separated list, trimmed, empties dropped; `undefined` when unset or empty. */
 const csv = z
@@ -34,7 +32,13 @@ const csv = z
     });
 
 /** Browser origins the MCP endpoint accepts by default (hostnames, never origins). */
-export const DEFAULT_ALLOWED_ORIGIN_HOSTNAMES = ["claude.ai", "chatgpt.com", "www.cursor.com", "vscode.dev", "insiders.vscode.dev"];
+export const DEFAULT_ALLOWED_ORIGIN_HOSTNAMES = [
+    "claude.ai",
+    "chatgpt.com",
+    "www.cursor.com",
+    "vscode.dev",
+    "insiders.vscode.dev",
+];
 
 const schema = z.object({
     PORT: z.coerce.number().int().min(1).max(65_535).default(3004),

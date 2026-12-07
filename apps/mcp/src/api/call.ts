@@ -5,6 +5,7 @@ import { ApiCallFailed, type ApiTransport } from "../lib/api";
 import type { Logger } from "../telemetry/log";
 import { METRIC, type Metrics } from "../telemetry/metrics";
 import type { ApiRequest, ApiResponse, GrantInfo, ToolApi } from "../tools/types";
+
 import { mapApiError } from "./errors";
 
 /**
@@ -66,11 +67,17 @@ export function createToolApi(context: CallContext): ToolApi {
                     headers: grantHeaders(context, request),
                     signal: context.signal,
                 });
-                context.metrics.inc(METRIC.apiCalls, "API calls made by tools", { route: request.route, status: String(response.status) });
+                context.metrics.inc(METRIC.apiCalls, "API calls made by tools", {
+                    route: request.route,
+                    status: String(response.status),
+                });
                 return { status: response.status, data: response.data as T, headers: response.headers };
             } catch (error) {
                 if (!(error instanceof ApiCallFailed)) throw error;
-                context.metrics.inc(METRIC.apiCalls, "API calls made by tools", { route: request.route, status: String(error.status) });
+                context.metrics.inc(METRIC.apiCalls, "API calls made by tools", {
+                    route: request.route,
+                    status: String(error.status),
+                });
                 context.logger.info("api call refused", {
                     tool: context.tool,
                     route: request.route,

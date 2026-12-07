@@ -20,7 +20,12 @@ type SearchType = (typeof SEARCH_TYPES)[number];
 const input = z
     .object({
         query: z.string().trim().min(1).max(200).describe("Words, a number, a phone or an email; Persian or English."),
-        types: z.array(z.enum(SEARCH_TYPES)).min(1).max(SEARCH_TYPES.length).optional().describe("Only these kinds (default: all you can see)."),
+        types: z
+            .array(z.enum(SEARCH_TYPES))
+            .min(1)
+            .max(SEARCH_TYPES.length)
+            .optional()
+            .describe("Only these kinds (default: all you can see)."),
         limit: z.number().int().min(1).max(20).optional().describe("Most results to return (default 10, max 20)."),
     })
     .strict();
@@ -95,7 +100,13 @@ function pathFor(type: SearchType, id: number | string): { page: AdminPage; para
 
 function make(ctx: ToolContext, type: SearchType, id: number | string, title: string, subtitle: string | null): SearchResult {
     const target = pathFor(type, id);
-    return { type, id, title: clip(title, 200), subtitle: subtitle === null ? null : clip(subtitle, 200), admin_url: ctx.adminUrl(adminPath(target.page, target.params)) };
+    return {
+        type,
+        id,
+        title: clip(title, 200),
+        subtitle: subtitle === null ? null : clip(subtitle, 200),
+        admin_url: ctx.adminUrl(adminPath(target.page, target.params)),
+    };
 }
 
 async function linkPart(ctx: ToolContext, query: string, types: SearchType[], limit: number): Promise<SearchResult[]> {
@@ -127,7 +138,13 @@ async function orderPart(ctx: ToolContext, orderNumber: string): Promise<SearchR
         const id = num(row.id) ?? 0;
         const name = text(row.customer_name);
         const status = text(row.status);
-        return make(ctx, "order", id, `#${String(row.order_number ?? orderNumber)}`, [status, name].filter(Boolean).join(" · ") || null);
+        return make(
+            ctx,
+            "order",
+            id,
+            `#${String(row.order_number ?? orderNumber)}`,
+            [status, name].filter(Boolean).join(" · ") || null,
+        );
     });
 }
 
@@ -154,7 +171,13 @@ async function couponPart(ctx: ToolContext, query: string, limit: number): Promi
     });
     return readPage<Record<string, unknown>>(response.data).rows.map((row) => {
         const id = num(row.id) ?? 0;
-        return make(ctx, "coupon", id, text(row.code) ?? `#${id}`, [text(row.discount_type), text(row.status)].filter(Boolean).join(" · ") || null);
+        return make(
+            ctx,
+            "coupon",
+            id,
+            text(row.code) ?? `#${id}`,
+            [text(row.discount_type), text(row.status)].filter(Boolean).join(" · ") || null,
+        );
     });
 }
 
@@ -230,8 +253,10 @@ export const search: ToolDefinition<typeof input, typeof output> = {
             ...(skipped.length > 0 ? { skipped } : {}),
         };
         const lines = results.map((hit) => `- ${hit.type} ${hit.id}: ${hit.title}${hit.subtitle ? ` (${hit.subtitle})` : ""}`);
-        const head = results.length === 0 ? `No results for «${args.query}».` : `${results.length} result(s) for «${args.query}»:`;
-        const tail = skipped.length > 0 ? `\nSkipped: ${skipped.map((entry) => `${entry.type} (${entry.code})`).join(", ")}.` : "";
+        const head =
+            results.length === 0 ? `No results for «${args.query}».` : `${results.length} result(s) for «${args.query}»:`;
+        const tail =
+            skipped.length > 0 ? `\nSkipped: ${skipped.map((entry) => `${entry.type} (${entry.code})`).join(", ")}.` : "";
         return ok(structured, `${head}\n${lines.join("\n")}${tail}`.trim());
     },
 };

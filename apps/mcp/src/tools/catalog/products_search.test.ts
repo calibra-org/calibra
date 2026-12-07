@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ToolError } from "../../api/errors";
 import { makeCtx, runOk, stubApi } from "../../testing/fixtures";
 import type { ApiRequest } from "../types";
+
 import { productsSearch } from "./products_search";
 
 const row = (id: number, extra: Record<string, unknown> = {}) => ({
@@ -24,7 +25,14 @@ describe("products_search", () => {
         const api = stubApi({ "admin.products.index": { data: [row(1)], meta: { total: 41, lastPage: 3, page: 1, limit: 20 } } });
         const out = await runOk(
             productsSearch,
-            { status: ["publish", "draft"], category_id: 5, price_min: { amount: 100_000, unit: "toman" }, price_max: { amount: 5_000_000, unit: "rial" }, low_stock: true, sort: "price_asc" },
+            {
+                status: ["publish", "draft"],
+                category_id: 5,
+                price_min: { amount: 100_000, unit: "toman" },
+                price_max: { amount: 5_000_000, unit: "rial" },
+                low_stock: true,
+                sort: "price_asc",
+            },
             makeCtx(api),
         );
         expect(api.calls[0]!.query).toMatchObject({
@@ -51,7 +59,9 @@ describe("products_search", () => {
         const first = await runOk(productsSearch, { status: ["publish"], limit: 10 }, makeCtx(api));
         await runOk(productsSearch, { status: ["publish"], cursor: first.next_cursor }, makeCtx(api));
         expect(api.calls[1]!.query).toMatchObject({ page: 2, limit: 10 });
-        await expect(productsSearch.handler(productsSearch.input.parse({ status: ["draft"], cursor: first.next_cursor }), makeCtx(api))).rejects.toThrow(ToolError);
+        await expect(
+            productsSearch.handler(productsSearch.input.parse({ status: ["draft"], cursor: first.next_cursor }), makeCtx(api)),
+        ).rejects.toThrow(ToolError);
     });
 
     it("ranks a text query through the picker and keeps its order", async () => {
@@ -77,7 +87,9 @@ describe("products_search", () => {
 
     it("hides the quantity of untracked stock and shows an active sale price", async () => {
         const api = stubApi({
-            "admin.products.index": { data: [row(2, { inventory: { total: 0, locations: [{ manage_stock: false }] }, sale_price: 12_000_000 })] },
+            "admin.products.index": {
+                data: [row(2, { inventory: { total: 0, locations: [{ manage_stock: false }] }, sale_price: 12_000_000 })],
+            },
         });
         const out = await runOk(productsSearch, {}, makeCtx(api));
         expect(out.items[0].stock).toEqual({ status: "instock" });
@@ -85,7 +97,9 @@ describe("products_search", () => {
     });
 
     it("cuts a long page to the response budget with a hint", async () => {
-        const rows = Array.from({ length: 100 }, (_, index) => row(index + 1, { name: "ن".repeat(190), categories: Array.from({ length: 10 }, () => ({ name: "د".repeat(30) })) }));
+        const rows = Array.from({ length: 100 }, (_, index) =>
+            row(index + 1, { name: "ن".repeat(190), categories: Array.from({ length: 10 }, () => ({ name: "د".repeat(30) })) }),
+        );
         const api = stubApi({ "admin.products.index": { data: rows, meta: { total: 100 } } });
         const out = await runOk(productsSearch, { limit: 100 }, makeCtx(api));
         expect(out.truncated).toBe(true);

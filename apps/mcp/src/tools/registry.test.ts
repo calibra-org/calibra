@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-
 import { describe, expect, it } from "vitest";
 
 import { CAPABILITY_MIN_ROLE } from "../auth/grant";
 import { INSTRUCTIONS, INSTRUCTIONS_MAX_CHARS } from "../instructions";
 import { makeGrant } from "../testing/fixtures";
+
 import { ALL_TOOLS, isToolVisible, toolsetsFor, toolsFor } from "./registry";
 import type { AnyToolDefinition } from "./types";
 
@@ -21,7 +21,14 @@ function literalKeys(source: string, name: string): Set<string> {
 
 describe("tool registry", () => {
     it("lists the wave-1 tools in a fixed order", () => {
-        expect(ALL_TOOLS.map((tool) => tool.name)).toEqual(["shop_overview", "search", "send_feedback", "products_search", "orders_search", "report_run"]);
+        expect(ALL_TOOLS.map((tool) => tool.name)).toEqual([
+            "shop_overview",
+            "search",
+            "send_feedback",
+            "products_search",
+            "orders_search",
+            "report_run",
+        ]);
     });
 
     it("uses unique snake_case names of at most 64 characters", () => {
@@ -47,7 +54,9 @@ describe("tool registry", () => {
 
     it("calls only API routes the MCP route policy lists (drift guard)", () => {
         const policy = literalKeys(apiFile("app/authz/mcp_policy.ts"), "MCP_ROUTE_POLICY");
-        const unknown = ALL_TOOLS.flatMap((tool) => tool.apiRoutes.filter((route: string) => !policy.has(route)).map((route: string) => `${tool.name} → ${route}`));
+        const unknown = ALL_TOOLS.flatMap((tool) =>
+            tool.apiRoutes.filter((route: string) => !policy.has(route)).map((route: string) => `${tool.name} → ${route}`),
+        );
         expect(unknown).toEqual([]);
         expect(policy.has("admin.mcp.context")).toBe(true);
     });

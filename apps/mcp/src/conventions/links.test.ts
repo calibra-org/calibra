@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-
 import { describe, expect, it } from "vitest";
 
 import { ADMIN_PATHS, adminPath, adminUrl, PENDING_ADMIN_PATHS } from "./links";
@@ -23,7 +22,9 @@ describe("dashboard links", () => {
     });
 
     it("joins origin, slug and path", () => {
-        expect(adminUrl("https://dashboard.raayti.com", "volta", "/orders/42")).toBe("https://dashboard.raayti.com/volta/orders/42");
+        expect(adminUrl("https://dashboard.raayti.com", "volta", "/orders/42")).toBe(
+            "https://dashboard.raayti.com/volta/orders/42",
+        );
         expect(adminUrl("https://dashboard.raayti.com", "volta", "/")).toBe("https://dashboard.raayti.com/volta");
     });
 

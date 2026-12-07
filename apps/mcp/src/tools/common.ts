@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ToolError } from "../api/errors";
 import { capText } from "../conventions/budget";
+
 import { readShopContext, type ShopContext } from "./shop_context";
 import type { GrantInfo, ToolAnnotations, ToolContext, ToolResult } from "./types";
 

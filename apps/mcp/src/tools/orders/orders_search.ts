@@ -2,7 +2,16 @@ import { z } from "zod";
 
 import { toolError } from "../../api/errors";
 import { fitItems, NARROW_HINT } from "../../conventions/budget";
-import { addDays, dateInput, dateOutput, maybeDateOut, parseDateInput, presetInput, resolvePreset, zonedToUtc } from "../../conventions/dates";
+import {
+    addDays,
+    dateInput,
+    dateOutput,
+    maybeDateOut,
+    parseDateInput,
+    presetInput,
+    resolvePreset,
+    zonedToUtc,
+} from "../../conventions/dates";
 import { adminPath } from "../../conventions/links";
 import { maybeMoneyOut, moneyInput, moneyOutput, toRial } from "../../conventions/money";
 import { cursorInput, limitInput, nextCursor, readCursor } from "../../conventions/pagination";
@@ -19,12 +28,27 @@ import type { ToolContext, ToolDefinition } from "../types";
  * `q` (order number, billing email, name and phone after WP-7's extension).
  */
 
-export const ORDER_STATUSES = ["pending", "on_hold", "processing", "completed", "cancelled", "refunded", "failed", "draft"] as const;
+export const ORDER_STATUSES = [
+    "pending",
+    "on_hold",
+    "processing",
+    "completed",
+    "cancelled",
+    "refunded",
+    "failed",
+    "draft",
+] as const;
 const SORTS = ["created_desc", "created_asc", "total_desc"] as const;
 
 const input = z
     .object({
-        query: z.string().trim().min(1).max(120).optional().describe("Order number, billing email, billing name or billing phone."),
+        query: z
+            .string()
+            .trim()
+            .min(1)
+            .max(120)
+            .optional()
+            .describe("Order number, billing email, billing name or billing phone."),
         status: z.array(z.enum(ORDER_STATUSES)).min(1).max(ORDER_STATUSES.length).optional(),
         paid: z.boolean().optional().describe("true: paid orders only; false: unpaid only."),
         province: z
@@ -36,7 +60,11 @@ const input = z
             .describe("Shipping province code (as the shop's address data stores it)."),
         created_from: dateInput.optional(),
         created_to: dateInput.optional(),
-        period: presetInput.optional().describe("A preset window in the shop zone (Jalali months; week starts Saturday). Not with created_from/created_to."),
+        period: presetInput
+            .optional()
+            .describe(
+                "A preset window in the shop zone (Jalali months; week starts Saturday). Not with created_from/created_to.",
+            ),
         customer_id: z.number().int().positive().optional(),
         total_min: moneyInput.optional(),
         total_max: moneyInput.optional(),
@@ -126,7 +154,10 @@ export function orderListQuery(args: Args, context: ShopContext): Record<string,
 }
 
 function customerStub(row: Record<string, unknown>): { id: number | null; name: string } {
-    const customer = row.customer as { id?: unknown; first_name?: unknown; last_name?: unknown; name?: unknown } | null | undefined;
+    const customer = row.customer as
+        | { id?: unknown; first_name?: unknown; last_name?: unknown; name?: unknown }
+        | null
+        | undefined;
     const name =
         text(row.customer_name) ??
         ([text(customer?.first_name), text(customer?.last_name)].filter(Boolean).join(" ") || text(customer?.name)) ??
@@ -157,7 +188,10 @@ function summary(items: Item[], total: number, counts: Record<string, number> | 
     const head = items.length === 0 ? "No orders match." : `${items.length} of ${total} order(s):`;
     const lines = items
         .slice(0, 15)
-        .map((entry) => `- #${entry.number} ${entry.status}${entry.paid ? " paid" : ""}, ${entry.total?.display ?? "?"}, ${entry.customer.name}, ${entry.created_at?.jalali ?? ""}`);
+        .map(
+            (entry) =>
+                `- #${entry.number} ${entry.status}${entry.paid ? " paid" : ""}, ${entry.total?.display ?? "?"}, ${entry.customer.name}, ${entry.created_at?.jalali ?? ""}`,
+        );
     const more = items.length > 15 ? `\n… and ${items.length - 15} more in structured content.` : "";
     const countLine =
         counts === null
@@ -195,7 +229,13 @@ export const ordersSearch: ToolDefinition<typeof input, typeof output> = {
                 path: "/api/v1/admin/orders",
                 query: { ...query, page: page.page, limit: page.limit },
             }),
-            optional(() => ctx.api.request<{ data?: Record<string, unknown> }>({ route: "admin.orders.counts", method: "GET", path: "/api/v1/admin/orders/counts" })),
+            optional(() =>
+                ctx.api.request<{ data?: Record<string, unknown> }>({
+                    route: "admin.orders.counts",
+                    method: "GET",
+                    path: "/api/v1/admin/orders/counts",
+                }),
+            ),
         ]);
         const { rows, meta } = readPage<Record<string, unknown>>(list.data);
         let countsByStatus: Record<string, number> | null = null;
@@ -209,7 +249,12 @@ export const ordersSearch: ToolDefinition<typeof input, typeof output> = {
 
         const items = rows.map((row) => toItem(row, context, ctx));
         const next = nextCursor(page.page, page.limit, meta.lastPage, filters);
-        const build = (kept: readonly Item[]) => ({ items: [...kept], total: meta.total, counts_by_status: countsByStatus, next_cursor: next });
+        const build = (kept: readonly Item[]) => ({
+            items: [...kept],
+            total: meta.total,
+            counts_by_status: countsByStatus,
+            next_cursor: next,
+        });
         const fitted = fitItems(items, build);
         const structured: z.infer<typeof output> = fitted.truncated
             ? { ...build(fitted.kept), truncated: true, hint: NARROW_HINT }

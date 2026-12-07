@@ -29,7 +29,10 @@ export function makeGrant(role: MemberRole = "owner", access: GrantAccess = "rea
     };
 }
 
-export function makeIntrospection(overrides: Partial<IntrospectionActive> = {}, grant: Partial<IntrospectionActive["grant"]> = {}): IntrospectionActive {
+export function makeIntrospection(
+    overrides: Partial<IntrospectionActive> = {},
+    grant: Partial<IntrospectionActive["grant"]> = {},
+): IntrospectionActive {
     return {
         active: true,
         token_kind: "access",

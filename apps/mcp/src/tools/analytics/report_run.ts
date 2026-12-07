@@ -71,7 +71,13 @@ interface ReportSpec {
     admin: AdminPage;
 }
 
-const spec = (route: string, path: string, window: WindowKind, admin: AdminPage, flags: Partial<Pick<ReportSpec, "paged" | "chart" | "nativeCompare" | "limited">> = {}): ReportSpec => ({
+const spec = (
+    route: string,
+    path: string,
+    window: WindowKind,
+    admin: AdminPage,
+    flags: Partial<Pick<ReportSpec, "paged" | "chart" | "nativeCompare" | "limited">> = {},
+): ReportSpec => ({
     route,
     path: `/api/v1/admin/${path}`,
     window,
@@ -91,10 +97,19 @@ export const REPORT_SPECS: Readonly<Record<ReportName, ReportSpec>> = {
     coupons: spec("admin.reports.coupons", "reports/coupons", "days", "analyticsCoupons", { paged: true }),
     taxes: spec("admin.reports.taxes", "reports/taxes", "days", "analyticsTaxes", { paged: true }),
     stock: spec("admin.reports.stock", "reports/stock", "none", "analyticsStock", { paged: true }),
-    top_products: spec("admin.reports.top_products", "reports/top-products", "optional_days", "analyticsProducts", { limited: true }),
-    top_categories: spec("admin.reports.top_categories", "reports/top-categories", "optional_days", "analyticsCategories", { limited: true }),
-    audience: spec("admin.reports.audience", "reports/audience", "days", "analyticsAudience", { chart: true, nativeCompare: true }),
-    audience_sources: spec("admin.reports.audience.sources", "reports/audience/sources", "days", "analyticsAudience", { paged: true }),
+    top_products: spec("admin.reports.top_products", "reports/top-products", "optional_days", "analyticsProducts", {
+        limited: true,
+    }),
+    top_categories: spec("admin.reports.top_categories", "reports/top-categories", "optional_days", "analyticsCategories", {
+        limited: true,
+    }),
+    audience: spec("admin.reports.audience", "reports/audience", "days", "analyticsAudience", {
+        chart: true,
+        nativeCompare: true,
+    }),
+    audience_sources: spec("admin.reports.audience.sources", "reports/audience/sources", "days", "analyticsAudience", {
+        paged: true,
+    }),
     audience_pages: spec("admin.reports.audience.pages", "reports/audience/pages", "days", "analyticsAudience", { paged: true }),
     customers_insight: spec("admin.insights.customers", "insights/customers", "none", "customers"),
     provinces: spec("admin.insights.regional.provinces", "insights/regional/provinces", "instants", "analyticsMap"),
@@ -133,10 +148,15 @@ const input = z
         report: z.enum(REPORTS),
         period: z
             .union([presetInput, z.object({ from: dateInput, to: dateInput }).strict()])
-            .describe("A preset (today, last_30_days, this_month = Jalali month, …) or { from, to } (ISO or Jalali YYYY-MM-DD). Ignored by stock and customers_insight, which are as of now."),
+            .describe(
+                "A preset (today, last_30_days, this_month = Jalali month, …) or { from, to } (ISO or Jalali YYYY-MM-DD). Ignored by stock and customers_insight, which are as of now.",
+            ),
         compare: z.enum(["previous_period", "previous_year", "none"]).optional(),
         interval: z.enum(["day", "week", "month"]).optional().describe("Chart buckets for sales, revenue and audience."),
-        calendar: z.enum(["jalali", "gregorian"]).optional().describe("Months and years for presets and buckets (default jalali)."),
+        calendar: z
+            .enum(["jalali", "gregorian"])
+            .optional()
+            .describe("Months and years for presets and buckets (default jalali)."),
         limit: z.number().int().min(1).max(MAX_ROWS).optional().describe("Rows per page (default 20, max 100)."),
         cursor: cursorInput,
     })
@@ -178,7 +198,8 @@ export function shapeValue(key: string, value: unknown, context: ShopContext): u
         const names = value as Record<string, unknown>;
         return text(names.fa) ?? text(names.en) ?? null;
     }
-    if (typeof value === "object" && value !== null && !Array.isArray(value)) return shapeRecord(value as Record<string, unknown>, context);
+    if (typeof value === "object" && value !== null && !Array.isArray(value))
+        return shapeRecord(value as Record<string, unknown>, context);
     return value;
 }
 
@@ -195,7 +216,13 @@ function shapeRecord(record: Record<string, unknown>, context: ShopContext): Rec
 function windowOf(args: Args, context: ShopContext, calendar: "jalali" | "gregorian"): DayRange {
     if (typeof args.period === "string") {
         const range = resolvePreset(args.period, context.now, context.timezone);
-        if (calendar === "gregorian" && (args.period === "this_month" || args.period === "last_month" || args.period === "this_year" || args.period === "last_year")) {
+        if (
+            calendar === "gregorian" &&
+            (args.period === "this_month" ||
+                args.period === "last_month" ||
+                args.period === "this_year" ||
+                args.period === "last_year")
+        ) {
             return gregorianPreset(args.period, context);
         }
         return range;
@@ -284,7 +311,9 @@ function summaryText(name: ReportName, structured: Output): string {
     const parts = [`Report ${name}${structured.period ? ` for ${structured.period.label} (Jalali)` : ""}.`];
     if (structured.totals !== null) {
         const pairs = Object.entries(structured.totals)
-            .filter(([, value]) => typeof value === "number" || (typeof value === "object" && value !== null && "display" in value))
+            .filter(
+                ([, value]) => typeof value === "number" || (typeof value === "object" && value !== null && "display" in value),
+            )
             .slice(0, 10)
             .map(([key, value]) => `${key} ${typeof value === "number" ? value : (value as { display: string }).display}`);
         if (pairs.length > 0) parts.push(`Totals: ${pairs.join(", ")}.`);
@@ -320,7 +349,11 @@ export const reportRun: ToolDefinition<typeof input, typeof output> = {
         }
         const compare = args.compare ?? "none";
         const compareRange =
-            range === null || compare === "none" ? null : compare === "previous_period" ? previousPeriod(range) : previousYear(range, calendar);
+            range === null || compare === "none"
+                ? null
+                : compare === "previous_period"
+                  ? previousPeriod(range)
+                  : previousYear(range, calendar);
 
         const query: Query = range === null ? {} : windowQuery(report.window, range, context.timezone);
         if (report.chart) {
@@ -340,7 +373,12 @@ export const reportRun: ToolDefinition<typeof input, typeof output> = {
         const [main, compared] = await Promise.all([
             fetchReport(ctx, report, query),
             compareRange !== null && !report.nativeCompare && report.window !== "none"
-                ? fetchReport(ctx, report, { ...query, ...windowQuery(report.window, compareRange, context.timezone), page: 1, limit: 1 })
+                ? fetchReport(ctx, report, {
+                      ...query,
+                      ...windowQuery(report.window, compareRange, context.timezone),
+                      page: 1,
+                      limit: 1,
+                  })
                 : Promise.resolve(null),
         ]);
 

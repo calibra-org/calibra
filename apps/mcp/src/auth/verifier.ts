@@ -2,6 +2,7 @@ import { type AuthInfo, OAuthError, OAuthErrorCode, type OAuthTokenVerifier } fr
 
 import type { Logger } from "../telemetry/log";
 import { METRIC, type Metrics } from "../telemetry/metrics";
+
 import type { AuthExtra } from "./grant";
 import { type Introspect, IntrospectionUnavailable } from "./introspect";
 
@@ -63,7 +64,8 @@ export function createVerifier(options: VerifierOptions): OAuthTokenVerifier {
                     ? tokenExpiry
                     : Math.min(nowS + PERSONAL_TOKEN_WINDOW_S, tokenExpiry ?? Number.POSITIVE_INFINITY);
 
-            const scopes = answer.grant.access === "read" ? answer.scopes.filter((scope) => scope !== "shop:write") : [...answer.scopes];
+            const scopes =
+                answer.grant.access === "read" ? answer.scopes.filter((scope) => scope !== "shop:write") : [...answer.scopes];
             const extra: AuthExtra = {
                 grant: answer.grant,
                 policy: answer.policy,

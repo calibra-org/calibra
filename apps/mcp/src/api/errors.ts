@@ -74,7 +74,9 @@ function fill(template: string, values: Readonly<Record<string, string | number 
 export function toolError(
     code: ToolErrorCode,
     message: string,
-    extra: Partial<Omit<ToolErrorPayload, "code" | "message" | "retryable">> & { vars?: Record<string, string | number | undefined> } = {},
+    extra: Partial<Omit<ToolErrorPayload, "code" | "message" | "retryable">> & {
+        vars?: Record<string, string | number | undefined>;
+    } = {},
 ): ToolError {
     const { vars, fix, ...rest } = extra;
     return new ToolError({

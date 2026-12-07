@@ -1,9 +1,10 @@
 import { OAuthError } from "@modelcontextprotocol/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { ACCESS_TOKEN, makeIntrospection, PERSONAL_TOKEN } from "../testing/fixtures";
 import { silentLogger } from "../telemetry/log";
 import { METRIC, Metrics } from "../telemetry/metrics";
+import { ACCESS_TOKEN, makeIntrospection, PERSONAL_TOKEN } from "../testing/fixtures";
+
 import { authExtra, capabilitiesFor, grantInfo } from "./grant";
 import { IntrospectionUnavailable } from "./introspect";
 import type { IntrospectionResponse } from "./introspection_types";
@@ -17,7 +18,14 @@ function verifierFor(answer: IntrospectionResponse | Error) {
         return answer;
     });
     const metrics = new Metrics();
-    const verifier = createVerifier({ introspect, requestId: "req-1", clientIp: "1.2.3.4", logger: silentLogger, metrics, now: () => NOW_MS });
+    const verifier = createVerifier({
+        introspect,
+        requestId: "req-1",
+        clientIp: "1.2.3.4",
+        logger: silentLogger,
+        metrics,
+        now: () => NOW_MS,
+    });
     return { verifier, introspect, metrics };
 }
 
@@ -72,7 +80,13 @@ describe("verifier", () => {
         const extra = authExtra(info)!;
         expect(extra).toMatchObject({ assertion: "mga_test", requestId: "req-1", clientIp: "1.2.3.4" });
         const grant = grantInfo(extra);
-        expect(grant).toMatchObject({ id: 7, tenantId: 3, shop: { slug: "volta", name: "ولتا" }, role: "owner", access: "read_write" });
+        expect(grant).toMatchObject({
+            id: 7,
+            tenantId: 3,
+            shop: { slug: "volta", name: "ولتا" },
+            role: "owner",
+            access: "read_write",
+        });
     });
 
     it("drops shop:write on a read grant (staff mode or a read connection)", async () => {
@@ -81,7 +95,9 @@ describe("verifier", () => {
     });
 
     it("caps a personal token's expiry at five minutes so clients re-introspect", async () => {
-        const { verifier } = verifierFor(makeIntrospection({ token_kind: "personal", expires_at: null }, { kind: "personal", client: null }));
+        const { verifier } = verifierFor(
+            makeIntrospection({ token_kind: "personal", expires_at: null }, { kind: "personal", client: null }),
+        );
         const info = await verifier.verifyAccessToken(PERSONAL_TOKEN);
         expect(info.expiresAt).toBe(NOW_MS / 1000 + 300);
         expect(info.clientId).toBe("personal:7");
