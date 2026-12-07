@@ -143,7 +143,7 @@ export default await Env.create(new URL("../", import.meta.url), {
      * `DEMO_CACHE_DIR` is their cache (the staging volume); `DEMO_SHOP_OWNER_PASSWORD` replaces the
      * shared dev password for a shop they provision. bootstrap.sh's `volta` step sets all three.
      */
-    DEMO_CONTENT_ON_STAGING: Env.schema.enum.optional(["true", "false"] as const),
+    DEMO_CONTENT_ON_STAGING: Env.schema.boolean.optional(),
     DEMO_CACHE_DIR: Env.schema.string.optional(),
     DEMO_SHOP_OWNER_PASSWORD: Env.schema.string.optional(),
     /**
