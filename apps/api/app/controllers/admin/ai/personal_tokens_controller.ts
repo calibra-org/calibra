@@ -2,12 +2,12 @@ import type { HttpContext } from "@adonisjs/core/http";
 
 import { recordAudit } from "#services/admin_audit_log_service";
 import { AI_AUDIT_ACTIONS, AI_AUDIT_ENTITY_KINDS } from "#services/ai/audit_names";
+import { recordSecurityEvent } from "#services/ai/security_events";
 import { ActorDirectory } from "#services/members/actor_directory";
 import { actingMember, currentShop } from "#services/oauth/acting_member";
 import { connectionSources } from "#services/oauth/connections";
 import { createPersonalToken } from "#services/oauth/grants";
 import { notifyPersonalToken } from "#services/oauth/oauth_notifications";
-import { recordSecurityEvent } from "#services/ai/security_events";
 import { currentTrx } from "#services/tenant_context";
 import { aiConnectionObject } from "#transformers/ai_transformer";
 import { aiPersonalTokenValidator } from "#validators/oauth/ai_validator";

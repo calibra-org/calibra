@@ -3,11 +3,11 @@ import db from "@adonisjs/lucid/services/db";
 
 import { AiErrors } from "#exceptions/ai_error";
 import { mcpPublicUrl } from "#services/ai/mcp_config";
+import { recordSecurityEvent } from "#services/ai/security_events";
 import { decideRequest, usableRequest } from "#services/oauth/authorization_requests";
 import { findClientById } from "#services/oauth/client_registry";
 import { consentView } from "#services/oauth/consent_view";
 import { withResponseParams } from "#services/oauth/redirect_rule";
-import { recordSecurityEvent } from "#services/ai/security_events";
 
 /**
  * The consent page's account-level reads (`docs/mcp.md` §4.2): the pending `mar_` request with the

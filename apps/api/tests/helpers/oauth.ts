@@ -2,10 +2,10 @@ import db from "@adonisjs/lucid/services/db";
 import type { ApiClient } from "@japa/api-client";
 import { createHash, randomBytes } from "node:crypto";
 
-import { setSafeFetchResolver, setSafeFetchTransport, type SafeFetchTransportInput } from "#services/net/safe_fetch";
-import { resetCimdState } from "#services/oauth/client_registry";
 import { flushMcpWrites } from "#services/ai/request_log";
 import { resetSecurityEventThrottle } from "#services/ai/security_events";
+import { setSafeFetchResolver, setSafeFetchTransport, type SafeFetchTransportInput } from "#services/net/safe_fetch";
+import { resetCimdState } from "#services/oauth/client_registry";
 import { resetTeam } from "#tests/helpers/team";
 
 /** The authorization server under test (`.env.test`). */

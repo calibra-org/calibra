@@ -1,10 +1,10 @@
 import db from "@adonisjs/lucid/services/db";
 
+import { recordSecurityEvent } from "#services/ai/security_events";
 import { looksLikeHandle, mintHandle } from "#services/ai/tokens";
 import { parseSafeUrl, safeFetch, SafeFetchError } from "#services/net/safe_fetch";
 import { isVerifiedClient } from "#services/oauth/known_clients";
 import { isAllowedRedirectUri } from "#services/oauth/redirect_rule";
-import { recordSecurityEvent } from "#services/ai/security_events";
 
 /**
  * The OAuth clients of the MCP authorization server (`docs/mcp.md` §3.4 `oauth_clients`, §4.1.4,

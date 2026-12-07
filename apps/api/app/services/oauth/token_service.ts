@@ -4,13 +4,13 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { revokeGrantInTrx } from "#services/ai/grant_revocation";
 import type { GrantAccess } from "#services/ai/grant_types";
+import { recordSecurityEvent } from "#services/ai/security_events";
 import { hashToken, looksLikeMcpSecret, MCP_GRANT_IDLE_DAYS, MCP_TOKEN_TTL_SECONDS, mintMcpSecret } from "#services/ai/tokens";
 import { sha256 } from "#services/composer/tokens";
 import { ipBucket } from "#services/net/ip_bucket";
 import { scopeFor } from "#services/oauth/consent_policy";
 import { OAuthErrors } from "#services/oauth/oauth_error";
 import { notifyGraceReuse } from "#services/oauth/oauth_notifications";
-import { recordSecurityEvent } from "#services/ai/security_events";
 
 /**
  * The token endpoint's work (`docs/mcp.md` §4.1.3, §4.1.5): exchanging a `mac_` code (atomic
