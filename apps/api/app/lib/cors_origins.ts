@@ -1,11 +1,12 @@
 /**
  * `ALLOWED_ORIGINS` parsing for `config/cors.ts`.
  *
- * Entries are exact origins (`https://console.example.ir`) or single-label wildcards
- * (`https://*.admin.example.ir`) for the per-tenant hosts, which cannot be enumerated up front. A
- * wildcard matches exactly one DNS label, so `https://*.admin.example.ir` accepts
- * `https://aurora.admin.example.ir` but neither `https://admin.example.ir` nor
- * `https://a.b.admin.example.ir`.
+ * Entries are exact origins (`https://console.example.ir`, the one admin host
+ * `https://admin.example.ir`) or single-label wildcards (`https://*.example.ir`) for the per-shop
+ * storefront hosts, which cannot be enumerated up front. A wildcard matches exactly one DNS label,
+ * so `https://*.admin.example.ir` accepts `https://aurora.admin.example.ir` but neither
+ * `https://admin.example.ir` nor `https://a.b.admin.example.ir`: the admin host is always listed
+ * exactly.
  */
 export function parseAllowedOrigins(raw: string | undefined): string[] {
     return (raw ?? "")
@@ -38,7 +39,7 @@ export function assertProductionOrigins(origins: string[], inProduction: boolean
     if (!inProduction) return;
     if (origins.length === 0) {
         throw new Error(
-            "ALLOWED_ORIGINS must be set in production (comma-separated origins, e.g. https://console.example.ir,https://*.admin.example.ir).",
+            "ALLOWED_ORIGINS must be set in production (comma-separated origins, e.g. https://console.example.ir,https://admin.example.ir).",
         );
     }
     if (origins.includes("*")) {

@@ -2,6 +2,8 @@ import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
 import { AccountFactory } from "#factories/account_factory";
+import User from "#models/user";
+import { staffBearer } from "#tests/helpers/members";
 import { admin, operatorToken, provisionShop, resetPlatformFixtures, uid } from "#tests/helpers/platform";
 import { captureStaffMessages } from "#tests/helpers/staff";
 import { invitationTokenFor } from "#tests/helpers/team";
@@ -159,5 +161,46 @@ test.group("platform / shop members", (group) => {
             .where("action", "member.removed")
             .firstOrFail();
         assert.isNotNull(shopAudit.payload.operator_id);
+    });
+
+    test("a removed member loses the shop, keeps the account, and history still names them", async ({ client, assert }) => {
+        const pat = await operatorToken(client);
+        const slug = uid();
+        const shop = await provisionShop(client, pat, slug, { send_invite: false });
+        const url = `/api/v1/platform/tenants/${shop.id}/members`;
+        await AccountFactory.merge({ email: "leaving@members.test", emailVerifiedAt: DateTime.utc() }).create();
+        const added = await client
+            .post(url)
+            .bearerToken(pat)
+            .json({ email: "leaving@members.test", role: "owner", mode: "attach" });
+        added.assertStatus(201);
+        const memberId = added.body().data.member.id as number;
+        const leaving = (await User.query({ client: admin() }).where("id", memberId).firstOrFail()) as User;
+        const bearer = await staffBearer(leaving);
+
+        const [customer] = await admin()
+            .table("customers")
+            .insert({ tenant_id: shop.id, first_name: "Lea", last_name: "Ving" })
+            .returning(["id"]);
+        await admin()
+            .table("customer_notes")
+            .insert({ tenant_id: shop.id, customer_id: customer.id, author_user_id: memberId, body: "VIP" });
+
+        (await client.delete(`${url}/${memberId}`).bearerToken(pat)).assertStatus(204);
+        const row = await admin().from("users").where("id", memberId).firstOrFail();
+        assert.isOk(await admin().from("accounts").where("id", row.account_id).first(), "the account outlives the membership");
+        (await client.get("/api/v1/admin/membership").header("X-Raayti-Tenant", slug).bearerToken(bearer)).assertStatus(404);
+
+        const remaining = (await User.query({ client: admin() })
+            .where("tenant_id", shop.id)
+            .where("role", "owner")
+            .whereNull("deleted_at")
+            .firstOrFail()) as User;
+        const notes = await client
+            .get(`/api/v1/admin/customers/${customer.id}/notes`)
+            .header("X-Raayti-Tenant", slug)
+            .bearerToken(await staffBearer(remaining));
+        notes.assertStatus(200);
+        assert.deepEqual(notes.body().data[0].author, { id: String(memberId), email: "leaving@members.test" });
     });
 });

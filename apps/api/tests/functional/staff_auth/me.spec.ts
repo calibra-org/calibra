@@ -79,13 +79,16 @@ test.group("staff auth / me", (group) => {
         assert.equal((await client.get(ME).bearerToken(token)).body().data.pending_invitations, 0);
     });
 
-    test("the cached view follows a console owner add", async ({ client, assert }) => {
+    test("the cached view follows a console member attach", async ({ client, assert }) => {
         const member = await createMember({ email: EMAIL });
         const token = await staffBearer(member);
         assert.lengthOf((await client.get(ME).bearerToken(token)).body().data.memberships, 1);
         const ops = await operatorToken(client);
         (
-            await client.post(`/api/v1/platform/tenants/${STAFF_SHOPS.a.id}/owners`).bearerToken(ops).json({ email: EMAIL })
+            await client
+                .post(`/api/v1/platform/tenants/${STAFF_SHOPS.a.id}/members`)
+                .bearerToken(ops)
+                .json({ email: EMAIL, role: "owner", mode: "attach" })
         ).assertStatus(201);
         assert.lengthOf((await client.get(ME).bearerToken(token)).body().data.memberships, 2);
     });

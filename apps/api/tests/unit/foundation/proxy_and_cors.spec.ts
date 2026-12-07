@@ -35,6 +35,23 @@ test.group("ALLOWED_ORIGINS", () => {
         assert.isFalse(allowed("https://consoleXexample.ir"));
     });
 
+    test("the deployed list (deploy/compose.yaml) admits the one admin host and drops the old per-shop admin hosts", ({
+        assert,
+    }) => {
+        const split = compileOriginMatcher(
+            parseAllowedOrigins("https://console.raayti.com,https://admin.raayti.com,https://*.raayti-shops.com"),
+        );
+        assert.isTrue(split("https://admin.raayti.com"));
+        assert.isTrue(split("https://aurora.raayti-shops.com"));
+        assert.isFalse(split("https://aurora.admin.raayti.com"));
+        assert.isFalse(split("https://admin.raayti-shops.com.evil.com"));
+        const oneApex = compileOriginMatcher(
+            parseAllowedOrigins("https://console.raayti.com,https://admin.raayti.com,https://*.raayti.com"),
+        );
+        assert.isTrue(oneApex("https://admin.raayti.com"));
+        assert.isFalse(oneApex("https://aurora.admin.raayti.com"));
+    });
+
     test("production refuses an empty or bare-wildcard allowlist", ({ assert }) => {
         assert.throws(() => assertProductionOrigins([], true), /ALLOWED_ORIGINS must be set in production/);
         assert.throws(() => assertProductionOrigins(["*"], true), /bare/);

@@ -11,12 +11,12 @@ properties:
     admin_url:
         type: string
         format: uri
-        description: The tenant's admin panel URL (legacy per-host form until the admin moves to one origin).
-        examples: ["https://aurora.admin.raayti.com"]
+        description: The shop's admin on the one admin host (`<admin origin>/<slug>`), for display.
+        examples: ["https://admin.raayti.com/aurora"]
     impersonate_url:
         type: string
         format: uri
-        description: The admin's impersonation entry on the one admin origin; the console posts the token there.
+        description: The admin's impersonation entry on the one admin origin; the console opens it with the token in `?token=`, and the admin lands on the pinned shop.
         examples: ["https://admin.raayti.com/api/impersonate"]
 required:
     - token

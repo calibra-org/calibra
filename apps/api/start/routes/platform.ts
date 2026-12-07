@@ -18,7 +18,6 @@ const PlansController = () => import("#controllers/platform/plans_controller");
 const ImpersonationController = () => import("#controllers/platform/impersonation_controller");
 const LifecycleController = () => import("#controllers/platform/lifecycle_controller");
 const OwnerCredentialsController = () => import("#controllers/platform/owner_credentials_controller");
-const ShopOwnersController = () => import("#controllers/platform/shop_owners_controller");
 const MembersController = () => import("#controllers/platform/members_controller");
 const AccountsController = () => import("#controllers/platform/accounts_controller");
 const BillingSettingsController = () => import("#controllers/platform/billing_settings_controller");
@@ -64,11 +63,6 @@ router
                 router
                     .post("/tenants/:id/owner/reset-credentials", [OwnerCredentialsController, "resetCredentials"])
                     .as("platform.tenants.owner.reset_credentials");
-                router.get("/tenants/:id/owners", [ShopOwnersController, "index"]).as("platform.tenants.owners.index");
-                router.post("/tenants/:id/owners", [ShopOwnersController, "store"]).as("platform.tenants.owners.store");
-                router
-                    .delete("/tenants/:id/owners/:userId", [ShopOwnersController, "destroy"])
-                    .as("platform.tenants.owners.destroy");
                 router.get("/tenants/:id/members", [MembersController, "index"]).as("platform.tenants.members.index");
                 router.post("/tenants/:id/members", [MembersController, "store"]).as("platform.tenants.members.store");
                 router.patch("/tenants/:id/members/:userId", [MembersController, "update"]).as("platform.tenants.members.update");

@@ -309,6 +309,7 @@ export default class PlatformTenantsController {
             data: {
                 ...toTenantDetail(tenant, tenant.domains, usage),
                 shop_url: `https://${shopHostFor(result.slug)}`,
+                admin_url: adminShopUrl(result.slug),
                 setup_invoice: await this.setupInvoiceSummary(result.setupInvoiceId),
                 owner_credentials: result.generatedPassword
                     ? {

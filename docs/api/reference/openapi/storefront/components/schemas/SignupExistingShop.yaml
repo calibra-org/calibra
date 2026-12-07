@@ -7,4 +7,6 @@ properties:
     admin_url:
         type: string
         format: uri
+        description: The shop's admin on the one admin host (`<admin origin>/<slug>`).
+        examples: ["https://admin.raayti.com/gol"]
 required: [slug, name, admin_url]

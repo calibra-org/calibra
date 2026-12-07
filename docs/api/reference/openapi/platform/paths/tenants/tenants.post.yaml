@@ -48,7 +48,7 @@ responses:
                             allOf:
                                 - $ref: "../../components/schemas/PlatformTenantDetail.yaml"
                                 - type: object
-                                  required: [shop_url, owner_credentials, setup_invoice]
+                                  required: [shop_url, admin_url, owner_credentials, setup_invoice]
                                   properties:
                                       setup_invoice:
                                           type: [object, "null"]
@@ -59,6 +59,11 @@ responses:
                                               total: { $ref: "../../../common/components/schemas/Money.yaml" }
                                           required: [id, number, total]
                                       shop_url: { type: string, format: uri, examples: ["https://aurora.raayti.com"] }
+                                      admin_url:
+                                          type: string
+                                          format: uri
+                                          description: The shop's admin on the one admin host. Present whether or not `owner_credentials` is (an attached existing account signs in there with its own password).
+                                          examples: ["https://admin.raayti.com/aurora"]
                                       owner_credentials:
                                           anyOf:
                                               - type: "null"
