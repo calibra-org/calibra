@@ -223,7 +223,17 @@ function Invitations({ invitations, emailUnverified }: { invitations: PendingInv
             <h2 id="shops-invitations" className="font-semibold text-heading">
                 {t("title")}
             </h2>
-            {emailUnverified && <p className="rounded-md bg-info-subtle px-3 py-2 text-info text-ui">{t("emailUnverified")}</p>}
+            {emailUnverified && (
+                <p className="rounded-md bg-info-subtle px-3 py-2 text-info text-ui">
+                    {t.rich("emailUnverified", {
+                        link: (chunks) => (
+                            <AccountLink href={accountRoutes.account.generate()} className="font-medium underline">
+                                {chunks}
+                            </AccountLink>
+                        ),
+                    })}
+                </p>
+            )}
             {visible.length > 0 && (
                 <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
                     {visible.map((invitation) => (

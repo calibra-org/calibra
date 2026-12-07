@@ -15,6 +15,11 @@ import { apiErrorCode, apiErrorField } from "./errors";
 
 interface ContactChangeProps {
     kind: ContactKind;
+    /**
+     * The account's current, unverified address. Prefills the field so the same two steps verify it
+     * in place (the API accepts the current address while it is unverified); it can still be edited.
+     */
+    current?: string | null;
     /** Called with the updated account once the new address is confirmed. */
     onDone?: (account: AdminProfile) => void;
     onCancel?: () => void;
@@ -24,15 +29,17 @@ interface ContactChangeProps {
  * The two-step email or phone change (`POST /staff/me/{kind}` then `/confirm`): the new address and
  * the current password, then the code sent to the new address. Used on the account page and as the
  * verified-phone step of creating a shop. The new address only replaces the old one once confirmed,
- * and it applies to every shop the person belongs to.
+ * and it applies to every shop the person belongs to. With `current` it verifies the address the
+ * account already has.
  */
-export function ContactChange({ kind, onDone, onCancel }: ContactChangeProps) {
+export function ContactChange({ kind, current, onDone, onCancel }: ContactChangeProps) {
     const t = useTranslations("Profile.contact");
     const id = useId();
     const request = useRequestContactChange();
     const confirm = useConfirmContactChange();
     const [step, setStep] = useState<"address" | "code">("address");
-    const [value, setValue] = useState("");
+    const verifying = Boolean(current);
+    const [value, setValue] = useState(current ?? "");
     const [password, setPassword] = useState("");
     const [code, setCode] = useState("");
     const [error, setError] = useState<string | null>(null);
@@ -130,7 +137,7 @@ export function ContactChange({ kind, onDone, onCancel }: ContactChangeProps) {
     return (
         <div className="grid gap-3 rounded-md bg-inset p-3 sm:max-w-md">
             <div className="grid gap-2">
-                <Label htmlFor={`${id}-value`}>{t(`${kind}.new`)}</Label>
+                <Label htmlFor={`${id}-value`}>{verifying ? t(`${kind}.label`) : t(`${kind}.new`)}</Label>
                 <Input
                     id={`${id}-value`}
                     type={kind === "email" ? "email" : "tel"}
@@ -139,7 +146,13 @@ export function ContactChange({ kind, onDone, onCancel }: ContactChangeProps) {
                     placeholder={kind === "phone" ? t("phone.placeholder") : undefined}
                     value={value}
                     onChange={(event) => setValue(event.target.value)}
+                    aria-describedby={verifying ? `${id}-verify-hint` : undefined}
                 />
+                {verifying && (
+                    <p id={`${id}-verify-hint`} className="text-muted-foreground text-meta">
+                        {t(`${kind}.verifyHint`)}
+                    </p>
+                )}
             </div>
             <div className="grid gap-2">
                 <Label htmlFor={`${id}-password`}>{t("password")}</Label>

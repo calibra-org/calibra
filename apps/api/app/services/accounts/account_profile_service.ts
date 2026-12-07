@@ -131,6 +131,11 @@ export const AccountProfileService = {
      * Step one of an email or phone change (§5.1): the current password, a new address no other
      * account holds, then a code to the **new** address (15 minutes). The account changes only on
      * {@link confirmContactChange}.
+     *
+     * The account's **current** address is accepted while it is unverified, so the same two steps
+     * verify it in place (a console-provisioned or converted account starts with unverified contacts,
+     * and phone sign-in, the other stamp, may be off). A verified current address answers
+     * `E_CONTACT_UNCHANGED`.
      */
     async requestContactChange(
         accountId: Id,
@@ -141,7 +146,8 @@ export const AccountProfileService = {
         await assertCurrentPassword(account, input.currentPassword);
         const destination = normalizeContact(field, input.value);
         const current = field === "email" ? (account.email as string | null) : account.phone;
-        if (current && current.toLowerCase() === destination) {
+        const verifiedAt = field === "email" ? account.emailVerifiedAt : account.phoneVerifiedAt;
+        if (current && current.toLowerCase() === destination && verifiedAt) {
             throw rule("E_CONTACT_UNCHANGED", "That is already your account's address.", 422, { field });
         }
         if (await heldByAnother(field, destination, accountId)) throw takenError(field);
@@ -169,7 +175,8 @@ export const AccountProfileService = {
      * Step two: the code sent to the new address. Swaps the contact, stamps its verified time, tells the
      * old address, and busts the account view. An email change also burns every unused reset and
      * owner-invite link of the account in the same transaction, since those were mailed to the old
-     * inbox. A race on the address answers `E_*_TAKEN`.
+     * inbox. A race on the address answers `E_*_TAKEN`. Confirming the current (unverified) address
+     * only stamps its verified time: nothing moved, so no link is burned and no notice goes out.
      */
     async confirmContactChange(accountId: Id, field: ContactField, input: { value: string; code: string }): Promise<void> {
         const account = await loadWithSecret(accountId);
@@ -180,6 +187,7 @@ export const AccountProfileService = {
         if (await heldByAnother(field, destination, accountId)) throw takenError(field);
 
         const previous = field === "email" ? (account.email as string | null) : account.phone;
+        const moved = previous?.toLowerCase() !== destination;
         const now = DateTime.utc().toJSDate();
         try {
             await admin().transaction(async (trx) => {
@@ -195,7 +203,7 @@ export const AccountProfileService = {
                  * Reset and console owner-invite links went to the previous inbox; redeeming one after
                  * the move would hand the account to whoever still reads it.
                  */
-                if (field === "email") {
+                if (field === "email" && moved) {
                     await trx
                         .from("password_reset_tokens")
                         .where("account_id", String(accountId))
@@ -208,7 +216,7 @@ export const AccountProfileService = {
             throw error;
         }
         await invalidateAccountView([accountId]);
-        if (previous) {
+        if (previous && moved) {
             await deliverStaffMessage({
                 kind: "contact_notice",
                 channel: field === "email" ? "email" : "sms",

@@ -182,12 +182,16 @@ function DetailsForm({ profile }: { profile: AdminProfile }) {
     );
 }
 
-/** One contact (email or phone): the current value, whether it is verified, and the two-step change. */
+/**
+ * One contact (email or phone): the current value, whether it is verified, and the two-step change.
+ * An unverified address offers «Verify» first, which runs the same two steps on the current value.
+ */
 function ContactRow({ kind, profile }: { kind: ContactKind; profile: AdminProfile }) {
     const t = useTranslations("Profile.contact");
-    const [changing, setChanging] = useState(false);
+    const [mode, setMode] = useState<"verify" | "change" | null>(null);
     const value = kind === "email" ? profile.email : profile.phone;
     const verified = kind === "email" ? profile.email_verified : profile.phone_verified;
+    const close = () => setMode(null);
     return (
         <div className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -202,13 +206,28 @@ function ContactRow({ kind, profile }: { kind: ContactKind; profile: AdminProfil
                         ) : null}
                     </span>
                 </div>
-                {!changing && (
-                    <Button size="sm" onClick={() => setChanging(true)}>
-                        {value ? t(`${kind}.change`) : t(`${kind}.add`)}
-                    </Button>
+                {mode === null && (
+                    <div className="flex flex-wrap gap-2">
+                        {value && !verified ? (
+                            <Button size="sm" variant="primary" onClick={() => setMode("verify")}>
+                                {t(`${kind}.verify`)}
+                            </Button>
+                        ) : null}
+                        <Button size="sm" onClick={() => setMode("change")}>
+                            {value ? t(`${kind}.change`) : t(`${kind}.add`)}
+                        </Button>
+                    </div>
                 )}
             </div>
-            {changing && <ContactChange kind={kind} onDone={() => setChanging(false)} onCancel={() => setChanging(false)} />}
+            {mode !== null && (
+                <ContactChange
+                    key={mode}
+                    kind={kind}
+                    current={mode === "verify" ? value : null}
+                    onDone={close}
+                    onCancel={close}
+                />
+            )}
         </div>
     );
 }

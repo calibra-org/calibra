@@ -19,6 +19,8 @@ interface NewShopViewProps {
     locale: string;
     meter: { used: number; max: number };
     phoneVerified: boolean;
+    /** The account's current mobile number, prefilled so an unverified one is verified in place. */
+    phone: string | null;
 }
 
 const INITIAL: CreateShopState = { ok: false, error: null };
@@ -41,7 +43,7 @@ const KNOWN_ERRORS = new Set([
  * name and the address. The account's cap shows as a meter; at the cap the form is off with the
  * reason. Success lands in the new shop's dashboard with a full load.
  */
-export function NewShopView({ locale, meter, phoneVerified }: NewShopViewProps) {
+export function NewShopView({ locale, meter, phoneVerified, phone }: NewShopViewProps) {
     const t = useTranslations("NewShop");
     const [verified, setVerified] = useState(phoneVerified);
     const [state, action, pending] = useActionState(createShopAction, INITIAL);
@@ -91,7 +93,11 @@ export function NewShopView({ locale, meter, phoneVerified }: NewShopViewProps) 
                         {needsPhone ? (
                             <>
                                 <p className="text-muted-foreground text-ui">{t("phone.description")}</p>
-                                <ContactChange kind="phone" onDone={(account) => setVerified(account.phone_verified)} />
+                                <ContactChange
+                                    kind="phone"
+                                    current={phone}
+                                    onDone={(account) => setVerified(account.phone_verified)}
+                                />
                             </>
                         ) : (
                             <p className="text-muted-foreground text-ui">{t("phone.done")}</p>

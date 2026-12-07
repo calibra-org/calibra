@@ -169,6 +169,56 @@ test.group("staff auth / account profile", (group) => {
         }
     });
 
+    test("an unverified current email or phone is verified in place; a verified one is unchanged", async ({ client, assert }) => {
+        const capture = captureStaffMessages();
+        try {
+            const member = await createMember({ email: "own@profile.test", phone: "09121112233", password: PASSWORD });
+            const token = await staffBearer(member);
+            (await client.post("/api/v1/staff/auth/password/forgot").json({ email: "own@profile.test" })).assertStatus(202);
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            const reset = capture.messages.find((m) => m.kind === "reset");
+            if (!reset || reset.kind !== "reset") throw new Error("no reset link");
+            await admin()
+                .from("accounts")
+                .where("id", Number(member.accountId))
+                .update({ email_verified_at: null, phone_verified_at: null });
+
+            for (const [field, value] of [
+                ["email", "Own@Profile.test"],
+                ["phone", "۰۹۱۲۱۱۱۲۲۳۳"],
+            ] as const) {
+                const sent = await client
+                    .post(`/api/v1/staff/me/${field}`)
+                    .bearerToken(token)
+                    .json({ [field]: value, current_password: PASSWORD });
+                sent.assertStatus(202);
+                const destination = field === "email" ? "own@profile.test" : "09121112233";
+                const ok = await client
+                    .post(`/api/v1/staff/me/${field}/confirm`)
+                    .bearerToken(token)
+                    .json({ [field]: destination, code: capture.lastCode(destination) });
+                ok.assertStatus(200);
+                assert.equal(ok.body().data[field], destination);
+                assert.isTrue(ok.body().data[`${field}_verified`]);
+
+                const again = await client
+                    .post(`/api/v1/staff/me/${field}`)
+                    .bearerToken(token)
+                    .json({ [field]: destination, current_password: PASSWORD });
+                again.assertStatus(422);
+                assert.equal(again.body().errors[0].code, "E_CONTACT_UNCHANGED");
+            }
+
+            assert.isFalse(capture.messages.some((m) => m.kind === "contact_notice"));
+            const redeemed = await client
+                .post("/api/v1/staff/auth/password/reset")
+                .json({ token: reset.token, password: "Stillmine123" });
+            redeemed.assertStatus(200);
+        } finally {
+            capture.restore();
+        }
+    });
+
     test("a password change keeps this session and signs every other device out", async ({ client, assert }) => {
         const member = await createMember({ email: "pw@profile.test", password: PASSWORD });
         const current = await staffBearer(member);

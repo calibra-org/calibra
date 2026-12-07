@@ -3,7 +3,9 @@ summary: Start changing the account mobile number
 description: >
     Step one of two: the current password and the new mobile number. A 6-digit code goes by SMS to the
     new address (15 minutes); the account changes only on confirm. Another account holding it →
-    422 `E_PHONE_TAKEN`; the current one → 422 `E_CONTACT_UNCHANGED`. 5 an hour per account.
+    422 `E_PHONE_TAKEN`; the current one
+    → 422 `E_CONTACT_UNCHANGED` once verified; while unverified the same two steps verify it in place.
+    5 an hour per account.
 tags: [Staff]
 parameters:
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
