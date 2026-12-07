@@ -115,7 +115,7 @@ check "plain HTTP redirects to HTTPS" '[[ "$STATUS" =~ ^30[178]$ ]] && grep -qi 
 # `/api/suggest` exists only on the storefront, so a shop answers it and nothing else does.
 req https "$SLUG.$SHOP_DOMAIN" "/api/suggest?q=a"
 check "the demo shop answers its own storefront API" '[ "$STATUS" = 200 ] && grep -q "\"categories\"" "$BODY"'
-for host in "api.$DOMAIN" "console.$DOMAIN" "dashboard.$DOMAIN" "admin.$DOMAIN" "$SLUG.admin.$DOMAIN"; do
+for host in "api.$DOMAIN" "console.$DOMAIN" "dashboard.$DOMAIN" "admin.$DOMAIN" "mcp.$DOMAIN" "$SLUG.admin.$DOMAIN"; do
     req https "$host" "/api/suggest?q=a"
     check "$host is not served as a shop" '! { [ "$STATUS" = 200 ] && grep -q "\"categories\"" "$BODY"; }'
 done
@@ -178,7 +178,7 @@ if [ -n "${SSH_CMD:-}" ]; then
     STATUS="$(gate "nosuchshop.admin.$DOMAIN")"
     log "  ask nosuchshop.admin.$DOMAIN → $STATUS"
     check "on-demand TLS gate refuses an unknown admin host" '[ "$STATUS" = 404 ]'
-    for host in "api.$DOMAIN" "console.$DOMAIN" "dashboard.$DOMAIN" "admin.$DOMAIN" "www.$DOMAIN" "media.$DOMAIN" "mail.$DOMAIN" \
+    for host in "api.$DOMAIN" "console.$DOMAIN" "dashboard.$DOMAIN" "admin.$DOMAIN" "mcp.$DOMAIN" "www.$DOMAIN" "media.$DOMAIN" "mail.$DOMAIN" \
         "staging.$SHOP_DOMAIN" "grafana.$SHOP_DOMAIN" "$DOMAIN" "$SHOP_DOMAIN"; do
         STATUS="$(gate "$host")"
         log "  ask $host → $STATUS"

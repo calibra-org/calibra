@@ -167,6 +167,10 @@ PROMPT_KEYS=(RAAYTI_ENV RAAYTI_DOMAIN RAAYTI_REGISTRY RAAYTI_TAG)
 SECRET_KEYS=(APP_KEY POSTGRES_PASSWORD DB_APP_PASSWORD DB_ADMIN_PASSWORD REDIS_PASSWORD CACHE_REDIS_PASSWORD
     STOREFRONT_REVALIDATE_SECRET RECS_EXPERIMENT_SALT SMS_WEBHOOK_TOKEN MEILI_MASTER_KEY GLITCHTIP_SECRET_KEY
     GLITCHTIP_DB_PASSWORD)
+# The MCP server's secrets (docs/mcp.md §2.5): 32 random bytes each, base64url, because the api and
+# apps/mcp decode them as base64url and refuse anything shorter. Generated when empty; never
+# overwritten once set (RUNBOOK.md §MCP server rotates them by hand, together).
+MCP_SECRET_KEYS=(MCP_SERVICE_SECRET MCP_ASSERTION_KEY MCP_REQUEST_STATE_KEY)
 # Changing these on a live database breaks it: a config value never replaces an existing one.
 PROTECTED_KEYS=" APP_KEY POSTGRES_PASSWORD DB_APP_PASSWORD DB_ADMIN_PASSWORD "
 
@@ -434,6 +438,8 @@ write_file() {
 }
 
 gen_secret() { openssl rand -hex "${1:-24}"; }
+# 32 random bytes as unpadded base64url (43 characters).
+gen_b64url_secret() { openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n'; }
 
 load_env_vars() {
     ENV_FILE="${ENV_FILE:-$DEPLOY_DIR/.env}"
@@ -910,6 +916,12 @@ step_env() {
             generated=$((generated + 1))
         fi
     done
+    for key in "${MCP_SECRET_KEYS[@]}"; do
+        if [ -z "$(env_get "$ENV_FILE" "$key")" ]; then
+            env_set "$ENV_FILE" "$key" "$(gen_b64url_secret)"
+            generated=$((generated + 1))
+        fi
+    done
 
     # Media object storage.
     local os profiles
@@ -1305,7 +1317,7 @@ step_tls() {
     if [ "$DRY_RUN" = 1 ]; then plan "verify a trusted certificate for api.$DOMAIN (mode $mode)"; return 0; fi
     ip="$(public_ip)"
     info "public IP: ${ip:-unknown}"
-    for host in "api.$DOMAIN" "console.$DOMAIN" "dashboard.$DOMAIN" "admin.$DOMAIN" "$DOMAIN" "${DEMO_SLUG:-demo-shop}.$SHOP_DOMAIN" "${DEMO_SLUG:-demo-shop}.admin.$DOMAIN"; do
+    for host in "api.$DOMAIN" "console.$DOMAIN" "dashboard.$DOMAIN" "admin.$DOMAIN" "mcp.$DOMAIN" "$DOMAIN" "${DEMO_SLUG:-demo-shop}.$SHOP_DOMAIN" "${DEMO_SLUG:-demo-shop}.admin.$DOMAIN"; do
         addrs="$(getent ahostsv4 "$host" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')" || true
         printf '%s dns %s → %s (public ip %s)\n' "$(ts)" "$host" "${addrs:-unresolved}" "${ip:-?}"
         if [ -z "$addrs" ]; then
@@ -1334,12 +1346,12 @@ step_tls() {
 }
 
 # The A records this server needs, comma-separated. One apex: the apex, www, api, console, admin and
-# the two wildcards (*.<d> carries every shop and dashboard.<d>; *.admin.<d> the old per-shop admin
+# the two wildcards (*.<d> carries every shop, dashboard.<d> and mcp.<d>; *.admin.<d> the old per-shop admin
 # hosts, which 308 to dashboard.<d>/<slug> — a DNS wildcard covers one level only). admin.<d> needs its own record: with
 # *.admin.<d> present it is an empty non-terminal, which *.<d> does not answer (RFC 4592). Two
 # apexes: the platform set plus the shop apex, its www and its wildcard.
 dns_records() {
-    local list="$DOMAIN, www.$DOMAIN, api.$DOMAIN, console.$DOMAIN, dashboard.$DOMAIN, admin.$DOMAIN, *.admin.$DOMAIN"
+    local list="$DOMAIN, www.$DOMAIN, api.$DOMAIN, console.$DOMAIN, dashboard.$DOMAIN, mcp.$DOMAIN, admin.$DOMAIN, *.admin.$DOMAIN"
     if [ "$SHOP_DOMAIN" = "$DOMAIN" ]; then
         list+=", *.$DOMAIN"
     else
@@ -1402,7 +1414,7 @@ EOF
 }
 
 step_verify() {
-    if [ "$DRY_RUN" = 1 ]; then plan "health gate: containers, api, console, admin (and its old-host 308), demo shop through Caddy"; return 0; fi
+    if [ "$DRY_RUN" = 1 ]; then plan "health gate: containers, api, console, admin (and its old-host 308), demo shop and MCP metadata through Caddy"; return 0; fi
     local k bad=0 code slug
     k="$(tls_insecure_flag)"
     slug="${DEMO_SLUG:-}"
@@ -1426,6 +1438,14 @@ step_verify() {
         _check "shop dashboard" "dashboard.$DOMAIN" "/$slug/" "200|30[0-9]"
         _check "old shop admin host (308 to dashboard.$DOMAIN/$slug)" "$slug.admin.$DOMAIN" / 308
         _check shop "$slug.$SHOP_DOMAIN" / 200
+    fi
+    # The MCP server's protected resource metadata, answered by apps/mcp (a 200 from the storefront's
+    # soft 404 would mean mcp.<d> fell through to the shop wildcard). Only when its container runs:
+    # deploy.sh removes it for a release without a raayti-mcp image.
+    if [ -n "$(compose ps --status running -q mcp 2>/dev/null)" ]; then
+        _check "mcp metadata" "mcp.$DOMAIN" /.well-known/oauth-protected-resource/mcp 200
+    else
+        warn "the MCP server is not running (no raayti-mcp image for this release?) — mcp.$DOMAIN answers 502"
     fi
     [ "$bad" = 0 ] || fail "$EXIT_HEALTH" "health gate failed (docker compose ps; docker compose logs <service>)"
     return 0
@@ -1480,6 +1500,7 @@ print_summary() {
     say "  api          https://api.$DOMAIN/health/live"
     say "  dashboard    https://dashboard.$DOMAIN/<slug>${DEMO_SLUG:+   (demo: https://dashboard.$DOMAIN/$DEMO_SLUG)}"
     say "  storefront   https://<slug>.$SHOP_DOMAIN${DEMO_SLUG:+   (demo: https://$DEMO_SLUG.$SHOP_DOMAIN)}"
+    say "  mcp          https://mcp.$DOMAIN/mcp   (AI apps; MCP_ENABLED=$(env_get "$ENV_FILE" MCP_ENABLED))"
     URLS+=("https://console.$DOMAIN" "https://api.$DOMAIN" "https://dashboard.$DOMAIN")
     [ -n "${DEMO_SLUG:-}" ] && URLS+=("https://dashboard.$DOMAIN/$DEMO_SLUG" "https://$DEMO_SLUG.$SHOP_DOMAIN")
     say "  credentials  ${CRED_FILES[*]:-none created this run (see $CREDS_DIR)}"

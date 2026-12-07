@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Host routing of the production Caddyfile, in both domain layouts, in seconds: the real
-# deploy/caddy/Caddyfile in front of five stub upstreams (api, platform, admin, web, marketing) that answer with
-# their own name, on a throwaway docker network. The admin stub also sends a Location carrying a
+# deploy/caddy/Caddyfile in front of six stub upstreams (api, platform, admin, web, marketing, mcp) that answer
+# with their own name, on a throwaway docker network. The api and mcp stubs, asked with X-Edge-Echo: 1,
+# answer with what reached them instead (the rewritten URI, X-Forwarded-For, X-Real-IP and any
+# X-Raayti-Mcp-* header), so the MCP host's rewrites and the edge's header stripping are checked too. The admin stub also sends a Location carrying a
 # token, so the admin sites' log redaction is checked against what Caddy actually writes, and its own
 # `Referrer-Policy: no-referrer`, which the edge must pass through (its policy is only a default for
 # responses that set none). Each request is sent with --resolve, so no DNS is
@@ -22,17 +24,43 @@ PORT="${EDGE_PORT:-14943}"
 pass=0 fail=0
 # Values that must never reach the admin access log (admin_log_redaction).
 SECRET_PATH=invpathsecret0001 SECRET_QUERY=querysecret0002 SECRET_LOCATION=locationsecret0003 SECRET_REFERER=referersecret0004
+# …and the MCP host's (mcp_log_redaction): the consent handle and an authorization code.
+SECRET_MAR=mar_marsecret0005 SECRET_CODE=mac_codesecret0006
+STUB_DIR="$(mktemp -d)"
 
 cleanup() {
-    docker rm -f raayti-edge-caddy raayti-edge-api raayti-edge-platform raayti-edge-admin raayti-edge-web raayti-edge-marketing >/dev/null 2>&1 || true
+    docker rm -f raayti-edge-caddy raayti-edge-api raayti-edge-platform raayti-edge-admin raayti-edge-web raayti-edge-marketing raayti-edge-mcp >/dev/null 2>&1 || true
     docker network rm "$NET" >/dev/null 2>&1 || true
 }
-trap cleanup EXIT
+trap 'cleanup; rm -rf "$STUB_DIR"' EXIT
+
+# echo_stub <name> <port>: a Caddyfile for a stub that answers app=<name>, or, asked with
+# X-Edge-Echo: 1, what reached it.
+echo_stub() {
+    cat >"$STUB_DIR/$1.caddy" <<EOF
+{
+	admin off
+	auto_https off
+}
+:$2 {
+	@echo header X-Edge-Echo 1
+	respond @echo "app=$1 uri={uri} xff={header.X-Forwarded-For} xri={header.X-Real-IP} mcp={header.X-Raayti-Mcp-Service}{header.X-Raayti-Mcp-Tool}"
+	respond "app=$1"
+}
+EOF
+    chmod 644 "$STUB_DIR/$1.caddy"
+}
 
 stubs() {
     docker network create "$NET" >/dev/null
     local name port
-    for pair in api:3333 platform:3002 admin:3001 web:3000 marketing:3003; do
+    for pair in api:3333 mcp:3004; do
+        name="${pair%%:*}" port="${pair##*:}"
+        echo_stub "$name" "$port"
+        docker run -d --name "raayti-edge-$name" --network "$NET" --network-alias "$name" \
+            -v "$STUB_DIR/$name.caddy:/etc/caddy/Caddyfile:ro" "$IMAGE" >/dev/null
+    done
+    for pair in platform:3002 admin:3001 web:3000 marketing:3003; do
         name="${pair%%:*}" port="${pair##*:}"
         local extra=()
         [ "$name" = admin ] && extra=(--header "Location: https://admin.example.test/api/impersonate?token=$SECRET_LOCATION"
@@ -153,6 +181,63 @@ admin_log_redaction() {
     fi
 }
 
+# echo_has <label> <host> <path> <extended regex> [curl args…]: the echoing stub behind <host><path>
+# answers a line matching the regex (what the edge forwarded).
+echo_has() {
+    local label="$1" host="$2" path="$3" want="$4" body
+    shift 4
+    body="$(curl -ksS --max-time 10 -H 'X-Edge-Echo: 1' "$@" --resolve "$host:$PORT:127.0.0.1" "https://$host:$PORT$path" 2>/dev/null || true)"
+    if grep -qE "$want" <<<"$body"; then
+        pass=$((pass + 1))
+        printf 'PASS %-40s\n' "$label"
+    else
+        fail=$((fail + 1))
+        printf 'FAIL %-40s → got %s\n' "$label" "${body:0:120}"
+    fi
+}
+
+# mcp_edge <domain>: the MCP host (docs/mcp.md §2.5). apps/mcp answers /mcp and the protected
+# resource metadata; the OAuth metadata and /oauth/* reach the api rewritten to /api/v1/oauth/*,
+# with the caller's address as a single X-Forwarded-For; the internal surfaces are refused; and no
+# X-Raayti-Mcp-* header from the internet reaches any upstream. The public api host never answers
+# the OAuth endpoints.
+mcp_edge() {
+    local d="$1" forged=(-H 'X-Raayti-Mcp-Service: forged0007' -H 'X-Raayti-Mcp-Tool: forged0008')
+    echo_has "mcp.$d /mcp → mcp" "mcp.$d" /mcp '^app=mcp uri=/mcp '
+    echo_has "mcp.$d resource metadata → mcp" "mcp.$d" /.well-known/oauth-protected-resource/mcp '^app=mcp uri=/.well-known/oauth-protected-resource/mcp '
+    echo_has "mcp.$d mcp gets X-Real-IP" "mcp.$d" /mcp ' xri=[0-9a-f.:]+ '
+    echo_has "mcp.$d AS metadata → api" "mcp.$d" /.well-known/oauth-authorization-server '^app=api uri=/api/v1/oauth/metadata '
+    echo_has "mcp.$d /oauth/token → api" "mcp.$d" '/oauth/token?x=1' '^app=api uri=/api/v1/oauth/token\?x=1 '
+    echo_has "mcp.$d /oauth/authorize → api" "mcp.$d" '/oauth/authorize?client_id=c' '^app=api uri=/api/v1/oauth/authorize\?client_id=c '
+    echo_has "mcp.$d oauth XFF is one address" "mcp.$d" /oauth/register ' xff=[0-9a-f.:]+ xri=' -H 'X-Forwarded-For: 198.51.100.7, 198.51.100.8'
+    echo_has "mcp.$d strips X-Raayti-Mcp-* (mcp)" "mcp.$d" /mcp ' mcp=$' "${forged[@]}"
+    echo_has "mcp.$d strips X-Raayti-Mcp-* (oauth)" "mcp.$d" /oauth/token ' mcp=$' "${forged[@]}"
+    echo_has "api.$d strips X-Raayti-Mcp-*" "api.$d" /api/v1/admin/products ' mcp=$' "${forged[@]}"
+    for path in /metrics /internal/mcp/introspect /health/ready; do
+        expect_path "mcp.$d" "$path" 404
+    done
+    expect_path "api.$d" /api/v1/oauth/token 404
+    expect_path "api.$d" /api/v1/oauth 404
+    expect_path "api.$d" /api/v1/oauth/metadata 404
+}
+
+# mcp_log_redaction <host>: the consent handle and authorization codes never reach the MCP host's log.
+mcp_log_redaction() {
+    local host="$1" logs
+    curl -ksS -o /dev/null --max-time 10 --resolve "$host:$PORT:127.0.0.1" \
+        "https://$host:$PORT/oauth/authorize?request=$SECRET_MAR&code=$SECRET_CODE&state=visible0009" 2>/dev/null || true
+    sleep 1
+    logs="$(docker logs raayti-edge-caddy 2>&1 | grep "\"host\":\"$host[:\"]" || true)"
+    if ! grep -qE "$SECRET_MAR|$SECRET_CODE" <<<"$logs" && grep -q 'request=REDACTED' <<<"$logs" &&
+        grep -q 'code=REDACTED' <<<"$logs" && grep -q 'state=visible0009' <<<"$logs"; then
+        pass=$((pass + 1))
+        printf 'PASS %-40s\n' "$host log redacts request= and code="
+    else
+        fail=$((fail + 1))
+        printf 'FAIL %-40s → the consent handle or code is in the access log, or nothing was logged\n' "$host log"
+    fi
+}
+
 # expect_path <host> <path> <status>
 expect_path() {
     local code
@@ -175,6 +260,7 @@ single() {
     expect "dashboard.$d" app=admin
     expect "admin.$d" "redirect:https://dashboard.$d/probe"
     expect "aurora.admin.$d" app=admin
+    expect "mcp.$d" app=mcp
     expect "aurora.$d" app=web
     expect "demo-shop.$d" app=web
     expect "$d" app=marketing
@@ -187,6 +273,8 @@ single() {
     referrer_policy "aurora.$d" strict-origin-when-cross-origin
     admin_log_redaction "dashboard.$d"
     admin_log_redaction "aurora.admin.$d"
+    mcp_edge "$d"
+    mcp_log_redaction "mcp.$d"
     for label in mail media staging status errors grafana search storage s3 ns1 mx autodiscover postmaster no-reply demo test checkout raayti; do
         expect "$label.$d" 404
     done
@@ -201,6 +289,7 @@ split() {
     expect "dashboard.$d" app=admin
     expect "admin.$d" "redirect:https://dashboard.$d/probe"
     expect "aurora.admin.$d" app=admin
+    expect "mcp.$d" app=mcp
     expect "aurora.$s" app=web
     expect "$d" app=marketing
     expect "www.$d" "redirect:https://$d/"
@@ -209,6 +298,8 @@ split() {
     expect "mail.$s" 404
     expect "admin.$s" 404
     expect "dashboard.$s" 404
+    expect "mcp.$s" 404
+    mcp_edge "$d"
 }
 
 cleanup
