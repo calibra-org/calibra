@@ -33,9 +33,10 @@ All commands run on the VPS from `/srv/raayti/deploy` (a checkout of this direct
 13. [Observability and alerting](#observability-and-alerting)
     - [Infrastructure monitoring (console)](#infrastructure-monitoring-console)
 14. [Custom shop domains](#custom-shop-domains)
-15. [Scaling notes](#scaling-notes)
-16. [Incident checklist](#incident-checklist)
-17. [Known gaps](#known-gaps)
+15. [MCP server](#mcp-server)
+16. [Scaling notes](#scaling-notes)
+17. [Incident checklist](#incident-checklist)
+18. [Known gaps](#known-gaps)
 
 ## One-shot setup (bootstrap.sh)
 
@@ -298,8 +299,9 @@ project's `IRAN-MIRRORS.md`). **Re-measure: mirrors decay.** `bootstrap.sh probe
 | `www.<domain>`, `<shop-domain>`, `www.<shop-domain>` | Caddy | 301 to `https://<domain>` |
 | `api.<domain>` | `api` (AdonisJS, :3333) | `/metrics`, `/health/ready`, `/internal/*` refused at the edge; so are `/api/v1/leads` and `/api/v1/signup` (only the marketing server calls them, over `http://api:3333`) |
 | `console.<domain>` | `platform` (Next, :3002) | Agency control plane |
-| `dashboard.<domain>` | `admin` (Next, :3001) | Shop admin: one host for every shop, the shop in the path (`dashboard.<domain>/<slug>/…`), one sign-in per person. The app sets a nonce CSP; the access log redacts invitation paths and `token` / `code` / `next` values |
+| `dashboard.<domain>` | `admin` (Next, :3001) | Shop admin: one host for every shop, the shop in the path (`dashboard.<domain>/<slug>/…`), one sign-in per person. The app sets a nonce CSP; the access log redacts invitation paths and `token` / `code` / `request` / `next` values |
 | `<slug>.admin.<domain>` | `admin` (Next, :3001) | Old per-shop admin hosts, kept: the app answers a 308 to `dashboard.<domain>/<slug>/…` with the path and query kept (stale API calls get a JSON 404 `E_MOVED`) |
+| `mcp.<domain>` | `mcp` (Node, :3004) + `api` | The MCP server for AI apps ([MCP server](#mcp-server)): `/mcp` and its resource metadata from `mcp`; the OAuth metadata and `/oauth/*` rewritten to the api's `/api/v1/oauth/*` (which `api.<domain>` refuses). The access log redacts `request` / `code` values |
 | `<slug>.<shop-domain>` | `web` (Next, :3000) | Storefront, one wildcard |
 | any other host | `web` | Custom shop domains, on-demand TLS |
 
@@ -437,6 +439,7 @@ raayti.com                   TXT "google-site-verification=…"   Search Console
 api.raayti.com               A  <prod-ip>
 console.raayti.com           A  <prod-ip>
 dashboard.raayti.com         A  <prod-ip>     the shop admin, dashboard.raayti.com/<slug>
+mcp.raayti.com               A  <prod-ip>     the MCP server (AI apps); *.raayti.com covers it too
 admin.raayti.com             A  <prod-ip>     the former admin host, 308 to dashboard. (explicit: see below)
 *.admin.raayti.com           A  <prod-ip>     old <slug>.admin.raayti.com hosts, 308 to the path form
 *.raayti.com                 A  <prod-ip>     <slug>.raayti.com, storefronts
@@ -452,6 +455,7 @@ www.staging.raayti.com       A  <staging-ip>
 api.staging.raayti.com       A  <staging-ip>
 console.staging.raayti.com   A  <staging-ip>
 dashboard.staging.raayti.com A  <staging-ip>
+mcp.staging.raayti.com       A  <staging-ip>
 admin.staging.raayti.com     A  <staging-ip>
 *.admin.staging.raayti.com   A  <staging-ip>
 *.staging.raayti.com         A  <staging-ip>
@@ -757,6 +761,10 @@ says so, exits non-zero, and the apex answers 502 until a tag with a marketing i
 `deploy/rehearsal/deploy-rollback.sh` (`rehearsal.sh deploy-rollback`, seconds, no docker) rehearses
 each of these paths.
 
+The MCP server follows `RAAYTI_TAG` without a tag of its own. A rollback target from before it (no
+`raayti-mcp:<tag>`) still rolls back: `deploy.sh` removes the `mcp` container instead of keeping an
+MCP server built for a newer api, and `mcp.<domain>` answers 502 until a tag with the image is deployed.
+
 Data rollback means a point-in-time restore from backup (below). It is a last resort, because it
 loses every order since that backup.
 
@@ -961,6 +969,7 @@ Use an in-country service paid in rials, for example Liara's email service, Mail
 | `CADDY_DNS_API_TOKEN` | Issue a new token scoped to the zone, edit `.env`, `docker compose up -d caddy`, revoke the old token |
 | Registry pull token | `docker login` again on the VPS; revoke the old token |
 | GlitchTip DSN | Create a new DSN in GlitchTip, edit `.env`, `docker compose up -d api` |
+| `MCP_SERVICE_SECRET` / `MCP_ASSERTION_KEY` / `MCP_REQUEST_STATE_KEY` | Together: [MCP server → Secrets](#secrets) |
 
 After any leak, also check `platform_audit_log` and recent `auth_access_tokens`.
 
@@ -987,6 +996,7 @@ api process reports exceptions; the worker logs them.
 Uptime Kuma monitors to create (`status.<domain>`):
 
 - HTTP `https://api.<domain>/health/live`, `https://console.<domain>/api/health`, `https://<slug>.<shop-domain>/`
+- HTTP `https://mcp.<domain>/.well-known/oauth-protected-resource/mcp` (200 with JSON; the MCP server)
 - HTTP `https://<domain>/` (the marketing apex): add it by hand once the landing is live. Kuma keeps
   its monitors in the `uptime_kuma_data` volume, not in this repo, so this step is the record of it.
   Keyword monitor on `رایتی` so a blank page or an error page does not read as up
@@ -1007,7 +1017,8 @@ Uptime Kuma monitors to create (`status.<domain>`):
 
 Prometheus metrics (`/metrics`) are reachable only on the private network (`http://api:3333/metrics`).
 To graph them, add a Prometheus container to the `edge` network. The dashboards in
-`docker/observability/grafana/` work unchanged.
+`docker/observability/grafana/` work unchanged, and so do the alert rules in
+`docker/observability/prometheus/rules/alerts.yml` (the MCP ones: [MCP server → Security alerts](#security-alerts)).
 
 ### Infrastructure monitoring (console)
 
@@ -1093,6 +1104,116 @@ existing server.
 The CA must reach the VPS on :80 or :443 for these. During an international disruption, new custom
 domains will not get certificates. Existing ones keep working until close to expiry. Resolution is
 cached for 60 s, so a just-attached domain may need a minute.
+
+## MCP server
+
+AI apps (Claude Code, claude.ai and Claude Desktop connectors, Codex, Cursor, VS Code) manage one shop
+per connection through `https://mcp.<domain>/mcp`. The design is [`docs/mcp.md`](../docs/mcp.md); this
+section is the operator's part of it.
+
+### Hosts and services
+
+- `mcp.<domain>` is the only public name. Caddy sends `/mcp` and
+  `/.well-known/oauth-protected-resource*` to the `mcp` service (`apps/mcp`, :3004, stateless, no
+  database), and `/.well-known/oauth-authorization-server` and `/oauth/*` to the api, rewritten to
+  `/api/v1/oauth/metadata` and `/api/v1/oauth/*`. `api.<domain>/api/v1/oauth/*` answers 404: one
+  issuer, one host. `mcp.<domain>/metrics`, `/health/ready` and `/internal/*` answer 404.
+- `mcp` reaches the api on the internal `mcp_internal` network (`http://api-mcp:3333`, subnet
+  `MCP_SUBNET`, default `10.203.2.0/24`), which only `api` and `mcp` join. The api accepts a grant
+  request (an AI app acting for a member) only from that subnet, with the service secret and a 60 s
+  assertion; `MCP_INTERNAL_CIDR` and `TRUST_PROXY` carry the subnet (compose sets both). Change
+  `MCP_SUBNET` only on an address clash, then `docker compose up -d api mcp`.
+- Every public site drops any `X-Raayti-Mcp-*` request header at the edge, so the internet can never
+  send the internal ones.
+- DNS: nothing new on one apex (`*.<domain>` covers `mcp.`); with a separate shop apex add an A record
+  for `mcp.<domain>`. `mcp` is a reserved shop slug, and the shop wildcard answers 404 for it.
+
+### Switching it on
+
+MCP ships off. `.env`:
+
+```sh
+MCP_ENABLED=true            # the platform kill switch (below)
+OAUTH_DCR_ENABLED=true      # dynamic client registration, the fallback for apps without a metadata document
+```
+
+then `docker compose up -d api worker scheduler mcp`. Check:
+
+```sh
+curl -fsS https://mcp.<domain>/.well-known/oauth-protected-resource/mcp     # apps/mcp: resource, authorization_servers
+curl -fsS https://mcp.<domain>/.well-known/oauth-authorization-server       # api: issuer https://mcp.<domain>
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://mcp.<domain>/mcp  # 401 with WWW-Authenticate (sign-in starts)
+```
+
+A 200 HTML page instead of JSON means the request reached the storefront (`mcp.` fell through to the
+shop wildcard): the Caddyfile on the box is older than the `mcp.` site.
+
+### Secrets
+
+`bootstrap.sh` generates three on its first run (32 random bytes, base64url; never overwritten):
+
+| Secret | Held by | Role |
+|---|---|---|
+| `MCP_SERVICE_SECRET` | `api` and `mcp` | Sent by `mcp` on every internal call (introspection, admin routes) |
+| `MCP_ASSERTION_KEY` | `api` only | HMAC key of the 60 s grant assertion `mga_…` |
+| `MCP_REQUEST_STATE_KEY` | `mcp` only | Seals the request state of multi-round tool calls |
+
+Rotate them together: write three new values
+(`openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n'`) to `.env`, then restart the api first and
+the MCP server second:
+
+```sh
+docker compose up -d api && docker compose up -d mcp
+```
+
+Between the two restarts the old MCP server's calls are refused, so AI apps see errors for a few
+seconds and retry. Connections (OAuth grants and personal tokens) survive a rotation: none of these
+secrets signs a client token. A value shorter than 32 bytes counts as unset, and MCP is then off.
+
+### Kill switches
+
+| Switch | Who | Effect |
+|---|---|---|
+| `MCP_ENABLED=false` in `.env`, then `docker compose up -d api worker scheduler` | operator | Every token introspects inactive and `/oauth/authorize` answers `temporarily_unavailable`; connections are kept and work again when it is switched back on |
+| Block one client: `UPDATE oauth_clients SET blocked_at = now() WHERE client_id = '<id>'` (`docker compose exec postgres psql -U raayti`) | operator | That app cannot authorize or refresh and its tokens introspect inactive at once; the next `ai-sweep` revokes its grants (`client_blocked`) |
+| The shop's AI policy (dashboard → AI → Policy: off, staff mode) | shop owner | Every request of that shop's connections answers `E_AI_DISABLED`; no new connection |
+| Disconnect one or all connections (dashboard → AI) | member / owner | Revoked at once: there is no introspection cache, the next request is refused |
+
+To stop the MCP server itself (for example during an incident): `docker compose stop mcp`
+(`mcp.<domain>` answers 502; the dashboard and the shops are unaffected).
+
+### Security alerts
+
+Prometheus rules (`raayti_mcp` group in `docker/observability/prometheus/rules/alerts.yml`), on the
+api's counters; each event is also a row in `oauth_security_events` (global table, 180 days):
+
+| Alert | Fires when | What to do |
+|---|---|---|
+| `McpAssertionFailures` (page) | more than 5 grant assertions refused in 5 min | Someone is calling the api's admin routes with a forged or replayed assertion, or `MCP_SERVICE_SECRET` / `MCP_ASSERTION_KEY` differ between processes after a half-done rotation. Check the reasons (`bad_mac`, `expired`, …) and the source: `select occurred_at, reason, ip, detail from oauth_security_events where event = 'assertion_rejected' order by occurred_at desc limit 50`. A peer outside `MCP_SUBNET` means something else on the box is trying; rotate the secrets |
+| `OAuthTokenReuse` (page) | a refresh token or authorization code was replayed (the grant is revoked automatically) | A token was likely stolen from the app's side. `select occurred_at, event, tenant_id, grant_id, client_id, ip from oauth_security_events where event in ('refresh_reuse','code_reuse','refresh_grace_reuse') order by occurred_at desc`. Many from one client: block it (above) and tell its shops |
+| `McpIntrospectionInactiveRatioHigh` (warn) | over half of more than 100 token checks in 10 min are inactive | Token guessing, an app stuck retrying a revoked token, or MCP switched off. Reasons: `raayti_mcp_introspection_total` by `reason`; rows with `event = 'introspection_rejected'` |
+
+### Reachability from AI hosts
+
+Hosted apps (claude.ai, ChatGPT) call `mcp.<domain>` from their own cloud, so the box must be
+reachable from abroad (it is: no geo or IP filtering, `docs/mcp.md` §2.8; Google Cloud ranges are
+not). Proof for a release, and after any network or CDN change:
+
+1. In claude.ai, add a custom connector with the URL `https://mcp.<domain>/mcp` and connect it to a
+   test shop (sign in on the dashboard and allow read access).
+2. Look for Anthropic's egress range (`160.79.104.0/23`) in the edge log:
+
+    ```sh
+    docker compose logs --no-log-prefix --since 30m caddy \
+      | jq -r 'select(.request.host? == "mcp.<domain>") | .request.client_ip + " " + .request.uri' \
+      | grep -E '^160\.79\.10[45]\.'
+    ```
+
+    At least one line (the connector's `/mcp` or `/oauth/token` call) proves claude.ai reaches the
+    box. None while the connector reports a timeout means the path from Anthropic is filtered.
+
+Claude Code and other local apps connect from the operator's own machine and need nothing beyond the
+same DNS name.
 
 ## Scaling notes
 
