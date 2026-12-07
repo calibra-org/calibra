@@ -452,6 +452,10 @@
             "title": "New return request",
             "body": "Return {return_number} was requested for order {order_number}."
         },
+        "ai_connection_new_place": {
+            "title": "An AI connection was used from a new place",
+            "body": "“{client}” was refreshed from a different network or device. If this was not you, disconnect it."
+        },
         "ai_connected": {
             "title": "AI app connected",
             "body": "{member} connected {client} with {access} access."

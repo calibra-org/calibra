@@ -93,6 +93,22 @@ export async function revokeGrantsInTrx(
     return revokeWhere(client, "tenant_id = ? AND user_id = ?", [String(tenantId), String(userId)], reason, actorUserId);
 }
 
+/**
+ * Revokes one live grant (a member's disconnect, a superseded consent, token reuse, RFC 7009 revoke,
+ * idle or blocked-client sweeps). Names the tenant too, so it is correct on both connections. Answers
+ * the revoked grant, or `null` when it was already revoked (a same-state call is a no-op).
+ */
+export async function revokeGrantInTrx(
+    client: QueryClientContract,
+    tenantId: Id,
+    grantId: Id,
+    reason: GrantRevokeReason,
+    actorUserId: Id | null = null,
+): Promise<RevokedGrant | null> {
+    const revoked = await revokeWhere(client, "tenant_id = ? AND id = ?", [String(tenantId), String(grantId)], reason, actorUserId);
+    return revoked[0] ?? null;
+}
+
 /** Revokes every live grant of shop `tenantId` (shop archived or closed, "disconnect all"). */
 export async function revokeShopGrantsInTrx(
     client: QueryClientContract,
