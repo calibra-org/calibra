@@ -29,6 +29,11 @@ const ALLOWLIST = new Map<string, string>([
     ],
     ["functional/platform/members.spec.ts", "attaches and promotes members through the console API (request bodies)"],
     ["functional/admin/shop_close.spec.ts", "demotes an existing account-linked owner membership in place (no new row)"],
+    [
+        "functional/team/ai_grant_revocation.spec.ts",
+        "promotes a member through the team API to revoke its AI grants (request body)",
+    ],
+    ["functional/admin/mcp/context_feedback.spec.ts", "asserts the role the MCP context answers for an admin member (response)"],
 ]);
 
 async function walk(dir: string): Promise<string[]> {
