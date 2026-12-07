@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { AuthBrand } from "#/components/AuthBrand";
+import { ThemeToggle } from "#/components/ThemeToggle";
 import { fetchStaffMe, requireAccount } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { cn } from "#/lib/utils";
 import { CONSENT_REQUEST_RE, type ConsentState, consentErrorKind } from "#/views/ai/consent/consent-model";
 import { loadConsentRequest } from "#/views/ai/consent/consent-request.server";
 import { ConsentView } from "#/views/ai/consent/consent-view";
@@ -55,9 +57,12 @@ export default async function OAuthConsentPage({ params, searchParams }: PagePro
     }
 
     return (
-        <ClientMessages namespaces={["ai.consent", "ai.common", "Roles", "Reauth"]}>
-            <main className="grid min-h-dvh place-items-center bg-background px-4 py-12">
-                <div className="flex w-full max-w-md flex-col items-stretch gap-6">
+        <ClientMessages namespaces={["ai.consent", "ai.common", "Roles", "Reauth", "Theme"]}>
+            <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
+                <div className="absolute end-4 top-4 z-10">
+                    <ThemeToggle />
+                </div>
+                <div className={cn("flex w-full flex-col items-stretch gap-8", state.kind === "live" ? "max-w-lg" : "max-w-md")}>
                     <AuthBrand />
                     <ConsentView state={state} locale={locale as Locale} account={account} />
                 </div>
