@@ -1,0 +1,28 @@
+operationId: adminNotificationsCounts
+summary: Count the signed-in admin's notifications by read state
+description: >
+    The notifications page's tabs. Takes the list's `filter[]` / `filterOr[]` (e.g.
+    `filter[]=type:in:order.placed,return.requested`); a `read_at` filter is ignored, because the
+    read state is what the counts split.
+tags: [Admin / Notifications]
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - name: q
+      in: query
+      required: false
+      description: Words to find in what a notification names (order number, customer, product, app); every word must match, Persian-folded.
+      schema: { type: string, maxLength: 120 }
+responses:
+    "200":
+        description: Counts per tab.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminNotificationCounts.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

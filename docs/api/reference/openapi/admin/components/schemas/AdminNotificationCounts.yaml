@@ -1,0 +1,8 @@
+title: AdminNotificationCounts
+description: The signed-in admin's notifications per read state, under the list's other filters.
+type: object
+properties:
+    all: { type: integer, minimum: 0 }
+    unread: { type: integer, minimum: 0 }
+    read: { type: integer, minimum: 0 }
+required: [all, unread, read]

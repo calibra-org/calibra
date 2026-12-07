@@ -158,6 +158,100 @@ test.group("/api/v1/admin/notifications", (group) => {
         count.assertAgainstApiSpec();
         assert.equal(count.body().data.unread, 0);
     });
+
+    test("counts per read state under the type filter, only the caller's", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("staff").create();
+        const other = await UserFactory.apply("owner").create();
+        await seedNotification(admin.id);
+        await seedNotification(admin.id, { readAt: DateTime.utc() });
+        await seedNotification(admin.id, {
+            type: "product.low_stock",
+            titleKey: "notifications.low_stock.title",
+            entityKind: "product",
+        });
+        await seedNotification(other.id);
+
+        const all = await client.get(`${URL}/counts`).loginAs(admin);
+        all.assertStatus(200);
+        all.assertAgainstApiSpec();
+        assert.deepEqual(all.body().data, { all: 3, unread: 2, read: 1 });
+
+        const orders = await client
+            .get(`${URL}/counts`)
+            .qs({ "filter[]": ["type:in:order.placed", "read_at:isnull"] })
+            .loginAs(admin);
+        orders.assertStatus(200);
+        assert.deepEqual(orders.body().data, { all: 2, unread: 1, read: 1 }, "the read-state filter is the tabs' own");
+    });
+
+    test("searches what a notification names, folded, in the list and the counts", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("owner").create();
+        await seedNotification(admin.id, { params: { number: "1042", customer: "سارا كريمي" } });
+        await seedNotification(admin.id, { params: { number: "2077", customer: "Reza" } });
+        await seedNotification(admin.id, {
+            type: "product.low_stock",
+            titleKey: "notifications.low_stock.title",
+            params: { name: "Galaxy S24", quantity: 2 },
+            entityKind: "product",
+        });
+
+        const persian = await client.get(URL).qs({ q: "سارا کریمی" }).loginAs(admin);
+        persian.assertStatus(200);
+        persian.assertAgainstApiSpec();
+        assert.deepEqual(
+            persian.body().data.map((row: { params: { number?: string } }) => row.params.number),
+            ["1042"],
+            "Arabic kaf / yeh fold to Persian, every word must match",
+        );
+
+        const number = await client.get(URL).qs({ q: "2077" }).loginAs(admin);
+        assert.lengthOf(number.body().data, 1);
+
+        const counts = await client.get(`${URL}/counts`).qs({ q: "galaxy" }).loginAs(admin);
+        counts.assertAgainstApiSpec();
+        assert.deepEqual(counts.body().data, { all: 1, unread: 1, read: 0 });
+
+        const none = await client.get(URL).qs({ q: "100%" }).loginAs(admin);
+        assert.lengthOf(none.body().data, 0, "LIKE wildcards are literal");
+    });
+
+    test("bulk marks read and unread, deletes, and skips another admin's ids", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("owner").create();
+        const other = await UserFactory.apply("owner").create();
+        const a = await seedNotification(admin.id);
+        const b = await seedNotification(admin.id, { readAt: DateTime.utc().minus({ days: 1 }) });
+        const c = await seedNotification(admin.id);
+        const theirs = await seedNotification(other.id);
+        const bulk = (action: string, ids: (bigint | number)[]) =>
+            client
+                .post(`${URL}/bulk`)
+                .json({ action, ids: ids.map(Number) })
+                .loginAs(admin);
+
+        const read = await bulk("read", [a.id, b.id, theirs.id]);
+        read.assertStatus(200);
+        read.assertAgainstApiSpec();
+        assert.deepEqual(read.body().data, { action: "read", updated: 1 });
+        await b.refresh();
+        assert.isTrue(b.readAt!.diffNow("hours").hours < -12, "an already-read row keeps its first read time");
+        await theirs.refresh();
+        assert.isNull(theirs.readAt);
+
+        const unread = await bulk("unread", [a.id, b.id, c.id]);
+        assert.deepEqual(unread.body().data, { action: "unread", updated: 2 });
+        const counts = await client.get(`${URL}/counts`).loginAs(admin);
+        assert.deepEqual(counts.body().data, { all: 3, unread: 3, read: 0 });
+
+        const deleted = await bulk("delete", [a.id, theirs.id]);
+        deleted.assertAgainstApiSpec();
+        assert.deepEqual(deleted.body().data, { action: "delete", updated: 1 });
+        assert.isNull(await AdminNotification.find(a.id));
+        assert.isNotNull(await AdminNotification.find(theirs.id));
+
+        (await bulk("archive", [c.id])).assertStatus(422);
+        (await bulk("read", [])).assertStatus(422);
+        (await client.post(`${URL}/bulk`).json({ action: "read", ids: [Number(c.id)] })).assertStatus(401);
+    });
 });
 
 test.group("admin notification producers", (group) => {

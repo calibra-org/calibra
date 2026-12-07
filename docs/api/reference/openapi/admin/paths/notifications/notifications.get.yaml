@@ -11,6 +11,11 @@ parameters:
     - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
     - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
     - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - name: q
+      in: query
+      required: false
+      description: Words to find in what a notification names (order number, customer, product, app); every word must match, Persian-folded.
+      schema: { type: string, maxLength: 120 }
 responses:
     "200":
         description: Notifications page.

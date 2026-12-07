@@ -1354,6 +1354,14 @@ paths:
             $ref: "./admin/paths/notifications/notifications-unread-count.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/notifications/counts:
+        get:
+            $ref: "./admin/paths/notifications/notifications-counts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/notifications/bulk:
+        post:
+            $ref: "./admin/paths/notifications/notifications-bulk.post.yaml"
     /api/v1/admin/notifications/read-all:
         post:
             $ref: "./admin/paths/notifications/notifications-read-all.post.yaml"

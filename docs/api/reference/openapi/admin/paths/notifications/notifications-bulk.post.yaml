@@ -1,0 +1,24 @@
+operationId: adminNotificationsBulk
+summary: Mark read, mark unread or delete several of the signed-in admin's notifications
+description: >
+    Acts only on the caller's own notifications among `ids`; other ids are skipped without an
+    error. `updated` counts the rows that changed (an already-read row marked read does not count).
+tags: [Admin / Notifications]
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminNotificationBulkInput.yaml" }
+responses:
+    "200":
+        description: How many notifications changed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminNotificationBulkResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
