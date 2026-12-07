@@ -701,7 +701,8 @@ docker compose run --rm api node ace platform:operator:create --email=ops@<domai
 1. Pins `RAAYTI_TAG` and pulls the images.
 2. Runs migrations on `postgres_admin`. If they fail, it stops before anything restarts.
 3. Runs `db:seed:system`, which is idempotent.
-4. Restarts api, worker, scheduler, apps, `cache-redis` and edge.
+4. Rolls the web-facing services without downtime (see [Zero-downtime releases](#zero-downtime-releases)),
+   recreates the workers and scheduler, and reloads the edge.
 5. Health-gates the commerce release: API readiness (DB + Redis) and edge liveness for api and console.
 6. Records `.release` / `.release.previous`.
 7. Warms the storefront: page shells are keyed by the build, so the new image renders every active
@@ -720,6 +721,33 @@ pins it). It is the least critical surface, so it never vetoes the commerce rele
   forward. The apex keeps its current landing, and the run exits non-zero.
 
 Deploy outside the shops' busy hours. The worker drains in-flight jobs on SIGTERM (2 min grace).
+
+### Zero-downtime releases
+
+One VPS with compose, so there is no blue/green: `deploy.sh` rolls each web-facing service in turn
+(api, mcp, admin, platform, web, marketing).
+
+1. Compose starts a new container beside the old one (`--scale svc=2 --no-recreate`).
+2. The script waits for its health check. One that never gets healthy is removed, the old container
+   keeps serving, and the release rolls back.
+3. Caddy finds every container of a service through Docker DNS (`dynamic a`, refreshed each second,
+   the `app-upstream` snippet in the Caddyfile) and retries a failed dial on another one for up to
+   10 s. The new container takes traffic, the old one is stopped with SIGTERM (30 s) and removed.
+
+A service whose config did not change is left alone. The edge is recreated only when its binary or
+compose config changed; otherwise the bind-mounted Caddyfile is applied with `caddy reload`, which
+keeps connections open. Datastores, `cache-redis`, the workers and the scheduler are recreated as
+before; they carry no user requests.
+
+What this asks of a release:
+
+- **Migrations stay backward compatible.** They run before the roll, so the old api serves the new
+  schema for a minute: add columns and tables first, drop or rename them in a later release
+  (expand, then contract).
+- **The box needs headroom for a second container** of the biggest service during its swap
+  (about 300–500 MB for api or a Next.js app).
+- A request still running on an old Next.js container when its 30 s stop grace ends is cut.
+  Long-lived streams (SSE) reconnect on their own.
 
 ### Cutover to the single admin host
 

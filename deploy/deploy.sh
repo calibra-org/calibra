@@ -133,27 +133,142 @@ mail_up() {
     docker compose up -d --wait --wait-timeout 90 mail || log "WARNING: the mail service is not healthy — docker compose logs mail"
 }
 
+# The web-facing services, in rolling order: api first (the others call it), then the panels and
+# shops. Each is stateless behind Caddy's `app-upstream` (dynamic per-container DNS + retries).
+ROLLING_SERVICES="api mcp admin platform web marketing"
+# Set by `up` when a new replica never became healthy: the old one kept serving, so the health gate
+# would pass on old code. The main flow treats it as a failed release and rolls back.
+ROLL_FAILED=0
+
+compose_hash() { docker compose config --hash "$1" 2>/dev/null | awk '{print $2}'; }
+container_hash() { docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$1" 2>/dev/null; }
+
+# wait_healthy <seconds> <container…>: 0 once every container reports healthy (or running, for an
+# image without a health check); 1 on unhealthy, exited or timeout.
+wait_healthy() {
+    local deadline=$((SECONDS + $1)) id st ready
+    shift
+    while :; do
+        ready=1
+        for id in "$@"; do
+            st="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id" 2>/dev/null || echo gone)"
+            case "$st" in
+                healthy | running) ;;
+                unhealthy | exited | dead | gone) return 1 ;;
+                *) ready=0 ;;
+            esac
+        done
+        [ "$ready" = 1 ] && return 0
+        [ "$SECONDS" -ge "$deadline" ] && return 1
+        sleep 2
+    done
+}
+
+# rolling_replace <service>: swap a stateless service's containers for the current config without a
+# gap. Starts one new replica per stale one beside them (compose --scale + --no-recreate), waits for
+# their health checks, lets Caddy's 1s DNS refresh take them into the pool, then stops the stale ones
+# gracefully (SIGTERM, 30s). A replica that never gets healthy is removed and the old ones keep
+# serving; the run then counts as failed (ROLL_FAILED). A service with no container yet just starts.
+rolling_replace() {
+    local svc="$1" want old stale="" id n new
+    want="$(compose_hash "$svc")"
+    old="$(docker compose ps -q "$svc" 2>/dev/null | sort)"
+    if [ -z "$old" ]; then
+        log "$svc: starting"
+        docker compose up -d --wait --wait-timeout 180 "$svc" || log "WARNING: $svc is not healthy yet — the health gate decides"
+        return 0
+    fi
+    for id in $old; do
+        [ "$(container_hash "$id")" = "$want" ] || stale="$stale $id"
+    done
+    if [ -z "$stale" ]; then
+        log "$svc: already current"
+        return 0
+    fi
+    n="$(wc -l <<<"$old")"
+    log "$svc: rolling $(wc -w <<<"$stale") container(s)"
+    # shellcheck disable=SC2086 # one word per container id
+    docker compose up -d --no-deps --no-recreate --scale "$svc=$((n + $(wc -w <<<"$stale")))" "$svc" >/dev/null ||
+        { log "WARNING: could not start a new $svc beside the old one"; ROLL_FAILED=1; return 1; }
+    new="$(comm -13 <(printf '%s\n' $old) <(docker compose ps -q "$svc" | sort))"
+    # shellcheck disable=SC2086 # one word per container id
+    if [ -z "$new" ] || ! wait_healthy 240 $new; then
+        log "WARNING: the new $svc never became healthy — removed it; the old container keeps serving"
+        # shellcheck disable=SC2086
+        [ -n "$new" ] && { docker logs --tail 40 $new 2>&1 | redact | sed 's/^/    /' || true; docker rm -f $new >/dev/null 2>&1 || true; }
+        ROLL_FAILED=1
+        return 1
+    fi
+    sleep 3
+    # shellcheck disable=SC2086 # one word per container id
+    docker stop -t 30 $stale >/dev/null && docker rm $stale >/dev/null
+    docker compose up -d --no-deps --no-recreate --scale "$svc=$n" "$svc" >/dev/null 2>&1 || true
+    log "$svc: rolled"
+}
+
+# The edge holds the ports, so recreating it is a real (if short) outage. Its Caddyfile is
+# bind-mounted, so a config change only needs a graceful `caddy reload`. A new tag usually carries
+# the very same binary (xcaddy builds the same module set), so it is recreated only when the binary
+# or the rest of its compose config actually changed.
+caddy_up() {
+    local id ref same_cfg
+    id="$(docker compose ps -q caddy 2>/dev/null)"
+    if [ -z "$id" ]; then
+        docker compose up -d --no-deps --wait --wait-timeout 120 caddy || log "WARNING: caddy is not healthy yet — the health gate decides"
+        return 0
+    fi
+    if [ "$(container_hash "$id")" != "$(compose_hash caddy)" ]; then
+        ref="$(docker inspect -f '{{.Config.Image}}' "$id")"
+        same_cfg="$(CADDY_IMAGE="$ref" docker compose config --hash caddy 2>/dev/null | awk '{print $2}')"
+        if [ "$same_cfg" != "$(container_hash "$id")" ] || [ "$(caddy_binary_sum "$id")" != "$(caddy_binary_sum)" ]; then
+            log "caddy: binary or config changed — recreating the edge (a few seconds without it)"
+            docker compose up -d --no-deps --wait --wait-timeout 120 caddy || log "WARNING: caddy is not healthy yet — the health gate decides"
+            return 0
+        fi
+        log "caddy: same binary under the new tag — keeping the running edge"
+    fi
+    docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 &&
+        log "caddy: config reloaded" || log "WARNING: caddy reload failed — the edge keeps its previous config (docker compose logs caddy)"
+}
+
+# caddy_binary_sum [container]: sha256 of /usr/bin/caddy in the running edge, or in the image the
+# compose file now names.
+caddy_binary_sum() {
+    if [ -n "${1:-}" ]; then
+        docker exec "$1" sha256sum /usr/bin/caddy 2>/dev/null | awk '{print $1}'
+    else
+        docker run --rm --entrypoint sha256sum "$(env_get .env CADDY_IMAGE || true)" /usr/bin/caddy 2>/dev/null | awk '{print $1}'
+    fi
+}
+
 up() {
+    local svc infra
+    ROLL_FAILED=0
     mail_up
-    # Long-running services of the profiles switched on in .env (COMPOSE_PROFILES) come along.
-    local extra
-    extra="$(docker compose config --services 2>/dev/null | grep -xE 'minio|meilisearch' | tr '\n' ' ')" || true
-    # The landing only with its image on the box: `up` would otherwise try to pull a missing one and
-    # stop before recreating anything else.
-    if marketing_present; then
-        extra="marketing $extra"
-    else
-        log "WARNING: no $(marketing_image "$(marketing_tag)") on the box: the landing is left as it is (the apex answers 502 without a container)"
-    fi
-    if mcp_present; then
-        extra="mcp $extra"
-    else
-        docker compose rm -sf mcp >/dev/null 2>&1 || true
-        log "WARNING: no $(mcp_image) on the box: the MCP server is not running (mcp.<domain> answers 502)"
-    fi
+    # Datastores and helpers: recreated only when their config changed, as before.
+    infra="$(docker compose config --services 2>/dev/null | grep -xE 'minio|meilisearch' | tr '\n' ' ')" || true
     # shellcheck disable=SC2086 # one word per service
-    docker compose up -d --remove-orphans --wait --wait-timeout 180 api worker recs-worker scheduler platform admin web cache-redis caddy docker-socket-proxy $extra ||
-        log "WARNING: compose reports a service not healthy yet — the health gate decides"
+    docker compose up -d --no-deps --wait --wait-timeout 120 cache-redis docker-socket-proxy $infra ||
+        log "WARNING: a datastore helper is not healthy yet — the health gate decides"
+    for svc in $ROLLING_SERVICES; do
+        case "$svc" in
+            marketing)
+                # The landing only with its image on the box: compose would otherwise try to pull a
+                # missing one.
+                marketing_present || { log "WARNING: no $(marketing_image "$(marketing_tag)") on the box: the landing is left as it is (the apex answers 502 without a container)"; continue; } ;;
+            mcp)
+                mcp_present || { docker compose rm -sf mcp >/dev/null 2>&1 || true; log "WARNING: no $(mcp_image) on the box: the MCP server is not running (mcp.<domain> answers 502)"; continue; } ;;
+        esac
+        rolling_replace "$svc" || true
+        # api is what everything else calls: a failed api roll stops here, so nothing new talks to old.
+        [ "$svc" = api ] && [ "$ROLL_FAILED" = 1 ] && return 0
+    done
+    # Background services carry no user traffic: recreate them (the workers drain their jobs on SIGTERM).
+    docker compose up -d --no-deps --wait --wait-timeout 180 worker recs-worker scheduler ||
+        log "WARNING: a background service is not healthy yet — the health gate decides"
+    caddy_up
+    # Leftovers from services removed from compose.yaml.
+    docker compose up -d --no-recreate --remove-orphans --no-deps cache-redis >/dev/null 2>&1 || true
 }
 
 # The marketing image bakes its origin in at build time (apps/marketing/AGENTS.md "One image per
@@ -213,7 +328,7 @@ landing_gate() {
     fi
     log "rolling the landing back: raayti-marketing:$now → raayti-marketing:$before (api, panels and shops stay on $release)"
     set_marketing_tag "$before"
-    docker compose up -d --wait --wait-timeout 120 marketing || true
+    rolling_replace marketing || true
     rc=0
     marketing_check || rc=$?
     [ "$rc" = 0 ] && die "the landing raayti-marketing:$now is broken; the apex is back on raayti-marketing:$before — api, panels and shops run $release (docker compose logs marketing)"
@@ -288,7 +403,7 @@ docker compose run --rm --no-deps -T api node ace db:seed:system || log "WARNING
 
 log "starting $tag"
 up
-if health; then
+if [ "$ROLL_FAILED" = 0 ] && health; then
     [ -n "$current" ] && [ "$current" != "$tag" ] && echo "$current" >.release.previous
     echo "$tag" >.release
     log "deployed $tag"
@@ -298,13 +413,13 @@ if health; then
     [ "$landing_missing" = 0 ] || die "deployed $tag without its landing: the registry has no $(marketing_image "$tag"), so the apex stays on raayti-marketing:$(marketing_tag)"
     docker image prune -f >/dev/null
 else
-    log "health check failed for $tag"
+    [ "$ROLL_FAILED" = 1 ] && log "a new container of $tag never became healthy" || log "health check failed for $tag"
     if [ -n "$current" ]; then
         log "rolling back to $current"
         set_tag "$current"
         restore_marketing "$landing_before"
         up
-        if health; then
+        if [ "$ROLL_FAILED" = 0 ] && health; then
             marketing_check || log "WARNING: the landing (raayti-marketing:$(marketing_tag)) is not healthy either — docker compose logs marketing"
             die "rolled back to $current — $tag is broken (docker compose logs api)"
         fi

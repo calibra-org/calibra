@@ -238,6 +238,24 @@ Disallow: /
 	respond @internal 404
 }
 
+# Every app upstream (api, web, admin, platform, mcp, marketing) for deploy.sh's rolling releases
+# (RUNBOOK.md §Routine deploy): `dynamic a` resolves the service name to each container's address
+# every second, so the new replica takes traffic as soon as it is up and the old one leaves the pool
+# when it stops. A failed dial is retried on another replica for up to 10s, and an address that just
+# failed sits out 5s, so a container stopping mid-switch costs a retry instead of a 502.
+# Usage: import app-upstream <service> <port>
+(app-upstream) {
+	dynamic a {
+		name {args[0]}
+		port {args[1]}
+		refresh 1s
+		dial_timeout 2s
+	}
+	lb_try_duration 10s
+	lb_try_interval 250ms
+	fail_duration 5s
+}
+
 # Server-Sent Events (Transmit): no response buffering, and keep the stream alive across reloads.
 (sse-proxy) {
 	flush_interval -1
@@ -263,7 +281,8 @@ Disallow: /
 	}
 	# The shop's route handlers hand the API one client IP (Composer limits + audit): always the
 	# address Caddy resolved (trusted_proxies aware), never a client-sent header.
-	reverse_proxy web:3000 {
+	reverse_proxy {
+		import app-upstream web 3000
 		header_up X-Real-IP {client_ip}
 	}
 }
@@ -297,13 +316,13 @@ api.{$RAAYTI_DOMAIN} {
 	}
 
 	@sse path /__transmit/*
-	reverse_proxy @sse api:3333 {
+	reverse_proxy @sse {
+		import app-upstream api 3333
 		import sse-proxy
 	}
 
-	reverse_proxy api:3333 {
-		health_uri /health/live
-		health_interval 15s
+	reverse_proxy {
+		import app-upstream api 3333
 	}
 }
 
@@ -315,7 +334,8 @@ console.{$RAAYTI_DOMAIN} {
 	request_body {
 		max_size 25MB
 	}
-	reverse_proxy platform:3002 {
+	reverse_proxy {
+		import app-upstream platform 3002
 		header_up X-Real-IP {client_ip}
 	}
 }
@@ -337,11 +357,13 @@ console.{$RAAYTI_DOMAIN} {
 	# the API this address as the client's (per-IP sign-in limits), never a client-sent header; same on
 	# the console.
 	@sse path_regexp sse ^/(?:[a-z0-9-]+/)?(?:__transmit|api/transmit)/
-	reverse_proxy @sse admin:3001 {
+	reverse_proxy @sse {
+		import app-upstream admin 3001
 		import sse-proxy
 	}
 
-	reverse_proxy admin:3001 {
+	reverse_proxy {
+		import app-upstream admin 3001
 		header_up X-Real-IP {client_ip}
 	}
 }
@@ -388,14 +410,16 @@ mcp.{$RAAYTI_DOMAIN} {
 
 	handle /.well-known/oauth-authorization-server {
 		rewrite * /api/v1/oauth/metadata
-		reverse_proxy api:3333 {
+		reverse_proxy {
+			import app-upstream api 3333
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
 
 	handle /oauth/* {
 		uri replace /oauth/ /api/v1/oauth/ 1
-		reverse_proxy api:3333 {
+		reverse_proxy {
+			import app-upstream api 3333
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
@@ -404,7 +428,8 @@ mcp.{$RAAYTI_DOMAIN} {
 	# internal surfaces are refused in here: a site-level `respond` would run after `handle`.
 	handle {
 		import block-internal
-		reverse_proxy mcp:3004 {
+		reverse_proxy {
+			import app-upstream mcp 3004
 			import sse-proxy
 			header_up X-Real-IP {client_ip}
 		}
@@ -470,7 +495,8 @@ mcp.{$RAAYTI_DOMAIN} {
 		# The lead form's server action hands the API this address as the visitor's (per-IP limits,
 		# apps/api/AGENTS.md caller contract), never a client-sent header. Without it every limiter
 		# would key on the marketing container.
-		reverse_proxy marketing:3003 {
+		reverse_proxy {
+			import app-upstream marketing 3003
 			header_up X-Real-IP {client_ip}
 		}
 	}
@@ -485,7 +511,8 @@ mcp.{$RAAYTI_DOMAIN} {
 # api serves /internal/* only to direct callers without X-Forwarded-For, so the gate drops it (only
 # Caddy itself can reach this loopback site).
 (tls-ask-upstream) {
-	reverse_proxy api:3333 {
+	reverse_proxy {
+		import app-upstream api 3333
 		header_up -X-Forwarded-For
 		header_up -X-Forwarded-Proto
 		header_up -X-Forwarded-Host
