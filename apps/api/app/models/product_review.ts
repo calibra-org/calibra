@@ -17,6 +17,7 @@ const PUBLIC_COLUMNS = [
     "recommended",
     "replyBody",
     "repliedAt",
+    "replyDraft",
     "productId",
 ];
 

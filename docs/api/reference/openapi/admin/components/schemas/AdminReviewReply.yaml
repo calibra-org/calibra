@@ -5,4 +5,9 @@ properties:
     body: { type: string }
     replied_at: { type: [string, "null"], format: date-time }
     author_user_id: { type: [integer, "null"], description: "The authoring owner; the id stays after that account is deleted." }
-required: [body, replied_at, author_user_id]
+    draft:
+        type: boolean
+        description: >
+            An AI connection's reply, hidden from shoppers until a person publishes it
+            (`POST /admin/reviews/{id}/reply/publish`).
+required: [body, replied_at, author_user_id, draft]

@@ -1,0 +1,10 @@
+title: McpPageDraft
+description: A content page's draft for `draft_get`, with who holds the editor right now.
+type: object
+required: [page_id, revision, document, has_unpublished_changes, locked_by]
+properties:
+    page_id: { type: integer }
+    revision: { type: integer, minimum: 0 }
+    document: { type: object, additionalProperties: true, description: "The draft `PageDocument`." }
+    has_unpublished_changes: { type: boolean }
+    locked_by: { type: [string, "null"], description: "The name of the person editing live, if any; a save then answers 423." }

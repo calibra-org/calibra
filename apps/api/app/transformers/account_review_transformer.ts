@@ -59,8 +59,9 @@ export default class AccountReviewTransformer extends BaseTransformer<ProductRev
             status,
             editable: status === "pending",
             verified: r.verified,
+            /** A draft reply (an AI app's, not yet published) is not shown to the shopper. */
             reply:
-                r.replyBody === null || r.replyBody === undefined
+                r.replyBody === null || r.replyBody === undefined || r.replyDraft
                     ? null
                     : { body: r.replyBody, replied_at: r.repliedAt?.toUTC().toISO() ?? null },
             created_at: r.createdAt?.toISO() ?? null,

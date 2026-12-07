@@ -1,10 +1,13 @@
 import router from "@adonisjs/core/services/router";
 
+import { middleware } from "#start/kernel";
 import { staffGate } from "#start/staff_routes";
 
 const ContextController = () => import("#controllers/admin/mcp/context_controller");
 const FeedbackController = () => import("#controllers/admin/mcp/feedback_controller");
 const PlansController = () => import("#controllers/admin/mcp/plans_controller");
+const JobsController = () => import("#controllers/admin/mcp/jobs_controller");
+const DraftsController = () => import("#controllers/admin/mcp/drafts_controller");
 
 /** `mpl_` + 22 base64url characters (`MCP_HANDLE_BYTES.mpl_`). */
 const PLAN_ID = /^mpl_[A-Za-z0-9_-]{22}$/;
@@ -12,8 +15,8 @@ const PLAN_ID = /^mpl_[A-Za-z0-9_-]{22}$/;
 /**
  * Endpoints that exist only for `apps/mcp` (`docs/mcp.md` §4.6, §4.7): `mcp: "only"`, so a dashboard
  * session gets the 404 of an unknown route and only a grant request (`ctx.mcp`) reaches them: the
- * context, feedback, and the plans of §4.6 (create, read, claim, complete, customer-export pages).
- * Job status and design drafts come later.
+ * context, feedback, the plans of §4.6 (create, read, claim, complete, customer-export pages), job
+ * status, and the design and page drafts (which also need the capability of their dashboard twin).
  */
 router
     .group(() => {
@@ -33,6 +36,29 @@ router
             .post("/plans/:public_id/export/next", [PlansController, "exportNext"])
             .where("public_id", PLAN_ID)
             .as("admin.mcp.plans.export_next");
+        router
+            .get("/jobs/product-exports/:id", [JobsController, "productExport"])
+            .where("id", router.matchers.number())
+            .as("admin.mcp.jobs.product_exports.show")
+            .use(middleware.member({ can: "catalog.manage" }));
+        router
+            .get("/drafts/design", [DraftsController, "showDesign"])
+            .as("admin.mcp.drafts.design.show")
+            .use(middleware.member({ can: "design.manage" }));
+        router
+            .put("/drafts/design", [DraftsController, "updateDesign"])
+            .as("admin.mcp.drafts.design.update")
+            .use(middleware.member({ can: "design.manage" }));
+        router
+            .get("/drafts/pages/:id", [DraftsController, "showPage"])
+            .where("id", router.matchers.number())
+            .as("admin.mcp.drafts.pages.show")
+            .use(middleware.member({ can: "content.manage" }));
+        router
+            .put("/drafts/pages/:id", [DraftsController, "updatePage"])
+            .where("id", router.matchers.number())
+            .as("admin.mcp.drafts.pages.update")
+            .use(middleware.member({ can: "content.manage" }));
     })
     .prefix("/api/v1/admin/mcp")
     .use(staffGate({ min: "staff", mcp: "only" }));

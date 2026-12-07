@@ -1,0 +1,10 @@
+title: McpDesignDraft
+description: The storefront design draft for `draft_get`, with who holds the editor right now.
+type: object
+required: [template, revision, document, has_unpublished_changes, locked_by]
+properties:
+    template: { type: string }
+    revision: { type: integer, minimum: 0 }
+    document: { type: object, additionalProperties: true, description: "The draft `DesignDocument`." }
+    has_unpublished_changes: { type: boolean }
+    locked_by: { type: [string, "null"], description: "The name of the person editing live, if any; a save then answers 423." }

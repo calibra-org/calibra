@@ -4,7 +4,7 @@ import ComposerLock from "#models/composer_lock";
 import type ComposerSession from "#models/composer_session";
 import User from "#models/user";
 import { actorLabel, ActorDirectory } from "#services/members/actor_directory";
-import { currentTrx } from "#services/tenant_context";
+import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
  * The soft edit lock (one per tenant × template). The holder heartbeats every 20 seconds; a lock
@@ -157,4 +157,19 @@ export async function lockView(lock: ComposerLock, session: ComposerSession, tab
         heartbeat_at: lock.heartbeatAt.toISO()!,
         expires_in: Math.max(0, LOCK_TTL_SECONDS - Math.floor(DateTime.utc().diff(lock.heartbeatAt, "seconds").seconds)),
     };
+}
+
+/**
+ * Who is editing the template live right now, or `null` (`docs/mcp.md` §4.7): an AI app's draft
+ * write never races a person in the editor. Reads the lock row `FOR UPDATE` (without creating it), so
+ * the check and the draft write that follows it serialize with the editor's own lock writes.
+ */
+export async function liveLockHolder(template: string): Promise<LockHolder | null> {
+    const lock = await ComposerLock.query()
+        .where("template_key", template)
+        .where("tenant_id", String(currentTenantId()))
+        .forUpdate()
+        .first();
+    if (!lock || lock.tabId === NOBODY_TAB || !isLive(lock)) return null;
+    return holderOf(lock);
 }

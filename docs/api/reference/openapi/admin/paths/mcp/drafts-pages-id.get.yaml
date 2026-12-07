@@ -1,0 +1,23 @@
+operationId: adminMcpDraftsPagesShow
+summary: Read a content page draft (AI connections only)
+description: >
+    The page's draft document, its revision, whether it differs from the live version, and who is
+    editing the storefront live. A trashed page is 409 `E_PAGE_TRASHED`. Needs `content.manage`.
+tags: [Admin / MCP]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer } }
+responses:
+    "200":
+        description: The page draft.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/McpPageDraft.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }

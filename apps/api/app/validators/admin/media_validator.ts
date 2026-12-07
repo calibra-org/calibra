@@ -47,3 +47,15 @@ export const moveMediaValidator = vine.compile(
         folder_id: vine.number().positive().withoutDecimals().nullable(),
     }),
 );
+
+/**
+ * `POST /api/v1/admin/media/import`: the image URL (its fetch and host rules are checked in
+ * `#services/media_import`), the folder to file it in, and its alt text.
+ */
+export const importMediaValidator = vine.compile(
+    vine.object({
+        url: vine.string().trim().minLength(8).maxLength(2048),
+        folder_id: vine.number().positive().withoutDecimals().nullable().optional(),
+        alt: vine.string().trim().maxLength(512).nullable().optional(),
+    }),
+);

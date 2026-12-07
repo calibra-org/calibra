@@ -87,6 +87,32 @@ export default class InventoryService {
         await this.mutate(target, "adjustment", (current) => Math.max(0, Math.trunc(quantity)) - current, ref, trx);
     }
 
+    /**
+     * Move the tracked quantity by a signed amount (`adjust_by`, `docs/mcp.md` §4.7): locks the row,
+     * computes the new quantity from the locked value (so a sale racing the edit is never lost), and
+     * records one `adjustment` movement. A move below zero is refused with
+     * {@link InsufficientStockError} whatever the backorder setting (an admin count is never
+     * negative). A no-op for `0` or a row that does not track stock.
+     */
+    async adjustQuantity(
+        target: InventoryTarget,
+        delta: number,
+        ref: InventoryRef,
+        trx?: TransactionClientContract,
+    ): Promise<void> {
+        const step = Math.trunc(delta);
+        await this.mutate(
+            target,
+            "adjustment",
+            (current) => {
+                if (current + step < 0) throw new InsufficientStockError(target, current, Math.abs(step));
+                return step;
+            },
+            ref,
+            trx,
+        );
+    }
+
     async snapshot(target: InventoryTarget): Promise<InventorySnapshot> {
         const item = await this.resolveItem(target);
         if (!item) {

@@ -1,0 +1,9 @@
+title: McpDraftWrite
+description: >
+    An AI connection's draft save: the revision it read and the whole document (a `DesignDocument`
+    for the design, a `PageDocument` for a page, as the Composer API defines them).
+type: object
+required: [base_revision, document]
+properties:
+    base_revision: { type: integer, minimum: 0 }
+    document: { type: object, additionalProperties: true }

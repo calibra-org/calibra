@@ -119,7 +119,8 @@ tags:
     - name: Admin / MCP
       description: >
           Endpoints only an AI connection reaches (`docs/mcp.md` §4.6, §4.7): plans — propose, read,
-          claim, complete, and customer-export pages. A dashboard session gets 404.
+          claim, complete, and customer-export pages; product export status; the storefront design
+          and content page drafts. A dashboard session gets 404.
     - name: OAuth
       description: >
           The MCP authorization server (`docs/mcp.md` §4.1): metadata, authorize, token, dynamic
@@ -1089,6 +1090,9 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         post:
             $ref: "./admin/paths/media/media.post.yaml"
+    /api/v1/admin/media/import:
+        post:
+            $ref: "./admin/paths/media/media-import.post.yaml"
     /api/v1/admin/links/search:
         get:
             $ref: "./admin/paths/links/search.get.yaml"
@@ -1332,6 +1336,19 @@ paths:
     /api/v1/admin/mcp/plans/{public_id}/export/next:
         post:
             $ref: "./admin/paths/mcp/plans-id-export-next.post.yaml"
+    /api/v1/admin/mcp/jobs/product-exports/{id}:
+        get:
+            $ref: "./admin/paths/mcp/jobs-product-exports-id.get.yaml"
+    /api/v1/admin/mcp/drafts/design:
+        get:
+            $ref: "./admin/paths/mcp/drafts-design.get.yaml"
+        put:
+            $ref: "./admin/paths/mcp/drafts-design.put.yaml"
+    /api/v1/admin/mcp/drafts/pages/{id}:
+        get:
+            $ref: "./admin/paths/mcp/drafts-pages-id.get.yaml"
+        put:
+            $ref: "./admin/paths/mcp/drafts-pages-id.put.yaml"
     /api/v1/admin/ai/policy:
         get:
             $ref: "./admin/paths/ai/policy.get.yaml"
@@ -1369,6 +1386,9 @@ paths:
             $ref: "./admin/paths/catalog/reviews-id-reply.patch.yaml"
         delete:
             $ref: "./admin/paths/catalog/reviews-id-reply.delete.yaml"
+    /api/v1/admin/reviews/{id}/reply/publish:
+        post:
+            $ref: "./admin/paths/catalog/reviews-id-reply-publish.post.yaml"
     /api/v1/admin/orders/export:
         get:
             $ref: "./admin/paths/orders/orders-export.get.yaml"

@@ -1,0 +1,9 @@
+title: McpPageDraftSaved
+description: The result of an AI connection's page draft save. Nothing is published.
+type: object
+required: [revision, changed, has_unpublished_changes, warnings]
+properties:
+    revision: { type: integer, minimum: 0 }
+    changed: { type: boolean, description: "`false` when the document equals the stored draft (revision kept)." }
+    has_unpublished_changes: { type: boolean }
+    warnings: { type: array, items: { type: object, additionalProperties: true } }

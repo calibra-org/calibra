@@ -1,0 +1,22 @@
+operationId: adminMcpJobsProductExportShow
+summary: Product export status (AI connections only)
+description: >
+    Status only (`jobs_get`): never mints or returns a download token and never writes. Only the
+    connected member's own exports; any other id is 404. Needs `catalog.manage`.
+tags: [Admin / MCP]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer } }
+responses:
+    "200":
+        description: The export's status.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/McpProductExportStatus.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

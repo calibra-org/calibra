@@ -1,0 +1,13 @@
+title: McpProductExportStatus
+description: >
+    A product export's status as an AI connection sees it (`jobs_get`): never a file path or a
+    download token; the file is downloaded in the dashboard.
+type: object
+required: [id, status, progress, row_count, created_at, finished_at]
+properties:
+    id: { type: integer }
+    status: { type: string, enum: [queued, running, completed, completed_with_errors, failed, cancelled] }
+    progress: { type: number, minimum: 0, maximum: 1, description: "Share of the rows written (`1` once completed)." }
+    row_count: { type: integer, minimum: 0, description: "Rows the export covers (counted once it starts)." }
+    created_at: { type: string, format: date-time }
+    finished_at: { type: [string, "null"], format: date-time }

@@ -109,6 +109,16 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.mcp.plans.complete": { access: "read", pii: { mode: "none", reason: "plan status only" } },
     "admin.mcp.plans.export_next": { access: "read", pii: { mode: "export", rows: "data.rows", idField: "id" } },
 
+    /** core: jobs_get (status only, never a download token) */
+    "admin.mcp.jobs.product_exports.show": { access: "read", pii: { mode: "none", reason: "export status and counts only" } },
+
+    /** content: draft_get / draft_update (never publish), media_import_url */
+    "admin.mcp.drafts.design.show": { access: "read", pii: { mode: "none", reason: "the storefront design draft" } },
+    "admin.mcp.drafts.design.update": { access: "write", pii: { mode: "none", reason: "the storefront design draft" } },
+    "admin.mcp.drafts.pages.show": { access: "read", pii: { mode: "none", reason: "a content page draft" } },
+    "admin.mcp.drafts.pages.update": { access: "write", pii: { mode: "none", reason: "a content page draft" } },
+    "admin.media.import": { access: "write", pii: { mode: "none", reason: "stores an image; answers the media row" } },
+
     "admin.orders.counts": {
         access: "read",
         pii: { mode: "none", reason: "counts by status only" },
@@ -179,15 +189,12 @@ function routeMap<V>(groups: ReadonlyArray<readonly [V, readonly string[]]>): Re
  * `apps/mcp/tools.manifest.json`), its entries here are stale and `mcp_coverage.spec.ts` fails until
  * they are removed. Each route names the first tool that calls it.
  *
- * Not listed because their routes do not exist yet: `jobs_get`'s product-export status
- * (`/mcp/jobs/*`), `draft_get` / `draft_update` (`/mcp/drafts/*`) and `media_import_url`
- * (`POST /media/import`). `customers_export_preview` calls `admin.mcp.plans.store`, planned under
- * `products_bulk_preview`.
+ * `customers_export_preview` calls `admin.mcp.plans.store`, planned under `products_bulk_preview`.
  */
 export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap([
     /** core: plans */
     ["products_bulk_preview", ["admin.mcp.plans.store"]],
-    ["jobs_get", ["admin.mcp.plans.show"]],
+    ["jobs_get", ["admin.mcp.plans.show", "admin.mcp.jobs.product_exports.show"]],
     ["plan_apply", ["admin.mcp.plans.claim", "admin.mcp.plans.complete"]],
     ["customers_export_fetch", ["admin.mcp.plans.export_next"]],
 
@@ -298,6 +305,9 @@ export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap([
     /** content */
     ["pages_list", ["admin.pages.index", "admin.pages.counts"]],
     ["page_create", ["admin.pages.presets", "admin.pages.slugCheck", "admin.pages.store"]],
+    ["draft_get", ["admin.mcp.drafts.design.show", "admin.mcp.drafts.pages.show"]],
+    ["draft_update", ["admin.mcp.drafts.design.update", "admin.mcp.drafts.pages.update"]],
+    ["media_import_url", ["admin.media.import"]],
     ["media_list", ["admin.media.index", "admin.media.months"]],
 
     /** settings */

@@ -39,9 +39,12 @@ export default class ProductReviewTransformer extends BaseTransformer<ProductRev
             likes_count: r.likesCount ?? 0,
             dislikes_count: r.dislikesCount ?? 0,
             created_at: r.createdAt?.toISO(),
-            /** The shop's public reply, threaded under the review on the storefront. */
+            /**
+             * The shop's public reply, threaded under the review on the storefront. An AI app's reply
+             * stays hidden until a person publishes it (`reply_draft`, `docs/mcp.md` §3.4).
+             */
             reply:
-                r.replyBody === null || r.replyBody === undefined
+                r.replyBody === null || r.replyBody === undefined || r.replyDraft
                     ? null
                     : { body: r.replyBody, replied_at: r.repliedAt?.toUTC().toISO() ?? null },
         };
@@ -61,12 +64,15 @@ export default class ProductReviewTransformer extends BaseTransformer<ProductRev
             updated_at: r.updatedAt?.toISO(),
             /** The list embeds its product (`productSummaries`); single-row responses leave it out. */
             ...(r.$extras.product === undefined ? {} : { product: r.$extras.product as ProductSummary | null }),
+            /** The admin sees a draft reply too, flagged `draft` until a person publishes it. */
             reply:
-                base.reply === null
+                r.replyBody === null || r.replyBody === undefined
                     ? null
                     : {
-                          ...base.reply,
+                          body: r.replyBody,
+                          replied_at: r.repliedAt?.toUTC().toISO() ?? null,
                           author_user_id: r.replyAuthorUserId === null ? null : Number(r.replyAuthorUserId),
+                          draft: Boolean(r.replyDraft),
                       },
         };
     }

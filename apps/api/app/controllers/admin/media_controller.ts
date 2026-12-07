@@ -8,6 +8,7 @@ import MediaFolder from "#models/media_folder";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { assertShopperTextsSafe } from "#services/ai/dlp";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { importMediaFromUrl } from "#services/media_import";
 import {
     MEDIA_GROUP_KEYS,
     type MediaGroup,
@@ -25,7 +26,7 @@ import { adminMediaView } from "#table_views/admin/media";
 import { collection, resource } from "#transformers/api_envelope";
 import { toMediaUploadConfig } from "#transformers/media_settings_transformer";
 import MediaTransformer from "#transformers/media_transformer";
-import { updateMediaValidator } from "#validators/admin/media_validator";
+import { importMediaValidator, updateMediaValidator } from "#validators/admin/media_validator";
 
 /**
  * Largest page the media list serves (the OpenAPI `maximum` on `limit`). A bigger `limit` is a
@@ -269,27 +270,8 @@ export default class AdminMediaController {
             });
         }
 
-        const row = new Media();
-        row.kind = saved.kind;
-        row.url = saved.url;
-        row.mime = saved.mime;
-        row.sizeBytes = saved.sizeBytes;
-        row.filename = saved.filename;
-        row.title = saved.filename;
-        row.alt = null;
-        row.caption = null;
-        row.description = null;
-        row.width = saved.width;
-        row.height = saved.height;
-        row.attributes = Object.keys(saved.variants).length > 0 ? { variants: saved.variants } : {};
-        if (auth.user) row.uploadedByUserId = Number(auth.user.id);
-        /** Upload straight into the folder the owner is looking at (a foreign or missing folder is ignored). */
         const folderId = Number(request.input("folder_id", 0));
-        if (Number.isSafeInteger(folderId) && folderId > 0) {
-            const folder = await MediaFolder.query().where("tenant_id", String(currentTenantId())).where("id", folderId).first();
-            if (folder !== null) row.folderId = Number(folder.id);
-        }
-        await row.save();
+        const row = await createMediaRow(saved, auth.user ? Number(auth.user.id) : null, folderId, null);
         await recordAudit({
             ctx,
             action: "media.upload",
@@ -299,6 +281,34 @@ export default class AdminMediaController {
         });
 
         response.status(201);
+        return resource(MediaTransformer.transform(row));
+    }
+
+    /**
+     * `POST /api/v1/admin/media/import` — `{ url, folder_id?, alt? }`: download an image from a URL
+     * and store it like an upload (`docs/mcp.md` §4.7). The fetch is public HTTPS only, with no
+     * redirects, 20 MB and 15 seconds; an AI app's request also meets the URL rules of §5.7 (hosts the
+     * owner allowed). 422 `E_MEDIA_IMPORT_FETCH` / `_TYPE` / `_SIZE` / `_HOST` otherwise.
+     */
+    async import(ctx: HttpContext) {
+        const { url, folder_id: folderId, alt } = await ctx.request.validateUsing(importMediaValidator);
+        if (alt !== undefined && alt !== null) await assertShopperTextsSafe([{ field: "alt", value: alt }], ctx.mcp);
+        const mediaCfg = toMediaUploadConfig(await new SettingsService().all("media"));
+        const saved = await importMediaFromUrl(url, {
+            mcp: ctx.mcp ?? undefined,
+            maxBytes: mediaCfg.maxUploadMb * 1024 * 1024,
+            images: { organizeByDate: mediaCfg.organizeByDate, variants: mediaCfg.variants },
+        });
+        const user = ctx.auth.user;
+        const row = await createMediaRow(saved, user ? Number(user.id) : null, folderId ?? 0, alt ?? null);
+        await recordAudit({
+            ctx,
+            action: "media.import",
+            entityKind: "media",
+            entityId: Number(row.id),
+            payload: { kind: row.kind, host: new URL(url).hostname },
+        });
+        ctx.response.status(201);
         return resource(MediaTransformer.transform(row));
     }
 
@@ -360,6 +370,38 @@ export default class AdminMediaController {
 }
 
 /** Products whose gallery or a variation image is this media row (their cached payloads embed its URL and alt). */
+/**
+ * Inserts the media row for a stored file (upload or URL import): the uploader, and the folder the
+ * owner is looking at (a foreign or missing folder is ignored).
+ */
+async function createMediaRow(
+    saved: SavedMediaFile,
+    userId: number | null,
+    folderId: number,
+    alt: string | null,
+): Promise<Media> {
+    const row = new Media();
+    row.kind = saved.kind;
+    row.url = saved.url;
+    row.mime = saved.mime;
+    row.sizeBytes = saved.sizeBytes;
+    row.filename = saved.filename;
+    row.title = saved.filename;
+    row.alt = alt;
+    row.caption = null;
+    row.description = null;
+    row.width = saved.width;
+    row.height = saved.height;
+    row.attributes = Object.keys(saved.variants).length > 0 ? { variants: saved.variants } : {};
+    if (userId !== null) row.uploadedByUserId = userId;
+    if (Number.isSafeInteger(folderId) && folderId > 0) {
+        const folder = await MediaFolder.query().where("tenant_id", String(currentTenantId())).where("id", folderId).first();
+        if (folder !== null) row.folderId = Number(folder.id);
+    }
+    await row.save();
+    return row;
+}
+
 async function productsUsingMedia(mediaId: bigint | number): Promise<number[]> {
     const trx = currentTrx();
     const images = await trx.from("product_images").where("media_id", String(mediaId)).distinct("product_id");

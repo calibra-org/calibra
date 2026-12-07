@@ -1,0 +1,32 @@
+operationId: adminMediaImport
+summary: Import an image from a URL
+description: >
+    Downloads the image (public HTTPS only, the resolved address checked and pinned, no redirects,
+    at most 20 MB or the shop's upload limit, 15 seconds) and stores it like an upload: raster
+    images are checked to be what they claim (at most 40 million pixels), re-encoded to WebP with
+    the configured variants; SVG is sanitized. An AI connection's request also meets the URL rules
+    of `docs/mcp.md` §5.7 (see `url`) and its alt text passes DLP. Errors: 422
+    `E_MEDIA_IMPORT_FETCH` (download failed), `E_MEDIA_IMPORT_TYPE` (not a supported image),
+    `E_MEDIA_IMPORT_SIZE` (too large), `E_MEDIA_IMPORT_HOST` (address not allowed). Audited as
+    `media.import`.
+tags: [Admin / Media]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminMediaImport.yaml" }
+responses:
+    "201":
+        description: Media row created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminMedia.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

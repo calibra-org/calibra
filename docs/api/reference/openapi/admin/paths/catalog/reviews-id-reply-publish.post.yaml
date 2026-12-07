@@ -1,0 +1,23 @@
+operationId: adminReviewReplyPublish
+summary: Publish a draft reply
+description: >
+    Publishes a reply an AI connection wrote (`reply.draft` true): shoppers see it from now on.
+    Publishing a reply that is already public is a no-op. 404 when the review has no reply. Refused
+    to AI connections (403 `E_MCP_ROUTE_FORBIDDEN`). Audited as `review.reply.published`.
+tags: [Admin / Catalog / Reviews]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer } }
+responses:
+    "200":
+        description: The review in its admin shape.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminReview.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

@@ -9,7 +9,11 @@ description: >
     out (restock, status pick, or tracking switched on) notifies the product's waiting back-in-stock
     subscribers after the request commits (through the messaging engine — quiet hours, toggles and
     rate limits apply).
-    Audited as `product.inventory.update`.
+    `adjust_by` moves a tracked quantity by a signed amount instead, computed from the row under
+    its lock (so a sale racing the edit is never lost); it excludes `stock_quantity` on the same
+    item (422 `E_STOCK_ADJUST_CONFLICT`), needs a row that tracks stock (422 `E_STOCK_NOT_TRACKED`)
+    and never takes it below zero (422 `E_STOCK_NEGATIVE`).
+    Audited as `product.inventory.update`, with `reason` when sent.
 tags: [Admin / Catalog / Products]
 
 parameters:
@@ -23,6 +27,10 @@ requestBody:
                 type: object
                 required: [items]
                 properties:
+                    reason:
+                        type: string
+                        enum: [recount, received, damaged, returned, correction]
+                        description: Why stock moved; recorded in the audit row only.
                     items:
                         type: array
                         minItems: 1
@@ -34,6 +42,11 @@ requestBody:
                                 variation_id: { type: [integer, "null"] }
                                 manage_stock: { type: boolean }
                                 stock_quantity: { type: integer, minimum: 0 }
+                                adjust_by:
+                                    type: integer
+                                    minimum: -10000000
+                                    maximum: 10000000
+                                    description: Signed move of the tracked quantity; not with `stock_quantity`.
                                 stock_status:
                                     type: string
                                     enum: [instock, outofstock, onbackorder]

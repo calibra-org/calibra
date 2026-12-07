@@ -1,0 +1,16 @@
+title: McpDesignDraftSaved
+description: The result of an AI connection's design draft save. Nothing is published.
+type: object
+required: [revision, changed, has_unpublished_changes, warnings]
+properties:
+    revision: { type: integer, minimum: 0 }
+    changed:
+        type: object
+        required: [pages, theme, site]
+        description: What the save changed (no change at all keeps the revision).
+        properties:
+            pages: { type: array, items: { type: string } }
+            theme: { type: boolean }
+            site: { type: boolean }
+    has_unpublished_changes: { type: boolean }
+    warnings: { type: array, items: { type: object, additionalProperties: true } }

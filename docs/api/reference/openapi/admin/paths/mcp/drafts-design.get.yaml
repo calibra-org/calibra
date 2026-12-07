@@ -1,0 +1,22 @@
+operationId: adminMcpDraftsDesignShow
+summary: Read the storefront design draft (AI connections only)
+description: >
+    The design's draft document (created from the template's default on first use), its revision,
+    whether it differs from what shoppers see, and who is editing it live. Needs `design.manage`.
+tags: [Admin / MCP]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The draft.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/McpDesignDraft.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }

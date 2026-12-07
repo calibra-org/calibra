@@ -1,0 +1,54 @@
+operationId: adminMcpDraftsDesignUpdate
+summary: Save the storefront design draft (AI connections only)
+description: >
+    Validated like the editor's autosave (422 `E_COMPOSER_INVALID` with issues, 413 too large, 409
+    `E_COMPOSER_STALE` when `base_revision` is not current). An AI connection may add no external
+    link (422 `E_MCP_FIELD_FORBIDDEN`, reason `external_link`) and no contact details or outside
+    addresses in text it adds (DLP, 422 `E_MCP_FIELD_FORBIDDEN`). Refused with 423
+    `E_COMPOSER_LOCKED` while a person holds the editor. Never publishes. Needs `design.manage` and
+    a read-write connection.
+tags: [Admin / MCP]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/McpDraftWrite.yaml" }
+responses:
+    "200":
+        description: Saved (or unchanged).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/McpDesignDraftSaved.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "413":
+        description: The document is too large (`E_COMPOSER_TOO_LARGE`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "423":
+        description: A person is editing the storefront right now (`E_COMPOSER_LOCKED`, with the holder); try again later.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }

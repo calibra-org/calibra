@@ -54,6 +54,26 @@ export default class AdminReviewRepliesController {
         return resource(ProductReviewTransformer.transform(review).useVariant("forAdmin"));
     }
 
+    /**
+     * POST /api/v1/admin/reviews/:id/reply/publish — a person publishes an AI app's draft reply
+     * (`reply_draft = false`), so shoppers see it. 404 when the review has no reply; publishing a
+     * reply that is already public is a no-op (no write, no audit row). Never reachable over MCP.
+     */
+    async publish(ctx: HttpContext) {
+        const review = await this.find(ctx);
+        if (review.replyBody === null) {
+            throw new ResourceNotFoundException(
+                ctx.i18n.t("messages.errors.reviews.reply_not_found", {}, "This review has no reply"),
+            );
+        }
+        if (review.replyDraft) {
+            review.replyDraft = false;
+            await review.save();
+            await recordAudit({ ctx, action: "review.reply.published", entityKind: "product_review", entityId: review.id });
+        }
+        return resource(ProductReviewTransformer.transform(review).useVariant("forAdmin"));
+    }
+
     private async write(ctx: HttpContext, review: ProductReview, body: string) {
         if (review.replyBody === body) {
             return resource(ProductReviewTransformer.transform(review).useVariant("forAdmin"));

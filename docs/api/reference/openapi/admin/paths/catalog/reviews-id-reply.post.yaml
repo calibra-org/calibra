@@ -1,7 +1,8 @@
 operationId: adminReviewReplyStore
 summary: Reply to a review as the shop
 description: >
-    Creates or replaces the review's single public reply. Same text again is a no-op.
+    Creates or replaces the review's single public reply. Same text again is a no-op. A reply from
+    an AI connection passes DLP and is stored as a draft (`reply.draft`) until a person publishes it.
 tags: [Admin / Catalog / Reviews]
 parameters:
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"

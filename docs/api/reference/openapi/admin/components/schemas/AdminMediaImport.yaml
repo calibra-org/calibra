@@ -1,0 +1,15 @@
+title: AdminMediaImport
+description: An image to import by URL into the media library.
+type: object
+required: [url]
+properties:
+    url:
+        type: string
+        minLength: 8
+        maxLength: 2048
+        description: >
+            An `https:` image address on port 443. For an AI connection also: at most 512
+            characters, no query string or fragment, no user info, no IP address, and a host the
+            owner allowed (`media_import_hosts`) or the shop's media origin.
+    folder_id: { type: [integer, "null"], minimum: 1, description: "File it in this folder; an unknown folder is ignored." }
+    alt: { type: [string, "null"], maxLength: 512 }

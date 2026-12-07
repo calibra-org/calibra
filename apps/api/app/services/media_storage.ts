@@ -168,7 +168,7 @@ export interface ProcessedMedia {
  * Sanitize a user-supplied filename. Strips path separators, collapses whitespace, drops
  * suspicious chars. Keeps the extension intact for display / download naming.
  */
-function sanitizeFilename(input: string | null | undefined): string {
+export function sanitizeFilename(input: string | null | undefined): string {
     const safe = (input ?? "media")
         .replace(/[\\/]/g, "_")
         .replace(/\s+/g, "_")
@@ -328,8 +328,11 @@ function newKeyBase(organizeByDate: boolean): string {
     return segments.join("/");
 }
 
-/** Process + store bytes as a brand-new media item for the active tenant. */
-async function ingestBytes(input: {
+/**
+ * Process + store bytes as a brand-new media item for the active tenant (the upload, the URL import
+ * and the seed ingest all land here, so every path gets the same WebP, variants and SVG sanitizer).
+ */
+export async function ingestBytes(input: {
     bytes: Buffer;
     mime: string | null;
     ext: string;

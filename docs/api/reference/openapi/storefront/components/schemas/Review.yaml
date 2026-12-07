@@ -38,7 +38,7 @@ properties:
             guests). Present on the public list and the vote endpoints, absent from the submit response.
     created_at: { type: [string, "null"], format: date-time }
     reply:
-        description: The shop's public reply, or `null` when there is none.
+        description: The shop's public reply, or `null` when there is none (a draft reply an AI app wrote stays hidden until a person publishes it).
         oneOf:
             - { $ref: "./ReviewReply.yaml" }
             - { type: "null" }

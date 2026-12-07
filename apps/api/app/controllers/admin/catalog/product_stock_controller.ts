@@ -15,14 +15,20 @@ import { currentTenantId, withTenantTransaction } from "#services/tenant_context
 import { adminProductAlertsView } from "#table_views/admin/product_alerts";
 import { AdminProductAlertTransformer } from "#transformers/product_alert_transformer";
 
+/** Why stock moved (`inventory_adjust`, `docs/mcp.md` §5.3); recorded in the audit payload only. */
+export const INVENTORY_REASONS = ["recount", "received", "damaged", "returned", "correction"] as const;
+
 const inventoryValidator = vine.compile(
     vine.object({
+        reason: vine.enum(INVENTORY_REASONS).optional(),
         items: vine
             .array(
                 vine.object({
                     variation_id: vine.number().positive().nullable(),
                     manage_stock: vine.boolean().optional(),
                     stock_quantity: vine.number().min(0).max(10_000_000).withoutDecimals().optional(),
+                    /** A signed move of the tracked quantity, applied to the locked row; excludes `stock_quantity`. */
+                    adjust_by: vine.number().min(-10_000_000).max(10_000_000).withoutDecimals().optional(),
                     stock_status: vine.enum(STOCK_STATUSES).optional(),
                     backorders: vine.enum(["no", "notify", "yes"] as const).optional(),
                     low_stock_threshold: vine.number().min(0).max(10_000_000).withoutDecimals().nullable().optional(),
@@ -71,7 +77,17 @@ export default class ProductStockController {
 
     async updateInventory(ctx: HttpContext) {
         const product = await this.findProduct(ctx.params.id);
-        const { items } = await ctx.request.validateUsing(inventoryValidator);
+        const { items, reason } = await ctx.request.validateUsing(inventoryValidator);
+        items.forEach((entry, index) => {
+            if (entry.stock_quantity !== undefined && entry.adjust_by !== undefined) {
+                throw new ShopperRuleException(
+                    "E_STOCK_ADJUST_CONFLICT",
+                    "Send either stock_quantity or adjust_by for an item, not both",
+                    422,
+                    { field: `items.${index}.adjust_by` },
+                );
+            }
+        });
         const service = new InventoryService();
         const wasOut = new Set(
             (await InventoryItem.query().where("product_id", Number(product.id)).where("stock_status", "outofstock")).map((row) =>
@@ -128,6 +144,14 @@ export default class ProductStockController {
                         { kind: "manual", id: null },
                         trx,
                     );
+                } else if (entry.adjust_by !== undefined) {
+                    this.assertAdjustable(row, entry.adjust_by, variationId);
+                    await service.adjustQuantity(
+                        { productId: product.id, variationId },
+                        entry.adjust_by,
+                        { kind: "manual", id: null },
+                        trx,
+                    );
                 } else if (!row.manageStock && entry.stock_status !== undefined) {
                     row.stockStatus = entry.stock_status;
                     await row.save();
@@ -158,7 +182,7 @@ export default class ProductStockController {
             action: "product.inventory.update",
             entityKind: "product",
             entityId: Number(product.id),
-            payload: { items },
+            payload: reason === undefined ? { items } : { items, reason },
         });
         const rows = await InventoryItem.query().where("product_id", Number(product.id)).orderBy("id", "asc");
         return { data: rows.map(serializeInventory) };
@@ -187,6 +211,25 @@ export default class ProductStockController {
                 notified: count("back_in_stock", "fulfilled") + count("price_drop", "fulfilled"),
             },
         };
+    }
+
+    /**
+     * `adjust_by` moves a tracked count only, and never below zero (checked against the row this
+     * request holds `FOR UPDATE`, so the quantity cannot change between the check and the write).
+     */
+    private assertAdjustable(row: InventoryItem, adjustBy: number, variationId: number | null): void {
+        if (!row.manageStock) {
+            throw new ShopperRuleException("E_STOCK_NOT_TRACKED", "This item does not track stock", 422, {
+                variation_id: variationId,
+            });
+        }
+        const current = Number(row.stockQuantity ?? 0);
+        if (current + adjustBy < 0) {
+            throw new ShopperRuleException("E_STOCK_NEGATIVE", "Stock cannot go below zero", 422, {
+                variation_id: variationId,
+                stock_quantity: current,
+            });
+        }
     }
 
     private async findProduct(idParam: unknown): Promise<Product> {
