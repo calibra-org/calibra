@@ -2237,3 +2237,37 @@ Deviations from the plan, and why:
   revokes a live impersonation on the API before clearing its cookie, and a BFF 401 on the own
   session leaves an unrevoked impersonation cookie in place (`clearOwnSession`). Staff can leave a
   shop from `/shops` (the team page stays admin-only); the API keeps the last-owner rule.
+
+### P5-edges implementation notes (2026-12-07)
+
+Deviations from the plan, and why:
+
+- **The console owner invite stays a set-password mail, not an invitation row.** The `/owners`
+  routes are gone, but the person a provisioned shop names is already its owner, so an invitation
+  would answer `E_ALREADY_MEMBER` (P3's note). For a new account provisioning still returns the
+  one-time password and can send the set-password mail (`/tenants/:id/owner/invite` stays); an
+  existing account is attached and the console shows a hand-off card with the admin link and no
+  password. New people are invited from the Members panel.
+- **Provisioning answers a top-level `admin_url`** (`adminShopUrl(slug)`), so the console's hand-off
+  card links the shop's admin even when no credentials come back.
+- **Deployed CORS lists the admin origin exactly and drops `*.admin`.** A single-label wildcard never
+  matched the bare `admin.<domain>`, and the old hosts only 308 now, so nothing on them calls the API.
+- **Log redaction also covers the `Location` response header** and deletes `Referer` on both admin
+  blocks: the legacy 308 and the sign-in redirect echo `next`, `token` and `code` back.
+- **The legacy host 308 lives in the admin app, not in Caddy.** Caddy keeps `*.admin` pointed at the
+  admin so the app's `legacyRedirectTarget` answers with path and query; `smoke.sh` and
+  `edge-layouts.sh` assert it.
+- **Spin: no separate legacy-308 probe in `doctor`.** The admin e2e covers the redirect; `doctor`
+  checks the one admin host and each shop path.
+- **Running a spin from a stale `packages/spin/dist`** renders the old env first (the CLI is loaded
+  before the install step rebuilds it). Re-run `pnpm spin <slug>` once after pulling spin changes.
+- **E2E:** `multi-shop.spec.ts` passes 16/16 against the spin (it needs `ADMIN_API_BASE_URL` and
+  `MAILPIT_URL`). The older admin specs sign in per test and hit the API's five-sign-ins-a-minute
+  limit when the whole suite runs at once; each passes on its own. They should move to the saved
+  per-worker session the multi-shop spec uses. The marketing signup suite needs
+  `NEXT_PUBLIC_SITE_URL=http://localhost:3003` at build time inside a spin worktree, because the
+  spin's `.env.local` otherwise bakes the spin's site host into the slug preview.
+- **Not done here (needs staging or production access):** the DNS A records for `admin.raayti.com`
+  and `admin.staging.raayti.com`, the staging deploy and `smoke.sh` run, the live signup and
+  impersonation checks on staging, and the production cutover (RUNBOOK "Cutover to the single admin
+  host").
