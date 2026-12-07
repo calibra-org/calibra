@@ -77,8 +77,23 @@ req https "console.$DOMAIN" /
 check "console answers /" '[[ "$STATUS" =~ ^(200|30[0-9])$ ]]'
 req https "console.$DOMAIN" /login
 check "console login page renders" '[ "$STATUS" = 200 ] && grep -qi "<html" "$BODY"'
-req https "$SLUG.admin.$DOMAIN" /
-check "shop admin answers" '[[ "$STATUS" =~ ^(200|30[0-9])$ ]]'
+# The admin is one host, the shop in the path (docs/multi-workspace.md). `/` is the resolver (sign-in
+# or the last shop), `/<slug>/` a shop's dashboard behind the sign-in.
+req https "admin.$DOMAIN" /
+check "the admin host answers / (resolver)" '[[ "$STATUS" =~ ^(200|30[0-9])$ ]]'
+req https "admin.$DOMAIN" /login
+check "the admin sign-in page renders" '[ "$STATUS" = 200 ] && grep -qi "<html" "$BODY"'
+check "the admin sends a nonce CSP and no framing" 'grep -qi "^content-security-policy:.*nonce-" "$HDRS" && grep -qi "^x-frame-options: SAMEORIGIN" "$HDRS"'
+req https "admin.$DOMAIN" "/$SLUG/"
+check "the shop's admin path answers" '[[ "$STATUS" =~ ^(200|30[0-9])$ ]]'
+# The old per-shop hosts stay and 308 to the path form, path and query kept, from the configured host.
+req https "$SLUG.admin.$DOMAIN" "/orders?x=1"
+check "the old shop admin host 308s to admin.$DOMAIN/$SLUG/orders?x=1" '[ "$STATUS" = 308 ] && grep -qi "^location: https://admin.$DOMAIN/$SLUG/orders?x=1" <(tr -d "\r" <"$HDRS")'
+check "the old host's redirect is never cached and sends no referrer" 'grep -qi "^cache-control: no-store" "$HDRS" && grep -qi "^referrer-policy: no-referrer" "$HDRS"'
+req https "$SLUG.admin.$DOMAIN" "/api/signup-handoff?code=x"
+check "the old host's signup handoff 308s to the root-level handoff" '[ "$STATUS" = 308 ] && grep -qi "^location: https://admin.$DOMAIN/api/signup-handoff?code=x" <(tr -d "\r" <"$HDRS")'
+req https "$SLUG.admin.$DOMAIN" "/api/admin/orders"
+check "the old host refuses stale API calls (404 E_MOVED)" '[ "$STATUS" = 404 ] && grep -q E_MOVED "$BODY"'
 req https "$SLUG.$SHOP_DOMAIN" /
 check "demo storefront renders" '[ "$STATUS" = 200 ] && grep -qi "<html" "$BODY"'
 check "storefront HTML is the shop (not an error page)" 'grep -qiE "lang=\"fa\"|dir=\"rtl\"" "$BODY"'
@@ -93,11 +108,14 @@ check "plain HTTP redirects to HTTPS" '[[ "$STATUS" =~ ^30[178]$ ]] && grep -qi 
 # `/api/suggest` exists only on the storefront, so a shop answers it and nothing else does.
 req https "$SLUG.$SHOP_DOMAIN" "/api/suggest?q=a"
 check "the demo shop answers its own storefront API" '[ "$STATUS" = 200 ] && grep -q "\"categories\"" "$BODY"'
-for host in "api.$DOMAIN" "console.$DOMAIN" "$SLUG.admin.$DOMAIN"; do
+for host in "api.$DOMAIN" "console.$DOMAIN" "admin.$DOMAIN" "$SLUG.admin.$DOMAIN"; do
     req https "$host" "/api/suggest?q=a"
     check "$host is not served as a shop" '! { [ "$STATUS" = 200 ] && grep -q "\"categories\"" "$BODY"; }'
 done
-for label in admin mail staging status grafana ns1 postmaster; do
+# admin.<d> is the admin itself when the shops share the apex; under a separate shop apex it is refused.
+labels=(mail staging status grafana ns1 postmaster)
+[ "$SHOP_DOMAIN" != "$DOMAIN" ] && labels=(admin "${labels[@]}")
+for label in "${labels[@]}"; do
     req https "$label.$SHOP_DOMAIN" /
     check "reserved label $label.$SHOP_DOMAIN is refused at the edge (404, no storefront)" '[ "$STATUS" = 404 ] && ! grep -qi "<html" "$BODY"'
 done
@@ -149,7 +167,7 @@ if [ -n "${SSH_CMD:-}" ]; then
     check "on-demand TLS gate approves a live shop host" '[ "$STATUS" = 200 ]'
     STATUS="$(gate "$SLUG.admin.$DOMAIN")"
     log "  ask $SLUG.admin.$DOMAIN → $STATUS"
-    check "on-demand TLS gate approves that shop's admin host" '[ "$STATUS" = 200 ]'
+    check "on-demand TLS gate approves that shop's old admin host (it 308s)" '[ "$STATUS" = 200 ]'
     STATUS="$(gate "nosuchshop.admin.$DOMAIN")"
     log "  ask nosuchshop.admin.$DOMAIN → $STATUS"
     check "on-demand TLS gate refuses an unknown admin host" '[ "$STATUS" = 404 ]'

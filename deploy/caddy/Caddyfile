@@ -2,32 +2,37 @@
 #
 #   api.{$RAAYTI_DOMAIN}             → api:3333       (AdonisJS; /metrics, /health/ready, /internal/* refused)
 #   console.{$RAAYTI_DOMAIN}         → platform:3002  (control plane)
-#   *.admin.{$RAAYTI_DOMAIN}         → admin:3001     (per-shop admin panel)
+#   admin.{$RAAYTI_DOMAIN}           → admin:3001     (the shop admin: one host, the shop in the path,
+#                                                      admin.<d>/<slug>/…; docs/multi-workspace.md)
+#   *.admin.{$RAAYTI_DOMAIN}         → admin:3001     (old per-shop admin hosts: the app answers a 308
+#                                                      to admin.<d>/<slug>/…, path and query kept)
 #   *.{$RAAYTI_SHOP_DOMAIN}          → web:3000       (per-shop storefront; reserved platform labels → 404)
 #   {$RAAYTI_DOMAIN} (the apex)      → marketing:3003 (raayti.com, the landing; CSP below)
 #   www. + the shop apex and its www → 301 to the apex
 #   any other host (custom domains)  → web:3000       (on-demand TLS, gated by the api's tenant_domains)
 #
 # One apex or two. The reference layout is ONE apex: RAAYTI_SHOP_DOMAIN defaults to RAAYTI_DOMAIN
-# (compose.yaml), so production is api./console./<slug>.admin./<slug>.raayti.com and staging the same
-# under staging.raayti.com. Every platform host is then also a syntactically valid shop host; three
+# (compose.yaml), so production is api./console./admin./<slug>.raayti.com and staging the same under
+# staging.raayti.com. Every platform host is then also a syntactically valid shop host; three
 # things keep them apart: Caddy matches an exact site (api., console., www., media., …) before the
-# `*.` wildcard, the shop wildcard refuses every reserved platform label (`@platform_label`, below),
+# `*.` wildcard (admin. included), the shop wildcard refuses every reserved platform label (`@platform_label`, below),
 # and the api never resolves nor certifies a platform host as a shop (isPlatformHost). A separate shop
 # apex (RAAYTI_SHOP_DOMAIN=raayti-shops.com) still works unchanged.
 #
 # Every `{$VAR}` is read from the container env when Caddy parses this file (see compose.yaml).
 #
 # TLS mode — CADDY_TLS_MODE picks one of the `tls-*` snippets below (wildcard sites use `tls-wild-*`):
-#   http      ACME HTTP-01 / TLS-ALPN-01 with stock Caddy: api., console. and the apexes get their own
-#             certificate at start-up; each shop (<slug>.<shop-domain>) and shop admin (<slug>.admin.)
-#             gets one on its first visit (on-demand, approved by the api for live shops only).
+#   http      ACME HTTP-01 / TLS-ALPN-01 with stock Caddy: api., console., admin. and the apexes get
+#             their own certificate at start-up; each shop (<slug>.<shop-domain>) and old shop-admin
+#             host (<slug>.admin., which only redirects) gets one on its first visit (on-demand,
+#             approved by the api for live shops only).
 #             Needs the CA to reach :80/:443 from outside — try it first (RUNBOOK.md §TLS).
 #   dns       ACME DNS-01 through a caddy-dns provider module (wildcards; no inbound port 80 needed).
 #             Needs the image built with that module — see caddy/Dockerfile and RUNBOOK.md §TLS.
 #   files     Certificates you upload (e.g. issued by ArvanCloud CDN or a commercial CA) mounted at
 #             /etc/caddy/certs/{fullchain,privkey}.pem. One cert must cover every host above (SANs:
-#             apex, *.domain, *.admin.domain — plus shop apex and *.shop-domain when they differ).
+#             apex, *.domain — which covers admin.domain —, *.admin.domain — plus shop apex and
+#             *.shop-domain when they differ).
 #   internal  Caddy's own CA — staging / smoke tests only; browsers will not trust it.
 #
 # RAAYTI_ENV=staging adds `X-Robots-Tag: noindex` and a disallow-all /robots.txt on every host.
@@ -38,10 +43,10 @@
 	# unreachable from the VPS.
 	acme_ca {$CADDY_ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
 
-	# Custom shop domains (and, in `http` mode, shop and shop-admin subdomains): issue a cert for an
-	# unknown SNI only when the api says a live, active tenant owns it. The ask goes through the
-	# loopback `tls-ask` site below, which maps <slug>.admin.<domain> to the shop's own host first;
-	# the api only answers from the private network.
+	# Custom shop domains (and, in `http` mode, shop subdomains and the old per-shop admin hosts):
+	# issue a cert for an unknown SNI only when the api says a live, active tenant owns it. The ask
+	# goes through the loopback `tls-ask` site below, which maps <slug>.admin.<domain> to the shop's
+	# own host first; the api only answers from the private network.
 	on_demand_tls {
 		ask http://127.0.0.1:5555/internal/tls/ask
 	}
@@ -132,7 +137,9 @@ Disallow: /
 
 # ---------------------------------------------------------------------------- shared snippets
 
-(baseline) {
+# Everything every site shares except the access log, which the admin sites replace with a redacting
+# one (admin-access-log).
+(baseline-core) {
 	import robots-{$RAAYTI_ENV:production}
 	# The only place responses are compressed: the Next apps run with `compress: false`
 	# (apps/*/config/next-serving.mjs), so each body is encoded once, as zstd when the browser
@@ -156,9 +163,37 @@ Disallow: /
 		-Server
 		-X-Powered-By
 	}
+}
+
+(access-log) {
 	log {
 		output stdout
 		format json
+	}
+}
+
+(baseline) {
+	import baseline-core
+	import access-log
+}
+
+# The admin's access log, redacted. Account-level links carry one-time secrets in the URL: the
+# invitation token as a path segment (/invite/<token>, /en/invite/<token>) and `token`, `code` and
+# `next` query values (/reset-password?token=, /api/impersonate?token=, /api/signup-handoff?code=, a
+# `next` that carries a path). The request URI and the Location of a redirect (the old hosts' 308
+# repeats the query) have each such value replaced by REDACTED; the Referer, which can repeat a page
+# address, is dropped. Caddy already redacts Cookie and Authorization. One regexp per field (Caddy
+# allows one filter per field): the first branch catches the invitation path, the second a query
+# value; whichever did not match expands to nothing.
+(admin-access-log) {
+	log {
+		output stdout
+		format filter {
+			request>uri regexp "(/invite/)[^/?#]+|([?&](?:token|code|next)=)[^&#]*" "${1}${2}REDACTED"
+			resp_headers>Location regexp "(/invite/)[^/?#]+|([?&](?:token|code|next)=)[^&#]*" "${1}${2}REDACTED"
+			request>headers>Referer delete
+			wrap json
+		}
 	}
 }
 
@@ -254,18 +289,23 @@ console.{$RAAYTI_DOMAIN} {
 	}
 }
 
-*.admin.{$RAAYTI_DOMAIN} {
-	import tls-wild-{$CADDY_TLS_MODE:dns}
-	import baseline
+# The shop admin: one host for every shop, the shop in the path (admin.<d>/<slug>/…). The admin app
+# sets its own nonce-based Content-Security-Policy (apps/admin/src/proxy.ts); no-framing adds a
+# second, framing-only policy, and browsers enforce both.
+(admin-site) {
+	import baseline-core
+	import admin-access-log
 	import no-framing
 	import block-internal
 	request_body {
 		max_size 25MB
 	}
 
-	# The panels' server-side calls hand the API this address as the client's (per-IP sign-in
-	# limits), never a client-sent header; same on the console.
-	@sse path /__transmit/* /api/transmit/*
+	# Server-Sent Events: the transmit client calls /<shop>/__transmit/…, which the app rewrites to its
+	# per-shop proxy /api/transmit/<shop>/…; both stream unbuffered. The panels' server-side calls hand
+	# the API this address as the client's (per-IP sign-in limits), never a client-sent header; same on
+	# the console.
+	@sse path_regexp sse ^/(?:[a-z0-9-]+/)?(?:__transmit|api/transmit)/
 	reverse_proxy @sse admin:3001 {
 		import sse-proxy
 	}
@@ -273,6 +313,20 @@ console.{$RAAYTI_DOMAIN} {
 	reverse_proxy admin:3001 {
 		header_up X-Real-IP {client_ip}
 	}
+}
+
+admin.{$RAAYTI_DOMAIN} {
+	import tls-{$CADDY_TLS_MODE:dns}
+	import admin-site
+}
+
+# The old per-shop admin hosts stay (owner decision): the admin app answers every request with a 308
+# to admin.<d>/<slug>/… (path and query kept; the token landings to their root-level homes, stale API
+# and SSE calls a JSON 404), from the configured admin host, never from Host. Same edge as the new
+# host, so the redirected URLs are redacted in its log too.
+*.admin.{$RAAYTI_DOMAIN} {
+	import tls-wild-{$CADDY_TLS_MODE:dns}
+	import admin-site
 }
 
 *.{$RAAYTI_SHOP_DOMAIN} {

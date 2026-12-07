@@ -37,7 +37,7 @@ Configuration (precedence: flags > --config file > environment variables)
   --config FILE            KEY=VALUE file: any .env key (RAAYTI_DOMAIN, SMS_API_KEY, MEDIA_S3_*, …)
                            plus the bootstrap keys named in brackets below
   --env NAME               staging | production                                     [RAAYTI_ENV]
-  --domain D               the apex, e.g. staging.raayti.com (api., console., <slug>.admin., and
+  --domain D               the apex, e.g. staging.raayti.com (api., console., admin./<slug>, and
                            shops at <slug>.<it> unless --shop-domain)              [RAAYTI_DOMAIN]
   --shop-domain D          a separate shop apex (default: the --domain apex)        [RAAYTI_SHOP_DOMAIN]
   --registry R             image registry + namespace, e.g. registry.example.ir/raayti [RAAYTI_REGISTRY]
@@ -826,7 +826,7 @@ step_env() {
     fi
     chmod 600 "$ENV_FILE" 2>/dev/null || true
 
-    declare -A labels=([RAAYTI_ENV]="Environment (staging|production)" [RAAYTI_DOMAIN]="Domain (api./console./<slug>.admin./<slug>.)"
+    declare -A labels=([RAAYTI_ENV]="Environment (staging|production)" [RAAYTI_DOMAIN]="Domain (api./console./admin./<slug>.)"
         [RAAYTI_REGISTRY]="Image registry + namespace"
         [RAAYTI_TAG]="Image tag (git sha)")
     for key in "${PROMPT_KEYS[@]}"; do
@@ -1162,7 +1162,7 @@ step_demo() {
     pw="$(printf '%s\n' "$out" | sed -n 's/.*Temporary owner password (shown once): *//p' | tr -d '[:space:]')"
     redact_add "$pw"
     printf '%s\n' "$out" | redact
-    save_credential demo-shop-owner.txt "admin: https://$slug.admin.$DOMAIN" "shop: https://$slug.$SHOP_DOMAIN" "email: owner@$DOMAIN" "password: ${pw:-<not printed>}"
+    save_credential demo-shop-owner.txt "admin: https://admin.$DOMAIN/$slug" "shop: https://$slug.$SHOP_DOMAIN" "email: owner@$DOMAIN" "password: ${pw:-<not printed>}"
     ok "demo shop '$slug' — owner login in $CREDS_DIR/demo-shop-owner.txt"
 }
 
@@ -1303,7 +1303,7 @@ step_tls() {
     if [ "$DRY_RUN" = 1 ]; then plan "verify a trusted certificate for api.$DOMAIN (mode $mode)"; return 0; fi
     ip="$(public_ip)"
     info "public IP: ${ip:-unknown}"
-    for host in "api.$DOMAIN" "console.$DOMAIN" "$DOMAIN" "${DEMO_SLUG:-demo-shop}.$SHOP_DOMAIN" "${DEMO_SLUG:-demo-shop}.admin.$DOMAIN"; do
+    for host in "api.$DOMAIN" "console.$DOMAIN" "admin.$DOMAIN" "$DOMAIN" "${DEMO_SLUG:-demo-shop}.$SHOP_DOMAIN" "${DEMO_SLUG:-demo-shop}.admin.$DOMAIN"; do
         addrs="$(getent ahostsv4 "$host" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')" || true
         printf '%s dns %s → %s (public ip %s)\n' "$(ts)" "$host" "${addrs:-unresolved}" "${ip:-?}"
         if [ -z "$addrs" ]; then
@@ -1331,11 +1331,13 @@ step_tls() {
     fail "$EXIT_TLS" "no trusted certificate for api.$DOMAIN after ${wait}s (the stack is up; fix TLS then: bootstrap.sh --only tls)"
 }
 
-# The A records this server needs, comma-separated. One apex: the apex, www, api, console and the two
-# wildcards (*.<d> carries every shop; *.admin.<d> every shop admin — a DNS wildcard covers one level
-# only). Two apexes: the platform set plus the shop apex, its www and its wildcard.
+# The A records this server needs, comma-separated. One apex: the apex, www, api, console, admin and
+# the two wildcards (*.<d> carries every shop; *.admin.<d> the old per-shop admin hosts, which 308 to
+# admin.<d>/<slug> — a DNS wildcard covers one level only). admin.<d> needs its own record: with
+# *.admin.<d> present it is an empty non-terminal, which *.<d> does not answer (RFC 4592). Two
+# apexes: the platform set plus the shop apex, its www and its wildcard.
 dns_records() {
-    local list="$DOMAIN, www.$DOMAIN, api.$DOMAIN, console.$DOMAIN, *.admin.$DOMAIN"
+    local list="$DOMAIN, www.$DOMAIN, api.$DOMAIN, console.$DOMAIN, admin.$DOMAIN, *.admin.$DOMAIN"
     if [ "$SHOP_DOMAIN" = "$DOMAIN" ]; then
         list+=", *.$DOMAIN"
     else
@@ -1346,7 +1348,7 @@ dns_records() {
 }
 
 step_verify() {
-    if [ "$DRY_RUN" = 1 ]; then plan "health gate: containers, api, console, admin, demo shop through Caddy"; return 0; fi
+    if [ "$DRY_RUN" = 1 ]; then plan "health gate: containers, api, console, admin (and its old-host 308), demo shop through Caddy"; return 0; fi
     local k bad=0 code slug
     k="$(tls_insecure_flag)"
     slug="${DEMO_SLUG:-}"
@@ -1364,8 +1366,10 @@ step_verify() {
     _check api "api.$DOMAIN" /health/live 200
     _check console "console.$DOMAIN" /api/health 200
     _check "console login" "console.$DOMAIN" / "200|30[0-9]"
+    _check admin "admin.$DOMAIN" / "200|30[0-9]"
     if [ -n "$slug" ]; then
-        _check admin "$slug.admin.$DOMAIN" / "200|30[0-9]"
+        _check "shop admin" "admin.$DOMAIN" "/$slug/" "200|30[0-9]"
+        _check "old shop admin host (308 to admin.$DOMAIN/$slug)" "$slug.admin.$DOMAIN" / 308
         _check shop "$slug.$SHOP_DOMAIN" / 200
     fi
     [ "$bad" = 0 ] || fail "$EXIT_HEALTH" "health gate failed (docker compose ps; docker compose logs <service>)"
@@ -1419,10 +1423,10 @@ print_summary() {
     say "  environment  $ENV_NAME   tag $TAG   TLS $(env_get "$ENV_FILE" CADDY_TLS_MODE)"
     say "  console      https://console.$DOMAIN"
     say "  api          https://api.$DOMAIN/health/live"
-    say "  shop admin   https://<slug>.admin.$DOMAIN${DEMO_SLUG:+   (demo: https://$DEMO_SLUG.admin.$DOMAIN)}"
+    say "  shop admin   https://admin.$DOMAIN/<slug>${DEMO_SLUG:+   (demo: https://admin.$DOMAIN/$DEMO_SLUG)}"
     say "  storefront   https://<slug>.$SHOP_DOMAIN${DEMO_SLUG:+   (demo: https://$DEMO_SLUG.$SHOP_DOMAIN)}"
-    URLS+=("https://console.$DOMAIN" "https://api.$DOMAIN")
-    [ -n "${DEMO_SLUG:-}" ] && URLS+=("https://$DEMO_SLUG.admin.$DOMAIN" "https://$DEMO_SLUG.$SHOP_DOMAIN")
+    URLS+=("https://console.$DOMAIN" "https://api.$DOMAIN" "https://admin.$DOMAIN")
+    [ -n "${DEMO_SLUG:-}" ] && URLS+=("https://admin.$DOMAIN/$DEMO_SLUG" "https://$DEMO_SLUG.$SHOP_DOMAIN")
     say "  credentials  ${CRED_FILES[*]:-none created this run (see $CREDS_DIR)}"
     say "  env file     $ENV_FILE (0600)"
     say "  log          $LOG_FILE"

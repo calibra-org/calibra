@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Host routing of the production Caddyfile, in both domain layouts, in seconds: the real
 # deploy/caddy/Caddyfile in front of five stub upstreams (api, platform, admin, web, marketing) that answer with
-# their own name, on a throwaway docker network. Each request is sent with --resolve, so no DNS is
+# their own name, on a throwaway docker network. The admin stub also sends a Location carrying a
+# token, so the admin sites' log redaction is checked against what Caddy actually writes. Each request is sent with --resolve, so no DNS is
 # needed; TLS is Caddy's internal CA (curl -k: this checks routing, not trust).
 #
 #   edge-layouts.sh            single domain (raayti.test for everything) + two domains
@@ -17,6 +18,8 @@ IMAGE="${EDGE_CADDY_IMAGE:-caddy:2.11.9-alpine}"
 NET=raayti-edge-net
 PORT="${EDGE_PORT:-14943}"
 pass=0 fail=0
+# Values that must never reach the admin access log (admin_log_redaction).
+SECRET_PATH=invpathsecret0001 SECRET_QUERY=querysecret0002 SECRET_LOCATION=locationsecret0003 SECRET_REFERER=referersecret0004
 
 cleanup() {
     docker rm -f raayti-edge-caddy raayti-edge-api raayti-edge-platform raayti-edge-admin raayti-edge-web raayti-edge-marketing >/dev/null 2>&1 || true
@@ -29,8 +32,10 @@ stubs() {
     local name port
     for pair in api:3333 platform:3002 admin:3001 web:3000 marketing:3003; do
         name="${pair%%:*}" port="${pair##*:}"
+        local extra=()
+        [ "$name" = admin ] && extra=(--header "Location: https://admin.example.test/api/impersonate?token=$SECRET_LOCATION")
         docker run -d --name "raayti-edge-$name" --network "$NET" --network-alias "$name" "$IMAGE" \
-            caddy respond --listen ":$port" --body "app=$name" >/dev/null
+            caddy respond --listen ":$port" --body "app=$name" "${extra[@]}" >/dev/null
     done
 }
 
@@ -107,6 +112,35 @@ header_has() {
     fi
 }
 
+# admin_log_redaction <host>: one-time secrets in admin URLs never reach Caddy's access log. An
+# invitation path, `token` / `code` / `next` query values and the upstream's Location are written as
+# REDACTED, and the Referer not at all; an ordinary query value stays readable.
+admin_log_redaction() {
+    local host="$1" logs
+    for path in "/invite/$SECRET_PATH" "/en/invite/$SECRET_PATH?x=1" "/reset-password?token=$SECRET_QUERY&invite=1" \
+        "/api/signup-handoff?code=$SECRET_QUERY" "/login?next=%2F$SECRET_QUERY&keep=visible0005"; do
+        curl -ksS -o /dev/null --max-time 10 -H "Referer: https://$host/invite/$SECRET_REFERER" \
+            --resolve "$host:$PORT:127.0.0.1" "https://$host:$PORT$path" 2>/dev/null || true
+    done
+    sleep 1
+    logs="$(docker logs raayti-edge-caddy 2>&1 | grep "\"host\":\"$host[:\"]" || true)"
+    local secret leaked=0
+    for secret in "$SECRET_PATH" "$SECRET_QUERY" "$SECRET_LOCATION" "$SECRET_REFERER"; do
+        if grep -q "$secret" <<<"$logs"; then
+            leaked=1
+            printf 'FAIL %-40s → %s is in the access log\n' "$host log" "$secret"
+        fi
+    done
+    if [ $leaked = 0 ] && grep -q '/invite/REDACTED' <<<"$logs" && grep -q 'token=REDACTED' <<<"$logs" &&
+        grep -q 'code=REDACTED' <<<"$logs" && grep -q 'next=REDACTED' <<<"$logs" && grep -q 'keep=visible0005' <<<"$logs"; then
+        pass=$((pass + 1))
+        printf 'PASS %-40s\n' "$host log redacts invite paths, token/code/next, Location, Referer"
+    else
+        fail=$((fail + 1))
+        [ $leaked = 1 ] || printf 'FAIL %-40s → expected REDACTED markers and the untouched keep= value\n' "$host log"
+    fi
+}
+
 # expect_path <host> <path> <status>
 expect_path() {
     local code
@@ -126,13 +160,16 @@ single() {
     edge "$d" "$d"
     expect "api.$d" app=api
     expect "console.$d" app=platform
+    expect "admin.$d" app=admin
     expect "aurora.admin.$d" app=admin
     expect "aurora.$d" app=web
     expect "demo-shop.$d" app=web
     expect "$d" app=marketing
     expect "www.$d" "redirect:https://$d/"
     apex_headers "$d"
-    for label in admin mail media staging status errors grafana search storage s3 ns1 mx autodiscover postmaster no-reply demo test checkout raayti; do
+    admin_log_redaction "admin.$d"
+    admin_log_redaction "aurora.admin.$d"
+    for label in mail media staging status errors grafana search storage s3 ns1 mx autodiscover postmaster no-reply demo test checkout raayti; do
         expect "$label.$d" 404
     done
 }
@@ -143,6 +180,7 @@ split() {
     edge "$d" "$s"
     expect "api.$d" app=api
     expect "console.$d" app=platform
+    expect "admin.$d" app=admin
     expect "aurora.admin.$d" app=admin
     expect "aurora.$s" app=web
     expect "$d" app=marketing
