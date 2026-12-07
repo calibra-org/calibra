@@ -9032,7 +9032,8 @@
             "confirmTitle": "Leave this shop?",
             "confirmBody": "You'll need a new invitation to come back.",
             "confirm": "Leave shop",
-            "cancel": "Cancel"
+            "cancel": "Cancel",
+            "cardTitle": "Your membership"
         },
         "danger": {
             "title": "Danger zone",

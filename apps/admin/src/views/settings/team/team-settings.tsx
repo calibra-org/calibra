@@ -105,8 +105,9 @@ function useErrorText(): (error: unknown) => string {
  * Settings → Team (`/<shop>/settings/team`, `docs/multi-workspace.md` §5.2.7): the shop's members
  * with their roles, pending invitations, inviting someone by email, and the membership zone (leave,
  * and for owners: hand the shop over, close it). Role changes are settle-then-persist; removals,
- * invitations and the zone are discrete commits behind a confirmation. Controls the caller's role
- * cannot use are disabled with the reason, never hidden; the API re-checks every rule.
+ * invitations and the zone are discrete commits behind a confirmation. A role the caller cannot
+ * change shows disabled with the reason; a row they cannot remove has no actions menu (its one item
+ * would only ever be off). The API re-checks every rule.
  */
 export function TeamSettings() {
     const t = useTranslations("Team");
@@ -274,13 +275,16 @@ function Gated({ gate, children, className }: { gate: Gate; children: React.Reac
 }
 
 /** The role picker, quiet until hovered so a long list reads as text, not as a column of form fields. */
-const QUIET_TRIGGER =
-    "-ms-2 h-7 w-auto justify-start gap-1.5 border-transparent bg-transparent px-2 font-medium hover:border-input hover:bg-field disabled:text-muted-foreground disabled:opacity-100";
+const QUIET_TRIGGER = cn(
+    "-ms-2 h-7 w-auto justify-start gap-1.5 border-transparent bg-transparent px-2 font-medium",
+    "hover:border-transparent not-data-[disabled]:hover:border-input not-data-[disabled]:hover:bg-field",
+    /** Locked: plain muted text with a faded chevron and a not-allowed cursor; only the tooltip answers the pointer. */
+    "data-[disabled]:cursor-not-allowed data-[disabled]:text-muted-foreground data-[disabled]:opacity-100 data-[disabled]:[&_svg]:opacity-40",
+);
 
 function MemberRow({ member, owners }: { member: TeamMember; owners: number }) {
     const t = useTranslations("Team");
     const roles = useTranslations("Roles");
-    const reasons = useTranslations("Team.reasons");
     const locale = useLocale() as Locale;
     const errorText = useErrorText();
     const { capabilities } = useShop();
@@ -319,20 +323,16 @@ function MemberRow({ member, owners }: { member: TeamMember; owners: number }) {
                         {member.is_you && <Badge variant="outline">{t("members.you")}</Badge>}
                     </span>
                     {detail !== null && (
-                        <bdi dir="ltr" className="truncate text-start text-meta text-muted-foreground" title={detail}>
-                            {detail}
-                        </bdi>
+                        <span className="truncate text-meta text-muted-foreground" title={detail}>
+                            <bdi dir="ltr">{detail}</bdi>
+                        </span>
                     )}
                 </div>
             </div>
             <div className={CELL_ROLE}>
                 <Gated gate={role}>
                     <Select value={pending} onValueChange={(value) => setPending(value as MemberRole)} disabled={!role.allowed}>
-                        <SelectTrigger
-                            className={QUIET_TRIGGER}
-                            aria-label={t("members.role", { name })}
-                            loading={isSaving}
-                        >
+                        <SelectTrigger className={QUIET_TRIGGER} aria-label={t("members.role", { name })} loading={isSaving}>
                             <SelectValue>{(value) => roles(String(value))}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
@@ -352,7 +352,8 @@ function MemberRow({ member, owners }: { member: TeamMember; owners: number }) {
                 <span className="truncate text-meta text-muted-foreground">{joined}</span>
             </div>
             <div className={CELL_ACTIONS}>
-                {!member.is_you && (
+                {/** The menu's only action is removing; a row the caller cannot remove gets no menu at all. */}
+                {removal.allowed && (
                     <DropdownMenu>
                         <DropdownMenuTrigger
                             render={(props) => (
@@ -362,13 +363,8 @@ function MemberRow({ member, owners }: { member: TeamMember; owners: number }) {
                             )}
                         />
                         <DropdownMenuContent align="end" className="min-w-52">
-                            <DropdownMenuItem variant="danger" disabled={!removal.allowed} onClick={() => setConfirming(member)}>
-                                <span className="flex flex-col">
-                                    {t("members.removeAction")}
-                                    {!removal.allowed && removal.reason !== null && (
-                                        <span className="text-meta text-muted-foreground">{reasons(removal.reason)}</span>
-                                    )}
-                                </span>
+                            <DropdownMenuItem variant="danger" onClick={() => setConfirming(member)}>
+                                {t("members.removeAction")}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -454,9 +450,9 @@ function InvitationRow({ invitation }: { invitation: TeamInvitation }) {
                     <Mail className="size-3.5" />
                 </span>
                 <div className="flex min-w-0 flex-col">
-                    <bdi dir="ltr" className="truncate text-start font-medium text-foreground text-ui" title={invitation.email}>
-                        {invitation.email}
-                    </bdi>
+                    <span className="truncate font-medium text-foreground text-ui" title={invitation.email}>
+                        <bdi dir="ltr">{invitation.email}</bdi>
+                    </span>
                     <span className="truncate text-meta text-muted-foreground">
                         {inviter !== null ? t("invitedBy", { name: inviter }) : t("invitedByTeam")}
                     </span>
@@ -632,7 +628,7 @@ function MembershipZone({ members, owners }: { members: TeamMember[]; owners: nu
     const canClose = isAllowed(capabilities, "shop.close");
     return (
         <RecordCard
-            title={canClose ? t("danger.title") : t("leave.title")}
+            title={canClose ? t("danger.title") : t("leave.cardTitle")}
             description={canClose ? t("danger.description") : undefined}
             className={canClose ? "border-danger-border" : undefined}
             bodyClassName="gap-0 py-1"
@@ -647,6 +643,9 @@ function MembershipZone({ members, owners }: { members: TeamMember[]; owners: nu
         </RecordCard>
     );
 }
+
+/** Every zone action looks the same: a red outline at one width; the solid red is kept for the dialog's final confirm. */
+const ZONE_BUTTON = { size: "sm", variant: "outline", tone: "danger", className: "min-w-28" } as const;
 
 /** One row of the zone: title and consequence on the start side, the action at the end. */
 function ZoneRow({ title, description, action }: { title: string; description: string; action: React.ReactNode }) {
@@ -666,38 +665,40 @@ function LeaveRow({ myRole, owners }: { myRole: MemberRole; owners: number }) {
     const locale = useLocale();
     const errorText = useErrorText();
     const leave = useLeaveShop();
+    const [open, setOpen] = useState(false);
     const gate = leaveGate(myRole, owners);
     return (
-        <ZoneRow
-            title={t("title")}
-            description={t("description")}
-            action={
-                <ConfirmDialog
-                    trigger={
-                        <Gated gate={gate}>
-                            <Button size="sm" disabled={!gate.allowed}>
-                                {t("action")}
-                            </Button>
-                        </Gated>
-                    }
-                    title={t("confirmTitle")}
-                    description={t("confirmBody")}
-                    confirmLabel={t("confirm")}
-                    cancelLabel={t("cancel")}
-                    tone="danger"
-                    onConfirm={() =>
-                        leave.mutateAsync().then(
-                            () =>
-                                window.location.assign(getPathname({ href: accountRoutes.shops.generate(), locale, shop: null })),
-                            (error: unknown) => {
-                                toast.add({ title: errorText(error), timeout: 4000, data: { tone: "error" } });
-                                throw error;
-                            },
-                        )
-                    }
-                />
-            }
-        />
+        <>
+            <ZoneRow
+                title={t("title")}
+                description={t("description")}
+                action={
+                    <Gated gate={gate}>
+                        <Button {...ZONE_BUTTON} disabled={!gate.allowed} onClick={() => setOpen(true)}>
+                            {t("action")}
+                        </Button>
+                    </Gated>
+                }
+            />
+            <ConfirmDialog
+                open={open}
+                onOpenChange={setOpen}
+                title={t("confirmTitle")}
+                description={t("confirmBody")}
+                confirmLabel={t("confirm")}
+                cancelLabel={t("cancel")}
+                tone="danger"
+                onConfirm={() =>
+                    leave.mutateAsync().then(
+                        () => window.location.assign(getPathname({ href: accountRoutes.shops.generate(), locale, shop: null })),
+                        (error: unknown) => {
+                            toast.add({ title: errorText(error), timeout: 4000, data: { tone: "error" } });
+                            throw error;
+                        },
+                    )
+                }
+            />
+        </>
     );
 }
 
@@ -832,7 +833,7 @@ function TransferOwnership({ candidates }: { candidates: TeamMember[] }) {
                 title={t("title")}
                 description={t("description")}
                 action={
-                    <Button size="sm" onClick={() => setOpen(true)} disabled={candidates.length === 0}>
+                    <Button {...ZONE_BUTTON} onClick={() => setOpen(true)} disabled={candidates.length === 0}>
                         {t("action")}
                     </Button>
                 }
@@ -926,7 +927,7 @@ function CloseShop({ shop }: { shop: string }) {
                 title={t("title")}
                 description={t("description")}
                 action={
-                    <Button size="sm" variant="destructive" onClick={() => setOpen(true)}>
+                    <Button {...ZONE_BUTTON} onClick={() => setOpen(true)}>
                         {t("action")}
                     </Button>
                 }
