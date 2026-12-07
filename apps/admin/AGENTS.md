@@ -45,9 +45,11 @@ apps/admin/
 │   │   └── queries/              # TanStack Query hooks + the same-origin client
 │   ├── test/shop-fixture.tsx     # `TestShop` / `testShopValue()` for component tests
 │   └── styles/globals.css
-├── tests/e2e/                    # Playwright (support.ts: `inShop`, `login`)
+├── tests/e2e/                    # Playwright (support.ts: `inShop`, `login`; auth.setup.ts: saved sessions)
 └── playwright.config.ts          # baseURL = the admin host
 ```
+
+**E2E sessions.** The API allows five staff sign-ins a minute per IP and per email, so specs never sign in per test: the `setup` project (`tests/e2e/auth.setup.ts`) signs each account in once (reusing a still-valid session from an earlier run) and every spec starts from it (`OWNER_STATE` by default, `TEAM_STATE` in `multi-shop.spec.ts`, `SIGNED_OUT` for a signed-out browser). Node cannot resolve a spin's multi-level `*.localhost` names, so `tests/e2e/localhost-loopback.ts` sends them to `127.0.0.1` in the runner, as Chromium does; the spin's edge URLs (`pnpm -s spin url <slug> admin|api|mailpit`) work for `BASE_URL`, `ADMIN_API_BASE_URL` and `MAILPIT_URL`.
 
 ## shadcn conventions
 

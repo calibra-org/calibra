@@ -1,7 +1,6 @@
-import { type APIRequestContext, type BrowserContext, expect, type Page, test as base } from "@playwright/test";
-import { join } from "node:path";
+import { type APIRequestContext, type BrowserContext, expect, type Page, test } from "@playwright/test";
 
-import { API, inShop, login, PASSWORD, TEAM_EMAIL } from "./support";
+import { API, inShop, login, PASSWORD, SIGNED_OUT, TEAM_EMAIL, TEAM_STATE } from "./support";
 
 /**
  * The single admin host end to end (`docs/multi-workspace.md` §5.2, §7): one sign-in, the shop in
@@ -15,27 +14,10 @@ import { API, inShop, login, PASSWORD, TEAM_EMAIL } from "./support";
  * `team@raayti.dev` is owner of aurora, admin of mehr and staff of kasra; the invitation test reads
  * the mail from Mailpit and is skipped without `MAILPIT_URL`.
  *
- * The API allows five sign-ins a minute per IP, so each worker signs `team@raayti.dev` in **once**
- * and every test starts from that saved session; the specs that need a signed-out browser clear it.
+ * Every test starts from `team@raayti.dev`'s session, saved once per run by the `setup` project
+ * (`auth.setup.ts`); the specs that need a signed-out browser clear it.
  */
-
-/** Every test starts signed in as `team@raayti.dev`, from one sign-in per worker. */
-const test = base.extend<object, { teamState: string }>({
-    teamState: [
-        async ({ browser }, provide, workerInfo) => {
-            const file = join(workerInfo.project.outputDir, `.team-state-${workerInfo.workerIndex}.json`);
-            const context = await browser.newContext({ baseURL: workerInfo.project.use.baseURL, ignoreHTTPSErrors: true });
-            await login(await context.newPage(), TEAM_EMAIL);
-            await context.storageState({ path: file });
-            await context.close();
-            await provide(file);
-        },
-        { scope: "worker" },
-    ],
-    storageState: async ({ teamState }, provide) => provide(teamState),
-});
-
-const SIGNED_OUT = { cookies: [], origins: [] };
+test.use({ storageState: TEAM_STATE });
 
 const MAILPIT = process.env.MAILPIT_URL?.replace(/\/+$/, "");
 const PLATFORM_EMAIL = process.env.PLATFORM_LOGIN_EMAIL ?? "platform@raayti.dev";
@@ -206,15 +188,25 @@ test.describe("creating a shop", () => {
 });
 
 test.describe("old per-shop hosts", () => {
-    test("redirect permanently to the shop's path on the single host, keeping the path and query", async ({ request }) => {
+    /**
+     * Through the browser, not `request`: Chromium sends every `*.localhost` name to loopback, but
+     * Node's resolver cannot look up a name like `aurora.admin.<slug>.raayti.localhost`. The 308 is
+     * the answer to the first request of the navigation's redirect chain.
+     */
+    test("redirect permanently to the shop's path on the single host, keeping the path and query", async ({ page }) => {
         const base = baseUrl();
         const legacy = new URL(base);
         legacy.hostname = `aurora.${base.hostname}`;
         legacy.pathname = "/orders";
         legacy.search = "?tab=open";
-        const response = await request.get(legacy.toString(), { maxRedirects: 0 });
-        expect(response.status()).toBe(308);
-        expect(response.headers().location).toBe(`${base.origin}/aurora/orders?tab=open`);
+        const response = await page.goto(legacy.toString());
+        let first = response!.request();
+        while (first.redirectedFrom()) first = first.redirectedFrom()!;
+        const redirect = await first.response();
+        expect(first.url()).toBe(legacy.toString());
+        expect(redirect?.status()).toBe(308);
+        expect(redirect?.headers().location).toBe(`${base.origin}/aurora/orders?tab=open`);
+        await expect(page).toHaveURL((url) => url.origin === base.origin && url.pathname === "/aurora/orders");
     });
 });
 

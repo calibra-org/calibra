@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 
 /**
  * Shared e2e helpers for the single admin host (`docs/multi-workspace.md` §2.1). Every shop page
@@ -9,6 +10,10 @@ import type { Page } from "@playwright/test";
  *   ADMIN_API_BASE_URL=http://localhost:<api-port> pnpm --filter @raayti/admin test:e2e
  *
  * `pnpm -s spin url <slug> admin` and `pnpm -s spin url <slug> api` print both.
+ *
+ * Specs start signed in: the `setup` project (`auth.setup.ts`) signs each account in once and saves
+ * its session, and every test reuses it ({@link OWNER_STATE} by default). A spec that needs a
+ * signed-out browser uses {@link SIGNED_OUT}.
  */
 
 /** The shop the read-only specs work in (aurora: the bulk dataset). */
@@ -21,6 +26,17 @@ export const TEAM_EMAIL = process.env.ADMIN_TEAM_EMAIL ?? "team@raayti.dev";
 /** The API origin, for minting tokens the browser cannot (console impersonation). */
 export const API = process.env.ADMIN_API_BASE_URL ?? "http://localhost:3333";
 
+/** Where `auth.setup.ts` saves an account's session (named by email, so a changed account never reuses it). */
+function stateFile(email: string): string {
+    return fileURLToPath(new URL(`../../playwright/.auth/${encodeURIComponent(email)}.json`, import.meta.url));
+}
+/** The saved session of {@link LOGIN_EMAIL}, every spec's default `storageState`. */
+export const OWNER_STATE = stateFile(LOGIN_EMAIL);
+/** The saved session of {@link TEAM_EMAIL}. */
+export const TEAM_STATE = stateFile(TEAM_EMAIL);
+/** A browser with no session, for `test.use({ storageState: SIGNED_OUT })`. */
+export const SIGNED_OUT = { cookies: [], origins: [] };
+
 /** `/orders` → `/aurora/orders`, `/en/orders` → `/en/aurora/orders`, `/` → `/aurora`. */
 export function inShop(path: string, shop: string = SHOP): string {
     const english = path === "/en" || path.startsWith("/en/") || path.startsWith("/en?");
@@ -29,7 +45,10 @@ export function inShop(path: string, shop: string = SHOP): string {
     return english ? `/en${prefixed}` : prefixed;
 }
 
-/** Signs in through the form (once per context: a signed-in visit to `/login` moves on at once). */
+/**
+ * Signs in through the form, unless the context already holds a session: a signed-in visit to
+ * `/login` moves on at once, which is what happens in every spec that starts from a saved state.
+ */
 export async function login(
     page: Page,
     email: string = LOGIN_EMAIL,
