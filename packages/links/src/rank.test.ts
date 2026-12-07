@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { searchAlternates } from "./aliases";
 import { type LinkValue, linkKey } from "./model";
 import { groupTargets, type LinkTarget, matchScore, rankTargets } from "./rank";
 import { foldSearchText, searchTokens } from "./text";
@@ -50,7 +51,38 @@ describe("matchScore", () => {
     });
 });
 
+describe("cross-script spellings", () => {
+    it("knows a word in both scripts, in both directions, and leaves other words alone", () => {
+        expect(searchAlternates("آیفون")).toEqual(["آیفون", "iphone", "ایفون"]);
+        expect(searchAlternates("samsung")).toEqual(["samsung", "سامسونگ"]);
+        expect(searchAlternates(foldSearchText("پلی‌استیشن"))).toContain("playstation");
+        expect(searchAlternates("گوشی")).toEqual(["گوشی"]);
+    });
+
+    it("matches a name written in the other script, word by word", () => {
+        expect(matchScore("آیفون", "گوشی موبایل اپل مدل iPhone 16")).toBeGreaterThan(0);
+        expect(matchScore("ایفون 16", "Apple iPhone 16 Pro")).toBeGreaterThan(0);
+        expect(matchScore("samsung", "سامسونگ")).toBeGreaterThan(0);
+        expect(matchScore("پلی استیشن", "کنسول بازی PlayStation 5 Slim")).toBeGreaterThan(0);
+        expect(matchScore("آیفون", "آیکون لایت طرح GAME OVER")).toBe(0);
+    });
+});
+
 describe("rankTargets", () => {
+    it("keeps the API's other-language matches after every label match when asked", () => {
+        const targets = [
+            target("brand", 1, "سامسونگ"),
+            target("product", 2, "Samsung Galaxy A55"),
+            target("product", 3, "ایسوس ROG", { published: false }),
+        ];
+        expect(rankTargets("rog", targets).map((entry) => entry.key)).toEqual(["product:3"]);
+        expect(rankTargets("galaxy", targets, { keepUnmatched: true }).map((entry) => entry.key)).toEqual([
+            "product:2",
+            "brand:1",
+            "product:3",
+        ]);
+    });
+
     it("puts the category above products with the same name and drops non-matches", () => {
         const ranked = rankTargets("گوشی", [
             target("product", 1, "گوشی سامسونگ A55"),

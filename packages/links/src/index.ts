@@ -6,6 +6,7 @@
 export * from "./model";
 export * from "./href";
 export * from "./text";
+export * from "./aliases";
 export * from "./registry";
 export * from "./page-slug";
 export * from "./parse";
