@@ -3259,7 +3259,7 @@ export interface paths {
         };
         /**
          * Top-selling products (admin)
-         * @description Ranks products by gross revenue over the report window (`date_from` / `date_to`, Tehran shop days), or a trailing `days` window ending today (default 30 days). Only `processing` and `completed` orders contribute — refunded / cancelled / failed / draft orders are excluded so the chart matches what the merchant actually billed. Names are resolved from the locale matching `Accept-Language`, falling back to the order's line-item name snapshot when no translation is available (so deleted-product bestsellers still render correctly).
+         * @description Ranks products by gross revenue over the report window (`date_from` / `date_to`, Tehran shop days), or a trailing `days` window ending today (default 30 days). Only `processing` and `completed` orders contribute — refunded / cancelled / failed / draft orders are excluded so the chart matches what the merchant actually billed, and staff-placed orders are skipped like in every other report. Every row has a name (see `TopProduct.name`), and `totals` sums every product that could rank, not only the returned rows.
          *     Window and result-size are capped (`days` ≤ 365, `limit` ≤ 50) to keep the aggregation bounded; it always scans the `order_line_items` ⋈ `orders` join, so very large windows are intentionally rejected upstream of the SQL.
          */
         get: operations["adminReportsTopProducts"];
@@ -11024,8 +11024,9 @@ export interface components {
          */
         DashboardTopProduct: {
             product_id: number;
-            /** @description Locale-resolved name, else the order-time snapshot. */
+            /** @description Resolved like `TopProduct.name`: never empty, also for a trashed product. */
             name: string;
+            /** @description Resolved like `TopProduct.sku`. */
             sku: string | null;
             units: number;
             revenue: components["schemas"]["Money"];
@@ -11102,7 +11103,7 @@ export interface components {
         };
         /**
          * TopProduct
-         * @description One product row inside a top-sellers report. Aggregates units sold and gross revenue across every line item the product appeared in within the report window. `name` is resolved from the locale matching `Accept-Language` with a fallback to the order's line-item snapshot, so historical bestsellers still render correctly after a rename or product deletion.
+         * @description One product row inside a top-sellers report. Aggregates units sold and gross revenue across every line item the product appeared in within the report window. Every row has a non-empty `name`, also for a trashed product or one with no translation in the request locale.
          * @example {
          *       "product_id": 30941,
          *       "name": "دوربین دیجیتال Nikon مدل Z6 II",
@@ -11114,13 +11115,30 @@ export interface components {
         TopProduct: {
             /** @description Primary key of the product the line items reference. */
             product_id: number;
-            /** @description Locale-resolved product name (or the order-time snapshot when the product was deleted / has no matching translation). */
+            /** @description The product's name in the `Accept-Language` locale, else in the shop's default locale (Persian), else any translation, else the name on its most recent order line, else `#<product_id>`. Blank names count as missing. */
             name: string;
-            /** @description SKU as captured on the order line at sale time. Null only if the original product had no SKU. */
-            sku?: string | null;
+            /** @description The product's current SKU, else the SKU on its most recent order line that had one. Null only when neither the product nor any of its lines ever had a SKU. */
+            sku: string | null;
             /** @description Total number of units sold across all line items contributing to the row. */
             units: number;
             /** @description Gross revenue (sum of `total` across contributing line items) in Rial minor units. */
+            revenue: components["schemas"]["Money"];
+        };
+        /**
+         * TopProductsTotals
+         * @description Totals of the top-products window across every product that could rank, not only the returned rows, so a client can show each row's share. Lines whose product was permanently deleted are not attributable to a product and are not counted.
+         * @example {
+         *       "products": 42,
+         *       "units": 118,
+         *       "revenue": 96500000000
+         *     }
+         */
+        TopProductsTotals: {
+            /** @description Distinct products sold in the window. */
+            products: number;
+            /** @description Units sold across those products. */
+            units: number;
+            /** @description Gross revenue across those products in Rial minor units. */
             revenue: components["schemas"]["Money"];
         };
         /**
@@ -11147,6 +11165,20 @@ export interface components {
             days: number;
         };
         /**
+         * TopProductsReport
+         * @description The top-products leaderboard, its window totals, the report window and when it was computed.
+         */
+        TopProductsReport: {
+            data: components["schemas"]["TopProduct"][];
+            totals: components["schemas"]["TopProductsTotals"];
+            range: components["schemas"]["ReportRange"];
+            /**
+             * Format: date-time
+             * @description When the numbers were computed (the answer may come from a cache of up to five minutes).
+             */
+            generated_at: string;
+        };
+        /**
          * TopCategory
          * @description One category row inside a top-categories leaderboard. Aggregates units sold and net sales across every product linked to the category within the report window. `name` is resolved for the request locale.
          * @example {
@@ -11161,6 +11193,19 @@ export interface components {
             name: string;
             units: number;
             net_sales: components["schemas"]["Money"];
+        };
+        /**
+         * TopCategoriesReport
+         * @description The top-categories leaderboard, the report window and when it was computed.
+         */
+        TopCategoriesReport: {
+            data: components["schemas"]["TopCategory"][];
+            range: components["schemas"]["ReportRange"];
+            /**
+             * Format: date-time
+             * @description When the numbers were computed (the answer may come from a cache of up to five minutes).
+             */
+            generated_at: string;
         };
         /**
          * ReportSalesTotals
@@ -19490,10 +19535,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        data: components["schemas"]["TopProduct"][];
-                        range: components["schemas"]["ReportRange"];
-                    };
+                    "application/json": components["schemas"]["TopProductsReport"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -19526,10 +19568,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        data: components["schemas"]["TopCategory"][];
-                        range: components["schemas"]["ReportRange"];
-                    };
+                    "application/json": components["schemas"]["TopCategoriesReport"];
                 };
             };
             401: components["responses"]["Unauthorized"];
