@@ -626,6 +626,9 @@ services:
             MEILI_ENV: production
             MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-}
             MEILI_NO_ANALYTICS: "true"
+            # A small box shares its RAM with Postgres and the api: cap what indexing may take.
+            MEILI_MAX_INDEXING_MEMORY: ${MEILI_MAX_INDEXING_MEMORY:-512Mb}
+            MEILI_MAX_INDEXING_THREADS: ${MEILI_MAX_INDEXING_THREADS:-1}
         volumes:
             - meili_data:/meili_data
         networks: [data]

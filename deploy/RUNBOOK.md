@@ -887,6 +887,18 @@ replication, or mirror it with `rclone sync` to a second bucket. Moving an exist
 disk: `node ace media:migrate-to-object-storage --dry-run`, then without `--dry-run`, then
 `--delete-local` once the new URLs are confirmed.
 
+## Storefront search
+
+Shop search runs on Meilisearch when `MEILISEARCH_HOST` is set (apps/api/AGENTS.md §Storefront
+search); without it every search uses Postgres. Bootstrap's `--search auto|on|off` decides: `auto`
+turns the on-box server (compose profile `search`, volume `meili_data`) on for staging and leaves
+production as configured. `MEILI_MASTER_KEY` is generated once and doubles as the api's key;
+`MEILI_MAX_INDEXING_MEMORY` (512Mb) and `MEILI_MAX_INDEXING_THREADS` (1) keep indexing off a small
+box's RAM. The first release with search on runs `node ace search:reindex` for every shop
+(state `search.built`); later, `node ace search:reindex --tenant=<slug> [--drop]` rebuilds one shop.
+A shop whose index is missing or incomplete searches Postgres and queues its own rebuild, so a lost
+volume degrades search speed, not results. The index is derived data: it is not backed up.
+
 ## Email
 
 The stack sends its own mail. The `mail` service is a **send-only MTA**: Postfix + OpenDKIM on
@@ -1252,6 +1264,14 @@ not). Proof for a release, and after any network or CDN change:
 
     At least one line (the connector's `/mcp` or `/oauth/token` call) proves claude.ai reaches the
     box. None while the connector reports a timeout means the path from Anthropic is filtered.
+
+Tried 2026-12-07 and **not** a fix: a TCP relay abroad (HAProxy on an ArvanCloud Germany VM,
+passthrough to the box). It worked for about three minutes, then data between the relay's IP and the
+box stopped in both directions (TCP handshakes still completed; staging's replies left its NIC and
+never arrived), while both hosts reached everything else. Any relay must cross the same border
+leg, so a new IP is likely to end the same way. Open: a CDN with an approved route into Iran
+(ArvanCloud CDN on `mcp.<domain>` only, uncached, long timeouts; it terminates TLS and sees tokens),
+asked of Arvan support the same day.
 
 Claude Code and other local apps connect from the operator's own machine and need nothing beyond the
 same DNS name.

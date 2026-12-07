@@ -52,6 +52,8 @@ Configuration (precedence: flags > --config file > environment variables)
   --no-demo-shop
   --objectstore M          auto | minio | external. auto = external when MEDIA_S3_* are set, else
                            on-box MinIO on staging (production refuses)               [OBJECTSTORE]
+  --search M               auto | on | off: on-box Meilisearch for storefront search (profile
+                           `search`). auto = on for staging, off for production          [SEARCH]
   --set KEY=VALUE          any .env key (repeatable)
   --deploy-dir DIR         default /srv/raayti/deploy                                [DEPLOY_DIR]
   --repo URL [--ref REF]   take deploy/ from a git clone instead of this checkout   [REPO, REF]
@@ -160,7 +162,7 @@ ALWAYS_STEPS=" preflight probe layout env registry release volta mail tls backup
 
 # Bootstrap-only keys (never written to .env).
 BOOT_KEYS=" MIRRORS UBUNTU_APT_MIRROR DOCKER_APT_MIRROR DOCKER_HUB_MIRRORS INSECURE_REGISTRIES PROBE_EXTRA
- REGISTRY_USERNAME REGISTRY_PASSWORD OPERATOR_EMAIL DEMO_SHOP STAGING_VOLTA OBJECTSTORE REPO REF DEPLOY_DIR SWAP_SIZE
+ REGISTRY_USERNAME REGISTRY_PASSWORD OPERATOR_EMAIL DEMO_SHOP STAGING_VOLTA OBJECTSTORE SEARCH REPO REF DEPLOY_DIR SWAP_SIZE
  TLS_WAIT ALLOW_UNTESTED_OS SKIP_UPGRADE SKIP_UFW SKIP_SWAP SKIP_UNATTENDED SKIP_DEPLOY_USER SKIP_HARDEN DEPLOY_USER SMTP_PROBE_HOSTS "
 # Asked for when missing (interactive) or required (--yes). RAAYTI_SHOP_DOMAIN is not asked: it
 # defaults to RAAYTI_DOMAIN (one apex for shops and platform, RUNBOOK.md §DNS).
@@ -229,6 +231,7 @@ parse_args() {
             --no-demo-shop) FLAGS[DEMO_SHOP]="none" ;;
             --no-volta) FLAGS[STAGING_VOLTA]="none" ;;
             --objectstore) need_arg "$@"; FLAGS[OBJECTSTORE]="$2"; shift ;;
+            --search) need_arg "$@"; FLAGS[SEARCH]="$2"; shift ;;
             --set)
                 need_arg "$@"
                 [[ "$2" =~ ^[A-Z][A-Z0-9_]*= ]] || die_usage "--set wants KEY=VALUE, got '$2'"
@@ -969,6 +972,8 @@ step_env() {
         *) fail "$EXIT_CONFIG" "--objectstore must be auto, minio or external" ;;
     esac
 
+    configure_search
+
     [ "$(env_get "$ENV_FILE" SMS_DRIVER)" = log ] &&
         next_action "SMS is the 'log' driver (nothing is delivered): set SMS_DRIVER/SMS_API_KEY/SMS_FROM/SMS_TEMPLATE_OTP before real shoppers (RUNBOOK.md §Environment file)"
     next_action "Payments: shops connect their PSP in the admin; set PAYMENT_WEBHOOK_SECRET_* only for gateways with signed callbacks"
@@ -1088,10 +1093,38 @@ step_pull() {
 
 profile_on() { [[ ",$(env_get "$ENV_FILE" COMPOSE_PROFILES)," == *",$1,"* ]]; }
 
+# Storefront search (apps/api/AGENTS.md §Storefront search): the on-box Meilisearch of the `search`
+# profile. auto = on for staging, off for production (production can opt in with --search on, or
+# point MEILISEARCH_HOST at an external server). Off removes the profile and the api's host, so
+# search falls back to Postgres; the meili_data volume is kept.
+configure_search() {
+    local mode profiles
+    mode="$(cfg SEARCH auto)"
+    if [ "$mode" = auto ]; then
+        if [ "$ENV_NAME" = staging ]; then mode=on; else mode=keep; fi
+    fi
+    profiles="$(env_get "$ENV_FILE" COMPOSE_PROFILES)"
+    case "$mode" in
+        on)
+            [[ ",$profiles," == *",search,"* ]] || env_set "$ENV_FILE" COMPOSE_PROFILES "${profiles:+$profiles,}search"
+            env_set "$ENV_FILE" MEILISEARCH_HOST "http://meilisearch:7700"
+            info "search: on-box Meilisearch (profile search)"
+            ;;
+        off)
+            env_set "$ENV_FILE" COMPOSE_PROFILES "$(printf '%s' "$profiles" | tr ',' '\n' | grep -vx search | paste -sd, -)"
+            [ "$(env_get "$ENV_FILE" MEILISEARCH_HOST)" = "http://meilisearch:7700" ] && env_set "$ENV_FILE" MEILISEARCH_HOST ""
+            info "search: Postgres only (Meilisearch off)"
+            ;;
+        keep) ;;
+        *) fail "$EXIT_CONFIG" "--search must be auto, on or off" ;;
+    esac
+}
+
 step_datastores() {
-    if [ "$DRY_RUN" = 1 ]; then plan "docker compose up -d --wait postgres redis cache-redis$(profile_on objectstore && echo " minio + minio-init")"; return 0; fi
+    if [ "$DRY_RUN" = 1 ]; then plan "docker compose up -d --wait postgres redis cache-redis$(profile_on objectstore && echo " minio + minio-init")$(profile_on search && echo " meilisearch")"; return 0; fi
     local svcs=(postgres redis cache-redis)
     profile_on objectstore && svcs+=(minio)
+    profile_on search && svcs+=(meilisearch)
     x compose up -d --wait --wait-timeout 180 "${svcs[@]}" || fail "$EXIT_DATABASE" "datastores did not become healthy (docker compose ps; logs below in diagnostics)"
     if profile_on objectstore; then
         x compose run --rm -T minio-init || fail "$EXIT_DATABASE" "creating the media bucket failed"
@@ -1235,11 +1268,26 @@ step_release() {
     current="$(cat "$DEPLOY_DIR/.release" 2>/dev/null || true)"
     if [ "$current" = "$TAG" ] && [[ " $FORCE_STEPS " != *" release "* ]]; then
         ok "release $TAG already deployed (--force-step release to redeploy)"
+        search_build_once
         return 0
     fi
     if [ "$DRY_RUN" = 1 ]; then plan "./deploy.sh $TAG (migrate, start everything, health gate, record the release)"; return 0; fi
     x env RAAYTI_LOG_DIR="$RAAYTI_LOG_DIR" "$DEPLOY_DIR/deploy.sh" "$TAG" || fail "$EXIT_HEALTH" "deploy.sh $TAG failed — its own log: $RAAYTI_LOG_DIR/deploy-latest.log"
     ok "released $TAG (.release recorded for rollbacks)"
+    search_build_once
+}
+
+# The first release with Meilisearch on builds every shop's indexes (a shop without a complete
+# build searches Postgres and queues its own rebuild anyway; this just does it up front, once).
+search_build_once() {
+    profile_on search || return 0
+    [ "$(state_get search.built)" = 1 ] && return 0
+    if x compose run --rm --no-deps -T api node ace search:reindex; then
+        state_set search.built 1
+        ok "search indexes built for every shop"
+    else
+        warn "search:reindex failed — shops search Postgres until their indexes build (re-run: --only release --force-step release)"
+    fi
 }
 
 mail_running() { [ -n "$(compose ps --status running -q mail 2>/dev/null)" ]; }
