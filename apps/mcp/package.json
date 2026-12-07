@@ -1,0 +1,30 @@
+{
+    "name": "@raayti/mcp",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "tsdown",
+        "start": "node dist/server.js",
+        "test": "vitest --run --passWithNoTests",
+        "typecheck": "tsc --noEmit",
+        "eval": "node evals/run.ts"
+    },
+    "dependencies": {
+        "@modelcontextprotocol/node": "catalog:",
+        "@modelcontextprotocol/server": "catalog:",
+        "@raayti/links": "workspace:*",
+        "@raayti/sdk": "workspace:*",
+        "@raayti/shared": "workspace:*",
+        "zod": "catalog:"
+    },
+    "devDependencies": {
+        "@anthropic-ai/sdk": "catalog:",
+        "@modelcontextprotocol/client": "catalog:",
+        "@raayti/typescript-config": "workspace:*",
+        "@types/node": "catalog:",
+        "tsdown": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    }
+}

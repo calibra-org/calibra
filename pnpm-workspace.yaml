@@ -25,6 +25,10 @@ catalogs:
         "@dnd-kit/sortable": ^10.0.0
         "@dnd-kit/utilities": ^3.2.2
         "@adonisjs/transmit-client": ^1.1.0
+        "@anthropic-ai/sdk": 1.17.0
+        "@modelcontextprotocol/client": 2.4.0
+        "@modelcontextprotocol/node": 2.1.2
+        "@modelcontextprotocol/server": 2.4.0
         recharts: ^3.11.2
         "@hookform/resolvers": ^7.0.9
         "@tanstack/query-async-storage-persister": ^5.108.4

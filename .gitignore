@@ -57,3 +57,6 @@ dist/
 # Local backend response captures (not committed)
 tmp/
 .spin/
+
+# MCP eval runs (apps/mcp/evals, docs/mcp.md §8.3): results and transcripts stay local
+apps/mcp/evals/out/

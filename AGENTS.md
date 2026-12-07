@@ -10,6 +10,7 @@ This is **Raayti**, a multi-tenant commerce platform: everything on raayti.com: 
 - `apps/marketing/` — Next.js 16 marketing landing for the apex `raayti.com` (`@raayti/marketing`, port 3003): one static, Persian (`fa` only), light-only page. Copies the admin's Calm Neutral light tokens rather than importing them, never imports `@raayti/panel-kit`, and keeps out of the default `pnpm dev` (`pnpm dev:marketing`).
 - `apps/admin/` — Next.js 16 admin panel (App Router, Tailwind v4, next-intl with Persian default + English). Port 3001. Intentionally different design language from `web`.
 - `apps/api/` — AdonisJS 7 backend (Lucid ORM on Postgres, VineJS validators, Japa tests, `@adonisjs/i18n`). Source of truth for products / orders / customers / auth. Run via Docker.
+- `apps/mcp/` — `@raayti/mcp` (port 3004): the remote MCP server shop members connect AI apps to (`https://mcp.<domain>/mcp`). An OAuth resource server that calls `apps/api` as one grant; holds no database connection. The authorization server lives in `apps/api`, consent in `apps/admin`. Design: [`docs/mcp.md`](docs/mcp.md).
 - `packages/sdk/` — framework-agnostic TypeScript client for `apps/api`. Used by `admin` and `platform` (and the future storefront).
 - `packages/shared/` — shared **utilities and types only** (cn helper, locale registry). **Not** UI components — the storefront and admin use different design languages by design.
 - `packages/composer/` — `@raayti/composer`: the storefront Composer's template-agnostic rules (design document, registry contract, field kinds, validator, commands, hints) and each composable template's manifest (`@raayti/composer/bazaar`). Built to `dist` (the API imports it at runtime). Used by `api` and `web` only. See [`packages/composer/AGENTS.md`](packages/composer/AGENTS.md) and [`apps/web/docs/composer.md`](apps/web/docs/composer.md).
@@ -177,6 +178,7 @@ Scopes must be one of the top-level package or app names — never a sub-route o
 - `apps/platform` → `platform`
 - `apps/marketing` → `marketing`
 - `apps/api` → `api`
+- `apps/mcp` → `mcp`
 - `packages/sdk` → `sdk`
 - `packages/shared` → `ui`
 - `packages/panel-kit` → `panel-kit`

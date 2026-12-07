@@ -1,0 +1,9 @@
+{
+    "extends": "@raayti/typescript-config/base.json",
+    "compilerOptions": {
+        "lib": ["ESNext"],
+        "types": ["node"]
+    },
+    "include": ["src", "evals", "tsdown.config.ts", "vitest.config.ts"],
+    "exclude": ["node_modules", "dist", ".cache", "plugin"]
+}
