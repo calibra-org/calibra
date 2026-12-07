@@ -5,6 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { EMPTY_PROOF, proofIsEmpty, ReauthField, type ReauthProof, useReauthToken } from "#/components/reauth-field";
 import { RecordCard } from "#/components/record/record-card";
 import { RecordHeader } from "#/components/record/record-header";
 import { RECORD_STACK, RECORD_WIDTH } from "#/components/record/record-layout";
@@ -26,7 +27,6 @@ import { UserAvatar } from "#/components/UserAvatar";
 import { Mail, MoreHorizontal, RefreshCw, UserPlus } from "#/icons";
 import { formatDate, formatNumber, formatRelativeDay, formatRelativeTime } from "#/lib/format";
 import { getPathname } from "#/lib/i18n/navigation";
-import { useReauth, useReauthCode } from "#/lib/queries/profile";
 import {
     type TeamInvitation,
     type TeamMember,
@@ -699,103 +699,6 @@ function LeaveRow({ myRole, owners }: { myRole: MemberRole; owners: number }) {
                 }
             />
         </>
-    );
-}
-
-/** What proves it is the owner: the current password, or a code texted to the verified phone. */
-type ReauthProof = { kind: "password"; password: string } | { kind: "code"; code: string };
-
-const EMPTY_PROOF: ReauthProof = { kind: "password", password: "" };
-
-function proofIsEmpty(proof: ReauthProof): boolean {
-    return proof.kind === "password" ? proof.password.length === 0 : proof.code.trim().length === 0;
-}
-
-/** A proof traded for a five-minute, single-use re-auth token (`POST /staff/auth/reauth`). */
-function useReauthToken(): (proof: ReauthProof) => Promise<string> {
-    const reauth = useReauth();
-    return async (proof) =>
-        (await reauth.mutateAsync(proof.kind === "password" ? { password: proof.password } : { code: proof.code.trim() })).data
-            .reauth_token;
-}
-
-/**
- * The danger zone's proof field (`docs/multi-workspace.md`, P3-team review fixes): the password, or,
- * when the account has a verified phone, "send a code to my phone". An owner who signed up by SMS
- * and never saw their generated password can still hand over or close the shop.
- */
-function ReauthField({ id, value, onChange }: { id: string; value: ReauthProof; onChange: (next: ReauthProof) => void }) {
-    const t = useTranslations("Team.reauth");
-    const { account } = useShop();
-    const sendCode = useReauthCode();
-    const [sent, setSent] = useState(false);
-    const [sendError, setSendError] = useState<string | null>(null);
-    const hasPhone = account.phone_verified === true;
-
-    const requestCode = async () => {
-        setSendError(null);
-        try {
-            await sendCode.mutateAsync();
-            setSent(true);
-        } catch (error) {
-            setSendError(apiErrorCode(error) === "E_REAUTH_PHONE_REQUIRED" ? t("noPhone") : t("sendFailed"));
-        }
-    };
-
-    if (value.kind === "password") {
-        return (
-            <div className="grid gap-2">
-                <Label htmlFor={id}>{t("password")}</Label>
-                <Input
-                    id={id}
-                    type="password"
-                    dir="ltr"
-                    autoComplete="current-password"
-                    value={value.password}
-                    onChange={(event) => onChange({ kind: "password", password: event.target.value })}
-                />
-                {hasPhone && (
-                    <Button
-                        variant="link"
-                        size="sm"
-                        type="button"
-                        className="justify-self-start px-0"
-                        onClick={() => onChange({ kind: "code", code: "" })}
-                    >
-                        {t("useCode")}
-                    </Button>
-                )}
-            </div>
-        );
-    }
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{t("code")}</Label>
-            <div className="flex gap-2">
-                <Input
-                    id={id}
-                    inputMode="numeric"
-                    dir="ltr"
-                    autoComplete="one-time-code"
-                    value={value.code}
-                    onChange={(event) => onChange({ kind: "code", code: event.target.value })}
-                />
-                <Button type="button" onClick={requestCode} isLoading={sendCode.isPending} disabled={sendCode.isPending}>
-                    {sent ? t("resendCode") : t("sendCode")}
-                </Button>
-            </div>
-            {sent && sendError === null && <p className="text-muted-foreground text-meta">{t("codeSent")}</p>}
-            {sendError !== null && <p className="text-danger text-meta">{sendError}</p>}
-            <Button
-                variant="link"
-                size="sm"
-                type="button"
-                className="justify-self-start px-0"
-                onClick={() => onChange(EMPTY_PROOF)}
-            >
-                {t("usePassword")}
-            </Button>
-        </div>
     );
 }
 

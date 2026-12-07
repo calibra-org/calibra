@@ -104,6 +104,16 @@ export const routes = {
         /** Members, roles and invitations. */
         team: defineRoute("/settings/team"),
     },
+    /** AI apps connected to the shop over MCP (`docs/mcp.md` §2.4). */
+    ai: {
+        /** Connected apps; `?tab=tokens` lists personal tokens. */
+        connections: defineRoute("/ai"),
+        activity: defineRoute("/ai/activity"),
+        approvals: defineRoute("/ai/approvals"),
+        /** One approval, by its `mpl_…` handle. */
+        approval: defineRoute("/ai/approvals/:id"),
+        policy: defineRoute("/ai/policy"),
+    },
     payments: {
         list: defineRoute("/payments"),
         gateway: defineRoute("/payments/:code"),
@@ -136,6 +146,8 @@ export const accountRoutes = {
     shops: defineRoute("/shops"),
     shopsNew: defineRoute("/shops/new"),
     account: defineRoute("/account"),
+    /** An AI app asks to connect (`?request=mar_…`, or `?error=…` from the authorize endpoint). */
+    oauthConsent: defineRoute("/oauth/consent"),
 
     dev: {
         designSystem: defineRoute("/dev/ds"),

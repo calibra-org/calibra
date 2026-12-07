@@ -129,7 +129,8 @@
         "reportMap": "Orders map",
         "templates": "Shop template",
         "analyticsRecommendations": "Recommendations report",
-        "reportRecommendations": "Recommendations"
+        "reportRecommendations": "Recommendations",
+        "ai": "AI"
     },
     "Topbar": {
         "search": "Search…",
@@ -9076,17 +9077,239 @@
             "failed": "That didn't work. Try again.",
             "E_REAUTH_CODE_INVALID": "The code is wrong or has expired.",
             "E_REAUTH_PHONE_REQUIRED": "This account has no verified mobile. Use your password."
+        }
+    },
+    "Reauth": {
+        "password": "Your password",
+        "code": "Text code",
+        "useCode": "No password, or forgot it: text me a code",
+        "usePassword": "Use my password",
+        "sendCode": "Send code",
+        "resendCode": "Send again",
+        "codeSent": "A code was sent to your verified mobile.",
+        "noPhone": "This account has no verified mobile. Use your password.",
+        "sendFailed": "Couldn't send the code. Try again."
+    },
+    "ai": {
+        "common": {
+            "access": {
+                "read": "Read only",
+                "read_write": "Read and edit"
+            },
+            "accessHint": {
+                "read": "Sees products, orders, customers and reports, and changes nothing.",
+                "read_write": "Sees and edits as far as your role allows. Risky actions wait for your approval first."
+            },
+            "verified": "Verified"
         },
-        "reauth": {
-            "password": "Your password",
-            "code": "Text code",
-            "useCode": "No password, or forgot it: text me a code",
-            "usePassword": "Use my password",
-            "sendCode": "Send code",
-            "resendCode": "Send again",
-            "codeSent": "A code was sent to your verified mobile.",
-            "noPhone": "This account has no verified mobile. Use your password.",
-            "sendFailed": "Couldn't send the code. Try again."
+        "consent": {
+            "title": "Connect an AI app",
+            "continue": "Go to the dashboard",
+            "asks": "This app wants to connect to one of your shops.",
+            "asksAs": "This app wants to connect to one of your shops as <account></account>.",
+            "returnsTo": "After you decide, you go back to <host></host>.",
+            "unverifiedLead": "An app Raayti does not recognize, from this address:",
+            "nameByApp": "Name chosen by the app",
+            "warnings": {
+                "unverified_client": "Raayti has not verified this app. Only continue if you started this connection yourself.",
+                "loopback_only": "This app runs on your own computer. Only continue if you started it yourself.",
+                "new_client": "This app was first seen less than a day ago."
+            },
+            "shop": {
+                "label": "Shop",
+                "hint": "Each connection reaches one shop only.",
+                "existing": "This replaces the app's current connection to this shop.",
+                "blocked": {
+                    "aiOff": "The shop owner turned AI off.",
+                    "role": "Your role in this shop cannot connect this app."
+                }
+            },
+            "access": {
+                "label": "Access",
+                "requestedRead": "This app asked for read access only.",
+                "cappedRead": "This app can only read in this shop."
+            },
+            "reauth": "Confirm it's you to give this app edit access.",
+            "never": "Shop ownership, the team, payment gateways, SMS, billing and domains are never available to AI.",
+            "noShops": "You cannot connect this app to any of your shops. You can deny the request.",
+            "allow": "Allow",
+            "deny": "Deny",
+            "expires": "This request is valid until {time}.",
+            "leaving": {
+                "title": "Returning you to the app…",
+                "description": "If nothing happens, close this window and go back to the app."
+            },
+            "unsafeRedirect": {
+                "title": "We won't open that address",
+                "description": "This app's return address is not safe. Your decision was saved; close this window."
+            },
+            "states": {
+                "notFound": {
+                    "title": "Request not found",
+                    "description": "This link is not valid. Start connecting again from the app."
+                },
+                "expired": {
+                    "title": "This request expired",
+                    "description": "A connection request is valid for ten minutes. Start connecting again from the app."
+                },
+                "used": {
+                    "title": "This request was already answered",
+                    "description": "To connect again, start from the app."
+                }
+            },
+            "errors": {
+                "page": {
+                    "invalid_client": {
+                        "title": "App not recognized",
+                        "description": "Raayti could not read this app's details, or they were invalid. Contact the app's maker."
+                    },
+                    "invalid_redirect_uri": {
+                        "title": "Return address refused",
+                        "description": "The address the app wants to return to does not match its registration, so the connection stopped."
+                    },
+                    "client_blocked": {
+                        "title": "This app is blocked",
+                        "description": "Raayti has stopped this app from connecting."
+                    },
+                    "impersonation_suspected": {
+                        "title": "App name refused",
+                        "description": "This app used the name of a well-known service without being verified, so the connection stopped."
+                    },
+                    "unknown": {
+                        "title": "Could not connect",
+                        "description": "Start connecting again from the app."
+                    }
+                },
+                "decision": {
+                    "failed": "That didn't work. Try again.",
+                    "proofRequired": "Enter your password or the SMS code.",
+                    "E_AI_DISABLED": "The shop owner turned AI off.",
+                    "E_AI_STAFF_ACCESS": "The shop's settings don't give staff this access.",
+                    "E_AI_ACCESS_ABOVE_REQUEST": "That is more access than the app asked for.",
+                    "E_AI_UNVERIFIED_CLIENT": "Your role in this shop cannot connect unverified apps.",
+                    "E_OAUTH_REQUEST_NOT_FOUND": "This request was not found. Start connecting again from the app.",
+                    "E_OAUTH_REQUEST_EXPIRED": "This request expired. Start connecting again from the app.",
+                    "E_OAUTH_REQUEST_USED": "This request was already answered.",
+                    "E_REAUTH_FAILED": "That password is not right.",
+                    "E_REAUTH_REQUIRED": "Your confirmation expired. Try again.",
+                    "E_REAUTH_CODE_INVALID": "The code is wrong or expired.",
+                    "E_INVALID_CREDENTIALS": "That password is not right.",
+                    "E_ROLE_REQUIRED": "Your role in this shop is not enough for this."
+                }
+            }
+        },
+        "connections": {
+            "title": "AI",
+            "subtitle": "AI apps and personal tokens with access to this shop.",
+            "more": "More actions",
+            "aiOff": "The shop owner turned AI off. Connections stay in place and work again once it is back on.",
+            "tabs": {
+                "apps": "Connected apps",
+                "tokens": "Personal tokens"
+            },
+            "scope": {
+                "label": "Whose connections",
+                "mine": "Mine",
+                "all": "All members"
+            },
+            "columns": {
+                "access": "Access",
+                "member": "Member",
+                "created": "Connected",
+                "lastUsed": "Last used",
+                "actions": "Actions"
+            },
+            "neverUsed": "Not used yet",
+            "expiresOn": "Expires {date}",
+            "idleOn": "Switches off if unused until {date}",
+            "loadFailed": "Couldn't load connections.",
+            "retry": "Try again",
+            "loadMore": "Load more",
+            "cancel": "Cancel",
+            "errors": {
+                "ownerOnly": "Only the owner can disconnect the owner's connections.",
+                "failed": "That didn't work. Try again."
+            },
+            "apps": {
+                "columns": {
+                    "name": "App"
+                },
+                "revoke": "Disconnect",
+                "revoked": "Disconnected.",
+                "confirmTitle": "Disconnect “{name}”?",
+                "confirmBody": "The app loses access to the shop. To connect it again, you'll have to allow it again.",
+                "empty": {
+                    "title": "No apps connected yet",
+                    "mine": "Add Raayti's MCP address in Claude, Cursor or another app; the connection request comes here for approval.",
+                    "all": "No member has connected an app yet."
+                }
+            },
+            "tokens": {
+                "create": "Create personal token",
+                "intro": "Personal tokens are for apps that can't sign in with OAuth. Keep them like a password.",
+                "lastFour": "Ends in {lastFour}",
+                "columns": {
+                    "name": "Token name"
+                },
+                "revoke": "Revoke",
+                "revoked": "Token revoked.",
+                "confirmTitle": "Revoke “{name}”?",
+                "confirmBody": "Any app using this token loses access immediately.",
+                "empty": {
+                    "title": "No personal tokens",
+                    "mine": "If your app can't sign in with OAuth, create a personal token.",
+                    "all": "No member has created a personal token."
+                }
+            },
+            "disconnectAll": {
+                "action": "Disconnect everything",
+                "title": "Disconnect all AI connections?",
+                "description": "Every app and personal token of every member of this shop is disconnected and has to be allowed again. Confirm it's you to continue.",
+                "cancel": "Cancel",
+                "confirm": "Disconnect all",
+                "done": "{count, plural, =0 {There was nothing to disconnect.} one {# connection disconnected.} other {# connections disconnected.}}",
+                "proofRequired": "Enter your password or the SMS code.",
+                "wrongProof": "The password or code is not right.",
+                "failed": "That didn't work. Try again."
+            }
+        },
+        "tokens": {
+            "create": {
+                "title": "Create personal token",
+                "description": "For apps that can't sign in with OAuth. The token is shown once.",
+                "name": "Name",
+                "namePlaceholder": "e.g. Cursor on my laptop",
+                "access": "Access",
+                "lifetime": "Valid for",
+                "lifetimeDays": "{days, number} days",
+                "lifetimeNever": "Until I revoke it",
+                "submit": "Create",
+                "cancel": "Cancel",
+                "problems": {
+                    "nameRequired": "Give it a name you'll recognize later.",
+                    "nameTooLong": "The name is at most {max, number} characters.",
+                    "accessRequired": "Choose an access level.",
+                    "proofRequired": "Enter your password or the SMS code."
+                },
+                "errors": {
+                    "failed": "Couldn't create the token. Try again.",
+                    "E_AI_TOKEN_LIMIT": "You have reached the limit of live tokens. Revoke one and try again.",
+                    "E_AI_DISABLED": "The shop owner turned AI off.",
+                    "E_AI_STAFF_ACCESS": "The shop's settings don't give staff this access.",
+                    "E_REAUTH_FAILED": "That password is not right.",
+                    "E_REAUTH_REQUIRED": "Your confirmation expired. Try again.",
+                    "E_REAUTH_CODE_INVALID": "The code is wrong or expired.",
+                    "E_INVALID_CREDENTIALS": "That password is not right."
+                },
+                "created": {
+                    "title": "Token created",
+                    "description": "This token is shown this once only. Copy it now and keep it somewhere safe.",
+                    "label": "Personal token",
+                    "copy": "Copy",
+                    "done": "Done",
+                    "envNote": "Put the token in an environment variable (such as RAAYTI_MCP_TOKEN), not directly in the app's config file."
+                }
+            }
         }
     }
 }

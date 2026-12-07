@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { contentSecurityPolicy, createNonce } from "./csp";
+import { contentSecurityPolicy, createNonce, isConsentPath } from "./csp";
 
 /** The admin's CSP (`docs/multi-workspace.md` §2.2): one origin holds every shop's session. */
 const directives = (policy: string) => new Map(policy.split("; ").map((d) => [d.split(" ")[0], d.split(" ").slice(1)] as const));
@@ -23,6 +23,25 @@ describe("contentSecurityPolicy", () => {
         ["form-action", ["'self'"]],
     ])("locks %s", (name, value) => {
         expect(directives(contentSecurityPolicy("n", false)).get(name)).toEqual(value);
+    });
+});
+
+describe("the AI consent page", () => {
+    it("is never framed", () => {
+        const policy = directives(contentSecurityPolicy("n", false, { frameAncestors: "'none'" }));
+        expect(policy.get("frame-ancestors")).toEqual(["'none'"]);
+        expect(policy.get("form-action")).toEqual(["'self'"]);
+    });
+
+    it.each([
+        ["/oauth/consent", true],
+        ["/en/oauth/consent", true],
+        ["/oauth/consent/", true],
+        ["/oauth", false],
+        ["/aurora/oauth/consent", false],
+        ["/oauth/consentx", false],
+    ])("%s is the consent page: %s", (pathname, expected) => {
+        expect(isConsentPath(pathname)).toBe(expected);
     });
 });
 

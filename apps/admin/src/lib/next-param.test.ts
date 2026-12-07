@@ -12,6 +12,7 @@ describe("sanitizeNext", () => {
         ["/shops/new", "create shop"],
         ["/account", "the account page"],
         ["/invite", "the accept-invite page"],
+        ["/oauth/consent?request=mar_abc", "an AI app's consent page"],
         ["/en/account", "an account page behind a locale"],
     ])("keeps %s (%s)", (value) => {
         expect(sanitizeNext(value)).toBe(value);

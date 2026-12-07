@@ -99,10 +99,10 @@ function bestMatches(pathname: string): string[] {
 const routes = authenticatedRoutes();
 
 describe("nav structure", () => {
-    it("has 7 level-1 icons, none repeated", () => {
+    it("has 8 level-1 icons, none repeated", () => {
         const icons = [...NAV_TOP, ...NAV_GROUPS, ...NAV_FOOTER].map((row) => row.icon);
-        expect(icons).toHaveLength(7);
-        expect(new Set(icons).size).toBe(7);
+        expect(icons).toHaveLength(8);
+        expect(new Set(icons).size).toBe(8);
     });
 
     it("gives every group at least two children, no href, and children without icons", () => {
@@ -192,6 +192,8 @@ describe("active link", () => {
         ["/shipping/methods", "settings"],
         ["/payments/zarinpal", "settings"],
         ["/messages", "settings"],
+        ["/ai", "ai"],
+        ["/ai/approvals/mpl_x", "ai"],
     ])("%s lights %s", (pathname, id) => {
         expect(activeNavId(pathname)).toBe(id);
     });

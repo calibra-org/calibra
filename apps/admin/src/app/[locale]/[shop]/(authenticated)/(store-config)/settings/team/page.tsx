@@ -21,7 +21,7 @@ export default async function TeamSettingsPage({ params }: PageProps) {
     setRequestLocale(locale);
     requireCapability(await shopCapabilities(locale, shop), "team.manage");
     return (
-        <ClientMessages namespaces={["Team", "Roles", "Profile"]}>
+        <ClientMessages namespaces={["Team", "Roles", "Profile", "Reauth"]}>
             <TeamSettings />
         </ClientMessages>
     );

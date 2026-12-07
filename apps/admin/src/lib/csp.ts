@@ -16,13 +16,17 @@
  * Images, media, fonts and connections are not restricted here: the media bucket's host differs per
  * environment, and the browser only talks to this origin's proxies anyway.
  */
-export function contentSecurityPolicy(nonce: string, dev: boolean): string {
+export function contentSecurityPolicy(
+    nonce: string,
+    dev: boolean,
+    options: { frameAncestors?: "'self'" | "'none'" } = {},
+): string {
     return [
         `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
         "style-src 'self' 'unsafe-inline'",
         "object-src 'none'",
         "base-uri 'none'",
-        "frame-ancestors 'self'",
+        `frame-ancestors ${options.frameAncestors ?? "'self'"}`,
         "form-action 'self'",
     ].join("; ");
 }
@@ -34,4 +38,12 @@ export function createNonce(): string {
     let binary = "";
     for (const byte of bytes) binary += String.fromCharCode(byte);
     return btoa(binary);
+}
+
+/**
+ * The AI consent page (`/oauth/consent`, `docs/mcp.md` §2.4): it is never framed, not even by this
+ * origin (`frame-ancestors 'none'`), and its `mar_` handle sits in the URL, so it sends no referrer.
+ */
+export function isConsentPath(pathname: string): boolean {
+    return /^\/(?:en\/)?oauth\/consent\/?$/.test(pathname);
 }

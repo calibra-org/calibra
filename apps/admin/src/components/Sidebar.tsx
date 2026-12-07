@@ -25,7 +25,7 @@ import { useLinkStatus, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
 /**
- * The sidebar (spec §6.11): two links, four collapsible groups and Settings pinned in the footer.
+ * The sidebar (spec §6.11): two links, four collapsible groups, and AI and Settings pinned in the footer.
  * Icons sit on level-1 rows only; sub-items hang off a 1px tree guide under their group's icon.
  * Exactly one link is active per route (`activeNavId`, the longest matching prefix). It wears a raised
  * neutral pill, and violet appears only on its icon (or, for a sub-item, its segment of the guide).
@@ -99,7 +99,7 @@ export function SidebarNav({ onNavigate, revealActive = false }: SidebarNavProps
     );
 }
 
-/** The pinned footer: Settings in level-1 anatomy, under the shell line. */
+/** The pinned footer: AI and Settings in level-1 anatomy, under the shell line. */
 export function SidebarFooterNav({ onNavigate }: Pick<SidebarNavProps, "onNavigate">) {
     const pathname = usePathname();
     const { footer } = useGatedNav();
