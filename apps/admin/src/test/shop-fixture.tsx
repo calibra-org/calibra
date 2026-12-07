@@ -37,6 +37,9 @@ const ALL_CAPABILITIES: readonly Capability[] = [
     "shop.close",
     "ownership.transfer",
     "profile.self",
+    "ai.connect",
+    "ai.manage",
+    "ai.policy",
 ];
 
 /** A shop context for component tests: `aurora`, the given role (owner by default), one membership. */

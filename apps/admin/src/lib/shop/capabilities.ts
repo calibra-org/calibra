@@ -27,7 +27,10 @@ export type Capability =
     | "domains.manage"
     | "shop.close"
     | "ownership.transfer"
-    | "profile.self";
+    | "profile.self"
+    | "ai.connect"
+    | "ai.manage"
+    | "ai.policy";
 
 /** One entry of the membership's `capabilities`. */
 export interface CapabilityGrant {
