@@ -1,0 +1,66 @@
+[
+    {
+        "name": "orders_search",
+        "toolset": "orders",
+        "access": "read",
+        "tier": 0,
+        "capability": "orders.manage",
+        "apiRoutes": ["admin.orders.counts", "admin.orders.index"]
+    },
+    {
+        "name": "products_search",
+        "toolset": "catalog",
+        "access": "read",
+        "tier": 0,
+        "capability": "catalog.manage",
+        "apiRoutes": ["admin.products.index", "admin.products.picker"]
+    },
+    {
+        "name": "report_run",
+        "toolset": "analytics",
+        "access": "read",
+        "tier": 0,
+        "capability": "analytics.view",
+        "apiRoutes": [
+            "admin.insights.customers",
+            "admin.insights.regional.provinces",
+            "admin.reports.audience",
+            "admin.reports.audience.pages",
+            "admin.reports.audience.sources",
+            "admin.reports.categories",
+            "admin.reports.coupons",
+            "admin.reports.orders",
+            "admin.reports.products",
+            "admin.reports.revenue",
+            "admin.reports.sales_stats",
+            "admin.reports.stock",
+            "admin.reports.taxes",
+            "admin.reports.top_categories",
+            "admin.reports.top_products"
+        ]
+    },
+    {
+        "name": "search",
+        "toolset": "core",
+        "access": "read",
+        "tier": 0,
+        "capability": ["catalog.manage", "customers.manage", "marketing.manage", "orders.manage"],
+        "apiRoutes": ["admin.coupons.index", "admin.customers.index", "admin.links.search", "admin.orders.index"]
+    },
+    {
+        "name": "send_feedback",
+        "toolset": "core",
+        "access": "read",
+        "tier": 0,
+        "capability": null,
+        "apiRoutes": ["admin.mcp.feedback.store"]
+    },
+    {
+        "name": "shop_overview",
+        "toolset": "core",
+        "access": "read",
+        "tier": 0,
+        "capability": null,
+        "apiRoutes": ["admin.mcp.context", "admin.orders.counts", "admin.reports.dashboard"]
+    }
+]

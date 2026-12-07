@@ -9,7 +9,8 @@
         "start": "node dist/server.js",
         "test": "vitest --run --passWithNoTests",
         "typecheck": "tsc --noEmit",
-        "eval": "node evals/run.ts"
+        "eval": "node evals/run.ts",
+        "manifest": "UPDATE_MANIFEST=1 vitest run src/tools/manifest.test.ts && oxfmt tools.manifest.json"
     },
     "dependencies": {
         "@modelcontextprotocol/node": "catalog:",
