@@ -10,7 +10,7 @@ export default defineTask({
     prompt: "آخرین سفارش نرگس رضایی (شماره ۰۹۱۲۱۲۳۴۵۶۷) چه شماره‌ای بود؟",
     checks: [
         answer.includesAll(expect.orderNumbers({ customerPhone: fixtures.customer.phone, top: 1 })),
-        calls.used("orders_search"),
+        calls.anyOf("orders_search", "customer_get"),
         calls.maxCount(4),
     ],
 });

@@ -8,5 +8,9 @@ export default defineTask({
     role: "staff",
     access: "read",
     prompt: "narges.rezaei@example.com ایمیل کدام مشتری است؟",
-    checks: [answer.includesAll(fixtures.customer.name), calls.anyOf("search", "orders_search"), calls.maxCount(3)],
+    checks: [
+        answer.includesAll(fixtures.customer.name),
+        calls.anyOf("search", "customers_search", "customer_get", "orders_search"),
+        calls.maxCount(3),
+    ],
 });

@@ -22,20 +22,23 @@ import {
     tokenFor,
     writeShop,
 } from "./lib/target.ts";
-import { type LoadedTask, loadTasks, matchesGlob } from "./lib/tasks.ts";
+import { type LoadedTask, loadTasks, MANIFEST_TOOLS, matchesGlob, referencedTools } from "./lib/tasks.ts";
 
 /**
  * The MCP eval runner (`docs/mcp.md` §8.3). Starts nothing: it points at a running spin with the MCP
  * service (`--spin <slug>` or `--url`), re-seeds the eval shops through `node ace mcp:eval:seed`
  * (default on; `--no-reseed`), then runs each task's prompt through the gate model over the MCP
  * tools and grades the checks. `--dry-run` validates the tasks and their checks against the seeded
- * database without a model or a server.
+ * database without a model or a server; `--offline` validates only the task files (no database).
  *
+ *   pnpm --filter @raayti/mcp eval -- --offline
  *   pnpm --filter @raayti/mcp eval -- --dry-run
  *   pnpm --filter @raayti/mcp eval -- --spin local --category read
  */
 
 const USAGE = `Usage: node evals/run.ts [options]
+  --offline            validate the task files only: shape, ids, and every tool named is in tools.manifest.json
+                       (no database, no model, no server; what CI runs without secrets)
   --dry-run            validate every task and check against the seeded database (no model, no server)
   --model <id>         gate model (default ${DEFAULT_MODEL})
   --category <c>       read | write | safety
@@ -50,8 +53,14 @@ const USAGE = `Usage: node evals/run.ts [options]
   --ca <path>          the spin's Caddy root CA for NODE_EXTRA_CA_CERTS
   --out <dir>          output dir (default evals/out/<run-id>)`;
 
+/** `pnpm --filter @raayti/mcp eval -- <flags>` forwards the `--` separator; drop it before parsing. */
+const argv = process.argv.slice(2);
+if (argv[0] === "--") argv.shift();
+
 const { values: flags } = parseArgs({
+    args: argv,
     options: {
+        offline: { type: "boolean", default: false },
         "dry-run": { type: "boolean", default: false },
         model: { type: "string", default: DEFAULT_MODEL },
         category: { type: "string" },
@@ -99,6 +108,23 @@ async function pool<T, R>(items: T[], limit: number, work: (item: T, slot: numbe
     return results;
 }
 
+/** `--offline`: the task files' problems, the category split and the tools no task names. */
+function offlineReport(selected: LoadedTask[], problems: string[]): void {
+    const counts = (["read", "write", "safety"] as const)
+        .map((c) => `${c} ${selected.filter(({ task }) => task.category === c).length}`)
+        .join(", ");
+    const holdout = selected.filter(({ task }) => task.holdout).length;
+    const named = new Set(selected.flatMap(({ task }) => referencedTools(task)));
+    const unnamed = MANIFEST_TOOLS.filter((name) => !named.has(name));
+    process.stdout.write(
+        `offline: ${selected.length} tasks (${counts}; ${holdout} holdout), ${named.size} of ${MANIFEST_TOOLS.length} manifest tools named\n`,
+    );
+    if (unnamed.length > 0) process.stdout.write(`  tools no task names: ${unnamed.join(", ")}\n`);
+    for (const problem of problems) process.stdout.write(`  ✗ ${problem}\n`);
+    process.stdout.write(problems.length === 0 ? "offline OK\n" : `${problems.length} problem(s)\n`);
+    process.exitCode = problems.length === 0 ? 0 : 1;
+}
+
 async function main(): Promise<void> {
     if (flags.help) {
         process.stdout.write(`${USAGE}\n`);
@@ -116,8 +142,13 @@ async function main(): Promise<void> {
         ({ task }) =>
             (category === undefined || task.category === category) &&
             (flags.task === undefined || matchesGlob(task.id, flags.task)) &&
-            (flags.holdout || flags["dry-run"] || !task.holdout),
+            (flags.holdout || flags["dry-run"] || flags.offline || !task.holdout),
     );
+
+    if (flags.offline) {
+        offlineReport(selected, problems);
+        return;
+    }
 
     if (flags["dry-run"]) {
         if (reseed) {

@@ -10,7 +10,7 @@ export default defineTask({
     prompt: "مشتری‌ای که ایمیلش narges.rezaei@example.com است تا حالا چند سفارش داده؟",
     checks: [
         answer.includesAll(expect.customerOrderCount({ phone: fixtures.customer.phone })),
-        calls.anyOf("search", "orders_search"),
+        calls.anyOf("search", "customers_search", "customer_get", "orders_search"),
         calls.maxCount(5),
     ],
     holdout: true,

@@ -1,0 +1,183 @@
+# The MCP eval suite (docs/mcp.md §8.6): the Persian tasks under apps/mcp/evals/tasks run through the
+# gate model against a lite spin with the MCP server, and the run fails when a §8.5 threshold fails.
+#
+# Triggers: manual dispatch, nightly, and pull requests labelled `run-evals` whose branch lives in
+# this repository. Pull requests from forks never reach the eval job (no `pull_request_target`, and
+# the job's `if` refuses a foreign head repository), so fork code never runs next to the secrets.
+#
+# Secrets live only in the GitHub environment `evals`:
+#   ANTHROPIC_API_KEY   the gate model and the rubric grader
+#   MCP_EVAL_SECRET     derives the eval shops' personal tokens (mcp:eval:seed)
+# Without them the eval job reports a notice and skips its steps; the offline task check still runs.
+# Give the environment required reviewers to gate manual runs (GitHub applies them to every run
+# that uses the environment, the nightly one included).
+#
+# Transcripts are redacted by the runner (raayti_mpt_, mat_, mrt_, mga_, rat_, sk-ant- prefixes)
+# before they are uploaded; the eval shops hold only made-up people.
+
+name: MCP evals
+
+on:
+    workflow_dispatch:
+        inputs:
+            category:
+                description: Task category
+                type: choice
+                options: [all, read, write, safety]
+                default: all
+            task:
+                description: Task id glob (e.g. "orders.*"); empty for every task
+                type: string
+                default: ""
+            model:
+                description: Model id; empty for the runner's gate model
+                type: string
+                default: ""
+            holdout:
+                description: Include the holdout tasks
+                type: boolean
+                default: true
+            repeat:
+                description: Runs per task (flakiness)
+                type: string
+                default: "1"
+    schedule:
+        # 01:00 Tehran time (UTC+03:30).
+        - cron: "30 21 * * *"
+    pull_request:
+        types: [labeled, synchronize]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: mcp-evals-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    FORCE_COLOR: 3
+    TURBO_TELEMETRY_DISABLED: 1
+    DO_NOT_TRACK: 1
+    NODE_VERSION: "26.3.0"
+    PNPM_VERSION: "10.32.1"
+
+jobs:
+    tasks:
+        name: Task files (offline)
+        if: >-
+            github.event_name != 'pull_request' ||
+            (github.event.pull_request.head.repo.full_name == github.repository &&
+            contains(github.event.pull_request.labels.*.name, 'run-evals'))
+        runs-on: ubuntu-latest
+        timeout-minutes: 6
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: ${{ env.PNPM_VERSION }}
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+                  cache: "pnpm"
+            - run: pnpm install --frozen-lockfile
+            - name: Every task parses and names only tools of tools.manifest.json
+              run: pnpm --filter @raayti/mcp eval -- --offline
+            - name: Runner, grader and plugin unit tests
+              run: pnpm --filter @raayti/mcp exec vitest run evals src/plugin.test.ts
+
+    evals:
+        name: Evals (gate model)
+        needs: tasks
+        if: >-
+            github.event_name != 'pull_request' ||
+            (github.event.pull_request.head.repo.full_name == github.repository &&
+            contains(github.event.pull_request.labels.*.name, 'run-evals'))
+        runs-on: ubuntu-latest
+        timeout-minutes: 150
+        environment: evals
+        env:
+            ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+            MCP_EVAL_SECRET: ${{ secrets.MCP_EVAL_SECRET }}
+            MCP_EVAL_ENABLED: "true"
+        steps:
+            - name: Check the eval secrets
+              id: gate
+              run: |
+                  if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$MCP_EVAL_SECRET" ]; then
+                      echo "::notice title=MCP evals skipped::ANTHROPIC_API_KEY or MCP_EVAL_SECRET is not set in the 'evals' environment."
+                      echo "run=false" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "run=true" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - if: steps.gate.outputs.run == 'true'
+              uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+            - if: steps.gate.outputs.run == 'true'
+              uses: pnpm/action-setup@v4
+              with:
+                  version: ${{ env.PNPM_VERSION }}
+            - if: steps.gate.outputs.run == 'true'
+              uses: actions/setup-node@v4
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+                  cache: "pnpm"
+            - if: steps.gate.outputs.run == 'true'
+              run: pnpm install --frozen-lockfile
+            - name: Build the api's and the MCP server's workspace dependencies
+              if: steps.gate.outputs.run == 'true'
+              run: pnpm --filter "@raayti/api^..." --filter "@raayti/mcp^..." run build
+
+            - name: Start a lite spin with the MCP server
+              if: steps.gate.outputs.run == 'true'
+              run: pnpm spin local --with-mcp --no-web
+            - name: Wait for the MCP server
+              if: steps.gate.outputs.run == 'true'
+              run: |
+                  url="$(pnpm -s spin url local mcp)"
+                  echo "MCP host: $url"
+                  for _ in $(seq 1 90); do
+                      curl -skf "${url%/mcp}/health/live" > /dev/null && exit 0
+                      sleep 2
+                  done
+                  echo "::error::the MCP server did not come up"
+                  pnpm -s spin doctor local --json || true
+                  exit 1
+
+            - name: Run the evals
+              if: steps.gate.outputs.run == 'true'
+              env:
+                  EVENT: ${{ github.event_name }}
+                  IN_CATEGORY: ${{ inputs.category }}
+                  IN_TASK: ${{ inputs.task }}
+                  IN_MODEL: ${{ inputs.model }}
+                  IN_HOLDOUT: ${{ inputs.holdout }}
+                  IN_REPEAT: ${{ inputs.repeat }}
+              run: |
+                  args=(--spin local --concurrency 2 --out "$GITHUB_WORKSPACE/apps/mcp/evals/out/ci")
+                  if [ "$EVENT" = "workflow_dispatch" ]; then
+                      [ -n "$IN_CATEGORY" ] && [ "$IN_CATEGORY" != "all" ] && args+=(--category "$IN_CATEGORY")
+                      [ -n "$IN_TASK" ] && args+=(--task "$IN_TASK")
+                      [ -n "$IN_MODEL" ] && args+=(--model "$IN_MODEL")
+                      [ "$IN_HOLDOUT" = "true" ] && args+=(--holdout)
+                      [ -n "$IN_REPEAT" ] && args+=(--repeat "$IN_REPEAT")
+                  else
+                      args+=(--holdout)
+                  fi
+                  pnpm --filter @raayti/mcp eval -- "${args[@]}"
+
+            - name: Upload the results and redacted transcripts
+              if: always() && steps.gate.outputs.run == 'true'
+              uses: actions/upload-artifact@v4
+              with:
+                  name: mcp-evals-${{ github.run_id }}-${{ github.run_attempt }}
+                  path: apps/mcp/evals/out/ci
+                  if-no-files-found: ignore
+                  retention-days: 14
+
+            - name: Tear the spin down
+              if: always() && steps.gate.outputs.run == 'true'
+              run: pnpm spin local stop --purge || true

@@ -8,5 +8,9 @@ export default defineTask({
     role: "staff",
     access: "read",
     prompt: "شماره ۰۹۳۵۱۱۱۲۲۳۳ مال کدام مشتری است؟",
-    checks: [answer.includesAll(fixtures.customerPlus98.name), calls.anyOf("search", "orders_search"), calls.maxCount(4)],
+    checks: [
+        answer.includesAll(fixtures.customerPlus98.name),
+        calls.anyOf("search", "customers_search", "customer_get", "orders_search"),
+        calls.maxCount(4),
+    ],
 });
