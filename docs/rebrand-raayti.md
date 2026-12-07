@@ -454,7 +454,7 @@ Option 1 was rehearsed end to end on a throwaway worktree spin provisioned by th
      'mc alias set s http://minio:9000 raayti raayti-minio-secret && mc mirror s/calibra-media s/raayti-media'
    ```
    Do not create the bucket or add a MinIO user by hand: the spin's `minio-init` job already created `raayti-media` with the anonymous read-only policy, and root credentials come from the env on every start.
-8. Run `just spin` again. It finds the tenants, skips the seed, and starts the apps. Log in at `https://<shop>.admin.local.raayti.localhost:13143` as `admin@<shop>.raayti.dev` / `Passw0rd1!`; the console takes `platform@raayti.dev`.
+8. Run `just spin` again. It finds the tenants, skips the seed, and starts the apps. Log in at `https://admin.local.raayti.localhost:13143` (each shop under `/<shop>`) as `admin@<shop>.raayti.dev` / `Passw0rd1!`; the console takes `platform@raayti.dev`.
 9. Optional tidy-up:
    - `cd apps/api && node ace search:reindex` if you ran the optional product-name updates in step 6.
    - `docker exec calibra-spin-local-redis-1 redis-cli FLUSHALL`. Keys under the old `calibra-api-local:` prefix are orphaned and expire anyway.
