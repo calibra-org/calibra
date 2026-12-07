@@ -1,0 +1,8 @@
+{
+    "name": "raayti",
+    "version": "0.1.0",
+    "description": "Manage a Raayti shop from Claude Code: products, orders, customers, coupons, content and settings through the Raayti MCP server, with a skill for Persian shop operations.",
+    "author": { "name": "Raayti" },
+    "homepage": "https://raayti.com",
+    "keywords": ["raayti", "ecommerce", "shop", "mcp", "persian"]
+}

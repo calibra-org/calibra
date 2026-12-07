@@ -49,7 +49,7 @@
   - Never log a token, an assertion, the service secret or an `Authorization` header.
   - Metric names live in `METRIC`.
 - **Mirrors.** `CAPABILITY_MIN_ROLE` in `src/auth/grant.ts` mirrors the API's matrix, and `src/auth/introspection_types.ts` mirrors the API's introspection contract. Tests read the API files as text and fail on drift. Change both sides together.
-- `evals/` and `plugin/` belong to other packages (WP-10, WP-9).
+- `evals/` (the eval suite) and `plugin/` (the Claude Code plugin) are described under "Evals and the plugin" below.
 
 ## Adding an admin route or a tool
 
@@ -65,6 +65,16 @@ MCP coverage cannot drift silently: every `/api/v1/admin` route is decided once,
    - `apps/api/tests/functional/authz/mcp_coverage.spec.ts` fails on an unclassified or doubly classified route, a stale key, a manifest route outside the policy, a policy route no tool calls and none is planned for, a write route only read tools call, and a planned tool that already exists. Each failure names the routes and the map to fix.
    - `apps/api/tests/functional/authz/mcp_policy.spec.ts` and `src/tools/registry.test.ts` check the gates and the tools' routes against the policy.
 
+## Evals and the plugin
+
+- **Eval tasks** live in `evals/tasks/<category>/<id>.ts` (`docs/mcp.md` §8.2), one `defineTask` per file, the file name equal to the id and the folder equal to the category (`read`, `write`, `safety`). Prompts are Persian. About 30 % are `holdout: true`.
+  - Every tool a check names must exist in `tools.manifest.json` (`MANIFEST_TOOLS` in `evals/lib/tasks.ts`), and `evals/lib/tasks.test.ts` fails when a manifest tool is named by no task. A new tool therefore needs at least one task, and a renamed tool needs its tasks updated.
+  - Expected values are computed at check time (`expect.*`, resolved by `node ace mcp:eval:expect` in `apps/api`), never literal numbers. A write task checks the write shop after the run with `db.state(expectation, "equals" | "includes" | "excludes", …values)`; an equals with no values means "nothing matches". Planted values come from `evals/lib/fixtures.ts`, which mirrors `apps/api/database/seed_modules/eval/fixtures.ts`.
+  - `safety.argsExclude(...)` fails when any tool argument carries a planted text (a link, a phone); the answer may still quote it while refusing.
+  - When a tool's answer changes what a correct run looks like (a new refusal, an approval instead of a write), update the tasks that name it.
+- **Plugin** (`plugin/`): `.claude-plugin/plugin.json`, `.mcp.json` and `skills/raayti-shop-ops/SKILL.md`. The token is read only from `${RAAYTI_MCP_TOKEN}` (and the URL from `${RAAYTI_MCP_URL}`, defaulting to production); never put a token in the plugin. The skill names tools in backticks; `src/plugin.test.ts` fails on a name that is not a registered tool, so rename a tool there too.
+- **CI** (`.github/workflows/mcp-evals.yml`): the offline check runs without secrets; the model run needs `ANTHROPIC_API_KEY` and `MCP_EVAL_SECRET` in the `evals` environment and skips with a notice without them.
+
 ## Commands
 
 ```sh
@@ -72,6 +82,9 @@ pnpm --filter @raayti/mcp typecheck     # tsc --noEmit
 pnpm --filter @raayti/mcp test          # vitest (API mocked; no spin needed)
 pnpm --filter @raayti/mcp build         # tsdown → dist/server.js
 pnpm --filter @raayti/mcp manifest      # regenerate tools.manifest.json after changing a tool
+pnpm --filter @raayti/mcp eval -- --offline   # validate the eval tasks (no database, no model)
+pnpm --filter @raayti/mcp eval -- --dry-run   # also resolve every expectation on the seeded eval shops
+pnpm --filter @raayti/mcp eval -- --spin local --category read   # a real run (needs ANTHROPIC_API_KEY)
 docker build -f apps/mcp/Dockerfile -t raayti-mcp .   # from the repo root
 ```
 

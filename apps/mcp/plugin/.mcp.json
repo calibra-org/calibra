@@ -1,0 +1,11 @@
+{
+    "mcpServers": {
+        "raayti": {
+            "type": "http",
+            "url": "${RAAYTI_MCP_URL:-https://mcp.raayti.com/mcp}",
+            "headers": {
+                "Authorization": "Bearer ${RAAYTI_MCP_TOKEN}"
+            }
+        }
+    }
+}
