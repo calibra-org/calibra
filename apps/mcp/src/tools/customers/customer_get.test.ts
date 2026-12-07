@@ -49,7 +49,11 @@ describe("customer_get", () => {
             tags: [{ id: 4, name: "وفادار" }],
             stats: { orders_count: 3, total_spent: { rial: 7_500_000 } },
         });
-        expect(out.addresses[0]).toMatchObject({ city: "تهران", is_default: true });
+        expect(out.addresses[0]).toMatchObject({
+            city: { untrusted: { source: "customer.address", text: "تهران" } },
+            address_1: { untrusted: { source: "customer.address", text: "خیابان آزادی" } },
+            is_default: true,
+        });
         expect(out.admin_url).toBe("https://dashboard.raayti.test/volta/customers/9");
     });
 

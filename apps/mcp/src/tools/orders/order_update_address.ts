@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { toolError } from "../../api/errors";
 import { adminPath } from "../../conventions/links";
+import { untrustedLine, untrustedLineOutput } from "../../conventions/text";
 import { num, ok, shopOf, shopOutput, text } from "../common";
 import type { ToolDefinition } from "../types";
 
@@ -53,9 +54,9 @@ const input = z
 const addressOutput = z.object({
     first_name: z.string().nullable(),
     last_name: z.string().nullable(),
-    city: z.string().nullable(),
-    address_1: z.string().nullable(),
-    address_2: z.string().nullable(),
+    city: untrustedLineOutput,
+    address_1: untrustedLineOutput,
+    address_2: untrustedLineOutput,
     postcode: z.string().nullable(),
 });
 
@@ -152,9 +153,9 @@ export const orderUpdateAddress: ToolDefinition<typeof input, typeof output> = {
         const address = {
             first_name: text(body.first_name),
             last_name: text(body.last_name),
-            city: text(body.city),
-            address_1: text(body.address_line_1),
-            address_2: text(body.address_line_2),
+            city: untrustedLine("order.address", text(body.city)),
+            address_1: untrustedLine("order.address", text(body.address_line_1)),
+            address_2: untrustedLine("order.address", text(body.address_line_2)),
             postcode: text(body.postcode),
         };
         const out = {

@@ -10,6 +10,11 @@ import type { ToolErrorCode, ToolErrorPayload } from "../tools/types";
 /** A refusal a tool handler throws; the tool wrapper turns it into an `isError` result. */
 export class ToolError extends Error {
     readonly payload: ToolErrorPayload;
+    /**
+     * The API's own error code when the error came from an API answer (`E_MCP_PLAN_OP_USED`, …).
+     * Internal: never part of the payload the model sees; the apply engine branches on it.
+     */
+    apiCode?: string;
 
     constructor(payload: ToolErrorPayload) {
         super(payload.message);
@@ -161,6 +166,12 @@ export function canStepUp(grant: {
  * is an HTTP challenge (401 re-auth; `E_MCP_READ_ONLY` on a read grant).
  */
 export function mapApiError(failure: ApiFailure, context: MapContext): ToolError {
+    const error = mapFailure(failure, context);
+    error.apiCode = str(firstError(failure.body)?.code);
+    return error;
+}
+
+function mapFailure(failure: ApiFailure, context: MapContext): ToolError {
     const entry = firstError(failure.body);
     const code = str(entry?.code);
     const message = str(entry?.message) ?? `Raayti answered HTTP ${failure.status}.`;

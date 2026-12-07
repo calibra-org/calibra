@@ -3,6 +3,7 @@ import { z } from "zod";
 import { toolError } from "../../api/errors";
 import { adminPath } from "../../conventions/links";
 import { maybeMoneyOut, moneyOutput } from "../../conventions/money";
+import { untrustedLine, untrustedLineOutput } from "../../conventions/text";
 import { conventionsOf, num, ok, text } from "../common";
 import type { ShopContext } from "../shop_context";
 import type { ToolContext, ToolDefinition } from "../types";
@@ -31,8 +32,8 @@ const row = z.object({
     name: z.string().nullable().optional(),
     phone: z.string().nullable().optional(),
     email: z.string().nullable().optional(),
-    address: z.string().nullable().optional(),
-    city: z.string().nullable().optional(),
+    address: untrustedLineOutput.optional(),
+    city: untrustedLineOutput.optional(),
     orders_count: z.number().nullable().optional(),
     total_spent: moneyOutput.nullable().optional(),
     tags: z.array(z.string()).optional(),
@@ -68,8 +69,8 @@ function rowOf(entry: Wire, context: ShopContext): ExportRow {
     if ("name" in entry) out.name = text(entry.name);
     if ("phone" in entry) out.phone = text(entry.phone);
     if ("email" in entry) out.email = text(entry.email);
-    if ("address" in entry) out.address = text(entry.address);
-    if ("city" in entry) out.city = text(entry.city);
+    if ("address" in entry) out.address = untrustedLine("customer.address", text(entry.address));
+    if ("city" in entry) out.city = untrustedLine("customer.address", text(entry.city));
     if ("orders_count" in entry) out.orders_count = num(entry.orders_count);
     if ("total_spent" in entry) out.total_spent = maybeMoneyOut(num(entry.total_spent), context.money);
     if (Array.isArray(entry.tags)) out.tags = (entry.tags as unknown[]).map(text).filter((tag): tag is string => tag !== null);

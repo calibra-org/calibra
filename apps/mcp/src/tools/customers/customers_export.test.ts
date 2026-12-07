@@ -92,7 +92,16 @@ describe("customers_export_fetch", () => {
                 expect(request.body).toBeUndefined();
                 return {
                     data: {
-                        rows: [{ id: 9, name: "سارا احمدی", phone: "+989121234567", total_spent: 7_500_000 }],
+                        rows: [
+                            {
+                                id: 9,
+                                name: "سارا احمدی",
+                                phone: "+989121234567",
+                                address: "کوچه\u2066 ۳",
+                                city: null,
+                                total_spent: 7_500_000,
+                            },
+                        ],
                         served: 1,
                         remaining: 119,
                         done: false,
@@ -103,6 +112,8 @@ describe("customers_export_fetch", () => {
         const out = await runOk(customersExportFetch, { plan_id: PLAN_ID }, makeCtx(api));
         expect(out.rows[0]).toMatchObject({ id: 9, phone: "+989121234567", total_spent: { rial: 7_500_000 } });
         expect(out.rows[0]).not.toHaveProperty("email");
+        expect(out.rows[0]!.address).toEqual({ untrusted: { source: "customer.address", text: "کوچه ۳" } });
+        expect(out.rows[0]!.city).toBeNull();
         expect(out).toMatchObject({ served: 1, remaining: 119, done: false, plan_status: "applying" });
         expect(api.calls.map((call) => call.route)).toEqual([
             "admin.mcp.plans.show",

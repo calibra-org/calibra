@@ -7,8 +7,11 @@ import type { ApiRequest, ToolContext } from "../tools/types";
  * The apply engine behind `plan_apply` (`docs/mcp.md` §4.6, §5.2, §7.2). `apps/mcp` keeps no state,
  * so the plan's own reads (`show`, `claim`) carry each operation's stored request; the engine replays
  * every unconsumed operation exactly as the API hashed it, with `X-Raayti-Mcp-Plan` and
- * `X-Raayti-Mcp-Op`, then completes the plan. An apply that runs out of time stops between
- * operations and leaves the plan `applying`; the next call resumes from the first unconsumed one.
+ * `X-Raayti-Mcp-Op`, then completes the plan. An apply that runs out of time, or meets a passing
+ * refusal (rate limit, lock, 5xx), stops between operations and leaves the plan `applying`; the next
+ * call resumes from the first unconsumed one. Two calls on the same plan share the work: an
+ * operation the other call consumed counts as done, and only a call that saw every operation
+ * through completes the plan.
  */
 
 export const PLANS_PATH = "/api/v1/admin/mcp/plans";
@@ -61,8 +64,13 @@ export interface ApplyOutcome {
     /** Ids a batch answer left out (missing products or variations). */
     skipped: Array<{ id: number; reason: string }>;
     failed: Array<{ idx: number; error: string }>;
-    /** Operations still unconsumed when the slice ran out; the plan stays `applying`. */
+    /** Operations still unconsumed when this call stopped; the plan stays `applying`. */
     remaining: number;
+    /**
+     * The operation a passing refusal (rate limit, lock, a Raayti hiccup) stopped at. It is not
+     * failed: the plan stays `applying` and the next call replays it.
+     */
+    paused?: { idx: number; error: string; fix: string };
 }
 
 function readPlan(body: unknown): PlanWire {
@@ -135,11 +143,39 @@ export function skippedIds(body: Record<string, unknown> | null | undefined, ans
     return missing;
 }
 
-/** Codes after which the plan itself can take no more operations (expired, settled, not this plan's turn). */
-function stopsTheApply(error: ToolError): boolean {
-    return (
-        error.payload.code === "PLAN_INVALID" || error.payload.code === "AI_DISABLED" || error.payload.code === "SHOP_UNAVAILABLE"
-    );
+/**
+ * What the engine does after a refused operation:
+ *
+ * - `done`: another `plan_apply` call on the same plan consumed it first (`E_MCP_PLAN_OP_USED`); it
+ *   is that call's to report, so this one moves on;
+ * - `pause`: a passing refusal (rate limit, lock, in-flight duplicate, 5xx). The API rolled the
+ *   operation back unconsumed; stop without completing so the next call replays it;
+ * - `settled`: the plan left `applying` under this call (`E_MCP_PLAN_STATE`: another call completed
+ *   it, or it was cancelled); stop and read it, never complete it from here;
+ * - `close`: the plan can take no more operations (expired, AI turned off, shop gone); stop and
+ *   complete it;
+ * - `fail`: this operation's own refusal (validation, a field refusal); record it and go on. The
+ *   operation stays unconsumed, so `complete` counts it failed.
+ */
+type Refusal = "done" | "pause" | "settled" | "close" | "fail";
+
+function refusalOf(error: ToolError): Refusal {
+    if (error.apiCode === "E_MCP_PLAN_OP_USED") return "done";
+    if (error.apiCode === "E_MCP_PLAN_STATE") return "settled";
+    if (error.payload.retryable) return "pause";
+    const code = error.payload.code;
+    if (code === "PLAN_INVALID" || code === "AI_DISABLED" || code === "SHOP_UNAVAILABLE") return "close";
+    return "fail";
+}
+
+/** `complete`, or the plan as it stands when another call settled it first. */
+async function completeOrRead(ctx: ToolContext, planId: string): Promise<PlanWire> {
+    try {
+        return await planCall(ctx, planId, "complete");
+    } catch (error) {
+        if (error instanceof ToolError && error.apiCode === "E_MCP_PLAN_STATE") return planCall(ctx, planId, "show");
+        throw error;
+    }
 }
 
 /**
@@ -160,7 +196,8 @@ export async function applyOperations(
     const failed: ApplyOutcome["failed"] = [];
     let ranOps = 0;
     let lastProgress = now();
-    let stopped = false;
+    let stop: "close" | "settled" | null = null;
+    let paused: ApplyOutcome["paused"];
     let index = 0;
 
     await ctx.progress(done, total, `Applying plan ${plan.id}`);
@@ -185,9 +222,18 @@ export async function applyOperations(
             for (const id of skippedIds(operation.body, response.data)) skipped.push({ id, reason: "not_found" });
         } catch (error) {
             if (!(error instanceof ToolError)) throw error;
-            failed.push({ idx: operation.idx, error: error.payload.code });
-            if (stopsTheApply(error)) {
-                stopped = true;
+            const refusal = refusalOf(error);
+            if (refusal === "pause") {
+                paused = { idx: operation.idx, error: error.payload.code, fix: error.payload.fix };
+                break;
+            }
+            if (refusal === "settled") {
+                stop = "settled";
+                break;
+            }
+            if (refusal !== "done") failed.push({ idx: operation.idx, error: error.payload.code });
+            if (refusal === "close") {
+                stop = "close";
                 index += 1;
                 break;
             }
@@ -199,9 +245,13 @@ export async function applyOperations(
         }
     }
 
-    const remaining = stopped ? 0 : pending.length - index;
-    if (remaining > 0) return { plan, ranOps, skipped, failed, remaining };
-    const closed = await planCall(ctx, plan.id, "complete");
+    if (stop === "settled") {
+        const current = await planCall(ctx, plan.id, "show");
+        return { plan: current, ranOps, skipped, failed, remaining: 0 };
+    }
+    const remaining = stop === "close" ? 0 : pending.length - index;
+    if (remaining > 0) return { plan, ranOps, skipped, failed, remaining, paused };
+    const closed = await completeOrRead(ctx, plan.id);
     await ctx.progress(total, total, `Plan ${plan.id} ${closed.status}`);
     return { plan: closed, ranOps, skipped, failed, remaining: 0 };
 }

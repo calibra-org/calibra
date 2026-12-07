@@ -120,6 +120,19 @@ describe("plan_apply", () => {
         expect(api.calls[1]!.plan).toEqual({ publicId: ID, op: 1 });
     });
 
+    it("tells the model a rate-limited operation paused, not failed", async () => {
+        const api = stubApi({
+            "admin.mcp.plans.show": { data: plan({ status: "applying" }) },
+            "admin.products.batch": () => {
+                throw mapApiError({ status: 429, body: {}, retryAfter: 20 }, { access: "read_write" });
+            },
+        });
+        const out = await runOk(planApply, { plan_id: ID }, makeCtx(api));
+        expect(out).toMatchObject({ status: "applying", remaining: 2, failed: [], paused: { idx: 0, error: "RATE_LIMITED" } });
+        expect(out.__text).toContain("wait 20s");
+        expect(out.__text).toContain("Call plan_apply again");
+    });
+
     it("refuses expired and export plans", async () => {
         const expired = stubApi({ "admin.mcp.plans.show": { data: plan({ status: "expired" }) } });
         await expect(planApply.handler({ plan_id: ID }, makeCtx(expired))).rejects.toMatchObject({
@@ -185,6 +198,73 @@ describe("the apply engine", () => {
         expect(outcome.remaining).toBe(0);
         expect(outcome.plan.status).toBe("failed");
         expect(api.calls.map((call) => call.route)).toEqual(["admin.products.batch", "admin.mcp.plans.complete"]);
+    });
+
+    const refuse = (status: number, code: string) => () => {
+        throw mapApiError({ status, body: { errors: [{ code }] }, retryAfter: 30 }, { access: "read_write" });
+    };
+
+    it("pauses on a rate limit without completing, so the next call replays the operation", async () => {
+        const api = stubApi({ "admin.products.batch": refuse(429, "E_TOO_MANY_REQUESTS") });
+        const outcome = await applyOperations(makeCtx(api), wire(), { startedAt: Date.now() });
+        expect(outcome).toMatchObject({ ranOps: 0, remaining: 2, failed: [], paused: { idx: 0, error: "RATE_LIMITED" } });
+        expect(outcome.plan.status).toBe("applying");
+        expect(api.calls.map((call) => call.route)).toEqual(["admin.products.batch"]);
+    });
+
+    it("pauses on a Raayti error after earlier operations ran, leaving the rest for the next call", async () => {
+        const api = stubApi({
+            "admin.products.batch": (request: ApiRequest) => {
+                if (request.plan?.op === 1) refuse(500, "E_INTERNAL")();
+                return { data: { updated: [1, 2] } };
+            },
+        });
+        const outcome = await applyOperations(makeCtx(api), wire(), { startedAt: Date.now() });
+        expect(outcome).toMatchObject({ ranOps: 1, remaining: 1, failed: [], paused: { idx: 1, error: "UPSTREAM_ERROR" } });
+        expect(api.calls.map((call) => call.route)).not.toContain("admin.mcp.plans.complete");
+    });
+
+    it("counts an operation another call consumed as done and goes on", async () => {
+        const api = stubApi({
+            "admin.products.batch": (request: ApiRequest) => {
+                if (request.plan?.op === 0) refuse(409, "E_MCP_PLAN_OP_USED")();
+                return { data: { updated: [3] } };
+            },
+            "admin.mcp.plans.complete": { data: plan({ status: "applied", result: { applied: 3, skipped: [], failed: [] } }) },
+        });
+        const outcome = await applyOperations(makeCtx(api), wire(), { startedAt: Date.now() });
+        expect(outcome).toMatchObject({ ranOps: 1, remaining: 0, failed: [] });
+        expect(outcome.plan.status).toBe("applied");
+        expect(api.calls.map((call) => [call.route, call.plan?.op])).toEqual([
+            ["admin.products.batch", 0],
+            ["admin.products.batch", 1],
+            ["admin.mcp.plans.complete", undefined],
+        ]);
+    });
+
+    it("reads, never completes, a plan another call settled while this one ran", async () => {
+        const settledPlan = plan({
+            status: "partially_applied",
+            result: { applied: 2, skipped: [], failed: [{ idx: 1, error: "x" }] },
+        });
+        const api = stubApi({
+            "admin.products.batch": refuse(409, "E_MCP_PLAN_STATE"),
+            "admin.mcp.plans.show": { data: settledPlan },
+        });
+        const outcome = await applyOperations(makeCtx(api), wire(), { startedAt: Date.now() });
+        expect(outcome).toMatchObject({ remaining: 0, failed: [] });
+        expect(outcome.plan.status).toBe("partially_applied");
+        expect(api.calls.map((call) => call.route)).toEqual(["admin.products.batch", "admin.mcp.plans.show"]);
+    });
+
+    it("reads the plan when another call completed it first", async () => {
+        const api = stubApi({
+            "admin.products.batch": { data: { updated: [1, 2, 3] } },
+            "admin.mcp.plans.complete": refuse(409, "E_MCP_PLAN_STATE"),
+            "admin.mcp.plans.show": { data: plan({ status: "applied", result: { applied: 3, skipped: [], failed: [] } }) },
+        });
+        const outcome = await applyOperations(makeCtx(api), wire(), { startedAt: Date.now() });
+        expect(outcome.plan.status).toBe("applied");
     });
 
     it("splits a stored query off the path and finds skipped batch ids", () => {

@@ -1,5 +1,8 @@
+import type { MoneyFormatConfig } from "@raayti/shared/money";
+
 import { toolError } from "../../api/errors";
 import { CAPABILITY_MIN_ROLE } from "../../auth/grant";
+import { moneyInput, moneyOut, toRial } from "../../conventions/money";
 import type { Capability, ToolContext } from "../types";
 
 /**
@@ -63,4 +66,56 @@ export function valuesOf(area: string, row: Row): Row {
     if (area === "general" || area === "datetime") return row;
     const values = row.values;
     return typeof values === "object" && values !== null && !Array.isArray(values) ? (values as Row) : {};
+}
+
+/**
+ * The money keys of a shipping zone method's `settings` (`cost`, and `min_amount` for free shipping):
+ * integer Rial on the wire (the API's `zoneMethodSettings`). They are the only money in the settings
+ * tools' bodies; the registry groups hold none.
+ */
+export const ZONE_METHOD_MONEY_KEYS = ["cost", "min_amount"] as const;
+
+function isRow(value: unknown): value is Row {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * A zone method's body with its money in Rial: `settings.cost` / `settings.min_amount` must be
+ * `{ amount, unit }` (§6.1), never a bare number. A money key at the top level is refused, because
+ * the API drops unknown keys and the price would silently not change.
+ */
+export function zoneMethodBody(data: Row): Row {
+    for (const key of ZONE_METHOD_MONEY_KEYS) {
+        if (key in data) {
+            throw toolError("INVALID_INPUT", `${key} belongs in settings, not at the top of data.`, {
+                field: `data.${key}`,
+                fix: `Pass it as data.settings.${key} = { amount, unit }.`,
+            });
+        }
+    }
+    if (!isRow(data.settings)) return data;
+    const settings: Row = { ...data.settings };
+    for (const key of ZONE_METHOD_MONEY_KEYS) {
+        if (!(key in settings)) continue;
+        const parsed = moneyInput.safeParse(settings[key]);
+        if (!parsed.success) {
+            throw toolError("INVALID_MONEY", `settings.${key} needs an amount and a unit.`, {
+                field: `data.settings.${key}`,
+                fix: `Pass { "amount": …, "unit": "toman" } or "rial" (1 toman = 10 rial); ask the merchant if the unit is unclear.`,
+            });
+        }
+        settings[key] = toRial(parsed.data, `data.settings.${key}`);
+    }
+    return { ...data, settings };
+}
+
+/** A zone method row as the tools answer it: its `settings` money as `{ rial, toman, display }`. */
+export function zoneMethodOut(row: Row, format: MoneyFormatConfig): Row {
+    if (!isRow(row.settings)) return row;
+    const settings: Row = { ...row.settings };
+    for (const key of ZONE_METHOD_MONEY_KEYS) {
+        const value = settings[key];
+        if (typeof value === "number" && Number.isFinite(value)) settings[key] = moneyOut(value, format);
+    }
+    return { ...row, settings };
 }

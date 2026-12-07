@@ -57,7 +57,8 @@ describe("order_update_address", () => {
             makeCtx(api),
         );
         expect(out.changed).toEqual(["address_1"]);
-        expect(out.address.address_1).toBe("خیابان انقلاب، پلاک ۴");
+        expect(out.address.address_1).toEqual({ untrusted: { source: "order.address", text: "خیابان انقلاب، پلاک ۴" } });
+        expect(out.address.city).toEqual({ untrusted: { source: "order.address", text: "تهران" } });
     });
 
     it("refuses redirecting a paid order being prepared before writing", async () => {

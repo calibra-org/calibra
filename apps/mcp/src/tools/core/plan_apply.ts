@@ -12,7 +12,7 @@ import type { ToolContext, ToolDefinition } from "../types";
  * headers, completes it and reports applied, skipped and failed items. A plan still waiting for
  * approval answers its dashboard link and applies nothing; a customer export is read with
  * `customers_export_fetch` instead. A long apply stops between operations before the grant assertion
- * expires and says so; calling again resumes it.
+ * expires, or on a passing refusal (rate limit, lock), and says so; calling again resumes it.
  */
 
 /** Every route a write plan kind may hold (`apps/api/app/services/ai/plan_kinds.ts`). */
@@ -49,6 +49,10 @@ const output = z.object({
     skipped: z.array(z.object({ id: z.number(), reason: z.string() })),
     failed: z.array(z.object({ idx: z.number(), error: z.string() })),
     remaining: z.number().optional(),
+    paused: z
+        .object({ idx: z.number(), error: z.string(), fix: z.string() })
+        .optional()
+        .describe("The operation a passing refusal stopped at; it is not failed and the next call replays it."),
     approval_url: z.string().nullable().optional(),
     plan_id: z.string(),
     admin_url: z.string(),
@@ -151,13 +155,18 @@ export const planApply: ToolDefinition<typeof input, typeof output> = {
                 skipped: outcome.skipped,
                 failed: outcome.failed,
                 remaining: outcome.remaining,
+                paused: outcome.paused,
                 plan_id: plan.id,
                 admin_url: ctx.adminUrl(planAdminPath(plan)),
                 shop: shopOf(ctx.grant),
             };
+            const pause =
+                outcome.paused === undefined
+                    ? ""
+                    : ` Operation ${outcome.paused.idx} paused (${outcome.paused.error}): ${outcome.paused.fix} Nothing failed.`;
             return ok(
                 out,
-                `Plan ${plan.id} is still applying: ${outcome.ranOps} operation(s) done in this call, ${outcome.remaining} left. Call plan_apply again with the same plan_id to continue.`,
+                `Plan ${plan.id} is still applying: ${outcome.ranOps} operation(s) done in this call, ${outcome.remaining} left.${pause} Call plan_apply again with the same plan_id to continue.`,
             );
         }
         const closed = outcome.plan;

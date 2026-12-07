@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { toolError } from "../../api/errors";
 import { adminPath } from "../../conventions/links";
-import { ok, shopOf, shopOutput } from "../common";
+import { ok, requestIdInput, shopOf, shopOutput } from "../common";
 import type { ToolDefinition } from "../types";
 
 import { stockRowOf } from "./product_get";
@@ -12,7 +12,8 @@ import { idInput, PRODUCTS_PATH, productRefInput, resolveProductId } from "./sha
  * `inventory_adjust` (`docs/mcp.md` §5.3): set or move stock quantities of a product and its
  * variations in one locked write (`PATCH /products/:id/inventory`). `adjust_by` moves the stored
  * quantity under the API's row lock, so a sale racing the edit is never lost; `reason` lands in the
- * audit row.
+ * audit row. A relative move is not idempotent, so a retry must carry the first call's `request_id`
+ * (the Idempotency-Key base) to replay the stored answer instead of moving the stock twice.
  */
 
 const REASONS = ["recount", "received", "damaged", "returned", "correction"] as const;
@@ -39,6 +40,9 @@ const input = z
         reason: z
             .enum(REASONS)
             .describe("Why stock changes: recount (شمارش), received (ورود کالا), damaged, returned, correction."),
+        request_id: requestIdInput.describe(
+            "Retry key (8–64 chars A-Z a-z 0-9 _ -). adjust_by is not idempotent: pass one, and the same value when retrying after an error, so the move applies once.",
+        ),
     })
     .strict();
 

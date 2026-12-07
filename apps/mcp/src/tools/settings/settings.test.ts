@@ -39,13 +39,17 @@ describe("settings_get", () => {
             "admin.shippingZones.index": { data: [{ id: 1, name: "تهران" }], meta: { total: 1 } },
             "admin.shippingZoneMethods.index": (request: ApiRequest) => {
                 expect(request.path).toBe("/api/v1/admin/shipping-zones/1/methods");
-                return { data: [{ id: 10, method_id: 2, cost: 500_000 }] };
+                return { data: [{ id: 10, method_id: 2, settings: { cost: 500_000, taxable: false } }] };
             },
             "admin.shippingMethods.index": { data: [{ id: 2, title_default: "پیک" }], meta: { total: 1 } },
             "admin.shippingCalendar.show": { data: { working_days: [6, 7, 1, 2, 3], holidays: [] } },
         });
         const out = await runOk(settingsGet, { area: "shipping" }, makeCtx(api));
         expect(out.zones[0]).toMatchObject({ id: 1, name: "تهران", methods: [{ id: 10 }] });
+        expect(out.zones[0].methods[0].settings).toEqual({
+            cost: { rial: 500_000, toman: 50_000, display: expect.any(String) },
+            taxable: false,
+        });
         expect(out.calendar).toEqual({ working_days: [6, 7, 1, 2, 3], holidays: [] });
         expect(out.__text).toContain("1 shipping zone(s)");
     });
@@ -117,9 +121,9 @@ describe("shipping_tax_update", () => {
                 expect(request).toMatchObject({
                     method: "POST",
                     path: "/api/v1/admin/shipping-zones/1/methods",
-                    body: { method_id: 2, cost: 500_000 },
+                    body: { method_id: 2, settings: { cost: 500_000, taxable: true } },
                 });
-                return { data: { id: 11, method_id: 2, title_override: "پیک فوری" } };
+                return { data: { id: 11, method_id: 2, title_override: "پیک فوری", settings: { cost: 500_000, taxable: true } } };
             },
             "admin.shippingMethods.estimatePreview": (request: ApiRequest) => {
                 expect(request.operationIndex).toBe(1);
@@ -132,7 +136,7 @@ describe("shipping_tax_update", () => {
                 entity: "zone_method",
                 op: "create",
                 zone_id: 1,
-                data: { method_id: 2, cost: 500_000 },
+                data: { method_id: 2, settings: { cost: { amount: 50_000, unit: "toman" }, taxable: true } },
                 estimate_preview: { delivery_mode: "standard", handling_days: 1 },
             },
             makeCtx(api),
@@ -140,9 +144,24 @@ describe("shipping_tax_update", () => {
         expect(out).toMatchObject({
             entity: "zone_method",
             created: true,
-            item: { id: 11 },
+            item: { id: 11, settings: { cost: { rial: 500_000, toman: 50_000 }, taxable: true } },
             estimate: { dispatch_date: "2026-12-08" },
         });
+    });
+
+    it("refuses a zone method price without a unit, or outside settings, before writing", async () => {
+        const api = stubApi({});
+        const base = { entity: "zone_method" as const, op: "update" as const, zone_id: 1, id: 11 };
+        await expect(
+            shippingTaxUpdate.handler({ ...base, data: { settings: { cost: 50_000 } } }, makeCtx(api)),
+        ).rejects.toMatchObject({ payload: { code: "INVALID_MONEY", field: "data.settings.cost" } });
+        await expect(
+            shippingTaxUpdate.handler({ ...base, data: { settings: { min_amount: "500000" } } }, makeCtx(api)),
+        ).rejects.toMatchObject({ payload: { code: "INVALID_MONEY", field: "data.settings.min_amount" } });
+        await expect(shippingTaxUpdate.handler({ ...base, data: { cost: 50_000 } }, makeCtx(api))).rejects.toMatchObject({
+            payload: { code: "INVALID_INPUT", field: "data.cost" },
+        });
+        expect(api.calls).toHaveLength(0);
     });
 
     it("updates a tax rate by id and refuses missing ids", async () => {

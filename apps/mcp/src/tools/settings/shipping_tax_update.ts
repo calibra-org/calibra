@@ -3,16 +3,17 @@ import { z } from "zod";
 import { toolError } from "../../api/errors";
 import { adminPath } from "../../conventions/links";
 import { idInput } from "../catalog/shared";
-import { num, ok, optional, requestIdInput, shopOf, shopOutput, text } from "../common";
+import { conventionsOf, num, ok, optional, requestIdInput, shopOf, shopOutput, text } from "../common";
 import type { ApiRequest, ToolDefinition } from "../types";
 
-import { ADMIN, dataRow, type Row } from "./shared";
+import { ADMIN, dataRow, type Row, zoneMethodBody, zoneMethodOut } from "./shared";
 
 /**
  * `shipping_tax_update` (`docs/mcp.md` §5.8): create or change a shipping zone, a shipping method, a
  * zone's method (its price and conditions) or a tax rate. `data` is the API's own body for that
- * entity, validated there (amounts are integer Rial; method titles go through the shopper-text
- * check). Deleting is two steps through `destructive_preview`. `estimate_preview` asks the API what
+ * entity, validated there (method titles go through the shopper-text check). The only money, a zone
+ * method's `settings.cost` / `settings.min_amount`, comes in as `{ amount, unit }` and goes back as
+ * `{ rial, toman, display }` (§6.1). Deleting is two steps through `destructive_preview`. `estimate_preview` asks the API what
  * delivery date the given delivery settings would promise today, without saving anything.
  */
 
@@ -29,7 +30,7 @@ const input = z
             .record(z.string(), z.unknown())
             .optional()
             .describe(
-                "The fields as the dashboard sends them (settings_get shipping / tax_rates shows the shape). Amounts are integer Rial (1 toman = 10 rial).",
+                'The fields as the dashboard sends them (settings_get shipping / tax_rates shows the shape). A zone method\'s price goes in settings.cost (free shipping: settings.min_amount) as { "amount": 50000, "unit": "toman" }.',
             ),
         estimate_preview: z
             .record(z.string(), z.unknown())
@@ -70,9 +71,10 @@ export function writeRequest(args: z.infer<typeof input>): ApiRequest {
         throw toolError("INVALID_INPUT", "Pass the fields to save in data.", { field: "data" });
     }
     const base = spec.path(args.zone_id);
+    const body = args.entity === "zone_method" ? zoneMethodBody(args.data) : args.data;
     return args.op === "create"
-        ? { route: `${spec.route}.store`, method: "POST", path: base, body: args.data }
-        : { route: `${spec.route}.update`, method: "PATCH", path: `${base}/${args.id}`, body: args.data };
+        ? { route: `${spec.route}.store`, method: "POST", path: base, body }
+        : { route: `${spec.route}.update`, method: "PATCH", path: `${base}/${args.id}`, body };
 }
 
 function label(item: Row): string {
@@ -108,8 +110,10 @@ export const shippingTaxUpdate: ToolDefinition<typeof input, typeof output> = {
         const lines: string[] = [];
         const writes = args.data !== undefined || args.estimate_preview === undefined;
         if (writes) {
-            const response = await ctx.api.request(writeRequest(args));
-            const item = dataRow(response.data);
+            const request = writeRequest(args);
+            const response = await ctx.api.request(request);
+            const row = dataRow(response.data);
+            const item = args.entity === "zone_method" ? zoneMethodOut(row, (await conventionsOf(ctx)).money) : row;
             out.item = item;
             out.created = args.op === "create";
             const name = label(item);

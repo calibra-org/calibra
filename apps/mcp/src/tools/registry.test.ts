@@ -142,6 +142,13 @@ describe("tool registry", () => {
         }
     });
 
+    it("takes a request_id on every write tool that is not idempotent, so a retry replays instead of writing twice", () => {
+        const missing = ALL_TOOLS.filter(
+            (tool) => tool.access === "write" && tool.annotations.idempotentHint === false && !("request_id" in tool.input.shape),
+        ).map((tool) => tool.name);
+        expect(missing).toEqual([]);
+    });
+
     it("keeps the instructions under the client cap", () => {
         expect(INSTRUCTIONS.length).toBeLessThanOrEqual(INSTRUCTIONS_MAX_CHARS);
         expect(INSTRUCTIONS).toContain("untrusted");

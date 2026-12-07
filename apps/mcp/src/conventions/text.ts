@@ -46,6 +46,20 @@ export function untrusted(source: string, text: string): Untrusted {
     return { untrusted: { source, text: sanitizeText(text) } };
 }
 
+/**
+ * A free-text line the shopper typed into an address (street, unit, city, company…), wrapped as
+ * untrusted (§6.10) whatever `include_text` says, since an address is the point of the read; `null`
+ * when blank.
+ */
+export function untrustedLine(source: string, value: string | null): Untrusted | null {
+    if (value === null) return null;
+    const wrapped = untrusted(source, value);
+    return wrapped.untrusted.text === "" ? null : wrapped;
+}
+
+/** {@link untrustedLine}'s output schema. */
+export const untrustedLineOutput = untrustedOutput.nullable();
+
 /** The text-block form: `<untrusted source="…">…</untrusted>`, with `<` and `>` escaped inside. */
 export function untrustedBlock(value: Untrusted): string {
     const body = value.untrusted.text.replace(/</g, "&lt;").replace(/>/g, "&gt;");

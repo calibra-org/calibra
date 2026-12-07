@@ -3,7 +3,7 @@ import { z } from "zod";
 import { toolError } from "../../api/errors";
 import { adminPath } from "../../conventions/links";
 import { moneyInput, toRial } from "../../conventions/money";
-import { conventionsOf, ok, shopOf, shopOutput } from "../common";
+import { conventionsOf, ok, requestIdInput, shopOf, shopOutput } from "../common";
 import {
     approvalFields,
     approvalOf,
@@ -59,6 +59,9 @@ const input = z
         product: productRefInput,
         create: z.array(createInput).max(50).optional(),
         update: z.array(updateInput).max(100).optional(),
+        request_id: requestIdInput.describe(
+            "Retry key (8–64 chars A-Z a-z 0-9 _ -); pass the same value when retrying after an error so created variations are not created twice.",
+        ),
     })
     .strict();
 

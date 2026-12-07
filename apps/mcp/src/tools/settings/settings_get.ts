@@ -2,15 +2,15 @@ import { z } from "zod";
 
 import { fitItems } from "../../conventions/budget";
 import { adminPath } from "../../conventions/links";
-import { num, ok, optional, READ_ANNOTATIONS, text } from "../common";
+import { conventionsOf, num, ok, optional, READ_ANNOTATIONS, text } from "../common";
 import type { ToolContext, ToolDefinition } from "../types";
 
-import { ADMIN, dataRow, dataRows, requireCapability, type Row, settingsShow, valuesOf } from "./shared";
+import { ADMIN, dataRow, dataRows, requireCapability, type Row, settingsShow, valuesOf, zoneMethodOut } from "./shared";
 
 /**
  * `settings_get` (`docs/mcp.md` §5.8): one settings area. The registry groups and the general and
  * date areas answer their values; `shipping` answers the zones with their methods, the shop's
- * methods and the dispatch calendar; `tax_rates` answers the rates and tax classes. Groups whose read
+ * methods and the dispatch calendar (a zone method's price as `{ rial, toman, display }`); `tax_rates` answers the rates and tax classes. Groups whose read
  * needs `settings.manage` answer `ROLE_REQUIRED` below admin.
  */
 
@@ -55,6 +55,7 @@ async function list(ctx: ToolContext, route: string, path: string): Promise<Row[
 
 async function shipping(ctx: ToolContext): Promise<Output> {
     const zones = await list(ctx, "admin.shippingZones.index", `${ADMIN}/shipping-zones`);
+    const { money } = await conventionsOf(ctx);
     const withMethods: Row[] = [];
     for (const [index, zone] of zones.entries()) {
         const id = num(zone.id);
@@ -67,7 +68,7 @@ async function shipping(ctx: ToolContext): Promise<Output> {
             method: "GET",
             path: `${ADMIN}/shipping-zones/${id}/methods`,
         });
-        withMethods.push({ ...zone, methods: dataRows(response.data) });
+        withMethods.push({ ...zone, methods: dataRows(response.data).map((row) => zoneMethodOut(row, money)) });
     }
     const methods = await list(ctx, "admin.shippingMethods.index", `${ADMIN}/shipping-methods`);
     const calendar = await optional(() =>

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { dateOutput, maybeDateOut } from "../../conventions/dates";
 import { adminPath } from "../../conventions/links";
 import { maybeMoneyOut, moneyOutput } from "../../conventions/money";
-import { clip, untrusted, untrustedOutput } from "../../conventions/text";
+import { clip, untrusted, untrustedLine, untrustedLineOutput, untrustedOutput } from "../../conventions/text";
 import { conventionsOf, num, ok, optional, READ_ANNOTATIONS, readPage, text } from "../common";
 import type { ShopContext } from "../shop_context";
 import type { ToolContext, ToolDefinition } from "../types";
@@ -35,11 +35,11 @@ const input = z
 
 const address = z.object({
     id: z.number(),
-    label: z.string().nullable(),
+    label: untrustedLineOutput,
     name: z.string().nullable(),
-    address_1: z.string().nullable(),
-    address_2: z.string().nullable(),
-    city: z.string().nullable(),
+    address_1: untrustedLineOutput,
+    address_2: untrustedLineOutput,
+    city: untrustedLineOutput,
     province: z.string().nullable(),
     postcode: z.string().nullable(),
     phone: z.string().nullable(),
@@ -114,14 +114,17 @@ function rows(value: unknown): Row[] {
     return Array.isArray(value) ? (value as Row[]) : [];
 }
 
+/** The untrusted source of a customer address's free-text lines (§6.10). */
+const ADDRESS_SOURCE = "customer.address";
+
 function addressOf(row: Row): z.infer<typeof address> {
     return {
         id: num(row.id) ?? 0,
-        label: text(row.label),
+        label: untrustedLine(ADDRESS_SOURCE, text(row.label)),
         name: [text(row.first_name), text(row.last_name)].filter(Boolean).join(" ") || null,
-        address_1: text(row.address_line_1),
-        address_2: text(row.address_line_2),
-        city: text(row.city),
+        address_1: untrustedLine(ADDRESS_SOURCE, text(row.address_line_1)),
+        address_2: untrustedLine(ADDRESS_SOURCE, text(row.address_line_2)),
+        city: untrustedLine(ADDRESS_SOURCE, text(row.city)),
         province: text(row.region_text),
         postcode: text(row.postcode),
         phone: text(row.phone),

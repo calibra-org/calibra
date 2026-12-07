@@ -3,7 +3,7 @@ import { z } from "zod";
 import { dateOutput, maybeDateOut } from "../../conventions/dates";
 import { adminPath } from "../../conventions/links";
 import { maybeMoneyOut, moneyOutput } from "../../conventions/money";
-import { clip, untrusted, untrustedBlock, untrustedOutput } from "../../conventions/text";
+import { clip, untrusted, untrustedBlock, untrustedLine, untrustedLineOutput, untrustedOutput } from "../../conventions/text";
 import { conventionsOf, num, ok, optional, READ_ANNOTATIONS, readPage, text } from "../common";
 import type { ShopContext } from "../shop_context";
 import type { ToolContext, ToolDefinition } from "../types";
@@ -41,14 +41,14 @@ const input = z
 const address = z.object({
     first_name: z.string().nullable(),
     last_name: z.string().nullable(),
-    company: z.string().nullable(),
-    address_1: z.string().nullable(),
-    address_2: z.string().nullable(),
-    city: z.string().nullable(),
+    company: untrustedLineOutput,
+    address_1: untrustedLineOutput,
+    address_2: untrustedLineOutput,
+    city: untrustedLineOutput,
     province: z.string().nullable(),
     postcode: z.string().nullable(),
-    plaque: z.string().nullable(),
-    unit: z.string().nullable(),
+    plaque: untrustedLineOutput,
+    unit: untrustedLineOutput,
     country: z.string().nullable(),
     phone: z.string().nullable(),
     email: z.string().nullable(),
@@ -180,20 +180,23 @@ function nullableNum(value: unknown): number | null {
     return num(value);
 }
 
+/** The untrusted source of an order address's free-text lines (§6.10). */
+const ADDRESS_SOURCE = "order.address";
+
 function addressOf(value: unknown): z.infer<typeof address> | null {
     if (typeof value !== "object" || value === null) return null;
     const row = value as Row;
     return {
         first_name: text(row.first_name),
         last_name: text(row.last_name),
-        company: text(row.company),
-        address_1: text(row.address_line_1),
-        address_2: text(row.address_line_2),
-        city: text(row.city),
+        company: untrustedLine(ADDRESS_SOURCE, text(row.company)),
+        address_1: untrustedLine(ADDRESS_SOURCE, text(row.address_line_1)),
+        address_2: untrustedLine(ADDRESS_SOURCE, text(row.address_line_2)),
+        city: untrustedLine(ADDRESS_SOURCE, text(row.city)),
         province: text(row.region_text),
         postcode: text(row.postcode),
-        plaque: text(row.plaque),
-        unit: text(row.unit),
+        plaque: untrustedLine(ADDRESS_SOURCE, text(row.plaque)),
+        unit: untrustedLine(ADDRESS_SOURCE, text(row.unit)),
         country: text(row.country),
         phone: text(row.phone),
         email: text(row.email),
@@ -402,7 +405,7 @@ function summary(out: Output): string {
             .map((entry) => `- ${entry.quantity} × ${entry.name}${entry.variant ? ` (${entry.variant})` : ""}`),
     ];
     if (out.lines.length > 8) lines.push(`… ${out.lines.length - 8} more line(s).`);
-    if (out.shipping_address?.city) lines.push(`Ship to ${out.shipping_address.city}.`);
+    if (out.shipping_address?.city) lines.push(`Ship to ${untrustedBlock(out.shipping_address.city)}.`);
     if (out.shipment?.tracking_number) lines.push(`Shipped: ${out.shipment.carrier ?? ""} ${out.shipment.tracking_number}.`);
     lines.push(
         `Next statuses: ${out.allowed_next_statuses.join(", ") || "none"}${out.can_mark_shipped ? "; can mark shipped" : ""}.`,
