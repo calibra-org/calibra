@@ -63,6 +63,17 @@ export async function truncatePhase04Tables(): Promise<void> {
  */
 export async function resetWithFoundation(): Promise<void> {
     await truncatePhase04Tables();
+    /**
+     * Drop shops a platform spec provisioned (`cp-` slugs) and has not swept yet. The suite runs as a
+     * role that bypasses RLS, and the foundation seeder upserts by `code` alone, so a leftover shop's
+     * own default rows (its `cod` gateway, its rates) would be matched and rewritten in place of the
+     * test tenant's.
+     */
+    const leftovers = db.from("tenants").whereILike("slug", "cp-%").select("id");
+    /** Billing rows restrict the delete (no cascade on purpose), so they go first. */
+    await db.from("payments").whereIn("tenant_id", leftovers).delete();
+    await db.from("invoices").whereIn("tenant_id", leftovers).delete();
+    await db.from("tenants").whereILike("slug", "cp-%").delete();
     const probe = await db.rawQuery<{ rows: Array<{ intact: boolean }> }>(
         `SELECT EXISTS (SELECT 1 FROM tax_rates WHERE tenant_id = ?)
             AND EXISTS (SELECT 1 FROM shipping_zone_methods WHERE tenant_id = ?)
