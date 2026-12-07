@@ -50,7 +50,10 @@ function TenantPanel({ tenants }: { tenants: TenantRow[] }) {
     return (
         <section className="spin-card">
             <h2>Shops</h2>
-            <p className="spin-dim">The bare admin/web apex is the platform "unknown shop" page — open a seeded shop:</p>
+            <p className="spin-dim">
+                The admin is one host, each shop in its path (sign in once, switch shops in the header); the bare web apex is the
+                platform "unknown shop" page. Open a seeded shop:
+            </p>
             <div className="spin-grid">
                 {tenants.map((tenant) => (
                     <div key={tenant.slug} className="spin-tenant">
@@ -276,6 +279,10 @@ function CredentialsCard({ extras }: { extras: PanelExtras }) {
                         <CopyButton text={tenant.ownerEmail} />
                     </li>
                 ))}
+                <li>
+                    <strong>Team</strong> (every shop, one sign-in: {extras.team.roles}): <code>{extras.team.email}</code>{" "}
+                    <CopyButton text={extras.team.email} />
+                </li>
                 <li>
                     <strong>Platform</strong>: <code>{extras.platform.email}</code> <CopyButton text={extras.platform.email} />
                 </li>

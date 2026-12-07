@@ -15,6 +15,8 @@ export interface PanelExtras {
     dashboards: Array<{ uid: string; title: string }>;
     tenants: Array<{ slug: string; name: string; ownerEmail: string }>;
     password: string;
+    /** The cross-shop dev account: one sign-in on the admin host, a different role per shop. */
+    team: { email: string; roles: string };
     platform: { email: string; password: string };
 }
 

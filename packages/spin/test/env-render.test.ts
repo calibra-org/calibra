@@ -128,12 +128,17 @@ describe("storefront revalidation env", () => {
 });
 
 describe("nextDevAllowedOrigins", () => {
-    it("includes per-tenant hosts in both the Caddy and direct-port schemes", () => {
+    it("includes the one admin host and per-shop storefront hosts in both schemes", () => {
         const origins = nextDevAllowedOrigins(makeMeta()).split(",");
-        expect(origins).toContain("aurora.admin.demo.raayti.localhost");
-        expect(origins).toContain("aurora.web.demo.raayti.localhost");
-        expect(origins).toContain("aurora.admin.localhost");
         expect(origins).toContain("admin.demo.raayti.localhost");
+        expect(origins).toContain("aurora.web.demo.raayti.localhost");
+        expect(origins).toContain("aurora.shops.localhost");
+    });
+
+    it("leaves the old per-shop admin hosts to the admin's wildcard (they only 308)", () => {
+        const origins = nextDevAllowedOrigins(makeMeta()).split(",");
+        expect(origins).not.toContain("aurora.admin.demo.raayti.localhost");
+        expect(origins).not.toContain("aurora.admin.localhost");
     });
 });
 
@@ -174,5 +179,12 @@ describe("the opt-in marketing site", () => {
         expect(env).toContain(`API_BASE_URL=http://127.0.0.1:${meta.ports.api}`);
         expect(env).toContain("NEXT_PUBLIC_SIGNUP_OPEN=false");
         expect(nextDevAllowedOrigins(meta).split(",")).toContain("www.demo.raayti.localhost");
+    });
+
+    it("points the signup's admin links at the spin's one admin host, the shop in the path", () => {
+        const meta = makeMeta();
+        expect(renderMarketingEnv(meta)).toContain(
+            `ADMIN_URL_TEMPLATE=https://admin.demo.raayti.localhost:${meta.ports.caddyHttps}/{slug}`,
+        );
     });
 });

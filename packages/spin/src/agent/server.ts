@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { DEMO_TENANT_PASSWORD, DEMO_TENANTS, GRAFANA_DASHBOARDS, PLATFORM_LOGIN, serviceById } from "../core/catalog";
+import { DEMO_TENANT_PASSWORD, DEMO_TENANTS, GRAFANA_DASHBOARDS, PLATFORM_LOGIN, serviceById, TEAM_LOGIN } from "../core/catalog";
 import { type ComposeOptions, composeRestart } from "../core/compose";
 import { buildComposeOptions } from "../core/compose-assembly";
 import { hostLogFile, restartHostProcess } from "../core/host-process";
@@ -214,6 +214,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, opts: AgentOpti
             dashboards: GRAFANA_DASHBOARDS,
             tenants: DEMO_TENANTS,
             password: DEMO_TENANT_PASSWORD,
+            team: TEAM_LOGIN,
             platform: PLATFORM_LOGIN,
         };
         res.setHeader("content-type", "application/json");

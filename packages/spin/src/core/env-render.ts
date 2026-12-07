@@ -104,16 +104,17 @@ function consoleUrl(meta: SpinMeta): string {
 
 /**
  * Literal hostnames Next's `allowedDevOrigins` must accept for this spin. The apps already
- * declare wildcard globs (`*.admin.*.raayti.localhost`, …); these explicit literals — including
- * every seeded tenant in both the Caddy and direct-port schemes — are belt-and-suspenders for
- * multi-tenant cause #2 (Next blocking `/_next` HMR from a per-tenant host).
+ * declare wildcard globs (`*.web.*.raayti.localhost`, …); these explicit literals — including
+ * every seeded storefront in both the Caddy and direct-port schemes — are belt-and-suspenders for
+ * multi-tenant cause #2 (Next blocking `/_next` HMR from a per-tenant host). The admin is one host
+ * (`admin.<spin>`); its old per-shop hosts only answer a 308 and load no `/_next` asset, so they
+ * are left to the admin's wildcard.
  */
 export function nextDevAllowedOrigins(meta: SpinMeta): string {
     const domain = spinDomain(meta);
     const origins = [`admin.${domain}`, `web.${domain}`, `api.${domain}`, `console.${domain}`, `www.${domain}`];
     for (const tenant of DEMO_TENANTS) {
-        origins.push(`${tenant.slug}.admin.${domain}`, `${tenant.slug}.web.${domain}`);
-        origins.push(`${tenant.slug}.admin.localhost`, `${tenant.slug}.shops.localhost`);
+        origins.push(`${tenant.slug}.web.${domain}`, `${tenant.slug}.shops.localhost`);
     }
     return origins.join(",");
 }
@@ -271,7 +272,10 @@ export function renderPlatformEnv(meta: SpinMeta): string | null {
  * Render `apps/marketing/.env.local`, or `null` when the spin has no marketing port (it never ran
  * with `--with-marketing`, so the operator's own file is left alone). The site's origin is its Caddy
  * host, `www.<slug>.raayti.localhost`, so canonicals and the share card point where it is served; the
- * lead form's server action calls this spin's API directly. Signup stays closed (P9 flips it).
+ * lead form's server action calls this spin's API directly. Signup stays closed (P9 flips it). The
+ * admin template is the spin's one admin host with the shop in the path, so a signup handoff (and
+ * the existing-shops links) land on this spin's admin, not on `admin.www.<slug>…`, which the
+ * site-host default would build.
  */
 export function renderMarketingEnv(meta: SpinMeta): string | null {
     const port = effectivePort(meta, "marketing");
@@ -283,6 +287,7 @@ export function renderMarketingEnv(meta: SpinMeta): string | null {
         `NEXT_PUBLIC_SITE_URL=${siteUrl}`,
         "NEXT_PUBLIC_DEFAULT_LOCALE=fa",
         `API_BASE_URL=http://${HOST_LOOPBACK}:${meta.ports.api}`,
+        `ADMIN_URL_TEMPLATE=${adminOrigin(meta)}/{slug}`,
         "NEXT_PUBLIC_SIGNUP_OPEN=false",
         "",
     ].join("\n");
@@ -320,9 +325,11 @@ function caddyOnDemandBlock(host: string, upstream: string): string {
 /**
  * Caddy blocks for one service. Host-upstream services route to `host.docker.internal:<port>`
  * (host HMR apps); container services route by compose service name. Tenant-wildcard services
- * (admin, web) emit, in order: the apex (the platform "unknown shop" page), one **explicit
- * block per seeded tenant** (so `tls internal` mints those leaves reliably — the multi-tenant
- * cert-issuance fix), then an **on-demand-TLS wildcard** for ad-hoc tenants.
+ * (admin, web) emit, in order: the apex (for web the platform "unknown shop" page; for the admin
+ * the one admin host, every shop in its path), one **explicit block per seeded tenant** (so
+ * `tls internal` mints those leaves reliably — the multi-tenant cert-issuance fix; for the admin
+ * these are the old per-shop hosts, which the app 308s to the path form, as in production), then an
+ * **on-demand-TLS wildcard** for ad-hoc tenants.
  */
 function serviceCaddyBlocks(meta: SpinMeta, service: ServiceDef): string[] {
     const route = service.caddy;
