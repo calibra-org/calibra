@@ -42,15 +42,28 @@ export function outDir(args) {
 const base = Number(process.env.PERF_PORT_BASE ?? 14500);
 export const PORTS = { api: base + 1, web: base + 2, admin: base + 3, platform: base + 4, marketing: base + 5 };
 
-/** The shop every measurement runs against, and the hosts each app is reached on (Chromium resolves `*.localhost` to loopback). */
+/**
+ * The shop every measurement runs against, and the hosts each app is reached on (Chromium resolves
+ * `*.localhost` to loopback). The admin is one host with the shop in the path
+ * (`admin.localhost:<port>/<shop>/…`, `docs/multi-workspace.md`); the storefront stays per shop.
+ */
 export const SHOP = process.env.PERF_SHOP ?? "electro";
 export const HOSTS = {
     web: `${SHOP}.shops.localhost:${PORTS.web}`,
-    admin: `${SHOP}.admin.localhost:${PORTS.admin}`,
+    admin: `admin.localhost:${PORTS.admin}`,
     platform: `localhost:${PORTS.platform}`,
     marketing: `localhost:${PORTS.marketing}`,
 };
 export const baseUrl = (app) => `http://${HOSTS[app]}`;
+
+/**
+ * A page path as the app serves it: the admin's shop pages live under `/<shop>` on the one admin
+ * host (account pages such as `/login` and `/account` stay at the root); other apps take it as is.
+ */
+export const shopPath = (app, route) => (app === "admin" ? `/${SHOP}${route}` : route);
+
+/** The admin BFF's prefix for the shop under test (`/api/admin/<shop>/…`); the console's is `/api/platform/`. */
+export const bffPrefixFor = (app) => (app === "admin" ? `/api/admin/${SHOP}/` : "/api/platform/");
 
 export const LOGINS = {
     admin: {

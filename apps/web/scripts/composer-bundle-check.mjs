@@ -9,7 +9,7 @@
  *
  * ```sh
  * node apps/web/scripts/composer-bundle-check.mjs --shop http://electro.shops.localhost:3000 \
- *     [--admin http://electro.admin.localhost:3001 --email admin@electro.raayti.dev --password 'Passw0rd1!']
+ *     [--admin http://admin.localhost:3001/electro --email admin@electro.raayti.dev --password 'Passw0rd1!']
  * ```
  */
 import { chromium } from "@playwright/test";
@@ -106,7 +106,11 @@ try {
     if (args.admin && args.email && args.password) {
         const editorContext = await browser.newContext({ ignoreHTTPSErrors: true });
         const page = await editorContext.newPage();
-        await page.goto(`${args.admin.replace(/\/$/, "")}/login`, { waitUntil: "networkidle" });
+        /** `--admin` is the shop's page on the one admin host (`<origin>/<shop>`). */
+        const adminUrl = new URL(args.admin);
+        await page.goto(`${adminUrl.origin}/login?next=${encodeURIComponent(adminUrl.pathname.replace(/\/$/, ""))}`, {
+            waitUntil: "networkidle",
+        });
         await page.fill("#login-email", args.email);
         await page.fill("#login-password", args.password);
         await Promise.all([page.waitForURL(/dashboard/, { timeout: 60_000 }), page.click("button[type=submit]")]);
@@ -120,7 +124,8 @@ try {
         await page.evaluate((value) => {
             const form = document.createElement("form");
             form.method = "POST";
-            form.action = "/api/composer/launch";
+            /** The launch route is per shop (`/api/composer/<shop>/launch`); the page is on `/<shop>/…`. */
+            form.action = location.pathname.replace(/^\/(?:en\/)?([^/]+).*$/, "/api/composer/$1/launch");
             form.target = "_blank";
             const input = document.createElement("input");
             input.type = "hidden";

@@ -6,7 +6,7 @@
  * order → Publish → a fresh shopper context sees the new order. Screenshots of every step.
  *
  * ```sh
- * node apps/web/scripts/composer-flow.mjs --admin http://electro.admin.localhost:3001 \
+ * node apps/web/scripts/composer-flow.mjs --admin http://admin.localhost:3001/electro \
  *     --shop http://electro.shops.localhost:3000 --email admin@electro.raayti.dev --password 'Passw0rd1!'
  * ```
  *
@@ -35,7 +35,10 @@ if (!args.admin || !args.shop || !args.email || !args.password) {
 const OUT = path.resolve(args.out);
 mkdirSync(OUT, { recursive: true });
 const shop = args.shop.replace(/\/$/, "");
-const admin = args.admin.replace(/\/$/, "");
+/** `--admin` is the shop's page on the one admin host (`<origin>/<shop>`); sign-in is at the origin's root. */
+const adminUrl = new URL(args.admin);
+const admin = adminUrl.origin;
+const adminLogin = `${admin}/login?next=${encodeURIComponent(adminUrl.pathname.replace(/\/$/, ""))}`;
 let failed = false;
 const check = (ok, label) => {
     console.log(`${ok ? "PASS" : "FAIL"}  ${label}`);
@@ -69,7 +72,7 @@ try {
         }
     });
     const page = await context.newPage();
-    await page.goto(`${admin}/login`, { waitUntil: "networkidle" });
+    await page.goto(adminLogin, { waitUntil: "networkidle" });
     await page.fill("#login-email", args.email);
     await page.fill("#login-password", args.password);
     await Promise.all([page.waitForURL(/dashboard/, { timeout: 60_000 }), page.click("button[type=submit]")]);
@@ -82,7 +85,8 @@ try {
         ({ csrf: value }) => {
             const form = document.createElement("form");
             form.method = "POST";
-            form.action = "/api/composer/launch";
+            /** The launch route is per shop (`/api/composer/<shop>/launch`); the page is on `/<shop>/…`. */
+            form.action = location.pathname.replace(/^\/(?:en\/)?([^/]+).*$/, "/api/composer/$1/launch");
             form.target = "_blank";
             for (const [name, v] of [
                 ["csrf", value],

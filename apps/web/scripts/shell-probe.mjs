@@ -93,9 +93,9 @@ async function api(method, pathname, { tenant = SHOP, token, editor, tab, body }
     const headers = {
         "content-type": "application/json",
         accept: "application/json",
-        "x-raayti-tenant": tenant,
         "accept-language": "fa",
     };
+    if (tenant) headers["x-raayti-tenant"] = tenant;
     if (token) headers.authorization = `Bearer ${token}`;
     if (editor) headers["x-raayti-editor"] = editor;
     if (tab) headers["x-composer-tab"] = tab;
@@ -177,8 +177,12 @@ for (const extra of [{}, { rsc: "1" }]) {
 }
 
 /** 3. Admin product edit → webhook to A → B misses at once; the other shop stays cached. */
-const login = await api("POST", "/api/v1/auth/login", { body: { email: args["admin-email"], password: args["admin-password"] } });
-const token = login.json?.token?.value ?? login.json?.token;
+/** One global staff sign-in (no shop header); the shop rides in `X-Raayti-Tenant` on each admin call. */
+const login = await api("POST", "/api/v1/staff/auth/login", {
+    tenant: null,
+    body: { email: args["admin-email"], password: args["admin-password"] },
+});
+const token = login.json?.data?.token?.value;
 check("admin signs in", Boolean(token), `status ${login.status}`);
 if (token) {
     /** The shop-language name lives in `translations`; every translation is sent back as it was, the fa name changed. */
@@ -210,7 +214,7 @@ if (token) {
     check("the revert shows on A too", reverted !== null, `${reverted} ms`);
 
     /** 4. Composer publish. */
-    const origin = args["admin-origin"] ?? `https://${SHOP}.admin.local.raayti.localhost:13143`;
+    const origin = args["admin-origin"] ?? "https://admin.local.raayti.localhost:13143";
     const handoff = await api("POST", "/api/v1/admin/composer/handoff", { token, body: { page: "home" } });
     const startUrl = handoff.json?.data?.start_url;
     const handoffToken = startUrl ? new URL(startUrl).searchParams.get("t") : null;

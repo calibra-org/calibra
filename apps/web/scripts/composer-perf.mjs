@@ -8,7 +8,7 @@
  * caused (`/api/editor/*`, RSC fetches `?_rsc=` / `RSC: 1`, server actions `Next-Action`).
  *
  * ```sh
- * node apps/web/scripts/composer-perf.mjs --admin https://electro.admin.local.raayti.localhost:13143 \
+ * node apps/web/scripts/composer-perf.mjs --admin https://admin.local.raayti.localhost:13143/electro \
  *     --shop https://electro.web.local.raayti.localhost:13143 --email admin@electro.raayti.dev --password 'Passw0rd1!' \
  *     --label dev --out /tmp/composer-perf
  * # a production build of this checkout on another port (`next build && next start -p 13190`):
@@ -50,7 +50,10 @@ if (!args.admin || !args.shop || !args.email || !args.password) {
 const OUT = path.resolve(args.out);
 mkdirSync(OUT, { recursive: true });
 const shop = args.shop.replace(/\/$/, "");
-const admin = args.admin.replace(/\/$/, "");
+/** `--admin` is the shop's page on the one admin host (`<origin>/<shop>`); sign-in is at the origin's root. */
+const adminUrl = new URL(args.admin);
+const admin = adminUrl.origin;
+const adminLogin = `${admin}/login?next=${encodeURIComponent(adminUrl.pathname.replace(/\/$/, ""))}`;
 const via = (args.via ?? args.shop).replace(/\/$/, "");
 const only = args.only ? new Set(args.only.split(",")) : null;
 
@@ -183,7 +186,7 @@ async function openEditor(browser) {
         });
     }
     const page = await context.newPage();
-    await page.goto(`${admin}/login`, { waitUntil: "load", timeout: 180_000 });
+    await page.goto(adminLogin, { waitUntil: "load", timeout: 180_000 });
     await page.waitForSelector("#login-email", { timeout: 180_000 });
     await page.fill("#login-email", args.email);
     await page.fill("#login-password", args.password);
@@ -193,7 +196,8 @@ async function openEditor(browser) {
     await page.evaluate((value) => {
         const form = document.createElement("form");
         form.method = "POST";
-        form.action = "/api/composer/launch";
+        /** The launch route is per shop (`/api/composer/<shop>/launch`); the page is on `/<shop>/…`. */
+        form.action = location.pathname.replace(/^\/(?:en\/)?([^/]+).*$/, "/api/composer/$1/launch");
         form.target = "_blank";
         for (const [name, v] of [
             ["csrf", value],

@@ -1,3 +1,5 @@
+import { shopPath } from "./lib.mjs";
+
 /**
  * What each app is measured on, built from the fixtures `stack.mjs` read out of the database copy
  * (ids and slugs of the shop under test). Persian (default locale) only.
@@ -12,61 +14,83 @@
  * - `vitals` (web): the 6 storefront routes for Web Vitals.
  */
 export function routesFor(app, fx) {
-    const enc = (s) => encodeURI(s);
-    if (app === "admin") {
-        const dev = ["/dashboard", "/products", `/products/${fx.productId}`, "/orders", `/orders/${fx.orderId}`, "/analytics"];
-        const crawl = [
+    if (app === "admin") return prefixAdmin(adminRoutes(fx));
+    return otherRoutes(app, fx);
+}
+
+/**
+ * The admin's shop pages live under `/<shop>` on the one admin host (`shopPath`), so every route of
+ * the plan, the HMR page included, gains that prefix; the client-navigation and RSC checks then
+ * compare against the paths the browser really requests.
+ */
+function prefixAdmin(plan) {
+    const out = {};
+    for (const [key, value] of Object.entries(plan)) {
+        if (Array.isArray(value)) out[key] = value.map((route) => shopPath("admin", route));
+        else if (key === "hmr") out[key] = { ...value, route: shopPath("admin", value.route) };
+        else out[key] = value;
+    }
+    return out;
+}
+
+/** The admin's plan, written as shop-relative paths (`prefixAdmin` adds the shop). */
+function adminRoutes(fx) {
+    const dev = ["/dashboard", "/products", `/products/${fx.productId}`, "/orders", `/orders/${fx.orderId}`, "/analytics"];
+    const crawl = [
+        "/dashboard",
+        "/products",
+        `/products/${fx.productId}`,
+        "/products/new",
+        "/products/categories",
+        "/products/brands",
+        "/products/tags",
+        "/products/attributes",
+        `/products/attributes/${fx.attributeId}`,
+        "/products/reviews",
+        "/orders",
+        `/orders/${fx.orderId}`,
+        "/orders/new",
+        "/customers",
+        `/customers/${fx.customerId}`,
+        "/coupons",
+        `/coupons/${fx.couponId}`,
+        "/marketing/collections",
+        "/marketing/deals",
+        "/media",
+        "/pages",
+        `/pages/${fx.pageId}`,
+        "/returns",
+        "/analytics",
+        "/analytics/revenue",
+        "/analytics/products",
+        "/settings",
+        "/payments",
+        "/shipping",
+        "/branding",
+    ];
+    return {
+        dev,
+        crawl,
+        hmr: { file: "src/components/PageHeader.tsx", anchor: "<h1", route: "/products" },
+        /** The sidebar's settings link opens `/settings/general` (`/settings` only redirects there). */
+        nav: ["/dashboard", "/orders", "/products", "/customers", "/coupons", "/analytics", "/media", "/settings/general"],
+        lists: ["/products", "/orders", "/customers", "/coupons", "/products/reviews", "/pages"],
+        rsc: [
             "/dashboard",
             "/products",
             `/products/${fx.productId}`,
-            "/products/new",
-            "/products/categories",
-            "/products/brands",
-            "/products/tags",
-            "/products/attributes",
-            `/products/attributes/${fx.attributeId}`,
-            "/products/reviews",
             "/orders",
             `/orders/${fx.orderId}`,
-            "/orders/new",
             "/customers",
-            `/customers/${fx.customerId}`,
-            "/coupons",
-            `/coupons/${fx.couponId}`,
-            "/marketing/collections",
-            "/marketing/deals",
-            "/media",
-            "/pages",
-            `/pages/${fx.pageId}`,
-            "/returns",
             "/analytics",
-            "/analytics/revenue",
-            "/analytics/products",
-            "/settings",
-            "/payments",
-            "/shipping",
-            "/branding",
-        ];
-        return {
-            dev,
-            crawl,
-            hmr: { file: "src/components/PageHeader.tsx", anchor: "<h1", route: "/products" },
-            /** The sidebar's settings link opens `/settings/general` (`/settings` only redirects there). */
-            nav: ["/dashboard", "/orders", "/products", "/customers", "/coupons", "/analytics", "/media", "/settings/general"],
-            lists: ["/products", "/orders", "/customers", "/coupons", "/products/reviews", "/pages"],
-            rsc: [
-                "/dashboard",
-                "/products",
-                `/products/${fx.productId}`,
-                "/orders",
-                `/orders/${fx.orderId}`,
-                "/customers",
-                "/analytics",
-                /** `/settings` itself is a routing-layer redirect (no body); measure the page it lands on. */
-                "/settings/general",
-            ],
-        };
-    }
+            /** `/settings` itself is a routing-layer redirect (no body); measure the page it lands on. */
+            "/settings/general",
+        ],
+    };
+}
+
+function otherRoutes(app, fx) {
+    const enc = (s) => encodeURI(s);
     if (app === "platform") {
         const dev = ["/", "/tenants", `/tenants/${fx.tenantId}`, "/billing", "/plans", "/infrastructure"];
         const distinct = [

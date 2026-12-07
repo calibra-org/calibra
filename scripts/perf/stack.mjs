@@ -228,7 +228,9 @@ function env() {
             `http://${HOSTS.platform}`,
             `http://localhost:${PORTS.admin}`,
         ].join(","),
-        ADMIN_URL_TEMPLATE: `http://{slug}.admin.localhost:${PORTS.admin}`,
+        /** The one admin host (`admin.localhost:<port>/<shop>/…`); a spin's old per-shop template is dropped. */
+        ADMIN_ORIGIN: `http://${HOSTS.admin}`,
+        ADMIN_URL_TEMPLATE: undefined,
         SHOP_URL_TEMPLATE: `http://{slug}.shops.localhost:${PORTS.web}`,
         STOREFRONT_INTERNAL_URL: `http://localhost:${PORTS.web}`,
         DEV_OBSERVABILITY: "false",

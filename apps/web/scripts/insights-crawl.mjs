@@ -38,8 +38,8 @@
  *   `--only-exact <path>` (repeatable) adds routes whose path is exactly that (`/`, `/account`).
  *   Crawl in batches on a small machine: `next dev` keeps every compiled route in memory.
  * - `--admin-email`, `--admin-password`, `--admin-origin`: also crawl `/__editor` with a real
- *   editor session (the admin's Composer handoff; the origin is the shop's admin origin the API
- *   accepts the handoff from, e.g. http://electro.admin.localhost:3001).
+ *   editor session (the admin's Composer handoff; the origin is the one admin origin the API
+ *   accepts the handoff from, e.g. http://admin.localhost:3001).
  * - `--server-log <file>`: the dev server's output, for source locations.
  * - `--json <file>`: write every finding as JSON.
  * - `--settle <ms>`: wait after each visit for late console replays (default 2000).
@@ -134,8 +134,9 @@ async function apiGet(pathname, token) {
 }
 
 /** An API write through the shop's tenant; answers `{ status, body }`. */
-async function apiSend(method, pathname, body, token) {
-    const headers = { "X-Raayti-Tenant": TENANT, "Content-Type": "application/json", Accept: "application/json" };
+async function apiSend(method, pathname, body, token, { tenant = TENANT } = {}) {
+    const headers = { "Content-Type": "application/json", Accept: "application/json" };
+    if (tenant) headers["X-Raayti-Tenant"] = tenant;
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`${API}${pathname}`, {
         method,
@@ -179,10 +180,10 @@ async function signInWithOtp(phone) {
     return token;
 }
 
-/** Signs an admin in; answers the bearer token. */
+/** Signs a staff account in (one global sign-in, no shop header); answers its `act_` bearer token. */
 async function adminToken(email, password) {
-    const res = await apiSend("POST", "/api/v1/auth/login", { email, password });
-    const token = res.body?.token?.value;
+    const res = await apiSend("POST", "/api/v1/staff/auth/login", { email, password }, undefined, { tenant: null });
+    const token = res.body?.data?.token?.value;
     if (!token) throw new Error(`admin sign-in failed (${res.status})`);
     return token;
 }
@@ -495,7 +496,7 @@ async function openEditor(context) {
     const t = startUrl ? new URL(startUrl).searchParams.get("t") : null;
     if (!t) throw new Error(`composer handoff failed (${handoff.status})`);
     const adminOrigin = args["admin-origin"];
-    if (!adminOrigin) throw new Error("--admin-origin (the shop's admin origin the API accepts) is required for the editor");
+    if (!adminOrigin) throw new Error("--admin-origin (the one admin origin the API accepts) is required for the editor");
     const res = await context.request.post(`${BASE}/__editor/start`, {
         form: { t, locale: "fa" },
         headers: { Origin: adminOrigin },

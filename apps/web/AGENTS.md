@@ -91,7 +91,7 @@ Phone feel (bazaar, needs a running shop): `node apps/web/scripts/native-feel.mj
 
 ## Try a real purchase locally
 
-1. `just spin`, then open the admin for aurora (`https://aurora.admin.local.raayti.localhost:13143`, `admin@bulk.raayti.dev` / `Passw0rd1!`).
+1. `just spin`, then open the admin for aurora (`https://admin.local.raayti.localhost:13143/aurora`, `admin@bulk.raayti.dev` / `Passw0rd1!`).
 2. **Settings → Payments → درگاه آزمایشی (mock PSP)**: enable it. Cash on delivery is on by default; bank transfer shows its IBAN at checkout once filled in.
 3. **Settings → Advanced → checkout return URLs**: success `https://aurora.web.local.raayti.localhost:13143/checkout/success`, failed `…/checkout/failed`. Left empty, dev returns land on the API's own `/__mock/shop/checkout/*` pages instead of the shop.
 4. Open the shop, add something to the cart, try a code (the bulk seed has `BULK_WELCOME10`, `BULK_SUMMER15`, …), go to checkout.

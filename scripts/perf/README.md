@@ -25,7 +25,7 @@ node scripts/perf/stack.mjs down --out $OUT               # stop the API, drop t
 | `pgss-reset` / `pgss-top --label x` | statement statistics of the copy between the two calls (see below) |
 | `api-down`, `db-down`, `down` | stop / drop |
 
-Ports: API 14501, web 14502, admin 14503, platform 14504 (`PERF_PORT_BASE` shifts them; `next start` sits on the app's port + 50 behind the edge emulator). Two agents measuring side by side each set their own `PERF_DB` and `PERF_PORT_BASE`. Hosts: `electro.shops.localhost`, `electro.admin.localhost`, `localhost` (Chromium resolves `*.localhost` to loopback). The env files carry a marker line; `stack.mjs env` refuses to overwrite env files it did not write unless `--force`.
+Ports: API 14501, web 14502, admin 14503, platform 14504 (`PERF_PORT_BASE` shifts them; `next start` sits on the app's port + 50 behind the edge emulator). Two agents measuring side by side each set their own `PERF_DB` and `PERF_PORT_BASE`. Hosts: `electro.shops.localhost`, `admin.localhost` (one admin host: every admin route is measured under `/electro/…`, the BFF under `/api/admin/electro/…`, and the API env gets `ADMIN_ORIGIN=http://admin.localhost:<port>`), `localhost` (Chromium resolves `*.localhost` to loopback). The env files carry a marker line; `stack.mjs env` refuses to overwrite env files it did not write unless `--force`.
 
 **Statement statistics.** `pg_stat_statements` needs `shared_preload_libraries`, which means restarting the shared CI container, so the copy (and only the copy) gets `log_min_duration_statement = 0` through `ALTER DATABASE`, and `pgss-top` folds the server log into the same shape (calls, total / mean / max execution time per normalized statement).
 

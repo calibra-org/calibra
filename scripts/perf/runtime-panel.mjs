@@ -34,7 +34,7 @@
  * `api` needs `crawl` (it picks the endpoints from the crawl's access log).
  *
  * "Settled" counts the panel's own skeletons (`[data-slot=skeleton]`, `[aria-busy=true]`) inside
- * `<main>` that are on screen (a lazy widget parked below the fold does not count) and BFF calls (`/api/admin/*`, `/api/platform/*`); the transmit SSE stream is ignored.
+ * `<main>` that are on screen (a lazy widget parked below the fold does not count) and BFF calls (`/api/admin/<shop>/*`, `/api/platform/*`); the transmit SSE stream is ignored.
  * Writes `<out>/runtime-<app>.json`, `<out>/pgss-<app>-crawl.json` and `<out>/runtime-<app>.log`.
  */
 import { execFileSync } from "node:child_process";
@@ -48,6 +48,7 @@ import {
     SHOP,
     acquirePerfLock,
     baseUrl,
+    bffPrefixFor,
     cookieHeader,
     gzipSize,
     machine,
@@ -56,6 +57,7 @@ import {
     parseArgs,
     playwright,
     readState,
+    shopPath,
     signIn,
     sleep,
     startNextProduction,
@@ -90,7 +92,8 @@ const ALL_PHASES = [
 const phases = new Set(args.phases ? String(args.phases).split(",") : ALL_PHASES);
 const outName = args.label ? `runtime-${app}-${args.label}` : `runtime-${app}`;
 const dir = APP_DIR(app);
-const bffPrefix = app === "admin" ? "/api/admin/" : "/api/platform/";
+/** The admin BFF carries the shop in its path (`/api/admin/<shop>/…`). */
+const bffPrefix = bffPrefixFor(app);
 const apiPrefix = app === "admin" ? "/api/v1/admin/" : "/api/v1/platform/";
 const accessLog = state.env.accessLog;
 const stack = (...argv) =>
@@ -327,9 +330,13 @@ async function listLoads(context, listRoutes, n, profile = null) {
 /** Pages whose heaviest part loads lazily, and the selector that is there once it is drawn. */
 const HEAVY = {
     admin: [
-        { name: "revenue chart", route: "/analytics/revenue", selector: "main .recharts-surface" },
-        { name: "audience charts", route: "/analytics/audience", selector: "main .recharts-surface" },
-        { name: "product editor", route: `/products/${state.fixtures.productId}`, selector: "main .ProseMirror" },
+        { name: "revenue chart", route: shopPath("admin", "/analytics/revenue"), selector: "main .recharts-surface" },
+        { name: "audience charts", route: shopPath("admin", "/analytics/audience"), selector: "main .recharts-surface" },
+        {
+            name: "product editor",
+            route: shopPath("admin", `/products/${state.fixtures.productId}`),
+            selector: "main .ProseMirror",
+        },
     ],
     platform: [
         { name: "infrastructure chart", route: "/infrastructure", selector: "main .recharts-surface" },
@@ -381,7 +388,7 @@ const PROBES = {
     admin: [
         {
             name: "select-all (products)",
-            route: "/products",
+            route: shopPath("admin", "/products"),
             ready: firstRowProbe,
             act: (p) => p.locator('main thead [role="checkbox"]').first().click(),
             done: () =>
@@ -391,7 +398,7 @@ const PROBES = {
         },
         {
             name: "tab switch (orders)",
-            route: "/orders",
+            route: shopPath("admin", "/orders"),
             ready: firstRowProbe,
             act: (p) => p.locator('main [role="tab"][aria-selected="false"]').first().click(),
             done: () => {
@@ -401,7 +408,7 @@ const PROBES = {
         },
         {
             name: "type 6 chars (product search)",
-            route: "/products",
+            route: shopPath("admin", "/products"),
             ready: firstRowProbe,
             act: async (p) => {
                 const box = p.locator('main input[type="search"], main input[placeholder]').first();
@@ -415,7 +422,7 @@ const PROBES = {
         },
         {
             name: "open quick edit (products)",
-            route: "/products",
+            route: shopPath("admin", "/products"),
             ready: firstRowProbe,
             act: async (p) => {
                 const row = p.locator("main tbody tr").first();
@@ -601,7 +608,7 @@ try {
      * cache-busting parameter are exactly right. Prefetch responses are not counted.
      */
     const cookie = await cookieHeader(context, baseUrl(app));
-    const neutral = app === "admin" ? "/profile" : "/settings";
+    const neutral = app === "admin" ? "/account" : "/settings";
     if (phases.has("payloads")) report.payloads = [];
     for (const route of phases.has("payloads") ? routes.rsc : []) {
         const t0 = performance.now();
@@ -668,7 +675,8 @@ try {
         byRoute.set(l.route, e);
     }
     const top = [...byRoute.values()].sort((a, b) => b.calls - a.calls).slice(0, 15);
-    const sessionCookie = (await context.cookies(baseUrl(app))).find((c) => c.name === `${app}_session`);
+    /** `__Host-` prefixed in a production build (`next start`), plain in dev. */
+    const sessionCookie = (await context.cookies(baseUrl(app))).find((c) => c.name.replace(/^__Host-/, "") === `${app}_session`);
     const token = sessionCookie ? JSON.parse(decodeURIComponent(sessionCookie.value)).token : null;
     const directHeaders = {
         authorization: `Bearer ${token}`,
