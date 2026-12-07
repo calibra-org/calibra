@@ -161,6 +161,7 @@ function changeSetOf(kind: WritePlanKind, renders: readonly OperationRender[], i
         bulkItems: bulk ? itemCounts.reduce((sum, count) => sum + count, 0) : undefined,
         trash: renders.reduce((sum, render) => sum + render.trash, 0),
         prices: renders.flatMap((render) => render.prices),
+        discounts: renders.flatMap((render) => render.discounts ?? []),
     };
 }
 

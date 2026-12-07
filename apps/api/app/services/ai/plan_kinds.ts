@@ -3,17 +3,30 @@ import { DateTime } from "luxon";
 
 import type { Capability } from "#authz/capabilities";
 import { AiErrors } from "#exceptions/ai_error";
+import Coupon from "#models/coupon";
+import Deal from "#models/deal";
 import Product from "#models/product";
+import ProductVariation from "#models/product_variation";
 import { loadProductDeals, productEffectivePrice } from "#services/ai/budget_service";
-import type { PriceChange } from "#services/ai/budget_service";
+import type { DiscountChange, PriceChange } from "#services/ai/budget_service";
+import {
+    couponDiscountChange,
+    couponDiscountTarget,
+    type CouponDiscountFields,
+    dealDiscountChange,
+    dealPriceChange,
+} from "#services/ai/discount_changes";
 import { PLAN_LIMITS } from "#services/ai/plan_types";
 import type { PlanKind, PlanOperationInput, RenderedItem, RenderedPlan } from "#services/ai/plan_types";
+import { preloadDeals } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
 import { loadShopCalendar } from "#services/shipping/shop_calendar";
+import { adminDealCreateValidator, adminDealUpdateValidator } from "#validators/admin/deal_validator";
 import { adminDeliverySlotsUpdateValidator } from "#validators/admin/delivery_slots_validator";
 import { adminShippingCalendarValidator } from "#validators/admin/shipping_validator";
 import { batchProductsValidator, updateProductValidator } from "#validators/catalog/product_validator";
 import { batchVariationsValidator, createVariationValidator } from "#validators/catalog/variation_validator";
+import { createCouponValidator, updateCouponValidator } from "#validators/coupons/coupon_validator";
 
 /**
  * The plan kinds (`docs/mcp.md` §4.6 step 1): for each write kind, the routes it may contain and, per
@@ -32,6 +45,8 @@ export interface OperationRender {
     items: RenderedItem[];
     skipped: RenderedPlan["skipped"];
     prices: PriceChange[];
+    /** Coupon and deal discounts the operation sets (`coupon_max_percent`, `coupon_max_fixed_rial`). */
+    discounts?: DiscountChange[];
     /** Items the operation trashes or deletes (`trash_per_day`). */
     trash: number;
     affected?: Record<string, number>;
@@ -513,10 +528,138 @@ const DESTRUCTIVE_ROUTES: Readonly<Record<string, PlanRouteSpec>> = {
     },
 };
 
+/** A coupon write for `over_budget`: the route's own validator, never shopper emails. */
+function couponRoute(method: "POST" | "PATCH"): PlanRouteSpec {
+    return {
+        method,
+        capability: "marketing.manage",
+        async check(body, field) {
+            if (!isRecord(body) || Object.keys(body).length === 0) throw AiErrors.fieldForbidden(field, "empty");
+            if (Array.isArray(body.email_restrictions) && body.email_restrictions.length > 0) {
+                throw AiErrors.fieldForbidden(`${field}.email_restrictions`);
+            }
+            await (method === "POST" ? createCouponValidator : updateCouponValidator).validate(body);
+            return 1;
+        },
+        async render(trx, body, params) {
+            const record = body as CouponDiscountFields & { code?: string };
+            const out = emptyRender();
+            let coupon: Coupon | null = null;
+            if (params.id !== undefined) {
+                coupon = await Coupon.query({ client: trx })
+                    .where("id", Number(params.id))
+                    .whereNull("deleted_at")
+                    .preload("productConstraints")
+                    .preload("categoryConstraints")
+                    .first();
+                if (!coupon) {
+                    out.skipped.push({ entity_kind: "coupon", entity_id: Number(params.id), reason: "not_found" });
+                    return out;
+                }
+            }
+            const target = couponDiscountTarget(record, coupon);
+            const discount = await couponDiscountChange(target);
+            out.items.push({
+                entity_kind: "coupon",
+                entity_id: coupon ? Number(coupon.id) : 0,
+                name: record.code ?? coupon?.code ?? null,
+                before: coupon
+                    ? {
+                          discount_type: coupon.discountType,
+                          amount_minor: numeric(coupon.amountMinor),
+                          amount_percent: numeric(coupon.amountPercent),
+                      }
+                    : {},
+                after: {
+                    discount_type: target.type ?? null,
+                    amount_minor: target.amountMinor,
+                    amount_percent: target.amountPercent,
+                },
+            });
+            if (discount) out.discounts = [discount];
+            return out;
+        },
+    };
+}
+
 /**
- * `over_budget`: one tier-1 operation that answered `E_AI_BUDGET_EXCEEDED` with `approvable: true`.
- * v1 covers the price-drift write (`product_update`'s price fields) and the trash budget
- * (`product_trash`); coupon and deal writes are not plannable yet.
+ * A deal write for `over_budget`: the route's own validator; renders the discount and the change to
+ * the target's effective price as the write would check them (`applyDealWrite`).
+ */
+function dealRoute(method: "POST" | "PATCH"): PlanRouteSpec {
+    return {
+        method,
+        capability: "catalog.manage",
+        async check(body, field) {
+            if (!isRecord(body) || Object.keys(body).length === 0) throw AiErrors.fieldForbidden(field, "empty");
+            await (method === "POST" ? adminDealCreateValidator : adminDealUpdateValidator).validate(body);
+            return 1;
+        },
+        async render(trx, body, params) {
+            const record = body as Body;
+            const out = emptyRender();
+            let stored: Deal | null = null;
+            if (params.id !== undefined) {
+                stored = await Deal.query({ client: trx }).where("id", Number(params.id)).first();
+                if (!stored) {
+                    out.skipped.push({ entity_kind: "deal", entity_id: Number(params.id), reason: "not_found" });
+                    return out;
+                }
+            }
+            const productId = stored ? Number(stored.productId) : Number(record.product_id);
+            const variationId = stored ? numeric(stored.variationId) : numeric(record.variation_id);
+            const product = await Product.query({ client: trx })
+                .where("id", productId)
+                .whereNull("deleted_at")
+                .preload("deals", preloadDeals)
+                .first();
+            const variation =
+                product && variationId !== null
+                    ? await ProductVariation.query({ client: trx })
+                          .where("id", variationId)
+                          .where("product_id", productId)
+                          .whereNull("deleted_at")
+                          .first()
+                    : null;
+            if (!product || (variationId !== null && !variation)) {
+                out.skipped.push({ entity_kind: "deal", entity_id: Number(stored?.id ?? 0), reason: "target_not_found" });
+                return out;
+            }
+            const regular = numeric(resolvePrice(product as never, variation ?? undefined, DateTime.utc(), []).regularPrice);
+            const dealPrice = numeric(record.deal_price) ?? numeric(stored?.dealPrice) ?? 0;
+            if (regular === null || dealPrice >= regular) {
+                out.skipped.push({ entity_kind: "deal", entity_id: Number(stored?.id ?? 0), reason: "price_not_below_regular" });
+                return out;
+            }
+            const isActive = typeof record.is_active === "boolean" ? record.is_active : (stored?.isActive ?? true);
+            const priceChanged = stored === null || numeric(stored.dealPrice) !== dealPrice;
+            const price = dealPriceChange(product, variation, {
+                id: stored ? Number(stored.id) : null,
+                variationId,
+                dealPriceRial: dealPrice,
+                isActive,
+            });
+            if (priceChanged) out.discounts = [dealDiscountChange(regular, dealPrice)];
+            if (priceChanged || stored?.isActive !== isActive) out.prices.push(price);
+            const name = (await productNames(trx, [productId])).get(productId) ?? null;
+            out.items.push({
+                entity_kind: "deal",
+                entity_id: stored ? Number(stored.id) : 0,
+                name,
+                before: stored
+                    ? { deal_price: numeric(stored.dealPrice), is_active: stored.isActive, effective_price: price.before }
+                    : { effective_price: price.before },
+                after: { deal_price: dealPrice, is_active: isActive, effective_price: price.after },
+            });
+            return out;
+        },
+    };
+}
+
+/**
+ * `over_budget`: one tier-1 operation that answered `E_AI_BUDGET_EXCEEDED` with `approvable: true`:
+ * the price-drift writes (`product_update`'s price fields, a variation batch, a deal's price), the
+ * trash budget (`product_trash`) and the coupon budgets (coupon and deal discounts).
  */
 const OVER_BUDGET_ROUTES: Readonly<Record<string, PlanRouteSpec>> = {
     "admin.products.patch": {
@@ -543,6 +686,11 @@ const OVER_BUDGET_ROUTES: Readonly<Record<string, PlanRouteSpec>> = {
             return productsBatch.render(trx, { delete: [Number(params.id)] }, params);
         },
     },
+    "admin.variations.batch": variationsBatch,
+    "admin.coupons.store": couponRoute("POST"),
+    "admin.coupons.patch": couponRoute("PATCH"),
+    "admin.deals.store": dealRoute("POST"),
+    "admin.deals.update": dealRoute("PATCH"),
 };
 
 export const PLAN_KIND_SPECS: Readonly<Record<WritePlanKind, PlanKindSpec>> = {

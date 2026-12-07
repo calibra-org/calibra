@@ -6,7 +6,8 @@ import { BusinessRuleException } from "#exceptions/domain_exceptions";
 import Deal from "#models/deal";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
-import { BudgetService } from "#services/ai/budget_service";
+import { BudgetService, loadProductDeals } from "#services/ai/budget_service";
+import { dealDiscountChange, dealPriceChange } from "#services/ai/discount_changes";
 import { percentOffPrice } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
 import { currentTrx, maybeTenantId } from "#services/tenant_context";
@@ -174,12 +175,7 @@ export async function applyDealWrite(ctx: HttpContext, deal: Deal, payload: Deal
     }
     if (ctx.mcp && (isNew || Number(deal.dealPrice) !== nextPrice)) {
         /** A deal is a discount for the AI budgets (`docs/mcp.md` §7.4): percent off and Rial off. */
-        const off = Number(regular) - nextPrice;
-        await BudgetService.checkDiscount(ctx.mcp, {
-            percent: Math.round((off * 10_000) / Number(regular)) / 100,
-            fixedRial: off,
-            lowestPriceRial: null,
-        });
+        await BudgetService.checkDiscount(ctx.mcp, dealDiscountChange(Number(regular), nextPrice));
     }
 
     const start = payload.starts_at === undefined ? deal.startsAt : parseInstant(ctx, payload.starts_at, "starts_at");
@@ -205,6 +201,24 @@ export async function applyDealWrite(ctx: HttpContext, deal: Deal, payload: Deal
     if (!isNew && Number(deal.$original.dealPrice) === Number(deal.dealPrice)) deal.dealPrice = deal.$original.dealPrice;
 
     await assertNoOverlap(ctx, deal, start, end);
+
+    if (ctx.mcp && (isNew || "dealPrice" in deal.$dirty || "isActive" in deal.$dirty)) {
+        /**
+         * The deal price is the target's selling price while it runs: a grant's new deal, new deal
+         * price or switch flip is held to the price-drift budget (a window-only edit keeps the price a
+         * person or an earlier checked write set).
+         */
+        await loadProductDeals(product);
+        await BudgetService.checkPriceChange(
+            ctx.mcp,
+            dealPriceChange(product, variation, {
+                id: isNew ? null : Number(deal.id),
+                variationId: variation === null ? null : Number(variation.id),
+                dealPriceRial: nextPrice,
+                isActive: deal.isActive,
+            }),
+        );
+    }
 
     const changed = isNew || deal.$isDirty;
     if (changed) await deal.save();

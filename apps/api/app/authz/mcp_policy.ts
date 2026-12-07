@@ -133,6 +133,8 @@ const COUPON_MASK: McpPii = { mode: "mask", fields: ["email_restrictions"] };
 
 const TRASH: readonly AiBudgetMetric[] = ["trash_per_day"];
 const DISCOUNT_BUDGETS: readonly AiBudgetMetric[] = ["coupon_max_percent", "coupon_max_fixed_rial"];
+/** A deal is a discount and sets its target's selling price while it runs. */
+const DEAL_BUDGETS: readonly AiBudgetMetric[] = [...DISCOUNT_BUDGETS, "price_drift_max_pct"];
 /** A destructive_preview route: always a claimed plan operation (§5.8). */
 const DESTRUCTIVE: McpRoutePolicy = { access: "write", tier: 2, pii: NO_BODY, budgets: TRASH };
 const DESTRUCTIVE_REPLACE: McpRoutePolicy = { access: "write", tier: 2, pii: SHOP_CONFIG };
@@ -330,8 +332,8 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.collections.index": { access: "read", pii: MERCHANDISING_ROWS },
     "admin.banners.index": { access: "read", pii: none("banner sections of the storefront design") },
     "admin.bannerPlacements.index": { access: "read", pii: SHOP_CONFIG },
-    "admin.deals.store": { access: "write", pii: MERCHANDISING_ROWS, budgets: DISCOUNT_BUDGETS },
-    "admin.deals.update": { access: "write", pii: MERCHANDISING_ROWS, budgets: DISCOUNT_BUDGETS },
+    "admin.deals.store": { access: "write", pii: MERCHANDISING_ROWS, budgets: DEAL_BUDGETS },
+    "admin.deals.update": { access: "write", pii: MERCHANDISING_ROWS, budgets: DEAL_BUDGETS },
     "admin.collections.store": { access: "write", pii: MERCHANDISING_ROWS },
     "admin.collections.update": { access: "write", pii: MERCHANDISING_ROWS },
     "admin.collections.preview": { access: "read", pii: CATALOG_ROWS },

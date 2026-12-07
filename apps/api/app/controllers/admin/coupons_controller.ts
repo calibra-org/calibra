@@ -12,7 +12,8 @@ import CouponProductConstraint from "#models/coupon_product_constraint";
 import CouponRedemption from "#models/coupon_redemption";
 import CouponTranslation from "#models/coupon_translation";
 import { recordAudit } from "#services/admin_audit_log_service";
-import { BudgetService, lowestEffectivePrice } from "#services/ai/budget_service";
+import { BudgetService } from "#services/ai/budget_service";
+import { couponDiscountChange, couponDiscountTarget } from "#services/ai/discount_changes";
 import { assertShopperTextsSafe, translationTexts } from "#services/ai/dlp";
 import { grantOf, refuseForGrant } from "#services/ai/field_refusals";
 import { exportCouponsToCsv } from "#services/coupon_csv_exporter";
@@ -27,11 +28,6 @@ import { batchCouponValidator, createCouponValidator, updateCouponValidator } fr
 
 type CreatePayload = Awaited<ReturnType<typeof createCouponValidator.validate>>;
 type UpdatePayload = Awaited<ReturnType<typeof updateCouponValidator.validate>>;
-
-/** The ids a constraint list includes. */
-function included<T extends { mode: string }>(list: readonly T[], id: (row: T) => number): number[] {
-    return list.filter((row) => row.mode === "include").map(id);
-}
 
 /**
  * A grant request's coupon write (`docs/mcp.md` §4.9.5, §7.4): no email restrictions (the shopper
@@ -51,35 +47,15 @@ async function assertGrantCoupon(ctx: HttpContext, payload: CreatePayload | Upda
         await coupon.load("productConstraints");
         await coupon.load("categoryConstraints");
     }
-    const type = payload.discount_type ?? coupon?.discountType;
-    const productIds =
-        payload.product_constraints !== undefined
-            ? included(payload.product_constraints, (row) => row.product_id)
-            : included(coupon?.productConstraints ?? [], (row) => Number(row.productId));
-    const categoryIds =
-        payload.category_constraints !== undefined
-            ? included(payload.category_constraints, (row) => row.category_id)
-            : included(coupon?.categoryConstraints ?? [], (row) => Number(row.categoryId));
-    if (type === "fixed_product" && productIds.length === 0 && categoryIds.length === 0) {
+    const target = couponDiscountTarget(payload, coupon);
+    if (target.type === "fixed_product" && target.productIds.length === 0 && target.categoryIds.length === 0) {
         refuseForGrant(ctx, "product_constraints", "fixed_product_needs_targets");
     }
     const stored = new Map((coupon?.translations ?? []).map((row) => [row.locale, { description: row.description }]));
     await assertShopperTextsSafe(translationTexts(payload.translations as never, ["description"], stored), mcp);
 
-    const amountMinor = payload.amount_minor !== undefined ? payload.amount_minor : (coupon?.amountMinor ?? null);
-    const amountPercent =
-        payload.amount_percent !== undefined
-            ? payload.amount_percent
-            : coupon?.amountPercent === null || coupon?.amountPercent === undefined
-              ? null
-              : Number(coupon.amountPercent);
-    if (type === "percent") {
-        await BudgetService.checkDiscount(mcp, { percent: amountPercent, fixedRial: null, lowestPriceRial: null });
-    } else if (type === "fixed_cart" || type === "fixed_product") {
-        const fixedRial = amountMinor === null ? null : Number(amountMinor);
-        const lowest = type === "fixed_product" ? await lowestEffectivePrice(productIds, categoryIds) : null;
-        await BudgetService.checkDiscount(mcp, { percent: null, fixedRial, lowestPriceRial: lowest });
-    }
+    const discount = await couponDiscountChange(target);
+    if (discount) await BudgetService.checkDiscount(mcp, discount);
 }
 
 /** Defaults retained for the redemptions sub-endpoint (the main list now flows via TableView). */
