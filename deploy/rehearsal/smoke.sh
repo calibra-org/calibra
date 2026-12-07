@@ -87,11 +87,15 @@ check "the admin sends a nonce CSP and no framing" 'grep -qi "^content-security-
 req https "admin.$DOMAIN" "/$SLUG/"
 check "the shop's admin path answers" '[[ "$STATUS" =~ ^(200|30[0-9])$ ]]'
 # The old per-shop hosts stay and 308 to the path form, path and query kept, from the configured host.
+# The origin is built the way the admin builds it: a `*.localhost` admin (the rehearsal) keeps the
+# port the request came in on, which curl names in Host unless it is 443; a real domain never does.
+ADMIN_ORIGIN="https://admin.$DOMAIN"
+[[ "$DOMAIN" == *localhost && "$HTTPS_PORT" != 443 ]] && ADMIN_ORIGIN="$ADMIN_ORIGIN:$HTTPS_PORT"
 req https "$SLUG.admin.$DOMAIN" "/orders?x=1"
-check "the old shop admin host 308s to admin.$DOMAIN/$SLUG/orders?x=1" '[ "$STATUS" = 308 ] && grep -qi "^location: https://admin.$DOMAIN/$SLUG/orders?x=1" <(tr -d "\r" <"$HDRS")'
+check "the old shop admin host 308s to admin.$DOMAIN/$SLUG/orders?x=1" '[ "$STATUS" = 308 ] && grep -qiF "location: $ADMIN_ORIGIN/$SLUG/orders?x=1" <(tr -d "\r" <"$HDRS" | grep -i "^location:")'
 check "the old host's redirect is never cached and sends no referrer" 'grep -qi "^cache-control: no-store" "$HDRS" && grep -qi "^referrer-policy: no-referrer" "$HDRS"'
 req https "$SLUG.admin.$DOMAIN" "/api/signup-handoff?code=x"
-check "the old host's signup handoff 308s to the root-level handoff" '[ "$STATUS" = 308 ] && grep -qi "^location: https://admin.$DOMAIN/api/signup-handoff?code=x" <(tr -d "\r" <"$HDRS")'
+check "the old host's signup handoff 308s to the root-level handoff" '[ "$STATUS" = 308 ] && grep -qiF "location: $ADMIN_ORIGIN/api/signup-handoff?code=x" <(tr -d "\r" <"$HDRS" | grep -i "^location:")'
 req https "$SLUG.admin.$DOMAIN" "/api/admin/orders"
 check "the old host refuses stale API calls (404 E_MOVED)" '[ "$STATUS" = 404 ] && grep -q E_MOVED "$BODY"'
 req https "$SLUG.$SHOP_DOMAIN" /
