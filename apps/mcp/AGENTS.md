@@ -1,0 +1,82 @@
+# AGENTS.md: apps/mcp
+
+`@raayti/mcp` is the Raayti MCP server: a stateless Node service at `https://mcp.<domain>/mcp` that lets one team member's AI app work in one shop. The binding design is [`docs/mcp.md`](../../docs/mcp.md). Read §2.2 (this service), §5.1 (the tool contract) and §6 (conventions) before adding or changing a tool. Repo-wide rules in the root `AGENTS.md` still apply.
+
+## Shape
+
+- `src/server.ts` is the entry. It creates a `node:http` server around one web-standard `fetch` (`src/http/router.ts`) through `toNodeHandler`, and shuts down gracefully on SIGTERM.
+- The router creates **one** `createMcpHandler` at boot. Its options are `legacy: "stateless"`, a 2 MB body cap and a factory that builds a fresh `McpServer` per request from the request's grant. Per request it never builds a new handler.
+- **Order of checks on `POST /mcp`:**
+  1. Host allowlist: a wrong Host gets **421**. This is built by hand, because the SDK's helper answers 403.
+  2. Origin allowlist: a disallowed browser origin gets 403.
+  3. `requireBearerAuth`, whose verifier calls the API's introspection.
+  4. Our `AuthInfo` goes into the handler.
+- **Answers to other requests:**
+  - `GET` and `DELETE /mcp` get 405 with `Allow: POST`.
+  - PRM is served at `/.well-known/oauth-protected-resource[/mcp]`.
+  - `/health/live` and `/health/ready` are open to all; `/metrics` is internal only.
+- **Re-auth challenges.** When a tool call hits a 401, or a read-only refusal on a read grant, the router answers the HTTP request with a bearer challenge (401 or 403 `insufficient_scope`) instead of the JSON-RPC body.
+  - It holds an SSE answer until the first `data:` event, so the challenge works in both eras.
+  - A tool that streamed progress first keeps its in-band tool error.
+- **No state is kept.** There is no database and no session, and introspection runs on every request with no cache. The per-grant call and concurrency limits in `src/mcp/limits.ts` are in-process. The API's limiters are authoritative.
+
+## Rules
+
+- **All API access goes through `src/lib/api.ts`.** It is the only `createAdminClient` call site. `.oxlintrc.json` enforces `raayti/no-direct-sdk-imports` at `error` for `apps/mcp/src/**`.
+  - Tools never call `fetch`. They call `ctx.api.request({ route, method, path, … })`.
+  - `route` is the API route name. It must be a key of `MCP_ROUTE_POLICY` in `apps/api/app/authz/mcp_policy.ts`; `src/tools/registry.test.ts` fails otherwise.
+- **Every grant header is set in one place,** `src/api/call.ts`: the assertion bearer, tenant, tool, request, `Idempotency-Key` and `traceparent`. API failures map to the stable codes of §6.6 in `src/api/errors.ts` and nowhere else.
+- **Conventions live in `src/conventions/`.** Use them; never hand-roll them in a tool.
+  - Money in is `{ amount, unit }` with an explicit unit; money out is `{ rial, toman, display }`.
+  - Dates out are `{ iso, jalali, display }`. Dates in are ISO or Jalali. Presets resolve in the shop zone with Jalali months and Saturday weeks.
+  - Cursors are opaque and bound to their filters.
+  - Each answer has a budget of about 24 KB, cut by `fitItems` with a `hint`.
+  - Text blocks are capped at 1,500 characters. `ok()` caps them.
+  - Shopper text is wrapped as `{ untrusted: { source, text } }`.
+- **Conventions fall back when the shop context is missing.** `conventionsOf(ctx)` reads `GET /admin/mcp/context`. If that call fails for a reason unrelated to the grant (it is a 501 stub until WP-1's follow-up lands), tools use Toman, Asia/Tehran and this process's clock.
+- **Tools:**
+  - One file per tool under `src/tools/<toolset>/`, listed in that set's `index.ts` in a fixed order. `ToolDefinition` in `src/tools/types.ts` is the contract.
+  - Inputs are `.strict()` zod objects. The output schema is the `outputSchema`.
+  - Descriptions are constant English, with Persian keywords up front. They never interpolate shop data.
+  - Visibility is a pure function of the grant (`toolsFor`). Write tools are hidden on read connections. The API re-checks everything.
+- **Telemetry:**
+  - Logs are JSON lines through `createLogger`, and every field and message passes through `redact`.
+  - Never log a token, an assertion, the service secret or an `Authorization` header.
+  - Metric names live in `METRIC`.
+- **Mirrors.** `CAPABILITY_MIN_ROLE` in `src/auth/grant.ts` mirrors the API's matrix, and `src/auth/introspection_types.ts` mirrors the API's introspection contract. Tests read the API files as text and fail on drift. Change both sides together.
+- `evals/` and `plugin/` belong to other packages (WP-10, WP-9).
+
+## Commands
+
+```sh
+pnpm --filter @raayti/mcp typecheck     # tsc --noEmit
+pnpm --filter @raayti/mcp test          # vitest (API mocked; no spin needed)
+pnpm --filter @raayti/mcp build         # tsdown → dist/server.mjs
+docker build -f apps/mcp/Dockerfile -t raayti-mcp .   # from the repo root
+```
+
+`pnpm --filter @raayti/mcp build` bundles the workspace packages into `dist/server.mjs`. `@raayti/sdk` and `@raayti/links` resolve to their `dist/`, so build those first. The Dockerfile does this already.
+
+## Spike results (WP-3, 2026-12-07)
+
+**Setup:**
+
+- `dist/server.mjs` ran locally on `127.0.0.1` with `MCP_ALLOWED_HOSTNAMES=127.0.0.1,localhost`.
+- It ran against a stub API that answered introspection as an active owner grant, `GET /admin/mcp/context` as the WP-1 501 stub, and every list as empty.
+- The client was `@modelcontextprotocol/client` with `StreamableHTTPClientTransport` and a static bearer `mat_…`.
+
+**Results:**
+
+| Era | Client option | Negotiated | `tools/list` | `tools/call orders_search` |
+| --- | --- | --- | --- | --- |
+| Legacy (client default) | none | `2025-11-25` | the six wave-1 tools, in registry order | ok, default conventions |
+| Modern | `versionNegotiation: { mode: { pin: "2026-07-28" } }` | `2026-07-28` | the same six tools | ok, default conventions |
+
+- **Both eras:** the server name is `raayti`, the instructions are 2,681 characters, and each MCP HTTP request was introspected once.
+- **Without a token:** the server answers 401 with `WWW-Authenticate: Bearer error="invalid_token", …, resource_metadata="…/.well-known/oauth-protected-resource/mcp"`.
+- **On SIGTERM:** the process exits cleanly.
+
+**Deferred:**
+
+- SSE through Caddy and the Claude Code CIMD round trip need the edge and the authorization server. They move to WP-5 and the staging rollout.
+- MCP Inspector against a live spin waits for WP-1's introspection and context endpoints to leave stub state.
