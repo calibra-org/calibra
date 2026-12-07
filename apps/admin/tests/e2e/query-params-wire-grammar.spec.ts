@@ -10,19 +10,39 @@ function normalize(params: URLSearchParams): string[] {
 }
 
 /**
- * The PR's headline contract: a pasted admin URL reproduces the byte-for-byte identical API
- * request. We deep-link to a list page with explicit wire-grammar params, capture the same-origin
- * proxy request the page issues, and assert its query string equals the address bar's — proving
- * there is no per-list conversion layer rewriting keys between the two.
+ * The products list always asks for its stock-status option counts. These shape the response, not
+ * the view, so they ride the request and never the address bar.
  */
-async function assertUrlEqualsRequest(page: Page, deepLink: string, resourcePath: string): Promise<Request> {
+const PRODUCTS_PROJECTION = ["facets=stock_status", "include=facet_counts"];
+
+/**
+ * The request's query minus `projection`, after checking every projection param is on it: what is
+ * left must equal the address bar's query.
+ */
+function viewState(req: Request, projection: readonly string[]): string[] {
+    const requestQs = normalize(new URL(req.url()).searchParams);
+    for (const param of projection) expect(requestQs).toContain(param);
+    return requestQs.filter((param) => !projection.includes(param));
+}
+
+/**
+ * The PR's headline contract: a pasted admin URL reproduces the identical API request. We deep-link
+ * to a list page with explicit wire-grammar params, capture the same-origin proxy request the page
+ * issues, and assert its query string equals the address bar's, apart from the list's fixed
+ * `projection` params — proving there is no per-list conversion layer rewriting keys between the two.
+ */
+async function assertUrlEqualsRequest(
+    page: Page,
+    deepLink: string,
+    resourcePath: string,
+    projection: readonly string[] = [],
+): Promise<Request> {
     const reqPromise = page.waitForRequest((req) => new URL(req.url()).pathname === resourcePath && req.method() === "GET");
     await page.goto(inShop(deepLink));
     const req = await reqPromise;
 
-    const requestQs = normalize(new URL(req.url()).searchParams);
     const addressQs = normalize(new URL(page.url()).searchParams);
-    expect(requestQs).toEqual(addressQs);
+    expect(viewState(req, projection)).toEqual(addressQs);
 
     /** The key-rename class is gone: a well-formed wire URL must never 422. */
     const res = await req.response();
@@ -44,7 +64,7 @@ test.describe("URL query params are 1:1 with the wire grammar", () => {
                 "stock_status=instock",
                 "status=publish",
             ].join("&");
-        const req = await assertUrlEqualsRequest(page, link, `/api/admin/${SHOP}/products`);
+        const req = await assertUrlEqualsRequest(page, link, `/api/admin/${SHOP}/products`, PRODUCTS_PROJECTION);
 
         const qs = new URL(req.url()).searchParams;
         /** No legacy / camelCase keys leaked onto the wire. */
@@ -88,9 +108,8 @@ test.describe("URL query params are 1:1 with the wire grammar", () => {
         await page.getByRole("tab", { name: /پیش‌نویس|draft/i }).click();
         const req = await requestPromise;
 
-        const requestQs = normalize(new URL(req.url()).searchParams);
         const addressQs = normalize(new URL(page.url()).searchParams);
-        expect(requestQs).toEqual(addressQs);
+        expect(viewState(req, PRODUCTS_PROJECTION)).toEqual(addressQs);
         expect(new URL(page.url()).searchParams.get("status")).toBe("draft");
     });
 });

@@ -16,3 +16,24 @@ test("english locale renders LTR", async ({ page }) => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 });
+
+test("the dashboard renders its KPI tiles and cards", async ({ page }) => {
+    await login(page);
+    await page.goto(inShop("/dashboard"));
+    for (const tile of [
+        /^سفارش‌های امروز$|^orders today$/i,
+        /^درآمد امروز$|^revenue today$/i,
+        /^در انتظار ارسال$|^awaiting shipment$/i,
+        /^مشتریان جدید$|^new customers$/i,
+    ]) {
+        await expect(page.getByText(tile).first()).toBeVisible();
+    }
+    for (const card of [
+        /روند فروش|sales trend/i,
+        /سفارش‌ها بر اساس وضعیت|orders by status/i,
+        /سفارش‌های اخیر|recent orders/i,
+        /پرفروش‌ترین محصولات|best sellers/i,
+    ]) {
+        await expect(page.getByRole("heading", { name: card })).toBeVisible();
+    }
+});

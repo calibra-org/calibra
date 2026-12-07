@@ -30,19 +30,17 @@ test.describe("Coupons admin", () => {
         await page.goto(inShop("/coupons/new"));
 
         const code = `E2E${Date.now().toString(36).toUpperCase()}`;
-        await page.getByLabel(/^کد$|^code$/i).fill(code);
+        /** By role: a required label's `*` is `aria-hidden`, so it is not part of the accessible name. */
+        await page.getByRole("textbox", { name: /^کد$|^code$/i }).fill(code);
 
         /** Wait for the live code-check to report available (or at least not blocking). */
         await page.waitForTimeout(500);
 
         /** Discount type defaults to `percent`; set value to 15. */
-        await page
-            .getByLabel(/مقدار تخفیف|discount amount/i)
-            .first()
-            .fill("15");
+        await page.getByRole("textbox", { name: /^درصد تخفیف$|^percent off$/i }).fill("15");
 
-        /** Save. The dirty bar should be visible because we typed in code + amount. */
-        const saveButton = page.getByRole("button", { name: /ایجاد و ذخیره|create and save|ذخیره/i });
+        /** Save. The header's create button enables once the form is dirty. */
+        const saveButton = page.getByRole("button", { name: /^ساخت کد تخفیف$|^create coupon$/i });
         await expect(saveButton).toBeVisible();
         await saveButton.click();
 
@@ -54,21 +52,15 @@ test.describe("Coupons admin", () => {
     test("editor: quick test sheet renders for an existing coupon", async ({ page }) => {
         await login(page);
         await page.goto(inShop("/coupons"));
-        /** Click the first row's code link to land on the editor. */
-        const firstCodeLink = page.locator("table tbody tr a.font-mono").first();
+        /** Click the first row's code link to land on the editor (once the list or its empty state shows). */
+        const firstCodeLink = page.locator('table tbody tr a[href*="/coupons/"]').first();
+        await expect(firstCodeLink.or(page.getByText(/هنوز کد تخفیفی نساخته‌اید|no discount codes yet/i))).toBeVisible();
         if ((await firstCodeLink.count()) === 0) test.skip(true, "No coupons in dataset to open");
         await firstCodeLink.click();
         await page.waitForURL(/\/coupons\/\d+/);
 
-        await page.getByRole("button", { name: /اقدامات بیشتر|more actions/i }).click();
-        await page.getByRole("menuitem", { name: /تست سریع|quick test/i }).click();
+        await page.getByRole("button", { name: /عملیات بیشتر|more actions/i }).click();
+        await page.getByRole("menuitem", { name: /آزمایش کد|test the code/i }).click();
         await expect(page.getByRole("heading", { name: /تست سریع|quick test/i })).toBeVisible();
-    });
-
-    test("dashboard renders the new Customer summary tile", async ({ page }) => {
-        await login(page);
-        await page.goto(inShop("/dashboard"));
-        await expect(page.getByRole("heading", { name: /خلاصه مشتری‌ها|customer summary/i })).toBeVisible();
-        await expect(page.getByText(/کل مشتری‌ها|total customers/i)).toBeVisible();
     });
 });
