@@ -1,4 +1,9 @@
 import type { AnyToolDefinition } from "../types";
 
-/** The `catalog` tool set (`docs/mcp.md` §5), in a fixed order. Empty until its package fills it. */
-export const tools: AnyToolDefinition[] = [];
+import { productsSearch } from "./products_search";
+
+/**
+ * The `catalog` tool set (`docs/mcp.md` §5.3), in a fixed order. WP-3 ships `products_search`;
+ * WP-8a adds the rest of §5.3 here.
+ */
+export const tools: AnyToolDefinition[] = [productsSearch];

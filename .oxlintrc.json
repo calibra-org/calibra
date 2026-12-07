@@ -267,6 +267,12 @@
             }
         },
         {
+            "files": ["apps/mcp/src/**"],
+            "rules": {
+                "raayti/no-direct-sdk-imports": "error"
+            }
+        },
+        {
             "files": ["apps/admin/src/**", "apps/platform/src/**", "apps/web/src/**"],
             "rules": {
                 "raayti/no-raw-internal-path": "error"

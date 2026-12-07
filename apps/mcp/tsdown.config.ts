@@ -1,7 +1,7 @@
 import { defineConfig } from "tsdown";
 
 /**
- * One Node entry, `dist/server.js`. The workspace packages are bundled (`@raayti/shared` ships raw
+ * One Node entry, `dist/server.mjs`. The workspace packages are bundled (`@raayti/shared` ships raw
  * TypeScript source); the MCP SDK, zod and their dependencies stay external and come from
  * `node_modules` at runtime.
  */
