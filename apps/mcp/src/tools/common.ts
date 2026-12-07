@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { ToolError } from "../api/errors";
+import { capText } from "../conventions/budget";
 import { readShopContext, type ShopContext } from "./shop_context";
 import type { GrantInfo, ToolAnnotations, ToolContext, ToolResult } from "./types";
 
@@ -32,9 +33,9 @@ export const requestIdInput = z
     .optional()
     .describe("Optional retry key (8–64 chars A-Z a-z 0-9 _ -); pass the same value when retrying the same create.");
 
-/** A successful result. */
+/** A successful result; the text block is cut to the 1,500-char cap. */
 export function ok<O>(structuredContent: O, text: string): ToolResult<O> {
-    return { ok: true, structuredContent, text };
+    return { ok: true, structuredContent, text: capText(text) };
 }
 
 /** The API's pagination meta. */

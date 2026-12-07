@@ -133,7 +133,7 @@ const input = z
         report: z.enum(REPORTS),
         period: z
             .union([presetInput, z.object({ from: dateInput, to: dateInput }).strict()])
-            .describe("A preset (today, last_30_days, this_month = Jalali month, …) or { from, to } (ISO or Jalali YYYY-MM-DD)."),
+            .describe("A preset (today, last_30_days, this_month = Jalali month, …) or { from, to } (ISO or Jalali YYYY-MM-DD). Ignored by stock and customers_insight, which are as of now."),
         compare: z.enum(["previous_period", "previous_year", "none"]).optional(),
         interval: z.enum(["day", "week", "month"]).optional().describe("Chart buckets for sales, revenue and audience."),
         calendar: z.enum(["jalali", "gregorian"]).optional().describe("Months and years for presets and buckets (default jalali)."),

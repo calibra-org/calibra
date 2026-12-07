@@ -65,6 +65,50 @@ function isJson(response: Response): boolean {
     return (response.headers.get("content-type") ?? "").includes("application/json");
 }
 
+function isEventStream(response: Response): boolean {
+    return (response.headers.get("content-type") ?? "").includes("text/event-stream");
+}
+
+/**
+ * Hold an SSE answer until its first `data:` event has arrived, then hand back a response that
+ * replays what was read and streams the rest. Lets the router see a challenge raised by a tool
+ * whose result is the first event (every call that sent no progress first) before any status is
+ * committed. A tool that streamed progress first keeps its in-band tool error instead.
+ */
+async function peekEventStream(response: Response): Promise<Response> {
+    if (response.body === null) return response;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    const chunks: Uint8Array[] = [];
+    let text = "";
+    let done = false;
+    while (!done) {
+        const next = await reader.read();
+        if (next.done) {
+            done = true;
+            break;
+        }
+        chunks.push(next.value);
+        text += decoder.decode(next.value, { stream: true });
+        if (/(^|\n)data:[^\n]*\n\n/.test(text)) break;
+    }
+    const replay = new ReadableStream<Uint8Array>({
+        start(controller) {
+            for (const chunk of chunks) controller.enqueue(chunk);
+            if (done) controller.close();
+        },
+        async pull(controller) {
+            const next = await reader.read();
+            if (next.done) controller.close();
+            else controller.enqueue(next.value);
+        },
+        cancel(reason) {
+            return reader.cancel(reason);
+        },
+    });
+    return new Response(replay, { status: response.status, statusText: response.statusText, headers: response.headers });
+}
+
 export function createApp(deps: AppDeps): App {
     const { env, logger, metrics } = deps;
     const limits =
@@ -134,8 +178,9 @@ export function createApp(deps: AppDeps): App {
         const state: RequestState = { extra, grant: grantInfo(extra), challenge: null, shopContext: null };
         states.set(auth, state);
 
-        const response = await handler.fetch(request, { authInfo: auth });
-        if (state.challenge !== null && isJson(response)) {
+        let response = await handler.fetch(request, { authInfo: auth });
+        if (isEventStream(response)) response = await peekEventStream(response);
+        if (state.challenge !== null && (isJson(response) || isEventStream(response))) {
             await response.body?.cancel();
             return withHeaders(challenge(state.challenge), cors);
         }

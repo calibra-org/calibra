@@ -1,4 +1,4 @@
-import { redact } from "./redact";
+import { redact, redactText } from "./redact";
 
 /**
  * Structured JSON log lines on stdout (one object per line, the API's ndjson shape), every field
@@ -24,7 +24,7 @@ export function createLogger(
     const emit = (at: LogLevel, msg: string, fields?: Record<string, unknown>) => {
         if (RANK[at] < RANK[level]) return;
         const body = fields === undefined ? {} : (redact(fields) as Record<string, unknown>);
-        write(JSON.stringify({ level: at, time: new Date().toISOString(), service: "mcp", msg, ...body }));
+        write(JSON.stringify({ level: at, time: new Date().toISOString(), service: "mcp", msg: redactText(msg), ...body }));
     };
     return {
         debug: (msg, fields) => emit("debug", msg, fields),
