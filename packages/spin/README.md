@@ -13,6 +13,7 @@ pnpm spin <slug>                 # worktree spin: fresh worktree + branch + dedi
 pnpm spin <slug> --no-web        # skip the storefront (it starts by default)
 pnpm spin <slug> --full          # start with observability + error tracking too
 pnpm spin <slug> --with-marketing   # also run the raayti.com landing (off by default)
+pnpm spin <slug> --with-mcp      # also run the MCP server for AI apps (off by default)
 pnpm spin upgrade <slug>         # add observability to a running lite spin (keeps data + ports)
 pnpm spin downgrade <slug>       # remove it again, back to lite
 pnpm spin stop <slug>            # stop containers + host processes (volumes survive)
@@ -20,6 +21,7 @@ pnpm spin stop <slug> --purge --remove   # wipe volumes + drop the worktree/bran
 
 just spin                        # in-place spin against the CURRENT checkout (slug = local)
 just spin --with-marketing       # … plus the marketing site at https://www.local.raayti.localhost:<caddy>
+just spin --with-mcp             # … plus the MCP server at https://mcp.local.raayti.localhost:<caddy>/mcp
 just spin-upgrade                # promote the in-place spin to full
 just spin-downgrade              # drop it back to lite
 just spin-down                   # tear the in-place spin down (--purge to wipe volumes)
@@ -147,6 +149,25 @@ all 23 ports and gets its marketing port, the first time it opts in, from the ov
 13989–13999, which no slot layout of either stride uses; the choice is persisted. New allocations
 also skip any slot that overlaps a port another meta stores, since a stopped stride-23 spin's block
 straddles two stride-24 slots. `test/meta.test.ts` pins the stride-23 case.
+
+## MCP server (opt-in)
+
+`--with-mcp` on `local`, `start` and `upgrade` also runs `apps/mcp` (`docs/mcp.md`) as a host process
+(`pnpm --filter @raayti/mcp dev`: `tsdown --watch`, restarting `node dist/server.js` on each rebuild)
+behind `https://mcp.<slug>.raayti.localhost:<caddy-https>`. That host is shaped like production's
+`mcp.<domain>`: `/.well-known/oauth-authorization-server` and `/oauth/*` go to this spin's API
+(rewritten to `/api/v1/oauth/*`), everything else to the MCP server, unbuffered. `just spin-url mcp`
+prints the host and `just spin-logs mcp` its log.
+
+Once the spin has an MCP port it renders `apps/mcp/.env.local` (public URL = that Caddy host, the API
+over loopback, the service secret and request-state key) and turns MCP on in `apps/api/.env`
+(`MCP_ENABLED`, `MCP_PUBLIC_URL`, the service secret, the assertion key, and
+`MCP_INTERNAL_CIDR=127.0.0.1/32,::1/128`, because both run on the host). The three secrets are derived
+from the spin's app key, so they stay the same across re-renders.
+
+`mcp` has no slot offset at all (`OVERFLOW_ROLES` in `core/ports.ts`): growing the stride again would
+push the layout past 13xxx. Every spin takes its MCP port from the overflow range the first time it
+opts in, and the meta keeps it.
 
 ## Trusting the local CA
 

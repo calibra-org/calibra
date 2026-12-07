@@ -17,7 +17,7 @@ import { isPortListening } from "./probes";
  */
 
 /** Every host service this spin can run, in teardown order. */
-export const HOST_SERVICE_IDS = ["api", "admin", "queue", "web", "agent", "platform", "marketing"] as const;
+export const HOST_SERVICE_IDS = ["api", "admin", "queue", "web", "agent", "platform", "marketing", "mcp"] as const;
 
 /**
  * Every queue the API dispatches onto. `default` carries the control-plane schedules (billing
@@ -80,10 +80,14 @@ async function spawn(
     log[result.started ? "step" : "skip"](`${service}${result.started ? ` (pid ${result.pid})` : " already running"}`);
 }
 
-/** Which optional apps a bring-up starts: `web` unless `--no-web`, `marketing` only with `--with-marketing`. */
+/**
+ * Which optional apps a bring-up starts: `web` unless `--no-web`, `marketing` only with
+ * `--with-marketing`, the MCP server only with `--with-mcp`.
+ */
 export interface HostServerOptions {
     withWeb: boolean;
     withMarketing: boolean;
+    withMcp: boolean;
 }
 
 /**
@@ -171,6 +175,14 @@ export async function startHostServers(meta: SpinMeta, opts: HostServerOptions):
             },
         );
     }
+    /**
+     * The MCP server: `tsdown --watch` rebuilds it and restarts `node dist/server.js` with
+     * `apps/mcp/.env.local` (its `dev` script). Not a `next dev`, so no heap cap or memory guard.
+     */
+    const mcpPort = opts.withMcp ? effectivePort(meta, "mcp") : null;
+    if (mcpPort !== null) {
+        await spawn(meta, "mcp", "pnpm", ["--filter", "@raayti/mcp", "dev"], wt, { PORT: String(mcpPort) });
+    }
     await spawn(
         meta,
         "agent",
@@ -183,7 +195,7 @@ export async function startHostServers(meta: SpinMeta, opts: HostServerOptions):
 
 /**
  * Block until the app ports answer. `api` + `admin` are fatal (the primary surfaces — if they
- * don't come up the spin is unusable). `web`, `platform` and `marketing` are **non-fatal**: a single secondary app
+ * don't come up the spin is unusable). `web`, `platform`, `marketing` and `mcp` are **non-fatal**: a single secondary app
  * failing (e.g. a drifted `node_modules` missing its `next` bin — run `pnpm install`) shouldn't
  * discard an otherwise-healthy stack, so it warns loudly and continues. The portless queue worker
  * is checked by pid and also non-fatal.
@@ -198,6 +210,8 @@ export async function waitForServersReady(meta: SpinMeta, opts: HostServerOption
     if (platformPort !== null) targets.push({ name: "platform", port: platformPort, fatal: false });
     const marketingPort = opts.withMarketing ? effectivePort(meta, "marketing") : null;
     if (marketingPort !== null) targets.push({ name: "marketing", port: marketingPort, fatal: false });
+    const mcpPort = opts.withMcp ? effectivePort(meta, "mcp") : null;
+    if (mcpPort !== null) targets.push({ name: "mcp", port: mcpPort, fatal: false });
 
     for (const target of targets) {
         const deadline = Date.now() + 60_000;
@@ -227,11 +241,8 @@ export async function stopHostServers(meta: SpinMeta): Promise<void> {
     for (const service of HOST_SERVICE_IDS) {
         if (await stopHostProcess(meta.worktreePath, service)) log.step(`stopped ${service}`);
     }
-    const marketingPort = effectivePort(meta, "marketing");
-    await waitForPortsFree([
-        meta.ports.api,
-        meta.ports.admin,
-        meta.ports.web,
-        ...(marketingPort === null ? [] : [marketingPort]),
-    ]);
+    const optional = [effectivePort(meta, "marketing"), effectivePort(meta, "mcp")].filter(
+        (port): port is number => port !== null,
+    );
+    await waitForPortsFree([meta.ports.api, meta.ports.admin, meta.ports.web, ...optional]);
 }

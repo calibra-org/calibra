@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { buildComposeOptions } from "../core/compose-assembly";
 import { SPIN_ENV_HEADER_MARKER } from "../core/env-render";
 import { printHandoffCard } from "../core/handoff";
-import { ensureMarketingPort, loadOrInitLocalMeta } from "../core/meta";
+import { ensureMarketingPort, ensureMcpPort, loadOrInitLocalMeta } from "../core/meta";
 import { runPipeline } from "../core/pipeline";
 import { pipelineSteps } from "../core/pipeline-steps";
 import { LOCAL_SLUG } from "../core/slug";
@@ -27,7 +27,7 @@ const LEGACY_ENV_MARKERS = [
  * operators who want everything running locally, and for agents on a branch they're already on.
  * The slug is fixed to `local`, so one machine has at most one in-place spin.
  */
-async function localStart(opts: { web?: boolean; full?: boolean; withMarketing?: boolean }): Promise<void> {
+async function localStart(opts: { web?: boolean; full?: boolean; withMarketing?: boolean; withMcp?: boolean }): Promise<void> {
     const meta = await loadOrInitLocalMeta(opts.full ? { profile: "full" } : {});
 
     /** Guard: refuse to clobber an `apps/api/.env` that spin didn't generate. */
@@ -47,6 +47,8 @@ async function localStart(opts: { web?: boolean; full?: boolean; withMarketing?:
 
     const withMarketing = Boolean(opts.withMarketing);
     if (withMarketing) await ensureMarketingPort(meta);
+    const withMcp = Boolean(opts.withMcp);
+    if (withMcp) await ensureMcpPort(meta);
     printStartHeader(meta, "in-place (no worktree, no branch)");
     await runPipeline(pipelineSteps(), {
         meta,
@@ -54,8 +56,9 @@ async function localStart(opts: { web?: boolean; full?: boolean; withMarketing?:
         worktree: false,
         withWeb: opts.web !== false,
         withMarketing,
+        withMcp,
     });
-    printHandoffCard(meta, { withWeb: opts.web !== false, withMarketing });
+    printHandoffCard(meta, { withWeb: opts.web !== false, withMarketing, withMcp });
 }
 
 export function registerLocal(program: Command): void {
@@ -66,6 +69,7 @@ export function registerLocal(program: Command): void {
         .option("--no-web", "skip the storefront (web); it starts by default")
         .option("--with-web", "no-op: the storefront starts by default (kept for old scripts)")
         .option("--with-marketing", "also run the raayti.com marketing site (next dev, off by default)")
+        .option("--with-mcp", "also run the MCP server for AI apps (apps/mcp, off by default)")
         .option("--full", "also run observability + error tracking (default: lite)")
         .option("--purge", "on stop: also drop docker volumes")
         .option("--json", "on status/doctor: machine-readable output")
@@ -73,7 +77,14 @@ export function registerLocal(program: Command): void {
         .action(
             async (
                 action: string,
-                opts: { web?: boolean; full?: boolean; withMarketing?: boolean; purge?: boolean; json?: boolean },
+                opts: {
+                    web?: boolean;
+                    full?: boolean;
+                    withMarketing?: boolean;
+                    withMcp?: boolean;
+                    purge?: boolean;
+                    json?: boolean;
+                },
             ) => {
                 if (action === "start" || action === "up" || action === "bootstrap") {
                     await localStart(opts);

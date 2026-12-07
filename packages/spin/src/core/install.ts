@@ -20,7 +20,7 @@ export async function ensureInstall(meta: SpinMeta): Promise<void> {
 
 /**
  * Every workspace package an app imports from its built `dist`, before the apps boot or migrate.
- * Built as the dependency closure (`<app>^...`) of the four apps, so a package added later is
+ * Built as the dependency closure (`<app>^...`) of the apps, so a package added later is
  * picked up without touching this list.
  */
 const WORKSPACE_BUILD_FILTERS = [
@@ -29,6 +29,7 @@ const WORKSPACE_BUILD_FILTERS = [
     "@raayti/admin^...",
     "@raayti/platform^...",
     "@raayti/marketing^...",
+    "@raayti/mcp^...",
 ];
 
 /**
@@ -41,7 +42,7 @@ const WORKSPACE_BUILD_FILTERS = [
  * rebuild rather than skip on existence — correctness beats the few seconds saved.
  */
 export async function ensureWorkspaceBuild(meta: SpinMeta): Promise<void> {
-    log.step("packages: pnpm build (dependencies of api, web, admin, platform)");
+    log.step("packages: pnpm build (dependencies of api, web, admin, platform, marketing, mcp)");
     const filters = WORKSPACE_BUILD_FILTERS.flatMap((filter) => ["--filter", filter]);
     await run("pnpm", [...filters, "run", "build"], { cwd: meta.worktreePath });
 }

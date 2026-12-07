@@ -64,7 +64,15 @@ export const ROLES = [
     "marketing",
 ] as const;
 
-export type PortRole = (typeof ROLES)[number];
+/**
+ * Roles that are never part of a slot layout: no offset, no stride change. Each is taken from
+ * {@link pickOverflowPort} the first time a spin opts in (`--with-mcp`), then persisted in the meta.
+ * Growing {@link ROLES} instead would widen every slot past the 13xxx range (41 × 25 > 1000) and move
+ * every existing spin's later roles.
+ */
+export const OVERFLOW_ROLES = ["mcp"] as const;
+
+export type PortRole = (typeof ROLES)[number] | (typeof OVERFLOW_ROLES)[number];
 
 /**
  * Per-spin port assignments. The first five roles are always allocated (a sandbox cannot run
@@ -95,7 +103,8 @@ export const LEGACY_SHARED_DEV_UI_PORTS = {
 /**
  * Roles forward-migration never fills from `layoutFromBase(db)`: their offset lies past the end of an
  * older, narrower slot, i.e. inside the neighbouring spin's block. A meta without one gets it from
- * {@link pickOverflowPort} when the role is first used.
+ * {@link pickOverflowPort} when the role is first used. ({@link OVERFLOW_ROLES} have no offset at
+ * all, so the layout never produces them.)
  */
 export const NO_BACKFILL_ROLES: readonly PortRole[] = ["marketing"];
 

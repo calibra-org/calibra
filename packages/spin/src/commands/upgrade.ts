@@ -4,7 +4,7 @@ import { observabilityComposeServices } from "../core/catalog";
 import { composeRemove } from "../core/compose";
 import { buildComposeOptions } from "../core/compose-assembly";
 import { printHandoffCard } from "../core/handoff";
-import { ensureMarketingPort, loadMetaOrFail, writeMeta } from "../core/meta";
+import { ensureMarketingPort, ensureMcpPort, loadMetaOrFail, writeMeta } from "../core/meta";
 import { runPipeline } from "../core/pipeline";
 import { pipelineSteps } from "../core/pipeline-steps";
 import { LOCAL_SLUG } from "../core/slug";
@@ -21,7 +21,10 @@ import { log } from "../log";
  * `waitInfra` gates on the observability stack it now expects. Host processes are restarted by
  * `startServers` so the api boots with the OTLP exporter enabled.
  */
-export async function runUpgrade(slug: string, opts: { web?: boolean; withMarketing?: boolean }): Promise<void> {
+export async function runUpgrade(
+    slug: string,
+    opts: { web?: boolean; withMarketing?: boolean; withMcp?: boolean },
+): Promise<void> {
     const meta = await loadMetaOrFail(slug);
     if (meta.profile === "full") {
         log.skip(`spin ${slug} already runs the full profile`);
@@ -33,6 +36,8 @@ export async function runUpgrade(slug: string, opts: { web?: boolean; withMarket
     log.info(`spin ${slug} — upgrading lite → full (observability + error tracking)`);
     const withMarketing = Boolean(opts.withMarketing);
     if (withMarketing) await ensureMarketingPort(meta);
+    const withMcp = Boolean(opts.withMcp);
+    if (withMcp) await ensureMcpPort(meta);
 
     await runPipeline(pipelineSteps(), {
         meta,
@@ -40,8 +45,9 @@ export async function runUpgrade(slug: string, opts: { web?: boolean; withMarket
         worktree: slug !== LOCAL_SLUG,
         withWeb: opts.web !== false,
         withMarketing,
+        withMcp,
     });
-    printHandoffCard(meta, { withWeb: opts.web !== false, withMarketing });
+    printHandoffCard(meta, { withWeb: opts.web !== false, withMarketing, withMcp });
 }
 
 /**
@@ -75,7 +81,8 @@ export function registerUpgrade(program: Command): void {
         .option("--no-web", "skip the storefront (web); it restarts by default")
         .option("--with-web", "no-op: the storefront restarts by default (kept for old scripts)")
         .option("--with-marketing", "also run the raayti.com marketing site (next dev, off by default)")
-        .action(async (slug: string, opts: { web?: boolean; withMarketing?: boolean }) => {
+        .option("--with-mcp", "also run the MCP server for AI apps (apps/mcp, off by default)")
+        .action(async (slug: string, opts: { web?: boolean; withMarketing?: boolean; withMcp?: boolean }) => {
             await runUpgrade(slug, opts);
         });
 

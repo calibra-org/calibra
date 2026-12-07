@@ -90,12 +90,14 @@ export function pipelineSteps(): PipelineStep[] {
         {
             name: "startServers",
             describe: () => "Start host processes (apps + panel)",
-            run: (ctx) => startHostServers(ctx.meta, { withWeb: ctx.withWeb, withMarketing: ctx.withMarketing }),
+            run: (ctx) =>
+                startHostServers(ctx.meta, { withWeb: ctx.withWeb, withMarketing: ctx.withMarketing, withMcp: ctx.withMcp }),
         },
         {
             name: "waitServers",
             describe: () => "Wait for host processes",
-            run: (ctx) => waitForServersReady(ctx.meta, { withWeb: ctx.withWeb, withMarketing: ctx.withMarketing }),
+            run: (ctx) =>
+                waitForServersReady(ctx.meta, { withWeb: ctx.withWeb, withMarketing: ctx.withMarketing, withMcp: ctx.withMcp }),
         },
     ];
 }
