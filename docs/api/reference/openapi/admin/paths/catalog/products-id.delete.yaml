@@ -3,10 +3,19 @@ summary: Soft-delete a product
 description: >
     Sets `products.deleted_at = now()`. The product disappears from every storefront query but
     remains referenced by historical orders. Restoring is a `PATCH` with `deleted_at: null`.
+    `force=1` deletes the product for good instead (409 `product_in_use` while an open order
+    holds it). An AI connection may only trash: any `force` (query or body) is refused with 422
+    `E_MCP_FIELD_FORBIDDEN`, field `force`, reason `permanent_delete`, and each trash counts
+    toward the member's daily trash budget (over it, 409 `E_AI_BUDGET_EXCEEDED`).
 tags: [Admin / Catalog / Products]
 
 parameters:
     - { name: id, in: path, required: true, schema: { type: integer } }
+    - name: force
+      in: query
+      required: false
+      description: "`1` deletes the product permanently instead of moving it to the trash. Dashboard only."
+      schema: { type: string, enum: ["0", "1"] }
 
 responses:
     "204":
@@ -15,3 +24,4 @@ responses:
     "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
     "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
     "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../components/responses/ValidationOrMcpRefusal.yaml" }

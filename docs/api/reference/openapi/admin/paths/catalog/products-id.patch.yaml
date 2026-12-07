@@ -58,4 +58,4 @@ responses:
                             properties:
                                 id: { type: integer }
                                 updated_at: { type: string, format: date-time }
-    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "422": { $ref: "../../components/responses/ValidationOrMcpRefusal.yaml" }

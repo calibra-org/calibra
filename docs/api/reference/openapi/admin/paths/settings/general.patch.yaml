@@ -29,4 +29,4 @@ responses:
                             $ref: "../../components/schemas/AdminGeneralSettings.yaml"
     "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
     "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
-    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "422": { $ref: "../../components/responses/ValidationOrMcpRefusal.yaml" }

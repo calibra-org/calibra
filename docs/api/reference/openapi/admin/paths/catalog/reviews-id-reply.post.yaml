@@ -29,4 +29,4 @@ responses:
     "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
     "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
     "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
-    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "422": { $ref: "../../components/responses/ValidationOrMcpRefusal.yaml" }

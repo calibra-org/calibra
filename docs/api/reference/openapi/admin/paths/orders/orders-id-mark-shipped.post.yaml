@@ -48,4 +48,4 @@ responses:
     "404":
         $ref: "../../../common/components/responses/NotFound.yaml"
     "422":
-        $ref: "../../../common/components/responses/ValidationError.yaml"
+        $ref: "../../components/responses/ValidationOrMcpRefusal.yaml"

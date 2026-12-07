@@ -187,6 +187,26 @@ test.group("mcp / audit rows and deal budgets", (group) => {
         assert.deepInclude(statusAudit?.payload as Record<string, unknown>, { from: "pending", to: "on_hold" });
     });
 
+    test("grant field refusals answer the documented 422 shape", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@audit.test", role: "owner" });
+        const grant = await createGrant(owner);
+        const phone = await product();
+
+        const force = await grantRequest(client, "delete", `/api/v1/admin/products/${phone.id}`, grant).qs({ force: "1" });
+        force.assertStatus(422);
+        force.assertAgainstApiSpec();
+        assert.deepInclude(errorOf(force), { code: "E_MCP_FIELD_FORBIDDEN", field: "force", reason: "permanent_delete" });
+        const stored = await admin().from("products").where("id", Number(phone.id)).first();
+        assert.isNull(stored.deleted_at, "nothing was deleted");
+
+        const leak = await grantRequest(client, "post", "/api/v1/admin/tags", grant).json({
+            translations: [{ locale: "fa", name: "تماس ۰۹۱۲۱۲۳۴۵۶۷" }],
+        });
+        leak.assertStatus(422);
+        leak.assertAgainstApiSpec();
+        assert.deepInclude(errorOf(leak), { code: "E_MCP_FIELD_FORBIDDEN", reason: "phone" });
+    });
+
     test("a variation batch audits each variation it creates or updates", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@audit.test", role: "owner" });
         const grant = await createGrant(owner);

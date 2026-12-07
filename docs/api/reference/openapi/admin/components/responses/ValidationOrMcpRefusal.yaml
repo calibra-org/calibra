@@ -1,0 +1,16 @@
+description: >
+    Refused (422): a field failed validation (VineJS, `rule` and `field`), or, for an AI connection
+    only, the write sets a field the dashboard keeps to itself or adds contact details or an outside
+    address to shopper-visible text (`code` `E_MCP_FIELD_FORBIDDEN` with `field` and `reason`).
+content:
+    application/json:
+        schema:
+            type: object
+            properties:
+                errors:
+                    type: array
+                    items:
+                        anyOf:
+                            - $ref: "../../../common/components/schemas/ValidationErrorMessage.yaml"
+                            - $ref: "../schemas/McpFieldForbiddenError.yaml"
+            required: [errors]

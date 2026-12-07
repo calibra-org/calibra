@@ -55,4 +55,4 @@ responses:
                                           description: Dev-only echo of the invite token, when `send_password_reset_email=true`.
     "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
     "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
-    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "422": { $ref: "../../components/responses/ValidationOrMcpRefusal.yaml" }

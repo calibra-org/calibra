@@ -1,0 +1,26 @@
+title: McpFieldForbiddenError
+type: object
+description: >
+    An AI connection's write refused because of one field (`docs/mcp.md` §4.9.5): a field only the
+    dashboard may set (`reason` absent, or e.g. `permanent_delete`, `phase_2`, `paid_order`,
+    `pattern`, `too_many`, `fixed_product_needs_targets`, `external_link`), or shopper-visible text
+    that would carry contact details or an outside address (`reason` `phone`, `email`,
+    `national_id` or `url`). Dashboard requests never get it.
+required: [code, field]
+properties:
+    message:
+        type: [string, "null"]
+        description: Localized human-readable message.
+    code:
+        type: string
+        enum: [E_MCP_FIELD_FORBIDDEN]
+    field:
+        type: string
+        description: Dotted path of the refused field.
+    reason:
+        type: string
+        description: Why the field is refused, when more than "dashboard only".
+additionalProperties: false
+examples:
+    - { message: "This field can only be set in the dashboard.", code: "E_MCP_FIELD_FORBIDDEN", field: "force", reason: "permanent_delete" }
+    - { message: "This field can only be set in the dashboard.", code: "E_MCP_FIELD_FORBIDDEN", field: "description", reason: "phone" }
