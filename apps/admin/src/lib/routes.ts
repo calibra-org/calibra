@@ -91,6 +91,7 @@ export const routes = {
         collections: defineRoute("/marketing/collections"),
         collection: defineRoute("/marketing/collections/:id"),
     },
+    notifications: defineListRoute("/notifications"),
     pages: {
         list: defineListRoute("/pages"),
         create: defineRoute("/pages/new"),

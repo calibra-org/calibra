@@ -6,6 +6,7 @@
     "admin/reviews": { "field": "created_at", "dir": "desc" },
     "admin/pages": { "field": "updated_at", "dir": "desc" },
     "admin/message_deliveries": { "field": "created_at", "dir": "desc" },
+    "admin/notifications": { "field": "created_at", "dir": "desc" },
     "admin/returns": { "field": "requested_at", "dir": "desc" },
     "admin/tax_classes": { "field": "name", "dir": "asc" },
     "admin/shipping_zones": { "field": "name", "dir": "asc" },

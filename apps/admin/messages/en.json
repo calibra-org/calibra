@@ -7480,6 +7480,100 @@
         "groups": {
             "today": "Today",
             "earlier": "Earlier"
+        },
+        "viewAll": "View all notifications"
+    },
+    "NotificationsPage": {
+        "title": "Notifications",
+        "subtitle": "Everything you were notified about in this shop: orders, stock, reviews, returns, files and AI connections.",
+        "markAllRead": "Mark all read",
+        "search": "Search by order number, customer or product…",
+        "refresh": "Refresh",
+        "tabsLabel": "Read state",
+        "tabs": {
+            "all": "All",
+            "unread": "Unread",
+            "read": "Read"
+        },
+        "filters": {
+            "kind": "Kind"
+        },
+        "kinds": {
+            "orders": "Orders",
+            "stock": "Stock",
+            "reviews": "Reviews",
+            "returns": "Returns",
+            "files": "Imports and exports",
+            "ai": "AI",
+            "other": "Other"
+        },
+        "unreadMarker": "Unread",
+        "table": {
+            "notification": "Notification",
+            "kind": "Kind",
+            "created": "Time",
+            "actions": "Actions",
+            "actionsFor": "Actions for “{title}”"
+        },
+        "actions": {
+            "open": "Open",
+            "markRead": "Mark as read",
+            "markUnread": "Mark as unread",
+            "delete": "Delete"
+        },
+        "bulk": {
+            "selectedCount": "{count} selected",
+            "selectAll": "Select every notification on this page",
+            "selectRow": "Select “{title}”",
+            "clear": "Clear selection"
+        },
+        "delete": {
+            "title": "{count, plural, one {Delete this notification?} other {Delete # notifications?}}",
+            "body": "Deleted notifications don't come back. The order, product or anything else they are about is not touched.",
+            "confirm": "Delete",
+            "cancel": "Cancel"
+        },
+        "feedback": {
+            "read": "{count} marked as read",
+            "unread": "{count} marked as unread",
+            "delete": "{count} deleted",
+            "allRead": "All notifications marked as read",
+            "failed": "That didn't work. Try again."
+        },
+        "empty": {
+            "title": "No notifications",
+            "body": "New orders, low stock, finished imports and reviews waiting for you show up here.",
+            "unreadTitle": "You're all caught up",
+            "unreadBody": "There's nothing new you haven't seen.",
+            "filteredTitle": "No notifications match these filters",
+            "filteredBody": "Change the search or the kind filter."
+        },
+        "errorTitle": "Couldn't load notifications.",
+        "errorRetry": "Try again",
+        "toolbar": {
+            "clearAll": "Clear all",
+            "clearFilter": "Remove",
+            "viewOptions": "View",
+            "columns": "Columns",
+            "density": "Density",
+            "densityComfortable": "Comfortable",
+            "densityCozy": "Cozy",
+            "densityCompact": "Compact"
+        },
+        "pagination": {
+            "rowsPerPage": "Rows per page",
+            "showing": "Showing {from}–{to} of {total}",
+            "selectedOf": "{selected} of {total} selected",
+            "first": "First",
+            "previous": "Previous",
+            "next": "Next",
+            "last": "Last",
+            "pageOf": "Page {page} of {lastPage}"
+        },
+        "sort": {
+            "asc": "Ascending",
+            "desc": "Descending",
+            "hide": "Hide column"
         }
     },
     "ResetPassword": {

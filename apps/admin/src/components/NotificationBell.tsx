@@ -54,16 +54,21 @@ const ICONS: Record<string, ReactNode> = {
     "ai.budget_hit": <AlertTriangle />,
 };
 
+/** The glyph for a notification type (a parcel for a type this build does not know yet). */
+export function notificationIcon(type: string): ReactNode {
+    return ICONS[type] ?? <Package />;
+}
+
 /** An AI plan's handle (`mpl_…`): the approval page's id, carried in the notification's `params.plan`. */
 const PLAN_HANDLE_RE = /^mpl_[A-Za-z0-9_-]+$/;
 
 /**
  * The popup's height cap: 32rem, or less when the trigger leaves less room below it (Base UI's
  * Positioner publishes `--available-height`). The list gets the same cap minus the pinned 3rem
- * header and the popup's 1px top + bottom border, so it scrolls instead of spilling out.
+ * header, the 2.75rem "view all" footer and the borders, so it scrolls instead of spilling out.
  */
 const POPUP_MAX_HEIGHT = "max-h-[min(32rem,var(--available-height))]";
-const LIST_MAX_HEIGHT = "max-h-[calc(min(32rem,var(--available-height))-3rem-2px)]";
+const LIST_MAX_HEIGHT = "max-h-[calc(min(32rem,var(--available-height))-3rem-2.75rem-3px)]";
 
 /** Marks every row so arrow keys can walk them in DOM order. */
 const ROW_ATTR = "data-notification-row";
@@ -315,6 +320,16 @@ export function NotificationBell() {
                         )}
                     </ScrollArea>
                 )}
+                <footer className="shrink-0 border-border border-t p-1.5">
+                    <Link
+                        href={routes.notifications.generate() as never}
+                        onClick={() => setOpen(false)}
+                        className="flex h-8 w-full items-center justify-center rounded-md font-medium text-link text-meta outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                        data-testid="notifications-view-all"
+                    >
+                        {t("viewAll")}
+                    </Link>
+                </footer>
             </PopoverContent>
         </Popover>
     );
@@ -364,7 +379,7 @@ function NotificationRow({ item, locale, unreadLabel, onLinkClick, onActionClick
                 aria-hidden="true"
                 className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground [&>svg]:size-3.5"
             >
-                {ICONS[item.type] ?? <Package />}
+                {notificationIcon(item.type)}
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className={cn("truncate text-ui", unread ? "font-semibold" : "font-medium")}>

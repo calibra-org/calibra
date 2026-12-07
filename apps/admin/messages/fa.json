@@ -7480,6 +7480,100 @@
         "groups": {
             "today": "امروز",
             "earlier": "قبل‌تر"
+        },
+        "viewAll": "مشاهدهٔ همهٔ اعلان‌ها"
+    },
+    "NotificationsPage": {
+        "title": "اعلان‌ها",
+        "subtitle": "همهٔ اعلان‌های شما در این فروشگاه: سفارش‌ها، موجودی، دیدگاه‌ها، مرجوعی‌ها، فایل‌ها و اتصال‌های هوش مصنوعی.",
+        "markAllRead": "خواندن همه",
+        "search": "جستجو با شمارهٔ سفارش، نام مشتری یا محصول…",
+        "refresh": "به‌روزرسانی",
+        "tabsLabel": "وضعیت خواندن",
+        "tabs": {
+            "all": "همه",
+            "unread": "خوانده‌نشده",
+            "read": "خوانده‌شده"
+        },
+        "filters": {
+            "kind": "نوع"
+        },
+        "kinds": {
+            "orders": "سفارش‌ها",
+            "stock": "موجودی",
+            "reviews": "دیدگاه‌ها",
+            "returns": "مرجوعی‌ها",
+            "files": "درون‌ریزی و خروجی",
+            "ai": "هوش مصنوعی",
+            "other": "سایر"
+        },
+        "unreadMarker": "خوانده‌نشده",
+        "table": {
+            "notification": "اعلان",
+            "kind": "نوع",
+            "created": "زمان",
+            "actions": "کارها",
+            "actionsFor": "کارهای «{title}»"
+        },
+        "actions": {
+            "open": "باز کردن",
+            "markRead": "علامت خوانده‌شده",
+            "markUnread": "علامت خوانده‌نشده",
+            "delete": "حذف"
+        },
+        "bulk": {
+            "selectedCount": "{count} مورد انتخاب شده",
+            "selectAll": "انتخاب همهٔ اعلان‌های این صفحه",
+            "selectRow": "انتخاب «{title}»",
+            "clear": "لغو انتخاب"
+        },
+        "delete": {
+            "title": "{count, plural, one {این اعلان حذف شود؟} other {# اعلان حذف شوند؟}}",
+            "body": "اعلان‌های حذف‌شده برنمی‌گردند. سفارش، محصول یا هر چیزی که اعلان دربارهٔ آن است دست نمی‌خورد.",
+            "confirm": "حذف",
+            "cancel": "انصراف"
+        },
+        "feedback": {
+            "read": "{count} اعلان خوانده شد",
+            "unread": "{count} اعلان خوانده‌نشده شد",
+            "delete": "{count} اعلان حذف شد",
+            "allRead": "همهٔ اعلان‌ها خوانده شدند",
+            "failed": "انجام نشد. دوباره تلاش کنید."
+        },
+        "empty": {
+            "title": "اعلانی ندارید",
+            "body": "سفارش‌های جدید، موجودی کم، پایان درون‌ریزی‌ها و دیدگاه‌های در انتظار بررسی اینجا نمایش داده می‌شوند.",
+            "unreadTitle": "همه را خوانده‌اید",
+            "unreadBody": "اعلان تازه‌ای که هنوز ندیده باشید نمانده است.",
+            "filteredTitle": "اعلانی با این فیلترها پیدا نشد",
+            "filteredBody": "جستجو یا فیلتر نوع را تغییر دهید."
+        },
+        "errorTitle": "بارگذاری اعلان‌ها ناموفق بود.",
+        "errorRetry": "تلاش دوباره",
+        "toolbar": {
+            "clearAll": "پاک‌سازی همه",
+            "clearFilter": "حذف",
+            "viewOptions": "نمایش",
+            "columns": "ستون‌ها",
+            "density": "تراکم",
+            "densityComfortable": "راحت",
+            "densityCozy": "متوسط",
+            "densityCompact": "فشرده"
+        },
+        "pagination": {
+            "rowsPerPage": "تعداد در هر صفحه",
+            "showing": "نمایش {from}–{to} از {total}",
+            "selectedOf": "{selected} از {total} انتخاب شده",
+            "first": "ابتدا",
+            "previous": "قبلی",
+            "next": "بعدی",
+            "last": "آخر",
+            "pageOf": "صفحه {page} از {lastPage}"
+        },
+        "sort": {
+            "asc": "صعودی",
+            "desc": "نزولی",
+            "hide": "پنهان کردن ستون"
         }
     },
     "ResetPassword": {

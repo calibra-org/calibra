@@ -76,9 +76,17 @@ function pageExists(href: string): boolean {
  * Pages that intentionally light no link: the profile (reached from the account menu), and the two
  * retired settings tabs that only redirect to Shop design. The print routes (invoice, packing slip)
  * are exempt as print documents; they currently resolve to Orders, which is fine either way. The
- * subscription page is reached only from the trial-ended banner (PLAN 8.6).
+ * subscription page is reached only from the trial-ended banner (PLAN 8.6), and the notifications
+ * page from the top bar's bell.
  */
-const HIDDEN_ROUTES = new Set(["/banners", "/branding", "/orders/42/invoice", "/orders/42/packing-slip", "/subscription"]);
+const HIDDEN_ROUTES = new Set([
+    "/banners",
+    "/branding",
+    "/notifications",
+    "/orders/42/invoice",
+    "/orders/42/packing-slip",
+    "/subscription",
+]);
 
 /** Every link whose longest matching prefix ties for the best, to prove the winner is unique. */
 function bestMatches(pathname: string): string[] {
