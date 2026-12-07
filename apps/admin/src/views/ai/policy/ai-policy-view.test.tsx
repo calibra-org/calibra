@@ -8,7 +8,7 @@ import { TestShop, testCapabilities, testShopValue } from "#/test/shop-fixture";
 
 import fa from "../../../../messages/fa.json";
 
-const state = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
+const state = vi.hoisted(() => ({ mutateAsync: vi.fn(), toast: vi.fn() }));
 
 const LIMITS: AiBudgetLimits = {
     price_drift_max_pct: 30,
@@ -39,7 +39,7 @@ vi.mock("#/lib/i18n/navigation", () => ({
     Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
     usePathname: () => "/ai/policy",
 }));
-vi.mock("#/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
+vi.mock("#/components/ui/toast", () => ({ toast: { add: state.toast } }));
 vi.mock("#/lib/queries/ai", async (original) => ({
     ...(await original<typeof import("#/lib/queries/ai")>()),
     useAiPolicy: () => ({ data: POLICY, isPending: false, isError: false }),
@@ -60,6 +60,7 @@ let root: Root;
 
 beforeEach(() => {
     state.mutateAsync = vi.fn().mockResolvedValue({ data: POLICY });
+    state.toast.mockClear();
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -68,6 +69,7 @@ beforeEach(() => {
 afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    vi.useRealTimers();
 });
 
 function render(value = testShopValue()) {
@@ -81,6 +83,9 @@ function render(value = testShopValue()) {
         );
     });
 }
+
+const enabledSwitch = () => container.querySelector<HTMLElement>("#ai-policy-enabled")!;
+const click = (element: HTMLElement) => act(() => element.click());
 
 const save = () => container.querySelector<HTMLButtonElement>("[data-testid=ai-policy-save]")!;
 const hosts = () => container.querySelector<HTMLTextAreaElement>("#ai-policy-hosts")!;
@@ -122,5 +127,41 @@ describe("AI policy page", () => {
         expect(container.querySelectorAll("[id^=ai-budget-owner-]")).toHaveLength(10);
         expect(container.querySelectorAll("[id^=ai-budget-staff-]")).toHaveLength(10);
         expect(container.textContent).toContain("ردیف‌های هر خروجی مشتری");
+    });
+
+    it("collapses a switch flipped off and back on inside the quiet window into no write", () => {
+        vi.useFakeTimers();
+        render();
+        click(enabledSwitch());
+        click(enabledSwitch());
+        act(() => vi.advanceTimersByTime(2000));
+        expect(state.mutateAsync).not.toHaveBeenCalled();
+    });
+
+    it("writes a settled switch once", async () => {
+        vi.useFakeTimers();
+        render();
+        click(enabledSwitch());
+        await act(async () => vi.advanceTimersByTime(2000));
+        expect(state.mutateAsync).toHaveBeenCalledTimes(1);
+        expect(state.mutateAsync).toHaveBeenCalledWith({ enabled: false });
+    });
+
+    it("still sends a switch flipped right before the page goes away", () => {
+        vi.useFakeTimers();
+        render();
+        click(enabledSwitch());
+        act(() => root.unmount());
+        expect(state.mutateAsync).toHaveBeenCalledWith({ enabled: false });
+        root = createRoot(container);
+    });
+
+    it("says why a settled write was refused", async () => {
+        vi.useFakeTimers();
+        state.mutateAsync = vi.fn().mockRejectedValue(new Error("boom"));
+        render();
+        click(enabledSwitch());
+        await act(async () => vi.advanceTimersByTime(2000));
+        expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({ data: { tone: "error" } }));
     });
 });

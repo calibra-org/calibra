@@ -9645,6 +9645,24 @@
                 "min_amount": "حداقل مبلغ سبد",
                 "attribute_pins": "ویژگی‌های متغیر"
             },
+            "values": {
+                "status": {
+                    "publish": "منتشرشده",
+                    "draft": "پیش‌نویس",
+                    "pending": "در انتظار",
+                    "private": "خصوصی",
+                    "active": "فعال",
+                    "inactive": "غیرفعال",
+                    "archived": "بایگانی",
+                    "disabled": "غیرفعال"
+                },
+                "discount_type": {
+                    "percent": "درصدی",
+                    "fixed_cart": "مبلغ ثابت سبد",
+                    "fixed_product": "مبلغ ثابت محصول",
+                    "free_shipping": "ارسال رایگان"
+                }
+            },
             "entities": {
                 "product": "محصول",
                 "variation": "متغیر",
@@ -9677,7 +9695,7 @@
             },
             "aiNote": {
                 "label": "نوشتهٔ برنامهٔ هوش مصنوعی؛ رایتی آن را بررسی نکرده است",
-                "labelNamed": "نوشتهٔ {app}؛ رایتی آن را بررسی نکرده است"
+                "labelNamed": "نوشتهٔ برنامهٔ هوش مصنوعی «{app}»؛ رایتی آن را بررسی نکرده است"
             },
             "exportFields": {
                 "name": "نام",

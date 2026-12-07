@@ -13,12 +13,14 @@ import { cn } from "#/lib/utils";
 import { budgetUnit } from "#/views/ai/policy/policy-model";
 
 import {
+    aiNoteText,
     diffRows,
     knownAffected,
     knownBudgetMetric,
     knownEntityKind,
     knownField,
     knownSkipReason,
+    knownValue,
     type RenderedItem,
     valueKind,
 } from "./plan-model";
@@ -62,12 +64,15 @@ export function DiffValue({ field, value }: { field: string; value: unknown }) {
                 </span>
             );
         }
-        case "text":
+        case "text": {
+            const known = knownValue(field, value);
+            if (known !== null) return <span>{t(`values.${known}`)}</span>;
             return (
                 <span className="line-clamp-2" title={String(value)}>
                     <bdi>{String(value)}</bdi>
                 </span>
             );
+        }
         default:
             return (
                 <bdi dir="ltr" className="line-clamp-2 break-all font-mono text-meta">
@@ -262,15 +267,17 @@ export function PlanAffected({ affected }: { affected: Record<string, number> })
 
 /**
  * The AI app's own note (§7.3 step 2): its words, never checked by Raayti, so it sits apart from
- * everything the API rendered and says so. Plain text only; never parsed as markup.
+ * everything the API rendered and says so. Plain text only, never parsed as markup, with bidi
+ * controls dropped from the note and the app's self-chosen name (see {@link aiNoteText}).
  */
 export function AiNoteBox({ note, appName }: { note: string; appName: string | null }) {
     const t = useTranslations("ai.approvals");
+    const name = aiNoteText(appName);
     return (
         <aside className="flex flex-col gap-2 rounded-lg border border-border border-dashed bg-inset px-4 py-3">
             <p className="flex items-center gap-2 font-medium text-muted-foreground text-meta">
                 <Sparkles className="size-4 shrink-0" aria-hidden="true" />
-                {appName === null ? t("aiNote.label") : t("aiNote.labelNamed", { app: appName })}
+                {name === null ? t("aiNote.label") : t("aiNote.labelNamed", { app: name })}
             </p>
             <p dir="auto" className="whitespace-pre-line text-start text-ui">
                 {note}

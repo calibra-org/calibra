@@ -150,8 +150,10 @@ export function usePublishReviewReply() {
     const shop = useShopSlug();
     return useMutation<unknown, Error, { id: number }>({
         mutationFn: ({ id }) => apiMutate<unknown>("POST", `reviews/${id}/reply/publish`, { shop, locale }),
+        /** The sheet reads a review opened by link from its own `one` query, so both drop the draft pill. */
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "reviews", "list"] });
+            void queryClient.invalidateQueries({ queryKey: ["admin", "reviews", "one"] });
         },
     });
 }

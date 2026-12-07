@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react";
 
 import { DocumentPageSkeleton } from "#/components/page-skeletons";
 import { PageHeader } from "#/components/PageHeader";
+import { LeaveGuard } from "#/components/record/leave-guard";
 import { SettingRow, SettingRowGroup } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
@@ -59,7 +60,8 @@ const UNVERIFIED_MODES: readonly UnverifiedMode[] = ["off", "owners_admins", "al
  * who may connect apps Raayti has not verified, whether an admin may approve their own requests,
  * the hosts AI apps may import images from, and the daily budgets per role. Every member reads it;
  * only the owner (`ai.policy`) changes it. Switches and segments settle-then-persist (one PATCH once
- * the owner stops changing them); the host list and the budgets save with the header's button.
+ * the owner stops changing them); the host list and the budgets save with the header's button, and
+ * the leave guard asks before unsaved host or budget edits are dropped.
  */
 export function AiPolicyView() {
     const t = useTranslations("ai.policy");
@@ -131,139 +133,162 @@ function PolicyEditor({ policy }: { policy: AiPolicyDetail }) {
     };
 
     return (
-        <div className="flex flex-col gap-6">
-            <PageHeader
-                title={t("title")}
-                subtitle={
-                    policy.updated_at === null
-                        ? t("neverSaved")
-                        : t("updated", {
-                              time: formatDateTime(policy.updated_at, locale),
-                              member: policy.updated_by?.name ?? t("someone"),
-                          })
-                }
-                actions={
-                    dirty ? (
-                        <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                                setHostsDraft(null);
-                                setBudgetDraft(null);
-                            }}
-                            disabled={saving}
-                        >
-                            {t("discard")}
-                        </Button>
-                    ) : undefined
-                }
-                primaryAction={
-                    readOnly ? undefined : (
-                        <Button
-                            variant="primary"
-                            size="sm"
-                            disabled={!dirty || invalid || saving}
-                            isLoading={saving}
-                            onClick={() => void save()}
-                            data-testid="ai-policy-save"
-                        >
-                            {t("save")}
-                        </Button>
-                    )
-                }
-            />
-            <AiSectionTabs />
-            {readOnly && (
-                <p className="flex items-start gap-2 rounded-lg bg-inset px-3 py-2.5 text-ui">
-                    <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span>{t("readOnly", { role: roles(refusal) })}</span>
-                </p>
-            )}
-            <Card title={t("access.title")} description={t("access.description")}>
-                <SettingRowGroup>
-                    <SwitchSetting
-                        id="ai-policy-enabled"
-                        committed={policy.enabled}
-                        patch={(value) => ({ enabled: value })}
-                        label={t("access.enabled.label")}
-                        hint={t(policy.enabled ? "access.enabled.on" : "access.enabled.off")}
-                        disabled={readOnly}
-                    />
-                    <ChoiceSetting<AiStaffMode>
-                        id="ai-policy-staff-mode"
-                        committed={policy.staff_mode}
-                        options={STAFF_MODES}
-                        optionLabel={(mode) => t(`access.staffMode.options.${mode}`)}
-                        patch={(value) => ({ staff_mode: value })}
-                        label={t("access.staffMode.label")}
-                        hint={(mode) => t(`access.staffMode.hints.${mode}`)}
-                        disabled={readOnly}
-                    />
-                    <ChoiceSetting<UnverifiedMode>
-                        id="ai-policy-unverified"
-                        committed={policy.unverified_clients}
-                        options={UNVERIFIED_MODES}
-                        optionLabel={(mode) => t(`access.unverified.options.${mode}`)}
-                        patch={(value) => ({ unverified_clients: value })}
-                        label={t("access.unverified.label")}
-                        hint={(mode) => t(`access.unverified.hints.${mode}`)}
-                        disabled={readOnly}
-                    />
-                    <SwitchSetting
-                        id="ai-policy-self-approve"
-                        committed={policy.self_approve}
-                        patch={(value) => ({ self_approve: value })}
-                        label={t("access.selfApprove.label")}
-                        hint={t("access.selfApprove.hint")}
-                        disabled={readOnly}
-                    />
-                </SettingRowGroup>
-            </Card>
-            <Card title={t("media.title")} description={t("media.description", { max: MEDIA_HOSTS_MAX })}>
-                <div className="flex flex-col gap-1.5">
-                    <label htmlFor="ai-policy-hosts" className="font-medium text-ui">
-                        {t("media.label")}
-                    </label>
-                    <Textarea
-                        id="ai-policy-hosts"
-                        dir="ltr"
-                        rows={4}
-                        className="max-w-[32rem] text-ui"
-                        value={hostsDraft ?? hostsText(policy.media_import_hosts)}
-                        onChange={(event) => setHostsDraft(event.target.value)}
-                        placeholder="cdn.example.com"
-                        disabled={readOnly}
-                        aria-invalid={parsedHosts.problem !== null}
-                        aria-describedby="ai-policy-hosts-hint"
-                    />
-                    <p
-                        id="ai-policy-hosts-hint"
-                        className={parsedHosts.problem === null ? "text-meta text-muted-foreground" : "text-danger text-meta"}
-                    >
-                        {parsedHosts.problem === null
-                            ? t(parsedHosts.hosts.length === 0 ? "media.off" : "media.hint")
-                            : t(`media.problems.${parsedHosts.problem.reason}`, {
-                                  host: parsedHosts.problem.host,
-                                  max: MEDIA_HOSTS_MAX,
-                              })}
+        <LeaveGuard when={dirty && !saving}>
+            <div className="flex flex-col gap-6">
+                <PageHeader
+                    title={t("title")}
+                    subtitle={
+                        policy.updated_at === null
+                            ? t("neverSaved")
+                            : t("updated", {
+                                  time: formatDateTime(policy.updated_at, locale),
+                                  member: policy.updated_by?.name ?? t("someone"),
+                              })
+                    }
+                    actions={
+                        dirty ? (
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                    setHostsDraft(null);
+                                    setBudgetDraft(null);
+                                }}
+                                disabled={saving}
+                            >
+                                {t("discard")}
+                            </Button>
+                        ) : undefined
+                    }
+                    primaryAction={
+                        readOnly ? undefined : (
+                            <Button
+                                variant="primary"
+                                size="sm"
+                                disabled={!dirty || invalid || saving}
+                                isLoading={saving}
+                                onClick={() => void save()}
+                                data-testid="ai-policy-save"
+                            >
+                                {t("save")}
+                            </Button>
+                        )
+                    }
+                />
+                <AiSectionTabs />
+                {readOnly && (
+                    <p className="flex items-start gap-2 rounded-lg bg-inset px-3 py-2.5 text-ui">
+                        <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <span>{t("readOnly", { role: roles(refusal) })}</span>
                     </p>
-                </div>
-            </Card>
-            <Card
-                title={t("budgets.title")}
-                description={t("budgets.description")}
-                action={
-                    readOnly || isDefaultTable(table, policy.defaults) ? undefined : (
-                        <Button size="sm" variant="ghost" onClick={() => setBudgetDraft(copyTable(policy.defaults))}>
-                            {t("budgets.reset")}
-                        </Button>
-                    )
-                }
-            >
-                <BudgetGrid table={table} problems={problems} readOnly={readOnly} onChange={setCell} />
-            </Card>
-        </div>
+                )}
+                <Card title={t("access.title")} description={t("access.description")}>
+                    <SettingRowGroup>
+                        <SwitchSetting
+                            id="ai-policy-enabled"
+                            committed={policy.enabled}
+                            patch={(value) => ({ enabled: value })}
+                            label={t("access.enabled.label")}
+                            hint={t(policy.enabled ? "access.enabled.on" : "access.enabled.off")}
+                            disabled={readOnly}
+                        />
+                        <ChoiceSetting<AiStaffMode>
+                            id="ai-policy-staff-mode"
+                            committed={policy.staff_mode}
+                            options={STAFF_MODES}
+                            optionLabel={(mode) => t(`access.staffMode.options.${mode}`)}
+                            patch={(value) => ({ staff_mode: value })}
+                            label={t("access.staffMode.label")}
+                            hint={(mode) => t(`access.staffMode.hints.${mode}`)}
+                            disabled={readOnly}
+                        />
+                        <ChoiceSetting<UnverifiedMode>
+                            id="ai-policy-unverified"
+                            committed={policy.unverified_clients}
+                            options={UNVERIFIED_MODES}
+                            optionLabel={(mode) => t(`access.unverified.options.${mode}`)}
+                            patch={(value) => ({ unverified_clients: value })}
+                            label={t("access.unverified.label")}
+                            hint={(mode) => t(`access.unverified.hints.${mode}`)}
+                            disabled={readOnly}
+                        />
+                        <SwitchSetting
+                            id="ai-policy-self-approve"
+                            committed={policy.self_approve}
+                            patch={(value) => ({ self_approve: value })}
+                            label={t("access.selfApprove.label")}
+                            hint={t("access.selfApprove.hint")}
+                            disabled={readOnly}
+                        />
+                    </SettingRowGroup>
+                </Card>
+                <Card title={t("media.title")} description={t("media.description", { max: MEDIA_HOSTS_MAX })}>
+                    <div className="flex flex-col gap-1.5">
+                        <label htmlFor="ai-policy-hosts" className="font-medium text-ui">
+                            {t("media.label")}
+                        </label>
+                        <Textarea
+                            id="ai-policy-hosts"
+                            dir="ltr"
+                            rows={4}
+                            className="max-w-[32rem] text-ui"
+                            value={hostsDraft ?? hostsText(policy.media_import_hosts)}
+                            onChange={(event) => setHostsDraft(event.target.value)}
+                            placeholder="cdn.example.com"
+                            disabled={readOnly}
+                            aria-invalid={parsedHosts.problem !== null}
+                            aria-describedby="ai-policy-hosts-hint"
+                        />
+                        <p
+                            id="ai-policy-hosts-hint"
+                            className={parsedHosts.problem === null ? "text-meta text-muted-foreground" : "text-danger text-meta"}
+                        >
+                            {parsedHosts.problem === null
+                                ? t(parsedHosts.hosts.length === 0 ? "media.off" : "media.hint")
+                                : t(`media.problems.${parsedHosts.problem.reason}`, {
+                                      host: parsedHosts.problem.host,
+                                      max: MEDIA_HOSTS_MAX,
+                                  })}
+                        </p>
+                    </div>
+                </Card>
+                <Card
+                    title={t("budgets.title")}
+                    description={t("budgets.description")}
+                    action={
+                        readOnly || isDefaultTable(table, policy.defaults) ? undefined : (
+                            <Button size="sm" variant="ghost" onClick={() => setBudgetDraft(copyTable(policy.defaults))}>
+                                {t("budgets.reset")}
+                            </Button>
+                        )
+                    }
+                >
+                    <BudgetGrid table={table} problems={problems} readOnly={readOnly} onChange={setCell} />
+                </Card>
+            </div>
+        </LeaveGuard>
     );
+}
+
+/**
+ * One policy control's settle-then-persist write: a PATCH once the owner stops changing it, and
+ * still one when the page unmounts inside the quiet window (these controls sit outside the header's
+ * Save, so leaving right after turning AI off must not drop it). A refused write toasts the API's
+ * reason; the control falls back to the stored value.
+ */
+function useSettledPolicy<T>(committed: T, patch: (value: T) => AiPolicyPatch) {
+    const t = useTranslations("ai.policy");
+    const update = useUpdateAiPolicy();
+    const settle = useSettleMutation<T, unknown>({
+        committedValue: committed,
+        flushOnUnmount: true,
+        mutate: (value) =>
+            update.mutateAsync(patch(value)).catch((failure: unknown) => {
+                toast.add({ title: proxyErrorMessage(failure) ?? t("saveFailed"), timeout: 5000, data: { tone: "error" } });
+                throw failure;
+            }),
+    });
+    return { ...settle, failed: update.isError };
 }
 
 /** A switch that writes itself once the owner stops toggling it (settle-then-persist). */
@@ -283,11 +308,7 @@ function SwitchSetting({
     disabled: boolean;
 }) {
     const t = useTranslations("ai.policy");
-    const update = useUpdateAiPolicy();
-    const { pending, isDebouncing, isSaving, setPending } = useSettleMutation<boolean, unknown>({
-        committedValue: committed,
-        mutate: (value) => update.mutateAsync(patch(value)),
-    });
+    const { pending, isDebouncing, isSaving, failed, setPending } = useSettledPolicy<boolean>(committed, patch);
     return (
         <SettingRow
             htmlFor={id}
@@ -295,7 +316,7 @@ function SwitchSetting({
             hint={
                 <span aria-live="polite">
                     {hint}
-                    <SettleState debouncing={isDebouncing} saving={isSaving} failed={update.isError} t={t} />
+                    <SettleState debouncing={isDebouncing} saving={isSaving} failed={failed} t={t} />
                 </span>
             }
             control={
@@ -332,11 +353,7 @@ function ChoiceSetting<T extends string>({
     disabled: boolean;
 }) {
     const t = useTranslations("ai.policy");
-    const update = useUpdateAiPolicy();
-    const { pending, isDebouncing, isSaving, setPending } = useSettleMutation<T, unknown>({
-        committedValue: committed,
-        mutate: (value) => update.mutateAsync(patch(value)),
-    });
+    const { pending, isDebouncing, isSaving, failed, setPending } = useSettledPolicy<T>(committed, patch);
     return (
         <div className="flex flex-col gap-2">
             <div className="flex flex-col gap-0.5">
@@ -345,7 +362,7 @@ function ChoiceSetting<T extends string>({
                 </span>
                 <p id={`${id}-hint`} className="text-meta text-muted-foreground" aria-live="polite">
                     {hint(pending)}
-                    <SettleState debouncing={isDebouncing} saving={isSaving} failed={update.isError} t={t} />
+                    <SettleState debouncing={isDebouncing} saving={isSaving} failed={failed} t={t} />
                 </p>
             </div>
             <SegmentedControl<T>

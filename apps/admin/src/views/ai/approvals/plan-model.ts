@@ -149,6 +149,22 @@ export function approvePurpose(planId: string): string {
     return `ai.approve:${planId}`;
 }
 
+/**
+ * Bidi embedding, override and isolate controls (U+202A–U+202E, U+2066–U+2069). In text an AI app
+ * wrote they can only reorder what a person reads, never carry meaning, so they are dropped.
+ */
+const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
+
+/**
+ * The AI app's note as the page prints it: plain text without bidi controls, trimmed, or `null`
+ * when nothing is left. Persian joiners (ZWNJ) and marks (LRM / RLM) stay.
+ */
+export function aiNoteText(note: string | null): string | null {
+    if (note === null) return null;
+    const text = note.replace(BIDI_CONTROLS, "").trim();
+    return text.length > 0 ? text : null;
+}
+
 /** The handle shape of a plan (`mpl_` + 22 characters); anything else is not a page. */
 export const PLAN_ID_RE = /^mpl_[A-Za-z0-9_-]{22}$/;
 
@@ -195,6 +211,23 @@ export type KnownField = (typeof KNOWN_FIELDS)[number];
 
 export function knownField(field: string): KnownField | null {
     return oneOf(KNOWN_FIELDS, field);
+}
+
+/**
+ * Stored values the diffs print for a field with a fixed vocabulary: product, variation and coupon
+ * `status` and a coupon's `discount_type`. Anything else prints as the API sent it.
+ */
+export const KNOWN_VALUES = {
+    status: ["publish", "draft", "pending", "private", "active", "inactive", "archived", "disabled"],
+    discount_type: ["percent", "fixed_cart", "fixed_product", "free_shipping"],
+} as const;
+export type KnownValueField = keyof typeof KNOWN_VALUES;
+
+/** The message key of `value` in `field` (`status.publish`), or `null` when the page has no label for it. */
+export function knownValue(field: string, value: unknown): `${KnownValueField}.${string}` | null {
+    if (typeof value !== "string" || !Object.hasOwn(KNOWN_VALUES, field)) return null;
+    const key = field as KnownValueField;
+    return oneOf(KNOWN_VALUES[key], value) === null ? null : `${key}.${value}`;
 }
 
 export const ENTITY_KINDS = [

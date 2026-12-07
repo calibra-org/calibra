@@ -28,6 +28,7 @@ import {
 } from "#/icons";
 import { formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { usePublishReviewReply, useSaveReviewReply } from "#/lib/reviews/mutations";
 import { useReview } from "#/lib/reviews/queries";
 import { routes } from "#/lib/routes";
@@ -426,8 +427,8 @@ function ReplyThread({ review, autoFocus, focusSignal }: { review: AdminReview; 
         try {
             await publishReply.mutateAsync({ id: review.id });
             toast.add({ title: d("draftPublished"), timeout: 2500, data: { tone: "success" } });
-        } catch {
-            toast.add({ title: t("saveFailed"), timeout: 4000, data: { tone: "error" } });
+        } catch (failure) {
+            toast.add({ title: proxyErrorMessage(failure) ?? t("saveFailed"), timeout: 4000, data: { tone: "error" } });
         }
     }, [d, publishReply, review.id, t]);
 

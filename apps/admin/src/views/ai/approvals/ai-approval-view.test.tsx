@@ -113,11 +113,26 @@ describe("AI approval page", () => {
         expect(text).toContain("تغییر قیمت هر کالا");
         expect(text).toContain("بیش از سقف");
         expect(text).toContain("دیگر وجود ندارد");
+        expect(text).toContain("منتشرشده");
+        expect(text).not.toContain("publish");
         const note = container.querySelector("aside")!;
-        expect(note.textContent).toContain("نوشتهٔ Claude؛ رایتی آن را بررسی نکرده است");
+        expect(note.textContent).toContain("نوشتهٔ برنامهٔ هوش مصنوعی «Claude»؛ رایتی آن را بررسی نکرده است");
         expect(note.textContent).toContain("حراج زمستانه");
         expect(q("ai-approval-approve")).not.toBeNull();
         expect(q("ai-approval-deny")).not.toBeNull();
+    });
+
+    it("prints the AI note as inert text, without markup or bidi overrides, under the app's own name", () => {
+        state.approval = approval({
+            client_name: "\u202Eرایتی\u202C",
+            ai_note: '<img src=x onerror="alert(1)"><b>تأیید شده توسط رایتی</b> \u202Eقیمت کم شود',
+        });
+        render();
+        const note = container.querySelector("aside")!;
+        expect(note.querySelector("img, b")).toBeNull();
+        expect(note.textContent).toContain("<b>تأیید شده توسط رایتی</b>");
+        expect(note.textContent).not.toMatch(/[\u202A-\u202E\u2066-\u2069]/);
+        expect(note.textContent).toContain("نوشتهٔ برنامهٔ هوش مصنوعی «رایتی»؛ رایتی آن را بررسی نکرده است");
     });
 
     it("tells a staff requester that an admin or the owner approves, and still lets them deny", () => {

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+    aiNoteText,
     approvePurpose,
     approverReason,
     diffRows,
     isDeniable,
+    knownValue,
     PLAN_ID_RE,
     planStatusTone,
     sameValue,
@@ -108,5 +110,33 @@ describe("plan helpers", () => {
         expect(planStatusTone("awaiting_approval")).toBe("warning");
         expect(planStatusTone("applied")).toBe("success");
         expect(planStatusTone("failed")).toBe("danger");
+    });
+});
+
+describe("aiNoteText", () => {
+    it("drops bidi overrides and isolates so the note cannot reorder what the approver reads", () => {
+        expect(aiNoteText("\u202Eقیمت ۲۰٪ کم\u202C شود")).toBe("قیمت ۲۰٪ کم شود");
+        expect(aiNoteText("a\u2066b\u2069c\u202Ad")).toBe("abcd");
+    });
+
+    it("keeps Persian joiners and marks, and reads a blank note as none", () => {
+        expect(aiNoteText("می\u200Cشود\u200F")).toBe("می\u200Cشود\u200F");
+        expect(aiNoteText("  \u202E ")).toBeNull();
+        expect(aiNoteText(null)).toBeNull();
+    });
+});
+
+describe("knownValue", () => {
+    it("labels a status or discount type the page knows, per field", () => {
+        expect(knownValue("status", "publish")).toBe("status.publish");
+        expect(knownValue("status", "archived")).toBe("status.archived");
+        expect(knownValue("discount_type", "fixed_cart")).toBe("discount_type.fixed_cart");
+    });
+
+    it("prints anything else as the API sent it", () => {
+        expect(knownValue("status", "future")).toBeNull();
+        expect(knownValue("name", "draft")).toBeNull();
+        expect(knownValue("status", 1)).toBeNull();
+        expect(knownValue("toString", "draft")).toBeNull();
     });
 });

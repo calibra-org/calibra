@@ -24,7 +24,7 @@ export default async function AiPolicyPage({ params }: PageProps) {
     setRequestLocale(locale);
     requireCapability(await shopCapabilities(locale, shop), "ai.connect");
     return (
-        <ClientMessages namespaces={["ai.policy", "ai.common", "Roles"]}>
+        <ClientMessages namespaces={["ai.policy", "ai.common", "Roles", "RecordPage.leave"]}>
             <AiPolicyView />
         </ClientMessages>
     );

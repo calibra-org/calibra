@@ -24,7 +24,7 @@ import { useCan, useShop } from "#/lib/shop/shop-context";
 import { cn } from "#/lib/utils";
 import { apiErrorCode } from "#/views/profile/errors";
 
-import { approvePurpose, approverReason, isDeniable, planStatusTone } from "./plan-model";
+import { aiNoteText, approvePurpose, approverReason, isDeniable, planStatusTone } from "./plan-model";
 import { AiNoteBox, PlanAffected, PlanBudgets, PlanDelta, PlanItems, PlanSkipped } from "./plan-parts";
 
 const REAUTH_ERRORS: ReadonlySet<string> = new Set([
@@ -103,6 +103,7 @@ function ApprovalDetail({ approval }: { approval: AiApproval }) {
 
     const requester = approval.requester.name ?? `#${approval.requester.id}`;
     const app = approval.client_name ?? t("unknownApp");
+    const note = aiNoteText(approval.ai_note);
 
     return (
         <div className="flex flex-col gap-6">
@@ -167,9 +168,7 @@ function ApprovalDetail({ approval }: { approval: AiApproval }) {
                     context={t("detail.tiles.tool", { tool: plan.tool })}
                 />
             </div>
-            {approval.ai_note !== null && approval.ai_note.trim().length > 0 && (
-                <AiNoteBox note={approval.ai_note} appName={approval.client_name} />
-            )}
+            {note !== null && <AiNoteBox note={note} appName={approval.client_name} />}
             {rendered.budgets.length > 0 && (
                 <Card title={t("detail.budgetsTitle")} description={t("detail.budgetsHint")}>
                     <PlanBudgets budgets={rendered.budgets} />

@@ -9645,6 +9645,24 @@
                 "min_amount": "Minimum cart",
                 "attribute_pins": "Variation attributes"
             },
+            "values": {
+                "status": {
+                    "publish": "Published",
+                    "draft": "Draft",
+                    "pending": "Pending",
+                    "private": "Private",
+                    "active": "Active",
+                    "inactive": "Inactive",
+                    "archived": "Archived",
+                    "disabled": "Disabled"
+                },
+                "discount_type": {
+                    "percent": "Percentage",
+                    "fixed_cart": "Fixed cart amount",
+                    "fixed_product": "Fixed product amount",
+                    "free_shipping": "Free shipping"
+                }
+            },
             "entities": {
                 "product": "Product",
                 "variation": "Variation",
@@ -9677,7 +9695,7 @@
             },
             "aiNote": {
                 "label": "Written by the AI app — not checked by Raayti",
-                "labelNamed": "Written by {app} — not checked by Raayti"
+                "labelNamed": "Written by the AI app “{app}” — not checked by Raayti"
             },
             "exportFields": {
                 "name": "Name",
