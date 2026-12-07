@@ -155,10 +155,14 @@ Disallow: /
 	}
 	@dynamic_responses not path /_next/static/*
 	encode @dynamic_responses zstd gzip
+	# The deletes below defer this whole block to the moment the response is written, where a plain
+	# set replaces what the app sent. Referrer-Policy is therefore a default only (`?`): an app's own
+	# policy wins, such as the admin's no-referrer on token links, the old admin hosts' 308s and the
+	# storefront's Composer interstitial.
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
-		Referrer-Policy "strict-origin-when-cross-origin"
+		?Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
 		-X-Powered-By

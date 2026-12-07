@@ -2,7 +2,9 @@
 # Host routing of the production Caddyfile, in both domain layouts, in seconds: the real
 # deploy/caddy/Caddyfile in front of five stub upstreams (api, platform, admin, web, marketing) that answer with
 # their own name, on a throwaway docker network. The admin stub also sends a Location carrying a
-# token, so the admin sites' log redaction is checked against what Caddy actually writes. Each request is sent with --resolve, so no DNS is
+# token, so the admin sites' log redaction is checked against what Caddy actually writes, and its own
+# `Referrer-Policy: no-referrer`, which the edge must pass through (its policy is only a default for
+# responses that set none). Each request is sent with --resolve, so no DNS is
 # needed; TLS is Caddy's internal CA (curl -k: this checks routing, not trust).
 #
 #   edge-layouts.sh            single domain (raayti.test for everything) + two domains
@@ -33,7 +35,8 @@ stubs() {
     for pair in api:3333 platform:3002 admin:3001 web:3000 marketing:3003; do
         name="${pair%%:*}" port="${pair##*:}"
         local extra=()
-        [ "$name" = admin ] && extra=(--header "Location: https://admin.example.test/api/impersonate?token=$SECRET_LOCATION")
+        [ "$name" = admin ] && extra=(--header "Location: https://admin.example.test/api/impersonate?token=$SECRET_LOCATION"
+            --header "Referrer-Policy: no-referrer")
         docker run -d --name "raayti-edge-$name" --network "$NET" --network-alias "$name" "$IMAGE" \
             caddy respond --listen ":$port" --body "app=$name" "${extra[@]}" >/dev/null
     done
@@ -112,6 +115,15 @@ header_has() {
     fi
 }
 
+# referrer_policy <host> <want>: the Referrer-Policy the edge answers with. An upstream's own policy
+# survives (the admin's no-referrer on token pages and the old hosts' 308); a response without one
+# gets the edge default.
+referrer_policy() {
+    local hdrs
+    hdrs="$(curl -ksS -D - -o /dev/null --max-time 10 --resolve "$1:$PORT:127.0.0.1" "https://$1:$PORT/probe" 2>/dev/null | tr -d '\r' || true)"
+    header_has "$1 referrer-policy $2" "$hdrs" "^referrer-policy: $2\$"
+}
+
 # admin_log_redaction <host>: one-time secrets in admin URLs never reach Caddy's access log. An
 # invitation path, `token` / `code` / `next` query values and the upstream's Location are written as
 # REDACTED, and the Referer not at all; an ordinary query value stays readable.
@@ -167,6 +179,10 @@ single() {
     expect "$d" app=marketing
     expect "www.$d" "redirect:https://$d/"
     apex_headers "$d"
+    referrer_policy "admin.$d" no-referrer
+    referrer_policy "aurora.admin.$d" no-referrer
+    referrer_policy "api.$d" strict-origin-when-cross-origin
+    referrer_policy "aurora.$d" strict-origin-when-cross-origin
     admin_log_redaction "admin.$d"
     admin_log_redaction "aurora.admin.$d"
     for label in mail media staging status errors grafana search storage s3 ns1 mx autodiscover postmaster no-reply demo test checkout raayti; do
