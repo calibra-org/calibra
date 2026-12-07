@@ -120,9 +120,9 @@ test.group("authz / mcp policy", (group) => {
         const signed = await client
             .post("/internal/mcp/introspect")
             .header("X-Raayti-Mcp-Service", env.get("MCP_SERVICE_SECRET") ?? "")
-            .json({ token: "mat_x", request_id: "r" });
-        signed.assertStatus(501);
-        assert.equal(signed.body().errors[0].code, "E_NOT_IMPLEMENTED");
+            .json({ token: "mat_x", request_id: "8f0e7c3a-2b1d-4c5e-9f6a-1b2c3d4e5f60" });
+        signed.assertStatus(200);
+        assert.deepEqual(signed.body(), { active: false });
 
         const token = await client.post("/api/v1/oauth/token").form({ grant_type: "authorization_code" });
         token.assertStatus(501);

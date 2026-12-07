@@ -1,18 +1,413 @@
 import type { HttpContext } from "@adonisjs/core/http";
 import type { NextFn } from "@adonisjs/core/types/http";
+import { errors as limiterErrors } from "@adonisjs/limiter";
+import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
+import { createHash } from "node:crypto";
+import { performance } from "node:perf_hooks";
 
-import { AiErrors } from "#exceptions/ai_error";
+import { MCP_ROUTE_POLICY, type McpPii, type McpRoutePolicy } from "#authz/mcp_policy";
+import { AiError, AiErrors } from "#exceptions/ai_error";
+import { TABLE_VIEW_DEFAULT_LIMIT } from "#lib/table_view/constants";
+import { MCP_HEADERS } from "#services/ai/assertion";
+import type { McpRequestContext } from "#services/ai/grant_types";
+import { recordPiiRows } from "#services/ai/mcp_metrics";
+import { runAsMcpRequest } from "#services/ai/mcp_request_store";
+import { operationRequestHash } from "#services/ai/plan_hash";
+import { budgetDay, budgetLimitsFor } from "#services/ai/policy_defaults";
+import { queueRequestLog, type RequestLogRow, writeRequestLogInTrx } from "#services/ai/request_log";
+import { recordRateLimitThrottled } from "#services/metrics/domain_metrics";
+import { currentTrx } from "#services/tenant_context";
+import { mcpGrantBuckets } from "#start/limiter";
 
 /**
  * `enforceMcpPolicy` (`docs/mcp.md` §4.9.4): run once per grant request by the member gate, around
- * the rest of the chain. In order: the route allowlist (`MCP_ROUTE_POLICY`), the param allowlists,
- * the access check (`E_MCP_READ_ONLY`), plan-operation consumption (`X-Raayti-Mcp-Plan` / `-Op`,
- * `tier` / `planAbove`), the per-grant limiters (`mcpGrantBuckets`), the PII clamp / count / mask,
- * idempotency (`admin_idempotency_keys`) for writes, and stripping `fresh` from the query.
+ * the rest of the chain. In order:
  *
- * Stub (WP-1 contracts): `ctx.mcp` is only ever set by the staff guard's `mga_` branch, which is not
- * built yet, so no request reaches this today. WP-1 replaces the body.
+ *  1. the route allowlist (`MCP_ROUTE_POLICY`), else 403 `E_MCP_ROUTE_FORBIDDEN`;
+ *  2. the param allowlists, else 403 `E_MCP_ROUTE_FORBIDDEN`;
+ *  3. access: a `write` route needs an effective `read_write` grant, else 403 `E_MCP_READ_ONLY`;
+ *  4. plan operations: with `X-Raayti-Mcp-Plan` the named operation of this grant's `applying` plan
+ *     must match the route and the request hash and is consumed once on the request transaction;
+ *     without it, `tier: 2` and `planAbove` routes answer 409 `E_MCP_PLAN_REQUIRED`;
+ *  5. the per-grant and per-shop limiters (never the IP);
+ *  6. PII: `count` clamps a list's `limit` to the rows left today (none left → 409
+ *     `E_AI_BUDGET_EXCEEDED`), then counts the identity rows served, raises `customer_rows_per_day`
+ *     and writes the request-log row on the request transaction; `mask` strips identity fields from
+ *     every row of the answer;
+ *  7. idempotency for `write` routes with an `Idempotency-Key`: replay a stored 2xx answer, refuse a
+ *     different body (409 `E_IDEMPOTENCY_MISMATCH`) or an in-flight duplicate (409
+ *     `E_IDEMPOTENCY_IN_FLIGHT`), else store the answer before commit;
+ *  8. `fresh` is stripped from the query (reports are never recomputed for a grant).
+ *
+ * Every request that gets here is logged (`#services/ai/request_log`). The rest of the chain runs
+ * inside `runAsMcpRequest` (`#services/ai/mcp_request_store`) so `recordAudit` stamps rows even where a controller
+ * passes no `ctx`.
  */
-export async function enforceMcpPolicy(_ctx: HttpContext, _next: NextFn): Promise<unknown> {
-    throw AiErrors.notImplemented("mcp.policy");
+
+/** The longest `Idempotency-Key` accepted (`admin_idempotency_keys.key`). */
+export const IDEMPOTENCY_KEY_MAX = 160;
+
+/** The body a request hash covers: an empty body hashes as `null` (plan operations store it so too). */
+export function requestBodyForHash(body: unknown): unknown {
+    if (body === null || body === undefined) return null;
+    if (typeof body === "object" && !Array.isArray(body) && Object.keys(body).length === 0) return null;
+    return body;
+}
+
+/** `sha256(method + " " + path + "\n" + canonicalJSON(body))` of this request (§4.6 step 3). */
+export function requestHash(ctx: HttpContext): string {
+    return operationRequestHash(ctx.request.method(), ctx.request.url(), requestBodyForHash(ctx.request.body()));
+}
+
+/** Items in a batch-shaped body (`create` / `update` / `delete` / `items` arrays, or a bare array); at least 1. */
+export function bodyItemCount(body: unknown): number {
+    if (Array.isArray(body)) return Math.max(1, body.length);
+    if (body === null || typeof body !== "object") return 1;
+    const record = body as Record<string, unknown>;
+    let count = 0;
+    for (const key of ["create", "update", "delete", "items"]) {
+        const value = record[key];
+        if (Array.isArray(value)) count += value.length;
+    }
+    return Math.max(1, count);
+}
+
+/** State gathered for the request-log row. */
+interface LogState {
+    piiRows: number;
+    piiIds: number[] | null;
+    planOp: number | null;
+    /** The row went into the request transaction already (the PII path). */
+    written: boolean;
+}
+
+function routePolicy(ctx: HttpContext): { name: string; policy: McpRoutePolicy } {
+    const name = ctx.route?.name;
+    const policy = name ? MCP_ROUTE_POLICY[name] : undefined;
+    if (!name || !policy) throw AiErrors.routeForbidden();
+    return { name, policy };
+}
+
+function assertParams(ctx: HttpContext, policy: McpRoutePolicy): void {
+    if (!policy.params) return;
+    const params = ctx.request.params() as Record<string, unknown>;
+    for (const [param, allowed] of Object.entries(policy.params)) {
+        const value = params[param];
+        if (typeof value !== "string" || !allowed.includes(value)) throw AiErrors.routeForbidden();
+    }
+}
+
+function stripFresh(ctx: HttpContext): void {
+    const qs = ctx.request.qs() as Record<string, unknown>;
+    if (!Object.hasOwn(qs, "fresh")) return;
+    const { fresh: _fresh, ...rest } = qs;
+    ctx.request.updateQs(rest);
+}
+
+/** Step 4: consumes the named plan operation, or refuses a route that needs one. */
+async function consumePlanOperation(
+    ctx: HttpContext,
+    mcp: McpRequestContext,
+    routeName: string,
+    policy: McpRoutePolicy,
+    trx: TransactionClientContract,
+    state: LogState,
+): Promise<void> {
+    if (mcp.plan === null) {
+        if (policy.tier === 2) throw AiErrors.planRequired();
+        if (policy.planAbove !== undefined && bodyItemCount(ctx.request.body()) > policy.planAbove) throw AiErrors.planRequired();
+        return;
+    }
+    if (mcp.plan.op < 0) throw AiErrors.planMismatch();
+    const tenantId = String(mcp.grant.tenantId);
+    const plan = (await trx
+        .from("mcp_plans")
+        .where("public_id", mcp.plan.publicId)
+        .where("tenant_id", tenantId)
+        .where("grant_id", String(mcp.grant.id))
+        .select("id", "status", "applying_expires_at")
+        .first()) as { id: number | string; status: string; applying_expires_at: Date | null } | null;
+    if (!plan) throw AiErrors.planMismatch();
+    if (plan.status !== "applying") throw AiErrors.planState(plan.status);
+    if (!plan.applying_expires_at || new Date(plan.applying_expires_at).getTime() <= Date.now()) throw AiErrors.planExpired();
+    const operation = (await trx
+        .from("mcp_plan_operations")
+        .where("plan_id", String(plan.id))
+        .where("tenant_id", tenantId)
+        .where("idx", mcp.plan.op)
+        .select("id", "route", "req_sha256")
+        .first()) as { id: number | string; route: string; req_sha256: string } | null;
+    if (!operation || operation.route !== routeName || operation.req_sha256 !== requestHash(ctx)) throw AiErrors.planMismatch();
+    const consumed = await trx
+        .from("mcp_plan_operations")
+        .where("id", String(operation.id))
+        .where("tenant_id", tenantId)
+        .whereNull("consumed_at")
+        .update({ consumed_at: new Date() }, ["id"]);
+    if (consumed.length === 0) throw AiErrors.planOpUsed();
+    mcp.planRowId = Number(plan.id);
+    state.planOp = mcp.plan.op;
+}
+
+/** Step 5: the per-grant and per-shop budgets; a refusal is the limiter's own 429 with `Retry-After`. */
+async function consumeLimiters(mcp: McpRequestContext, policy: McpRoutePolicy): Promise<void> {
+    const buckets = mcpGrantBuckets();
+    const spend: Array<[keyof typeof buckets, string]> = [
+        ["shop", `mcp_shop:tenant:${mcp.grant.tenantId}`],
+        ["grant", `mcp_grant:grant:${mcp.grant.id}`],
+    ];
+    if (policy.access === "write") spend.push(["grantWrites", `mcp_grant_writes:grant:${mcp.grant.id}`]);
+    if (policy.limiter === "mcp_reports") spend.push(["reports", `mcp_reports:grant:${mcp.grant.id}`]);
+    for (const [name, key] of spend) {
+        try {
+            await buckets[name].consume(key);
+        } catch (error) {
+            if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS) recordRateLimitThrottled(`mcp_${name}`);
+            throw error;
+        }
+    }
+}
+
+const CUSTOMER_ROWS = "customer_rows_per_day";
+
+/**
+ * The member's `customer_rows_per_day` counter row for today, created when missing and locked for the
+ * rest of the request, so parallel reads of one member cannot overshoot the budget.
+ */
+async function lockCustomerRows(trx: TransactionClientContract, mcp: McpRequestContext): Promise<number> {
+    const bindings = [String(mcp.grant.tenantId), String(mcp.grant.userId), budgetDay(), CUSTOMER_ROWS];
+    await trx.rawQuery(
+        `INSERT INTO ai_budget_usage (tenant_id, user_id, day, metric, entity_key, amount)
+         VALUES (?, ?, ?, ?, '', 0) ON CONFLICT DO NOTHING`,
+        bindings,
+    );
+    const result = await trx.rawQuery(
+        `SELECT amount FROM ai_budget_usage
+          WHERE tenant_id = ? AND user_id = ? AND day = ? AND metric = ? AND entity_key = '' FOR UPDATE`,
+        bindings,
+    );
+    return Number((result.rows as Array<{ amount: string | number }>)[0]?.amount ?? 0);
+}
+
+/** Step 6 (before): clamps a counted list's `limit` to what is left today, or refuses. */
+async function clampPii(ctx: HttpContext, mcp: McpRequestContext, pii: McpPii, trx: TransactionClientContract): Promise<void> {
+    if (pii.mode !== "count") return;
+    const limit = budgetLimitsFor(mcp.grant.role, mcp.policy.budgets)[CUSTOMER_ROWS];
+    const used = await lockCustomerRows(trx, mcp);
+    const remaining = limit - used;
+    const qs = ctx.request.qs() as Record<string, unknown>;
+    const asked = Number(qs.limit);
+    const requested = pii.rows === "one" ? 1 : Number.isInteger(asked) && asked > 0 ? asked : TABLE_VIEW_DEFAULT_LIMIT;
+    if (remaining <= 0) {
+        throw AiErrors.budgetExceeded({
+            metric: CUSTOMER_ROWS,
+            limit,
+            used,
+            attempted: requested,
+            approvable: false,
+            hint: "customers_export_preview",
+        });
+    }
+    if (pii.rows !== "one" && requested > remaining) ctx.request.updateQs({ ...qs, limit: String(remaining) });
+}
+
+/** The answer as plain JSON (what the client would receive), or `null` for a non-JSON body. */
+function plainBody(ctx: HttpContext): Record<string, unknown> | null {
+    const body = ctx.response.getBody();
+    if (body === null || body === undefined || typeof body !== "object") return null;
+    return JSON.parse(JSON.stringify(body)) as Record<string, unknown>;
+}
+
+/** The rows a `count` / `mask` policy reads in `body`. */
+function rowsAt(
+    body: Record<string, unknown>,
+    rows: "data" | "data.items" | "data.rows" | "one",
+): Array<Record<string, unknown>> {
+    const data = body.data;
+    if (rows === "one")
+        return data !== null && typeof data === "object" && !Array.isArray(data) ? [data as Record<string, unknown>] : [];
+    if (rows === "data") return Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [];
+    const key = rows === "data.items" ? "items" : "rows";
+    const nested = data !== null && typeof data === "object" ? (data as Record<string, unknown>)[key] : undefined;
+    return Array.isArray(nested) ? (nested as Array<Record<string, unknown>>) : [];
+}
+
+/** Every row of a `mask` route's answer: `data` as a list or one object, and `data.items` / `data.rows`. */
+function maskRows(body: Record<string, unknown>): Array<Record<string, unknown>> {
+    const data = body.data;
+    if (Array.isArray(data)) return data.filter((row): row is Record<string, unknown> => row !== null && typeof row === "object");
+    if (data === null || typeof data !== "object") return [];
+    return [data as Record<string, unknown>, ...rowsAt(body, "data.items"), ...rowsAt(body, "data.rows")];
+}
+
+/** Removes a dotted path (`customer.email`) from `row`. */
+function removePath(row: Record<string, unknown>, path: string): void {
+    const parts = path.split(".");
+    let target: unknown = row;
+    for (const part of parts.slice(0, -1)) {
+        if (target === null || typeof target !== "object") return;
+        target = (target as Record<string, unknown>)[part];
+    }
+    if (target !== null && typeof target === "object") delete (target as Record<string, unknown>)[parts.at(-1)!];
+}
+
+/** Step 6 (after): counts and logs identity rows, or masks them. */
+async function settlePii(
+    ctx: HttpContext,
+    mcp: McpRequestContext,
+    pii: McpPii,
+    trx: TransactionClientContract,
+    state: LogState,
+    row: () => RequestLogRow,
+): Promise<void> {
+    const status = ctx.response.getStatus();
+    if (status < 200 || status >= 300 || pii.mode === "none") return;
+    const body = plainBody(ctx);
+    if (pii.mode === "mask") {
+        if (body === null) return;
+        for (const item of maskRows(body)) for (const field of pii.fields) removePath(item, field);
+        ctx.response.send(body);
+        return;
+    }
+    const rows = body === null ? [] : rowsAt(body, pii.rows);
+    const ids = rows.map((item) => Number(item[pii.idField])).filter((id) => Number.isSafeInteger(id));
+    state.piiRows = rows.length;
+    state.piiIds = ids;
+    if (rows.length > 0) {
+        await trx.rawQuery(
+            `UPDATE ai_budget_usage SET amount = amount + ?
+              WHERE tenant_id = ? AND user_id = ? AND day = ? AND metric = ? AND entity_key = ''`,
+            [rows.length, String(mcp.grant.tenantId), String(mcp.grant.userId), budgetDay(), CUSTOMER_ROWS],
+        );
+    }
+    await writeRequestLogInTrx(trx, row());
+    state.written = true;
+    recordPiiRows(rows.length);
+}
+
+/**
+ * Step 7: runs `run` once per `Idempotency-Key` of this shop. Returns without running it when a
+ * stored answer was replayed.
+ */
+async function withIdempotency(
+    ctx: HttpContext,
+    routeName: string,
+    trx: TransactionClientContract,
+    run: () => Promise<void>,
+): Promise<void> {
+    const key = ctx.request.header(MCP_HEADERS.idempotencyKey)?.trim();
+    if (!key) return run();
+    if (key.length > IDEMPOTENCY_KEY_MAX) throw AiErrors.fieldForbidden(MCP_HEADERS.idempotencyKey, "too_long");
+    const tenantId = String(ctx.mcp!.grant.tenantId);
+    const hash = createHash("sha256")
+        .update(`${routeName}\n${requestHash(ctx)}`, "utf8")
+        .digest("hex");
+    const inserted = await trx.rawQuery(
+        `INSERT INTO admin_idempotency_keys (tenant_id, key, route_name, request_sha256)
+         VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING key`,
+        [tenantId, key, routeName, hash],
+    );
+    if ((inserted.rows as unknown[]).length === 0) {
+        const stored = (await trx
+            .from("admin_idempotency_keys")
+            .where("tenant_id", tenantId)
+            .where("key", key)
+            .select("request_sha256", "response_status", "response_body")
+            .first()) as { request_sha256: string; response_status: number | null; response_body: unknown } | null;
+        if (!stored || stored.request_sha256 !== hash) throw AiErrors.idempotencyMismatch();
+        if (stored.response_status === null) throw AiErrors.idempotencyInFlight();
+        ctx.response.header(MCP_HEADERS.idempotencyReplay, "true");
+        ctx.response.status(stored.response_status);
+        if (stored.response_body === null) ctx.response.send("");
+        else ctx.response.send(stored.response_body);
+        return;
+    }
+    await run();
+    const status = ctx.response.getStatus();
+    if (status < 200 || status >= 300) return;
+    const body = plainBody(ctx);
+    await trx
+        .from("admin_idempotency_keys")
+        .where("tenant_id", tenantId)
+        .where("key", key)
+        .update({ response_status: status, response_body: body === null ? null : JSON.stringify(body) });
+}
+
+/** The error code of a refused answer: the thrown error's, else the first `errors[].code` of the body. */
+function errorCodeOf(ctx: HttpContext, error: unknown): string | null {
+    if (error instanceof AiError) return error.code;
+    if (error && typeof error === "object" && typeof (error as { code?: unknown }).code === "string") {
+        return (error as { code: string }).code;
+    }
+    if (ctx.response.getStatus() < 400) return null;
+    const body = ctx.response.getBody() as { errors?: Array<{ code?: unknown }> } | null;
+    const code = body?.errors?.[0]?.code;
+    return typeof code === "string" ? code : null;
+}
+
+function statusOf(ctx: HttpContext, error: unknown): number {
+    if (error === undefined) return ctx.response.getStatus();
+    const status = (error as { status?: unknown } | null)?.status;
+    return typeof status === "number" ? status : 500;
+}
+
+/**
+ * Runs the MCP policy around the rest of the chain. `precheck` is the first gate's own checks (role,
+ * `mcp: "refuse"`, the never-list) so their refusals are logged too.
+ */
+export async function enforceMcpPolicy(ctx: HttpContext, next: NextFn, precheck: () => void = () => undefined): Promise<unknown> {
+    const mcp = ctx.mcp!;
+    const startedAt = performance.now();
+    const state: LogState = { piiRows: 0, piiIds: null, planOp: null, written: false };
+    let thrown: unknown;
+    const logRow = (): RequestLogRow => ({
+        tenantId: mcp.grant.tenantId,
+        grantId: mcp.grant.id,
+        userId: mcp.grant.userId,
+        clientId: mcp.clientId,
+        tool: mcp.tool,
+        requestId: mcp.requestId,
+        routeName: ctx.route?.name ?? null,
+        method: ctx.request.method(),
+        status: statusOf(ctx, thrown),
+        errorCode: errorCodeOf(ctx, thrown),
+        durationMs: performance.now() - startedAt,
+        planId: mcp.planRowId ?? null,
+        planOp: state.planOp,
+        piiRows: state.piiRows,
+        piiEntityIds: state.piiIds,
+        ip: ctx.request.ip(),
+    });
+    try {
+        precheck();
+        const { name, policy } = routePolicy(ctx);
+        assertParams(ctx, policy);
+        if (policy.access === "write" && mcp.effectiveAccess !== "read_write") throw AiErrors.readOnly();
+        stripFresh(ctx);
+        mcp.argsSha256 = requestHash(ctx);
+        const trx = currentTrx();
+        await consumePlanOperation(ctx, mcp, name, policy, trx, state);
+        await consumeLimiters(mcp, policy);
+        await clampPii(ctx, mcp, policy.pii, trx);
+        const run = async () => {
+            await runAsMcpRequest(mcp, () => next());
+            await settlePii(ctx, mcp, policy.pii, trx, state, logRow);
+            if (state.planOp !== null && mcp.planRowId) {
+                await trx
+                    .from("mcp_plan_operations")
+                    .where("plan_id", String(mcp.planRowId))
+                    .where("tenant_id", String(mcp.grant.tenantId))
+                    .where("idx", state.planOp)
+                    .update({ response_status: ctx.response.getStatus() });
+            }
+        };
+        if (policy.access === "write") await withIdempotency(ctx, name, trx, run);
+        else await run();
+    } catch (error) {
+        thrown = error;
+        throw error;
+    } finally {
+        if (!state.written) queueRequestLog(logRow());
+    }
+    return undefined;
 }

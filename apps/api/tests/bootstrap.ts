@@ -13,6 +13,7 @@ import type { Config } from "@japa/runner/types";
 import { resolve } from "node:path";
 
 import { isMemberRole } from "#authz/roles";
+import { flushMcpWrites } from "#services/ai/request_log";
 import { flushLastUsedWrites, resetLastUsedWrites } from "#services/auth/access_tokens_provider";
 import { ephemeralStore } from "#services/ephemeral_store";
 import { setDomainProbeAdapters } from "#services/platform/domain_probe_service";
@@ -182,6 +183,8 @@ export const configureSuite: Config["configureSuite"] = (suite) => {
             /** Token `last_used_at` writes run after their request; settle them before the next test truncates. */
             await flushLastUsedWrites();
             resetLastUsedWrites();
+            /** The MCP request log, security events and grant touches are written after their request too. */
+            await flushMcpWrites();
             await cache.clear();
             await cache.use("memory").clear();
             /** The staff guard's "seen today" markers (memory store under Japa). */

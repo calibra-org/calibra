@@ -1,3 +1,5 @@
+import type { QueryClientContract } from "@adonisjs/lucid/types/database";
+
 import type { MemberRole } from "#authz/roles";
 import type { StaffMode, UnverifiedClientMode } from "#services/ai/grant_types";
 
@@ -138,3 +140,70 @@ export function budgetLimitsFor(role: MemberRole, overrides: AiBudgetOverrides |
     }
     return out;
 }
+
+interface AiPolicyRow {
+    enabled: boolean;
+    staff_mode: StaffMode;
+    self_approve: boolean;
+    unverified_clients: UnverifiedClientMode;
+    media_import_hosts: unknown;
+    budgets: unknown;
+}
+
+function asHosts(value: unknown): readonly string[] {
+    const list = typeof value === "string" ? (JSON.parse(value) as unknown) : value;
+    return Array.isArray(list) ? list.filter((host): host is string => typeof host === "string") : [];
+}
+
+function asBudgets(value: unknown): AiBudgetOverrides | null {
+    const parsed = typeof value === "string" ? (JSON.parse(value) as unknown) : value;
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as AiBudgetOverrides) : null;
+}
+
+/**
+ * The AI policy of shop `tenantId`, read on `client` with an explicit `tenant_id` filter (right on the
+ * request transaction and on `postgres_admin`); {@link AI_POLICY_DEFAULTS} when the shop has no row.
+ */
+export async function loadAiPolicy(client: QueryClientContract, tenantId: bigint | number | string): Promise<AiPolicyValues> {
+    const row = (await client
+        .from("ai_policies")
+        .where("tenant_id", String(tenantId))
+        .select("enabled", "staff_mode", "self_approve", "unverified_clients", "media_import_hosts", "budgets")
+        .first()) as AiPolicyRow | null;
+    if (!row) return { ...AI_POLICY_DEFAULTS };
+    return {
+        enabled: row.enabled,
+        staffMode: row.staff_mode,
+        selfApprove: row.self_approve,
+        unverifiedClients: row.unverified_clients,
+        mediaImportHosts: asHosts(row.media_import_hosts),
+        budgets: asBudgets(row.budgets),
+    };
+}
+
+/**
+ * The access a grant really has: its stored access, capped for staff by the owner's `staff_mode`
+ * (`read` and `off` both cap to `read`; `off` is refused by the guard). Owners and admins are capped
+ * only by their role, which the route gates enforce.
+ */
+export function effectiveGrantAccess(
+    access: "read" | "read_write",
+    role: MemberRole,
+    staffMode: StaffMode,
+): "read" | "read_write" {
+    if (role === "staff" && staffMode !== "read_write") return "read";
+    return access;
+}
+
+/** Today's date in the shop's budget clock (Asia/Tehran), `YYYY-MM-DD`. */
+export function budgetDay(at: Date = new Date()): string {
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: AI_BUDGET_TIMEZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(at);
+}
+
+/** The clock of every AI budget day (§7.4). */
+export const AI_BUDGET_TIMEZONE = "Asia/Tehran";

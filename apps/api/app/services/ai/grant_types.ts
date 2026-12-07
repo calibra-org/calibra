@@ -1,4 +1,5 @@
 import type { MemberRole } from "#authz/roles";
+import type { AiBudgetOverrides } from "#services/ai/policy_defaults";
 
 /**
  * Shared vocabulary of MCP grants (`docs/mcp.md` §3.4, §3.5, §4.8). The CHECK constraints of
@@ -70,6 +71,8 @@ export interface GrantPolicySnapshot {
     selfApprove: boolean;
     unverifiedClients: UnverifiedClientMode;
     mediaImportHosts: readonly string[];
+    /** The owner's budget overrides (`null` = the code defaults). */
+    budgets: AiBudgetOverrides | null;
 }
 
 /** The plan operation a request applies (`X-Raayti-Mcp-Plan` + `X-Raayti-Mcp-Op`). */
@@ -97,6 +100,10 @@ export interface McpRequestContext {
     policy: GrantPolicySnapshot;
     /** Set by the member gate once `enforceMcpPolicy` has run for this request. */
     policyEnforced?: boolean;
+    /** `sha256` of the request's method, path and canonical body (`payload.mcp.args_sha256` of audit rows). */
+    argsSha256?: string;
+    /** `mcp_plans.id` of the plan operation this request consumed, once consumed. */
+    planRowId?: number | null;
 }
 
 declare module "@adonisjs/core/http" {

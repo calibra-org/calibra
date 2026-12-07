@@ -15,9 +15,9 @@ export interface RevokedGrant {
 
 /**
  * Runs after a revocation, on the same client: the security event, the `ai_grant` audit row and the
- * member's bell (`docs/mcp.md` §3.5). A no-op until the security-events and notification packages set
- * it with {@link setGrantRevocationListener}; it must not throw for a side channel, and it must keep
- * the "bell inside the tenant's transaction" rule of §3.4 for tenant-less callers.
+ * member's bell (`docs/mcp.md` §3.5). The default is `grantRevocationSideEffects`
+ * (`#services/ai/grant_revocation_listener`, loaded on first use); specs swap it with
+ * {@link setGrantRevocationListener}. It must not throw for a side channel.
  */
 export type GrantRevocationListener = (
     client: QueryClientContract,
@@ -25,7 +25,13 @@ export type GrantRevocationListener = (
     reason: GrantRevokeReason,
 ) => Promise<void>;
 
-let listener: GrantRevocationListener | null = null;
+/** The production listener, imported lazily so this module stays free of the notifier at load. */
+const defaultListener: GrantRevocationListener = async (client, revoked, reason) => {
+    const { grantRevocationSideEffects } = await import("#services/ai/grant_revocation_listener");
+    await grantRevocationSideEffects(client, revoked, reason);
+};
+
+let listener: GrantRevocationListener | null = defaultListener;
 
 /** Installs (or with `null` removes) the {@link GrantRevocationListener}. Returns a restore function. */
 export function setGrantRevocationListener(next: GrantRevocationListener | null): () => void {
@@ -91,6 +97,17 @@ export async function revokeGrantsInTrx(
     actorUserId: Id | null = null,
 ): Promise<RevokedGrant[]> {
     return revokeWhere(client, "tenant_id = ? AND user_id = ?", [String(tenantId), String(userId)], reason, actorUserId);
+}
+
+/** Revokes one live grant (introspection's idle and expiry checks, the dashboard's disconnect). */
+export async function revokeGrantInTrx(
+    client: QueryClientContract,
+    tenantId: Id,
+    grantId: Id,
+    reason: GrantRevokeReason,
+    actorUserId: Id | null = null,
+): Promise<RevokedGrant[]> {
+    return revokeWhere(client, "tenant_id = ? AND id = ?", [String(tenantId), String(grantId)], reason, actorUserId);
 }
 
 /** Revokes every live grant of shop `tenantId` (shop archived or closed, "disconnect all"). */
