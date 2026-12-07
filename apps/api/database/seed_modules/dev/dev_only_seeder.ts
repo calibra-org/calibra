@@ -2,6 +2,8 @@ import app from "@adonisjs/core/services/app";
 import { BaseSeeder } from "@adonisjs/lucid/seeders";
 import type { QueryClientContract } from "@adonisjs/lucid/types/database";
 
+import { demoGuardEnv, isStagingDemoOptIn } from "#services/dev_demo_catalog/guard";
+
 /**
  * Node environments allowed to run LOCAL-DEV seed data (known passwords, demo tenants, fake
  * catalogs). Values are Adonis' normalised `app.nodeEnvironment` — `NODE_ENV=testing` normalises to
@@ -21,9 +23,17 @@ export class DevSeedInProductionError extends Error {
  * Defensive guard behind {@link DevOnlySeeder}: throws in production regardless of how the seeder was
  * reached (orchestrator, a test helper, `db:bulk-seed`, a hand-written script). `nodeEnvironment`
  * defaults to the running app's and is a parameter only so the guard itself is unit-testable.
+ *
+ * The one exception is the staging deployment's per-run demo opt-in (`RAAYTI_ENV=staging` +
+ * `DEMO_CONTENT_ON_STAGING=true`, set only by bootstrap's `volta` step), so `dev:demo-shop` can give
+ * staging's Volta its demo orders; a production deployment never sets either.
  */
-export function assertDevSeedAllowed(seederName: string, nodeEnvironment: string = app.nodeEnvironment): void {
-    if (nodeEnvironment === "production") throw new DevSeedInProductionError(seederName);
+export function assertDevSeedAllowed(
+    seederName: string,
+    nodeEnvironment: string = app.nodeEnvironment,
+    stagingOptIn: boolean = isStagingDemoOptIn(demoGuardEnv(true)),
+): void {
+    if (nodeEnvironment === "production" && !stagingOptIn) throw new DevSeedInProductionError(seederName);
 }
 
 /**

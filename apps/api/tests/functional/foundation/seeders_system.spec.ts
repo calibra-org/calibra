@@ -133,6 +133,11 @@ test.group("Seeders — system vs dev split", (group) => {
     test("dev seeders refuse to run under NODE_ENV=production", ({ assert }) => {
         assert.throws(() => assertDevSeedAllowed("DemoTenantsSeeder", "production"), DevSeedInProductionError);
         assert.doesNotThrow(() => assertDevSeedAllowed("DemoTenantsSeeder", "development"));
+        assert.throws(() => assertDevSeedAllowed("BulkDatasetSeeder", "production", false), DevSeedInProductionError);
+        assert.doesNotThrow(
+            () => assertDevSeedAllowed("BulkDatasetSeeder", "production", true),
+            "staging's per-run Volta opt-in",
+        );
         assert.doesNotThrow(() => assertDevSeedAllowed("DemoTenantsSeeder", "test"));
         for (const Dev of [...DEV_SEEDERS, FoundationSeeder]) {
             assert.deepEqual(Dev.environment, ["development", "test"], `${Dev.name} must declare the dev env guard`);
