@@ -36,11 +36,25 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEPLOY_DIR="$(dirname "$SCRIPT_DIR")"
 ENV_FILE="${ENV_FILE:-$DEPLOY_DIR/.env}"
 
+# The env file is compose's KEY=value format, read as data: never sourced, so a value with spaces,
+# `$` or backticks stays literal (compose's surrounding quotes are stripped, as compose does).
+load_env_file() {
+    local line key value
+    while IFS= read -r line || [ -n "$line" ]; do
+        [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || continue
+        key="${line%%=*}"
+        value="${line#*=}"
+        if [ "${#value}" -ge 2 ]; then
+            case "$value" in
+                \"*\" | \'*\') value="${value:1:${#value}-2}" ;;
+            esac
+        fi
+        export "$key=$value"
+    done <"$1"
+}
+
 if [ -f "$ENV_FILE" ]; then
-    set -a
-    # shellcheck disable=SC1090
-    . "$ENV_FILE"
-    set +a
+    load_env_file "$ENV_FILE"
 fi
 
 COMPOSE="docker compose --project-directory $DEPLOY_DIR -f $DEPLOY_DIR/compose.yaml"
