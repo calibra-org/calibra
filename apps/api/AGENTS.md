@@ -412,6 +412,9 @@ just ace 'make:transformer order'       # BaseTransformer<Order> stub
 # Verification
 pnpm --filter @raayti/api typecheck    # tsc --noEmit
 pnpm --filter @raayti/api test         # full Japa suite (unit + functional)
+# .env.test pins the CI ports (Postgres 5432, Redis 6379) and wins over a spin's .env; process env wins
+# over both, so against a spin pass its ports (`pnpm -s spin doctor <slug> --json`; raayti_test exists there):
+DB_HOST=127.0.0.1 DB_PORT=<spin db> REDIS_HOST=127.0.0.1 REDIS_PORT=<spin redis> pnpm --filter @raayti/api test
 just lint                               # oxlint + sherif
 
 # Spec / route drift detection
