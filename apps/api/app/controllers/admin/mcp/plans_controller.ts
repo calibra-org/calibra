@@ -56,12 +56,16 @@ export default class AdminMcpPlansController {
             .send({ data: planObject(plan, await planOperations(trx, created.id), await currentShop()) });
     }
 
-    /** `GET /api/v1/admin/mcp/plans/:public_id`. */
+    /**
+     * `GET /api/v1/admin/mcp/plans/:public_id`. With `claim`, the only reads that carry each
+     * operation's stored request (`method`, `path`, `body`, `consumed`): `plan_apply` is stateless
+     * and replays them exactly as they were hashed.
+     */
     async show(ctx: HttpContext) {
         const trx = currentTrx();
         const plan = await this.find(ctx, false);
         await settleDeadline(trx, plan);
-        return { data: planObject(plan, await planOperations(trx, Number(plan.id)), await currentShop()) };
+        return { data: planObject(plan, await planOperations(trx, Number(plan.id)), await currentShop(), { requests: true }) };
     }
 
     /** `POST /api/v1/admin/mcp/plans/:public_id/claim`. */
@@ -69,7 +73,7 @@ export default class AdminMcpPlansController {
         const trx = currentTrx();
         const plan = await this.find(ctx, true);
         await claimPlan(trx, ctx.mcp!, plan);
-        return { data: planObject(plan, await planOperations(trx, Number(plan.id)), await currentShop()) };
+        return { data: planObject(plan, await planOperations(trx, Number(plan.id)), await currentShop(), { requests: true }) };
     }
 
     /** `POST /api/v1/admin/mcp/plans/:public_id/complete`. */

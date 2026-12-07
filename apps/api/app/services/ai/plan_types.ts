@@ -164,6 +164,21 @@ export interface PlanResult {
     failed: Array<{ idx: number; error: string }>;
 }
 
+/**
+ * One operation of a plan. The grant's own plan reads (`show`, `claim`) add the stored request
+ * (`method`, `path`, `body`) and whether it was consumed, so the stateless `plan_apply` can replay
+ * each operation exactly as it was hashed; the dashboard's approval views carry only the summary.
+ */
+export interface McpPlanOperation {
+    idx: number;
+    route: string;
+    item_count: number;
+    method?: string;
+    path?: string;
+    body?: Record<string, unknown> | null;
+    consumed?: boolean;
+}
+
 /** The `McpPlan` wire shape every plan endpoint answers. */
 export interface McpPlan {
     id: string;
@@ -173,7 +188,7 @@ export interface McpPlan {
     status: PlanStatus;
     approval_reason: PlanApprovalReason | null;
     rendered: RenderedPlan;
-    operations: Array<{ idx: number; route: string; item_count: number }>;
+    operations: Array<McpPlanOperation>;
     export?: { fields: ExportField[]; count: number; served: number };
     expires_at: string;
     /** Tier 3 only: `https://dashboard.<d>/<slug>/ai/approvals/mpl_…` (no PII, not pre-authenticated). */

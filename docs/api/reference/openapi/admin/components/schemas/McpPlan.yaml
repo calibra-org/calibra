@@ -23,6 +23,16 @@ properties:
                 idx: { type: integer }
                 route: { type: string }
                 item_count: { type: integer }
+                method:
+                    type: string
+                    enum: [POST, PUT, PATCH, DELETE]
+                    description: The grant's own plan reads (show, claim) only, as are path, body and consumed.
+                path: { type: string, description: "The concrete path the operation was hashed with." }
+                body:
+                    type: [object, "null"]
+                    additionalProperties: true
+                    description: The stored request body, replayed as is with `X-Raayti-Mcp-Op`.
+                consumed: { type: boolean, description: "Whether a request already consumed the operation." }
     export:
         type: object
         description: Customer exports only.

@@ -33,6 +33,7 @@ import {
     type CustomerExportQuery,
     type ExportField,
     type McpPlan,
+    type McpPlanOperation,
     OPEN_PLAN_STATUSES,
     PLAN_DEADLINE_SECONDS,
     PLAN_KINDS,
@@ -418,7 +419,12 @@ export function exportTarget(plan: McpPlanModel, role: MemberRole, budgets: McpR
 }
 
 /** The `McpPlan` wire shape (§4.6). */
-export function planObject(plan: McpPlanModel, operations: readonly StoredOperation[], shop: PlanShop): McpPlan {
+export function planObject(
+    plan: McpPlanModel,
+    operations: readonly StoredOperation[],
+    shop: PlanShop,
+    options: { requests?: boolean } = {},
+): McpPlan {
     const exportFields = (plan.exportFields ?? null) as ExportField[] | null;
     return {
         id: plan.publicId,
@@ -432,6 +438,7 @@ export function planObject(plan: McpPlanModel, operations: readonly StoredOperat
             idx: operation.idx,
             route: operation.route,
             item_count: operation.item_count,
+            ...(options.requests === true ? operationRequest(operation) : {}),
         })),
         ...(plan.kind === "customer_export"
             ? { export: { fields: exportFields ?? [], count: plan.exportCount ?? 0, served: plan.rowsServed } }
@@ -442,6 +449,17 @@ export function planObject(plan: McpPlanModel, operations: readonly StoredOperat
         decided_at: plan.decidedAt?.toUTC().toISO() ?? null,
         applied_at: plan.appliedAt?.toUTC().toISO() ?? null,
         result: (plan.result ?? null) as PlanResult | null,
+    };
+}
+
+/** The stored request of an operation, for the grant that replays it (`plan_apply`). */
+function operationRequest(operation: StoredOperation): Required<Pick<McpPlanOperation, "method" | "path" | "body" | "consumed">> {
+    const body = typeof operation.body === "string" ? (JSON.parse(operation.body) as unknown) : operation.body;
+    return {
+        method: operation.method,
+        path: operation.path,
+        body: body !== null && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null,
+        consumed: operation.consumed_at !== null,
     };
 }
 

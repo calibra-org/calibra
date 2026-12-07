@@ -13634,6 +13634,19 @@ export interface components {
                 idx: number;
                 route: string;
                 item_count: number;
+                /**
+                 * @description The grant's own plan reads (show, claim) only, as are path, body and consumed.
+                 * @enum {string}
+                 */
+                method?: "POST" | "PUT" | "PATCH" | "DELETE";
+                /** @description The concrete path the operation was hashed with. */
+                path?: string;
+                /** @description The stored request body, replayed as is with `X-Raayti-Mcp-Op`. */
+                body?: {
+                    [key: string]: unknown;
+                } | null;
+                /** @description Whether a request already consumed the operation. */
+                consumed?: boolean;
             }[];
             /** @description Customer exports only. */
             export?: {

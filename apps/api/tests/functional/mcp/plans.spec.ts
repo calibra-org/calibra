@@ -141,6 +141,21 @@ test.group("mcp / plans", (group) => {
         claimed.assertStatus(200);
         claimed.assertAgainstApiSpec();
         assert.equal(claimed.body().data.status, "applying");
+        assert.deepEqual(
+            claimed.body().data.operations,
+            [
+                {
+                    idx: 0,
+                    route: "admin.products.batch",
+                    item_count: 2,
+                    method: "POST",
+                    path: BATCH,
+                    body,
+                    consumed: false,
+                },
+            ],
+            "the grant's claim carries each stored request, so a stateless apply replays it as hashed",
+        );
         const twice = await grantRequest(client, "post", `${PLANS}/${plan.id}/claim`, grant);
         twice.assertStatus(409);
         assert.equal(errorOf(twice).code, "E_MCP_PLAN_STATE");
@@ -159,6 +174,11 @@ test.group("mcp / plans", (group) => {
         const again = await grantRequest(client, "post", BATCH, grant, { plan: { publicId: plan.id, op: 0 } }).json(body);
         again.assertStatus(409);
         assert.equal(errorOf(again).code, "E_MCP_PLAN_OP_USED");
+
+        const shown = await grantRequest(client, "get", `${PLANS}/${plan.id}`, grant);
+        shown.assertStatus(200);
+        shown.assertAgainstApiSpec();
+        assert.isTrue(shown.body().data.operations[0].consumed);
 
         const completed = await grantRequest(client, "post", `${PLANS}/${plan.id}/complete`, grant);
         completed.assertStatus(200);
