@@ -2,6 +2,7 @@ import { test } from "@japa/runner";
 
 import AiSweepJob from "#jobs/ai_sweep_job";
 import McpLogPruneJob from "#jobs/mcp_log_prune_job";
+import { flushMcpWrites } from "#services/ai/request_log";
 import { runAiSweep, runMcpLogPrune } from "#services/oauth/sweep";
 import { createMember } from "#tests/helpers/members";
 import { admin, grantRow, LOOPBACK, resetOAuth, seedClient } from "#tests/helpers/oauth";
@@ -152,6 +153,12 @@ test.group("oauth / sweep jobs", (group) => {
         await new AiSweepJob().execute();
         await new McpLogPruneJob().execute();
         assert.equal((await grantRow(idle)).revoke_reason, "idle_expired");
-        assert.equal(Number((await admin().from("oauth_security_events").count("* as n").first())!.n), 0);
+        await flushMcpWrites();
+        /** The old row is pruned; the only event left is the listener's record of this revocation. */
+        const events = await admin().from("oauth_security_events").select("event", "reason", "grant_id");
+        assert.deepEqual(
+            events.map((row) => ({ ...row, grant_id: Number(row.grant_id) })),
+            [{ event: "grant_revoked", reason: "idle_expired", grant_id: idle }],
+        );
     });
 });
