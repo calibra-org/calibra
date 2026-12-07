@@ -311,12 +311,11 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.customers.notes.index": { access: "read", pii: NOTE_AUTHOR_MASK },
     "admin.customers.marketing.show": { access: "read", pii: none("opt-in flags and dates only") },
 
-    /** customers: customer_create, customer_update (no phone or email changes) */
+    /** customers: customer_create, customer_update (no phone or email changes; attach creates a missing tag) */
     "admin.customers.store": { access: "write", pii: CUSTOMER_CREATE_MASK },
     "admin.customers.update": { access: "write", pii: CUSTOMER_WRITE_MASK },
     "admin.customers.tags.attach": { access: "write", pii: none("answers the tag") },
     "admin.customers.tags.detach": { access: "write", pii: NO_BODY },
-    "admin.customer-tags.store": { access: "write", pii: none("answers the tag") },
     "admin.customers.notes.store": { access: "write", pii: NOTE_AUTHOR_MASK },
     "admin.customers.status.update": { access: "write", pii: none("answers the status change without its actor") },
 
@@ -424,48 +423,14 @@ function routeMap<V>(groups: ReadonlyArray<readonly [V, readonly string[]]>): Re
  * they are removed. Each route names the first tool that calls it.
  *
  * `admin.mcp.plans.store` is in the policy: the catalog tools (`products_bulk_preview`,
- * `variations_upsert`, and the tier-1 writes' over-budget plans) call it already.
+ * `variations_upsert`, and the tier-1 writes' over-budget plans) call it already, and so does
+ * `customers_export_preview`. `customers_export_fetch` already calls `plans.show`, `plans.claim` and
+ * `plans.complete`; they stay listed for `jobs_get` and `plan_apply`.
  */
 export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap([
     /** core: plans */
     ["jobs_get", ["admin.mcp.plans.show", "admin.mcp.jobs.product_exports.show"]],
     ["plan_apply", ["admin.mcp.plans.claim", "admin.mcp.plans.complete"]],
-    ["customers_export_fetch", ["admin.mcp.plans.export_next"]],
-
-    /** orders */
-    [
-        "order_get",
-        [
-            "admin.orders.show",
-            "admin.orders.notes.index",
-            "admin.orders.history.index",
-            "admin.orders.refunds.index",
-            "admin.orders.customerStats",
-            "admin.payment_attempts.index",
-        ],
-    ],
-    ["order_update_status", ["admin.orders.status", "admin.orders.markShipped", "admin.shippingCarriers.index"]],
-    ["order_update_address", ["admin.orders.address.update"]],
-    ["order_add_note", ["admin.orders.notes.store"]],
-    ["returns_search", ["admin.returns.index", "admin.returns.counts", "admin.returns.show"]],
-    ["return_update", ["admin.returns.approve", "admin.returns.reject", "admin.returns.receive"]],
-
-    /** customers */
-    [
-        "customer_get",
-        [
-            "admin.customers.show",
-            "admin.customers.stats",
-            "admin.customers.timeline",
-            "admin.customers.notes.index",
-            "admin.customers.marketing.show",
-        ],
-    ],
-    ["customer_create", ["admin.customers.store", "admin.customers.tags.attach", "admin.customers.notes.store"]],
-    [
-        "customer_update",
-        ["admin.customers.update", "admin.customers.tags.detach", "admin.customer-tags.store", "admin.customers.status.update"],
-    ],
 
     /** marketing */
     ["coupons_search", ["admin.coupons.codeCheck", "admin.coupons.redemptions"]],
@@ -752,6 +717,8 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
             "admin.customers.notes.update",
             "admin.customers.notes.destroy",
             "admin.customer-tags.index",
+            /** `customers.tags.attach` creates a missing tag by name, so no tool makes a bare tag. */
+            "admin.customer-tags.store",
             "admin.customer-tags.destroy",
         ],
     ],

@@ -60,6 +60,12 @@ export const FIX: Readonly<Record<ToolErrorCode, string>> = {
 /** The `fix` for DLP refusals of shopper-visible text. */
 export const DLP_FIX = "Remove phone numbers, emails and outside links from shop text.";
 
+/**
+ * `E_MCP_FIELD_FORBIDDEN` reasons that come from the shopper-text DLP check (`dlp.ts`); other
+ * reasons (a paid order's address, a tracking-number pattern) are plain field refusals.
+ */
+const DLP_REASONS: ReadonlySet<string> = new Set(["phone", "email", "national_id", "url", "dlp"]);
+
 /** Codes a retry may fix without changing anything. */
 const RETRYABLE: ReadonlySet<ToolErrorCode> = new Set(["IN_PROGRESS", "LOCKED", "RATE_LIMITED", "UPSTREAM_ERROR"]);
 
@@ -181,10 +187,12 @@ export function mapApiError(failure: ApiFailure, context: MapContext): ToolError
     if (status === 422) {
         if (code === "E_MCP_FIELD_FORBIDDEN") {
             const reason = str(entry?.reason);
+            if (reason === "phase_2")
+                return toolError("PHASE_2", message, { field: str(entry?.field), admin_url: context.adminUrl });
             return toolError("FIELD_NOT_ALLOWED", message, {
                 field: str(entry?.field),
                 admin_url: context.adminUrl,
-                fix: reason === undefined ? undefined : `${FIX.FIELD_NOT_ALLOWED} ${DLP_FIX}`,
+                fix: reason !== undefined && DLP_REASONS.has(reason) ? `${FIX.FIELD_NOT_ALLOWED} ${DLP_FIX}` : undefined,
             });
         }
         const field = str(entry?.field);

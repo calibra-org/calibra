@@ -23,6 +23,7 @@ describe("API error mapping", () => {
         [409, envelope("product_concurrent_edit"), "STALE"],
         [410, envelope("E_MOVED_TO_COMPOSER"), "USE_DRAFT"],
         [422, envelope("E_MCP_FIELD_FORBIDDEN", { field: "description", reason: "dlp" }), "FIELD_NOT_ALLOWED"],
+        [422, envelope("E_MCP_FIELD_FORBIDDEN", { field: "to_status", reason: "phase_2" }), "PHASE_2"],
         [422, envelope("E_VALIDATION", { field: "name" }), "INVALID_INPUT"],
         [423, envelope("E_LOCKED", { locked_by: "Sara" }), "LOCKED"],
         [429, envelope("E_TOO_MANY_REQUESTS"), "RATE_LIMITED"],
@@ -41,6 +42,20 @@ describe("API error mapping", () => {
         });
         expect(mapApiError({ status: 422, body: envelope("E_VALIDATION", { field: "name" }) }, WRITE).payload.field).toBe("name");
         expect(mapApiError({ status: 501, body: envelope("E_NOT_IMPLEMENTED") }, WRITE).payload.admin_url).toBe(WRITE.adminUrl);
+    });
+
+    it("gives the DLP fix only to DLP refusals", () => {
+        const dlp = mapApiError(
+            { status: 422, body: envelope("E_MCP_FIELD_FORBIDDEN", { field: "name", reason: "phone" }) },
+            WRITE,
+        );
+        expect(dlp.payload.fix).toContain("phone numbers");
+        const paid = mapApiError(
+            { status: 422, body: envelope("E_MCP_FIELD_FORBIDDEN", { field: "city", reason: "paid_order" }) },
+            WRITE,
+        );
+        expect(paid.payload.fix).not.toContain("phone numbers");
+        expect(paid.payload.admin_url).toBe(WRITE.adminUrl);
     });
 
     it("fills Retry-After into the fix and marks rate limits retryable", () => {

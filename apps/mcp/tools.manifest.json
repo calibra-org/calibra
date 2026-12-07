@@ -1,11 +1,113 @@
 [
     {
+        "name": "customer_create",
+        "toolset": "customers",
+        "access": "write",
+        "tier": 1,
+        "capability": "customers.manage",
+        "apiRoutes": ["admin.customers.notes.store", "admin.customers.store", "admin.customers.tags.attach"]
+    },
+    {
+        "name": "customer_get",
+        "toolset": "customers",
+        "access": "read",
+        "tier": 0,
+        "capability": "customers.manage",
+        "apiRoutes": [
+            "admin.customers.index",
+            "admin.customers.marketing.show",
+            "admin.customers.notes.index",
+            "admin.customers.show",
+            "admin.customers.stats",
+            "admin.customers.timeline"
+        ]
+    },
+    {
+        "name": "customer_update",
+        "toolset": "customers",
+        "access": "write",
+        "tier": 1,
+        "capability": "customers.manage",
+        "apiRoutes": [
+            "admin.customers.index",
+            "admin.customers.notes.store",
+            "admin.customers.status.update",
+            "admin.customers.tags.attach",
+            "admin.customers.tags.detach",
+            "admin.customers.update"
+        ]
+    },
+    {
+        "name": "customers_export_fetch",
+        "toolset": "customers",
+        "access": "read",
+        "tier": 3,
+        "capability": "customers.manage",
+        "apiRoutes": ["admin.mcp.plans.claim", "admin.mcp.plans.complete", "admin.mcp.plans.export_next", "admin.mcp.plans.show"]
+    },
+    {
+        "name": "customers_export_preview",
+        "toolset": "customers",
+        "access": "read",
+        "tier": 3,
+        "capability": "customers.manage",
+        "apiRoutes": ["admin.mcp.plans.store"]
+    },
+    {
+        "name": "customers_search",
+        "toolset": "customers",
+        "access": "read",
+        "tier": 0,
+        "capability": "customers.manage",
+        "apiRoutes": ["admin.customers.index"]
+    },
+    {
         "name": "inventory_adjust",
         "toolset": "catalog",
         "access": "write",
         "tier": 1,
         "capability": "catalog.manage",
         "apiRoutes": ["admin.products.index", "admin.products.inventory", "admin.products.inventory.update"]
+    },
+    {
+        "name": "order_add_note",
+        "toolset": "orders",
+        "access": "write",
+        "tier": 1,
+        "capability": "orders.manage",
+        "apiRoutes": ["admin.orders.index", "admin.orders.notes.store"]
+    },
+    {
+        "name": "order_get",
+        "toolset": "orders",
+        "access": "read",
+        "tier": 0,
+        "capability": "orders.manage",
+        "apiRoutes": [
+            "admin.orders.customerStats",
+            "admin.orders.history.index",
+            "admin.orders.index",
+            "admin.orders.notes.index",
+            "admin.orders.refunds.index",
+            "admin.orders.show",
+            "admin.payment_attempts.index"
+        ]
+    },
+    {
+        "name": "order_update_address",
+        "toolset": "orders",
+        "access": "write",
+        "tier": 1,
+        "capability": "orders.manage",
+        "apiRoutes": ["admin.orders.address.update", "admin.orders.index", "admin.orders.show"]
+    },
+    {
+        "name": "order_update_status",
+        "toolset": "orders",
+        "access": "write",
+        "tier": 1,
+        "capability": "orders.manage",
+        "apiRoutes": ["admin.orders.index", "admin.orders.markShipped", "admin.orders.status", "admin.shippingCarriers.index"]
     },
     {
         "name": "orders_search",
@@ -106,6 +208,22 @@
             "admin.reports.top_categories",
             "admin.reports.top_products"
         ]
+    },
+    {
+        "name": "return_update",
+        "toolset": "orders",
+        "access": "write",
+        "tier": 1,
+        "capability": "orders.manage",
+        "apiRoutes": ["admin.returns.approve", "admin.returns.receive", "admin.returns.reject"]
+    },
+    {
+        "name": "returns_search",
+        "toolset": "orders",
+        "access": "read",
+        "tier": 0,
+        "capability": "orders.manage",
+        "apiRoutes": ["admin.orders.index", "admin.returns.counts", "admin.returns.index", "admin.returns.show"]
     },
     {
         "name": "review_moderate",

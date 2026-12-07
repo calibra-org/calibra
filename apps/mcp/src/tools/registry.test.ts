@@ -39,6 +39,18 @@ describe("tool registry", () => {
             "reviews_list",
             "review_moderate",
             "orders_search",
+            "order_get",
+            "order_update_status",
+            "order_update_address",
+            "order_add_note",
+            "returns_search",
+            "return_update",
+            "customers_search",
+            "customer_get",
+            "customer_create",
+            "customer_update",
+            "customers_export_preview",
+            "customers_export_fetch",
             "report_run",
         ]);
     });
@@ -56,7 +68,7 @@ describe("tool registry", () => {
         );
         expect(visible.map((tool) => tool.name)).toContain("products_export_start");
         expect(visible.map((tool) => tool.name)).not.toContain("product_update");
-        expect(toolsetsFor(makeGrant("staff", "read"))).toEqual(["core", "catalog", "orders", "analytics"]);
+        expect(toolsetsFor(makeGrant("staff", "read"))).toEqual(["core", "catalog", "orders", "customers", "analytics"]);
     });
 
     it("sets every write tool's annotations to a write and every read tool's to a read", () => {
