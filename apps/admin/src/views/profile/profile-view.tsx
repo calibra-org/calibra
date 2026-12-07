@@ -333,7 +333,7 @@ function PasswordForm({ hasPhone }: { hasPhone: boolean }) {
                             variant="link"
                             size="sm"
                             type="button"
-                            className="self-start px-0"
+                            className="justify-self-start px-0"
                             onClick={() => setProof("code")}
                         >
                             {t("useCode")}
@@ -363,7 +363,7 @@ function PasswordForm({ hasPhone }: { hasPhone: boolean }) {
                         variant="link"
                         size="sm"
                         type="button"
-                        className="self-start px-0"
+                        className="justify-self-start px-0"
                         onClick={() => setProof("password")}
                     >
                         {t("usePassword")}

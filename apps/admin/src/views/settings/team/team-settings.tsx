@@ -484,7 +484,7 @@ function ReauthField({ id, value, onChange }: { id: string; value: ReauthProof; 
                         variant="link"
                         size="sm"
                         type="button"
-                        className="self-start px-0"
+                        className="justify-self-start px-0"
                         onClick={() => onChange({ kind: "code", code: "" })}
                     >
                         {t("useCode")}
@@ -511,7 +511,7 @@ function ReauthField({ id, value, onChange }: { id: string; value: ReauthProof; 
             </div>
             {sent && sendError === null && <p className="text-muted-foreground text-meta">{t("codeSent")}</p>}
             {sendError !== null && <p className="text-danger text-meta">{sendError}</p>}
-            <Button variant="link" size="sm" type="button" className="self-start px-0" onClick={() => onChange(EMPTY_PROOF)}>
+            <Button variant="link" size="sm" type="button" className="justify-self-start px-0" onClick={() => onChange(EMPTY_PROOF)}>
                 {t("usePassword")}
             </Button>
         </div>
