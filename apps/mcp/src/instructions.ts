@@ -26,7 +26,13 @@ Changes: single edits apply directly and return before/after values; tell the me
 Bulk, delete and replace changes are two steps: a *_preview tool returns a plan_id with a diff; show the
 merchant the summary and call plan_apply only after they agree. Some actions need approval in the
 Raayti dashboard: the tool returns an approval link; give it to the merchant and check progress later
-with jobs_get. When you retry a create after an error, pass the same request_id.
+with jobs_get. If plan_apply answers that a plan is still applying, call it again with the same
+plan_id. When you retry a create after an error, pass the same request_id.
+
+Design and pages: the storefront design (home sections, banners, header, footer) and each content page
+are edited as drafts. Read one with draft_get, change the document, and save the whole document with
+draft_update and the revision you read. Drafts never go live here; a person publishes them in the
+dashboard.
 
 Never possible here, by design: team and ownership changes, closing the shop, payment gateway or SMS
 credentials, billing, domains, marking orders paid, refunds, changing a customer's phone, publishing

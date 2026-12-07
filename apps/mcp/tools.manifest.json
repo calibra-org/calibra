@@ -1,5 +1,21 @@
 [
     {
+        "name": "coupon_upsert",
+        "toolset": "marketing",
+        "access": "write",
+        "tier": 1,
+        "capability": "marketing.manage",
+        "apiRoutes": ["admin.coupons.patch", "admin.coupons.store", "admin.coupons.test", "admin.mcp.plans.store"]
+    },
+    {
+        "name": "coupons_search",
+        "toolset": "marketing",
+        "access": "read",
+        "tier": 0,
+        "capability": "marketing.manage",
+        "apiRoutes": ["admin.coupons.codeCheck", "admin.coupons.index", "admin.coupons.redemptions"]
+    },
+    {
         "name": "customer_create",
         "toolset": "customers",
         "access": "write",
@@ -62,12 +78,94 @@
         "apiRoutes": ["admin.customers.index"]
     },
     {
+        "name": "destructive_preview",
+        "toolset": "settings",
+        "access": "write",
+        "tier": 2,
+        "capability": ["catalog.manage", "settings.manage"],
+        "apiRoutes": [
+            "admin.mcp.plans.store",
+            "admin.reviews.reply.destroy",
+            "admin.shippingCalendar.update",
+            "admin.shippingMethods.deliverySlots.update",
+            "admin.shippingMethods.destroy",
+            "admin.shippingZoneMethods.destroy",
+            "admin.shippingZones.destroy",
+            "admin.taxRates.destroy"
+        ]
+    },
+    {
+        "name": "draft_get",
+        "toolset": "content",
+        "access": "read",
+        "tier": 0,
+        "capability": ["content.manage", "design.manage"],
+        "apiRoutes": ["admin.mcp.drafts.design.show", "admin.mcp.drafts.pages.show"]
+    },
+    {
+        "name": "draft_update",
+        "toolset": "content",
+        "access": "write",
+        "tier": 1,
+        "capability": ["content.manage", "design.manage"],
+        "apiRoutes": ["admin.mcp.drafts.design.update", "admin.mcp.drafts.pages.update"]
+    },
+    {
         "name": "inventory_adjust",
         "toolset": "catalog",
         "access": "write",
         "tier": 1,
         "capability": "catalog.manage",
         "apiRoutes": ["admin.products.index", "admin.products.inventory", "admin.products.inventory.update"]
+    },
+    {
+        "name": "jobs_get",
+        "toolset": "core",
+        "access": "read",
+        "tier": 0,
+        "capability": null,
+        "apiRoutes": ["admin.mcp.jobs.product_exports.show", "admin.mcp.plans.show"]
+    },
+    {
+        "name": "media_import_url",
+        "toolset": "content",
+        "access": "write",
+        "tier": 1,
+        "capability": "content.manage",
+        "apiRoutes": ["admin.media.import"]
+    },
+    {
+        "name": "media_list",
+        "toolset": "content",
+        "access": "read",
+        "tier": 0,
+        "capability": "content.manage",
+        "apiRoutes": ["admin.media.index", "admin.media.months"]
+    },
+    {
+        "name": "merchandising_list",
+        "toolset": "marketing",
+        "access": "read",
+        "tier": 0,
+        "capability": "catalog.manage",
+        "apiRoutes": ["admin.bannerPlacements.index", "admin.banners.index", "admin.collections.index", "admin.deals.index"]
+    },
+    {
+        "name": "merchandising_upsert",
+        "toolset": "marketing",
+        "access": "write",
+        "tier": 1,
+        "capability": "catalog.manage",
+        "apiRoutes": [
+            "admin.collections.preview",
+            "admin.collections.store",
+            "admin.collections.update",
+            "admin.deals.store",
+            "admin.deals.update",
+            "admin.mcp.plans.store",
+            "admin.products.index",
+            "admin.products.show"
+        ]
     },
     {
         "name": "order_add_note",
@@ -116,6 +214,49 @@
         "tier": 0,
         "capability": "orders.manage",
         "apiRoutes": ["admin.orders.counts", "admin.orders.index"]
+    },
+    {
+        "name": "page_create",
+        "toolset": "content",
+        "access": "write",
+        "tier": 1,
+        "capability": "content.manage",
+        "apiRoutes": ["admin.pages.presets", "admin.pages.slugCheck", "admin.pages.store"]
+    },
+    {
+        "name": "pages_list",
+        "toolset": "content",
+        "access": "read",
+        "tier": 0,
+        "capability": "content.manage",
+        "apiRoutes": ["admin.pages.counts", "admin.pages.index"]
+    },
+    {
+        "name": "plan_apply",
+        "toolset": "core",
+        "access": "write",
+        "tier": 2,
+        "capability": null,
+        "apiRoutes": [
+            "admin.coupons.patch",
+            "admin.coupons.store",
+            "admin.deals.store",
+            "admin.deals.update",
+            "admin.mcp.plans.claim",
+            "admin.mcp.plans.complete",
+            "admin.mcp.plans.show",
+            "admin.products.batch",
+            "admin.products.destroy",
+            "admin.products.patch",
+            "admin.reviews.reply.destroy",
+            "admin.shippingCalendar.update",
+            "admin.shippingMethods.deliverySlots.update",
+            "admin.shippingMethods.destroy",
+            "admin.shippingZoneMethods.destroy",
+            "admin.shippingZones.destroy",
+            "admin.taxRates.destroy",
+            "admin.variations.batch"
+        ]
     },
     {
         "name": "product_create",
@@ -184,6 +325,21 @@
         "tier": 0,
         "capability": "catalog.manage",
         "apiRoutes": ["admin.products.index", "admin.products.picker"]
+    },
+    {
+        "name": "reorder",
+        "toolset": "marketing",
+        "access": "write",
+        "tier": 1,
+        "capability": ["catalog.manage", "settings.manage"],
+        "apiRoutes": [
+            "admin.categories.reorder",
+            "admin.collections.reorder",
+            "admin.deals.reorder",
+            "admin.shippingZoneMethods.reorder",
+            "admin.taxRates.reorder",
+            "admin.terms.reorder"
+        ]
     },
     {
         "name": "report_run",
@@ -256,6 +412,61 @@
         "tier": 0,
         "capability": null,
         "apiRoutes": ["admin.mcp.feedback.store"]
+    },
+    {
+        "name": "settings_get",
+        "toolset": "settings",
+        "access": "read",
+        "tier": 0,
+        "capability": "settings.view",
+        "apiRoutes": [
+            "admin.settings.datetime.show",
+            "admin.settings.general.show",
+            "admin.settings.groups.merchandising.show",
+            "admin.settings.groups.products.show",
+            "admin.settings.groups.show",
+            "admin.shippingCalendar.show",
+            "admin.shippingMethods.index",
+            "admin.shippingZoneMethods.index",
+            "admin.shippingZones.index",
+            "admin.taxClasses.index",
+            "admin.taxRates.index"
+        ]
+    },
+    {
+        "name": "settings_update",
+        "toolset": "settings",
+        "access": "write",
+        "tier": 1,
+        "capability": "settings.manage",
+        "apiRoutes": [
+            "admin.settings.datetime.show",
+            "admin.settings.datetime.update",
+            "admin.settings.general.show",
+            "admin.settings.general.update",
+            "admin.settings.groups.merchandising.show",
+            "admin.settings.groups.products.show",
+            "admin.settings.groups.show",
+            "admin.settings.groups.update"
+        ]
+    },
+    {
+        "name": "shipping_tax_update",
+        "toolset": "settings",
+        "access": "write",
+        "tier": 1,
+        "capability": "settings.manage",
+        "apiRoutes": [
+            "admin.shippingMethods.estimatePreview",
+            "admin.shippingMethods.store",
+            "admin.shippingMethods.update",
+            "admin.shippingZoneMethods.store",
+            "admin.shippingZoneMethods.update",
+            "admin.shippingZones.store",
+            "admin.shippingZones.update",
+            "admin.taxRates.store",
+            "admin.taxRates.update"
+        ]
     },
     {
         "name": "shop_overview",

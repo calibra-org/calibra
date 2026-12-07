@@ -24,7 +24,9 @@ describe("tool registry", () => {
         expect(ALL_TOOLS.map((tool) => tool.name)).toEqual([
             "shop_overview",
             "search",
+            "jobs_get",
             "send_feedback",
+            "plan_apply",
             "products_search",
             "product_get",
             "product_create",
@@ -51,6 +53,21 @@ describe("tool registry", () => {
             "customer_update",
             "customers_export_preview",
             "customers_export_fetch",
+            "coupons_search",
+            "coupon_upsert",
+            "merchandising_list",
+            "merchandising_upsert",
+            "reorder",
+            "pages_list",
+            "page_create",
+            "draft_get",
+            "draft_update",
+            "media_list",
+            "media_import_url",
+            "settings_get",
+            "settings_update",
+            "shipping_tax_update",
+            "destructive_preview",
             "report_run",
         ]);
     });
@@ -68,7 +85,16 @@ describe("tool registry", () => {
         );
         expect(visible.map((tool) => tool.name)).toContain("products_export_start");
         expect(visible.map((tool) => tool.name)).not.toContain("product_update");
-        expect(toolsetsFor(makeGrant("staff", "read"))).toEqual(["core", "catalog", "orders", "customers", "analytics"]);
+        expect(toolsetsFor(makeGrant("staff", "read"))).toEqual([
+            "core",
+            "catalog",
+            "orders",
+            "customers",
+            "marketing",
+            "content",
+            "settings",
+            "analytics",
+        ]);
     });
 
     it("sets every write tool's annotations to a write and every read tool's to a read", () => {
@@ -77,8 +103,17 @@ describe("tool registry", () => {
             if (tool.tier === 0 && tool.access === "read" && tool.name !== "send_feedback") {
                 expect(tool.annotations.readOnlyHint, tool.name).toBe(true);
             }
-            expect(tool.annotations.openWorldHint, tool.name).toBe(false);
+            expect(tool.annotations.openWorldHint, tool.name).toBe(tool.name === "media_import_url");
         }
+    });
+
+    it("counts the v1 catalog (47 tools) and shows media_import_url only when the owner allows imports", () => {
+        expect(ALL_TOOLS).toHaveLength(47);
+        const owner = makeGrant("owner");
+        expect(toolsFor(owner).map((tool) => tool.name)).not.toContain("media_import_url");
+        const importing = { ...owner, policy: { ...owner.policy, mediaImport: true } };
+        expect(toolsFor(importing).map((tool) => tool.name)).toContain("media_import_url");
+        expect(toolsFor(makeGrant("staff", "read")).length).toBeLessThanOrEqual(23);
     });
 
     it("hides write tools on a read connection and tools whose capability the role lacks", () => {

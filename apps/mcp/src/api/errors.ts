@@ -203,7 +203,9 @@ export function mapApiError(failure: ApiFailure, context: MapContext): ToolError
     }
 
     if (status === 423) {
-        return toolError("LOCKED", message, { vars: { name: str(entry?.locked_by) ?? str(entry?.name) ?? "Someone" } });
+        const holder = entry?.holder as { name?: unknown } | undefined;
+        const name = str(entry?.locked_by) ?? str(holder?.name) ?? str(entry?.name) ?? "Someone";
+        return toolError("LOCKED", message, { vars: { name } });
     }
 
     if (status === 429) {
@@ -252,5 +254,10 @@ function mapConflict(code: string | undefined, message: string, entry: ApiErrorE
         return toolError("INVALID_INPUT", message, { fix: "Use a new request_id for a different change." });
     }
     if (code === "product_concurrent_edit" || code === "E_PRODUCT_CONCURRENT_EDIT") return toolError("STALE", message);
+    if (code === "E_COMPOSER_STALE") {
+        return toolError("STALE", message, {
+            fix: "The draft changed; read it again with draft_get and pass its revision as base_revision.",
+        });
+    }
     return toolError("INVALID_INPUT", message);
 }

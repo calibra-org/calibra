@@ -153,7 +153,10 @@ describe("MCP over HTTP", () => {
             outputSchema: unknown;
             annotations: { readOnlyHint?: boolean };
         }>;
-        expect(tools.map((tool) => tool.name)).toEqual(ALL_TOOLS.map((tool) => tool.name));
+        /** `media_import_url` stays hidden: the grant's policy allows no image imports. */
+        expect(tools.map((tool) => tool.name)).toEqual(
+            ALL_TOOLS.filter((tool) => tool.name !== "media_import_url").map((tool) => tool.name),
+        );
         expect(tools.every((tool) => tool.inputSchema !== undefined && tool.outputSchema !== undefined)).toBe(true);
         for (const tool of tools) expect((tool.outputSchema as { type?: string }).type, tool.name).toBe("object");
         expect(tools.find((tool) => tool.name === "orders_search")?.annotations.readOnlyHint).toBe(true);
