@@ -29,10 +29,7 @@ export default class DevDemoBanners extends BaseCommand {
         const { default: app } = await import("@adonisjs/core/services/app");
         const guard = await import("#services/dev_demo_catalog/guard");
         try {
-            guard.assertDemoCatalogAllowed(
-                { inProduction: app.inProduction, nodeEnv: process.env.NODE_ENV },
-                DevDemoBanners.commandName,
-            );
+            guard.assertDemoCatalogAllowed(guard.demoGuardEnv(app.inProduction), DevDemoBanners.commandName);
         } catch (error) {
             this.logger.error((error as Error).message);
             this.exitCode = 1;

@@ -29,10 +29,7 @@ export default class DevDemoShopIcons extends BaseCommand {
         const { default: app } = await import("@adonisjs/core/services/app");
         const guard = await import("#services/dev_demo_catalog/guard");
         try {
-            guard.assertDemoCatalogAllowed(
-                { inProduction: app.inProduction, nodeEnv: process.env.NODE_ENV },
-                DevDemoShopIcons.commandName,
-            );
+            guard.assertDemoCatalogAllowed(guard.demoGuardEnv(app.inProduction), DevDemoShopIcons.commandName);
         } catch (error) {
             return this.fail((error as Error).message);
         }

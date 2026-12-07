@@ -226,7 +226,8 @@ export async function ensureTenant(preset: DemoShopPreset): Promise<number> {
         planKey: "scale",
         currencyCode: "IRR",
         ownerEmail: preset.ownerEmail,
-        ownerPassword: DEMO_SHOP_PASSWORD,
+        /** Staging generates its own (`DEMO_SHOP_OWNER_PASSWORD`): the shared dev password is public. */
+        ownerPassword: process.env.DEMO_SHOP_OWNER_PASSWORD || DEMO_SHOP_PASSWORD,
         ownerResolution: "seed",
         primaryLocale: "fa",
         /** Demo shops show the full marketplace template; the starter stays one click away. */

@@ -23,9 +23,9 @@ export default class DevDemoMerchandising extends BaseCommand {
 
     async run() {
         const { default: app } = await import("@adonisjs/core/services/app");
-        const { assertDemoCatalogAllowed } = await import("#services/dev_demo_catalog/guard");
+        const guard = await import("#services/dev_demo_catalog/guard");
         try {
-            assertDemoCatalogAllowed({ inProduction: app.inProduction, nodeEnv: process.env.NODE_ENV }, "dev:demo-merchandising");
+            guard.assertDemoCatalogAllowed(guard.demoGuardEnv(app.inProduction), "dev:demo-merchandising");
         } catch (error) {
             this.logger.error((error as Error).message);
             this.exitCode = 1;

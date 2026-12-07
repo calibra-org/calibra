@@ -138,6 +138,15 @@ export default await Env.create(new URL("../", import.meta.url), {
      */
     RAAYTI_ENV: Env.schema.enum.optional(["production", "staging"] as const),
     /**
+     * Staging only: `DEMO_CONTENT_ON_STAGING=true` (with `RAAYTI_ENV=staging`) lets the `dev:demo-*`
+     * commands seed the Volta demo shop from Digikala content; they refuse production otherwise.
+     * `DEMO_CACHE_DIR` is their cache (the staging volume); `DEMO_SHOP_OWNER_PASSWORD` replaces the
+     * shared dev password for a shop they provision. bootstrap.sh's `volta` step sets all three.
+     */
+    DEMO_CONTENT_ON_STAGING: Env.schema.enum.optional(["true", "false"] as const),
+    DEMO_CACHE_DIR: Env.schema.string.optional(),
+    DEMO_SHOP_OWNER_PASSWORD: Env.schema.string.optional(),
+    /**
      * Public base URL of this API, used to build provider delivery-report callback URLs
      * (`{API_PUBLIC_URL}/api/v1/webhooks/sms/{driver}`). Defaults to `http://127.0.0.1:$PORT`.
      */

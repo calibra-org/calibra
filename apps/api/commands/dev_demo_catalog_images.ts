@@ -77,8 +77,11 @@ export default class DevDemoCatalogImages extends BaseCommand {
         const guard = await import("#services/dev_demo_catalog/guard");
         let cacheDir: string;
         try {
-            guard.assertDemoCatalogAllowed({ inProduction: app.inProduction, nodeEnv: process.env.NODE_ENV });
-            cacheDir = guard.assertCacheOutsideRepo(this.cacheDir || guard.defaultDemoCacheDir(), app.makePath("../.."));
+            guard.assertDemoCatalogAllowed(guard.demoGuardEnv(app.inProduction));
+            cacheDir = guard.assertCacheOutsideRepo(
+                this.cacheDir || guard.defaultDemoCacheDir(),
+                guard.checkoutRoot(app.makePath("../..")),
+            );
         } catch (error) {
             return this.fail((error as Error).message);
         }

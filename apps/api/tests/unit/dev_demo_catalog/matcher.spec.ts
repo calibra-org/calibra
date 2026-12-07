@@ -34,11 +34,27 @@ test.group("dev demo catalog / guard", () => {
         assert.doesNotThrow(() => assertDemoCatalogAllowed({ inProduction: false, nodeEnv: "test" }));
     });
 
+    test("staging runs it only with the explicit opt-in; production never does", ({ assert }) => {
+        const prod = { inProduction: true, nodeEnv: "production" };
+        assert.doesNotThrow(() => assertDemoCatalogAllowed({ ...prod, raaytiEnv: "staging", stagingOptIn: "true" }));
+        assert.throws(() => assertDemoCatalogAllowed({ ...prod, raaytiEnv: "staging" }), DemoCatalogRefusedError);
+        assert.throws(
+            () => assertDemoCatalogAllowed({ ...prod, raaytiEnv: "staging", stagingOptIn: "1" }),
+            DemoCatalogRefusedError,
+        );
+        assert.throws(
+            () => assertDemoCatalogAllowed({ ...prod, raaytiEnv: "production", stagingOptIn: "true" }),
+            DemoCatalogRefusedError,
+        );
+        assert.throws(() => assertDemoCatalogAllowed({ ...prod, stagingOptIn: "true" }), DemoCatalogRefusedError);
+    });
+
     test("refuses a cache dir inside the repository", ({ assert }) => {
         assert.throws(() => assertCacheOutsideRepo("/work/repo/tmp/cache", "/work/repo"), DemoCatalogRefusedError);
         assert.throws(() => assertCacheOutsideRepo("/work/repo", "/work/repo"), DemoCatalogRefusedError);
         assert.equal(assertCacheOutsideRepo("/work/research/cache", "/work/repo"), "/work/research/cache");
         assert.equal(assertCacheOutsideRepo("/work/repository-cache", "/work/repo"), "/work/repository-cache");
+        assert.equal(assertCacheOutsideRepo("/tmp/demo-cache", null), "/tmp/demo-cache", "a built image has no checkout");
     });
 });
 

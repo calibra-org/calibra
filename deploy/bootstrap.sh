@@ -48,6 +48,7 @@ Configuration (precedence: flags > --config file > environment variables)
   --registry-user U        registry login user                                      [REGISTRY_USERNAME]
   --registry-password-file F   file holding the registry token (or env REGISTRY_PASSWORD)
   --demo-shop SLUG         provision a demo shop (default: demo-shop on staging, none on production) [DEMO_SHOP]
+  --no-volta               staging: skip the Volta test shop (Digikala demo content; never on production) [STAGING_VOLTA=none]
   --no-demo-shop
   --objectstore M          auto | minio | external. auto = external when MEDIA_S3_* are set, else
                            on-box MinIO on staging (production refuses)               [OBJECTSTORE]
@@ -89,7 +90,7 @@ Run control
 
 Steps
   preflight probe system docker harden layout env registry pull datastores roles migrate seed
-  operator demo release mail tls backups verify
+  operator demo release volta mail tls backups verify
 
 Exit codes
   0 ok · 1 unexpected · 2 usage · 10 preflight · 11 network/mirror · 12 docker install ·
@@ -120,7 +121,7 @@ EOF
 
 # ------------------------------------------------------------------------------ configuration
 
-STEPS=(preflight probe system docker harden layout env registry pull datastores roles migrate seed operator demo release mail tls backups verify)
+STEPS=(preflight probe system docker harden layout env registry pull datastores roles migrate seed operator demo release volta mail tls backups verify)
 declare -A STEP_TITLE=(
     [preflight]="Preflight: OS, resources, ports"
     [probe]="Network probe and mirror choice"
@@ -138,6 +139,7 @@ declare -A STEP_TITLE=(
     [operator]="First console operator"
     [demo]="Demo shop"
     [release]="Release (deploy.sh)"
+    [volta]="Staging test shop Volta (Digikala demo content, staging only)"
     [mail]="Mail: port 25, PTR, DKIM and DNS records (never fatal)"
     [tls]="TLS certificate"
     [backups]="Backups: nightly cron, encryption, off-box copy, first run"
@@ -148,17 +150,17 @@ declare -A STEP_EXIT=(
     [harden]=$EXIT_PREFLIGHT [layout]=$EXIT_CONFIG [env]=$EXIT_CONFIG [registry]=$EXIT_REGISTRY
     [pull]=$EXIT_REGISTRY [datastores]=$EXIT_DATABASE [roles]=$EXIT_DATABASE [migrate]=$EXIT_DATABASE
     [seed]=$EXIT_DATABASE [operator]=$EXIT_DATABASE [demo]=$EXIT_DATABASE [release]=$EXIT_HEALTH
-    [mail]=$EXIT_MAIL [tls]=$EXIT_TLS [backups]=$EXIT_BACKUP [verify]=$EXIT_HEALTH
+    [volta]=$EXIT_DATABASE [mail]=$EXIT_MAIL [tls]=$EXIT_TLS [backups]=$EXIT_BACKUP [verify]=$EXIT_HEALTH
 )
 # Steps that always run (cheap, idempotent, or decide something) instead of being skipped when done.
 # Ubuntu releases the bootstrap supports; apt suites follow the detected codename (OS_CODENAME).
 SUPPORTED_UBUNTU="24.04 26.04"
 
-ALWAYS_STEPS=" preflight probe layout env registry release mail tls backups verify "
+ALWAYS_STEPS=" preflight probe layout env registry release volta mail tls backups verify "
 
 # Bootstrap-only keys (never written to .env).
 BOOT_KEYS=" MIRRORS UBUNTU_APT_MIRROR DOCKER_APT_MIRROR DOCKER_HUB_MIRRORS INSECURE_REGISTRIES PROBE_EXTRA
- REGISTRY_USERNAME REGISTRY_PASSWORD OPERATOR_EMAIL DEMO_SHOP OBJECTSTORE REPO REF DEPLOY_DIR SWAP_SIZE
+ REGISTRY_USERNAME REGISTRY_PASSWORD OPERATOR_EMAIL DEMO_SHOP STAGING_VOLTA OBJECTSTORE REPO REF DEPLOY_DIR SWAP_SIZE
  TLS_WAIT ALLOW_UNTESTED_OS SKIP_UPGRADE SKIP_UFW SKIP_SWAP SKIP_UNATTENDED SKIP_DEPLOY_USER SKIP_HARDEN DEPLOY_USER SMTP_PROBE_HOSTS "
 # Asked for when missing (interactive) or required (--yes). RAAYTI_SHOP_DOMAIN is not asked: it
 # defaults to RAAYTI_DOMAIN (one apex for shops and platform, RUNBOOK.md §DNS).
@@ -225,6 +227,7 @@ parse_args() {
             --registry-password-file) need_arg "$@"; PASSWORD_FILE="$2"; shift ;;
             --demo-shop) need_arg "$@"; FLAGS[DEMO_SHOP]="$2"; shift ;;
             --no-demo-shop) FLAGS[DEMO_SHOP]="none" ;;
+            --no-volta) FLAGS[STAGING_VOLTA]="none" ;;
             --objectstore) need_arg "$@"; FLAGS[OBJECTSTORE]="$2"; shift ;;
             --set)
                 need_arg "$@"
@@ -1178,6 +1181,51 @@ step_demo() {
     printf '%s\n' "$out" | redact
     save_credential demo-shop-owner.txt "dashboard: https://dashboard.$DOMAIN/$slug" "shop: https://$slug.$SHOP_DOMAIN" "email: owner@$DOMAIN" "password: ${pw:-<not printed>}"
     ok "demo shop '$slug' — owner login in $CREDS_DIR/demo-shop-owner.txt"
+}
+
+# Staging's test shop Volta (`electro`): the Digikala-sourced demo shop the owner tests with
+# (owner's call, 2026-12-07; staging only, the dev:demo-* guard refuses production without
+# RAAYTI_ENV=staging + DEMO_CONTENT_ON_STAGING=true). Idempotent: it runs the import only when the
+# shop is missing or a database reset gave it a new id; the fetched pages and photos stay on the
+# raayti_demo_cache volume, so a re-seed reads the cache instead of crawling again.
+VOLTA_SLUG=electro
+volta_ace() {
+    x compose run --rm --no-deps -T \
+        -e DEMO_CONTENT_ON_STAGING=true -e DEMO_CACHE_DIR=/tmp/demo-cache -e DEMO_SHOP_OWNER_PASSWORD \
+        -v raayti_demo_cache:/tmp api node ace "$@"
+}
+
+step_volta() {
+    local id done_id dk pw="" creds="$CREDS_DIR/volta-owner.txt"
+    if [ "$ENV_NAME" != staging ]; then info "not staging: no Volta (production never carries third-party demo content)"; return 0; fi
+    if [ "$(cfg STAGING_VOLTA)" = none ]; then info "Volta skipped (--no-volta)"; return 0; fi
+    if [ "$DRY_RUN" = 1 ]; then plan "seed Volta ($VOLTA_SLUG) if missing: dev:demo-shop + icons + shipping + merchandising + banners + search:reindex"; return 0; fi
+    id="$(psql_q "select id from tenants where slug = '$VOLTA_SLUG' and deleted_at is null")" || fail "$EXIT_DATABASE" "could not query tenants"
+    done_id="$(state_get volta.tenant_id)"
+    if [ -n "$id" ] && [ "$id" = "$done_id" ]; then
+        dk="$(psql_q "select count(*) from products where tenant_id = $id and sku like 'DK-%' and deleted_at is null")" || dk=0
+        if [ "${dk:-0}" -gt 0 ]; then
+            ok "Volta is seeded ($dk products) — https://dashboard.$DOMAIN/$VOLTA_SLUG"
+            [ -f "$creds" ] && CRED_FILES+=("$creds")
+            return 0
+        fi
+    fi
+    if [ -z "$id" ]; then
+        pw="$(gen_secret 12)"
+        redact_add "$pw"
+        save_credential volta-owner.txt "dashboard: https://dashboard.$DOMAIN/$VOLTA_SLUG" "shop: https://$VOLTA_SLUG.$SHOP_DOMAIN" \
+            "email: admin@$VOLTA_SLUG.raayti.dev" "password: $pw" "created: $(ts)"
+    fi
+    info "seeding Volta from the demo cache (first run crawls ~500 products: 10–20 minutes)"
+    DEMO_SHOP_OWNER_PASSWORD="$pw" volta_ace dev:demo-shop --slug="$VOLTA_SLUG" || fail "$EXIT_DATABASE" "dev:demo-shop $VOLTA_SLUG failed (re-run: --only volta)"
+    volta_ace dev:demo-shop-icons --slug="$VOLTA_SLUG" || warn "dev:demo-shop-icons failed"
+    volta_ace dev:demo-shipping --slug="$VOLTA_SLUG" || warn "dev:demo-shipping failed"
+    volta_ace dev:demo-merchandising --tenant="$VOLTA_SLUG" || warn "dev:demo-merchandising failed"
+    volta_ace dev:demo-banners --slug="$VOLTA_SLUG" || warn "dev:demo-banners failed"
+    x compose run --rm --no-deps -T api node ace search:reindex --tenant="$VOLTA_SLUG" || warn "search:reindex $VOLTA_SLUG failed"
+    id="$(psql_q "select id from tenants where slug = '$VOLTA_SLUG' and deleted_at is null")"
+    state_set volta.tenant_id "$id"
+    ok "Volta seeded — owner login in $creds"
 }
 
 step_release() {

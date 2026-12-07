@@ -93,6 +93,7 @@ The steps, each recorded in `/var/lib/raayti/bootstrap.state`:
 | `operator` | first console operator, only if none exists; password → `/root/raayti-credentials/console-operator.txt` | 15 |
 | `demo` | staging only by default: shop `demo-shop` with its owner login in `/root/raayti-credentials/demo-shop-owner.txt` | 15 |
 | `release` | `./deploy.sh <tag>` (records the release for rollbacks) | 16 |
+| `volta` | staging only, every run: seeds the test shop Volta (`electro`) when it is missing or the database was reset; owner login → `/root/raayti-credentials/volta-owner.txt` (see [Staging](#staging)) | 15 |
 | `mail` | outbound port 25, PTR + A of `MAIL_HOSTNAME`, the DKIM key, SPF / DKIM / DMARC checked on 1.1.1.1 / 8.8.8.8; writes the records to create into `/var/lib/raayti/mail-dns.txt` (see [Email](#email)) | never (warnings + next actions) |
 | `tls` | DNS vs public IP; waits for a trusted certificate and explains a failure from Caddy's log | 17 |
 | `verify` | all services running; api, console, `dashboard.<domain>/` and the demo shop (`dashboard.<domain>/<slug>/`, the old `<slug>.admin.<domain>` answering 308, the storefront) answer through Caddy | 16 |
@@ -168,6 +169,18 @@ Staging is the same stack with `RAAYTI_ENV=staging`:
 
 - Every host answers with `X-Robots-Tag: noindex, nofollow` and a disallow-all `/robots.txt` (Caddy).
 - A demo shop is provisioned (`--no-demo-shop` to skip).
+- The test shop **Volta** (`electro`, `dashboard.<domain>/electro`, `electro.<shop domain>`) is
+  always there: the `volta` step runs on every bootstrap and seeds it whenever it is missing (first
+  run, or a database reset). It is the local `dev:demo-shop --slug=electro` shop (~500 Digikala
+  electronics products with photos, reviews, orders, banners, deals), allowed on staging only by
+  the owner's call (2026-12-07): the photos and texts belong to Digikala and the brands, so
+  production never carries it, and the `dev:demo-*` commands refuse a deployment without
+  `RAAYTI_ENV=staging` + `DEMO_CONTENT_ON_STAGING=true` (the step passes the opt-in per run; `.env`
+  never holds it). Fetched pages and photos live on the `raayti_demo_cache` volume, so a re-seed
+  reads the cache. The owner login (`admin@electro.raayti.dev`, a generated password) is in
+  `/root/raayti-credentials/volta-owner.txt`. `--no-volta` skips it; rehearsals set
+  `STAGING_VOLTA=none`. Re-seed from scratch: archive the shop in the console, then
+  `bootstrap.sh --only volta`.
 - Without `MEDIA_S3_*`, media goes to an on-box MinIO (compose profile `objectstore`, public reads at
   `https://media.<domain>/raayti-media`, needs a `media.<domain>` DNS record). Production refuses
   this unless you pass `--objectstore minio`.
