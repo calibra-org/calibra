@@ -4,7 +4,8 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { setSafeFetchResolver, setSafeFetchTransport, type SafeFetchTransportInput } from "#services/net/safe_fetch";
 import { resetCimdState } from "#services/oauth/client_registry";
-import { flushSecurityEvents } from "#services/oauth/security_log";
+import { flushMcpWrites } from "#services/ai/request_log";
+import { resetSecurityEventThrottle } from "#services/ai/security_events";
 import { resetTeam } from "#tests/helpers/team";
 
 /** The authorization server under test (`.env.test`). */
@@ -19,7 +20,8 @@ export function admin() {
 
 /** Clean OAuth state: every grant, request, client and security event, plus the team tables. */
 export async function resetOAuth(): Promise<void> {
-    await flushSecurityEvents();
+    await flushMcpWrites();
+    resetSecurityEventThrottle();
     await admin().rawQuery(
         `TRUNCATE TABLE oauth_access_tokens, oauth_refresh_tokens, oauth_authorization_codes, mcp_personal_tokens,
             oauth_grants, oauth_authorization_requests, oauth_clients, oauth_security_events, ai_policies, ai_budget_usage
@@ -152,7 +154,7 @@ export function fakeCimd(routes: Record<string, { status?: number; headers?: Rec
 
 /** Rows of `oauth_security_events` named `event` (after flushing pending writes). */
 export async function securityEvents(event: string): Promise<Array<Record<string, unknown>>> {
-    await flushSecurityEvents();
+    await flushMcpWrites();
     return (await admin().from("oauth_security_events").where("event", event)) as Array<Record<string, unknown>>;
 }
 

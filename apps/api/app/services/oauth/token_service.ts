@@ -10,7 +10,7 @@ import { ipBucket } from "#services/net/ip_bucket";
 import { scopeFor } from "#services/oauth/consent_policy";
 import { OAuthErrors } from "#services/oauth/oauth_error";
 import { notifyGraceReuse } from "#services/oauth/oauth_notifications";
-import { recordSecurityEvent } from "#services/oauth/security_log";
+import { recordSecurityEvent } from "#services/ai/security_events";
 
 /**
  * The token endpoint's work (`docs/mcp.md` §4.1.3, §4.1.5): exchanging a `mac_` code (atomic

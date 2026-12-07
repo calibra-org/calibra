@@ -7,7 +7,7 @@ import { decideRequest, usableRequest } from "#services/oauth/authorization_requ
 import { findClientById } from "#services/oauth/client_registry";
 import { consentView } from "#services/oauth/consent_view";
 import { withResponseParams } from "#services/oauth/redirect_rule";
-import { recordSecurityEvent } from "#services/oauth/security_log";
+import { recordSecurityEvent } from "#services/ai/security_events";
 
 /**
  * The consent page's account-level reads (`docs/mcp.md` §4.2): the pending `mar_` request with the

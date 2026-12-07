@@ -7,7 +7,7 @@ import { actingMember, currentShop } from "#services/oauth/acting_member";
 import { connectionSources } from "#services/oauth/connections";
 import { createPersonalToken } from "#services/oauth/grants";
 import { notifyPersonalToken } from "#services/oauth/oauth_notifications";
-import { recordSecurityEvent } from "#services/oauth/security_log";
+import { recordSecurityEvent } from "#services/ai/security_events";
 import { currentTrx } from "#services/tenant_context";
 import { aiConnectionObject } from "#transformers/ai_transformer";
 import { aiPersonalTokenValidator } from "#validators/oauth/ai_validator";
