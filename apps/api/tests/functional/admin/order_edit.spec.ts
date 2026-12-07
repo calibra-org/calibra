@@ -3,6 +3,7 @@ import { test } from "@japa/runner";
 import { UserFactory } from "#factories/user_factory";
 import Customer from "#models/customer";
 import Order from "#models/order";
+import OrderAddress from "#models/order_address";
 import OrderMeta from "#models/order_meta";
 import { createTaxableProduct } from "#tests/helpers/cart";
 import { makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
@@ -52,6 +53,36 @@ test.group("Order edit — addresses + line items + fees + shipping", (group) =>
         assert.equal(body.billing_email, "sara@example.com");
         assert.equal(body.billing_address.first_name, "Sara");
         assert.equal(body.billing_address.country, "IR");
+    });
+
+    test("PATCH /addresses/shipping without customer_note keeps the stored delivery note", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const product = await createTaxableProduct({ regularPrice: 500_000 });
+        const order = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 500_000 });
+        const address = { first_name: "Sara", last_name: "Karimi", address_line_1: "خیابان آزادی", city: "تهران", country: "IR" };
+
+        const first = await client
+            .patch(`/api/v1/admin/orders/${order.id}/addresses/shipping`)
+            .loginAs(admin)
+            .json({ ...address, customer_note: "زنگ نزنید" });
+        first.assertStatus(200);
+        const second = await client
+            .patch(`/api/v1/admin/orders/${order.id}/addresses/shipping`)
+            .loginAs(admin)
+            .json({ ...address, address_line_1: "خیابان انقلاب" });
+        second.assertStatus(200);
+
+        const row = await OrderAddress.query().where("order_id", Number(order.id)).where("kind", "shipping").firstOrFail();
+        assert.equal(row.addressLine1, "خیابان انقلاب");
+        assert.equal((row.attributes as Record<string, unknown>).customer_note, "زنگ نزنید");
+
+        const cleared = await client
+            .patch(`/api/v1/admin/orders/${order.id}/addresses/shipping`)
+            .loginAs(admin)
+            .json({ ...address, customer_note: null });
+        cleared.assertStatus(200);
+        await row.refresh();
+        assert.isNull((row.attributes as Record<string, unknown>).customer_note);
     });
 
     test("POST + PATCH + DELETE line item recomputes totals and rejects deletion when refund references the line", async ({

@@ -114,10 +114,14 @@ export default class AdminOrderEditController {
             row.country = payload.country.toUpperCase();
             row.phone = payload.phone ?? null;
             row.email = kind === "billing" ? (payload.email ?? null) : null;
+            const storedAttributes = (row.attributes as Record<string, unknown> | null) ?? {};
+            /** A body without `customer_note` keeps the shopper's stored delivery note. */
+            const shippingNote =
+                payload.customer_note === undefined ? (storedAttributes.customer_note ?? null) : payload.customer_note;
             row.attributes = {
-                ...(row.attributes as Record<string, unknown>),
+                ...storedAttributes,
                 national_id: payload.national_id ?? null,
-                customer_note: kind === "shipping" ? (payload.customer_note ?? null) : undefined,
+                customer_note: kind === "shipping" ? shippingNote : undefined,
             };
             await row.save();
 
