@@ -108,7 +108,16 @@ export class FakeSearchEngine implements SearchEngine {
             .map((doc) => ({
                 doc,
                 score: matches(
-                    [doc.name_fa, doc.name_en, doc.sku, ...doc.brands, ...doc.categories, ...doc.tags].join(" "),
+                    [
+                        doc.name_fa,
+                        doc.name_en,
+                        ...doc.name_aliases,
+                        doc.sku,
+                        ...doc.brands,
+                        ...doc.categories,
+                        ...doc.tags,
+                        ...doc.term_aliases,
+                    ].join(" "),
                     query,
                 ),
             }))
@@ -125,7 +134,7 @@ export class FakeSearchEngine implements SearchEngine {
     ): Promise<SuggestHits> {
         const products = await this.searchProductIds(tenantId, query, limits.products);
         const terms = [...(this.taxonomy.get(String(tenantId))?.values() ?? [])].filter(
-            (doc) => matches(`${doc.name_fa} ${doc.name_en}`, query) > 0,
+            (doc) => matches([doc.name_fa, doc.name_en, ...doc.aliases].join(" "), query) > 0,
         );
         return {
             products,

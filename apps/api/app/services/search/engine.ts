@@ -22,6 +22,10 @@ export interface ProductSearchDocument {
     brands: string[];
     categories: string[];
     tags: string[];
+    /** Other-script spellings of the words in its names and slugs (`aliasSpellings`: "iphone" → «آیفون»). */
+    name_aliases: string[];
+    /** Other-script spellings of the words in its brand, category and tag names. */
+    term_aliases: string[];
     /** 1 when purchasable (in stock, on backorder, or unmanaged): ranked before sold-out products. */
     in_stock: number;
     review_count: number;
@@ -39,6 +43,8 @@ export interface TaxonomySearchDocument {
     name_en: string;
     slug_fa: string;
     slug_en: string;
+    /** Other-script spellings of the words in its names and slugs. */
+    aliases: string[];
     /** Published products linked to it: busier categories and brands are suggested first. */
     product_count: number;
     generation: number;

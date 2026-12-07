@@ -3,6 +3,7 @@ import logger from "@adonisjs/core/services/logger";
 import { currentTrx } from "#services/tenant_context";
 import { forEachTenant } from "#services/tenant_runner";
 
+import { aliasSpellings } from "./aliases.js";
 import type { ProductSearchDocument, SearchEngine, TaxonomySearchDocument } from "./engine.js";
 import { markReady, readyGeneration } from "./state.js";
 import { foldSearchText } from "./text.js";
@@ -57,17 +58,21 @@ export function productDocument(row: ProductRow, generation: number): ProductSea
     const byLocale = new Map((row.translations ?? []).map((t) => [t.l, t]));
     const fa = byLocale.get("fa");
     const en = byLocale.get("en");
-    return {
-        id: Number(row.id),
+    const names = {
         name_fa: foldSearchText(fa?.n),
         name_en: foldSearchText(en?.n),
         slug_fa: foldSearchText(fa?.s?.replaceAll("-", " ")),
         slug_en: foldSearchText(en?.s?.replaceAll("-", " ")),
+    };
+    const terms = { brands: unique(row.brands), categories: unique(row.categories), tags: unique(row.tags) };
+    return {
+        id: Number(row.id),
+        ...names,
         sku: foldSearchText(row.sku),
         gtin: foldSearchText(row.gtin),
-        brands: unique(row.brands),
-        categories: unique(row.categories),
-        tags: unique(row.tags),
+        ...terms,
+        name_aliases: aliasSpellings(Object.values(names)),
+        term_aliases: aliasSpellings([...terms.brands, ...terms.categories, ...terms.tags]),
         in_stock: row.in_stock ? 1 : 0,
         review_count: Number(row.review_count ?? 0),
         featured: row.featured ? 1 : 0,
@@ -129,14 +134,18 @@ SELECT e.id,
 /** A category or brand row → its suggestion document (pure; exported for specs). */
 export function taxonomyDocument(kind: "category" | "brand", row: TaxonomyRow, generation: number): TaxonomySearchDocument {
     const byLocale = new Map((row.translations ?? []).map((t) => [t.l, t]));
-    return {
-        id: `${kind === "category" ? "c" : "b"}${Number(row.id)}`,
-        kind,
-        ref_id: Number(row.id),
+    const names = {
         name_fa: foldSearchText(byLocale.get("fa")?.n),
         name_en: foldSearchText(byLocale.get("en")?.n),
         slug_fa: foldSearchText(byLocale.get("fa")?.s?.replaceAll("-", " ")),
         slug_en: foldSearchText(byLocale.get("en")?.s?.replaceAll("-", " ")),
+    };
+    return {
+        id: `${kind === "category" ? "c" : "b"}${Number(row.id)}`,
+        kind,
+        ref_id: Number(row.id),
+        ...names,
+        aliases: aliasSpellings(Object.values(names)),
         product_count: Number(row.product_count ?? 0),
         generation,
     };

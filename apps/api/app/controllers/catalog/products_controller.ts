@@ -22,6 +22,7 @@ import { nextDealBoundary, preloadDeals } from "#services/merchandising/deal_rul
 import { currentRankedBy } from "#services/recs/popularity";
 import { productRecLists } from "#services/recs/product_lists";
 import { recordSearch } from "#services/recs/search_terms";
+import { alternatesSql, queryAlternates } from "#services/search/aliases";
 import { searchProductIds } from "#services/search/product_search";
 import { likeNeedles, searchQuery } from "#services/search/text";
 import { currentTenantId, currentTrx, ensureTenantTrx } from "#services/tenant_context";
@@ -177,7 +178,8 @@ async function applyListingFilters(
     /**
      * `search`: the shop's Meilisearch index (typo-tolerant, relevance-ranked) narrows the list to its
      * matches and hands back their relevance order; when it cannot answer, Postgres `ILIKE` over the
-     * name, slug and sku does (no ranking).
+     * name, slug and sku does (no ranking), plus every word in its other-script spellings
+     * (`#services/search/aliases`).
      */
     let relevanceOrder: number[] | null = null;
     if (search) {
@@ -191,12 +193,16 @@ async function applyListingFilters(
             /** Capped and with `%` / `_` escaped: the shopper's text is matched literally. */
             const needles = likeNeedles(search);
             if (needles.length === 0) return null;
+            /** Every word in any of its cross-script spellings ("آیفون 16" finds "iPhone 16"), in one translation. */
+            const alternates = queryAlternates(search);
+            const crossScript = alternates ? alternatesSql(["name", "slug"], alternates) : null;
             query.where((outer) => {
                 outer
                     .whereIn("products.id", (sub) => {
                         sub.select("product_id").from("product_translations");
                         sub.where((inner) => {
                             for (const needle of needles) inner.orWhereILike("name", needle).orWhereILike("slug", needle);
+                            if (crossScript) inner.orWhereRaw(crossScript.sql, crossScript.bindings);
                         });
                     })
                     .orWhere((inner) => {

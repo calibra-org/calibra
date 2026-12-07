@@ -1,6 +1,7 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
 import { listProducts } from "#controllers/catalog/products_controller";
+import { alternatesSql, queryAlternates } from "#services/search/aliases";
 import { suggestHits } from "#services/search/product_search";
 import { likeNeedles, searchQuery } from "#services/search/text";
 import { currentTenantId, currentTrx, ensureTenantTrx } from "#services/tenant_context";
@@ -52,14 +53,24 @@ async function termsFor(table: keyof typeof TERM_TABLES, ids: number[], locale: 
     });
 }
 
-/** Postgres fallback for categories / brands: the ones whose name (any locale) contains the query (`likeNeedles`: escaped, capped). */
-async function matchTermIds(table: keyof typeof TERM_TABLES, needles: string[], limit: number): Promise<number[]> {
+/**
+ * Postgres fallback for categories / brands: the ones whose name (any locale) contains the query
+ * (`likeNeedles`: escaped, capped), or every query word in one of its cross-script spellings.
+ */
+async function matchTermIds(
+    table: keyof typeof TERM_TABLES,
+    needles: string[],
+    alternates: string[][] | null,
+    limit: number,
+): Promise<number[]> {
     const { translations, key } = TERM_TABLES[table];
+    const crossScript = alternates ? alternatesSql(["name"], alternates) : null;
     const rows = (await currentTrx()
         .from(translations)
         .where("tenant_id", String(currentTenantId()))
         .where((query) => {
             for (const needle of needles) query.orWhereILike("name", needle);
+            if (crossScript) query.orWhereRaw(crossScript.sql, crossScript.bindings);
         })
         .distinct(key)
         .limit(limit)) as Array<Record<string, string | number>>;
@@ -106,14 +117,19 @@ export default class SearchController {
         /** Postgres: the listing's substring search for products, name matches for the terms. */
         const original = typeof raw === "string" ? raw.trim().slice(0, 120) : "";
         const needles = likeNeedles(original || query);
+        const alternates = queryAlternates(original || query);
         const params: Record<string, unknown> = { search: original || query, limit, fields: "card" };
         const listing = await listProducts((key, fallback) => params[key] ?? fallback, locale);
         return {
             data: {
                 engine: "database",
                 products: listing.data,
-                categories: await termsFor("categories", await matchTermIds("categories", needles, CATEGORY_LIMIT), locale),
-                brands: await termsFor("brands", await matchTermIds("brands", needles, BRAND_LIMIT), locale),
+                categories: await termsFor(
+                    "categories",
+                    await matchTermIds("categories", needles, alternates, CATEGORY_LIMIT),
+                    locale,
+                ),
+                brands: await termsFor("brands", await matchTermIds("brands", needles, alternates, BRAND_LIMIT), locale),
             },
         };
     }

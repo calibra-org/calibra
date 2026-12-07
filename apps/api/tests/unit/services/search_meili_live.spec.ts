@@ -35,6 +35,8 @@ function product(id: number, name: string, extra: Partial<ProductSearchDocument>
         brands: [],
         categories: [],
         tags: [],
+        name_aliases: [],
+        term_aliases: [],
         in_stock: 1,
         review_count: 0,
         featured: 0,
@@ -52,6 +54,7 @@ function term(kind: "category" | "brand", id: number, fa: string, en: string): T
         name_en: en,
         slug_fa: "",
         slug_en: en,
+        aliases: [],
         product_count: 1,
         generation: 1,
     };

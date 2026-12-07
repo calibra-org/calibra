@@ -1,5 +1,6 @@
 import { test } from "@japa/runner";
 
+import { aliasSpellings, queryAlternates } from "#services/search/aliases";
 import { productDocument, taxonomyDocument } from "#services/search/indexer";
 import { BREAKER_OPEN_MS, breakerAllows, recordEngineFailure, recordEngineSuccess, resetBreaker } from "#services/search/state";
 import { foldSearchText, likeNeedles, MAX_QUERY_LENGTH, searchQuery } from "#services/search/text";
@@ -57,11 +58,44 @@ test.group("Search documents", () => {
             brands: ["سامسونگ", "samsung"],
             categories: ["موبایل"],
             tags: [],
+            name_aliases: [],
+            term_aliases: [],
             in_stock: 0,
             review_count: 7,
             featured: 1,
             generation: 42,
         });
+    });
+
+    test("a document carries the other-script spellings its own text lacks", ({ assert }) => {
+        const doc = productDocument(
+            {
+                id: 5,
+                sku: null,
+                gtin: null,
+                featured: false,
+                review_count: 0,
+                listed: true,
+                in_stock: true,
+                translations: [{ l: "fa", n: "گوشی اپل مدل iPhone 16 Pro", s: "apple-iphone-16" }],
+                brands: ["سامسونگ"],
+                categories: null,
+                tags: null,
+            },
+            1,
+        );
+        assert.sameMembers(doc.name_aliases, ["آیفون", "ایفون", "پرو"]);
+        assert.sameMembers(doc.term_aliases, ["samsung"]);
+        assert.deepEqual(aliasSpellings(["iphone آیفون ایفون"]), [], "nothing the text already holds");
+        assert.includeMembers(aliasSpellings(["مک بوک ایر"]), ["macbook"], "a half-space split word is joined back");
+        const row = { id: 3, translations: [{ l: "fa", n: "هدفون", s: "headphones" }], product_count: 1 };
+        assert.deepEqual(taxonomyDocument("category", row, 1).aliases, ["headphone"]);
+    });
+
+    test("query words expand to their spellings only when one has another script", ({ assert }) => {
+        assert.deepEqual(queryAlternates("آیفون 16"), [["آیفون", "iphone", "ایفون"], ["16"]]);
+        assert.isNull(queryAlternates("کابل شارژ"));
+        assert.isNull(queryAlternates(["iphone"]));
     });
 
     test("categories and brands get distinct ids in one taxonomy index", ({ assert }) => {

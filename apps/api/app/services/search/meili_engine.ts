@@ -23,9 +23,25 @@ import { MeiliReadError, meiliPost } from "./meili_read.js";
  * mapped, so idle shops cost disk, not memory.
  */
 
-/** Ranking: relevance first, then purchasable before sold out, then the most-reviewed. */
+/**
+ * Ranking: relevance first, then purchasable before sold out, then the most-reviewed. The alias
+ * fields (other-script spellings, `#services/search/aliases`) sit right below the text they were
+ * derived from, so the `attribute` rule prefers the spelling the merchant actually wrote.
+ */
 const PRODUCT_SETTINGS = {
-    searchableAttributes: ["name_fa", "name_en", "brands", "categories", "tags", "sku", "gtin", "slug_fa", "slug_en"],
+    searchableAttributes: [
+        "name_fa",
+        "name_en",
+        "name_aliases",
+        "brands",
+        "categories",
+        "tags",
+        "term_aliases",
+        "sku",
+        "gtin",
+        "slug_fa",
+        "slug_en",
+    ],
     displayedAttributes: ["id"],
     filterableAttributes: ["generation"],
     rankingRules: [
@@ -45,7 +61,7 @@ const PRODUCT_SETTINGS = {
 };
 
 const TAXONOMY_SETTINGS = {
-    searchableAttributes: ["name_fa", "name_en", "slug_fa", "slug_en"],
+    searchableAttributes: ["name_fa", "name_en", "aliases", "slug_fa", "slug_en"],
     displayedAttributes: ["ref_id", "kind"],
     filterableAttributes: ["kind", "generation"],
     rankingRules: ["words", "typo", "proximity", "attribute", "sort", "exactness", "product_count:desc"],

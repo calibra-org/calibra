@@ -236,6 +236,30 @@ test.group("Storefront search — Meilisearch engine", (group) => {
         const categories = await client.get("/api/v1/search/suggest?q=گوشي").header("Accept-Language", "fa");
         assert.equal(categories.body().data.categories[0].name, "گوشی موبایل", "Arabic yeh folds to Persian");
     });
+
+    test("a word matches in either script: «آیفون» finds iPhone, samsung finds «سامسونگ»", async ({ client, assert }) => {
+        await createProduct({ fa: { name: "گوشی اپل iPhone 16" }, en: { name: "Apple iPhone 16" } });
+        await createProduct({ fa: { name: "گوشی سامسونگ گلکسی A55" }, en: { name: "گوشی سامسونگ گلکسی A55" } });
+        await createProduct({ fa: { name: "کابل شارژ" }, en: { name: "Charging cable" } });
+        await createBrand({ fa: { name: "سامسونگ", slug: "brand-a-fa" }, en: { name: "سامسونگ", slug: "brand-a" } });
+        await reindex(engine, TEST_TENANT_ID);
+
+        const iphone = await searchNames(client, "آیفون 16");
+        iphone.assertStatus(200);
+        iphone.assertAgainstApiSpec();
+        assert.deepEqual(names(iphone.body()), ["Apple iPhone 16"]);
+        assert.deepEqual(names((await searchNames(client, "ايفون")).body()), ["Apple iPhone 16"], "Arabic yeh, no madda");
+        assert.deepEqual(names((await searchNames(client, "samsung galaxy")).body()), ["گوشی سامسونگ گلکسی A55"]);
+
+        const suggest = await client.get("/api/v1/search/suggest?q=samsung").header("Accept-Language", "en");
+        suggest.assertStatus(200);
+        suggest.assertAgainstApiSpec();
+        assert.equal(suggest.body().data.engine, "meilisearch");
+        assert.deepEqual(
+            suggest.body().data.brands.map((b: { slug: string }) => b.slug),
+            ["brand-a"],
+        );
+    });
 });
 
 test.group("Storefront search — Postgres fallback", (group) => {
@@ -278,6 +302,30 @@ test.group("Storefront search — Postgres fallback", (group) => {
         assert.deepEqual(
             res.body().data.categories.map((c: { slug: string }) => c.slug),
             ["laptops"],
+        );
+    });
+
+    test("a word matches in either script: «آیفون» finds iPhone, samsung finds «سامسونگ»", async ({ client, assert }) => {
+        await createProduct({ fa: { name: "گوشی اپل iPhone 16" }, en: { name: "Apple iPhone 16" } });
+        await createProduct({ fa: { name: "گوشی سامسونگ گلکسی A55" }, en: { name: "گوشی سامسونگ گلکسی A55" } });
+        await createProduct({ fa: { name: "کابل شارژ" }, en: { name: "Charging cable" } });
+        await createCategory({ fa: { name: "هدفون" }, en: { name: "هدفون", slug: "headphones-en" } });
+
+        const iphone = await searchNames(client, "آیفون 16");
+        iphone.assertStatus(200);
+        iphone.assertAgainstApiSpec();
+        assert.deepEqual(names(iphone.body()), ["Apple iPhone 16"]);
+        assert.deepEqual(names((await searchNames(client, "ايفون")).body()), ["Apple iPhone 16"], "Arabic yeh, no madda");
+        assert.deepEqual(names((await searchNames(client, "Samsung Galaxy")).body()), ["گوشی سامسونگ گلکسی A55"]);
+        assert.deepEqual(names((await searchNames(client, "آیفون 17")).body()), [], "every word must still match");
+
+        const suggest = await client.get("/api/v1/search/suggest?q=headphones").header("Accept-Language", "en");
+        suggest.assertStatus(200);
+        suggest.assertAgainstApiSpec();
+        assert.equal(suggest.body().data.engine, "database");
+        assert.deepEqual(
+            suggest.body().data.categories.map((c: { slug: string }) => c.slug),
+            ["headphones-en"],
         );
     });
 
