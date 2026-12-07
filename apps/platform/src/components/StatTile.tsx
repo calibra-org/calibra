@@ -7,7 +7,7 @@ import { type ReactNode, useEffect } from "react";
 import { Sparkline } from "#/components/Sparkline";
 import { type LucideIcon, TrendingDown, TrendingUp } from "#/icons";
 import { percentSign } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { RouteLink } from "#/lib/i18n/english-scope";
 import { cn } from "#/lib/utils";
 
 /**
@@ -178,9 +178,9 @@ export function StatTile({
 
     if (!href) return tile;
     return (
-        <Link href={href} className="group block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <RouteLink href={href} className="group block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {tile}
-        </Link>
+        </RouteLink>
     );
 }
 

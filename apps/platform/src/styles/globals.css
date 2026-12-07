@@ -688,6 +688,21 @@ html[lang="fa"] {
     [lang="fa"]:not(html) {
         font-family: var(--font-vazirmatn), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     }
+    /**
+     * An English-only page inside the Persian console (`EnglishScope`, e.g. Infrastructure): the
+     * Inter-first stack and the English line heights, so it reads exactly like the English console.
+     */
+    html[lang="fa"] [lang="en"] {
+        font-family: var(--font-inter), var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
+        --text-micro--line-height: 1rem;
+        --text-meta--line-height: 1rem;
+        --text-ui--line-height: 1.25rem;
+        --text-body--line-height: 1.25rem;
+        --text-heading--line-height: 1.5rem;
+        --text-page--line-height: 1.625rem;
+        --text-kpi--line-height: 1.75rem;
+        line-height: var(--text-ui--line-height);
+    }
     html,
     body {
         @apply bg-background text-foreground antialiased;
