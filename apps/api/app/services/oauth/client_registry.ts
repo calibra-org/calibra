@@ -3,7 +3,7 @@ import db from "@adonisjs/lucid/services/db";
 import { recordSecurityEvent } from "#services/ai/security_events";
 import { looksLikeHandle, mintHandle } from "#services/ai/tokens";
 import { parseSafeUrl, safeFetch, SafeFetchError } from "#services/net/safe_fetch";
-import { isVerifiedClient } from "#services/oauth/known_clients";
+import { isVerifiedClient, knownClientDocument } from "#services/oauth/known_clients";
 import { isAllowedRedirectUri } from "#services/oauth/redirect_rule";
 
 /**
@@ -38,6 +38,8 @@ export const CIMD_LIMITS = {
     minCacheSeconds: 5 * 60,
     maxCacheSeconds: 24 * 60 * 60,
     maxUrlLength: 2048,
+    /** How long a known client's reviewed copy stands in before the live document is tried again. */
+    knownCopyCacheSeconds: 60 * 60,
 } as const;
 
 interface ClientDbRow {
@@ -204,10 +206,19 @@ async function fetchDocument(url: string): Promise<{ doc: CimdDocument; raw: unk
     return { doc, raw, maxAge: cacheSeconds(response.headers["cache-control"]) };
 }
 
+/** A known client's reviewed document copy (`KNOWN_CLIENT_DOCUMENTS`), validated like a live one. */
+function knownCopy(url: string): { doc: CimdDocument; raw: unknown; maxAge: number } | null {
+    const raw = knownClientDocument(url);
+    if (raw === null) return null;
+    const doc = validateCimdDocument(url, raw);
+    return doc === null ? null : { doc, raw, maxAge: CIMD_LIMITS.knownCopyCacheSeconds };
+}
+
 /**
  * The CIMD client behind `url` (§4.1.6): the cached row while its document is fresh, else a fetch
  * (no redirects, `application/json`, 16 KB, at most 8 at once), validated and upserted. A failed
- * fetch answers `invalid_client` and is not retried for five minutes.
+ * fetch answers `invalid_client` and is not retried for five minutes, except for a known client
+ * (`KNOWN_CLIENT_DOCUMENTS`): its reviewed copy stands in for an hour and the fetch is retried after.
  */
 export async function resolveCimdClient(url: string, ip: string | null = null): Promise<ClientResolution> {
     const existing = await findRow(url);
@@ -217,11 +228,12 @@ export async function resolveCimdClient(url: string, ip: string | null = null): 
     if (existing?.metadata_expires_at && existing.metadata_expires_at.getTime() > now) {
         return { ok: true, client: toRow(existing) };
     }
-    if (existing?.fetch_failed_until && existing.fetch_failed_until.getTime() > now) {
+    const known = knownClientDocument(url) !== null;
+    if (!known && existing?.fetch_failed_until && existing.fetch_failed_until.getTime() > now) {
         return { ok: false, error: "invalid_client" };
     }
     const failedUntil = failedUrls.get(url);
-    if (!existing && failedUntil !== undefined) {
+    if (!known && !existing && failedUntil !== undefined) {
         if (failedUntil > now) return { ok: false, error: "invalid_client" };
         failedUrls.delete(url);
     }
@@ -235,8 +247,19 @@ export async function resolveCimdClient(url: string, ip: string | null = null): 
         inFlight -= 1;
     }
     if ("failure" in fetched) {
-        await markFailed(url, existing, fetched.failure, ip);
-        return { ok: false, error: "invalid_client" };
+        const copy = knownCopy(url);
+        if (copy === null) {
+            await markFailed(url, existing, fetched.failure, ip);
+            return { ok: false, error: "invalid_client" };
+        }
+        recordSecurityEvent({
+            event: "client_fetch_failed",
+            reason: fetched.failure,
+            clientId: existing ? Number(existing.id) : null,
+            ip,
+            detail: { client_id: url, used: "known_copy" },
+        });
+        fetched = copy;
     }
 
     const { doc, raw, maxAge } = fetched;

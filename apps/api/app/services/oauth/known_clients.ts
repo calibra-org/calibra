@@ -20,6 +20,31 @@ export const KNOWN_CLIENTS: Readonly<Record<string, readonly string[]>> = Object
     ]),
 });
 
+/**
+ * The reviewed copy of each known client's CIMD document, byte for byte what its URL served when the
+ * entry was added. The authorization server uses it only when the live fetch fails: claude.ai answers
+ * requests from Iranian addresses with a redirect, so a server hosted in Iran can never read Claude
+ * Code's document live. A successful live fetch always wins, so a client that changes its document is
+ * still read fresh wherever it can be reached. Every copy must pass the same validation as a live
+ * document and list only redirect URIs of its {@link KNOWN_CLIENTS} entry (unit-tested).
+ */
+export const KNOWN_CLIENT_DOCUMENTS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = Object.freeze({
+    "https://claude.ai/oauth/claude-code-client-metadata": Object.freeze({
+        client_id: "https://claude.ai/oauth/claude-code-client-metadata",
+        client_name: "Claude Code",
+        client_uri: "https://claude.ai",
+        redirect_uris: ["http://localhost/callback", "http://127.0.0.1/callback"],
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+        token_endpoint_auth_method: "none",
+    }),
+});
+
+/** The reviewed copy of a known client's CIMD document, or `null` for any other URL. */
+export function knownClientDocument(clientId: string): Readonly<Record<string, unknown>> | null {
+    return Object.hasOwn(KNOWN_CLIENT_DOCUMENTS, clientId) ? KNOWN_CLIENT_DOCUMENTS[clientId]! : null;
+}
+
 /** Whether a CIMD client with this id and these redirect URIs is verified. */
 export function isVerifiedClient(
     clientId: string,

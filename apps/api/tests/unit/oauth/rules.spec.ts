@@ -1,8 +1,9 @@
 import { test } from "@japa/runner";
 
 import { AI_POLICY_DEFAULTS } from "#services/ai/policy_defaults";
+import { validateCimdDocument } from "#services/oauth/client_registry";
 import { consentRefusal, maxConsentAccess, reauthForReadWrite, requestedAccessFromScope } from "#services/oauth/consent_policy";
-import { isVerifiedClient, KNOWN_CLIENTS } from "#services/oauth/known_clients";
+import { isVerifiedClient, KNOWN_CLIENT_DOCUMENTS, KNOWN_CLIENTS } from "#services/oauth/known_clients";
 import { containsProtectedName } from "#services/oauth/protected_names";
 import { isAllowedRedirectUri, redirectHost, redirectUriMatches, withResponseParams } from "#services/oauth/redirect_rule";
 
@@ -85,6 +86,15 @@ test.group("oauth / protected names", () => {
         assert.isTrue(isVerifiedClient(url, [...uris]));
         assert.isFalse(isVerifiedClient(url, [...uris, "https://evil.example/cb"]), "a changed redirect list is not verified");
         assert.isFalse(isVerifiedClient("https://other.example/meta.json", [...uris]));
+    });
+
+    test("every reviewed document copy is valid and lists only its entry's redirect URIs", ({ assert }) => {
+        assert.sameMembers(Object.keys(KNOWN_CLIENT_DOCUMENTS), Object.keys(KNOWN_CLIENTS));
+        for (const [url, raw] of Object.entries(KNOWN_CLIENT_DOCUMENTS)) {
+            const doc = validateCimdDocument(url, raw);
+            assert.isNotNull(doc, url);
+            assert.isTrue(isVerifiedClient(url, doc!.redirectUris), url);
+        }
     });
 });
 

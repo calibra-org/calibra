@@ -71,6 +71,29 @@ test.group("oauth / client id metadata documents", (group) => {
         assert.equal(Number((await admin().from("oauth_clients").count("* as n").first())!.n), 0);
     });
 
+    test("a known client whose document is blocked connects from its reviewed copy", async ({ client, assert }) => {
+        const [url] = Object.entries(KNOWN_CLIENTS)[0]!;
+        const { hits } = fakeCimd({ [url]: { status: 302, headers: { location: "https://claude.ai/unsupported" }, body: "" } });
+        const res = await authorize(client, url, "http://localhost:62137/callback");
+        assert.match(String(res.header("location")), /request=mar_/, "the reviewed copy stands in for the blocked fetch");
+        const row = await admin().from("oauth_clients").where("client_id", url).firstOrFail();
+        assert.equal(row.client_name, "Claude Code");
+        assert.isTrue(row.verified);
+        const ttl = (new Date(row.metadata_expires_at).getTime() - Date.now()) / 1000;
+        assert.isAbove(ttl, 30 * 60, "the copy is cached for about an hour");
+        assert.isAtMost(ttl, 60 * 60 + 5);
+        const events = await securityEvents("client_fetch_failed");
+        assert.lengthOf(events, 1);
+        assert.equal(events[0]!.reason, "redirect");
+        await authorize(client, url, "http://localhost:62137/callback");
+        assert.lengthOf(hits, 1, "the stored copy serves the next authorization");
+    });
+
+    test("an unknown client gets no stand-in when its fetch is blocked", async ({ client, assert }) => {
+        fakeCimd({ [DOC_URL]: { status: 302, headers: { location: "https://tools.example/elsewhere" }, body: "" } });
+        assert.equal((await authorize(client, DOC_URL)).header("location"), CONSENT_ERROR);
+    });
+
     test("the wrong content type is refused", async ({ client, assert }) => {
         fakeCimd({ [DOC_URL]: { body: doc(), headers: { "content-type": "text/html" } } });
         assert.equal((await authorize(client, DOC_URL)).header("location"), CONSENT_ERROR);
