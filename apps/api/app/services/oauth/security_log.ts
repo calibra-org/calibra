@@ -63,5 +63,5 @@ export function recordSecurityEvent(input: SecurityEventInput): void {
 
 /** Waits for every security event still being written. */
 export async function flushSecurityEvents(): Promise<void> {
-    while (pending.size > 0) await Promise.all([...pending]);
+    while (pending.size > 0) await Promise.all(pending);
 }

@@ -44,13 +44,16 @@ export default class OAuthRegistrationController {
         const redirectUris = [...new Set(redirects as string[])];
 
         const name = typeof body.client_name === "string" ? body.client_name.trim() : "";
-        if (name.length === 0 || name.length > 200) throw OAuthErrors.invalidClientMetadata("client_name is required (at most 200 characters).");
+        if (name.length === 0 || name.length > 200)
+            throw OAuthErrors.invalidClientMetadata("client_name is required (at most 200 characters).");
         if (containsProtectedName(name)) throw OAuthErrors.invalidClientMetadata("client_name is not allowed.");
 
         const method = body.token_endpoint_auth_method;
-        if (method !== undefined && method !== "none") throw OAuthErrors.invalidClientMetadata("Only public clients (none) are supported.");
+        if (method !== undefined && method !== "none")
+            throw OAuthErrors.invalidClientMetadata("Only public clients (none) are supported.");
         const appType = body.application_type ?? "native";
-        if (appType !== "native" && appType !== "web") throw OAuthErrors.invalidClientMetadata("application_type must be native or web.");
+        if (appType !== "native" && appType !== "web")
+            throw OAuthErrors.invalidClientMetadata("application_type must be native or web.");
         const grantTypes = body.grant_types ?? [...GRANT_TYPES];
         if (
             !Array.isArray(grantTypes) ||
@@ -61,7 +64,7 @@ export default class OAuthRegistrationController {
         }
         const responseTypes = body.response_types ?? ["code"];
         if (!Array.isArray(responseTypes) || responseTypes.length !== 1 || responseTypes[0] !== "code") {
-            throw OAuthErrors.invalidClientMetadata("response_types must be [\"code\"].");
+            throw OAuthErrors.invalidClientMetadata('response_types must be ["code"].');
         }
         const clientUri = optionalHttpsUrl(body.client_uri);
         const logoUri = optionalHttpsUrl(body.logo_uri);

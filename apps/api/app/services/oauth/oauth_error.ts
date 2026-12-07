@@ -41,9 +41,11 @@ export class OAuthError extends Exception {
 
 export const OAuthErrors = {
     invalidRequest: (description: string) => new OAuthError("invalid_request", description),
-    invalidGrant: (description = "The grant is invalid, expired or was already used.") => new OAuthError("invalid_grant", description),
+    invalidGrant: (description = "The grant is invalid, expired or was already used.") =>
+        new OAuthError("invalid_grant", description),
     invalidClient: (description = "Unknown or mismatched client.") => new OAuthError("invalid_client", description, 401),
-    unsupportedGrantType: () => new OAuthError("unsupported_grant_type", "Only authorization_code and refresh_token are supported."),
+    unsupportedGrantType: () =>
+        new OAuthError("unsupported_grant_type", "Only authorization_code and refresh_token are supported."),
     invalidTarget: () => new OAuthError("invalid_target", "The resource is not this server's MCP endpoint."),
     invalidRedirectUri: (description = "A redirect URI is not allowed.") => new OAuthError("invalid_redirect_uri", description),
     invalidClientMetadata: (description: string) => new OAuthError("invalid_client_metadata", description),

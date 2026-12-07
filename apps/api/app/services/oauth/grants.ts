@@ -4,13 +4,7 @@ import type { MemberRole } from "#authz/roles";
 import { AiErrors } from "#exceptions/ai_error";
 import { revokeGrantInTrx } from "#services/ai/grant_revocation";
 import type { GrantAccess } from "#services/ai/grant_types";
-import {
-    hashToken,
-    MCP_TOKEN_TTL_SECONDS,
-    mintMcpSecret,
-    mintPersonalToken,
-    personalTokenLastFour,
-} from "#services/ai/tokens";
+import { hashToken, MCP_TOKEN_TTL_SECONDS, mintMcpSecret, mintPersonalToken, personalTokenLastFour } from "#services/ai/tokens";
 import { type ReauthPurpose, ReauthService } from "#services/auth/reauth_service";
 import { loadAiPolicy } from "#services/oauth/ai_policy_store";
 import { decideRequest, usableRequest } from "#services/oauth/authorization_requests";
@@ -76,7 +70,12 @@ export async function approveAuthorization(input: {
     const refusal = consentRefusal(subject, access);
     if (refusal) throw refusal;
     if (!subject.verified && access === "read_write") {
-        await ReauthService.consume(input.reauthToken, member.accountId, member.accessTokenId, `ai.consent:${request.publicId}` as ReauthPurpose);
+        await ReauthService.consume(
+            input.reauthToken,
+            member.accountId,
+            member.accessTokenId,
+            `ai.consent:${request.publicId}` as ReauthPurpose,
+        );
     }
 
     const live = (await trx

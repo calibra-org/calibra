@@ -105,10 +105,7 @@ test.group("authz / mcp policy", (group) => {
         assert.equal(res.body().errors[0].code, "E_ROUTE_NOT_FOUND");
     });
 
-    test("introspection hides behind the service secret; the OAuth endpoints are tenant-less stubs", async ({
-        client,
-        assert,
-    }) => {
+    test("introspection hides behind the service secret; the OAuth endpoints are tenant-less", async ({ client, assert }) => {
         const bare = await client.post("/internal/mcp/introspect").json({ token: "mat_x", request_id: "r" });
         bare.assertStatus(404);
         assert.equal(bare.body().errors[0].code, "E_ROUTE_NOT_FOUND");
@@ -124,8 +121,11 @@ test.group("authz / mcp policy", (group) => {
         signed.assertStatus(501);
         assert.equal(signed.body().errors[0].code, "E_NOT_IMPLEMENTED");
 
-        const token = await client.post("/api/v1/oauth/token").form({ grant_type: "authorization_code" });
-        token.assertStatus(501);
-        assert.equal(token.body().errors[0].code, "E_NOT_IMPLEMENTED");
+        const token = await client
+            .post("/api/v1/oauth/token")
+            .header("X-Raayti-Tenant", "no-such-shop")
+            .form({ grant_type: "authorization_code" });
+        token.assertStatus(400);
+        assert.equal(token.body().error, "invalid_request", "tenant-less: an unknown shop header changes nothing");
     });
 });

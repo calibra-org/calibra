@@ -1,0 +1,37 @@
+operationId: oauthRegister
+summary: Register an AI app (dynamic client registration)
+description: >
+    RFC 7591, only while `OAUTH_DCR_ENABLED` is on (404 otherwise). Public clients only; every
+    redirect URI must pass the redirect rule; names that impersonate Raayti or a known AI vendor are
+    refused. Registered apps are never verified.
+tags: [OAuth]
+security: []
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [client_name, redirect_uris]
+                properties:
+                    client_name: { type: string }
+                    redirect_uris: { type: array, items: { type: string } }
+                    grant_types: { type: array, items: { type: string } }
+                    response_types: { type: array, items: { type: string } }
+                    token_endpoint_auth_method: { type: string }
+                    application_type: { type: string }
+                    client_uri: { type: string }
+                    logo_uri: { type: string }
+responses:
+    "201":
+        description: The registration.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/OAuthClientRegistration.yaml" }
+    "400":
+        description: Invalid metadata.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/OAuthErrorResponse.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

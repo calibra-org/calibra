@@ -1,0 +1,44 @@
+operationId: adminAiAuthorizationsStore
+summary: Approve an AI app's connection request in this shop
+description: >
+    The consent page's approve (`docs/mcp.md` §4.2). Re-checks the shop's AI policy, the member's
+    role and the access the app asked for (403 `E_AI_DISABLED`, `E_AI_STAFF_ACCESS`,
+    `E_AI_ACCESS_ABOVE_REQUEST`, `E_AI_UNVERIFIED_CLIENT`); read-write on an unverified app needs a
+    `reauth_token` minted for `ai.consent:<request id>` (403 `E_REAUTH_REQUIRED`). Replaces the
+    member's live connection of the same app, answers where to send the browser (with the one-time
+    code). A spent request is 409 `E_OAUTH_REQUEST_USED`, an expired one 410.
+tags: [Admin / AI]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [request_id, access]
+                properties:
+                    request_id: { type: string }
+                    access: { type: string, enum: [read, read_write] }
+                    reauth_token: { type: string }
+responses:
+    "200":
+        description: Where to send the browser.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: object
+                            required: [redirect_to]
+                            properties:
+                                redirect_to: { type: string }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "410": { $ref: "../../../common/components/responses/NotFound.yaml" }

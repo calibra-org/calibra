@@ -105,7 +105,13 @@ export async function revokeGrantInTrx(
     reason: GrantRevokeReason,
     actorUserId: Id | null = null,
 ): Promise<RevokedGrant | null> {
-    const revoked = await revokeWhere(client, "tenant_id = ? AND id = ?", [String(tenantId), String(grantId)], reason, actorUserId);
+    const revoked = await revokeWhere(
+        client,
+        "tenant_id = ? AND id = ?",
+        [String(tenantId), String(grantId)],
+        reason,
+        actorUserId,
+    );
     return revoked[0] ?? null;
 }
 

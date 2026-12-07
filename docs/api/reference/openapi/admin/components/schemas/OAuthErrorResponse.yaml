@@ -1,0 +1,7 @@
+title: OAuthErrorResponse
+description: An RFC 6749 error answer.
+type: object
+required: [error]
+properties:
+    error: { type: string }
+    error_description: { type: string }

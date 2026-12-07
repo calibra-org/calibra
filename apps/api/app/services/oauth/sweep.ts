@@ -23,10 +23,15 @@ function ago(now: Date, ms: number): Date {
     return new Date(now.getTime() - ms);
 }
 
-async function revokeEach(rows: Array<{ id: number | string; tenant_id: number | string }>, reason: GrantRevokeReason): Promise<number> {
+async function revokeEach(
+    rows: Array<{ id: number | string; tenant_id: number | string }>,
+    reason: GrantRevokeReason,
+): Promise<number> {
     let count = 0;
     for (const row of rows) {
-        const revoked = await db.connection("postgres_admin").transaction((trx) => revokeGrantInTrx(trx, row.tenant_id, row.id, reason));
+        const revoked = await db
+            .connection("postgres_admin")
+            .transaction((trx) => revokeGrantInTrx(trx, row.tenant_id, row.id, reason));
         if (revoked) count += 1;
     }
     return count;
@@ -107,9 +112,18 @@ export async function runAiSweep(now = new Date()): Promise<AiSweepResult> {
                 .where((q) => q.where("expires_at", "<", ago(now, DAY_MS)).orWhere("consumed_at", "<", ago(now, DAY_MS)))
                 .delete(),
         ),
-        accessTokensDeleted: await deleted(client.from("oauth_access_tokens").where("expires_at", "<", ago(now, 7 * DAY_MS)).delete()),
+        accessTokensDeleted: await deleted(
+            client
+                .from("oauth_access_tokens")
+                .where("expires_at", "<", ago(now, 7 * DAY_MS))
+                .delete(),
+        ),
         refreshTokensDeleted: await deleted(
-            client.from("oauth_refresh_tokens").whereNotNull("rotated_at").where("rotated_at", "<", ago(now, 30 * DAY_MS)).delete(),
+            client
+                .from("oauth_refresh_tokens")
+                .whereNotNull("rotated_at")
+                .where("rotated_at", "<", ago(now, 30 * DAY_MS))
+                .delete(),
         ),
         dcrClientsDeleted: await deleted(
             client
@@ -117,10 +131,14 @@ export async function runAiSweep(now = new Date()): Promise<AiSweepResult> {
                 .where("kind", "dcr")
                 .where("created_at", "<", ago(now, DAY_MS))
                 .whereNotExists((q) => q.from("oauth_grants").whereRaw("oauth_grants.client_id = oauth_clients.id"))
-                .whereNotExists((q) => q.from("oauth_authorization_requests").whereRaw("oauth_authorization_requests.client_id = oauth_clients.id"))
+                .whereNotExists((q) =>
+                    q.from("oauth_authorization_requests").whereRaw("oauth_authorization_requests.client_id = oauth_clients.id"),
+                )
                 .delete(),
         ),
-        idempotencyKeysDeleted: await deleted(client.from("admin_idempotency_keys").where("created_at", "<", ago(now, DAY_MS)).delete()),
+        idempotencyKeysDeleted: await deleted(
+            client.from("admin_idempotency_keys").where("created_at", "<", ago(now, DAY_MS)).delete(),
+        ),
     };
     return result;
 }
@@ -135,12 +153,23 @@ export interface McpLogPruneResult {
 /** `mcp-log-prune` (daily). */
 export async function runMcpLogPrune(now = new Date()): Promise<McpLogPruneResult> {
     const client = admin();
-    const dayCutoff = ago(now, 35 * DAY_MS).toISOString().slice(0, 10);
+    const dayCutoff = ago(now, 35 * DAY_MS)
+        .toISOString()
+        .slice(0, 10);
     return {
-        requestLog: await deleted(client.from("mcp_request_log").where("occurred_at", "<", ago(now, 90 * DAY_MS)).delete()),
+        requestLog: await deleted(
+            client
+                .from("mcp_request_log")
+                .where("occurred_at", "<", ago(now, 90 * DAY_MS))
+                .delete(),
+        ),
         budgetUsage: await deleted(client.from("ai_budget_usage").where("day", "<", dayCutoff).delete()),
         priceBaselines: await deleted(client.from("ai_price_baselines").where("day", "<", dayCutoff).delete()),
-        securityEvents: await deleted(client.from("oauth_security_events").where("occurred_at", "<", ago(now, 180 * DAY_MS)).delete()),
+        securityEvents: await deleted(
+            client
+                .from("oauth_security_events")
+                .where("occurred_at", "<", ago(now, 180 * DAY_MS))
+                .delete(),
+        ),
     };
 }
-

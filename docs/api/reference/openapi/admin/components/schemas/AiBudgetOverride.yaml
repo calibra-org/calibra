@@ -1,0 +1,15 @@
+title: AiBudgetOverride
+description: A partial set of one role's budget limits; absent metrics keep their stored value.
+type: object
+additionalProperties: false
+properties:
+    price_drift_max_pct: { type: integer, minimum: 0 }
+    products_touched_per_day: { type: integer, minimum: 0 }
+    bulk_items_max: { type: integer, minimum: 0 }
+    bulk_items_per_day: { type: integer, minimum: 0 }
+    coupon_max_percent: { type: integer, minimum: 0 }
+    coupon_max_fixed_rial: { type: integer, minimum: 0 }
+    trash_per_day: { type: integer, minimum: 0 }
+    customer_rows_per_day: { type: integer, minimum: 0 }
+    customer_export_max_rows: { type: integer, minimum: 0 }
+    writes_per_day: { type: integer, minimum: 0 }

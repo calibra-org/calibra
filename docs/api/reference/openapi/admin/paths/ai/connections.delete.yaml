@@ -1,0 +1,35 @@
+operationId: adminAiConnectionsDestroyAll
+summary: Disconnect every AI connection of the shop
+description: >
+    Owners only, with a `reauth_token` minted for `ai.disconnect_all` (403 `E_REAUTH_REQUIRED`).
+    Revokes every live grant of the shop (`owner_revoked_all`).
+tags: [Admin / AI]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    reauth_token: { type: string }
+responses:
+    "200":
+        description: How many connections were revoked.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: object
+                            required: [revoked]
+                            properties:
+                                revoked: { type: integer }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

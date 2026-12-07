@@ -1,0 +1,46 @@
+operationId: oauthToken
+summary: Exchange a code or a refresh token
+description: >
+    `authorization_code` (one use: a second use revokes the connection; PKCE `S256`; `redirect_uri`,
+    `client_id` and `resource` must match) and `refresh_token` (rotated on every use; reuse within
+    30 seconds is refused and, from a new place, alerts the member; later reuse revokes the
+    connection). Public clients, `client_id` in the body.
+tags: [OAuth]
+security: []
+requestBody:
+    required: true
+    content:
+        application/x-www-form-urlencoded:
+            schema:
+                type: object
+                required: [grant_type, client_id]
+                properties:
+                    grant_type: { type: string, enum: [authorization_code, refresh_token] }
+                    code: { type: string }
+                    redirect_uri: { type: string }
+                    code_verifier: { type: string }
+                    refresh_token: { type: string }
+                    client_id: { type: string }
+                    resource: { type: string }
+responses:
+    "200":
+        description: The tokens.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/OAuthTokenResponse.yaml" }
+    "400":
+        description: An OAuth error.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/OAuthErrorResponse.yaml" }
+    "401":
+        description: The client does not match.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/OAuthErrorResponse.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "503":
+        description: The authorization server is switched off.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/OAuthErrorResponse.yaml" }

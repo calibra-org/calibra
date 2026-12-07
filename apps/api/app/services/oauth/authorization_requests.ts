@@ -143,16 +143,12 @@ export async function decideRequest(
     requestId: number,
     decision: { decision: "approved" | "denied"; accountId: number; tenantId: number | null },
 ): Promise<boolean> {
-    const updated = await client
-        .from("oauth_authorization_requests")
-        .where("id", requestId)
-        .whereNull("consumed_at")
-        .update({
-            consumed_at: new Date(),
-            decision: decision.decision,
-            account_id: decision.accountId,
-            tenant_id: decision.tenantId,
-        });
+    const updated = await client.from("oauth_authorization_requests").where("id", requestId).whereNull("consumed_at").update({
+        consumed_at: new Date(),
+        decision: decision.decision,
+        account_id: decision.accountId,
+        tenant_id: decision.tenantId,
+    });
     const count = Array.isArray(updated) ? updated.length : Number(updated);
     return count > 0;
 }

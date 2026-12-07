@@ -1,12 +1,12 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
 import { mcpEnabled, mcpPublicUrl, mcpResource } from "#services/ai/mcp_config";
-import { adminOrigin } from "#services/platform/admin_url";
 import { createAuthorizationRequest, withinOpenRequestCaps } from "#services/oauth/authorization_requests";
 import { resolveClient } from "#services/oauth/client_registry";
 import { requestedAccessFromScope } from "#services/oauth/consent_policy";
 import { containsProtectedName } from "#services/oauth/protected_names";
 import { redirectUriMatches, withResponseParams } from "#services/oauth/redirect_rule";
+import { adminOrigin } from "#services/platform/admin_url";
 
 /** RFC 7636 code challenge: 43–128 characters of `[A-Za-z0-9-._~]`. */
 const CODE_CHALLENGE = /^[A-Za-z0-9\-._~]{43,128}$/;

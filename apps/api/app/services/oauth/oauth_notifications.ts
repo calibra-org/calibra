@@ -87,7 +87,12 @@ export async function notifyConnected(input: {
 }
 
 /** A member created a personal access token (§4.3). Runs on the request transaction. */
-export async function notifyPersonalToken(input: { shop: ShopRef; grantId: number; memberName: string; name: string }): Promise<void> {
+export async function notifyPersonalToken(input: {
+    shop: ShopRef;
+    grantId: number;
+    memberName: string;
+    name: string;
+}): Promise<void> {
     await notifyAdmins({
         type: "ai.personal_token_created",
         titleKey: "notifications.ai_personal_token_created.title",
@@ -138,7 +143,11 @@ export async function notifyGraceReuse(grant: {
         }, tenantId);
         if (!mailEnabled()) return;
         const admin = db.connection("postgres_admin");
-        const account = (await admin.from("accounts").where("id", String(grant.account_id)).select("email", "locale").first()) as {
+        const account = (await admin
+            .from("accounts")
+            .where("id", String(grant.account_id))
+            .select("email", "locale")
+            .first()) as {
             email: string | null;
             locale: string | null;
         } | null;
@@ -153,8 +162,14 @@ export async function notifyGraceReuse(grant: {
             shop: tenant.name,
             subject: { fa: "اتصال هوش مصنوعی از جای تازه‌ای استفاده شد", en: "An AI connection was used from a new place" },
             paragraphs: {
-                fa: [`اتصال «${grant.name}» به فروشگاه ${tenant.name} از شبکه یا دستگاه دیگری تمدید شد.`, "اگر کار شما نبوده، همین حالا آن را قطع کنید."],
-                en: [`The connection “${grant.name}” to ${tenant.name} was refreshed from a different network or device.`, "If this was not you, disconnect it now."],
+                fa: [
+                    `اتصال «${grant.name}» به فروشگاه ${tenant.name} از شبکه یا دستگاه دیگری تمدید شد.`,
+                    "اگر کار شما نبوده، همین حالا آن را قطع کنید.",
+                ],
+                en: [
+                    `The connection “${grant.name}” to ${tenant.name} was refreshed from a different network or device.`,
+                    "If this was not you, disconnect it now.",
+                ],
             },
             link: { url: adminShopUrl(tenant.slug, `/ai?connection=${grant.id}`), fa: "قطع اتصال", en: "Disconnect" },
         });

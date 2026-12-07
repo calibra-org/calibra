@@ -1,0 +1,31 @@
+operationId: adminAiConnectionsIndex
+summary: List connected AI apps
+description: >
+    The caller's live AI connections, or every member's with `scope=all` (needs `ai.manage`, else
+    403 `E_ROLE_REQUIRED`). TableView grammar; filterable `id`, `kind`, `access`, `user_id`, `name`,
+    `created_at`, `last_used_at`; orderable `id`, `name`, `created_at`, `last_used_at` (default
+    `last_used_at:desc`).
+tags: [Admin / AI]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: scope, in: query, required: false, schema: { type: string, enum: [mine, all], default: mine } }
+responses:
+    "200":
+        description: A page of connections.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data: { type: array, items: { $ref: "../../components/schemas/AiConnection.yaml" } }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

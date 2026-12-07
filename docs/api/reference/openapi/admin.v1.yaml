@@ -111,6 +111,15 @@ tags:
       description: The shop the signed-in owner manages (name, live storefront URL) and its own subscription.
     - name: Admin / Notifications
       description: The signed-in admin's notification bell (live updates over the `notifications/:tenantId/:userId` Transmit channel).
+    - name: Admin / AI
+      description: >
+          Connected AI apps (`docs/mcp.md` §4): consent approval, the connection list and revokes,
+          personal access tokens and the shop's AI policy. Refused to a console impersonation token
+          and to MCP connections.
+    - name: OAuth
+      description: >
+          The MCP authorization server (`docs/mcp.md` §4.1): metadata, authorize, token, dynamic
+          registration and revocation. Tenant-less and unauthenticated; RFC 6749 error bodies.
 
 components:
     securitySchemes:
@@ -1237,6 +1246,56 @@ paths:
     /api/v1/admin/shop/close:
         post:
             $ref: "./admin/paths/team/shop-close.post.yaml"
+    /api/v1/oauth/metadata:
+        get:
+            $ref: "./admin/paths/oauth/metadata.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/oauth/authorize:
+        get:
+            $ref: "./admin/paths/oauth/authorize.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/oauth/token:
+        post:
+            $ref: "./admin/paths/oauth/token.post.yaml"
+    /api/v1/oauth/register:
+        post:
+            $ref: "./admin/paths/oauth/register.post.yaml"
+    /api/v1/oauth/revoke:
+        post:
+            $ref: "./admin/paths/oauth/revoke.post.yaml"
+    /api/v1/staff/oauth/requests/{public_id}:
+        get:
+            $ref: "./admin/paths/staff/oauth-requests-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/staff/oauth/requests/{public_id}/deny:
+        post:
+            $ref: "./admin/paths/staff/oauth-requests-id-deny.post.yaml"
+    /api/v1/admin/ai/authorizations:
+        post:
+            $ref: "./admin/paths/ai/authorizations.post.yaml"
+    /api/v1/admin/ai/connections:
+        get:
+            $ref: "./admin/paths/ai/connections.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        delete:
+            $ref: "./admin/paths/ai/connections.delete.yaml"
+    /api/v1/admin/ai/connections/{id}:
+        delete:
+            $ref: "./admin/paths/ai/connections-id.delete.yaml"
+    /api/v1/admin/ai/personal-tokens:
+        post:
+            $ref: "./admin/paths/ai/personal-tokens.post.yaml"
+    /api/v1/admin/ai/policy:
+        get:
+            $ref: "./admin/paths/ai/policy.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/ai/policy.patch.yaml"
     /api/v1/admin/membership:
         get:
             $ref: "./admin/paths/shop/membership.get.yaml"

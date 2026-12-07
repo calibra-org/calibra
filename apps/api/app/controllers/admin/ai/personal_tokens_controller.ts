@@ -47,7 +47,18 @@ export default class AdminAiPersonalTokensController {
             .from("oauth_grants")
             .where("tenant_id", shop.tenantId)
             .where("id", created.grantId)
-            .select("id", "kind", "name", "access", "user_id", "client_id", "created_at", "last_used_at", "revoked_at", "revoke_reason")
+            .select(
+                "id",
+                "kind",
+                "name",
+                "access",
+                "user_id",
+                "client_id",
+                "created_at",
+                "last_used_at",
+                "revoked_at",
+                "revoke_reason",
+            )
             .firstOrFail()) as GrantRow;
         const [source] = await connectionSources(trx, shop.tenantId, [
             {

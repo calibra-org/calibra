@@ -1,17 +1,10 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-
 import db from "@adonisjs/lucid/services/db";
 import type { QueryClientContract, TransactionClientContract } from "@adonisjs/lucid/types/database";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 import { revokeGrantInTrx } from "#services/ai/grant_revocation";
 import type { GrantAccess } from "#services/ai/grant_types";
-import {
-    hashToken,
-    looksLikeMcpSecret,
-    MCP_GRANT_IDLE_DAYS,
-    MCP_TOKEN_TTL_SECONDS,
-    mintMcpSecret,
-} from "#services/ai/tokens";
+import { hashToken, looksLikeMcpSecret, MCP_GRANT_IDLE_DAYS, MCP_TOKEN_TTL_SECONDS, mintMcpSecret } from "#services/ai/tokens";
 import { sha256 } from "#services/composer/tokens";
 import { ipBucket } from "#services/net/ip_bucket";
 import { scopeFor } from "#services/oauth/consent_policy";
@@ -153,14 +146,16 @@ export async function exchangeCode(input: CodeExchangeInput, caller: CallerInfo)
               RETURNING id, tenant_id, grant_id, redirect_uri, code_challenge, client_id, resource`,
             [hash],
         );
-        const code = (consumed.rows as Array<{
-            tenant_id: number | string;
-            grant_id: number | string;
-            redirect_uri: string;
-            code_challenge: string;
-            client_id: number | string;
-            resource: string;
-        }>)[0];
+        const code = (
+            consumed.rows as Array<{
+                tenant_id: number | string;
+                grant_id: number | string;
+                redirect_uri: string;
+                code_challenge: string;
+                client_id: number | string;
+                resource: string;
+            }>
+        )[0];
         if (!code) {
             const spent = (await trx
                 .from("oauth_authorization_codes")
@@ -183,7 +178,8 @@ export async function exchangeCode(input: CodeExchangeInput, caller: CallerInfo)
         const client = (await trx.from("oauth_clients").where("client_id", input.clientId).select("id").first()) as {
             id: number | string;
         } | null;
-        if (!client || String(client.id) !== String(code.client_id)) return OAuthErrors.invalidGrant("The code was issued to another client.");
+        if (!client || String(client.id) !== String(code.client_id))
+            return OAuthErrors.invalidGrant("The code was issued to another client.");
         if (!sameString(input.redirectUri, code.redirect_uri)) return OAuthErrors.invalidGrant("redirect_uri does not match.");
         if (!PKCE_PATTERN.test(input.codeVerifier) || !sameString(pkceChallenge(input.codeVerifier), code.code_challenge)) {
             return OAuthErrors.invalidGrant("The code verifier does not match.");

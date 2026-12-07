@@ -1,7 +1,7 @@
 import { lookup as dnsLookup } from "node:dns/promises";
 import { request as httpsRequest } from "node:https";
-import type { LookupFunction } from "node:net";
 import { isIPv4, isIPv6 } from "node:net";
+import type { LookupFunction } from "node:net";
 
 import { isPublicAddress } from "#services/net/public_address";
 
@@ -199,7 +199,7 @@ export async function safeFetch(raw: string, options: SafeFetchOptions): Promise
         address,
         family,
         headers: {
-            "Accept": options.accept ?? "*/*",
+            Accept: options.accept ?? "*/*",
             "User-Agent": "Raayti/1.0 (+https://raayti.com)",
             "Accept-Encoding": "identity",
         },

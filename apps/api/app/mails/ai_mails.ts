@@ -33,10 +33,7 @@ export class AiNoticeMail extends BaseMail {
         const { to, locale, paragraphs, link, shop } = this.payload;
         const en = locale === "en";
         const text = (en ? paragraphs.en : paragraphs.fa)
-            .map(
-                (line) =>
-                    `<p style="margin:0 0 16px;font-size:14px;line-height:1.8;color:#334155">${escapeHtml(line)}</p>`,
-            )
+            .map((line) => `<p style="margin:0 0 16px;font-size:14px;line-height:1.8;color:#334155">${escapeHtml(line)}</p>`)
             .join("");
         const body = `
             ${text}

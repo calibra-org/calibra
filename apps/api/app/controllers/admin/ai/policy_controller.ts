@@ -70,7 +70,8 @@ function normalizeHosts(hosts: readonly string[]): string[] {
     const out: string[] = [];
     hosts.forEach((raw, index) => {
         const host = raw.trim().toLowerCase();
-        if (isIP(host) !== 0 || /^[0-9.]+$/.test(host)) invalid(`media_import_hosts.${index}`, "hostname", "Enter a host name, not an IP address.");
+        if (isIP(host) !== 0 || /^[0-9.]+$/.test(host))
+            invalid(`media_import_hosts.${index}`, "hostname", "Enter a host name, not an IP address.");
         if (!out.includes(host)) out.push(host);
     });
     return out;

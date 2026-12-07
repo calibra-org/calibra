@@ -25,7 +25,10 @@ export const aiPersonalTokenValidator = vine.compile(
     vine.object({
         name: vine.string().trim().minLength(1).maxLength(120),
         access: vine.enum(GRANT_ACCESS),
-        expires_in_days: vine.enum([7, 30, 90, 365] as const).nullable().optional(),
+        expires_in_days: vine
+            .enum([7, 30, 90, 365] as const)
+            .nullable()
+            .optional(),
         reauth_token: reauthToken,
     }),
 );
@@ -44,7 +47,11 @@ export const aiConnectionsListValidator = adminAiConnectionsView.compileStrict({
 });
 
 const budgetRole = vine
-    .object(Object.fromEntries(AI_BUDGET_METRICS.map((metric) => [metric, vine.number().withoutDecimals().min(0).max(1_000_000_000_000).optional()])))
+    .object(
+        Object.fromEntries(
+            AI_BUDGET_METRICS.map((metric) => [metric, vine.number().withoutDecimals().min(0).max(1_000_000_000_000).optional()]),
+        ),
+    )
     .optional();
 
 /**
@@ -69,9 +76,6 @@ export const aiPolicyUpdateValidator = vine.compile(
             )
             .maxLength(MEDIA_IMPORT_HOSTS_MAX)
             .optional(),
-        budgets: vine
-            .object({ owner: budgetRole, admin: budgetRole, staff: budgetRole })
-            .nullable()
-            .optional(),
+        budgets: vine.object({ owner: budgetRole, admin: budgetRole, staff: budgetRole }).nullable().optional(),
     }),
 );

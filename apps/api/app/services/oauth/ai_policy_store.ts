@@ -1,11 +1,6 @@
 import type { QueryClientContract } from "@adonisjs/lucid/types/database";
 
-import {
-    STAFF_MODES,
-    type StaffMode,
-    UNVERIFIED_CLIENT_MODES,
-    type UnverifiedClientMode,
-} from "#services/ai/grant_types";
+import { STAFF_MODES, type StaffMode, UNVERIFIED_CLIENT_MODES, type UnverifiedClientMode } from "#services/ai/grant_types";
 import { AI_POLICY_DEFAULTS, type AiBudgetOverrides, type AiPolicyValues } from "#services/ai/policy_defaults";
 
 /**
@@ -57,7 +52,11 @@ function fromRow(row: PolicyRow): StoredAiPolicy {
         enabled: row.enabled === true,
         staffMode: pick<StaffMode>(row.staff_mode, STAFF_MODES, AI_POLICY_DEFAULTS.staffMode),
         selfApprove: row.self_approve === true,
-        unverifiedClients: pick<UnverifiedClientMode>(row.unverified_clients, UNVERIFIED_CLIENT_MODES, AI_POLICY_DEFAULTS.unverifiedClients),
+        unverifiedClients: pick<UnverifiedClientMode>(
+            row.unverified_clients,
+            UNVERIFIED_CLIENT_MODES,
+            AI_POLICY_DEFAULTS.unverifiedClients,
+        ),
         mediaImportHosts: hosts,
         budgets,
         stored: true,
@@ -73,7 +72,10 @@ export async function loadAiPolicy(client: QueryClientContract, tenantId: number
 }
 
 /** The policies of several shops, keyed by tenant id (defaults for shops without a row). */
-export async function loadAiPolicies(client: QueryClientContract, tenantIds: readonly number[]): Promise<Map<number, StoredAiPolicy>> {
+export async function loadAiPolicies(
+    client: QueryClientContract,
+    tenantIds: readonly number[],
+): Promise<Map<number, StoredAiPolicy>> {
     const out = new Map<number, StoredAiPolicy>();
     if (tenantIds.length === 0) return out;
     const rows = (await client.from("ai_policies").whereIn("tenant_id", tenantIds.map(String))) as PolicyRow[];

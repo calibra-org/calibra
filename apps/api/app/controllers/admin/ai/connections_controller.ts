@@ -16,7 +16,18 @@ import { adminAiConnectionsView } from "#table_views/admin/ai_connections";
 import { aiConnectionObject } from "#transformers/ai_transformer";
 import { aiConnectionsListValidator, aiDisconnectAllValidator } from "#validators/oauth/ai_validator";
 
-const GRANT_COLUMNS = ["id", "kind", "name", "access", "user_id", "client_id", "created_at", "last_used_at", "revoked_at", "revoke_reason"];
+const GRANT_COLUMNS = [
+    "id",
+    "kind",
+    "name",
+    "access",
+    "user_id",
+    "client_id",
+    "created_at",
+    "last_used_at",
+    "revoked_at",
+    "revoke_reason",
+];
 
 interface GrantDbRow {
     id: number | string;
@@ -46,7 +57,12 @@ function listRow(row: GrantDbRow): GrantListRow {
     };
 }
 
-async function loadGrant(trx: TransactionClientContract, tenantId: number, id: number, forUpdate = false): Promise<GrantDbRow | null> {
+async function loadGrant(
+    trx: TransactionClientContract,
+    tenantId: number,
+    id: number,
+    forUpdate = false,
+): Promise<GrantDbRow | null> {
     const query = trx.from("oauth_grants").where("tenant_id", tenantId).where("id", id).select(GRANT_COLUMNS);
     if (forUpdate) query.forUpdate();
     return ((await query.first()) as GrantDbRow | null) ?? null;
@@ -71,20 +87,18 @@ export default class AdminAiConnectionsController {
         const builder = OauthGrant.query({ client: trx }).where("tenant_id", tenantId).whereNull("revoked_at");
         if (scope === "mine") builder.where("user_id", member.userId);
         const { data, meta } = await adminAiConnectionsView.run(builder, parsed);
-        const grants = (data as OauthGrant[]).map(
-            (grant): GrantListRow => ({
-                id: grant.id,
-                kind: grant.kind,
-                name: grant.name,
-                access: grant.access,
-                userId: grant.userId,
-                clientId: grant.clientId,
-                createdAt: grant.createdAt,
-                lastUsedAt: grant.lastUsedAt,
-                revokedAt: grant.revokedAt,
-                revokeReason: grant.revokeReason,
-            }),
-        );
+        const grants = (data as OauthGrant[]).map((grant): GrantListRow => ({
+            id: grant.id,
+            kind: grant.kind,
+            name: grant.name,
+            access: grant.access,
+            userId: grant.userId,
+            clientId: grant.clientId,
+            createdAt: grant.createdAt,
+            lastUsedAt: grant.lastUsedAt,
+            revokedAt: grant.revokedAt,
+            revokeReason: grant.revokeReason,
+        }));
         const sources = await connectionSources(trx, tenantId, grants);
         return { data: sources.map(aiConnectionObject), meta };
     }

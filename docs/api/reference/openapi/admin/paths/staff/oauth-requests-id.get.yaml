@@ -1,0 +1,26 @@
+operationId: staffOAuthRequestsShow
+summary: Read a pending AI-app connection request
+description: >
+    The consent page's read (`docs/mcp.md` §4.2), tenant-less: the app, what it asked for, and every
+    active shop of the caller with the most access the caller may grant there. Unknown or blocked
+    → 404 `E_OAUTH_REQUEST_NOT_FOUND`, answered → 409 `E_OAUTH_REQUEST_USED`, expired → 410
+    `E_OAUTH_REQUEST_EXPIRED`. Refused to a console impersonation token.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: public_id, in: path, required: true, schema: { type: string } }
+responses:
+    "200":
+        description: The request.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/OAuthConsentRequest.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "410": { $ref: "../../../common/components/responses/NotFound.yaml" }

@@ -1,0 +1,13 @@
+operationId: oauthMetadataShow
+summary: Authorization server metadata
+description: >
+    RFC 8414 metadata of the MCP authorization server; the MCP host serves it at
+    `/.well-known/oauth-authorization-server`. Public, cacheable for an hour.
+tags: [OAuth]
+security: []
+responses:
+    "200":
+        description: The metadata.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/OAuthServerMetadata.yaml" }

@@ -1,7 +1,7 @@
 import { type MemberRole, MEMBER_ROLES } from "#authz/roles";
 import type { GrantAccess, GrantKind } from "#services/ai/grant_types";
-import { MCP_GRANT_IDLE_DAYS } from "#services/ai/tokens";
 import { AI_BUDGET_DEFAULTS, budgetLimitsFor } from "#services/ai/policy_defaults";
+import { MCP_GRANT_IDLE_DAYS } from "#services/ai/tokens";
 import type { StoredAiPolicy } from "#services/oauth/ai_policy_store";
 
 /**
