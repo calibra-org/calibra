@@ -2,6 +2,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import vine from "@vinejs/vine";
 
 import ProductAttribute from "#models/product_attribute";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
 import { currentTenantId } from "#services/tenant_context";
@@ -72,6 +73,13 @@ export default class AdminAttributesController {
         await row.refresh();
         await row.load("translations");
         await CacheInvalidation.taxonomyChanged(currentTenantId());
+        await recordAudit({
+            ctx,
+            action: "attributes.create",
+            entityKind: "product_attribute",
+            entityId: Number(row.id),
+            payload: { fields: Object.keys(payload) },
+        });
         ctx.response.status(201);
         return resource(ProductAttributeTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
@@ -98,6 +106,13 @@ export default class AdminAttributesController {
         });
         await row.load("translations");
         await CacheInvalidation.taxonomyChanged(currentTenantId());
+        await recordAudit({
+            ctx,
+            action: "attributes.update",
+            entityKind: "product_attribute",
+            entityId: Number(row.id),
+            payload: { fields: Object.keys(payload) },
+        });
         return resource(ProductAttributeTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
 
@@ -105,6 +120,7 @@ export default class AdminAttributesController {
         const row = await ProductAttribute.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ error: "attribute_not_found" });
         await row.delete();
+        await recordAudit({ ctx, action: "attributes.delete", entityKind: "product_attribute", entityId: Number(row.id) });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return ctx.response.status(204);
     }

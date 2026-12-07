@@ -3,6 +3,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 
 import Customer from "#models/customer";
 import CustomerNote from "#models/customer_note";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { withDeletedActors } from "#services/deleted_admins";
 import { adminCustomerNotesView } from "#table_views/admin/customer_notes";
 import CustomerNoteTransformer from "#transformers/customer_note_transformer";
@@ -30,6 +31,13 @@ export default class AdminCustomerNotesController {
             authorUserId: Number(auth.id),
             body: payload.body,
         });
+        await recordAudit({
+            ctx,
+            action: "customer.note.create",
+            entityKind: "customer",
+            entityId: Number(customer.id),
+            payload: { note_id: Number(note.id) },
+        });
         await note.load("author");
         await withDeletedActors([note], "authorUserId", "author");
         ctx.response.status(201);
@@ -41,6 +49,13 @@ export default class AdminCustomerNotesController {
         const payload = await ctx.request.validateUsing(adminCustomerNoteUpdateValidator);
         note.body = payload.body;
         await note.save();
+        await recordAudit({
+            ctx,
+            action: "customer.note.update",
+            entityKind: "customer",
+            entityId: Number(note.customerId),
+            payload: { note_id: Number(note.id) },
+        });
         await note.load("author");
         await withDeletedActors([note], "authorUserId", "author");
         return { data: new CustomerNoteTransformer(note).toObject() };
@@ -49,6 +64,13 @@ export default class AdminCustomerNotesController {
     async destroy(ctx: HttpContext) {
         const note = await this.findNoteOrFail(ctx.params.customer_id, ctx.params.id);
         await note.delete();
+        await recordAudit({
+            ctx,
+            action: "customer.note.delete",
+            entityKind: "customer",
+            entityId: Number(note.customerId),
+            payload: { note_id: Number(note.id) },
+        });
         return ctx.response.noContent();
     }
 

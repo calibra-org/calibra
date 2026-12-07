@@ -5,6 +5,7 @@ import { DateTime } from "luxon";
 import Product from "#models/product";
 import ProductAttributeLink from "#models/product_attribute_link";
 import ProductVariation from "#models/product_variation";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { BudgetService, loadProductDeals, variationEffectivePrice } from "#services/ai/budget_service";
 import { grantOf } from "#services/ai/field_refusals";
 import { CacheInvalidation } from "#services/cache_invalidation";
@@ -92,6 +93,13 @@ export default class AdminVariationsController {
         await row.refresh();
         await row.load("translations");
         await row.load("attributePins");
+        await recordAudit({
+            ctx,
+            action: "variation.create",
+            entityKind: "product_variation",
+            entityId: Number(row.id),
+            payload: { product_id: Number(product.id) },
+        });
         await CacheInvalidation.productChanged(currentTenantId(), product.id);
         ctx.response.status(201);
         return resource(ProductVariationTransformer.transform(row, ctx.i18n.locale));
@@ -122,6 +130,13 @@ export default class AdminVariationsController {
         });
         await row.load("translations");
         await row.load("attributePins");
+        await recordAudit({
+            ctx,
+            action: "variation.update",
+            entityKind: "product_variation",
+            entityId: Number(row.id),
+            payload: { product_id: Number(row.productId), fields: Object.keys(payload) },
+        });
         await CacheInvalidation.productChanged(currentTenantId(), row.productId);
         await scheduleProductAlerts([row.productId]);
         return resource(ProductVariationTransformer.transform(row, ctx.i18n.locale));
@@ -135,6 +150,13 @@ export default class AdminVariationsController {
         if (!row) return ctx.response.status(404).json({ error: "variation_not_found" });
         row.deletedAt = DateTime.utc();
         await row.save();
+        await recordAudit({
+            ctx,
+            action: "variation.delete",
+            entityKind: "product_variation",
+            entityId: Number(row.id),
+            payload: { product_id: Number(row.productId) },
+        });
         await CacheInvalidation.productChanged(currentTenantId(), row.productId);
         return ctx.response.status(204);
     }
@@ -238,6 +260,22 @@ export default class AdminVariationsController {
             }
         });
 
+        const audited: Array<[string, number[]]> = [
+            ["variation.create", created],
+            ["variation.update", updated],
+            ["variation.delete", deleted],
+        ];
+        for (const [action, ids] of audited) {
+            for (const id of ids) {
+                await recordAudit({
+                    ctx,
+                    action,
+                    entityKind: "product_variation",
+                    entityId: id,
+                    payload: { product_id: Number(product.id), batch: true },
+                });
+            }
+        }
         await CacheInvalidation.productChanged(currentTenantId(), product.id);
         await scheduleProductAlerts([product.id]);
         return { data: { created, updated, deleted } };

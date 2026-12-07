@@ -5,6 +5,7 @@ import Region from "#models/region";
 import ShippingZone from "#models/shipping_zone";
 import ShippingZoneLocation from "#models/shipping_zone_location";
 import ShippingZoneMethod from "#models/shipping_zone_method";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { BudgetService } from "#services/ai/budget_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { currentTenantId } from "#services/tenant_context";
@@ -51,6 +52,13 @@ export default class AdminShippingZonesController {
         for (const location of locations) {
             await ShippingZoneLocation.create({ zoneId: Number(zone.id), type: location.type, code: location.code });
         }
+        await recordAudit({
+            ctx,
+            action: "shipping_zones.create",
+            entityKind: "shipping_zone",
+            entityId: Number(zone.id),
+            payload: { fields: Object.keys(payload) },
+        });
         await CacheInvalidation.shippingZonesChanged(currentTenantId());
         ctx.response.status(201);
         const fresh = await this.load(Number(zone.id));
@@ -95,7 +103,16 @@ export default class AdminShippingZonesController {
             }
         }
 
-        if (changed) await CacheInvalidation.shippingZonesChanged(currentTenantId());
+        if (changed) {
+            await recordAudit({
+                ctx,
+                action: "shipping_zones.update",
+                entityKind: "shipping_zone",
+                entityId: Number(zone.id),
+                payload: { fields: Object.keys(payload) },
+            });
+            await CacheInvalidation.shippingZonesChanged(currentTenantId());
+        }
         const fresh = await this.load(Number(zone.id));
         return resource(ShippingZoneTransformer.transform(fresh!).useVariant("forAdmin"));
     }
@@ -116,6 +133,7 @@ export default class AdminShippingZonesController {
         await ShippingZoneLocation.query().where("zone_id", Number(zone.id)).delete();
         await ShippingZoneMethod.query().where("zone_id", Number(zone.id)).delete();
         await zone.delete();
+        await recordAudit({ ctx, action: "shipping_zones.delete", entityKind: "shipping_zone", entityId: Number(zone.id) });
         await CacheInvalidation.shippingZonesChanged(currentTenantId());
         return ctx.response.status(204);
     }

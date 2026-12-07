@@ -72,6 +72,13 @@ export default class AdminAttributeTermsController {
         });
         await row.load("translations");
         await CacheInvalidation.taxonomyChanged(currentTenantId());
+        await recordAudit({
+            ctx,
+            action: "attribute_terms.create",
+            entityKind: "attribute_term",
+            entityId: Number(row.id),
+            payload: { fields: Object.keys(payload) },
+        });
         ctx.response.status(201);
         return resource(ProductAttributeTermTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
@@ -133,6 +140,13 @@ export default class AdminAttributeTermsController {
         });
         await row.load("translations");
         await CacheInvalidation.taxonomyChanged(currentTenantId());
+        await recordAudit({
+            ctx,
+            action: "attribute_terms.update",
+            entityKind: "attribute_term",
+            entityId: Number(row.id),
+            payload: { fields: Object.keys(payload) },
+        });
         return resource(ProductAttributeTermTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
 
@@ -143,6 +157,7 @@ export default class AdminAttributeTermsController {
             .first();
         if (!row) return ctx.response.status(404).json({ error: "term_not_found" });
         await row.delete();
+        await recordAudit({ ctx, action: "attribute_terms.delete", entityKind: "attribute_term", entityId: Number(row.id) });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return ctx.response.status(204);
     }

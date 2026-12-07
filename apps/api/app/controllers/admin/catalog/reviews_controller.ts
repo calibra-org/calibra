@@ -2,6 +2,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 
 import { withoutField } from "#lib/table_view/without_field";
 import ProductReview from "#models/product_review";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { productSummaries } from "#services/catalog/product_summaries";
 import { adminReviewsView } from "#table_views/admin/reviews";
 import { collection, resource } from "#transformers/api_envelope";
@@ -51,8 +52,18 @@ export default class AdminReviewsController {
         const row = await ProductReview.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ error: "review_not_found" });
         const payload = await ctx.request.validateUsing(moderateReviewValidator);
-        row.status = payload.status;
-        await row.save();
+        const from = row.status;
+        if (from !== payload.status) {
+            row.status = payload.status;
+            await row.save();
+            await recordAudit({
+                ctx,
+                action: "review.status.update",
+                entityKind: "product_review",
+                entityId: Number(row.id),
+                payload: { from, to: payload.status },
+            });
+        }
         return resource(ProductReviewTransformer.transform(row).useVariant("forAdmin"));
     }
 
@@ -60,6 +71,7 @@ export default class AdminReviewsController {
         const row = await ProductReview.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ error: "review_not_found" });
         await row.delete();
+        await recordAudit({ ctx, action: "review.delete", entityKind: "product_review", entityId: Number(row.id) });
         return ctx.response.status(204);
     }
 }

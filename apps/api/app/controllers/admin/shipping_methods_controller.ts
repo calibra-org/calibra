@@ -5,6 +5,7 @@ import { BusinessRuleException, ResourceConflictException, ResourceNotFoundExcep
 import ShippingMethod from "#models/shipping_method";
 import ShippingMethodTranslation from "#models/shipping_method_translation";
 import ShippingZoneMethod from "#models/shipping_zone_method";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { BudgetService } from "#services/ai/budget_service";
 import { assertShopperTextsSafe, translationTexts } from "#services/ai/dlp";
 import { CacheInvalidation } from "#services/cache_invalidation";
@@ -112,6 +113,13 @@ export default class AdminShippingMethodsController {
                 description: titles[locale].description,
             });
         }
+        await recordAudit({
+            ctx,
+            action: "shipping_methods.create",
+            entityKind: "shipping_method",
+            entityId: Number(created.id),
+            payload: { code, delivery_mode: mode, carrier_code: carrierCode },
+        });
         await CacheInvalidation.shippingZonesChanged(currentTenantId());
         ctx.response.status(201);
         const fresh = await this.load(Number(created.id));
@@ -153,7 +161,16 @@ export default class AdminShippingMethodsController {
             await row.save();
             changed = true;
         }
-        if (changed) await CacheInvalidation.shippingZonesChanged(currentTenantId());
+        if (changed) {
+            await recordAudit({
+                ctx,
+                action: "shipping_methods.update",
+                entityKind: "shipping_method",
+                entityId: Number(row.id),
+                payload: { fields: Object.keys(payload) },
+            });
+            await CacheInvalidation.shippingZonesChanged(currentTenantId());
+        }
         const fresh = await this.load(Number(row.id));
         return resource(ShippingMethodTransformer.transform(fresh!, ctx.i18n.locale).useVariant("forAdmin"));
     }
@@ -170,6 +187,7 @@ export default class AdminShippingMethodsController {
             );
         }
         await row.delete();
+        await recordAudit({ ctx, action: "shipping_methods.delete", entityKind: "shipping_method", entityId: Number(row.id) });
         await CacheInvalidation.shippingZonesChanged(currentTenantId());
         return ctx.response.status(204);
     }

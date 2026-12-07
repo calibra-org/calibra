@@ -49,6 +49,13 @@ export default class AdminTaxRatesController {
         /** Re-read so DB-defaulted columns (`priority`, `compound`, …) reach the response. */
         await row.refresh();
         await row.load("region");
+        await recordAudit({
+            ctx,
+            action: "tax_rates.create",
+            entityKind: "tax_rate",
+            entityId: Number(row.id),
+            payload: { fields: Object.keys(payload) },
+        });
         ctx.response.status(201);
         return resource(TaxRateTransformer.transform(row).useVariant("forAdmin"));
     }
@@ -58,7 +65,17 @@ export default class AdminTaxRatesController {
         const row = await this.findOrFail(ctx);
         const payload = await ctx.request.validateUsing(adminTaxRateUpdateValidator);
         await this.apply(ctx, row, payload);
-        if (row.$isDirty) await row.save();
+        if (row.$isDirty) {
+            const fields = Object.keys(row.$dirty);
+            await row.save();
+            await recordAudit({
+                ctx,
+                action: "tax_rates.update",
+                entityKind: "tax_rate",
+                entityId: Number(row.id),
+                payload: { fields },
+            });
+        }
         await row.load("region");
         return resource(TaxRateTransformer.transform(row).useVariant("forAdmin"));
     }
@@ -96,6 +113,7 @@ export default class AdminTaxRatesController {
         const row = await this.findOrFail(ctx);
         await BudgetService.consumeTrash(ctx.mcp);
         await row.delete();
+        await recordAudit({ ctx, action: "tax_rates.delete", entityKind: "tax_rate", entityId: Number(row.id) });
         return ctx.response.status(204);
     }
 

@@ -4,6 +4,7 @@ import vine from "@vinejs/vine";
 
 import Customer from "#models/customer";
 import CustomerTag from "#models/customer_tag";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { currentTrx, withTenantTransaction } from "#services/tenant_context";
 import { type AdminCustomerTagsViewQuery, adminCustomerTagsView } from "#table_views/admin/customer_tags";
 import CustomerTagTransformer from "#transformers/customer_tag_transformer";
@@ -56,6 +57,13 @@ export default class AdminCustomerTagsController {
             return { data: new CustomerTagTransformer(existing).toObject() };
         }
         const tag = await CustomerTag.create({ name });
+        await recordAudit({
+            ctx,
+            action: "customer_tags.create",
+            entityKind: "customer_tag",
+            entityId: Number(tag.id),
+            payload: { name },
+        });
         ctx.response.status(201);
         return { data: new CustomerTagTransformer(tag).toObject() };
     }
@@ -64,6 +72,13 @@ export default class AdminCustomerTagsController {
         const tag = await CustomerTag.find(ctx.params.id);
         if (!tag) throw new Exception("Tag not found", { status: 404, code: "E_NOT_FOUND" });
         await tag.delete();
+        await recordAudit({
+            ctx,
+            action: "customer_tags.delete",
+            entityKind: "customer_tag",
+            entityId: Number(tag.id),
+            payload: { name: tag.name },
+        });
         return ctx.response.noContent();
     }
 
@@ -75,12 +90,24 @@ export default class AdminCustomerTagsController {
         const tagId = await withTenantTransaction(async (trx) => {
             let tag = await CustomerTag.findBy("name", name, { client: trx });
             if (!tag) tag = await CustomerTag.create({ name }, { client: trx });
-            await trx
+            const inserted = (await trx
                 .insertQuery()
                 .table("customer_tag_pivot")
                 .insert({ customer_id: Number(customer.id), tag_id: Number(tag.id) })
                 .onConflict(["customer_id", "tag_id"])
-                .ignore();
+                .ignore()
+                .returning("tag_id")) as unknown[];
+            /** Settle-then-persist: re-attaching a tag the customer already has writes no audit row. */
+            if (inserted.length > 0) {
+                await recordAudit({
+                    ctx,
+                    action: "customer.tags.attach",
+                    entityKind: "customer",
+                    entityId: Number(customer.id),
+                    payload: { tag_id: Number(tag.id), name },
+                    trx,
+                });
+            }
             return Number(tag.id);
         });
         const tag = await CustomerTag.findOrFail(tagId);
@@ -92,7 +119,20 @@ export default class AdminCustomerTagsController {
         const customer = await this.findCustomerOrFail(ctx.params.id);
         const tagId = Number(ctx.params.tagId);
         if (!Number.isFinite(tagId)) throw new Exception("Tag not found", { status: 404, code: "E_NOT_FOUND" });
-        await currentTrx().from("customer_tag_pivot").where("customer_id", Number(customer.id)).where("tag_id", tagId).delete();
+        const removed = await currentTrx()
+            .from("customer_tag_pivot")
+            .where("customer_id", Number(customer.id))
+            .where("tag_id", tagId)
+            .delete();
+        if (Number(removed) > 0) {
+            await recordAudit({
+                ctx,
+                action: "customer.tags.detach",
+                entityKind: "customer",
+                entityId: Number(customer.id),
+                payload: { tag_id: tagId },
+            });
+        }
         return ctx.response.noContent();
     }
 

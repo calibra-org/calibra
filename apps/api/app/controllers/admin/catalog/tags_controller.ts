@@ -2,6 +2,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import vine from "@vinejs/vine";
 
 import ProductTag from "#models/product_tag";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
 import { currentTenantId } from "#services/tenant_context";
@@ -73,6 +74,13 @@ export default class AdminTagsController {
         });
         await row.load("translations");
         await CacheInvalidation.taxonomyChanged(currentTenantId());
+        await recordAudit({
+            ctx,
+            action: "tags.create",
+            entityKind: "product_tag",
+            entityId: Number(row.id),
+            payload: { fields: Object.keys(payload) },
+        });
         ctx.response.status(201);
         return resource(ProductTagTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
@@ -98,6 +106,13 @@ export default class AdminTagsController {
         });
         await row.load("translations");
         await CacheInvalidation.taxonomyChanged(currentTenantId());
+        await recordAudit({
+            ctx,
+            action: "tags.update",
+            entityKind: "product_tag",
+            entityId: Number(row.id),
+            payload: { fields: Object.keys(payload) },
+        });
         return resource(ProductTagTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
 
@@ -105,6 +120,7 @@ export default class AdminTagsController {
         const row = await ProductTag.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ error: "tag_not_found" });
         await row.delete();
+        await recordAudit({ ctx, action: "tags.delete", entityKind: "product_tag", entityId: Number(row.id) });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return ctx.response.status(204);
     }

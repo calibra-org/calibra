@@ -1,6 +1,7 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
 import ProductShippingClass from "#models/product_shipping_class";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
 import { adminShippingClassesView } from "#table_views/admin/shipping_classes";
 import { collection, resource } from "#transformers/api_envelope";
@@ -51,6 +52,13 @@ export default class AdminShippingClassesController {
             return created;
         });
         await row.load("translations");
+        await recordAudit({
+            ctx,
+            action: "shipping_classes.create",
+            entityKind: "shipping_class",
+            entityId: Number(row.id),
+            payload: { fields: Object.keys(payload) },
+        });
         ctx.response.status(201);
         return resource(ProductShippingClassTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
@@ -76,6 +84,13 @@ export default class AdminShippingClassesController {
             }
         });
         await row.load("translations");
+        await recordAudit({
+            ctx,
+            action: "shipping_classes.update",
+            entityKind: "shipping_class",
+            entityId: Number(row.id),
+            payload: { fields: Object.keys(payload) },
+        });
         return resource(ProductShippingClassTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
 
@@ -83,6 +98,7 @@ export default class AdminShippingClassesController {
         const row = await ProductShippingClass.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ error: "shipping_class_not_found" });
         await row.delete();
+        await recordAudit({ ctx, action: "shipping_classes.delete", entityKind: "shipping_class", entityId: Number(row.id) });
         return ctx.response.status(204);
     }
 }

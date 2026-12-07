@@ -321,6 +321,18 @@ export default class AdminOrdersController {
             }
         }
 
+        await recordAudit({
+            ctx,
+            action: "order.shipped",
+            entityKind: "order",
+            entityId: Number(order.id),
+            payload: {
+                tracking_number: shippingAttr.tracking_number,
+                carrier: shippingAttr.carrier,
+                tracking_update: alreadyShipped,
+                notify_customer: payload.notify_customer !== false,
+            },
+        });
         await order.refresh();
         await this.loadForResponse(order);
         return { data: new OrderTransformer(order).forAdmin() };
@@ -430,9 +442,17 @@ export default class AdminOrdersController {
             throw new Exception("Unknown status value", { status: 422, code: "E_VALIDATION_ERROR" });
         }
         await assertAdminTransitionAllowed(ctx, order, payload.to_status);
+        const from = order.status;
         await orderStateMachine.transition(order, payload.to_status, {
             actor: ctx.auth.user,
             reason: payload.reason ?? null,
+        });
+        await recordAudit({
+            ctx,
+            action: "order.status.update",
+            entityKind: "order",
+            entityId: Number(order.id),
+            payload: { from, to: payload.to_status, reason: payload.reason ?? null },
         });
         await order.refresh();
         await this.loadForResponse(order);

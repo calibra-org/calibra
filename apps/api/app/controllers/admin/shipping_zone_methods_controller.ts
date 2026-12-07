@@ -77,6 +77,13 @@ export default class AdminShippingZoneMethodsController {
         });
         await created.refresh();
         await created.load("method", (q) => q.preload("translations"));
+        await recordAudit({
+            ctx,
+            action: "shipping_zone_methods.create",
+            entityKind: "shipping_zone_method",
+            entityId: Number(created.id),
+            payload: { zone_id: Number(zone.id), method_id: Number(method.id) },
+        });
         await CacheInvalidation.shippingZonesChanged(currentTenantId());
         ctx.response.status(201);
         return resource(ShippingZoneMethodTransformer.transform(created, ctx.i18n.locale).useVariant("forAdmin"));
@@ -112,7 +119,15 @@ export default class AdminShippingZoneMethodsController {
             if (JSON.stringify(sortKeys(merged)) !== JSON.stringify(sortKeys(current))) row.settings = merged;
         }
         if (row.$isDirty) {
+            const fields = Object.keys(row.$dirty);
             await row.save();
+            await recordAudit({
+                ctx,
+                action: "shipping_zone_methods.update",
+                entityKind: "shipping_zone_method",
+                entityId: Number(row.id),
+                payload: { zone_id: Number(row.zoneId), fields },
+            });
             await CacheInvalidation.shippingZonesChanged(currentTenantId());
         }
         return resource(ShippingZoneMethodTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
@@ -122,6 +137,13 @@ export default class AdminShippingZoneMethodsController {
         const row = await this.findInstance(ctx);
         await BudgetService.consumeTrash(ctx.mcp);
         await row.delete();
+        await recordAudit({
+            ctx,
+            action: "shipping_zone_methods.delete",
+            entityKind: "shipping_zone_method",
+            entityId: Number(row.id),
+            payload: { zone_id: Number(row.zoneId) },
+        });
         await CacheInvalidation.shippingZonesChanged(currentTenantId());
         return ctx.response.status(204);
     }
