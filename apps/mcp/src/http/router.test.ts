@@ -5,6 +5,7 @@ import { ApiCallFailed, type ApiTransport, type TransportRequest } from "../lib/
 import { silentLogger } from "../telemetry/log";
 import { Metrics } from "../telemetry/metrics";
 import { ACCESS_TOKEN, makeIntrospection } from "../testing/fixtures";
+import { ALL_TOOLS } from "../tools/registry";
 
 import { createApp } from "./router";
 
@@ -132,7 +133,7 @@ describe("HTTP surface", () => {
 });
 
 describe("MCP over HTTP", () => {
-    it("lists the wave-1 tools with schemas, annotations and the instructions", async () => {
+    it("lists the tools with schemas, annotations and the instructions", async () => {
         const { app: server } = app();
         const init = await message(
             await server.fetch(
@@ -152,15 +153,9 @@ describe("MCP over HTTP", () => {
             outputSchema: unknown;
             annotations: { readOnlyHint?: boolean };
         }>;
-        expect(tools.map((tool) => tool.name)).toEqual([
-            "shop_overview",
-            "search",
-            "send_feedback",
-            "products_search",
-            "orders_search",
-            "report_run",
-        ]);
+        expect(tools.map((tool) => tool.name)).toEqual(ALL_TOOLS.map((tool) => tool.name));
         expect(tools.every((tool) => tool.inputSchema !== undefined && tool.outputSchema !== undefined)).toBe(true);
+        for (const tool of tools) expect((tool.outputSchema as { type?: string }).type, tool.name).toBe("object");
         expect(tools.find((tool) => tool.name === "orders_search")?.annotations.readOnlyHint).toBe(true);
     });
 

@@ -28,6 +28,8 @@ export const ADMIN_PATHS = {
     brands: "/products/brands",
     tags: "/products/tags",
     attributes: "/products/attributes",
+    attribute: "/products/attributes/:id",
+    productExports: "/products/export/history",
     media: "/media",
     mediaItem: "/media/:id",
     coupons: "/coupons",

@@ -39,6 +39,7 @@
   - Inputs are `.strict()` zod objects. The output schema is the `outputSchema`.
   - Descriptions are constant English, with Persian keywords up front. They never interpolate shop data.
   - Visibility is a pure function of the grant (`toolsFor`). Write tools are hidden on read connections. The API re-checks everything.
+  - Plans go through `src/tools/plans.ts`: `createPlan` for `*_preview` tools, and `writeOrPlan` for a tier-1 write, which turns an approvable `BUDGET_EXCEEDED` (`payload.approvable`) into an `over_budget` plan. A tool making several writes in one call gives each its own `operationIndex`, so their idempotency keys differ.
 - **Telemetry:**
   - Logs are JSON lines through `createLogger`, and every field and message passes through `redact`.
   - Never log a token, an assertion, the service secret or an `Authorization` header.

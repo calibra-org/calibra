@@ -225,9 +225,17 @@ function mapForbidden(code: string | undefined, message: string, entry: ApiError
 
 function mapConflict(code: string | undefined, message: string, entry: ApiErrorEntry | null): ToolError {
     if (code === "E_AI_BUDGET_EXCEEDED") {
+        const approvable = entry?.approvable === true;
         return toolError("BUDGET_EXCEEDED", message, {
             field: str(entry?.metric),
-            fix: entry?.approvable === true ? "Over a daily limit; this change needs approval in the dashboard." : undefined,
+            approvable,
+            fix: approvable ? "Over a daily limit; this change needs approval in the dashboard." : undefined,
+        });
+    }
+    if (code === "E_MCP_PLAN_REQUIRED") {
+        const hint = str(entry?.hint);
+        return toolError("PLAN_INVALID", message, {
+            fix: hint === undefined ? "This change needs a preview first." : `This change needs a preview first; use ${hint}.`,
         });
     }
     if (code !== undefined && code.startsWith("E_MCP_PLAN_")) return toolError("PLAN_INVALID", message);

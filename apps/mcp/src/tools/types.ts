@@ -143,6 +143,8 @@ export interface ToolErrorPayload {
     candidates?: ReadonlyArray<{ id: number | string; label: string }>;
     field?: string;
     admin_url?: string;
+    /** `BUDGET_EXCEEDED` only: a person can approve the change in the dashboard (an `over_budget` plan). */
+    approvable?: boolean;
 }
 
 /** A handler's answer: the structured content (must satisfy `output`) and the ≤ 1,500-char text block. */

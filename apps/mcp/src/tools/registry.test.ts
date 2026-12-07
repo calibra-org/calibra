@@ -20,12 +20,24 @@ function literalKeys(source: string, name: string): Set<string> {
 }
 
 describe("tool registry", () => {
-    it("lists the wave-1 tools in a fixed order", () => {
+    it("lists the tools in a fixed order", () => {
         expect(ALL_TOOLS.map((tool) => tool.name)).toEqual([
             "shop_overview",
             "search",
             "send_feedback",
             "products_search",
+            "product_get",
+            "product_create",
+            "product_update",
+            "products_bulk_preview",
+            "product_trash",
+            "variations_upsert",
+            "inventory_adjust",
+            "taxonomy_list",
+            "taxonomy_upsert",
+            "products_export_start",
+            "reviews_list",
+            "review_moderate",
             "orders_search",
             "report_run",
         ]);
@@ -37,9 +49,24 @@ describe("tool registry", () => {
         for (const name of names) expect(name).toMatch(/^[a-z][a-z0-9_]{0,63}$/);
     });
 
-    it("shows every wave-1 tool to staff on a read connection (all are reads)", () => {
-        expect(toolsFor(makeGrant("staff", "read")).map((tool) => tool.name)).toHaveLength(ALL_TOOLS.length);
+    it("shows staff on a read connection every read tool and no write tool", () => {
+        const visible = toolsFor(makeGrant("staff", "read"));
+        expect(visible.map((tool) => tool.name)).toEqual(
+            ALL_TOOLS.filter((tool) => tool.access === "read").map((tool) => tool.name),
+        );
+        expect(visible.map((tool) => tool.name)).toContain("products_export_start");
+        expect(visible.map((tool) => tool.name)).not.toContain("product_update");
         expect(toolsetsFor(makeGrant("staff", "read"))).toEqual(["core", "catalog", "orders", "analytics"]);
+    });
+
+    it("sets every write tool's annotations to a write and every read tool's to a read", () => {
+        for (const tool of ALL_TOOLS) {
+            if (tool.access === "write" && tool.tier < 2) expect(tool.annotations.readOnlyHint, tool.name).toBe(false);
+            if (tool.tier === 0 && tool.access === "read" && tool.name !== "send_feedback") {
+                expect(tool.annotations.readOnlyHint, tool.name).toBe(true);
+            }
+            expect(tool.annotations.openWorldHint, tool.name).toBe(false);
+        }
     });
 
     it("hides write tools on a read connection and tools whose capability the role lacks", () => {

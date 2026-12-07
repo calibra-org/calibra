@@ -423,54 +423,14 @@ function routeMap<V>(groups: ReadonlyArray<readonly [V, readonly string[]]>): Re
  * `apps/mcp/tools.manifest.json`), its entries here are stale and `mcp_coverage.spec.ts` fails until
  * they are removed. Each route names the first tool that calls it.
  *
- * `customers_export_preview` calls `admin.mcp.plans.store`, planned under `products_bulk_preview`.
+ * `admin.mcp.plans.store` is in the policy: the catalog tools (`products_bulk_preview`,
+ * `variations_upsert`, and the tier-1 writes' over-budget plans) call it already.
  */
 export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap([
     /** core: plans */
-    ["products_bulk_preview", ["admin.mcp.plans.store"]],
     ["jobs_get", ["admin.mcp.plans.show", "admin.mcp.jobs.product_exports.show"]],
     ["plan_apply", ["admin.mcp.plans.claim", "admin.mcp.plans.complete"]],
     ["customers_export_fetch", ["admin.mcp.plans.export_next"]],
-
-    /** catalog */
-    ["product_get", ["admin.products.show", "admin.variations.index", "admin.products.performance"]],
-    ["product_create", ["admin.products.store"]],
-    ["product_update", ["admin.products.patch"]],
-    ["products_bulk_preview", ["admin.products.batch"]],
-    ["product_trash", ["admin.products.destroy", "admin.products.restore"]],
-    ["variations_upsert", ["admin.variations.batch"]],
-    ["inventory_adjust", ["admin.products.inventory", "admin.products.inventory.update"]],
-    [
-        "taxonomy_list",
-        [
-            "admin.categories.index",
-            "admin.tags.index",
-            "admin.brands.index",
-            "admin.attributes.index",
-            "admin.terms.index",
-            "admin.shippingClasses.index",
-        ],
-    ],
-    [
-        "taxonomy_upsert",
-        [
-            "admin.categories.store",
-            "admin.categories.patch",
-            "admin.tags.store",
-            "admin.tags.patch",
-            "admin.brands.store",
-            "admin.brands.patch",
-            "admin.attributes.store",
-            "admin.attributes.patch",
-            "admin.terms.store",
-            "admin.terms.patch",
-            "admin.shippingClasses.store",
-            "admin.shippingClasses.patch",
-        ],
-    ],
-    ["products_export_start", ["admin.exports.start"]],
-    ["reviews_list", ["admin.reviews.index", "admin.reviews.counts"]],
-    ["review_moderate", ["admin.reviews.update", "admin.reviews.reply.store", "admin.reviews.reply.update"]],
 
     /** orders */
     [

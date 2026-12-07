@@ -86,11 +86,10 @@ const SORT_PARAM: Record<(typeof SORTS)[number], string> = {
 
 const STOCK_ALIASES: Record<string, string> = { in_stock: "instock", out_of_stock: "outofstock", on_backorder: "onbackorder" };
 
-type Args = z.infer<typeof input>;
 type Query = Record<string, string | number | boolean | string[] | undefined>;
 
 /** The `GET /products` params of the filters (everything but `query`, paging and sort). */
-function filterQuery(args: Args): Query {
+export function filterQuery(args: z.infer<typeof productsFilterInput>): Query {
     const filters: string[] = [];
     if (args.status !== undefined) filters.push(`status:in:${args.status.join(",")}`);
     if (args.price_min !== undefined) filters.push(`regular_price:gte:${toRial(args.price_min, "price_min")}`);

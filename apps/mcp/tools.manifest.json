@@ -1,11 +1,79 @@
 [
     {
+        "name": "inventory_adjust",
+        "toolset": "catalog",
+        "access": "write",
+        "tier": 1,
+        "capability": "catalog.manage",
+        "apiRoutes": ["admin.products.index", "admin.products.inventory", "admin.products.inventory.update"]
+    },
+    {
         "name": "orders_search",
         "toolset": "orders",
         "access": "read",
         "tier": 0,
         "capability": "orders.manage",
         "apiRoutes": ["admin.orders.counts", "admin.orders.index"]
+    },
+    {
+        "name": "product_create",
+        "toolset": "catalog",
+        "access": "write",
+        "tier": 1,
+        "capability": "catalog.manage",
+        "apiRoutes": ["admin.products.inventory.update", "admin.products.store"]
+    },
+    {
+        "name": "product_get",
+        "toolset": "catalog",
+        "access": "read",
+        "tier": 0,
+        "capability": "catalog.manage",
+        "apiRoutes": [
+            "admin.products.index",
+            "admin.products.inventory",
+            "admin.products.performance",
+            "admin.products.show",
+            "admin.variations.index"
+        ]
+    },
+    {
+        "name": "product_trash",
+        "toolset": "catalog",
+        "access": "write",
+        "tier": 1,
+        "capability": "catalog.manage",
+        "apiRoutes": [
+            "admin.mcp.plans.store",
+            "admin.products.destroy",
+            "admin.products.index",
+            "admin.products.restore",
+            "admin.products.show"
+        ]
+    },
+    {
+        "name": "product_update",
+        "toolset": "catalog",
+        "access": "write",
+        "tier": 1,
+        "capability": "catalog.manage",
+        "apiRoutes": ["admin.mcp.plans.store", "admin.products.index", "admin.products.patch", "admin.products.show"]
+    },
+    {
+        "name": "products_bulk_preview",
+        "toolset": "catalog",
+        "access": "write",
+        "tier": 2,
+        "capability": "catalog.manage",
+        "apiRoutes": ["admin.mcp.plans.store", "admin.products.batch", "admin.products.index"]
+    },
+    {
+        "name": "products_export_start",
+        "toolset": "catalog",
+        "access": "read",
+        "tier": 0,
+        "capability": "catalog.manage",
+        "apiRoutes": ["admin.exports.start"]
     },
     {
         "name": "products_search",
@@ -40,6 +108,22 @@
         ]
     },
     {
+        "name": "review_moderate",
+        "toolset": "catalog",
+        "access": "write",
+        "tier": 1,
+        "capability": "catalog.manage",
+        "apiRoutes": ["admin.reviews.reply.store", "admin.reviews.reply.update", "admin.reviews.update"]
+    },
+    {
+        "name": "reviews_list",
+        "toolset": "catalog",
+        "access": "read",
+        "tier": 0,
+        "capability": "catalog.manage",
+        "apiRoutes": ["admin.reviews.counts", "admin.reviews.index"]
+    },
+    {
         "name": "search",
         "toolset": "core",
         "access": "read",
@@ -62,5 +146,55 @@
         "tier": 0,
         "capability": null,
         "apiRoutes": ["admin.mcp.context", "admin.orders.counts", "admin.reports.dashboard"]
+    },
+    {
+        "name": "taxonomy_list",
+        "toolset": "catalog",
+        "access": "read",
+        "tier": 0,
+        "capability": "catalog.manage",
+        "apiRoutes": [
+            "admin.attributes.index",
+            "admin.brands.index",
+            "admin.categories.index",
+            "admin.shippingClasses.index",
+            "admin.tags.index",
+            "admin.terms.index"
+        ]
+    },
+    {
+        "name": "taxonomy_upsert",
+        "toolset": "catalog",
+        "access": "write",
+        "tier": 1,
+        "capability": "catalog.manage",
+        "apiRoutes": [
+            "admin.attributes.index",
+            "admin.attributes.patch",
+            "admin.attributes.store",
+            "admin.brands.index",
+            "admin.brands.patch",
+            "admin.brands.store",
+            "admin.categories.index",
+            "admin.categories.patch",
+            "admin.categories.store",
+            "admin.shippingClasses.index",
+            "admin.shippingClasses.patch",
+            "admin.shippingClasses.store",
+            "admin.tags.index",
+            "admin.tags.patch",
+            "admin.tags.store",
+            "admin.terms.index",
+            "admin.terms.patch",
+            "admin.terms.store"
+        ]
+    },
+    {
+        "name": "variations_upsert",
+        "toolset": "catalog",
+        "access": "write",
+        "tier": 1,
+        "capability": "catalog.manage",
+        "apiRoutes": ["admin.mcp.plans.store", "admin.products.index", "admin.variations.batch"]
     }
 ]
