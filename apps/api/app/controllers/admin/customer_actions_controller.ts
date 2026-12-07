@@ -1,8 +1,6 @@
 import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
-import app from "@adonisjs/core/services/app";
 import { DateTime } from "luxon";
-import crypto from "node:crypto";
 
 import { requireCapability } from "#middleware/member_middleware";
 import Customer from "#models/customer";
@@ -10,23 +8,14 @@ import CustomerImpersonationEvent from "#models/customer_impersonation_event";
 import CustomerMergeHistory from "#models/customer_merge_history";
 import User from "#models/user";
 import { recordAudit } from "#services/admin_audit_log_service";
-import { sendAccountLink } from "#services/messaging/account_emails";
+import { ACCOUNT_INVITE_TTL_MINUTES, devEchoToken, sendAccountLink, unusablePassword } from "#services/messaging/account_emails";
 import { withTenantTransaction } from "#services/tenant_context";
 import CustomerTransformer from "#transformers/customer_transformer";
 import UserTransformer from "#transformers/user_transformer";
 import { adminCustomerConvertToAccountValidator, adminCustomerMergeValidator } from "#validators/admin/customer_validator";
 
 const PASSWORD_RESET_TTL_MINUTES = 60;
-/** Account invites (convert-to-account) stay valid for a week, like owner invites. */
-const INVITE_TTL_MINUTES = 7 * 24 * 60;
 
-/**
- * Reset/invite tokens are emailed, never returned — except outside production, where echoing the
- * plaintext lets local tooling and specs follow the link without opening Mailpit.
- */
-function devEcho(token: string | null): string | null {
-    return app.inProduction ? null : token;
-}
 const IMPERSONATION_TTL_MINUTES = 15;
 
 export default class AdminCustomerActionsController {
@@ -59,7 +48,7 @@ export default class AdminCustomerActionsController {
             throw new Exception("Email already in use", { status: 422, code: "E_VALIDATION_ERROR" });
         }
 
-        const placeholderPassword = payload.password ?? `tmp-${crypto.randomBytes(16).toString("hex")}A1`;
+        const placeholderPassword = payload.password ?? unusablePassword();
 
         const { user, resetTokenPlain } = await withTenantTransaction(async (trx) => {
             const created = await User.create(
@@ -77,7 +66,7 @@ export default class AdminCustomerActionsController {
 
             let tokenPlain: string | null = null;
             if (payload.send_password_reset_email) {
-                tokenPlain = (await sendAccountLink(created, "invite", INVITE_TTL_MINUTES, { trx })).token;
+                tokenPlain = (await sendAccountLink(created, "invite", ACCOUNT_INVITE_TTL_MINUTES, { trx })).token;
             }
             return { user: created, resetTokenPlain: tokenPlain };
         });
@@ -99,7 +88,7 @@ export default class AdminCustomerActionsController {
                 ...new CustomerTransformer(customer).toObject(),
                 user: new UserTransformer(user).forAdmin(),
                 /** Non-production echo only; production delivers the link by email exclusively. */
-                reset_token: devEcho(resetTokenPlain),
+                reset_token: devEchoToken(resetTokenPlain),
             },
         };
     }
@@ -135,7 +124,7 @@ export default class AdminCustomerActionsController {
             data: {
                 ok: true,
                 /** Non-production echo only; production delivers the link by email exclusively. */
-                reset_token: devEcho(tokenPlain),
+                reset_token: devEchoToken(tokenPlain),
             },
         };
     }

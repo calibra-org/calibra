@@ -883,7 +883,10 @@ event. Unarchive stays operator-only.
     OTP for a passwordless phone account) and sends a code to the **new** address (`account_otp_codes`,
     `email_change` / `phone_change`). The confirm step, within 15 minutes, swaps the contact and sets
     its verified timestamp. Global uniqueness is checked at both steps; a collision answers the
-    existing `E_EMAIL_TAKEN` / `E_PHONE_TAKEN` 422. The old address gets a notice.
+    existing `E_EMAIL_TAKEN` / `E_PHONE_TAKEN` 422. The old address gets a notice. The account's
+    current address is accepted while it is unverified, so the same two steps verify it in place
+    (confirm then only stamps the timestamp: no notice, no burned links); a verified current address
+    answers `E_CONTACT_UNCHANGED`.
   - `revokeAllSessions(accountId, reason)` (deletes all `act_` tokens and loops memberships with
     `revokeUserSessions`).
 - `app/services/accounts/account_directory.ts` (3.11).
@@ -2267,6 +2270,16 @@ Deviations from the plan, and why:
   per-worker session the multi-shop spec uses. The marketing signup suite needs
   `NEXT_PUBLIC_SITE_URL=http://localhost:3003` at build time inside a spin worktree, because the
   spin's `.env.local` otherwise bakes the spin's site host into the slug preview.
+- **Contacts are verified in place through the change endpoints.** Console-provisioned and converted
+  accounts start with unverified contacts, and phone sign-in (the other stamp) sits behind
+  `ADMIN_PHONE_LOGIN`, off by default, so an owner could not verify the phone that creating a shop
+  needs. `POST /staff/me/{email,phone}` accepts the current address while it is unverified; the
+  account page shows «Verify» for it, `/shops/new` prefills the current number, and the `/shops`
+  "email unverified" notice links the account page. No separate verify endpoint.
+- **Account customers can be created with a set-password link.** `POST /admin/customers` takes
+  `send_password_reset_email` like convert-to-account (a 7-day invite), so staff, who may not choose
+  a shopper's password (4.2), can create and convert account customers. The admin sends the link
+  whenever the password is empty and shows the field off, with the reason, to staff.
 - **Not done here (needs staging or production access):** the DNS A records for `admin.raayti.com`
   and `admin.staging.raayti.com`, the staging deploy and `smoke.sh` run, the live signup and
   impersonation checks on staging, and the production cutover (RUNBOOK "Cutover to the single admin

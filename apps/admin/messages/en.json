@@ -5309,6 +5309,8 @@
             "country": "Country",
             "email": "Email",
             "password": "Password",
+            "passwordHint": "Leave empty to email the customer a link to set one.",
+            "linkOnly": "Setting a password: {requires}. The customer is emailed a link to set one.",
             "required": "Required",
             "invalidEmail": "Invalid email",
             "passwordRule": "8+ chars, mix of letters and digits.",
@@ -5381,10 +5383,11 @@
                 "channel": "Acquisition channel"
             },
             "convertDialog": {
-                "hint": "Provide an email and password to create the linked auth account.",
+                "hint": "Enter the customer's email. Set a password, or leave it empty to email them a link to set one.",
                 "email": "Email",
                 "password": "Password",
-                "passwordHint": "Leave empty to email the customer a link to set one."
+                "passwordHint": "Leave empty to email the customer a link to set one.",
+                "linkOnly": "Setting a password: {requires}. The customer is emailed a link to set one."
             },
             "timelineSection": {
                 "title": "Activity timeline",
@@ -7425,6 +7428,8 @@
                 "none": "Not set",
                 "change": "Change email",
                 "add": "Add email",
+                "verify": "Verify email",
+                "verifyHint": "We'll send a code to this email. Edit it to use a different address.",
                 "new": "New email",
                 "invalid": "Enter a valid email.",
                 "taken": "Another account uses this email."
@@ -7434,6 +7439,8 @@
                 "none": "Not set",
                 "change": "Change number",
                 "add": "Add number",
+                "verify": "Verify number",
+                "verifyHint": "We'll text a code to this number. Edit it to use a different one.",
                 "new": "New mobile number",
                 "invalid": "Enter a valid mobile number.",
                 "taken": "Another account uses this number.",
@@ -8829,7 +8836,7 @@
         },
         "invitations": {
             "title": "Invitations",
-            "emailUnverified": "Invitations show here once your email is verified. Use the link in the invitation email.",
+            "emailUnverified": "Invitations show here once your email is verified. <link>Verify it on your account page</link>, or use the link in the invitation email.",
             "from": "{inviter} invited you as {role}",
             "asRole": "Invited as {role}",
             "accept": "Accept",

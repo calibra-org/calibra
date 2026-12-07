@@ -100,4 +100,62 @@ test.group("Messaging / password reset + invite emails", (group) => {
         const [row] = await deliveries({ type: "account_invite" });
         assert.equal(row.status, "sent");
     });
+
+    test("staff create an account customer with a set-password invite, never with a password", async ({ client, assert }) => {
+        const { mails } = mail.fake();
+        const staff = await createMember({ role: "staff", email: "staff-creator@example.com" });
+
+        const withPassword = await client
+            .post("/api/v1/admin/customers")
+            .loginAs(staff)
+            .json({ first_name: "P", last_name: "W", email: "pw-customer@example.com", password: "Passw0rd1!" });
+        withPassword.assertStatus(403);
+        const emailOnly = await client
+            .post("/api/v1/admin/customers")
+            .loginAs(staff)
+            .json({ first_name: "E", last_name: "O", email: "email-only@example.com" });
+        emailOnly.assertStatus(422);
+        const linkOnly = await client
+            .post("/api/v1/admin/customers")
+            .loginAs(staff)
+            .json({ first_name: "L", last_name: "O", send_password_reset_email: true });
+        linkOnly.assertStatus(422);
+        mails.assertNoneSent();
+
+        const res = await client
+            .post("/api/v1/admin/customers")
+            .loginAs(staff)
+            .json({ first_name: "I", last_name: "C", email: "invited-new@example.com", send_password_reset_email: true });
+        res.assertStatus(201);
+        res.assertAgainstApiSpec();
+        assert.equal(res.body().data.user.email, "invited-new@example.com");
+
+        mails.assertSentCount(1);
+        const sent = mails.sent()[0] as NotificationMail;
+        assert.equal(sent.to, "invited-new@example.com");
+        const { url, token } = tokenFrom(sent);
+        assert.include(url, "invite=1");
+        assert.equal(res.body().data.reset_token, token, "echoed only outside production");
+        (await client.post("/api/v1/auth/password/reset").json({ token, password: "Chosen123" })).assertStatus(200);
+    });
+
+    test("staff convert a guest by invite link; choosing its password is refused", async ({ client, assert }) => {
+        const { mails } = mail.fake();
+        const staff = await createMember({ role: "staff", email: "staff-converter@example.com" });
+        const guest = await Customer.create({ firstName: "G", lastName: "S", countryDefault: "IR", status: "active" } as never);
+
+        const withPassword = await client
+            .post(`/api/v1/admin/customers/${guest.id}/convert-to-account`)
+            .loginAs(staff)
+            .json({ email: "guest-staff@example.com", password: "Passw0rd1!" });
+        withPassword.assertStatus(403);
+
+        const res = await client
+            .post(`/api/v1/admin/customers/${guest.id}/convert-to-account`)
+            .loginAs(staff)
+            .json({ email: "guest-staff@example.com", send_password_reset_email: true });
+        res.assertStatus(200);
+        mails.assertSentCount(1);
+        assert.include(tokenFrom(mails.sent()[0] as NotificationMail).url, "invite=1");
+    });
 });

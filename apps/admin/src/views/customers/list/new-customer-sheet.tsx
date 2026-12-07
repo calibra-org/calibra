@@ -19,6 +19,7 @@ import { useCreateCustomer } from "#/lib/queries/customers";
 import { routes } from "#/lib/routes";
 import { useCloseSheet } from "#/lib/sheets";
 import { SheetGuard } from "#/lib/sheets/guard";
+import { useRefusal } from "#/lib/shop/shop-context";
 
 const passwordRule = /^(?=.*[A-Za-z])(?=.*\d).{8,128}$/;
 
@@ -37,7 +38,8 @@ const formSchema = z
             if (!values.email || values.email.length === 0) {
                 ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["email"], message: "required" });
             }
-            if (!values.password || !passwordRule.test(values.password)) {
+            /** Empty means «email a set-password link»; a typed password must meet the rule. */
+            if (values.password && !passwordRule.test(values.password)) {
                 ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["password"], message: "invalid" });
             }
         }
@@ -49,9 +51,15 @@ type FormValues = z.infer<typeof formSchema>;
  * Content of the `customers.create` stacked sheet (`?sheets=customers.create~new`). The form state
  * lives in this component, so closing the sheet (which unmounts it after the exit animation) resets
  * it for free; Cancel closes the layer through {@link useCloseSheet}.
+ *
+ * An account customer gets either a password or, when it is left empty, an email with a link to set
+ * one. Choosing the password is admin and up (`customers.impersonate`, §4.2): staff see the field off
+ * with the reason and always send the link.
  */
 export function NewCustomerSheet(): ReactNode {
     const t = useTranslations("Customers");
+    const rolesT = useTranslations("Roles");
+    const passwordRefusal = useRefusal("customers.impersonate");
     const locale = useLocale() as Locale;
     const closeSheet = useCloseSheet();
     const router = useRouter();
@@ -74,11 +82,14 @@ export function NewCustomerSheet(): ReactNode {
     const countryDefault = String(watch("country_default") ?? "IR");
 
     const submit = handleSubmit(async (values) => {
+        const isAccount = values.kind === "account";
+        const password = isAccount && passwordRefusal === null && values.password ? values.password : undefined;
         const result = await create.mutateAsync({
             first_name: values.first_name,
             last_name: values.last_name,
-            email: values.kind === "account" ? values.email : undefined,
-            password: values.kind === "account" ? values.password : undefined,
+            email: isAccount ? values.email : undefined,
+            password,
+            send_password_reset_email: isAccount && password === undefined ? true : undefined,
             phone: values.phone && values.phone.length > 0 ? values.phone : undefined,
             country_default: values.country_default,
         });
@@ -178,8 +189,28 @@ export function NewCustomerSheet(): ReactNode {
                             </div>
                             <div className="flex flex-col gap-1">
                                 <Label htmlFor="password">{t("new.password")}</Label>
-                                <Input id="password" type="password" {...register("password")} dir="ltr" />
-                                {errors.password && <span className="text-danger text-meta">{t("new.passwordRule")}</span>}
+                                <Input
+                                    id="password"
+                                    type="password"
+                                    autoComplete="new-password"
+                                    {...register("password")}
+                                    dir="ltr"
+                                    disabled={passwordRefusal !== null}
+                                    aria-describedby="password-hint"
+                                />
+                                {errors.password ? (
+                                    <span id="password-hint" className="text-danger text-meta">
+                                        {t("new.passwordRule")}
+                                    </span>
+                                ) : (
+                                    <span id="password-hint" className="text-muted-foreground text-meta">
+                                        {passwordRefusal === null
+                                            ? t("new.passwordHint")
+                                            : t("new.linkOnly", {
+                                                  requires: rolesT("requires", { role: rolesT(passwordRefusal) }),
+                                              })}
+                                    </span>
+                                )}
                             </div>
                         </>
                     )}

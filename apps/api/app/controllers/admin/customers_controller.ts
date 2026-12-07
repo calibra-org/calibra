@@ -9,6 +9,7 @@ import CustomerDownload from "#models/customer_download";
 import User from "#models/user";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { aggregateForCustomerIds, fetchCounts, forSingleCustomer } from "#services/customer_stats_service";
+import { ACCOUNT_INVITE_TTL_MINUTES, devEchoToken, sendAccountLink, unusablePassword } from "#services/messaging/account_emails";
 import phoneService from "#services/phone_service";
 import { currentTenantId, withTenantTransaction } from "#services/tenant_context";
 import { type AdminCustomersViewQuery, adminCustomersView } from "#table_views/admin/customers";
@@ -315,8 +316,10 @@ export default class AdminCustomersController {
 
     /**
      * POST /api/v1/admin/customers — creates a guest customer (no email/password) or a full
-     * account customer (email + password). The two paths share a transaction so a half-created
-     * customer (user without customer or vice versa) is never possible.
+     * account customer: an email with a password, or with `send_password_reset_email: true`, which
+     * emails the shopper a week-long set-password invite instead. The paths share a transaction so a
+     * half-created customer (user without customer or vice versa, or an account without its invite) is
+     * never possible.
      */
     async store(ctx: HttpContext) {
         /**
@@ -328,9 +331,13 @@ export default class AdminCustomersController {
         const payload = await ctx.request.validateUsing(adminCustomerCreateValidator);
         if (payload.password) requireCapability(ctx, "customers.impersonate");
 
-        const wantsUser = Boolean(payload.email || payload.password);
-        if (wantsUser && (!payload.email || !payload.password)) {
-            throw new Exception("email and password must be provided together", {
+        const sendLink = payload.send_password_reset_email === true;
+        const wantsUser = Boolean(payload.email || payload.password || sendLink);
+        if (wantsUser && !payload.email) {
+            throw new Exception("an account customer needs an email", { status: 422, code: "E_VALIDATION_ERROR" });
+        }
+        if (wantsUser && !payload.password && !sendLink) {
+            throw new Exception("password or send_password_reset_email is required", {
                 status: 422,
                 code: "E_VALIDATION_ERROR",
             });
@@ -339,9 +346,10 @@ export default class AdminCustomersController {
         const country = (payload.country_default ?? "IR").toUpperCase();
         const normalizedPhone = payload.phone ? phoneService.normalize(payload.phone, country) : null;
 
+        let inviteToken: string | null = null;
         const customer = await withTenantTransaction(async (trx) => {
             let userId: bigint | number | null = null;
-            if (wantsUser && payload.email && payload.password) {
+            if (wantsUser && payload.email) {
                 const existing = await User.query({ client: trx })
                     .where("email", payload.email)
                     .where("role", "customer")
@@ -352,13 +360,16 @@ export default class AdminCustomersController {
                 const created = await User.create(
                     {
                         email: payload.email,
-                        passwordHash: payload.password,
+                        passwordHash: payload.password ?? unusablePassword(),
                         locale: ctx.i18n.locale,
                         role: "customer",
                     },
                     { client: trx },
                 );
                 userId = created.id;
+                if (sendLink) {
+                    inviteToken = (await sendAccountLink(created, "invite", ACCOUNT_INVITE_TTL_MINUTES, { trx })).token;
+                }
             }
 
             return await Customer.create(
@@ -383,6 +394,8 @@ export default class AdminCustomersController {
             data: {
                 ...new CustomerTransformer(customer).toObject(),
                 user: customer.user ? new UserTransformer(customer.user).forAdmin() : null,
+                /** Non-production echo only; production delivers the invite link by email exclusively. */
+                reset_token: devEchoToken(inviteToken),
             },
         };
     }

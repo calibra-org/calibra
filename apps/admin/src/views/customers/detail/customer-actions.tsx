@@ -452,7 +452,12 @@ function EditProfileDialog({
     );
 }
 
-/** «تبدیل به حساب کاربری» for a guest: an email and an optional password. Keeps the values on failure. */
+/**
+ * «تبدیل به حساب کاربری» for a guest: an email and an optional password. An empty password emails the
+ * customer a set-password link instead. Choosing the password is admin and up
+ * (`customers.impersonate`, §4.2): staff see the field off with the reason and always send the link.
+ * Keeps the values on failure.
+ */
 function ConvertDialog({
     open,
     customer,
@@ -464,16 +469,24 @@ function ConvertDialog({
 }) {
     const t = useTranslations("Customers.detail");
     const listT = useTranslations("Customers");
+    const rolesT = useTranslations("Roles");
     const convert = useConvertCustomerToAccount(customer.id);
+    const passwordRefusal = useRefusal("customers.impersonate");
     const [email, setEmail] = useState(customer.email);
     const [password, setPassword] = useState("");
     const formId = `customer-${customer.id}-convert`;
+    const chosenPassword = passwordRefusal === null && password.length > 0 ? password : undefined;
 
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
         try {
             await runWithToast(
-                () => convert.mutateAsync({ email: email.trim(), password: password.length > 0 ? password : undefined }),
+                () =>
+                    convert.mutateAsync(
+                        chosenPassword === undefined
+                            ? { email: email.trim(), send_password_reset_email: true }
+                            : { email: email.trim(), password: chosenPassword },
+                    ),
                 { success: listT("feedback.converted"), error: listT("feedback.convertFailed") },
                 { rethrow: true },
             );
@@ -518,14 +531,24 @@ function ConvertDialog({
                         onChange={(e) => setEmail(e.target.value)}
                     />
                 </Field>
-                <Field label={t("convertDialog.password")} htmlFor={`${formId}-password`} hint={t("convertDialog.passwordHint")}>
+                <Field
+                    label={t("convertDialog.password")}
+                    htmlFor={`${formId}-password`}
+                    hint={
+                        passwordRefusal === null
+                            ? t("convertDialog.passwordHint")
+                            : t("convertDialog.linkOnly", { requires: rolesT("requires", { role: rolesT(passwordRefusal) }) })
+                    }
+                >
                     <Input
                         id={`${formId}-password`}
                         type="password"
                         dir="ltr"
                         className="text-start"
                         autoComplete="new-password"
-                        value={password}
+                        value={passwordRefusal === null ? password : ""}
+                        disabled={passwordRefusal !== null}
+                        aria-describedby={`${formId}-password-hint`}
                         onChange={(e) => setPassword(e.target.value)}
                     />
                 </Field>

@@ -13,12 +13,13 @@ const createShape = vine.object({
     last_name: vine.string().trim().minLength(1).maxLength(80),
     /**
      * Admin can create either a guest customer (no email/password — `user_id` stays null) or a
-     * full account customer (email + password). Both fields are individually optional but the
-     * controller paths require them together; that's enforced after validation so the error message
-     * can be a single "provide both or neither" rather than two separate field errors.
+     * full account customer: an email plus either a password (admin+, `customers.impersonate`) or
+     * `send_password_reset_email: true`, which emails the shopper a set-password link. The pairing is
+     * enforced after validation so the error reads as one rule rather than separate field errors.
      */
     email: vine.string().trim().email().maxLength(254).optional(),
     password: passwordRule.optional(),
+    send_password_reset_email: vine.boolean().optional(),
     role: vine.enum(["customer"]).optional(),
     phone: vine.string().trim().minLength(4).maxLength(32).optional().nullable(),
     country_default: vine.string().trim().fixedLength(2).optional(),

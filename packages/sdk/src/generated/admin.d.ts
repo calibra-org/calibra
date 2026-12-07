@@ -2140,7 +2140,7 @@ export interface paths {
         put?: never;
         /**
          * Create a customer (admin)
-         * @description Creates the `users` + `customers` rows in a single transaction. The password is hashed server-side. Email uniqueness is enforced case-insensitively. Optionally seeds the IR fiscal-identifier extension when `iran_profile` is included.
+         * @description Creates a guest customer (no `email`), or an account customer: the `users` + `customers` rows in a single transaction. An account customer needs an `email` plus either a `password` (admin and up: `customers.impersonate`, else 403) or `send_password_reset_email: true`, which emails the shopper a single-use set-password invite valid for 7 days; neither → 422. The password is hashed server-side. Email uniqueness is enforced case-insensitively. Optionally seeds the IR fiscal-identifier extension when `iran_profile` is included.
          */
         post: operations["adminCustomerCreate"];
         delete?: never;
@@ -2731,7 +2731,7 @@ export interface paths {
         put?: never;
         /**
          * Convert a guest customer to a full account (admin)
-         * @description Links a guest customer (`user_id IS NULL`) to a freshly-created user. Either provide a `password` directly, or `send_password_reset_email: true` to mint a reset token (storefront flow). 409 when the customer already has a linked user, 422 when neither password nor send_password_reset_email is given.
+         * @description Links a guest customer (`user_id IS NULL`) to a freshly-created user. Either provide a `password` directly (admin and up: `customers.impersonate`, else 403), or `send_password_reset_email: true` to email a 7-day set-password invite (storefront flow). 409 when the customer already has a linked user, 422 when neither password nor send_password_reset_email is given.
          */
         post: operations["adminCustomerConvertToAccount"];
         delete?: never;
@@ -6520,7 +6520,7 @@ export interface paths {
         put?: never;
         /**
          * Start changing the account email address
-         * @description Step one of two: the current password and the new email address. A 6-digit code goes by email to the new address (15 minutes); the account changes only on confirm. Another account holding it → 422 `E_EMAIL_TAKEN`; the current one → 422 `E_CONTACT_UNCHANGED`. 5 an hour per account.
+         * @description Step one of two: the current password and the new email address. A 6-digit code goes by email to the new address (15 minutes); the account changes only on confirm. Another account holding it → 422 `E_EMAIL_TAKEN`; the current one → 422 `E_CONTACT_UNCHANGED` once verified; while unverified the same two steps verify it in place. 5 an hour per account.
          */
         post: operations["staffMeEmailRequest"];
         delete?: never;
@@ -6560,7 +6560,7 @@ export interface paths {
         put?: never;
         /**
          * Start changing the account mobile number
-         * @description Step one of two: the current password and the new mobile number. A 6-digit code goes by SMS to the new address (15 minutes); the account changes only on confirm. Another account holding it → 422 `E_PHONE_TAKEN`; the current one → 422 `E_CONTACT_UNCHANGED`. 5 an hour per account.
+         * @description Step one of two: the current password and the new mobile number. A 6-digit code goes by SMS to the new address (15 minutes); the account changes only on confirm. Another account holding it → 422 `E_PHONE_TAKEN`; the current one → 422 `E_CONTACT_UNCHANGED` once verified; while unverified the same two steps verify it in place. 5 an hour per account.
          */
         post: operations["staffMePhoneRequest"];
         delete?: never;
@@ -16452,8 +16452,10 @@ export interface operations {
             content: {
                 "application/json": {
                     /** Format: email */
-                    email: string;
-                    password: string;
+                    email?: string;
+                    password?: string;
+                    /** @description Email the shopper a set-password invite instead of choosing a password (needs `email`). */
+                    send_password_reset_email?: boolean;
                     first_name: string;
                     last_name: string;
                     phone?: string | null;
@@ -16480,7 +16482,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AdminCustomer"];
+                        data: components["schemas"]["AdminCustomer"] & {
+                            /** @description Dev-only echo of the invite token, when `send_password_reset_email=true`. */
+                            reset_token?: string | null;
+                        };
                     };
                 };
             };

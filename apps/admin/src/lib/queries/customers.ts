@@ -487,6 +487,8 @@ export interface NewCustomerInput {
     last_name: string;
     email?: string;
     password?: string;
+    /** With `email` and no `password`: email the customer a link to set one (staff can only do this). */
+    send_password_reset_email?: boolean;
     phone?: string | null;
     country_default?: string;
     acquisition_channel?: string;

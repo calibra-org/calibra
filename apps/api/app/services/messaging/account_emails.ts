@@ -1,3 +1,4 @@
+import app from "@adonisjs/core/services/app";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 import crypto from "node:crypto";
@@ -8,6 +9,25 @@ import { messagingService } from "#services/messaging/messaging_service";
 import { shopIdentity, storefrontUrlFor } from "#services/messaging/shop_urls";
 
 export type AccountLinkPurpose = "reset" | "invite";
+
+/** Account invites (a customer created or converted with a set-password link) stay valid for a week, like owner invites. */
+export const ACCOUNT_INVITE_TTL_MINUTES = 7 * 24 * 60;
+
+/**
+ * Reset/invite tokens are emailed, never returned — except outside production, where echoing the
+ * plaintext lets local tooling and specs follow the link without opening Mailpit.
+ */
+export function devEchoToken(token: string | null): string | null {
+    return app.inProduction ? null : token;
+}
+
+/**
+ * A random password nobody knows, for a shopper account whose owner sets the real one through an
+ * invite link. It satisfies the password rule, and the model hashes it like any plaintext.
+ */
+export function unusablePassword(): string {
+    return `tmp-${crypto.randomBytes(16).toString("hex")}A1`;
+}
 
 export interface AccountLinkResult {
     /** Plaintext token — returned only so non-production callers can surface it in dev tooling. */
