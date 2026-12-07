@@ -1,0 +1,36 @@
+title: OAuthConsentRequest
+description: >
+    A pending AI-app connection request as the consent page shows it (`docs/mcp.md` §4.2): the app,
+    what it asked for, and each of the caller's active shops with the most access the caller may
+    grant there (`none` = cannot connect it there).
+type: object
+required: [id, expires_at, client, requested_access, shops]
+properties:
+    id: { type: string, description: The `mar_` request id. }
+    expires_at: { type: string, format: date-time }
+    client:
+        type: object
+        required: [name, verified, kind, redirect_host, logo_uri, warnings]
+        properties:
+            name: { type: string }
+            verified: { type: boolean }
+            kind: { type: string, enum: [cimd, dcr] }
+            redirect_host: { type: string, description: Where the browser returns after consent. Shown first for unverified apps. }
+            logo_uri: { type: [string, "null"], description: Verified apps only. }
+            warnings:
+                type: array
+                items: { type: string, enum: [unverified_client, loopback_only, new_client] }
+    requested_access: { type: string, enum: [read, read_write] }
+    shops:
+        type: array
+        items:
+            type: object
+            required: [slug, name, role, ai_enabled, max_access, reauth_for_read_write, existing_connection]
+            properties:
+                slug: { type: string }
+                name: { type: string }
+                role: { type: string, enum: [owner, admin, staff] }
+                ai_enabled: { type: boolean }
+                max_access: { type: string, enum: [none, read, read_write] }
+                reauth_for_read_write: { type: boolean }
+                existing_connection: { type: boolean, description: Approving replaces the live connection of this app. }

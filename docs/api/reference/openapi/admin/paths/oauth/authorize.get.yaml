@@ -1,0 +1,26 @@
+operationId: oauthAuthorize
+summary: Start an AI-app authorization
+description: >
+    OAuth 2.1 authorization endpoint (`docs/mcp.md` §4.1.2). Always a redirect. An unknown or
+    blocked client, a redirect URI that is not registered (loopback: any port) or an unverified app
+    using a protected name goes to the dashboard's consent page with `error`; a wrong
+    `response_type`, missing PKCE `S256` or a foreign `resource` goes back to the app with `error`,
+    `state` and `iss`; otherwise the request is stored for 10 minutes and the browser goes to the
+    consent page with `request=mar_…`.
+tags: [OAuth]
+security: []
+parameters:
+    - { name: response_type, in: query, required: true, schema: { type: string, enum: [code] } }
+    - { name: client_id, in: query, required: true, schema: { type: string } }
+    - { name: redirect_uri, in: query, required: true, schema: { type: string } }
+    - { name: code_challenge, in: query, required: true, schema: { type: string } }
+    - { name: code_challenge_method, in: query, required: true, schema: { type: string, enum: [S256] } }
+    - { name: state, in: query, required: false, schema: { type: string, maxLength: 1024 } }
+    - { name: scope, in: query, required: false, schema: { type: string } }
+    - { name: resource, in: query, required: false, schema: { type: string } }
+responses:
+    "302":
+        description: To the consent page or back to the app.
+        headers:
+            Location: { schema: { type: string } }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

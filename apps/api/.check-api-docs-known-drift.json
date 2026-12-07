@@ -161,43 +161,7 @@
     },
     {
         "severity": "missing-in-spec",
-        "codeKey": "DELETE /api/v1/admin/ai/connections/{id}"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "DELETE /api/v1/admin/ai/connections"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "GET /api/v1/admin/ai/connections"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "GET /api/v1/admin/ai/policy"
-    },
-    {
-        "severity": "missing-in-spec",
         "codeKey": "GET /api/v1/admin/mcp/context"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "GET /api/v1/oauth/authorize"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "GET /api/v1/oauth/metadata"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "GET /api/v1/staff/oauth/requests/{public_id}"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "HEAD /api/v1/admin/ai/connections"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "HEAD /api/v1/admin/ai/policy"
     },
     {
         "severity": "missing-in-spec",
@@ -205,46 +169,6 @@
     },
     {
         "severity": "missing-in-spec",
-        "codeKey": "HEAD /api/v1/oauth/authorize"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "HEAD /api/v1/oauth/metadata"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "HEAD /api/v1/staff/oauth/requests/{public_id}"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "PATCH /api/v1/admin/ai/policy"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "POST /api/v1/admin/ai/authorizations"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "POST /api/v1/admin/ai/personal-tokens"
-    },
-    {
-        "severity": "missing-in-spec",
         "codeKey": "POST /api/v1/admin/mcp/feedback"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "POST /api/v1/oauth/register"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "POST /api/v1/oauth/revoke"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "POST /api/v1/oauth/token"
-    },
-    {
-        "severity": "missing-in-spec",
-        "codeKey": "POST /api/v1/staff/oauth/requests/{public_id}/deny"
     }
 ]

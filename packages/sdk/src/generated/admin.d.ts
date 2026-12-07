@@ -6991,6 +6991,341 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/oauth/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Authorization server metadata
+         * @description RFC 8414 metadata of the MCP authorization server; the MCP host serves it at `/.well-known/oauth-authorization-server`. Public, cacheable for an hour.
+         */
+        get: operations["oauthMetadataShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oauth/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start an AI-app authorization
+         * @description OAuth 2.1 authorization endpoint (`docs/mcp.md` §4.1.2). Always a redirect. An unknown or blocked client, a redirect URI that is not registered (loopback: any port) or an unverified app using a protected name goes to the dashboard's consent page with `error`; a wrong `response_type`, missing PKCE `S256` or a foreign `resource` goes back to the app with `error`, `state` and `iss`; otherwise the request is stored for 10 minutes and the browser goes to the consent page with `request=mar_…`.
+         */
+        get: operations["oauthAuthorize"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oauth/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a code or a refresh token
+         * @description `authorization_code` (one use: a second use revokes the connection; PKCE `S256`; `redirect_uri`, `client_id` and `resource` must match) and `refresh_token` (rotated on every use; reuse within 30 seconds is refused and, from a new place, alerts the member; later reuse revokes the connection). Public clients, `client_id` in the body.
+         */
+        post: operations["oauthToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oauth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register an AI app (dynamic client registration)
+         * @description RFC 7591, only while `OAUTH_DCR_ENABLED` is on (404 otherwise). Public clients only; every redirect URI must pass the redirect rule; names that impersonate Raayti or a known AI vendor are refused. Registered apps are never verified.
+         */
+        post: operations["oauthRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oauth/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a token (RFC 7009)
+         * @description Revoking a refresh token, or an access token, ends the whole connection. Always 200 for a token that is unknown or belongs to another client.
+         */
+        post: operations["oauthRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/oauth/requests/{public_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a pending AI-app connection request
+         * @description The consent page's read (`docs/mcp.md` §4.2), tenant-less: the app, what it asked for, and every active shop of the caller with the most access the caller may grant there. Unknown or blocked → 404 `E_OAUTH_REQUEST_NOT_FOUND`, answered → 409 `E_OAUTH_REQUEST_USED`, expired → 410 `E_OAUTH_REQUEST_EXPIRED`. Refused to a console impersonation token.
+         */
+        get: operations["staffOAuthRequestsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/oauth/requests/{public_id}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deny an AI-app connection request
+         * @description Marks the request denied and answers where to send the browser (`error=access_denied` with `state` and `iss`).
+         */
+        post: operations["staffOAuthRequestsDeny"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/authorizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve an AI app's connection request in this shop
+         * @description The consent page's approve (`docs/mcp.md` §4.2). Re-checks the shop's AI policy, the member's role and the access the app asked for (403 `E_AI_DISABLED`, `E_AI_STAFF_ACCESS`, `E_AI_ACCESS_ABOVE_REQUEST`, `E_AI_UNVERIFIED_CLIENT`); read-write on an unverified app needs a `reauth_token` minted for `ai.consent:<request id>` (403 `E_REAUTH_REQUIRED`). Replaces the member's live connection of the same app, answers where to send the browser (with the one-time code). A spent request is 409 `E_OAUTH_REQUEST_USED`, an expired one 410.
+         */
+        post: operations["adminAiAuthorizationsStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List connected AI apps
+         * @description The caller's live AI connections, or every member's with `scope=all` (needs `ai.manage`, else 403 `E_ROLE_REQUIRED`). TableView grammar; filterable `id`, `kind`, `access`, `user_id`, `name`, `created_at`, `last_used_at`; orderable `id`, `name`, `created_at`, `last_used_at` (default `last_used_at:desc`).
+         */
+        get: operations["adminAiConnectionsIndex"];
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect every AI connection of the shop
+         * @description Owners only, with a `reauth_token` minted for `ai.disconnect_all` (403 `E_REAUTH_REQUIRED`). Revokes every live grant of the shop (`owner_revoked_all`).
+         */
+        delete: operations["adminAiConnectionsDestroyAll"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect one AI connection
+         * @description Revokes the caller's own connection (`user_revoked`), or any member's with `ai.manage` (`admin_revoked`); an admin cannot revoke an owner's (403 `E_ROLE_REQUIRED`, `required: owner`). An already revoked connection answers 200 with nothing changed.
+         */
+        delete: operations["adminAiConnectionsDestroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/personal-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a personal access token
+         * @description A `raayti_mpt_…` token for AI tools that cannot run the OAuth flow, shown once. Needs a `reauth_token` minted for `ai.token`; the policy and staff-mode checks of a consent apply; at most 10 live per member per shop (409 `E_AI_TOKEN_LIMIT`).
+         */
+        post: operations["adminAiPersonalTokensStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the shop's AI policy */
+        get: operations["adminAiPolicyShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Change the shop's AI policy
+         * @description Owners only. Any subset of the fields; `budgets` is partial per role and merges into the stored overrides (`null` resets them). A limit above its hard ceiling, or a staff limit above the admin's (an admin's above the owner's), is 422. `media_import_hosts`: at most 20 lowercase host names, no IP literals. A same-value PATCH writes nothing and leaves no audit row.
+         */
+        patch: operations["adminAiPolicyUpdate"];
+        trace?: never;
+    };
     "/api/v1/admin/membership": {
         parameters: {
             query?: never;
@@ -12519,6 +12854,201 @@ export interface components {
             } | null;
             /** Format: date-time */
             created_at: string;
+        };
+        /**
+         * OAuthServerMetadata
+         * @description RFC 8414 authorization server metadata of the MCP authorization server (`docs/mcp.md` §4.1.1).
+         */
+        OAuthServerMetadata: {
+            issuer: string;
+            authorization_endpoint: string;
+            token_endpoint: string;
+            revocation_endpoint: string;
+            /** @description Present only while dynamic client registration is on. */
+            registration_endpoint?: string;
+            response_types_supported: string[];
+            grant_types_supported: string[];
+            code_challenge_methods_supported: string[];
+            token_endpoint_auth_methods_supported: string[];
+            revocation_endpoint_auth_methods_supported?: string[];
+            scopes_supported: string[];
+            client_id_metadata_document_supported: boolean;
+            authorization_response_iss_parameter_supported: boolean;
+            service_documentation?: string;
+        };
+        /**
+         * OAuthTokenResponse
+         * @description An access token (1 hour) and its single-use refresh token (`docs/mcp.md` §4.1.3).
+         */
+        OAuthTokenResponse: {
+            access_token: string;
+            /** @enum {string} */
+            token_type: "Bearer";
+            expires_in: number;
+            refresh_token: string;
+            scope: string;
+        };
+        /**
+         * OAuthErrorResponse
+         * @description An RFC 6749 error answer.
+         */
+        OAuthErrorResponse: {
+            error: string;
+            error_description?: string;
+        };
+        /**
+         * OAuthClientRegistration
+         * @description An RFC 7591 registration answer (public client, no secret).
+         */
+        OAuthClientRegistration: {
+            client_id: string;
+            client_id_issued_at: number;
+            client_name: string;
+            redirect_uris: string[];
+            grant_types: string[];
+            response_types: string[];
+            /** @enum {string} */
+            token_endpoint_auth_method: "none";
+            application_type?: string;
+            client_uri?: string | null;
+            logo_uri?: string | null;
+        };
+        /**
+         * OAuthConsentRequest
+         * @description A pending AI-app connection request as the consent page shows it (`docs/mcp.md` §4.2): the app, what it asked for, and each of the caller's active shops with the most access the caller may grant there (`none` = cannot connect it there).
+         */
+        OAuthConsentRequest: {
+            /** @description The `mar_` request id. */
+            id: string;
+            /** Format: date-time */
+            expires_at: string;
+            client: {
+                name: string;
+                verified: boolean;
+                /** @enum {string} */
+                kind: "cimd" | "dcr";
+                /** @description Where the browser returns after consent. Shown first for unverified apps. */
+                redirect_host: string;
+                /** @description Verified apps only. */
+                logo_uri: string | null;
+                warnings: ("unverified_client" | "loopback_only" | "new_client")[];
+            };
+            /** @enum {string} */
+            requested_access: "read" | "read_write";
+            shops: {
+                slug: string;
+                name: string;
+                /** @enum {string} */
+                role: "owner" | "admin" | "staff";
+                ai_enabled: boolean;
+                /** @enum {string} */
+                max_access: "none" | "read" | "read_write";
+                reauth_for_read_write: boolean;
+                /** @description Approving replaces the live connection of this app. */
+                existing_connection: boolean;
+            }[];
+        };
+        /**
+         * AiConnection
+         * @description One live (or just revoked) AI connection to the shop (`docs/mcp.md` §4.3): an OAuth consent to an app or a personal access token. `revoked_at` / `revoke_reason` are set only on the answer of a revoke.
+         */
+        AiConnection: {
+            id: number;
+            /** @enum {string} */
+            kind: "oauth" | "personal";
+            name: string;
+            /** @description The app (OAuth connections only). */
+            client: null | {
+                name: string;
+                redirect_host: string;
+                verified: boolean;
+            };
+            /** @enum {string} */
+            access: "read" | "read_write";
+            member: {
+                id: number;
+                name: string | null;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at: string;
+            /**
+             * Format: date-time
+             * @description The connection ends after 90 days without use.
+             */
+            idle_expires_at: string;
+            /**
+             * Format: date-time
+             * @description Personal tokens only.
+             */
+            expires_at: string | null;
+            /** @description Personal tokens only. */
+            last_four: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+            revoke_reason: string | null;
+        };
+        /**
+         * AiBudgetLimits
+         * @description One role's AI budget limits (`docs/mcp.md` §7.4); money in Rial minor units.
+         */
+        AiBudgetLimits: {
+            price_drift_max_pct: number;
+            products_touched_per_day: number;
+            bulk_items_max: number;
+            bulk_items_per_day: number;
+            coupon_max_percent: number;
+            coupon_max_fixed_rial: number;
+            trash_per_day: number;
+            customer_rows_per_day: number;
+            customer_export_max_rows: number;
+            writes_per_day: number;
+        };
+        /**
+         * AiPolicy
+         * @description The shop's AI policy (`docs/mcp.md` §4.4). A shop that never saved one has every default (`updated_at` and `updated_by` null). `budgets` are the effective limits per role, `defaults` the code defaults.
+         */
+        AiPolicy: {
+            enabled: boolean;
+            /** @enum {string} */
+            staff_mode: "off" | "read" | "read_write";
+            self_approve: boolean;
+            /** @enum {string} */
+            unverified_clients: "off" | "owners_admins" | "all";
+            media_import_hosts: string[];
+            budgets: {
+                owner: components["schemas"]["AiBudgetLimits"];
+                admin: components["schemas"]["AiBudgetLimits"];
+                staff: components["schemas"]["AiBudgetLimits"];
+            };
+            defaults: {
+                owner: components["schemas"]["AiBudgetLimits"];
+                admin: components["schemas"]["AiBudgetLimits"];
+                staff: components["schemas"]["AiBudgetLimits"];
+            };
+            /** Format: date-time */
+            updated_at: string | null;
+            updated_by: null | {
+                id: number;
+                name: string | null;
+            };
+        };
+        /**
+         * AiBudgetOverride
+         * @description A partial set of one role's budget limits; absent metrics keep their stored value.
+         */
+        AiBudgetOverride: {
+            price_drift_max_pct?: number;
+            products_touched_per_day?: number;
+            bulk_items_max?: number;
+            bulk_items_per_day?: number;
+            coupon_max_percent?: number;
+            coupon_max_fixed_rial?: number;
+            trash_per_day?: number;
+            customer_rows_per_day?: number;
+            customer_export_max_rows?: number;
+            writes_per_day?: number;
         };
         /**
          * CapabilityGrant
@@ -24020,6 +24550,536 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    oauthMetadataShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthServerMetadata"];
+                };
+            };
+        };
+    };
+    oauthAuthorize: {
+        parameters: {
+            query: {
+                response_type: "code";
+                client_id: string;
+                redirect_uri: string;
+                code_challenge: string;
+                code_challenge_method: "S256";
+                state?: string;
+                scope?: string;
+                resource?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the consent page or back to the app. */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    oauthToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    /** @enum {string} */
+                    grant_type: "authorization_code" | "refresh_token";
+                    code?: string;
+                    redirect_uri?: string;
+                    code_verifier?: string;
+                    refresh_token?: string;
+                    client_id: string;
+                    resource?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The tokens. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthTokenResponse"];
+                };
+            };
+            /** @description An OAuth error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorResponse"];
+                };
+            };
+            /** @description The client does not match. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorResponse"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            /** @description The authorization server is switched off. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorResponse"];
+                };
+            };
+        };
+    };
+    oauthRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    client_name: string;
+                    redirect_uris: string[];
+                    grant_types?: string[];
+                    response_types?: string[];
+                    token_endpoint_auth_method?: string;
+                    application_type?: string;
+                    client_uri?: string;
+                    logo_uri?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The registration. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthClientRegistration"];
+                };
+            };
+            /** @description Invalid metadata. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorResponse"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    oauthRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    token: string;
+                    token_type_hint?: string;
+                    client_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Revoked (or nothing to revoke). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An OAuth error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorResponse"];
+                };
+            };
+        };
+    };
+    staffOAuthRequestsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OAuthConsentRequest"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["NotFound"];
+        };
+    };
+    staffOAuthRequestsDeny: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Where to send the browser. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            redirect_to: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminAiAuthorizationsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    request_id: string;
+                    /** @enum {string} */
+                    access: "read" | "read_write";
+                    reauth_token?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Where to send the browser. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            redirect_to: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminAiConnectionsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                scope?: "mine" | "all";
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of connections. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiConnection"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminAiConnectionsDestroyAll: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reauth_token?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description How many connections were revoked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            revoked: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminAiConnectionsDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection, revoked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiConnection"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminAiPersonalTokensStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @enum {string} */
+                    access: "read" | "read_write";
+                    /** @enum {integer|null} */
+                    expires_in_days?: 7 | 30 | 90 | 365 | null;
+                    reauth_token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The connection and the token (shown once). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            connection: components["schemas"]["AiConnection"];
+                            token: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminAiPolicyShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The policy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiPolicy"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminAiPolicyUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled?: boolean;
+                    /** @enum {string} */
+                    staff_mode?: "off" | "read" | "read_write";
+                    self_approve?: boolean;
+                    /** @enum {string} */
+                    unverified_clients?: "off" | "owners_admins" | "all";
+                    media_import_hosts?: string[];
+                    budgets?: null | {
+                        owner?: components["schemas"]["AiBudgetOverride"];
+                        admin?: components["schemas"]["AiBudgetOverride"];
+                        staff?: components["schemas"]["AiBudgetOverride"];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description The policy now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiPolicy"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
         };

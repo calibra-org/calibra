@@ -1,0 +1,36 @@
+title: AiPolicy
+description: >
+    The shop's AI policy (`docs/mcp.md` §4.4). A shop that never saved one has every default
+    (`updated_at` and `updated_by` null). `budgets` are the effective limits per role, `defaults` the
+    code defaults.
+type: object
+required: [enabled, staff_mode, self_approve, unverified_clients, media_import_hosts, budgets, defaults, updated_at, updated_by]
+properties:
+    enabled: { type: boolean }
+    staff_mode: { type: string, enum: ["off", read, read_write] }
+    self_approve: { type: boolean }
+    unverified_clients: { type: string, enum: ["off", owners_admins, all] }
+    media_import_hosts: { type: array, maxItems: 20, items: { type: string } }
+    budgets:
+        type: object
+        required: [owner, admin, staff]
+        properties:
+            owner: { $ref: "./AiBudgetLimits.yaml" }
+            admin: { $ref: "./AiBudgetLimits.yaml" }
+            staff: { $ref: "./AiBudgetLimits.yaml" }
+    defaults:
+        type: object
+        required: [owner, admin, staff]
+        properties:
+            owner: { $ref: "./AiBudgetLimits.yaml" }
+            admin: { $ref: "./AiBudgetLimits.yaml" }
+            staff: { $ref: "./AiBudgetLimits.yaml" }
+    updated_at: { type: [string, "null"], format: date-time }
+    updated_by:
+        oneOf:
+            - type: "null"
+            - type: object
+              required: [id, name]
+              properties:
+                  id: { type: integer }
+                  name: { type: [string, "null"] }

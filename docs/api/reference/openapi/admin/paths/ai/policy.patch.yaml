@@ -1,0 +1,45 @@
+operationId: adminAiPolicyUpdate
+summary: Change the shop's AI policy
+description: >
+    Owners only. Any subset of the fields; `budgets` is partial per role and merges into the stored
+    overrides (`null` resets them). A limit above its hard ceiling, or a staff limit above the
+    admin's (an admin's above the owner's), is 422. `media_import_hosts`: at most 20 lowercase host
+    names, no IP literals. A same-value PATCH writes nothing and leaves no audit row.
+tags: [Admin / AI]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    enabled: { type: boolean }
+                    staff_mode: { type: string, enum: ["off", read, read_write] }
+                    self_approve: { type: boolean }
+                    unverified_clients: { type: string, enum: ["off", owners_admins, all] }
+                    media_import_hosts: { type: array, maxItems: 20, items: { type: string } }
+                    budgets:
+                        oneOf:
+                            - type: "null"
+                            - type: object
+                              properties:
+                                  owner: { $ref: "../../components/schemas/AiBudgetOverride.yaml" }
+                                  admin: { $ref: "../../components/schemas/AiBudgetOverride.yaml" }
+                                  staff: { $ref: "../../components/schemas/AiBudgetOverride.yaml" }
+responses:
+    "200":
+        description: The policy now.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AiPolicy.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

@@ -1,0 +1,15 @@
+title: AiBudgetLimits
+description: One role's AI budget limits (`docs/mcp.md` §7.4); money in Rial minor units.
+type: object
+required: [price_drift_max_pct, products_touched_per_day, bulk_items_max, bulk_items_per_day, coupon_max_percent, coupon_max_fixed_rial, trash_per_day, customer_rows_per_day, customer_export_max_rows, writes_per_day]
+properties:
+    price_drift_max_pct: { type: integer, minimum: 0 }
+    products_touched_per_day: { type: integer, minimum: 0 }
+    bulk_items_max: { type: integer, minimum: 0 }
+    bulk_items_per_day: { type: integer, minimum: 0 }
+    coupon_max_percent: { type: integer, minimum: 0 }
+    coupon_max_fixed_rial: { type: integer, minimum: 0 }
+    trash_per_day: { type: integer, minimum: 0 }
+    customer_rows_per_day: { type: integer, minimum: 0 }
+    customer_export_max_rows: { type: integer, minimum: 0 }
+    writes_per_day: { type: integer, minimum: 0 }

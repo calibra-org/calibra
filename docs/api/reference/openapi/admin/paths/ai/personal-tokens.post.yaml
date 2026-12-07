@@ -1,0 +1,42 @@
+operationId: adminAiPersonalTokensStore
+summary: Create a personal access token
+description: >
+    A `raayti_mpt_…` token for AI tools that cannot run the OAuth flow, shown once. Needs a
+    `reauth_token` minted for `ai.token`; the policy and staff-mode checks of a consent apply; at most
+    10 live per member per shop (409 `E_AI_TOKEN_LIMIT`).
+tags: [Admin / AI]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [name, access, reauth_token]
+                properties:
+                    name: { type: string, minLength: 1, maxLength: 120 }
+                    access: { type: string, enum: [read, read_write] }
+                    expires_in_days: { type: [integer, "null"], enum: [7, 30, 90, 365, null] }
+                    reauth_token: { type: string }
+responses:
+    "201":
+        description: The connection and the token (shown once).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: object
+                            required: [connection, token]
+                            properties:
+                                connection: { $ref: "../../components/schemas/AiConnection.yaml" }
+                                token: { type: string }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

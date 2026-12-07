@@ -1,0 +1,26 @@
+operationId: oauthRevoke
+summary: Revoke a token (RFC 7009)
+description: >
+    Revoking a refresh token, or an access token, ends the whole connection. Always 200 for a token
+    that is unknown or belongs to another client.
+tags: [OAuth]
+security: []
+requestBody:
+    required: true
+    content:
+        application/x-www-form-urlencoded:
+            schema:
+                type: object
+                required: [token, client_id]
+                properties:
+                    token: { type: string }
+                    token_type_hint: { type: string }
+                    client_id: { type: string }
+responses:
+    "200":
+        description: Revoked (or nothing to revoke).
+    "400":
+        description: An OAuth error.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/OAuthErrorResponse.yaml" }

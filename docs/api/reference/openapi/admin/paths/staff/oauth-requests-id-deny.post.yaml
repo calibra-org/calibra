@@ -1,0 +1,29 @@
+operationId: staffOAuthRequestsDeny
+summary: Deny an AI-app connection request
+description: >
+    Marks the request denied and answers where to send the browser (`error=access_denied` with
+    `state` and `iss`).
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: public_id, in: path, required: true, schema: { type: string } }
+responses:
+    "200":
+        description: Where to send the browser.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: object
+                            required: [redirect_to]
+                            properties:
+                                redirect_to: { type: string }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "410": { $ref: "../../../common/components/responses/NotFound.yaml" }

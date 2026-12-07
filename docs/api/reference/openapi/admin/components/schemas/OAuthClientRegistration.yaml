@@ -1,0 +1,15 @@
+title: OAuthClientRegistration
+description: An RFC 7591 registration answer (public client, no secret).
+type: object
+required: [client_id, client_id_issued_at, client_name, redirect_uris, grant_types, response_types, token_endpoint_auth_method]
+properties:
+    client_id: { type: string }
+    client_id_issued_at: { type: integer }
+    client_name: { type: string }
+    redirect_uris: { type: array, items: { type: string } }
+    grant_types: { type: array, items: { type: string } }
+    response_types: { type: array, items: { type: string } }
+    token_endpoint_auth_method: { type: string, enum: [none] }
+    application_type: { type: string }
+    client_uri: { type: [string, "null"] }
+    logo_uri: { type: [string, "null"] }

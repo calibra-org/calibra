@@ -1,0 +1,19 @@
+title: OAuthServerMetadata
+description: RFC 8414 authorization server metadata of the MCP authorization server (`docs/mcp.md` §4.1.1).
+type: object
+required: [issuer, authorization_endpoint, token_endpoint, revocation_endpoint, response_types_supported, grant_types_supported, code_challenge_methods_supported, token_endpoint_auth_methods_supported, scopes_supported, client_id_metadata_document_supported, authorization_response_iss_parameter_supported]
+properties:
+    issuer: { type: string }
+    authorization_endpoint: { type: string }
+    token_endpoint: { type: string }
+    revocation_endpoint: { type: string }
+    registration_endpoint: { type: string, description: Present only while dynamic client registration is on. }
+    response_types_supported: { type: array, items: { type: string } }
+    grant_types_supported: { type: array, items: { type: string } }
+    code_challenge_methods_supported: { type: array, items: { type: string } }
+    token_endpoint_auth_methods_supported: { type: array, items: { type: string } }
+    revocation_endpoint_auth_methods_supported: { type: array, items: { type: string } }
+    scopes_supported: { type: array, items: { type: string } }
+    client_id_metadata_document_supported: { type: boolean }
+    authorization_response_iss_parameter_supported: { type: boolean }
+    service_documentation: { type: string }

@@ -1,0 +1,35 @@
+title: AiConnection
+description: >
+    One live (or just revoked) AI connection to the shop (`docs/mcp.md` §4.3): an OAuth consent to an
+    app or a personal access token. `revoked_at` / `revoke_reason` are set only on the answer of a
+    revoke.
+type: object
+required: [id, kind, name, client, access, member, created_at, last_used_at, idle_expires_at, expires_at, last_four, revoked_at, revoke_reason]
+properties:
+    id: { type: integer }
+    kind: { type: string, enum: [oauth, personal] }
+    name: { type: string }
+    client:
+        description: The app (OAuth connections only).
+        oneOf:
+            - type: "null"
+            - type: object
+              required: [name, redirect_host, verified]
+              properties:
+                  name: { type: string }
+                  redirect_host: { type: string }
+                  verified: { type: boolean }
+    access: { type: string, enum: [read, read_write] }
+    member:
+        type: object
+        required: [id, name]
+        properties:
+            id: { type: integer }
+            name: { type: [string, "null"] }
+    created_at: { type: string, format: date-time }
+    last_used_at: { type: string, format: date-time }
+    idle_expires_at: { type: string, format: date-time, description: The connection ends after 90 days without use. }
+    expires_at: { type: [string, "null"], format: date-time, description: Personal tokens only. }
+    last_four: { type: [string, "null"], description: Personal tokens only. }
+    revoked_at: { type: [string, "null"], format: date-time }
+    revoke_reason: { type: [string, "null"] }
