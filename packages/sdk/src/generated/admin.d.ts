@@ -7287,6 +7287,280 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ai/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List AI plans
+         * @description The caller's own plans, or every plan of the shop with `ai.manage`. TableView grammar; filterable `status`, `kind`, `tier`, `user_id`, `created_at`, `expires_at`; orderable `created_at`, `expires_at` (default `created_at:desc`). `status` is a shortcut filter.
+         */
+        get: operations["adminAiApprovalsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/approvals/{public_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one AI plan for approval
+         * @description The requester or a member who may approve (`ai.manage`) sees it; anyone else gets 404. While the plan is open, `rendered` is rebuilt from the stored operations and the current database state (a customer export is re-counted).
+         */
+        get: operations["adminAiApprovalsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/approvals/{public_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve an AI plan
+         * @description An approver per `docs/mcp.md` §7.3: an owner always; an admin for someone else's plan, or their own when the owner turned `self_approve` on (never a customer export a staff member requested). Otherwise 403 `E_ROLE_REQUIRED`. Needs a `reauth_token` minted for `ai.approve:<mpl_id>` (403 `E_REAUTH_REQUIRED`). `awaiting_approval → approved` with one hour to claim; a customer export is re-counted. Bells the requester.
+         */
+        post: operations["adminAiApprovalsApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/approvals/{public_id}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deny an AI plan
+         * @description The requester or an approver. An `awaiting_approval` or `approved` plan becomes `denied`; any other status is 409 `E_MCP_PLAN_STATE`. Bells the requester when someone else denied it.
+         */
+        post: operations["adminAiApprovalsDeny"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List what AI connections did
+         * @description Requests made by the caller's own AI connections, or every member's with `scope=all` (needs `ai.manage`, else 403 `E_ROLE_REQUIRED`). Each row carries the customer rows it served and the audit rows it wrote. `pii=true` keeps only requests that served customer rows. TableView grammar; filterable `grant_id`, `user_id`, `tool`, `status`, `pii_rows`, `occurred_at`; orderable `pii_rows`, `occurred_at` (default `occurred_at:desc`).
+         */
+        get: operations["adminAiActivityIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/activity/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List AI connection events
+         * @description The shop's AI connection events from the audit log (connected, revoked and why): the caller's own connections, or every member's with `scope=all` (needs `ai.manage`). TableView grammar; filterable `action`, `entity_id`, `occurred_at`; orderable `occurred_at` (default `occurred_at:desc`).
+         */
+        get: operations["adminAiActivityConnections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose a plan (AI connections only)
+         * @description Grant requests only (`mcp: "only"`; a dashboard session gets 404). The API validates every operation against its kind's declared change set and the route's own validators (422 `E_MCP_FIELD_FORBIDDEN` with the field), checks the route policy for this connection (403 `E_MCP_ROUTE_FORBIDDEN` / `E_MCP_READ_ONLY`), renders the diff from the database and computes the tier from a budget dry run: over an approvable budget the plan needs approval (tier 3, `over_budget`); over a hard ceiling 409 `E_AI_BUDGET_EXCEEDED`. A customer export is always tier 3; more matching customers than the member's export cap is 409 `E_AI_BUDGET_EXCEEDED`. An `over_budget` plan that now fits is 409 `E_MCP_PLAN_NOT_NEEDED`. At most 20 open plans per connection (409 `E_MCP_PLAN_LIMIT`).
+         */
+        post: operations["adminMcpPlansStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/plans/{public_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a plan (AI connections only)
+         * @description The plan as the connection that created it sees it; any other caller gets 404. A plan past its deadline reads as `expired` (`failed` when it was `applying`).
+         */
+        get: operations["adminMcpPlansShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/plans/{public_id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim a plan to apply it (AI connections only)
+         * @description Atomically moves a `previewed` or `approved` plan to `applying` and sets `applying_expires_at` (15 minutes; one hour for a customer export). Any other status is 409 `E_MCP_PLAN_STATE`; past the deadline 410 `E_MCP_PLAN_EXPIRED`. Each operation is then applied on its own route with `X-Raayti-Mcp-Plan` and `X-Raayti-Mcp-Op`, consumed once.
+         */
+        post: operations["adminMcpPlansClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/plans/{public_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close an applying plan (AI connections only)
+         * @description Closes an `applying` plan. The API derives `applied`, `partially_applied` or `failed` from the operation rows (an operation never consumed did not apply) and fills `result`. A customer export is `applied` once it served its approved count.
+         */
+        post: operations["adminMcpPlansComplete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/plans/{public_id}/export/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Next page of an approved customer export (AI connections only)
+         * @description For a `customer_export` plan in `applying`: runs the stored filter with a keyset after the last customer served, at most 100 rows, projecting only the approved fields, and raises the served count in the same transaction. Once the approved count (capped by the member's export limit) is served, 409 `E_MCP_PLAN_STATE` with `done: true`. Each page is logged with its customer ids.
+         */
+        post: operations["adminMcpPlansExportNext"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/ai/policy": {
         parameters: {
             query?: never;
@@ -13071,6 +13345,255 @@ export interface components {
             /** Format: date-time */
             revoked_at: string | null;
             revoke_reason: string | null;
+        };
+        /**
+         * McpPlanStatus
+         * @description One status set for every plan (`docs/mcp.md` §4.6).
+         * @enum {string}
+         */
+        McpPlanStatus: "previewed" | "awaiting_approval" | "approved" | "denied" | "applying" | "applied" | "partially_applied" | "failed" | "expired" | "cancelled";
+        /**
+         * McpCustomerExportQuery
+         * @description The customer-export filter (`docs/mcp.md` §4.6). The API stores it canonicalised: sorted keys, folded `q`, sorted and de-duplicated ids. `segment_id` is refused for now (saved segments have no server-side resolver), 422 `E_MCP_FIELD_FORBIDDEN` with reason `unsupported`.
+         */
+        McpCustomerExportQuery: {
+            q?: string;
+            tag_ids?: number[];
+            segment_id?: number;
+            /** @enum {string} */
+            status?: "active" | "blocked";
+            has_orders?: boolean;
+            /**
+             * Format: date
+             * @description Tehran calendar day, inclusive.
+             */
+            created_from?: string;
+            /**
+             * Format: date
+             * @description Tehran calendar day, inclusive.
+             */
+            created_to?: string;
+        };
+        /**
+         * McpExportField
+         * @description A customer field a customer export may carry (`docs/mcp.md` §4.6).
+         * @enum {string}
+         */
+        McpExportField: "name" | "phone" | "email" | "address" | "city" | "orders_count" | "total_spent" | "tags";
+        /**
+         * McpPlanRendered
+         * @description The API-computed diff of a plan (`docs/mcp.md` §4.6 step 4): per item before → after for the changed fields, the count, the total change of effective selling prices in Rial, items skipped because they no longer exist, the budgets the plan goes over, and for a customer export the canonical filter, the fields and the count. Nothing in it is text from the AI app.
+         */
+        McpPlanRendered: {
+            count: number;
+            items: {
+                entity_kind: string;
+                /** @description 0 for a row the operation creates or a shop-wide setting. */
+                entity_id: number;
+                name: string | null;
+                before: {
+                    [key: string]: unknown;
+                };
+                after: {
+                    [key: string]: unknown;
+                };
+            }[];
+            /** @description Total change of effective selling prices, in Rial. */
+            rial_delta: number;
+            skipped: {
+                entity_kind: string;
+                entity_id: number;
+                reason: string;
+            }[];
+            budgets: {
+                metric: string;
+                limit: number;
+                used: number;
+                attempted: number;
+                over: boolean;
+                approvable: boolean;
+            }[];
+            /** @description Destructive plans — what else the change takes with it (methods of a zone, …). */
+            affected?: {
+                [key: string]: number;
+            };
+            export?: {
+                query: components["schemas"]["McpCustomerExportQuery"];
+                fields: components["schemas"]["McpExportField"][];
+                count: number;
+            };
+        };
+        /**
+         * McpPlan
+         * @description A tier-2 preview or tier-3 approval (`docs/mcp.md` §4.6). `tier` and `rendered` are computed by the API. `approval_url` (tier 3 only) opens the approval in the dashboard; it carries no PII and is not pre-authenticated.
+         */
+        McpPlan: {
+            id: string;
+            /** @enum {string} */
+            kind: "products_bulk" | "variations_bulk" | "destructive" | "over_budget" | "customer_export";
+            tool: string;
+            /** @enum {integer} */
+            tier: 2 | 3;
+            status: components["schemas"]["McpPlanStatus"];
+            /** @enum {string|null} */
+            approval_reason: "customer_export" | "over_budget" | null;
+            rendered: components["schemas"]["McpPlanRendered"];
+            operations: {
+                idx: number;
+                route: string;
+                item_count: number;
+            }[];
+            /** @description Customer exports only. */
+            export?: {
+                fields: components["schemas"]["McpExportField"][];
+                count: number;
+                served: number;
+            };
+            /** Format: date-time */
+            expires_at: string;
+            approval_url: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** Format: date-time */
+            applied_at: string | null;
+            result: null | {
+                /** @description Items applied (rows served for an export). */
+                applied: number;
+                skipped: {
+                    id: number;
+                    reason: string;
+                }[];
+                failed: {
+                    idx: number;
+                    error: string;
+                }[];
+            };
+        };
+        /**
+         * AiApprovalSummary
+         * @description A plan on the approvals list (`docs/mcp.md` §4.6) with its requester and connection.
+         */
+        AiApprovalSummary: components["schemas"]["McpPlan"] & {
+            requester: {
+                id: number;
+                name: string | null;
+            };
+            client_name: string | null;
+            can_approve: boolean;
+        };
+        /**
+         * AiApproval
+         * @description One plan on its approval page (`docs/mcp.md` §7.3). `rendered` is rebuilt from the stored operations and the current database state while the plan is open. `ai_note` is text the AI app wrote; show it apart, labelled as not checked by Raayti.
+         */
+        AiApproval: {
+            plan: components["schemas"]["McpPlan"];
+            rendered: components["schemas"]["McpPlanRendered"];
+            can_approve: boolean;
+            requester: {
+                id: number;
+                name: string | null;
+            };
+            client_name: string | null;
+            ai_note: string | null;
+        };
+        /**
+         * AiActivityEntry
+         * @description One request an AI connection made (`docs/mcp.md` §4.5), with the audit rows it wrote (`changes`, joined on `payload.mcp.request_id`).
+         */
+        AiActivityEntry: {
+            id: number;
+            connection: {
+                id: number;
+                name: string | null;
+            };
+            member: {
+                id: number;
+                name: string | null;
+            };
+            tool: string | null;
+            route_name: string | null;
+            method: string;
+            status: number;
+            error_code: string | null;
+            duration_ms: number;
+            /** @description The plan's `mpl_` handle. */
+            plan_id: string | null;
+            plan_op: number | null;
+            /** @description Customer rows the request served. */
+            pii_rows: number;
+            /** Format: date-time */
+            occurred_at: string;
+            changes: {
+                action: string;
+                entity_kind: string;
+                entity_id: number | null;
+            }[];
+        };
+        /**
+         * AiConnectionEvent
+         * @description An AI connection created or revoked, from the shop's audit log (`docs/mcp.md` §4.5).
+         */
+        AiConnectionEvent: {
+            id: number;
+            action: string;
+            connection: {
+                id: number | null;
+                name: string | null;
+            };
+            actor: null | {
+                id: number;
+                name: string | null;
+            };
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            occurred_at: string;
+        };
+        /**
+         * McpPlanCreate
+         * @description `POST /api/v1/admin/mcp/plans` (`docs/mcp.md` §4.6). Write kinds send `operations` (≤ 50, each on a route the kind allows, with only the fields of its declared change set; ≤ 100 items each); `customer_export` sends `query` and `fields`. The whole body is at most 256 KB. Any `tier` sent is ignored.
+         */
+        McpPlanCreate: {
+            /** @enum {string} */
+            kind: "products_bulk" | "variations_bulk" | "destructive" | "over_budget" | "customer_export";
+            tool: string;
+            ai_note?: string;
+            operations?: {
+                /** @description Route name, e.g. `admin.products.batch`. */
+                route: string;
+                /** @enum {string} */
+                method: "POST" | "PUT" | "PATCH" | "DELETE";
+                /** @description The concrete path, e.g. `/api/v1/admin/products/batch`. */
+                path: string;
+                /** @description The exact body the apply request will send. */
+                body?: unknown;
+            }[];
+            query?: components["schemas"]["McpCustomerExportQuery"];
+            fields?: components["schemas"]["McpExportField"][];
+        };
+        /**
+         * McpExportPage
+         * @description One server-side page of an approved customer export (`docs/mcp.md` §5.5): up to 100 rows with only the approved fields (plus `id`), how many were served so far, how many remain, and whether the export is done.
+         */
+        McpExportPage: {
+            rows: {
+                id: number;
+                name?: string;
+                phone?: string | null;
+                email?: string | null;
+                address?: string | null;
+                city?: string | null;
+                orders_count?: number;
+                /** @description Rial. */
+                total_spent?: number;
+                tags?: string[];
+            }[];
+            served: number;
+            remaining: number;
+            done: boolean;
         };
         /**
          * AiBudgetLimits
@@ -25121,6 +25644,424 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminAiApprovalsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                status?: components["schemas"]["McpPlanStatus"];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of plans. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiApprovalSummary"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminAiApprovalsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiApproval"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminAiApprovalsApprove: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reauth_token?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The approved plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiApproval"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description The plan's deadline passed (`E_MCP_PLAN_EXPIRED`). */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["BasicMessage"][];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminAiApprovalsDeny: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The denied plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiApproval"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminAiActivityIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                scope?: "mine" | "all";
+                pii?: boolean;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiActivityEntry"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminAiActivityConnections: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                scope?: "mine" | "all";
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiConnectionEvent"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminMcpPlansStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpPlanCreate"];
+            };
+        };
+        responses: {
+            /** @description The plan, previewed (tier 2) or awaiting approval (tier 3). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpPlan"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminMcpPlansShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpPlan"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminMcpPlansClaim: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plan, now applying. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpPlan"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description The plan's deadline passed (`E_MCP_PLAN_EXPIRED`). */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["BasicMessage"][];
+                    };
+                };
+            };
+        };
+    };
+    adminMcpPlansComplete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The closed plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpPlan"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    adminMcpPlansExportNext: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpExportPage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description The plan's deadline passed (`E_MCP_PLAN_EXPIRED`). */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["BasicMessage"][];
+                    };
+                };
+            };
         };
     };
     adminAiPolicyShow: {
