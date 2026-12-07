@@ -25,12 +25,20 @@ const output = z.object({
     policy: z.object({ enabled: z.boolean(), staff_mode: z.enum(["off", "read", "read_write"]) }),
     now: dateOutput,
     timezone: z.string(),
-    today: z.object({
-        orders: z.number().nullable(),
-        revenue: moneyOutput.nullable(),
-        pending_orders: z.number().nullable(),
-        low_stock: z.number().nullable(),
+    today: z.object({ orders: z.number().nullable(), revenue: moneyOutput.nullable() }),
+    open_orders: z.object({
+        to_fulfil: z
+            .number()
+            .nullable()
+            .describe(
+                "Orders right now in «در حال پردازش» (processing) or «در انتظار بررسی» (on_hold): paid or confirmed, not yet shipped.",
+            ),
+        awaiting_payment: z
+            .number()
+            .nullable()
+            .describe("Orders right now in «در انتظار پرداخت» (status pending): placed, not paid yet."),
     }),
+    low_stock_bestsellers: z.number().nullable().describe("Best-selling products at or under their low-stock threshold."),
     budgets_today: z.record(z.string(), z.object({ used: z.number(), limit: z.number().nullable() })),
     capabilities: z.array(z.string()),
     toolsets: z.array(z.string()),
@@ -88,8 +96,9 @@ export const shopOverview: ToolDefinition<typeof input, typeof output> = {
         const raw = context.raw;
         const kpis = dashboard?.data?.data?.kpis;
         const statusCounts = counts?.data?.data;
-        const pending =
+        const toFulfil =
             statusCounts === undefined ? null : (num(statusCounts.processing) ?? 0) + (num(statusCounts.on_hold) ?? 0);
+        const awaitingPayment = statusCounts === undefined ? null : (num(statusCounts.pending) ?? 0);
 
         const budgets: Record<string, { used: number; limit: number | null }> = {};
         for (const [metric, value] of Object.entries(raw.budgets_today ?? {})) {
@@ -113,9 +122,9 @@ export const shopOverview: ToolDefinition<typeof input, typeof output> = {
             today: {
                 orders: num(kpis?.orders_today?.value),
                 revenue: maybeMoneyOut(num(kpis?.revenue_today?.value), context.money),
-                pending_orders: pending,
-                low_stock: num(dashboard?.data?.data?.low_stock_bestsellers),
             },
+            open_orders: { to_fulfil: toFulfil, awaiting_payment: awaitingPayment },
+            low_stock_bestsellers: num(dashboard?.data?.data?.low_stock_bestsellers),
             budgets_today: budgets,
             capabilities: Array.isArray(raw.member?.capabilities) ? raw.member.capabilities : [...grant.capabilities].sort(),
             toolsets: [...ctx.toolsets],
@@ -129,9 +138,12 @@ export const shopOverview: ToolDefinition<typeof input, typeof output> = {
         const today: string[] = [];
         if (structured.today.orders !== null) today.push(`${structured.today.orders} orders`);
         if (structured.today.revenue !== null) today.push(`revenue ${structured.today.revenue.display}`);
-        if (structured.today.pending_orders !== null) today.push(`${structured.today.pending_orders} orders to fulfil`);
-        if (structured.today.low_stock !== null) today.push(`${structured.today.low_stock} best sellers low on stock`);
         if (today.length > 0) parts.push(`Today: ${today.join(", ")}.`);
+        const open: string[] = [];
+        if (toFulfil !== null) open.push(`${toFulfil} orders to fulfil (processing or on hold)`);
+        if (awaitingPayment !== null) open.push(`${awaitingPayment} awaiting payment (status pending)`);
+        if (structured.low_stock_bestsellers !== null) open.push(`${structured.low_stock_bestsellers} best sellers low on stock`);
+        if (open.length > 0) parts.push(`Right now: ${open.join(", ")}.`);
         if (!structured.policy.enabled) parts.push("The owner turned AI access off for this shop.");
         parts.push(`Tool groups: ${structured.toolsets.join(", ") || "none"}.`);
         return ok(structured, parts.join(" "));

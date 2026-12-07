@@ -55,9 +55,9 @@ const input = z
             .string()
             .trim()
             .min(1)
-            .max(16)
+            .max(40)
             .optional()
-            .describe("Shipping province code (as the shop's address data stores it)."),
+            .describe("Ship-to province: a name in Persian or English («تهران», «اصفهان», Tehran) or a code (IR-24)."),
         created_from: dateInput.optional(),
         created_to: dateInput.optional(),
         period: presetInput
@@ -165,6 +165,13 @@ function customerStub(row: Record<string, unknown>): { id: number | null; name: 
     return { id: num(row.customer_id) ?? num(customer?.id), name: clip(name || "—", 120) };
 }
 
+/** The API sends the ship-to province as a region (`{ id, code, name }`) named in the request locale. */
+function provinceName(value: unknown): string | null {
+    if (value === null || typeof value !== "object") return null;
+    const region = value as { name?: unknown; code?: unknown };
+    return text(region.name) ?? text(region.code);
+}
+
 function toItem(row: Record<string, unknown>, context: ShopContext, ctx: ToolContext): Item {
     const orderId = num(row.id) ?? 0;
     const note = row.customer_note;
@@ -176,7 +183,7 @@ function toItem(row: Record<string, unknown>, context: ShopContext, ctx: ToolCon
         total: maybeMoneyOut(num(row.grand_total), context.money),
         customer: customerStub(row),
         city: text(row.shipping_city),
-        province: text(row.shipping_province) ?? text(row.shipping_state) ?? null,
+        province: provinceName(row.shipping_province),
         items_count: num(row.item_count),
         created_at: maybeDateOut(text(row.created_at), context.timezone),
         has_note: row.has_note === true || (typeof note === "string" && note.trim().length > 0),

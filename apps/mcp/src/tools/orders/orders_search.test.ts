@@ -17,7 +17,7 @@ const order = {
     customer_id: 8,
     customer: { id: 8, first_name: "علی", last_name: "رضایی", email: "ali@example.com", phone: "09121234567" },
     shipping_city: "تهران",
-    shipping_state: "THR",
+    shipping_province: { id: 8, country_code: "IR", code: "IR-24", name: "تهران" },
     item_count: 2,
     customer_note: "لطفا زنگ بزنید",
     created_at: "2026-12-06T07:00:00.000Z",
@@ -49,6 +49,11 @@ describe("orders_search params", () => {
         });
     });
 
+    it("passes a province name or code through for the API to resolve", () => {
+        expect(parse({ province: "استان اصفهان" })).toMatchObject({ province: "استان اصفهان" });
+        expect(parse({ province: "IR-24" })).toMatchObject({ province: "IR-24" });
+    });
+
     it("turns a period preset into shop-zone instants", () => {
         expect(parse({ period: "today" })["filter[]"]).toEqual([
             "created_at:gte:2026-12-06T20:30:00.000Z",
@@ -77,7 +82,7 @@ describe("orders_search", () => {
             total: expect.objectContaining({ rial: 25_000_000, toman: 2_500_000 }),
             customer: { id: 8, name: "علی رضایی" },
             city: "تهران",
-            province: "THR",
+            province: "تهران",
             items_count: 2,
             created_at: expect.objectContaining({ jalali: "1405-09-15" }),
             has_note: true,
@@ -87,6 +92,15 @@ describe("orders_search", () => {
         expect(JSON.stringify(out)).not.toContain("09121234567");
         expect(out.counts_by_status).toEqual({ processing: 4, on_hold: 1, completed: 90 });
         expect(out.next_cursor).toBeNull();
+    });
+
+    it("answers no province when the API sends none", async () => {
+        const api = stubApi({
+            "admin.orders.index": { data: [{ ...order, shipping_province: null }], meta: { total: 1 } },
+            "admin.orders.counts": { data: {} },
+        });
+        const out = await runOk(ordersSearch, {}, makeCtx(api));
+        expect(out.items[0]!.province).toBeNull();
     });
 
     it("still lists orders when the counts call fails", async () => {

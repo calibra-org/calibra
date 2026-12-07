@@ -25,7 +25,7 @@ describe("shop_overview", () => {
         "admin.reports.dashboard": {
             data: { kpis: { orders_today: { value: 12 }, revenue_today: { value: 45_000_000 } }, low_stock_bestsellers: 2 },
         },
-        "admin.orders.counts": { data: { processing: 4, on_hold: 1, completed: 90 } },
+        "admin.orders.counts": { data: { pending: 3, processing: 4, on_hold: 1, completed: 90 } },
     });
 
     it("answers the shop, the member, the clock in Jalali and today's numbers", async () => {
@@ -35,12 +35,11 @@ describe("shop_overview", () => {
         const out = await runOk(shopOverview, {}, ctx);
         expect(out.shop).toEqual({ slug: "volta", name: "ولتا", storefront_url: "https://volta.raayti.com" });
         expect(out.member).toEqual({ name: "Sara", role: "owner" });
-        expect(out.today).toMatchObject({
-            orders: 12,
-            pending_orders: 5,
-            low_stock: 2,
-            revenue: { rial: 45_000_000, toman: 4_500_000 },
-        });
+        expect(out.today).toMatchObject({ orders: 12, revenue: { rial: 45_000_000, toman: 4_500_000 } });
+        expect(out.open_orders).toEqual({ to_fulfil: 5, awaiting_payment: 3 });
+        expect(out.low_stock_bestsellers).toBe(2);
+        expect(out.__text).toContain("5 orders to fulfil");
+        expect(out.__text).toContain("3 awaiting payment");
         expect(out.budgets_today).toEqual({ customer_rows: { used: 3, limit: 500 } });
         expect(out.admin_url).toBe("https://dashboard.raayti.test/volta/dashboard");
         expect(out.__text).toContain("ولتا");
@@ -65,7 +64,9 @@ describe("shop_overview", () => {
         grant.capabilities = new Set(["catalog.manage"]);
         const api = stubApi(routes());
         const out = await runOk(shopOverview, {}, makeCtx(api, grant));
-        expect(out.today).toEqual({ orders: null, revenue: null, pending_orders: null, low_stock: null });
+        expect(out.today).toEqual({ orders: null, revenue: null });
+        expect(out.open_orders).toEqual({ to_fulfil: null, awaiting_payment: null });
+        expect(out.low_stock_bestsellers).toBeNull();
         expect(api.calls.map((call) => call.route)).not.toContain("admin.orders.counts");
     });
 });
