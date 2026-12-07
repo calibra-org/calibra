@@ -4,16 +4,44 @@ import type { AuthClientResponse, GuardContract } from "@adonisjs/auth/types";
 import { Secret } from "@adonisjs/core/helpers";
 import type { HttpContext } from "@adonisjs/core/http";
 import logger from "@adonisjs/core/services/logger";
+import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
-import { MEMBER_ROLES } from "#authz/roles";
+import { MEMBER_ROLES, type MemberRole } from "#authz/roles";
+import { AiErrors } from "#exceptions/ai_error";
+import { sameSecret } from "#middleware/mcp_service_middleware";
 import Account from "#models/account";
 import User from "#models/user";
+import { ASSERTION_PREFIX, MCP_HEADERS, verifyAssertion } from "#services/ai/assertion";
+import type { GrantAccess, GrantKind, McpRequestContext } from "#services/ai/grant_types";
+import { isMcpInternalPeer, mcpAssertionKey, mcpEnabled, mcpServiceSecret } from "#services/ai/mcp_config";
+import { recordAssertionFailure } from "#services/ai/mcp_metrics";
+import { effectiveGrantAccess, loadAiPolicy } from "#services/ai/policy_defaults";
+import { trackMcpWrite } from "#services/ai/request_log";
+import { recordSecurityEvent } from "#services/ai/security_events";
+import { MCP_GRANT_IDLE_DAYS } from "#services/ai/tokens";
+import { claimLastUsedWrite } from "#services/auth/access_tokens_provider";
 import { impersonationOf } from "#services/auth/impersonation";
 import { ephemeralStore } from "#services/ephemeral_store";
 import { tenantRequestStats } from "#services/platform/tenant_request_stats";
-import { maybeTenantContext } from "#services/tenant_context";
+import { maybeTenantContext, type TenantStore } from "#services/tenant_context";
 import { TenantNotFoundException } from "#services/tenant_not_found";
+
+/** The request transaction the guard reads on. */
+type RequestTrx = Awaited<ReturnType<TenantStore["ensure"]>>;
+
+/** The `oauth_grants` columns the `mga_` branch reads. */
+interface GrantRow {
+    id: number | string;
+    kind: string;
+    access: string;
+    account_id: number | string;
+    user_id: number | string;
+    client_id: number | string | null;
+    name: string;
+    last_used_at: Date | string;
+    revoked_at: Date | null;
+}
 
 /** Seconds a "seen today" marker lives (one UTC day). */
 const SEEN_TTL_SECONDS = 86_400;
@@ -104,16 +132,11 @@ export class StaffGuard implements GuardContract<StaffUser> {
         this.authenticationAttempted = true;
 
         const [type, raw] = this.ctx.request.header("authorization", "")!.split(" ");
-        if (!type || type.toLowerCase() !== "bearer" || !raw || !raw.startsWith(ACCOUNT_TOKEN_PREFIX)) throw unauthorized();
+        if (!type || type.toLowerCase() !== "bearer" || !raw) throw unauthorized();
+        if (raw.startsWith(ASSERTION_PREFIX)) return this.authenticateGrant(raw);
+        if (!raw.startsWith(ACCOUNT_TOKEN_PREFIX)) throw unauthorized();
 
-        const store = maybeTenantContext();
-        if (!store) {
-            throw new Error("The staff guard needs a tenant context: it is mounted on a tenant-less route");
-        }
-        const trx = await store.ensure();
-        if (trx.connectionName !== "postgres") {
-            throw new Error(`The staff guard runs only on the shared database, not on ${trx.connectionName} (§3.12)`);
-        }
+        const { store, trx } = await this.requestTransaction();
 
         const token = await Account.accessTokens.verify(new Secret(raw));
         if (!token) throw unauthorized();
@@ -143,6 +166,188 @@ export class StaffGuard implements GuardContract<StaffUser> {
         this.isAuthenticated = true;
         await this.recordActivity(user, store.tenantId, trx);
         return user;
+    }
+
+    /** The request's tenant store and its transaction on the shared database (else a programming error). */
+    private async requestTransaction(): Promise<{ store: TenantStore; trx: RequestTrx }> {
+        const store = maybeTenantContext();
+        if (!store) {
+            throw new Error("The staff guard needs a tenant context: it is mounted on a tenant-less route");
+        }
+        const trx = await store.ensure();
+        if (trx.connectionName !== "postgres") {
+            throw new Error(`The staff guard runs only on the shared database, not on ${trx.connectionName} (§3.12)`);
+        }
+        return { store, trx };
+    }
+
+    /**
+     * A refused grant request (`docs/mcp.md` §4.9.2, steps 1–3): the assertion-failure counter, a
+     * throttled `assertion_rejected` security event, and the 401 (`E_MCP_GRANT_REVOKED` for a revoked
+     * or idle grant or token).
+     */
+    private rejectGrant(reason: string, detail: { tenantId?: number; grantId?: number; revoked?: boolean } = {}): Error {
+        recordAssertionFailure(reason);
+        recordSecurityEvent({
+            event: "assertion_rejected",
+            reason,
+            tenantId: detail.tenantId ?? null,
+            grantId: detail.grantId ?? null,
+            ip: this.ctx.request.request.socket?.remoteAddress ?? null,
+            detail: { path: this.ctx.request.url() },
+        });
+        return detail.revoked ? AiErrors.grantRevoked() : unauthorized();
+    }
+
+    /**
+     * The `mga_` branch (`docs/mcp.md` §4.9.2): a grant request from `apps/mcp`. In order:
+     *  1. the raw socket peer (not `ip()`) is inside `MCP_INTERNAL_CIDR` and `X-Raayti-Mcp-Service`
+     *     matches the service secret; the network, the secret and the MAC together are the gate;
+     *  2. the assertion's MAC, version and window, its `tid` equal to the request's shop and its `rid`
+     *     equal to `X-Raayti-Mcp-Request`;
+     *  3. on the request transaction, with explicit id **and** tenant filters: the token row is live
+     *     and belongs to the grant; the grant is live, not idle, and matches the claims; its client is
+     *     not blocked;
+     *  4. the account is not deactivated and its live membership is the grant's membership (else the
+     *     shared 404);
+     *  5. the AI policy: off → 403 `E_AI_DISABLED`; staff under `staff_mode: off` → 403
+     *     `E_AI_STAFF_ACCESS`;
+     *  6. `ctx.mcp` is set and the membership becomes `ctx.auth.user` (no token on
+     *     `currentAccessToken`, no admin-login bookkeeping); the grant's `last_used_at` is bumped
+     *     after the request moves on, at most once a minute.
+     */
+    private async authenticateGrant(raw: string): Promise<StaffUser> {
+        const request = this.ctx.request;
+        const secret = mcpServiceSecret();
+        const key = mcpAssertionKey();
+        if (!mcpEnabled() || secret === null || key === null) throw this.rejectGrant("mcp_disabled");
+        if (!isMcpInternalPeer(request.request.socket?.remoteAddress)) throw this.rejectGrant("peer");
+        if (!sameSecret(request.header(MCP_HEADERS.service), secret)) throw this.rejectGrant("secret");
+
+        const verified = verifyAssertion(key, raw);
+        if (!verified.ok) throw this.rejectGrant(verified.reason);
+        const claims = verified.payload;
+        const { store, trx } = await this.requestTransaction();
+        if (!Number.isSafeInteger(claims.tid) || BigInt(claims.tid) !== store.tenantId) throw this.rejectGrant("tenant");
+        const requestId = request.header(MCP_HEADERS.request);
+        if (!requestId || claims.rid !== requestId) throw this.rejectGrant("request_id");
+        const tool = request.header(MCP_HEADERS.tool)?.trim() ?? "";
+        if (tool === "" || tool.length > 64) throw this.rejectGrant("headers");
+
+        const tenantId = String(store.tenantId);
+        const at = { tenantId: claims.tid, grantId: claims.gid };
+        const now = Date.now();
+        const tokenTable = claims.tk === "personal" ? "mcp_personal_tokens" : "oauth_access_tokens";
+        const tokenRow = (await trx
+            .from(tokenTable)
+            .where("id", String(claims.tok))
+            .where("tenant_id", tenantId)
+            .select(claims.tk === "personal" ? ["grant_id", "expires_at"] : ["grant_id", "expires_at", "revoked_at"])
+            .first()) as { grant_id: number | string; expires_at: Date | null; revoked_at?: Date | null } | null;
+        if (!tokenRow || Number(tokenRow.grant_id) !== claims.gid) throw this.rejectGrant("token_unknown", at);
+        if (tokenRow.revoked_at) throw this.rejectGrant("token_revoked", { ...at, revoked: true });
+        if (tokenRow.expires_at && new Date(tokenRow.expires_at).getTime() <= now) {
+            throw this.rejectGrant("token_expired", { ...at, revoked: true });
+        }
+
+        const grant = (await trx
+            .from("oauth_grants")
+            .where("id", String(claims.gid))
+            .where("tenant_id", tenantId)
+            .select("id", "kind", "access", "account_id", "user_id", "client_id", "name", "last_used_at", "revoked_at")
+            .first()) as GrantRow | null;
+        if (!grant) throw this.rejectGrant("grant_unknown", at);
+        if (Number(grant.account_id) !== claims.aid || Number(grant.user_id) !== claims.uid) {
+            throw this.rejectGrant("claims", at);
+        }
+        if (grant.revoked_at) throw this.rejectGrant("grant_revoked", { ...at, revoked: true });
+        const lastUsed = new Date(grant.last_used_at).getTime();
+        if (lastUsed < now - MCP_GRANT_IDLE_DAYS * 86_400_000) throw this.rejectGrant("idle_expired", { ...at, revoked: true });
+
+        let clientName: string | null = null;
+        if (grant.client_id !== null) {
+            const client = (await trx
+                .from("oauth_clients")
+                .where("id", String(grant.client_id))
+                .select("client_name", "blocked_at")
+                .first()) as { client_name: string; blocked_at: Date | null } | null;
+            if (!client || client.blocked_at) throw this.rejectGrant("client_blocked", { ...at, revoked: true });
+            clientName = client.client_name;
+        }
+
+        const account = await Account.query({ client: trx })
+            .apply((scopes) => scopes.summary())
+            .where("id", String(grant.account_id))
+            .first();
+        if (!account || account.deactivatedAt) throw unauthorized();
+        const membership = (await User.query({ client: trx })
+            .where("tenant_id", tenantId)
+            .where("account_id", String(account.id))
+            .whereIn("role", [...MEMBER_ROLES])
+            .whereNull("deleted_at")
+            .first()) as User | null;
+        if (!membership || Number(membership.id) !== Number(grant.user_id)) throw new TenantNotFoundException();
+
+        const role = membership.role as MemberRole;
+        const policy = await loadAiPolicy(trx, tenantId);
+        if (!policy.enabled) throw AiErrors.disabled();
+        if (role === "staff" && policy.staffMode === "off") throw AiErrors.staffAccess();
+
+        const planId = request.header(MCP_HEADERS.plan)?.trim();
+        const opHeader = request.header(MCP_HEADERS.op)?.trim();
+        const op = opHeader !== undefined && /^\d{1,5}$/.test(opHeader) ? Number(opHeader) : -1;
+        const access = grant.access as GrantAccess;
+        const mcp: McpRequestContext = {
+            grant: {
+                id: Number(grant.id),
+                kind: grant.kind as GrantKind,
+                access,
+                tenantId: claims.tid,
+                accountId: Number(grant.account_id),
+                userId: Number(grant.user_id),
+                role,
+                clientId: grant.client_id === null ? null : Number(grant.client_id),
+                clientName: clientName ?? grant.name,
+                tokenKind: claims.tk,
+                tokenId: claims.tok,
+            },
+            effectiveAccess: effectiveGrantAccess(access, role, policy.staffMode),
+            clientId: grant.client_id === null ? null : Number(grant.client_id),
+            clientName: clientName ?? grant.name,
+            tool,
+            requestId,
+            plan: planId ? { publicId: planId, op } : null,
+            policy: {
+                enabled: policy.enabled,
+                staffMode: policy.staffMode,
+                selfApprove: policy.selfApprove,
+                unverifiedClients: policy.unverifiedClients,
+                mediaImportHosts: policy.mediaImportHosts,
+                budgets: policy.budgets,
+            },
+        };
+        this.ctx.mcp = mcp;
+
+        const user = membership as unknown as StaffUser;
+        this.user = user as ApiTokensGuard["user"];
+        this.account = account;
+        this.isAuthenticated = true;
+        this.touchGrant(Number(grant.id), tenantId, grant.last_used_at);
+        return user;
+    }
+
+    /** Bumps the grant's idle clock after the request moves on, at most once a minute per grant (§3.2). */
+    private touchGrant(grantId: number, tenantId: string, lastUsedAt: Date | string): void {
+        if (!claimLastUsedWrite(`oauth_grants:${grantId}`, lastUsedAt)) return;
+        trackMcpWrite("oauth_grants.last_used_at", () =>
+            db
+                .connection("postgres_admin")
+                .from("oauth_grants")
+                .where("id", grantId)
+                .where("tenant_id", tenantId)
+                .whereNull("revoked_at")
+                .update({ last_used_at: new Date() }),
+        );
     }
 
     /**

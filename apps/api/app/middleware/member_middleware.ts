@@ -81,41 +81,46 @@ export default class MemberMiddleware {
     async handle(ctx: HttpContext, next: NextFn, options: MemberGateOptions) {
         const method = ctx.request.method();
         if (options.mcp === "only" && !ctx.mcp) throw AiErrors.routeNotFound();
-        const min = requiredRole(options, method);
         if (ctx.auth.authenticatedViaGuard !== "staff" || !ctx.auth.user) {
             throw new errors.E_UNAUTHORIZED_ACCESS("Unauthorized access", { guardDriverName: "access_tokens" });
         }
-        const user = ctx.auth.user;
-        if (!atLeast(user.role, min)) throw roleRequired(ctx, min);
-        if (options.impersonation === "refuse" && impersonationOf(user.currentAccessToken) !== null) {
-            throw new StaffRuleException(
-                "E_IMPERSONATION_SCOPE",
-                ctx.i18n.t(
-                    "messages.errors.staff.impersonation_scope",
-                    {},
-                    "This is not available while you are signed in as a shop member from the console.",
-                ),
-                403,
-            );
-        }
-        if (ctx.mcp) {
-            assertMcpGate(options, method);
-            if (!ctx.mcp.policyEnforced) {
-                ctx.mcp.policyEnforced = true;
-                return enforceMcpPolicy(ctx, next);
+        const check = () => {
+            if (ctx.mcp) assertMcpGate(options);
+            const min = requiredRole(options, method);
+            const user = ctx.auth.user!;
+            if (!atLeast(user.role, min)) throw roleRequired(ctx, min);
+            if (options.impersonation === "refuse" && impersonationOf(user.currentAccessToken) !== null) {
+                throw new StaffRuleException(
+                    "E_IMPERSONATION_SCOPE",
+                    ctx.i18n.t(
+                        "messages.errors.staff.impersonation_scope",
+                        {},
+                        "This is not available while you are signed in as a shop member from the console.",
+                    ),
+                    403,
+                );
             }
+        };
+        /**
+         * A grant request: the first gate of the chain runs `enforceMcpPolicy` around the rest (its own
+         * checks included, so their refusals are logged); every later gate re-checks the never-list.
+         */
+        if (ctx.mcp && !ctx.mcp.policyEnforced) {
+            ctx.mcp.policyEnforced = true;
+            return enforceMcpPolicy(ctx, next, check);
         }
+        check();
         return next();
     }
 }
 
 /**
  * The per-gate MCP checks, run on every `member` invocation of a grant request (routes stack gates):
- * `mcp: "refuse"`, and the capability this gate asks for (`can`, or `write` on a write) on the
- * never-list. Both answer 403 `E_MCP_ROUTE_FORBIDDEN`.
+ * `mcp: "refuse"`, and the capabilities this gate names (`can`, and `write` whatever the method) on
+ * the never-list. Both answer 403 `E_MCP_ROUTE_FORBIDDEN`.
  */
-export function assertMcpGate(options: MemberGateOptions, method: string): void {
+export function assertMcpGate(options: MemberGateOptions): void {
     if (options.mcp === "refuse") throw AiErrors.routeForbidden();
     if (isMcpNever(options.can)) throw AiErrors.routeForbidden();
-    if (options.write && !isReadMethod(method) && isMcpNever(options.write)) throw AiErrors.routeForbidden();
+    if (isMcpNever(options.write)) throw AiErrors.routeForbidden();
 }
