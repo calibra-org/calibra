@@ -18,8 +18,8 @@ description: >
     `grand_total`, `date_paid_at`, `date_completed_at`.
 
 
-    Two extras outside the TableView grammar: `q` is a free-text search across
-    `billing_email`, `order_number`, and `id`. `trashed=true` flips the soft-delete scope so
+    Extras outside the TableView grammar: `q` is a free-text search across
+    `billing_email`, `order_number`, and `id`; `province` narrows to one ship-to province. `trashed=true` flips the soft-delete scope so
     only deleted orders are returned (default scope excludes deleted rows).
 
 
@@ -51,6 +51,15 @@ parameters:
           given countries via a `whereExists` subquery (not a TableView column WHERE).
       required: false
       schema: { type: string }
+    - name: province
+      in: query
+      description: >
+          Orders shipped to one province: its region id, code (`IR-24`) or name in Persian or
+          English («تهران», «استان تهران», `Tehran`). Matches the ship-to address the row shows
+          (the shipping address, else the billing one). A value that names no province returns no
+          orders.
+      required: false
+      schema: { type: string, maxLength: 40 }
 
 responses:
     "200":
@@ -81,6 +90,11 @@ responses:
                                     billing_phone: { type: [string, "null"] }
                                     shipping_city: { type: [string, "null"] }
                                     shipping_country: { type: [string, "null"] }
+                                    shipping_province:
+                                        description: The ship-to address's province, named in the request locale; null when the address has none.
+                                        oneOf:
+                                            - $ref: "../../../common/components/schemas/Region.yaml"
+                                            - type: "null"
                                     billing_email: { type: [string, "null"] }
                                     grand_total: { $ref: "../../../common/components/schemas/Money.yaml" }
                                     items_total: { type: integer }

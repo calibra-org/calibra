@@ -8,6 +8,7 @@ import { UserFactory } from "#factories/user_factory";
 import Customer from "#models/customer";
 import Order from "#models/order";
 import OrderAddress from "#models/order_address";
+import Region from "#models/region";
 import { createTaxableProduct } from "#tests/helpers/cart";
 import { makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
 
@@ -329,6 +330,64 @@ test.group("GET /api/v1/admin/orders (filters)", (group) => {
         const multiIds = (multi.body().data as Array<{ id: number }>).map((row) => row.id);
         assert.includeMembers(multiIds, [Number(orderIR.id), Number(orderDE.id)]);
         assert.notInclude(multiIds, Number(orderFR.id));
+    });
+});
+
+test.group("GET /api/v1/admin/orders?province", (group) => {
+    group.each.setup(async () => {
+        await resetPhase05();
+    });
+
+    test("filters by the ship-to province by name, code or id, and names it on each row", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const product = await createTaxableProduct({ regularPrice: 500_000 });
+        const tehran = await Region.findByOrFail("code", "IR-24");
+        const isfahan = await Region.findByOrFail("code", "IR-11");
+        const mk = () => makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 500_000 });
+        const address = (orderId: number, kind: "billing" | "shipping", regionId: number) =>
+            OrderAddress.create({
+                orderId,
+                kind,
+                firstName: "A",
+                lastName: "B",
+                addressLine1: "x",
+                city: "c",
+                country: "IR",
+                regionId,
+            });
+        /** Billed and shipped to Tehran; billed in Tehran but shipped to Isfahan; billing only, in Isfahan. */
+        const toTehran = await mk();
+        await address(Number(toTehran.id), "billing", Number(tehran.id));
+        await address(Number(toTehran.id), "shipping", Number(tehran.id));
+        const shippedToIsfahan = await mk();
+        await address(Number(shippedToIsfahan.id), "billing", Number(tehran.id));
+        await address(Number(shippedToIsfahan.id), "shipping", Number(isfahan.id));
+        const billedInIsfahan = await mk();
+        await address(Number(billedInIsfahan.id), "billing", Number(isfahan.id));
+
+        const ids = async (province: string) => {
+            const response = await client.get("/api/v1/admin/orders").qs({ province }).loginAs(admin);
+            response.assertStatus(200);
+            response.assertAgainstApiSpec();
+            return (response.body().data as Array<{ id: number }>).map((row) => row.id).sort((a, b) => a - b);
+        };
+        const isfahanOrders = [Number(shippedToIsfahan.id), Number(billedInIsfahan.id)].sort((a, b) => a - b);
+        assert.deepEqual(await ids("تهران"), [Number(toTehran.id)]);
+        assert.deepEqual(await ids("استان اصفهان"), isfahanOrders);
+        assert.deepEqual(await ids("isfahan"), isfahanOrders);
+        assert.deepEqual(await ids("IR-24"), [Number(toTehran.id)]);
+        assert.deepEqual(await ids(String(isfahan.id)), isfahanOrders);
+        assert.deepEqual(await ids("آتلانتیس"), []);
+
+        const list = await client.get("/api/v1/admin/orders").loginAs(admin);
+        const rows = list.body().data as Array<{ id: number; shipping_province: { code: string; name: string } | null }>;
+        const row = (id: number) => rows.find((entry) => entry.id === id)?.shipping_province;
+        assert.deepInclude(row(Number(shippedToIsfahan.id)), { code: "IR-11", name: "اصفهان" });
+        assert.deepInclude(row(Number(billedInIsfahan.id)), { code: "IR-11" });
+
+        const english = await client.get("/api/v1/admin/orders").header("Accept-Language", "en").loginAs(admin);
+        const englishRow = (english.body().data as typeof rows).find((entry) => entry.id === Number(toTehran.id));
+        assert.equal(englishRow?.shipping_province?.name, "Tehran");
     });
 });
 

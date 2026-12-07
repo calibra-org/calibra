@@ -13,10 +13,12 @@ import type OrderShippingLine from "#models/order_shipping_line";
 import type OrderStatusHistory from "#models/order_status_history";
 import type OrderTaxLine from "#models/order_tax_line";
 import type ProductImage from "#models/product_image";
+import type Region from "#models/region";
 import type User from "#models/user";
 import { pickVariantUrl } from "#services/media_variants";
 import { snapshotVariantTerms, type VariantTerm, variantLabel } from "#services/order_variant_terms";
 import { actorPayload } from "#transformers/actor";
+import { toStorefrontRegion } from "#transformers/storefront_checkout_transformer";
 
 /**
  * Window after which a terminal order (refunded/cancelled/failed/completed) automatically locks
@@ -105,9 +107,10 @@ export default class OrderTransformer extends BaseTransformer<Order> {
      * Admin orders-list row: {@link forList} plus who placed the order. `is_guest` is true only for
      * a real guest checkout (`customer_id IS NULL`); a linked shopper with no name on file is still
      * a customer, and `customer` carries the contact the admin falls back to (the phone of an OTP
-     * shopper lives on the auth user). `billing_phone` and the ship-to locality feed the list cells.
+     * shopper lives on the auth user). `billing_phone` and the ship-to locality feed the list cells;
+     * `shipping_province` needs the addresses' `region.translations` preloaded (else `null`).
      */
-    forAdminList() {
+    forAdminList(locale = "fa") {
         const order = this.resource;
         const billing = (order as Order & { billingAddress?: OrderAddress | null }).billingAddress ?? null;
         const shipping = (order as Order & { shippingAddress?: OrderAddress | null }).shippingAddress ?? null;
@@ -118,6 +121,7 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             billing_phone: nonEmpty(billing?.phone) ?? nonEmpty(shipping?.phone),
             shipping_city: nonEmpty(shipTo?.city),
             shipping_country: nonEmpty(shipTo?.country),
+            shipping_province: shipToProvince(shipTo, locale),
         };
     }
 
@@ -460,4 +464,11 @@ function serializeOrderDeliverySlot(order: Order) {
         ends_at: order.deliverySlotEndsAt,
         surcharge: Number(order.deliverySlotSurcharge ?? 0),
     };
+}
+
+/** The ship-to address's province in `locale`, when its region was preloaded. */
+function shipToProvince(address: OrderAddress | null, locale: string) {
+    if (address === null || address.regionId === null) return null;
+    const region = (address as OrderAddress & { region?: Region | null }).region ?? null;
+    return region ? toStorefrontRegion(region, locale) : null;
 }

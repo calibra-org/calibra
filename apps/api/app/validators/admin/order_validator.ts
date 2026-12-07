@@ -46,6 +46,8 @@ export const adminOrderListValidator = adminOrdersView.compileStrict({
         q: vine.string().trim().minLength(1).maxLength(120).optional(),
         trashed: vine.boolean().optional(),
         country: csvArray<string>().optional(),
+        /** A province id, code or name (`#services/orders/province_filter`). */
+        province: vine.string().trim().minLength(1).maxLength(40).optional(),
     },
 });
 

@@ -1,6 +1,7 @@
 import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
 import emitter from "@adonisjs/core/services/emitter";
+import type { ModelQueryBuilderContract } from "@adonisjs/lucid/types/model";
 import { DateTime } from "luxon";
 
 import { isOfflinePaymentMethod, isPaymentReceived } from "#enums/order_payment_status";
@@ -20,6 +21,7 @@ import { orderNotifications } from "#services/messaging/order_notifications";
 import { withRefundedTotal } from "#services/order_refunded_total";
 import { orderStateMachine } from "#services/order_state_machine";
 import { resolveVariantTerms, withVariantTerms } from "#services/order_variant_terms";
+import { resolveProvinceIds, whereShipToProvince } from "#services/orders/province_filter";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
 import { nextNumber } from "#services/tenant_numbering_service";
 import { type AdminOrdersViewQuery, adminOrdersView } from "#table_views/admin/orders";
@@ -50,6 +52,7 @@ export default class AdminOrdersController {
             q?: string;
             trashed?: boolean;
             country?: string[];
+            province?: string;
         };
 
         const builder = Order.query();
@@ -81,18 +84,22 @@ export default class AdminOrdersController {
             );
         }
 
+        if (payload.province !== undefined) whereShipToProvince(builder, await resolveProvinceIds(payload.province));
+
+        const withRegion = (address: ModelQueryBuilderContract<typeof OrderAddress>) =>
+            address.preload("region", (region) => region.preload("translations"));
         builder
             .preload("lineItems")
             .preload("couponLines")
-            .preload("billingAddress")
-            .preload("shippingAddress")
+            .preload("billingAddress", withRegion)
+            .preload("shippingAddress", withRegion)
             .preload("customer", (customer) => customer.preload("user"));
         withRefundedTotal(builder);
 
         const { data, meta } = await adminOrdersView.run<Order>(builder, payload);
 
         return {
-            data: data.map((o) => new OrderTransformer(o).forAdminList()),
+            data: data.map((o) => new OrderTransformer(o).forAdminList(ctx.i18n.locale)),
             meta,
         };
     }
