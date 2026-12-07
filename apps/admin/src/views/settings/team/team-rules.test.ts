@@ -2,7 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import { testCapabilities } from "#/test/shop-fixture";
 
-import { grantableRoles, leaveGate, ownerCount, removeGate, roleGate, transferCandidates } from "./team-rules";
+import {
+    filterMembers,
+    grantableRoles,
+    leaveGate,
+    memberIdentity,
+    ownerCount,
+    removeGate,
+    roleCounts,
+    roleGate,
+    sortMembers,
+    transferCandidates,
+} from "./team-rules";
 
 /** The team page's disable-with-reason gates (`docs/multi-workspace.md` §4.2). */
 const owner = testCapabilities();
@@ -65,5 +76,54 @@ describe("transferCandidates and ownerCount", () => {
     it("counts the owners", () => {
         expect(ownerCount(team)).toBe(2);
         expect(ownerCount([member("staff")])).toBe(0);
+    });
+});
+
+describe("member list helpers", () => {
+    const row = (id: number, role: "owner" | "admin" | "staff", over: Partial<Record<string, string | null>> = {}) => ({
+        id,
+        account_id: id,
+        role,
+        is_you: false,
+        display_name: null,
+        email: `m${id}@raayti.dev`,
+        phone: null,
+        ...over,
+    });
+
+    it("never shows one address twice", () => {
+        expect(memberIdentity(row(1, "staff"))).toMatchObject({ name: "m1@raayti.dev", detail: null });
+        expect(memberIdentity(row(2, "staff", { display_name: "Sara", phone: "09120000000" }))).toMatchObject({
+            name: "Sara",
+            detail: "m2@raayti.dev",
+        });
+        expect(memberIdentity(row(3, "staff", { email: null, phone: "09120000000" }))).toMatchObject({
+            name: "09120000000",
+            detail: null,
+        });
+        expect(memberIdentity(row(4, "staff", { email: null }))).toMatchObject({ name: "#4" });
+    });
+
+    it("sorts owners, admins, staff, then by name", () => {
+        const sorted = sortMembers([
+            row(1, "staff", { email: "b@x.y" }),
+            row(2, "owner"),
+            row(3, "staff", { email: "a@x.y" }),
+            row(4, "admin"),
+        ]);
+        expect(sorted.map((member) => member.id)).toEqual([2, 4, 3, 1]);
+    });
+
+    it("counts roles and filters by role and folded text", () => {
+        const members = [
+            row(1, "owner", { phone: "09121111111" }),
+            row(2, "staff", { display_name: "Team Lead" }),
+            row(3, "staff"),
+        ];
+        expect(roleCounts(members)).toEqual({ all: 3, owner: 1, admin: 0, staff: 2 });
+        expect(filterMembers(members, "staff", "").map((member) => member.id)).toEqual([2, 3]);
+        expect(filterMembers(members, "all", "۰۹۱۲۱").map((member) => member.id)).toEqual([1]);
+        expect(filterMembers(members, "all", "team").map((member) => member.id)).toEqual([2]);
+        expect(filterMembers(members, "owner", "team")).toEqual([]);
     });
 });

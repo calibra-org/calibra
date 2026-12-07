@@ -3,24 +3,28 @@
 import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { RecordCard } from "#/components/record/record-card";
 import { RecordHeader } from "#/components/record/record-header";
 import { RECORD_STACK, RECORD_WIDTH } from "#/components/record/record-layout";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Dialog } from "#/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
+import { SearchField } from "#/components/ui/search-field";
+import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { UserAvatar } from "#/components/UserAvatar";
-import { RefreshCw, Trash2, UserPlus } from "#/icons";
-import { formatDate } from "#/lib/format";
+import { Mail, MoreHorizontal, RefreshCw, UserPlus } from "#/icons";
+import { formatDate, formatNumber, formatRelativeDay, formatRelativeTime } from "#/lib/format";
 import { getPathname } from "#/lib/i18n/navigation";
 import { useReauth, useReauthCode } from "#/lib/queries/profile";
 import {
@@ -44,7 +48,19 @@ import { useShop } from "#/lib/shop/shop-context";
 import { cn } from "#/lib/utils";
 import { apiErrorCode } from "#/views/profile/errors";
 
-import { type Gate, grantableRoles, leaveGate, ownerCount, removeGate, roleGate, transferCandidates } from "./team-rules";
+import {
+    filterMembers,
+    type Gate,
+    grantableRoles,
+    leaveGate,
+    memberIdentity,
+    ownerCount,
+    removeGate,
+    roleCounts,
+    roleGate,
+    sortMembers,
+    transferCandidates,
+} from "./team-rules";
 
 /** The API refusals the team page explains; anything else reads as a generic failure. */
 const KNOWN_ERRORS = new Set([
@@ -61,6 +77,22 @@ const KNOWN_ERRORS = new Set([
     "E_TOO_MANY_REQUESTS",
 ]);
 
+/** A team long enough to need finding someone: below it the filter and search stay out of the way. */
+const FIND_THRESHOLD = 6;
+
+/**
+ * One column layout for member and invitation rows, so the two lists line up: who, role, activity,
+ * actions. Under `md` a row is two lines: who + actions, then the role under the name.
+ */
+const ROW_GRID =
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 md:grid-cols-[minmax(0,1fr)_9rem_11rem_4.75rem] md:gap-x-4";
+const CELL_WHO = "col-start-1 row-start-1";
+const CELL_ROLE = "col-start-1 row-start-2 ps-11 md:col-start-2 md:row-start-1 md:ps-2";
+const CELL_ACTIVITY = "max-md:hidden md:col-start-3 md:row-start-1";
+const CELL_ACTIONS = "col-start-2 row-start-1 flex items-center justify-end gap-1 md:col-start-4";
+
+type RoleFilter = MemberRole | "all";
+
 function useErrorText(): (error: unknown) => string {
     const t = useTranslations("Team.errors");
     return (error) => {
@@ -71,18 +103,18 @@ function useErrorText(): (error: unknown) => string {
 
 /**
  * Settings → Team (`/<shop>/settings/team`, `docs/multi-workspace.md` §5.2.7): the shop's members
- * with their roles, pending invitations, inviting someone by email, and the owner's danger zone
- * (hand the shop over, close it). Role changes are settle-then-persist; removals, invitations and
- * the danger zone are discrete commits behind a confirmation. Controls the caller's role cannot use
- * are disabled with the reason, never hidden; the API re-checks every rule.
+ * with their roles, pending invitations, inviting someone by email, and the membership zone (leave,
+ * and for owners: hand the shop over, close it). Role changes are settle-then-persist; removals,
+ * invitations and the zone are discrete commits behind a confirmation. Controls the caller's role
+ * cannot use are disabled with the reason, never hidden; the API re-checks every rule.
  */
 export function TeamSettings() {
     const t = useTranslations("Team");
-    const { capabilities, membership } = useShop();
     const members = useTeamMembers();
     const invitations = useTeamInvitations();
     const [inviting, setInviting] = useState(false);
     const owners = ownerCount(members.data ?? []);
+    const hasInvitations = (invitations.data?.length ?? 0) > 0;
 
     return (
         <section className={cn(RECORD_WIDTH.single, RECORD_STACK)}>
@@ -96,62 +128,159 @@ export function TeamSettings() {
                     </Button>
                 }
             />
-            <RecordCard title={t("members.title")} description={t("members.description")}>
-                {members.isPending && <RowsSkeleton />}
-                {members.isError && <p className="text-danger text-ui">{t("loadFailed")}</p>}
-                {members.data && (
-                    <ul className="flex flex-col divide-y divide-border">
-                        {members.data.map((member) => (
-                            <MemberRow key={member.id} member={member} owners={owners} />
-                        ))}
-                    </ul>
-                )}
-            </RecordCard>
-            <RecordCard title={t("invitations.title")} description={t("invitations.description")}>
-                {invitations.isPending && <RowsSkeleton />}
-                {invitations.data && invitations.data.length === 0 && (
-                    <p className="text-muted-foreground text-ui">{t("invitations.empty")}</p>
-                )}
-                {invitations.data && invitations.data.length > 0 && (
-                    <ul className="flex flex-col divide-y divide-border">
-                        {invitations.data.map((invitation) => (
-                            <InvitationRow key={invitation.id} invitation={invitation} />
-                        ))}
-                    </ul>
-                )}
-            </RecordCard>
-            <LeaveCard myRole={membership.role} owners={owners} />
-            {isAllowed(capabilities, "shop.close") && members.data && <DangerZone members={members.data} />}
+            <MembersCard members={members.data} isPending={members.isPending} isError={members.isError} owners={owners} />
+            {hasInvitations && invitations.data && <InvitationsCard invitations={invitations.data} />}
+            {members.data && <MembershipZone members={members.data} owners={owners} />}
             <InviteDialog open={inviting} onOpenChange={setInviting} />
         </section>
     );
 }
 
+/** A count beside a card title, in the muted chip every count in the panel uses. */
+function TitleCount({ value }: { value: number }) {
+    const locale = useLocale() as Locale;
+    return (
+        <Badge variant="secondary" className="ms-2 align-[1px] tabular-nums">
+            {formatNumber(value, locale)}
+        </Badge>
+    );
+}
+
+function MembersCard({
+    members,
+    isPending,
+    isError,
+    owners,
+}: {
+    members: TeamMember[] | undefined;
+    isPending: boolean;
+    isError: boolean;
+    owners: number;
+}) {
+    const t = useTranslations("Team.members");
+    const roles = useTranslations("Roles");
+    const locale = useLocale() as Locale;
+    const [role, setRole] = useState<RoleFilter>("all");
+    const [query, setQuery] = useState("");
+    const sorted = useMemo(() => sortMembers(members ?? []), [members]);
+    const counts = roleCounts(sorted);
+    const visible = filterMembers(sorted, role, query);
+    const findable = sorted.length >= FIND_THRESHOLD;
+
+    return (
+        <RecordCard
+            title={
+                <>
+                    {t("title")}
+                    {members && <TitleCount value={members.length} />}
+                </>
+            }
+            description={t("description")}
+            bodyClassName="gap-0 p-0 pt-3"
+        >
+            {findable && (
+                <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
+                    <SegmentedControl<RoleFilter> value={role} onValueChange={setRole} aria-label={t("filterLabel")}>
+                        {(["all", "owner", "admin", "staff"] as const).map((option) => (
+                            <SegmentedControlItem key={option} value={option} disabled={option !== "all" && counts[option] === 0}>
+                                {option === "all" ? t("filterAll") : roles(option)}
+                                <span className="text-muted-foreground tabular-nums">{formatNumber(counts[option], locale)}</span>
+                            </SegmentedControlItem>
+                        ))}
+                    </SegmentedControl>
+                    <SearchField
+                        value={query}
+                        onValueChange={setQuery}
+                        debounceMs={0}
+                        placeholder={t("search")}
+                        clearLabel={t("clearSearch")}
+                        className="ms-auto w-full sm:w-64"
+                    />
+                </div>
+            )}
+            <ColumnLabels who={t("columnWho")} role={t("columnRole")} activity={t("columnActivity")} />
+            {isPending && <RowsSkeleton />}
+            {isError && <p className="px-4 py-4 text-danger text-ui">{t("loadFailed")}</p>}
+            {members && visible.length === 0 && (
+                <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+                    <p className="text-muted-foreground text-ui">{t("noMatch")}</p>
+                    <Button
+                        variant="link"
+                        size="sm"
+                        onClick={() => {
+                            setRole("all");
+                            setQuery("");
+                        }}
+                    >
+                        {t("showAll")}
+                    </Button>
+                </div>
+            )}
+            {visible.length > 0 && (
+                <ul className="flex flex-col divide-y divide-border-subtle">
+                    {visible.map((member) => (
+                        <MemberRow key={member.id} member={member} owners={owners} />
+                    ))}
+                </ul>
+            )}
+        </RecordCard>
+    );
+}
+
+/** The quiet column labels over a list (decorative: each row names its own controls). */
+function ColumnLabels({ who, role, activity }: { who: string; role: string; activity: string }) {
+    return (
+        <div
+            aria-hidden="true"
+            className={cn(
+                ROW_GRID,
+                "border-border-subtle border-y bg-[hsl(var(--table-header))] px-4 py-1.5 font-medium text-[hsl(var(--table-header-foreground))] text-meta max-md:hidden",
+            )}
+        >
+            <span className={CELL_WHO}>{who}</span>
+            <span className="md:col-start-2 md:row-start-1">{role}</span>
+            <span className="md:col-start-3 md:row-start-1">{activity}</span>
+        </div>
+    );
+}
+
 function RowsSkeleton() {
     return (
-        <div className="flex flex-col gap-3" aria-busy="true">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
+        <div className="flex flex-col gap-3 px-4 py-3" aria-busy="true">
+            {[0, 1, 2].map((row) => (
+                <div key={row} className="flex items-center gap-3">
+                    <Skeleton className="size-8 rounded-full" />
+                    <div className="flex flex-1 flex-col gap-1.5">
+                        <Skeleton className="h-3.5 w-40" />
+                        <Skeleton className="h-3 w-56" />
+                    </div>
+                </div>
+            ))}
         </div>
     );
 }
 
 /** A control that may be off: the reason shows as a tooltip on a focusable wrapper. */
-function Gated({ gate, children }: { gate: Gate; children: React.ReactElement }) {
+function Gated({ gate, children, className }: { gate: Gate; children: React.ReactElement; className?: string }) {
     const t = useTranslations("Team.reasons");
     if (gate.allowed || gate.reason === null) return children;
     return (
         <Tooltip>
             {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a disabled control takes no focus or hover, so the wrapper carries them and keyboard users still reach the reason */}
-            <TooltipTrigger render={<span tabIndex={0} className="inline-flex" />}>{children}</TooltipTrigger>
+            <TooltipTrigger render={<span tabIndex={0} className={cn("inline-flex", className)} />}>{children}</TooltipTrigger>
             <TooltipContent>{t(gate.reason)}</TooltipContent>
         </Tooltip>
     );
 }
 
+/** The role picker, quiet until hovered so a long list reads as text, not as a column of form fields. */
+const QUIET_TRIGGER =
+    "-ms-2 h-7 w-auto justify-start gap-1.5 border-transparent bg-transparent px-2 font-medium hover:border-input hover:bg-field disabled:text-muted-foreground disabled:opacity-100";
+
 function MemberRow({ member, owners }: { member: TeamMember; owners: number }) {
     const t = useTranslations("Team");
     const roles = useTranslations("Roles");
+    const reasons = useTranslations("Team.reasons");
     const locale = useLocale() as Locale;
     const errorText = useErrorText();
     const { capabilities } = useShop();
@@ -168,52 +297,83 @@ function MemberRow({ member, owners }: { member: TeamMember; owners: number }) {
                 throw error;
             }),
     });
-    const name = member.display_name?.trim() || member.email || member.phone || `#${member.account_id}`;
+    const { name, detail } = memberIdentity(member);
     const options = Array.from(new Set<MemberRole>([...grantableRoles(capabilities), member.role]));
+    const joined = t("members.joined", { date: formatDate(member.joined_at, locale) });
 
     return (
-        <li className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0" data-testid={`team-member-${member.id}`}>
-            <UserAvatar image={member.avatar} displayName={name} email={member.email ?? ""} px={32} className="size-8" />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex items-center gap-2 truncate font-medium text-body">
-                    {name}
-                    {member.is_you && <Badge variant="outline">{t("members.you")}</Badge>}
-                </span>
-                <span className="truncate text-meta text-muted-foreground">
-                    {member.email ? <bdi dir="ltr">{member.email}</bdi> : null}
-                    {member.email ? " · " : ""}
-                    {t("members.joined", { date: formatDate(member.joined_at, locale) })}
-                </span>
+        <li className={cn(ROW_GRID, "px-4 py-2.5")} data-testid={`team-member-${member.id}`}>
+            <div className={cn(CELL_WHO, "flex min-w-0 items-center gap-3")}>
+                <UserAvatar
+                    image={member.avatar}
+                    displayName={name}
+                    email={member.email ?? ""}
+                    px={32}
+                    className="size-8 shrink-0"
+                />
+                <div className="flex min-w-0 flex-col">
+                    <span className="flex min-w-0 items-center gap-2">
+                        <bdi className="truncate font-medium text-foreground text-ui" title={name}>
+                            {name}
+                        </bdi>
+                        {member.is_you && <Badge variant="outline">{t("members.you")}</Badge>}
+                    </span>
+                    {detail !== null && (
+                        <bdi dir="ltr" className="truncate text-start text-meta text-muted-foreground" title={detail}>
+                            {detail}
+                        </bdi>
+                    )}
+                </div>
             </div>
-            <Gated gate={role}>
-                <Select value={pending} onValueChange={(value) => setPending(value as MemberRole)} disabled={!role.allowed}>
-                    <SelectTrigger
-                        className="h-8 w-32"
-                        aria-label={t("members.role", { name })}
-                        data-saving={isSaving ? "" : undefined}
-                    >
-                        <SelectValue>{(value) => roles(String(value))}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                        {options.map((option) => (
-                            <SelectItem key={option} value={option}>
-                                {roles(option)}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </Gated>
-            <Gated gate={removal}>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={!removal.allowed}
-                    aria-label={t("members.remove", { name })}
-                    onClick={() => setConfirming(member)}
-                >
-                    <Trash2 aria-hidden="true" />
-                </Button>
-            </Gated>
+            <div className={CELL_ROLE}>
+                <Gated gate={role}>
+                    <Select value={pending} onValueChange={(value) => setPending(value as MemberRole)} disabled={!role.allowed}>
+                        <SelectTrigger
+                            className={QUIET_TRIGGER}
+                            aria-label={t("members.role", { name })}
+                            loading={isSaving}
+                        >
+                            <SelectValue>{(value) => roles(String(value))}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            {options.map((option) => (
+                                <SelectItem key={option} value={option}>
+                                    {roles(option)}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Gated>
+            </div>
+            <div className={cn(CELL_ACTIVITY, "flex min-w-0 flex-col")} title={joined}>
+                <span className="truncate text-ui text-foreground">
+                    {member.last_login_at ? formatRelativeTime(member.last_login_at, locale) : t("members.neverSignedIn")}
+                </span>
+                <span className="truncate text-meta text-muted-foreground">{joined}</span>
+            </div>
+            <div className={CELL_ACTIONS}>
+                {!member.is_you && (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={(props) => (
+                                <IconButton {...props} size="sm" variant="ghost" aria-label={t("members.actions", { name })}>
+                                    <MoreHorizontal aria-hidden="true" />
+                                </IconButton>
+                            )}
+                        />
+                        <DropdownMenuContent align="end" className="min-w-52">
+                            <DropdownMenuItem variant="danger" disabled={!removal.allowed} onClick={() => setConfirming(member)}>
+                                <span className="flex flex-col">
+                                    {t("members.removeAction")}
+                                    {!removal.allowed && removal.reason !== null && (
+                                        <span className="text-meta text-muted-foreground">{reasons(removal.reason)}</span>
+                                    )}
+                                </span>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                )}
+            </div>
             <OverlayTarget target={confirming} identity={(row) => row.id}>
                 {(row, { open }) => (
                     <ConfirmDialog
@@ -240,6 +400,33 @@ function MemberRow({ member, owners }: { member: TeamMember; owners: number }) {
     );
 }
 
+function InvitationsCard({ invitations }: { invitations: TeamInvitation[] }) {
+    const t = useTranslations("Team.invitations");
+    return (
+        <RecordCard
+            title={
+                <>
+                    {t("title")}
+                    <TitleCount value={invitations.length} />
+                </>
+            }
+            description={t("description")}
+            bodyClassName="gap-0 p-0 pt-3"
+        >
+            <ul className="flex flex-col divide-y divide-border-subtle border-border-subtle border-t">
+                {invitations.map((invitation) => (
+                    <InvitationRow key={invitation.id} invitation={invitation} />
+                ))}
+            </ul>
+        </RecordCard>
+    );
+}
+
+/** «۵ روز دیگر» while it is close, the date otherwise. */
+function expiryText(iso: string, locale: Locale): string {
+    return formatRelativeDay(iso, locale) ?? formatDate(iso, locale);
+}
+
 function InvitationRow({ invitation }: { invitation: TeamInvitation }) {
     const t = useTranslations("Team.invitations");
     const roles = useTranslations("Roles");
@@ -249,42 +436,85 @@ function InvitationRow({ invitation }: { invitation: TeamInvitation }) {
     const revoke = useRevokeInvitation();
     const [confirming, setConfirming] = useState<TeamInvitation | null>(null);
     const expired = invitation.status === "expired";
+    const inviter = invitation.invited_by?.kind === "member" ? invitation.invited_by.name : null;
+
+    const resendNow = () =>
+        resend.mutateAsync({ id: invitation.id }).then(
+            () => toast.add({ title: t("resent"), timeout: 2500, data: { tone: "success" } }),
+            (error: unknown) => toast.add({ title: errorText(error), timeout: 4000, data: { tone: "error" } }),
+        );
 
     return (
-        <li className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <bdi dir="ltr" className="truncate text-start font-medium text-body">
-                    {invitation.email}
-                </bdi>
-                <span className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
-                    <Badge variant="outline">{roles(invitation.role)}</Badge>
-                    <Badge variant="outline" tone={expired ? "warning" : "info"} dot>
-                        {expired ? t("expired") : t("pending")}
-                    </Badge>
-                    {t("expires", { date: formatDate(invitation.expires_at, locale) })}
+        <li className={cn(ROW_GRID, "px-4 py-2.5")}>
+            <div className={cn(CELL_WHO, "flex min-w-0 items-center gap-3")}>
+                <span
+                    aria-hidden="true"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border border-dashed text-muted-foreground"
+                >
+                    <Mail className="size-3.5" />
                 </span>
+                <div className="flex min-w-0 flex-col">
+                    <bdi dir="ltr" className="truncate text-start font-medium text-foreground text-ui" title={invitation.email}>
+                        {invitation.email}
+                    </bdi>
+                    <span className="truncate text-meta text-muted-foreground">
+                        {inviter !== null ? t("invitedBy", { name: inviter }) : t("invitedByTeam")}
+                    </span>
+                </div>
             </div>
-            <Button
-                size="sm"
-                isLoading={resend.isPending}
-                onClick={() =>
-                    resend.mutateAsync({ id: invitation.id }).then(
-                        () => toast.add({ title: t("resent"), timeout: 2500, data: { tone: "success" } }),
-                        (error: unknown) => toast.add({ title: errorText(error), timeout: 4000, data: { tone: "error" } }),
-                    )
-                }
-            >
-                <RefreshCw aria-hidden="true" />
-                {t("resend")}
-            </Button>
-            <Button
-                variant="ghost"
-                size="sm"
-                aria-label={t("revoke", { email: invitation.email })}
-                onClick={() => setConfirming(invitation)}
-            >
-                <Trash2 aria-hidden="true" />
-            </Button>
+            <div className={cn(CELL_ROLE, "font-medium text-foreground text-ui md:px-0")}>{roles(invitation.role)}</div>
+            <div className={cn(CELL_ACTIVITY, "flex min-w-0 flex-col")}>
+                {expired ? (
+                    <Badge dot tone="warning" tinted className="w-fit">
+                        {t("expired")}
+                    </Badge>
+                ) : (
+                    <>
+                        <span className="truncate text-foreground text-ui">{t("waiting")}</span>
+                        <span className="truncate text-meta text-muted-foreground">
+                            {t("expires", { when: expiryText(invitation.expires_at, locale) })}
+                        </span>
+                    </>
+                )}
+            </div>
+            <div className={CELL_ACTIONS}>
+                <Tooltip>
+                    <TooltipTrigger
+                        render={
+                            <IconButton
+                                size="sm"
+                                variant="ghost"
+                                aria-label={t("resendTo", { email: invitation.email })}
+                                isLoading={resend.isPending}
+                                onClick={resendNow}
+                            />
+                        }
+                    >
+                        <RefreshCw aria-hidden="true" />
+                    </TooltipTrigger>
+                    <TooltipContent>{t("resend")}</TooltipContent>
+                </Tooltip>
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        render={(props) => (
+                            <IconButton
+                                {...props}
+                                size="sm"
+                                variant="ghost"
+                                aria-label={t("actions", { email: invitation.email })}
+                            >
+                                <MoreHorizontal aria-hidden="true" />
+                            </IconButton>
+                        )}
+                    />
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={resendNow}>{t("resend")}</DropdownMenuItem>
+                        <DropdownMenuItem variant="danger" onClick={() => setConfirming(invitation)}>
+                            {t("revokeAction")}
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
             <OverlayTarget target={confirming} identity={(row) => row.id}>
                 {(row, { open }) => (
                     <ConfirmDialog
@@ -354,7 +584,7 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
                 </>
             }
         >
-            <form id="team-invite-form" onSubmit={submit} className="grid gap-4" noValidate>
+            <form id="team-invite-form" onSubmit={submit} className="grid gap-5" noValidate>
                 <div className="grid gap-2">
                     <Label htmlFor="team-invite-email">{t("email")}</Label>
                     <Input
@@ -362,42 +592,86 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
                         type="email"
                         dir="ltr"
                         autoComplete="off"
+                        placeholder="name@example.com"
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
                         aria-invalid={error !== null}
                     />
                 </div>
-                <div className="grid gap-2">
-                    <Label htmlFor="team-invite-role">{t("role")}</Label>
-                    <Select value={role} onValueChange={(value) => setRole(value as MemberRole)}>
-                        <SelectTrigger id="team-invite-role">
-                            <SelectValue>{(value) => roles(String(value))}</SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            {grantableRoles(capabilities).map((option) => (
-                                <SelectItem key={option} value={option}>
-                                    {roles(option)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <p className="text-muted-foreground text-meta">{t(`roleHints.${role}`)}</p>
-                </div>
-                {error !== null && <p className="text-danger text-ui">{error}</p>}
+                <fieldset className="grid gap-2">
+                    <legend className="mb-2 font-medium text-foreground text-ui">{t("role")}</legend>
+                    <RadioGroup value={role} onValueChange={(value) => setRole(value as MemberRole)} className="gap-2">
+                        {[...grantableRoles(capabilities)].reverse().map((option) => (
+                            <RadioCard key={option} value={option} className="items-start py-2.5">
+                                <span className="flex min-w-0 flex-col gap-0.5">
+                                    <span className="font-medium text-foreground text-ui">{roles(option)}</span>
+                                    <span className="text-meta text-muted-foreground">{t(`roleHints.${option}`)}</span>
+                                </span>
+                            </RadioCard>
+                        ))}
+                    </RadioGroup>
+                </fieldset>
+                {error !== null && (
+                    <p role="alert" className="text-danger text-ui">
+                        {error}
+                    </p>
+                )}
             </form>
         </Dialog>
     );
 }
 
-function LeaveCard({ myRole, owners }: { myRole: MemberRole; owners: number }) {
+/**
+ * The membership zone, one card at the foot: leaving the shop (anyone but the last owner), and for
+ * owners handing it over and closing it. Each is a row: what it does on the start side, the button at
+ * the end. The card turns into the danger zone only when it holds the owner's irreversible actions.
+ */
+function MembershipZone({ members, owners }: { members: TeamMember[]; owners: number }) {
+    const t = useTranslations("Team");
+    const { shop, capabilities, membership } = useShop();
+    const canClose = isAllowed(capabilities, "shop.close");
+    return (
+        <RecordCard
+            title={canClose ? t("danger.title") : t("leave.title")}
+            description={canClose ? t("danger.description") : undefined}
+            className={canClose ? "border-danger-border" : undefined}
+            bodyClassName="gap-0 py-1"
+        >
+            <div className="flex flex-col divide-y divide-border-subtle">
+                <LeaveRow myRole={membership.role} owners={owners} />
+                {canClose && isAllowed(capabilities, "ownership.transfer") && (
+                    <TransferOwnership candidates={transferCandidates(members)} />
+                )}
+                {canClose && <CloseShop shop={shop} />}
+            </div>
+        </RecordCard>
+    );
+}
+
+/** One row of the zone: title and consequence on the start side, the action at the end. */
+function ZoneRow({ title, description, action }: { title: string; description: string; action: React.ReactNode }) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
+            <div className="flex min-w-0 max-w-[36rem] flex-col gap-0.5">
+                <span className="font-medium text-foreground text-ui">{title}</span>
+                <span className="text-meta text-muted-foreground">{description}</span>
+            </div>
+            {action}
+        </div>
+    );
+}
+
+function LeaveRow({ myRole, owners }: { myRole: MemberRole; owners: number }) {
     const t = useTranslations("Team.leave");
     const locale = useLocale();
     const errorText = useErrorText();
     const leave = useLeaveShop();
     const gate = leaveGate(myRole, owners);
     return (
-        <RecordCard title={t("title")} description={t("description")}>
-            <div>
+        <ZoneRow
+            title={t("title")}
+            description={t("description")}
+            action={
                 <ConfirmDialog
                     trigger={
                         <Gated gate={gate}>
@@ -422,8 +696,8 @@ function LeaveCard({ myRole, owners }: { myRole: MemberRole; owners: number }) {
                         )
                     }
                 />
-            </div>
-        </RecordCard>
+            }
+        />
     );
 }
 
@@ -511,24 +785,16 @@ function ReauthField({ id, value, onChange }: { id: string; value: ReauthProof; 
             </div>
             {sent && sendError === null && <p className="text-muted-foreground text-meta">{t("codeSent")}</p>}
             {sendError !== null && <p className="text-danger text-meta">{sendError}</p>}
-            <Button variant="link" size="sm" type="button" className="justify-self-start px-0" onClick={() => onChange(EMPTY_PROOF)}>
+            <Button
+                variant="link"
+                size="sm"
+                type="button"
+                className="justify-self-start px-0"
+                onClick={() => onChange(EMPTY_PROOF)}
+            >
                 {t("usePassword")}
             </Button>
         </div>
-    );
-}
-
-function DangerZone({ members }: { members: TeamMember[] }) {
-    const t = useTranslations("Team.danger");
-    const { shop, capabilities } = useShop();
-    const candidates = transferCandidates(members);
-    return (
-        <RecordCard title={t("title")} description={t("description")} className="border-danger-border">
-            <div className="flex flex-col divide-y divide-border">
-                {isAllowed(capabilities, "ownership.transfer") && <TransferOwnership candidates={candidates} />}
-                <CloseShop shop={shop} />
-            </div>
-        </RecordCard>
     );
 }
 
@@ -561,14 +827,16 @@ function TransferOwnership({ candidates }: { candidates: TeamMember[] }) {
     };
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
-            <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium text-body">{t("title")}</span>
-                <span className="text-muted-foreground text-ui">{t("description")}</span>
-            </div>
-            <Button size="sm" onClick={() => setOpen(true)} disabled={candidates.length === 0}>
-                {t("action")}
-            </Button>
+        <>
+            <ZoneRow
+                title={t("title")}
+                description={t("description")}
+                action={
+                    <Button size="sm" onClick={() => setOpen(true)} disabled={candidates.length === 0}>
+                        {t("action")}
+                    </Button>
+                }
+            />
             <Dialog
                 open={open}
                 onOpenChange={setOpen}
@@ -612,7 +880,7 @@ function TransferOwnership({ candidates }: { candidates: TeamMember[] }) {
                     {error !== null && <p className="text-danger text-ui">{error}</p>}
                 </form>
             </Dialog>
-        </div>
+        </>
     );
 }
 
@@ -653,14 +921,16 @@ function CloseShop({ shop }: { shop: string }) {
     };
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0">
-            <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium text-body">{t("title")}</span>
-                <span className="text-muted-foreground text-ui">{t("description")}</span>
-            </div>
-            <Button size="sm" variant="destructive" onClick={() => setOpen(true)}>
-                {t("action")}
-            </Button>
+        <>
+            <ZoneRow
+                title={t("title")}
+                description={t("description")}
+                action={
+                    <Button size="sm" variant="destructive" onClick={() => setOpen(true)}>
+                        {t("action")}
+                    </Button>
+                }
+            />
             <Dialog
                 open={open}
                 onOpenChange={setOpen}
@@ -701,6 +971,6 @@ function CloseShop({ shop }: { shop: string }) {
                     {error !== null && <p className="text-danger text-ui">{error}</p>}
                 </form>
             </Dialog>
-        </div>
+        </>
     );
 }
