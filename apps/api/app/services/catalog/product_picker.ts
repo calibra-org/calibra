@@ -1,4 +1,4 @@
-import { escapeLike, foldSearchText, SEARCH_DROP, SEARCH_FOLD } from "@raayti/links";
+import { escapeLike, foldSearchText, SEARCH_DROP, SEARCH_FOLD, searchAlternates } from "@raayti/links";
 
 import { isStockStatus, type StorefrontStockStatus, toStorefrontStockStatus } from "#services/catalog/stock_availability";
 import { pickVariantUrl } from "#services/media_variants";
@@ -13,7 +13,8 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  * and kaf, Persian and Arabic digits, ZWNJ, tatweel and diacritics. Every query word must appear in
  * the product's names (fa + en, slugs too), SKU / GTIN, a version's SKU / GTIN, its brands or its
  * categories; the whole query with its spaces removed also matches, so `پلی‌استیشن`, `پلی استیشن`
- * and `playstation5` find what was written with or without the gap.
+ * and `playstation5` find what was written with or without the gap. A word also matches in its
+ * other script (`searchAlternates`: `آیفون` finds «iPhone 16», `samsung` finds «سامسونگ»).
  *
  * Ranking (lower first): an exact SKU / GTIN (the product's or a version's), a code prefix, a name
  * that starts with the query, a name word that starts with it, every word inside the name, a code
@@ -218,34 +219,40 @@ async function rankedIds(
 ): Promise<{ rows: RankedId[]; total: number }> {
     const baseBindings: Binding[] = [];
     const base = baseSql(query, baseBindings);
+    /** Each word in every spelling it has across scripts (`آیفون` ≡ `iphone`), itself first. */
+    const groups = tokens.map((token) => searchAlternates(token));
+    const like = (value: string) => `%${escapeLike(value)}%`;
+    const anyOf = (expression: string, group: string[]) => `(${group.map(() => `${expression} LIKE ?`).join(" OR ")})`;
     const full = tokens.join(" ");
     const compact = tokens.join("");
+    /** The query as typed, and with every word in its other script (`آیفون 16` → `iphone 16`). */
+    const phrases = [...new Set([full, groups.map((group) => group[1] ?? group[0]!).join(" ")])];
     const conditions: string[] = [];
     const conditionBindings: Binding[] = [];
     if (fuzzy) {
-        for (const token of tokens) {
-            const patterns = typoPatterns(token);
-            if (patterns.length === 0) {
-                conditions.push(`${HAYSTACK} LIKE ?`);
-                conditionBindings.push(`%${escapeLike(token)}%`);
-            } else {
-                conditions.push(`(${HAYSTACK} LIKE ? OR ${HAYSTACK} LIKE ANY(?::text[]))`);
-                conditionBindings.push(`%${escapeLike(token)}%`, toPgArray(patterns));
-            }
+        for (const group of groups) {
+            const patterns = typoPatterns(group[0]!);
+            conditions.push(
+                patterns.length === 0 ? anyOf(HAYSTACK, group) : `(${anyOf(HAYSTACK, group)} OR ${HAYSTACK} LIKE ANY(?::text[]))`,
+            );
+            conditionBindings.push(...group.map(like));
+            if (patterns.length > 0) conditionBindings.push(toPgArray(patterns));
         }
     } else {
-        const every = tokens.map(() => `${HAYSTACK} LIKE ?`).join(" AND ");
+        const every = groups.map((group) => anyOf(HAYSTACK, group)).join(" AND ");
         conditions.push(`((${every}) OR replace(${NAMES}, ' ', '') LIKE ?)`);
-        for (const token of tokens) conditionBindings.push(`%${escapeLike(token)}%`);
-        conditionBindings.push(`%${escapeLike(compact)}%`);
+        for (const group of groups) conditionBindings.push(...group.map(like));
+        conditionBindings.push(like(compact));
     }
     const exact = escapeLike(full);
+    const phraseCase = (template: string) => `(${phrases.map(() => template).join(" OR ")})`;
+    const phraseBindings = (patterns: (phrase: string) => string[]) => phrases.flatMap((phrase) => patterns(escapeLike(phrase)));
     const rank = `CASE
         WHEN b.sku = ? OR b.gtin = ? OR (' ' || b.vcodes || ' ') LIKE ? THEN 0
         WHEN b.sku LIKE ? OR b.gtin LIKE ? OR (' ' || b.vcodes) LIKE ? THEN 1
-        WHEN b.name_l LIKE ? OR b.name_fa LIKE ? OR b.name_en LIKE ? THEN 2
-        WHEN (' ' || ${NAMES}) LIKE ? THEN 3
-        WHEN ${tokens.map(() => `${NAMES} LIKE ?`).join(" AND ")} THEN 4
+        WHEN ${phraseCase("(b.name_l LIKE ? OR b.name_fa LIKE ? OR b.name_en LIKE ?)")} THEN 2
+        WHEN ${phraseCase(`(' ' || ${NAMES}) LIKE ?`)} THEN 3
+        WHEN ${groups.map((group) => anyOf(NAMES, group)).join(" AND ")} THEN 4
         WHEN replace(${NAMES}, ' ', '') LIKE ? THEN 4
         WHEN (b.sku || ' ' || b.gtin || ' ' || b.vcodes) LIKE ? THEN 5
         ELSE 6 END`;
@@ -256,12 +263,10 @@ async function rankedIds(
         `${exact}%`,
         `${exact}%`,
         `% ${exact}%`,
-        `${exact}%`,
-        `${exact}%`,
-        `${exact}%`,
-        `% ${exact}%`,
-        ...tokens.map((token) => `%${escapeLike(token)}%`),
-        `%${escapeLike(compact)}%`,
+        ...phraseBindings((phrase) => [`${phrase}%`, `${phrase}%`, `${phrase}%`]),
+        ...phraseBindings((phrase) => [`% ${phrase}%`]),
+        ...groups.flatMap((group) => group.map(like)),
+        like(compact),
         `%${exact}%`,
     ];
     const sql = `WITH b AS (${base})

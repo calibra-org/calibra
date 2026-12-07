@@ -135,6 +135,21 @@ test.group("Link picker: search + resolve", (group) => {
         assert.lengthOf(filtered.data.results, 0, "the brand is outside the requested kinds");
     });
 
+    test("finds names written in the other script or language, after the label matches", async ({ client, assert }) => {
+        const brand = await createBrand({ fa: { name: "سامسونگ", slug: "samsung" }, en: { name: "Samsung", slug: "samsung" } });
+        const phone = await createProduct({ fa: { name: "گوشی موبایل اپل مدل iPhone 16" }, en: { name: "Apple iPhone 16" } });
+        await createProduct({ fa: { name: "آیکون لایت طرح GAME OVER" }, en: { name: "Icon light" } });
+        const find = async (q: string) => {
+            const res = await client.get("/api/v1/admin/links/search").qs({ q }).loginAs(admin).header("Accept-Language", "fa");
+            res.assertStatus(200);
+            res.assertAgainstApiSpec();
+            return (res.body() as SearchBody).data.results.map((target) => target.key);
+        };
+        assert.deepEqual(await find("samsung"), [`brand:${brand.id}`]);
+        assert.deepEqual(await find("آیفون"), [`product:${phone.id}`]);
+        assert.deepEqual(await find("iphone"), [`product:${phone.id}`]);
+    });
+
     test("suggests pages and top categories, and browses the tree", async ({ client, assert }) => {
         const root = await createCategory({
             fa: { name: "کالای دیجیتال", slug: "digital" },

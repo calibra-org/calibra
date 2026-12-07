@@ -16,6 +16,7 @@ import {
     resolveHref,
     SEARCH_DROP,
     SEARCH_FOLD,
+    searchAlternates,
 } from "@raayti/links";
 
 import { pickVariantUrl } from "#services/media_variants";
@@ -65,12 +66,13 @@ function foldSql(expression: string): string {
     return `translate(lower(coalesce(${expression}, '')), '${FOLD_FROM}', '${FOLD_TO}')`;
 }
 
-/** Every token must appear in `expression` (folded). */
+/** Every token must appear in `expression` (folded), in any of its spellings (`searchAlternates`). */
 function tokenClauses(expression: string, tokens: string[]): { sql: string; bindings: string[] } {
     const folded = foldSql(expression);
+    const groups = tokens.map((token) => searchAlternates(token));
     return {
-        sql: tokens.map(() => `${folded} like ?`).join(" and "),
-        bindings: tokens.map((token) => `%${escapeLike(token)}%`),
+        sql: groups.map((group) => `(${group.map(() => `${folded} like ?`).join(" or ")})`).join(" and "),
+        bindings: groups.flat().map((spelling) => `%${escapeLike(spelling)}%`),
     };
 }
 

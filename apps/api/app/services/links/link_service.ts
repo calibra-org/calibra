@@ -102,9 +102,11 @@ export async function searchLinks(context: KindContext, input: LinkSearchInput):
     const lists = await Promise.all(
         kinds.map((kind) => SERVER_LINK_KINDS[kind]!.search?.(context, tokens, CANDIDATES_PER_KIND) ?? Promise.resolve([])),
     );
+    /** Every candidate already matched in SQL, in some language; keep the ones whose label is in another. */
     const ranked = rankTargets(
         input.q,
         lists.flat().map((entry) => entry.target),
+        { keepUnmatched: true },
     );
     return { mode: "search", results: ranked.slice(0, input.limit), trail: [] };
 }

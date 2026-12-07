@@ -147,6 +147,33 @@ test.group("Admin product picker", (group) => {
         );
     });
 
+    test("matches a word written in the other script, before any typo retry", async ({ client, assert }) => {
+        const phone = await createProduct({ fa: { name: "گوشی موبایل اپل مدل iPhone 16" }, en: { name: "Apple iPhone 16" } });
+        const casing = await createProduct({ fa: { name: "قاب آیفون شفاف" }, en: { name: "Clear case" } });
+        await createProduct({ fa: { name: "آیکون لایت طرح GAME OVER" }, en: { name: "Icon light" } });
+
+        const persian = await search(client, { q: "آیفون" });
+        persian.assertStatus(200);
+        persian.assertAgainstApiSpec();
+        const body = persian.body() as PickerBody;
+        assert.sameMembers(
+            body.data.map((row) => row.id),
+            [Number(phone.id), Number(casing.id)],
+        );
+        assert.isFalse(body.meta.fuzzy);
+
+        const latin = (await search(client, { q: "iphone 16" }).then((r: any) => r.body())) as PickerBody;
+        assert.deepEqual(
+            latin.data.map((row) => row.id),
+            [Number(phone.id)],
+        );
+        const typed = (await search(client, { q: "ایفون ۱۶" }).then((r: any) => r.body())) as PickerBody;
+        assert.deepEqual(
+            typed.data.map((row) => row.id),
+            [Number(phone.id)],
+        );
+    });
+
     test("retries one typo away when nothing matches, and says so", async ({ client, assert }) => {
         const product = await createProduct({ fa: { name: "گوشی سامسونگ" }, en: { name: "Samsung Galaxy" } });
         await createProduct({ fa: { name: "کیف" }, en: { name: "Bag" } });
