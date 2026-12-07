@@ -5,6 +5,7 @@ import Product from "#models/product";
 import ProductTranslation from "#models/product_translation";
 import ProductVariation from "#models/product_variation";
 import ProductVariationTranslation from "#models/product_variation_translation";
+import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 let seq = 0;
 
@@ -55,13 +56,18 @@ export async function truncatePhase04Tables(): Promise<void> {
  * to `false` to exercise the cache layer). Re-running the full seeder would restore them, but
  * costs the same hundreds-of-upserts hit the probe was designed to avoid. Instead, restore only
  * the cheap, well-known foundation invariants by hand — one UPDATE each.
+ *
+ * The probe counts the test tenant's rows only: the suite connects as a role that bypasses RLS, so
+ * an unscoped probe would also see a shop another spec provisioned (with its own default rate)
+ * and skip a reseed the test tenant needs.
  */
 export async function resetWithFoundation(): Promise<void> {
     await truncatePhase04Tables();
     const probe = await db.rawQuery<{ rows: Array<{ intact: boolean }> }>(
-        `SELECT EXISTS (SELECT 1 FROM tax_rates)
-            AND EXISTS (SELECT 1 FROM shipping_zone_methods)
-            AND EXISTS (SELECT 1 FROM payment_gateways) AS intact`,
+        `SELECT EXISTS (SELECT 1 FROM tax_rates WHERE tenant_id = ?)
+            AND EXISTS (SELECT 1 FROM shipping_zone_methods WHERE tenant_id = ?)
+            AND EXISTS (SELECT 1 FROM payment_gateways WHERE tenant_id = ?) AS intact`,
+        [TEST_TENANT_ID, TEST_TENANT_ID, TEST_TENANT_ID],
     );
     if (probe.rows[0]?.intact === true) {
         await db.from("shipping_zone_methods").where("enabled", false).update({ enabled: true });

@@ -73,6 +73,10 @@ function create(client: ApiClient, bearer: string, slug = signupSlug(), name = "
  */
 test.group("shops / create from the switcher", (group) => {
     let capture: ReturnType<typeof captureStaffMessages>;
+    /** The shops the last case created would otherwise outlive the group and leak into later specs. */
+    group.teardown(async () => {
+        await resetPlatformFixtures();
+    });
     group.each.setup(async () => {
         await resetPlatformFixtures();
         setSignupEnv({ SIGNUP_MODE: "open", SIGNUP_TRIAL_DAYS: 14 });
