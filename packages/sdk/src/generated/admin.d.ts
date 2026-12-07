@@ -4449,7 +4449,7 @@ export interface paths {
         };
         /**
          * Edit stock
-         * @description Set absolute quantities (tracked rows — written to the inventory ledger as `adjustment` movements under a row lock) or the status of untracked rows, and the row's tracking, backorders and low-stock threshold; a missing row is created. A tracked row's status is derived from its quantity and backorders, so a `stock_status` that contradicts it is refused with 422 `E_STOCK_STATUS_DERIVED`. A row that comes back from sold out (restock, status pick, or tracking switched on) notifies the product's waiting back-in-stock subscribers after the request commits (through the messaging engine — quiet hours, toggles and rate limits apply). Audited as `product.inventory.update`.
+         * @description Set absolute quantities (tracked rows — written to the inventory ledger as `adjustment` movements under a row lock) or the status of untracked rows, and the row's tracking, backorders and low-stock threshold; a missing row is created. A tracked row's status is derived from its quantity and backorders, so a `stock_status` that contradicts it is refused with 422 `E_STOCK_STATUS_DERIVED`. A row that comes back from sold out (restock, status pick, or tracking switched on) notifies the product's waiting back-in-stock subscribers after the request commits (through the messaging engine — quiet hours, toggles and rate limits apply). `adjust_by` moves a tracked quantity by a signed amount instead, computed from the row under its lock (so a sale racing the edit is never lost); it excludes `stock_quantity` on the same item (422 `E_STOCK_ADJUST_CONFLICT`), needs a row that tracks stock (422 `E_STOCK_NOT_TRACKED`) and never takes it below zero (422 `E_STOCK_NEGATIVE`). Audited as `product.inventory.update`, with `reason` when sent.
          */
         patch: operations["adminProductInventoryUpdate"];
         trace?: never;
@@ -5943,6 +5943,26 @@ export interface paths {
                 };
             };
         };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import an image from a URL
+         * @description Downloads the image (public HTTPS only, the resolved address checked and pinned, no redirects, at most 20 MB or the shop's upload limit, 15 seconds) and stores it like an upload: raster images are checked to be what they claim (at most 40 million pixels), re-encoded to WebP with the configured variants; SVG is sanitized. An AI connection's request also meets the URL rules of `docs/mcp.md` §5.7 (see `url`) and its alt text passes DLP. Errors: 422 `E_MEDIA_IMPORT_FETCH` (download failed), `E_MEDIA_IMPORT_TYPE` (not a supported image), `E_MEDIA_IMPORT_SIZE` (too large), `E_MEDIA_IMPORT_HOST` (address not allowed). Audited as `media.import`.
+         */
+        post: operations["adminMediaImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -7561,6 +7581,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/mcp/jobs/product-exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Product export status (AI connections only)
+         * @description Status only (`jobs_get`): never mints or returns a download token and never writes. Only the connected member's own exports; any other id is 404. Needs `catalog.manage`.
+         */
+        get: operations["adminMcpJobsProductExportShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/drafts/design": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the storefront design draft (AI connections only)
+         * @description The design's draft document (created from the template's default on first use), its revision, whether it differs from what shoppers see, and who is editing it live. Needs `design.manage`.
+         */
+        get: operations["adminMcpDraftsDesignShow"];
+        /**
+         * Save the storefront design draft (AI connections only)
+         * @description Validated like the editor's autosave (422 `E_COMPOSER_INVALID` with issues, 413 too large, 409 `E_COMPOSER_STALE` when `base_revision` is not current). An AI connection may add no external link (422 `E_MCP_FIELD_FORBIDDEN`, reason `external_link`) and no contact details or outside addresses in text it adds (DLP, 422 `E_MCP_FIELD_FORBIDDEN`). Refused with 423 `E_COMPOSER_LOCKED` while a person holds the editor. Never publishes. Needs `design.manage` and a read-write connection.
+         */
+        put: operations["adminMcpDraftsDesignUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/drafts/pages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a content page draft (AI connections only)
+         * @description The page's draft document, its revision, whether it differs from the live version, and who is editing the storefront live. A trashed page is 409 `E_PAGE_TRASHED`. Needs `content.manage`.
+         */
+        get: operations["adminMcpDraftsPagesShow"];
+        /**
+         * Save a content page draft (AI connections only)
+         * @description Validated like the editor's page autosave, section ids clear of the design's site ids (422 `E_COMPOSER_INVALID` with issues, 413 too large, 409 `E_COMPOSER_STALE` when `base_revision` is not current). An AI connection may add no external link (422 `E_MCP_FIELD_FORBIDDEN`, reason `external_link`) and no contact details or outside addresses in text it adds (DLP, 422 `E_MCP_FIELD_FORBIDDEN`). Refused with 423 `E_COMPOSER_LOCKED` while a person holds the editor. Never publishes. Needs `content.manage` and a read-write connection.
+         */
+        put: operations["adminMcpDraftsPagesUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/ai/policy": {
         parameters: {
             query?: never;
@@ -7783,7 +7871,7 @@ export interface paths {
         put?: never;
         /**
          * Reply to a review as the shop
-         * @description Creates or replaces the review's single public reply. Same text again is a no-op.
+         * @description Creates or replaces the review's single public reply. Same text again is a no-op. A reply from an AI connection passes DLP and is stored as a draft (`reply.draft`) until a person publishes it.
          */
         post: operations["adminReviewReplyStore"];
         /**
@@ -7798,6 +7886,26 @@ export interface paths {
          * @description Edits an existing reply; 404 when the review has no reply yet.
          */
         patch: operations["adminReviewReplyUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{id}/reply/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a draft reply
+         * @description Publishes a reply an AI connection wrote (`reply.draft` true): shoppers see it from now on. Publishing a reply that is already public is a no-op. 404 when the review has no reply. Refused to AI connections (403 `E_MCP_ROUTE_FORBIDDEN`). Audited as `review.reply.published`.
+         */
+        post: operations["adminReviewReplyPublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/orders/export": {
@@ -12696,6 +12804,8 @@ export interface components {
             replied_at: string | null;
             /** @description The authoring owner; the id stays after that account is deleted. */
             author_user_id: number | null;
+            /** @description An AI connection's reply, hidden from shoppers until a person publishes it (`POST /admin/reviews/{id}/reply/publish`). */
+            draft: boolean;
         };
         /**
          * AdminReview
@@ -12793,6 +12903,17 @@ export interface components {
             created_at?: string | null;
             /** Format: date-time */
             updated_at?: string | null;
+        };
+        /**
+         * AdminMediaImport
+         * @description An image to import by URL into the media library.
+         */
+        AdminMediaImport: {
+            /** @description An `https:` image address on port 443. For an AI connection also: at most 512 characters, no query string or fragment, no user info, no IP address, and a host the owner allowed (`media_import_hosts`) or the shop's media origin. */
+            url: string;
+            /** @description File it in this folder; an unknown folder is ignored. */
+            folder_id?: number | null;
+            alt?: string | null;
         };
         /**
          * LinkValue
@@ -13594,6 +13715,93 @@ export interface components {
             served: number;
             remaining: number;
             done: boolean;
+        };
+        /**
+         * McpProductExportStatus
+         * @description A product export's status as an AI connection sees it (`jobs_get`): never a file path or a download token; the file is downloaded in the dashboard.
+         */
+        McpProductExportStatus: {
+            id: number;
+            /** @enum {string} */
+            status: "queued" | "running" | "completed" | "completed_with_errors" | "failed" | "cancelled";
+            /** @description Share of the rows written (`1` once completed). */
+            progress: number;
+            /** @description Rows the export covers (counted once it starts). */
+            row_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        /**
+         * McpDesignDraft
+         * @description The storefront design draft for `draft_get`, with who holds the editor right now.
+         */
+        McpDesignDraft: {
+            template: string;
+            revision: number;
+            /** @description The draft `DesignDocument`. */
+            document: {
+                [key: string]: unknown;
+            };
+            has_unpublished_changes: boolean;
+            /** @description The name of the person editing live, if any; a save then answers 423. */
+            locked_by: string | null;
+        };
+        /**
+         * McpDraftWrite
+         * @description An AI connection's draft save: the revision it read and the whole document (a `DesignDocument` for the design, a `PageDocument` for a page, as the Composer API defines them).
+         */
+        McpDraftWrite: {
+            base_revision: number;
+            document: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * McpDesignDraftSaved
+         * @description The result of an AI connection's design draft save. Nothing is published.
+         */
+        McpDesignDraftSaved: {
+            revision: number;
+            /** @description What the save changed (no change at all keeps the revision). */
+            changed: {
+                pages: string[];
+                theme: boolean;
+                site: boolean;
+            };
+            has_unpublished_changes: boolean;
+            warnings: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * McpPageDraft
+         * @description A content page's draft for `draft_get`, with who holds the editor right now.
+         */
+        McpPageDraft: {
+            page_id: number;
+            revision: number;
+            /** @description The draft `PageDocument`. */
+            document: {
+                [key: string]: unknown;
+            };
+            has_unpublished_changes: boolean;
+            /** @description The name of the person editing live, if any; a save then answers 423. */
+            locked_by: string | null;
+        };
+        /**
+         * McpPageDraftSaved
+         * @description The result of an AI connection's page draft save. Nothing is published.
+         */
+        McpPageDraftSaved: {
+            revision: number;
+            /** @description `false` when the document equals the stored draft (revision kept). */
+            changed: boolean;
+            has_unpublished_changes: boolean;
+            warnings: {
+                [key: string]: unknown;
+            }[];
         };
         /**
          * AiBudgetLimits
@@ -20670,10 +20878,17 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /**
+                     * @description Why stock moved; recorded in the audit row only.
+                     * @enum {string}
+                     */
+                    reason?: "recount" | "received" | "damaged" | "returned" | "correction";
                     items: {
                         variation_id: number | null;
                         manage_stock?: boolean;
                         stock_quantity?: number;
+                        /** @description Signed move of the tracked quantity; not with `stock_quantity`. */
+                        adjust_by?: number;
                         /** @enum {string} */
                         stock_status?: "instock" | "outofstock" | "onbackorder";
                         /** @enum {string} */
@@ -23517,6 +23732,38 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    adminMediaImport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminMediaImport"];
+            };
+        };
+        responses: {
+            /** @description Media row created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminMedia"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminLinksSearch: {
         parameters: {
             query?: {
@@ -26064,6 +26311,218 @@ export interface operations {
             };
         };
     };
+    adminMcpJobsProductExportShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The export's status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpProductExportStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminMcpDraftsDesignShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpDesignDraft"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    adminMcpDraftsDesignUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpDraftWrite"];
+            };
+        };
+        responses: {
+            /** @description Saved (or unchanged). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpDesignDraftSaved"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description The document is too large (`E_COMPOSER_TOO_LARGE`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            /** @description A person is editing the storefront right now (`E_COMPOSER_LOCKED`, with the holder); try again later. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    adminMcpDraftsPagesShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpPageDraft"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    adminMcpDraftsPagesUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpDraftWrite"];
+            };
+        };
+        responses: {
+            /** @description Saved (or unchanged). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpPageDraftSaved"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description The document is too large (`E_COMPOSER_TOO_LARGE`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            /** @description A person is editing the storefront right now (`E_COMPOSER_LOCKED`, with the holder); try again later. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     adminAiPolicyShow: {
         parameters: {
             query?: never;
@@ -26382,6 +26841,36 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReviewReplyPublish: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The review in its admin shape. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     adminOrdersExport: {
