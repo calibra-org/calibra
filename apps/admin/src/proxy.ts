@@ -27,7 +27,7 @@ function isPassThrough(pathname: string): boolean {
  * The admin's request pipeline (`docs/multi-workspace.md` §5.2.2), in front of every request:
  *
  * 1. **An old per-shop host** (`<slug>.admin.<domain>`) answers before anything else: a 308 to
- *    `admin.<domain>/<slug>/<rest>` with the query kept (`legacyRedirectTarget`), the token landings
+ *    `dashboard.<domain>/<slug>/<rest>` with the query kept (`legacyRedirectTarget`), the token landings
  *    and account pages to their root-level homes, a JSON 404 `E_MOVED` for stale API and SSE calls.
  *    No shop is looked up, so the redirect reveals nothing.
  * 2. **Route handlers, SSE and files** pass through untouched (they set their own headers).

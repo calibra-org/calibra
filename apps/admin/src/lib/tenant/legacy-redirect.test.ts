@@ -23,6 +23,14 @@ describe("legacyRedirectTarget", () => {
         expect(answer("admin.mw.raayti.localhost:13299", "/", "", { root: "admin.localhost" })).toBeNull();
     });
 
+    it("sends an old <slug>.admin.<domain> host to dashboard.<domain> once the admin is renamed", () => {
+        const root = "dashboard.raayti.com";
+        expect(location("aurora.admin.raayti.com", "/orders", "?x=1", { root })).toBe(
+            "https://dashboard.raayti.com/aurora/orders?x=1",
+        );
+        expect(answer("dashboard.raayti.com", "/aurora/orders", "", { root })).toBeNull();
+    });
+
     it("moves any page to the shop path, keeping the rest of the path and the query", () => {
         expect(location("aurora.admin.raayti.com", "/orders", "?x=1")).toBe("https://admin.raayti.com/aurora/orders?x=1");
         expect(location("aurora.admin.raayti.com", "/orders/42/invoice")).toBe(

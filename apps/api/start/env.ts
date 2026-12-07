@@ -188,7 +188,7 @@ export default await Env.create(new URL("../", import.meta.url), {
 
     /**
      * The one admin origin (`docs/multi-workspace.md` §2.1): every shop's admin lives at
-     * `<ADMIN_ORIGIN>/<slug>/…`. Unset → `https://<ADMIN_DOMAIN_SUFFIX>` (`https://admin.raayti.com`),
+     * `<ADMIN_ORIGIN>/<slug>/…`. Unset → `https://<ADMIN_DOMAIN_SUFFIX>` (`https://dashboard.raayti.com`),
      * but only in production: elsewhere one of the two must be set or `adminOrigin()` throws, so a dev
      * link never names the live host. The spin writes it. Every admin link is built on it: account
      * links (sign-in, reset, invitations, the signup handoff, `impersonate_url`) on the origin, shop
@@ -206,7 +206,7 @@ export default await Env.create(new URL("../", import.meta.url), {
     /**
      * Hostname suffixes: a shop's storefront is `<slug>.<SHOP_DOMAIN_SUFFIX>`; `ADMIN_DOMAIN_SUFFIX`
      * is the admin host itself (every shop at `<ADMIN_DOMAIN_SUFFIX>/<slug>/…`; the old
-     * `<slug>.<ADMIN_DOMAIN_SUFFIX>` hosts only redirect). Unset → `raayti.com` / `admin.raayti.com`.
+     * `<slug>.<ADMIN_DOMAIN_SUFFIX>` hosts only redirect). Unset → `raayti.com` / `dashboard.raayti.com`.
      * Must match the frontends' `NEXT_PUBLIC_SHOPS_ROOT` / `NEXT_PUBLIC_ADMIN_ROOT` (see `deploy/`).
      */
     SHOP_DOMAIN_SUFFIX: Env.schema.string.optional({ format: "host" }),

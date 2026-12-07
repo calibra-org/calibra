@@ -234,7 +234,7 @@ function adminTemplateOf(template: string | undefined, siteHost: string): string
 /**
  * A shop's admin page, from the same template the API uses (`ADMIN_URL_TEMPLATE`, `{slug}`
  * replaced; dev and spin point it at the local admin host), or else `adminUrlTemplateFor`:
- * `admin.<site host>/<slug>` over https, the layout production and staging share.
+ * `dashboard.<site host>/<slug>` over https, the layout production and staging share.
  */
 export function adminShopUrlFor(slug: string, template: string | undefined, siteHost: string): string {
     return adminTemplateOf(template, siteHost).replace("{slug}", slug).replace(/\/+$/, "");

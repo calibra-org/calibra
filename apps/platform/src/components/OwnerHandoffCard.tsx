@@ -116,7 +116,7 @@ export function OwnerHandoffCard({ tenantId, shopName, shopUrl, credentials, inv
 interface OwnerAttachedCardProps {
     shopName: string;
     shopUrl: string;
-    /** The shop's admin on the one admin host (`admin.<domain>/<slug>`). */
+    /** The shop's admin on the one admin host (`dashboard.<domain>/<slug>`). */
     adminUrl: string;
     /** The owner email (else phone) the operator typed. */
     login: string;

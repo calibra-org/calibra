@@ -17,12 +17,12 @@ properties:
         type: string
         format: uri
         description: The shop's admin on the one admin host (`<admin origin>/<slug>`).
-        examples: ["https://admin.raayti.com/aurora"]
+        examples: ["https://dashboard.raayti.com/aurora"]
     handoff_url:
         type: string
         format: uri
         description: "`<admin origin>/api/signup-handoff?code=sgh_…`: root-level on the admin host; the code binds the shop."
-        examples: ["https://admin.raayti.com/api/signup-handoff?code=sgh_…"]
+        examples: ["https://dashboard.raayti.com/api/signup-handoff?code=sgh_…"]
     handoff_expires_at: { type: string, format: date-time }
     trial_ends_at:
         type: [string, "null"]

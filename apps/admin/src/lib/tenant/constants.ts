@@ -9,12 +9,13 @@ import { locales } from "@raayti/shared/i18n";
 export const TENANT_HEADER = "x-raayti-tenant";
 
 /**
- * The admin host: `admin.raayti.com` in production, `admin.<spin>.raayti.localhost` on a spin,
- * `admin.localhost` in plain dev. Every shop's admin lives under it at `/<shop-slug>/…`; the old
- * per-shop hosts `<slug>.<ADMIN_ROOT>` only answer a 308 to that path. Overridable via
+ * The admin host: `dashboard.raayti.com` in production and staging, `admin.<spin>.raayti.localhost`
+ * on a spin, `admin.localhost` in plain dev. Every shop's admin lives under it at `/<shop-slug>/…`;
+ * the old per-shop hosts (`<slug>.admin.raayti.com`, `<slug>.<ADMIN_ROOT>`) only answer a 308 to
+ * that path. Overridable via
  * `NEXT_PUBLIC_ADMIN_ROOT` (inlined at build time).
  */
-export const ADMIN_ROOT = (process.env.NEXT_PUBLIC_ADMIN_ROOT ?? "admin.raayti.com").toLowerCase();
+export const ADMIN_ROOT = (process.env.NEXT_PUBLIC_ADMIN_ROOT ?? "dashboard.raayti.com").toLowerCase();
 
 /**
  * Where "Exit impersonation" sends a platform operator back to — the control plane console. Falls

@@ -111,7 +111,7 @@ interface SignupFlowProps {
     utm: Utm | null;
     /** The shops' host suffix, for the address preview (`<slug>.raayti.com`). */
     shopHost: string;
-    /** The one admin origin (`admin.raayti.com` over https): the existing-shops step's account sign-in. */
+    /** The one admin origin (`dashboard.raayti.com` over https): the existing-shops step's account sign-in. */
     adminOrigin: string;
     /** The building screen's picture (`BuildingShot`), rendered on the server. */
     building: ReactNode;

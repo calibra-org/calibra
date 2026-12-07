@@ -114,8 +114,8 @@ cmd_build() {
         say "building raayti-$name (one image at a time)"
         local args=(--build-arg "RAAYTI_VERSION=$sha")
         case "$name" in
-            # NEXT_PUBLIC_ADMIN_ROOT is the admin host (admin.<d>/<slug>); <slug>.admin.<d> 308s there.
-            admin) args+=(--build-arg "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN" --build-arg "NEXT_PUBLIC_ADMIN_ROOT=admin.$DOMAIN"
+            # NEXT_PUBLIC_ADMIN_ROOT is the admin host (dashboard.<d>/<slug>); admin.<d> and <slug>.admin.<d> 308 there.
+            admin) args+=(--build-arg "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN" --build-arg "NEXT_PUBLIC_ADMIN_ROOT=dashboard.$DOMAIN"
                 --build-arg "NEXT_PUBLIC_CONSOLE_URL=https://console.$DOMAIN") ;;
             platform) args+=(--build-arg "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN") ;;
             web) args+=(--build-arg "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN" --build-arg "NEXT_PUBLIC_SHOPS_ROOT=$SHOP_DOMAIN"

@@ -63,7 +63,7 @@ responses:
                                           type: string
                                           format: uri
                                           description: The shop's admin on the one admin host. Present whether or not `owner_credentials` is (an attached existing account signs in there with its own password).
-                                          examples: ["https://admin.raayti.com/aurora"]
+                                          examples: ["https://dashboard.raayti.com/aurora"]
                                       owner_credentials:
                                           anyOf:
                                               - type: "null"

@@ -73,7 +73,7 @@ function sent(call = 0) {
     };
 }
 
-const flow = () => decodeFlow(store.get(COOKIE)?.value, (slug) => `https://admin.localhost:3003/${slug}`);
+const flow = () => decodeFlow(store.get(COOKIE)?.value, (slug) => `https://dashboard.localhost:3003/${slug}`);
 
 /** Runs the action without JavaScript (no `js=1`) and returns where it redirected. */
 async function redirectOf(values: Record<string, string>): Promise<string> {
@@ -178,7 +178,7 @@ describe("the code step (E4)", () => {
         expect(state.view).toEqual({
             step: "existing",
             capped: false,
-            shops: [{ slug: "gol", name: "گل", adminUrl: "https://admin.localhost:3003/gol" }],
+            shops: [{ slug: "gol", name: "گل", adminUrl: "https://dashboard.localhost:3003/gol" }],
         });
     });
 
@@ -207,7 +207,7 @@ describe("the code step (E4)", () => {
 
 describe("the shop step (E5)", () => {
     const CREATE = { intent: "create", shop_name: "گل‌فروشی بهار", slug: "bahar", js: "1" };
-    const HANDOFF = "https://admin.localhost:3003/api/signup-handoff?code=sgh_abcdefghijklmnopqrstu";
+    const HANDOFF = "https://dashboard.localhost:3003/api/signup-handoff?code=sgh_abcdefghijklmnopqrstu";
     beforeEach(() => store.set(COOKIE, { value: encodeFlow(VERIFIED), options: {} }));
 
     it("creates with the stored token and key, never a phone from the form, then deletes the cookie", async () => {
@@ -241,7 +241,7 @@ describe("the shop step (E5)", () => {
     ])("never follows a handoff URL on %s", async (_label, handoffUrl) => {
         fetchMock.mockResolvedValue(answer(201, { data: { tenant: { slug: "bahar" }, handoff_url: handoffUrl } }));
         expect(await signupAction(IDLE, form(CREATE))).toMatchObject({
-            view: { step: "ready", slug: "bahar", loginUrl: "https://admin.localhost:3003/login?from=signup&next=%2Fbahar" },
+            view: { step: "ready", slug: "bahar", loginUrl: "https://dashboard.localhost:3003/login?from=signup&next=%2Fbahar" },
             error: { code: "E_HANDOFF" },
         });
         const { js: _js, ...noJs } = CREATE;

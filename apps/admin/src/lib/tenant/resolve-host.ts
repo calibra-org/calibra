@@ -2,7 +2,8 @@ import { ADMIN_ROOT, SHOP_SLUG_RE } from "./constants";
 
 /**
  * Classification of a request `Host` reaching the admin app (`docs/multi-workspace.md` §5.2.2):
- * - `legacy` — an old per-shop host `<slug>.<ADMIN_ROOT>` or the spin form
+ * - `legacy` — an old per-shop host `<slug>.<ADMIN_ROOT>` (or `<slug>.admin.<domain>` when the root
+ *   is `dashboard.<domain>`, see {@link legacyAdminRoots}) or the spin form
  *   `<slug>.admin.<spin>.raayti.localhost`. It only answers a 308 to the single host;
  *   `canonicalHost` is the admin host to send it to (built from the configured root or the matched
  *   spin pattern, never copied from an arbitrary `Host`).
@@ -31,9 +32,21 @@ export function classifyAdminHost(rawHost: string | null | undefined, root: stri
     }
     const spin = SPIN_LEGACY_RE.exec(host);
     if (spin) return legacyFor(spin[1]!, spin[2]!);
-    const suffix = `.${root}`;
-    if (host.endsWith(suffix)) return legacyFor(host.slice(0, -suffix.length), root);
+    for (const legacyRoot of legacyAdminRoots(root)) {
+        const suffix = `.${legacyRoot}`;
+        if (host.endsWith(suffix)) return legacyFor(host.slice(0, -suffix.length), root);
+    }
     return { kind: "canonical" };
+}
+
+/**
+ * The hosts whose subdomains are old per-shop admin hosts: the root itself and, when the root is
+ * `dashboard.<domain>`, the host it replaced (`admin.<domain>`), so `<slug>.admin.<domain>` keeps
+ * redirecting after the rename. The bare `admin.<domain>` is redirected by the edge (Caddyfile).
+ */
+export function legacyAdminRoots(root: string): readonly string[] {
+    const renamed = root.startsWith("dashboard.") ? `admin.${root.slice("dashboard.".length)}` : null;
+    return renamed === null ? [root] : [renamed, root];
 }
 
 function legacyFor(label: string, canonicalHost: string): AdminHost {

@@ -28,12 +28,12 @@ test.group("Tenant domain suffixes", (group) => {
 
     test("falls back to the single-domain raayti.com layout when unset", ({ assert }) => {
         assert.equal(shopDomainSuffix(), "raayti.com");
-        assert.equal(adminDomainSuffix(), "admin.raayti.com");
+        assert.equal(adminDomainSuffix(), "dashboard.raayti.com");
         assert.equal(platformDomain(), "raayti.com");
         assert.isTrue(sharesPlatformApex());
         assert.equal(shopHostFor("aurora"), "aurora.raayti.com");
         env.set("NODE_ENV", "production");
-        assert.equal(adminShopUrl("aurora"), "https://admin.raayti.com/aurora");
+        assert.equal(adminShopUrl("aurora"), "https://dashboard.raayti.com/aurora");
     });
 
     test("reads the configured suffixes and normalises case and stray dots", ({ assert }) => {
@@ -76,6 +76,6 @@ test.group("Tenant domain suffixes", (group) => {
         assert.equal(adminOrigin(), "https://admin.example.ir");
         env.set("ADMIN_DOMAIN_SUFFIX", "");
         env.set("NODE_ENV", "production");
-        assert.equal(adminOrigin(), "https://admin.raayti.com");
+        assert.equal(adminOrigin(), "https://dashboard.raayti.com");
     });
 });

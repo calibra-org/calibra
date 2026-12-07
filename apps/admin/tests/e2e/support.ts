@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 /**
  * Shared e2e helpers for the single admin host (`docs/multi-workspace.md` §2.1). Every shop page
- * lives at `admin.<domain>/<shop>/…`, so specs write shop-relative paths and wrap them in
+ * lives at `dashboard.<domain>/<shop>/…`, so specs write shop-relative paths and wrap them in
  * {@link inShop}. Against a spin:
  *
  *   BASE_URL=https://admin.<slug>.raayti.localhost:<edge-port> \

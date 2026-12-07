@@ -116,7 +116,7 @@ async function mintHandoff(
     return { code, expiresAt };
 }
 
-/** `https://admin.<domain>/api/signup-handoff?code=sgh_…`: the single admin host's handoff route. */
+/** `https://dashboard.<domain>/api/signup-handoff?code=sgh_…`: the single admin host's handoff route. */
 export function handoffUrlFor(code: string): string {
     return `${adminOrigin()}/api/signup-handoff?code=${encodeURIComponent(code)}`;
 }

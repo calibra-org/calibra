@@ -79,25 +79,28 @@ req https "console.$DOMAIN" /login
 check "console login page renders" '[ "$STATUS" = 200 ] && grep -qi "<html" "$BODY"'
 # The admin is one host, the shop in the path (docs/multi-workspace.md). `/` is the resolver (sign-in
 # or the last shop), `/<slug>/` a shop's dashboard behind the sign-in.
-req https "admin.$DOMAIN" /
+req https "dashboard.$DOMAIN" /
 check "the admin host answers / (resolver)" '[[ "$STATUS" =~ ^(200|30[0-9])$ ]]'
-req https "admin.$DOMAIN" /login
+req https "dashboard.$DOMAIN" /login
 check "the admin sign-in page renders" '[ "$STATUS" = 200 ] && grep -qi "<html" "$BODY"'
 check "the admin sends a nonce CSP and no framing" 'grep -qi "^content-security-policy:.*nonce-" "$HDRS" && grep -qi "^x-frame-options: SAMEORIGIN" "$HDRS"'
-req https "admin.$DOMAIN" "/$SLUG/"
+req https "dashboard.$DOMAIN" "/$SLUG/"
 check "the shop's admin path answers" '[[ "$STATUS" =~ ^(200|30[0-9])$ ]]'
 # The old per-shop hosts stay and 308 to the path form, path and query kept, from the configured host.
 # The origin is built the way the admin builds it: a `*.localhost` admin (the rehearsal) keeps the
 # port the request came in on, which curl names in Host unless it is 443; a real domain never does.
-ADMIN_ORIGIN="https://admin.$DOMAIN"
+ADMIN_ORIGIN="https://dashboard.$DOMAIN"
 [[ "$DOMAIN" == *localhost && "$HTTPS_PORT" != 443 ]] && ADMIN_ORIGIN="$ADMIN_ORIGIN:$HTTPS_PORT"
 req https "$SLUG.admin.$DOMAIN" "/orders?x=1"
-check "the old shop admin host 308s to admin.$DOMAIN/$SLUG/orders?x=1" '[ "$STATUS" = 308 ] && grep -qiF "location: $ADMIN_ORIGIN/$SLUG/orders?x=1" <(tr -d "\r" <"$HDRS" | grep -i "^location:")'
+check "the old shop admin host 308s to dashboard.$DOMAIN/$SLUG/orders?x=1" '[ "$STATUS" = 308 ] && grep -qiF "location: $ADMIN_ORIGIN/$SLUG/orders?x=1" <(tr -d "\r" <"$HDRS" | grep -i "^location:")'
 check "the old host's redirect is never cached and sends no referrer" 'grep -qi "^cache-control: no-store" "$HDRS" && grep -qi "^referrer-policy: no-referrer" "$HDRS"'
 req https "$SLUG.admin.$DOMAIN" "/api/signup-handoff?code=x"
 check "the old host's signup handoff 308s to the root-level handoff" '[ "$STATUS" = 308 ] && grep -qiF "location: $ADMIN_ORIGIN/api/signup-handoff?code=x" <(tr -d "\r" <"$HDRS" | grep -i "^location:")'
 req https "$SLUG.admin.$DOMAIN" "/api/admin/orders"
 check "the old host refuses stale API calls (404 E_MOVED)" '[ "$STATUS" = 404 ] && grep -q E_MOVED "$BODY"'
+# The former admin host 308s to the dashboard host, path and query kept.
+req https "admin.$DOMAIN" "/$SLUG/orders?x=1"
+check "the former admin host 308s to dashboard.$DOMAIN/$SLUG/orders?x=1" '[ "$STATUS" = 308 ] && grep -qiF "location: $ADMIN_ORIGIN/$SLUG/orders?x=1" <(tr -d "\r" <"$HDRS" | grep -i "^location:")'
 req https "$SLUG.$SHOP_DOMAIN" /
 check "demo storefront renders" '[ "$STATUS" = 200 ] && grep -qi "<html" "$BODY"'
 check "storefront HTML is the shop (not an error page)" 'grep -qiE "lang=\"fa\"|dir=\"rtl\"" "$BODY"'
@@ -112,7 +115,7 @@ check "plain HTTP redirects to HTTPS" '[[ "$STATUS" =~ ^30[178]$ ]] && grep -qi 
 # `/api/suggest` exists only on the storefront, so a shop answers it and nothing else does.
 req https "$SLUG.$SHOP_DOMAIN" "/api/suggest?q=a"
 check "the demo shop answers its own storefront API" '[ "$STATUS" = 200 ] && grep -q "\"categories\"" "$BODY"'
-for host in "api.$DOMAIN" "console.$DOMAIN" "admin.$DOMAIN" "$SLUG.admin.$DOMAIN"; do
+for host in "api.$DOMAIN" "console.$DOMAIN" "dashboard.$DOMAIN" "admin.$DOMAIN" "$SLUG.admin.$DOMAIN"; do
     req https "$host" "/api/suggest?q=a"
     check "$host is not served as a shop" '! { [ "$STATUS" = 200 ] && grep -q "\"categories\"" "$BODY"; }'
 done
@@ -175,7 +178,7 @@ if [ -n "${SSH_CMD:-}" ]; then
     STATUS="$(gate "nosuchshop.admin.$DOMAIN")"
     log "  ask nosuchshop.admin.$DOMAIN → $STATUS"
     check "on-demand TLS gate refuses an unknown admin host" '[ "$STATUS" = 404 ]'
-    for host in "api.$DOMAIN" "console.$DOMAIN" "admin.$DOMAIN" "www.$DOMAIN" "media.$DOMAIN" "mail.$DOMAIN" \
+    for host in "api.$DOMAIN" "console.$DOMAIN" "dashboard.$DOMAIN" "admin.$DOMAIN" "www.$DOMAIN" "media.$DOMAIN" "mail.$DOMAIN" \
         "staging.$SHOP_DOMAIN" "grafana.$SHOP_DOMAIN" "$DOMAIN" "$SHOP_DOMAIN"; do
         STATUS="$(gate "$host")"
         log "  ask $host → $STATUS"

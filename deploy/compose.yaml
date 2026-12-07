@@ -55,17 +55,17 @@ x-api-env: &api-env
     LIMITER_STORE: redis
     CACHE_DRIVER: redis
     # The admin is one exact origin (a `*.` entry never matches the bare host, lib/cors_origins.ts).
-    # The old <slug>.admin. hosts only 308, so they call nothing and are not listed.
-    ALLOWED_ORIGINS: https://console.${RAAYTI_DOMAIN},https://admin.${RAAYTI_DOMAIN},https://*.${RAAYTI_SHOP_DOMAIN:-${RAAYTI_DOMAIN}}${EXTRA_ALLOWED_ORIGINS:-}
+    # The old admin. and <slug>.admin. hosts only 308, so they call nothing and are not listed.
+    ALLOWED_ORIGINS: https://console.${RAAYTI_DOMAIN},https://dashboard.${RAAYTI_DOMAIN},https://*.${RAAYTI_SHOP_DOMAIN:-${RAAYTI_DOMAIN}}${EXTRA_ALLOWED_ORIGINS:-}
     # Hops allowed to set X-Forwarded-*: Caddy, and the Next apps' dynamic edge addresses (their
     # server-side calls hand the API the browser's IP, taken from Caddy's X-Real-IP). Nothing else
     # can reach the api: its port is not published.
     TRUST_PROXY: ${CADDY_IP:-10.203.0.2},${EDGE_IP_RANGE:-10.203.0.128/25}
-    # One apex by default: shops at <slug>.RAAYTI_DOMAIN beside api./console./admin. (RUNBOOK.md §DNS).
-    # ADMIN_DOMAIN_SUFFIX is the admin host itself: every link is https://admin.<d>/<slug>/… (ADMIN_ORIGIN
+    # One apex by default: shops at <slug>.RAAYTI_DOMAIN beside api./console./dashboard. (RUNBOOK.md §DNS).
+    # ADMIN_DOMAIN_SUFFIX is the admin host itself: every link is https://dashboard.<d>/<slug>/… (ADMIN_ORIGIN
     # unset → https://<ADMIN_DOMAIN_SUFFIX>).
     SHOP_DOMAIN_SUFFIX: ${RAAYTI_SHOP_DOMAIN:-${RAAYTI_DOMAIN:?RAAYTI_DOMAIN is required}}
-    ADMIN_DOMAIN_SUFFIX: admin.${RAAYTI_DOMAIN:?RAAYTI_DOMAIN is required}
+    ADMIN_DOMAIN_SUFFIX: dashboard.${RAAYTI_DOMAIN:?RAAYTI_DOMAIN is required}
     MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?MAIL_FROM_ADDRESS is required}
     MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Raayti}
     MAIL_NOTIFICATIONS_ENABLED: ${MAIL_NOTIFICATIONS_ENABLED:-true}

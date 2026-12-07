@@ -4,7 +4,7 @@ import { type AdminHost, classifyAdminHost, hostPort } from "./resolve-host";
 
 /**
  * What an old per-shop admin host answers (`docs/multi-workspace.md` §6.1). Every page answers a
- * 308 to `admin.<domain>/<locale?>/<slug>/<rest>` with the query kept; the account pages and the two
+ * 308 to `dashboard.<domain>/<locale?>/<slug>/<rest>` with the query kept; the account pages and the two
  * token landings map to their root-level homes; stale-tab API and SSE calls get a JSON 404
  * `E_MOVED` (their cookies are bound to the old host, so they would fail anyway).
  */

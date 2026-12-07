@@ -7,6 +7,13 @@ owner / admin / staff, self-serve shop creation under a per-account cap, and ema
 legacy-login fallback, no soak. Only the old `<slug>.admin.<domain>` URLs are carried over, as 308
 redirects.
 
+> **Renamed 2026-12-07 (owner):** the single admin host is now `dashboard.<domain>`
+> (`dashboard.raayti.com/<slug>/…`). Read every `admin.<domain>` below as `dashboard.<domain>`. The
+> bare `admin.<domain>` answers a 308 to the same path on `dashboard.<domain>` (Caddyfile), and the
+> old `<slug>.admin.<domain>` hosts 308 straight to `dashboard.<domain>/<slug>/…`
+> (`legacyAdminRoots` in `apps/admin/src/lib/tenant/resolve-host.ts`). Dev and spin hosts keep
+> `admin.` (`admin.localhost`, `admin.<spin>.raayti.localhost`).
+
 This document is meant to be executed phase by phase (section 7) without re-research. File paths are
 repo-relative. Line numbers come from `main` at `9e728002` and will drift, so search for the named
 symbol when a line number no longer matches.

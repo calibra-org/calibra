@@ -62,7 +62,7 @@ export interface SetupInvoiceSummary {
  */
 export type ProvisionedTenant = TenantDetail & {
     shop_url: string;
-    /** The shop's admin on the one admin host (`admin.<domain>/<slug>`). */
+    /** The shop's admin on the one admin host (`dashboard.<domain>/<slug>`). */
     admin_url: string;
     owner_credentials: ProvisionedOwner | null;
     setup_invoice: SetupInvoiceSummary | null;

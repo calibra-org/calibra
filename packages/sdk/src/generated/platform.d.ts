@@ -2479,7 +2479,7 @@ export interface components {
             /**
              * Format: uri
              * @description The shop's admin on the one admin host.
-             * @example https://admin.raayti.com/aurora
+             * @example https://dashboard.raayti.com/aurora
              */
             admin_url: string;
         };
@@ -2499,13 +2499,13 @@ export interface components {
             /**
              * Format: uri
              * @description The shop's admin on the one admin host (`<admin origin>/<slug>`), for display.
-             * @example https://admin.raayti.com/aurora
+             * @example https://dashboard.raayti.com/aurora
              */
             admin_url: string;
             /**
              * Format: uri
              * @description The admin's impersonation entry on the one admin origin; the console opens it with the token in `?token=`, and the admin lands on the pinned shop.
-             * @example https://admin.raayti.com/api/impersonate
+             * @example https://dashboard.raayti.com/api/impersonate
              */
             impersonate_url: string;
         };
@@ -4452,7 +4452,7 @@ export interface operations {
                             /**
                              * Format: uri
                              * @description The shop's admin on the one admin host. Present whether or not `owner_credentials` is (an attached existing account signs in there with its own password).
-                             * @example https://admin.raayti.com/aurora
+                             * @example https://dashboard.raayti.com/aurora
                              */
                             admin_url: string;
                             owner_credentials: null | components["schemas"]["PlatformProvisionedOwner"];

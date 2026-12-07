@@ -2,27 +2,28 @@
 #
 #   api.{$RAAYTI_DOMAIN}             → api:3333       (AdonisJS; /metrics, /health/ready, /internal/* refused)
 #   console.{$RAAYTI_DOMAIN}         → platform:3002  (control plane)
-#   admin.{$RAAYTI_DOMAIN}           → admin:3001     (the shop admin: one host, the shop in the path,
-#                                                      admin.<d>/<slug>/…; docs/multi-workspace.md)
+#   dashboard.{$RAAYTI_DOMAIN}       → admin:3001     (the shop admin: one host, the shop in the path,
+#                                                      dashboard.<d>/<slug>/…; docs/multi-workspace.md)
+#   admin.{$RAAYTI_DOMAIN}           → 308 to dashboard.<d>, same path and query (the former host)
 #   *.admin.{$RAAYTI_DOMAIN}         → admin:3001     (old per-shop admin hosts: the app answers a 308
-#                                                      to admin.<d>/<slug>/…, path and query kept)
+#                                                      to dashboard.<d>/<slug>/…, path and query kept)
 #   *.{$RAAYTI_SHOP_DOMAIN}          → web:3000       (per-shop storefront; reserved platform labels → 404)
 #   {$RAAYTI_DOMAIN} (the apex)      → marketing:3003 (raayti.com, the landing; CSP below)
 #   www. + the shop apex and its www → 301 to the apex
 #   any other host (custom domains)  → web:3000       (on-demand TLS, gated by the api's tenant_domains)
 #
 # One apex or two. The reference layout is ONE apex: RAAYTI_SHOP_DOMAIN defaults to RAAYTI_DOMAIN
-# (compose.yaml), so production is api./console./admin./<slug>.raayti.com and staging the same under
+# (compose.yaml), so production is api./console./dashboard./<slug>.raayti.com and staging the same under
 # staging.raayti.com. Every platform host is then also a syntactically valid shop host; three
 # things keep them apart: Caddy matches an exact site (api., console., www., media., …) before the
-# `*.` wildcard (admin. included), the shop wildcard refuses every reserved platform label (`@platform_label`, below),
+# `*.` wildcard (dashboard. and admin. included), the shop wildcard refuses every reserved platform label (`@platform_label`, below),
 # and the api never resolves nor certifies a platform host as a shop (isPlatformHost). A separate shop
 # apex (RAAYTI_SHOP_DOMAIN=raayti-shops.com) still works unchanged.
 #
 # Every `{$VAR}` is read from the container env when Caddy parses this file (see compose.yaml).
 #
 # TLS mode — CADDY_TLS_MODE picks one of the `tls-*` snippets below (wildcard sites use `tls-wild-*`):
-#   http      ACME HTTP-01 / TLS-ALPN-01 with stock Caddy: api., console., admin. and the apexes get
+#   http      ACME HTTP-01 / TLS-ALPN-01 with stock Caddy: api., console., dashboard., admin. and the apexes get
 #             their own certificate at start-up; each shop (<slug>.<shop-domain>) and old shop-admin
 #             host (<slug>.admin., which only redirects) gets one on its first visit (on-demand,
 #             approved by the api for live shops only).
@@ -31,7 +32,7 @@
 #             Needs the image built with that module — see caddy/Dockerfile and RUNBOOK.md §TLS.
 #   files     Certificates you upload (e.g. issued by ArvanCloud CDN or a commercial CA) mounted at
 #             /etc/caddy/certs/{fullchain,privkey}.pem. One cert must cover every host above (SANs:
-#             apex, *.domain — which covers admin.domain —, *.admin.domain — plus shop apex and
+#             apex, *.domain — which covers dashboard.domain and admin.domain —, *.admin.domain — plus shop apex and
 #             *.shop-domain when they differ).
 #   internal  Caddy's own CA — staging / smoke tests only; browsers will not trust it.
 #
@@ -293,7 +294,7 @@ console.{$RAAYTI_DOMAIN} {
 	}
 }
 
-# The shop admin: one host for every shop, the shop in the path (admin.<d>/<slug>/…). The admin app
+# The shop admin («dashboard»): one host for every shop, the shop in the path (dashboard.<d>/<slug>/…). The admin app
 # sets its own nonce-based Content-Security-Policy (apps/admin/src/proxy.ts); no-framing adds a
 # second, framing-only policy, and browsers enforce both.
 (admin-site) {
@@ -319,14 +320,25 @@ console.{$RAAYTI_DOMAIN} {
 	}
 }
 
-admin.{$RAAYTI_DOMAIN} {
+dashboard.{$RAAYTI_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
 	import admin-site
 }
 
+# The shop admin's former host (renamed to dashboard. on 2026-12-07): every request 308s to the same
+# path and query on dashboard.<d>. The Location repeats the query, so the redacting log applies here
+# too, and no-referrer keeps a token link's address out of the next request.
+admin.{$RAAYTI_DOMAIN} {
+	import tls-{$CADDY_TLS_MODE:dns}
+	import admin-access-log
+	header Referrer-Policy no-referrer
+	header Cache-Control no-store
+	redir https://dashboard.{$RAAYTI_DOMAIN}{uri} 308
+}
+
 # The old per-shop admin hosts stay (owner decision): the admin app answers every request with a 308
-# to admin.<d>/<slug>/… (path and query kept; the token landings to their root-level homes, stale API
-# and SSE calls a JSON 404), from the configured admin host, never from Host. Same edge as the new
+# to dashboard.<d>/<slug>/… (path and query kept; the token landings to their root-level homes, stale
+# API and SSE calls a JSON 404), from the configured admin host, never from Host. Same edge as the new
 # host, so the redirected URLs are redacted in its log too.
 *.admin.{$RAAYTI_DOMAIN} {
 	import tls-wild-{$CADDY_TLS_MODE:dns}

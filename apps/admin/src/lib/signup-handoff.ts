@@ -8,7 +8,7 @@ import { type SessionCookie, writeLastShop, writeSession, writeWelcome } from "#
  * exchange, the cookies it reads and the copy, and hands them in here.
  *
  * Right after self-serve signup the marketing page sends the browser to
- * `admin.<domain>/api/signup-handoff?code=sgh_…`. The one-time code (120 seconds, global) is
+ * `dashboard.<domain>/api/signup-handoff?code=sgh_…`. The one-time code (120 seconds, global) is
  * exchanged server-side for an account token plus the new shop; the session + CSRF cookies are
  * written exactly as `loginAction` writes them, and the browser lands on `/<shop>/dashboard?welcome=1`.
  * Every answer is `no-store` and `no-referrer`, so the code never reaches a cache or a `Referer`.

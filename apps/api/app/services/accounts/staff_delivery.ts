@@ -74,7 +74,7 @@ function adminHost(): string {
     try {
         return new URL(adminOrigin()).host;
     } catch {
-        return "admin.raayti.com";
+        return "dashboard.raayti.com";
     }
 }
 

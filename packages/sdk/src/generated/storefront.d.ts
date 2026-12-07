@@ -6563,7 +6563,7 @@ export interface components {
             /**
              * Format: uri
              * @description The shop's admin on the one admin host (`<admin origin>/<slug>`).
-             * @example https://admin.raayti.com/gol
+             * @example https://dashboard.raayti.com/gol
              */
             admin_url: string;
         };
@@ -6626,13 +6626,13 @@ export interface components {
             /**
              * Format: uri
              * @description The shop's admin on the one admin host (`<admin origin>/<slug>`).
-             * @example https://admin.raayti.com/aurora
+             * @example https://dashboard.raayti.com/aurora
              */
             admin_url: string;
             /**
              * Format: uri
              * @description `<admin origin>/api/signup-handoff?code=sgh_…`: root-level on the admin host; the code binds the shop.
-             * @example https://admin.raayti.com/api/signup-handoff?code=sgh_…
+             * @example https://dashboard.raayti.com/api/signup-handoff?code=sgh_…
              */
             handoff_url: string;
             /** Format: date-time */

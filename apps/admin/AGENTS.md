@@ -6,7 +6,7 @@ Next.js 16 admin panel for the storefront. App Router, Tailwind v4, next-intl (P
 
 ## Layout
 
-One admin host for every shop (`docs/multi-workspace.md` §2.1): `admin.<domain>/<shop>/…`, one sign-in per browser, the shop in the path. The old `<slug>.admin.<domain>` hosts only answer a 308 to `admin.<domain>/<slug>/…` (`src/lib/tenant/legacy-redirect.ts`).
+One admin host for every shop (`docs/multi-workspace.md` §2.1): `dashboard.<domain>/<shop>/…`, one sign-in per browser, the shop in the path. The old `<slug>.admin.<domain>` hosts only answer a 308 to `dashboard.<domain>/<slug>/…` (`src/lib/tenant/legacy-redirect.ts`).
 
 ```
 apps/admin/

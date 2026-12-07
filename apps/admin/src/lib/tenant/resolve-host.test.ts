@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ADMIN_RESERVED_SEGMENTS, isShopSlug } from "./constants";
-import { classifyAdminHost, hostname, hostPort } from "./resolve-host";
+import { classifyAdminHost, hostname, hostPort, legacyAdminRoots } from "./resolve-host";
 
 /** Tests pass `root` explicitly so they don't depend on `NEXT_PUBLIC_ADMIN_ROOT`. */
 const ROOT = "admin.raayti.com";
@@ -40,6 +40,24 @@ describe("classifyAdminHost", () => {
         });
         expect(classifyAdminHost("admin.mt-shop.raayti.localhost:13662", "admin.localhost")).toEqual({ kind: "canonical" });
         expect(classifyAdminHost("grafana.mt-shop.raayti.localhost", "admin.localhost")).toEqual({ kind: "canonical" });
+    });
+
+    it("keeps redirecting <slug>.admin.<domain> once the root is dashboard.<domain>", () => {
+        const root = "dashboard.raayti.com";
+        expect(classifyAdminHost("aurora.admin.raayti.com", root)).toEqual({
+            kind: "legacy",
+            slug: "aurora",
+            canonicalHost: root,
+        });
+        expect(classifyAdminHost("aurora.dashboard.raayti.com", root)).toEqual({
+            kind: "legacy",
+            slug: "aurora",
+            canonicalHost: root,
+        });
+        expect(classifyAdminHost("dashboard.raayti.com", root)).toEqual({ kind: "canonical" });
+        expect(classifyAdminHost("42.admin.raayti.com", root)).toEqual({ kind: "invalid" });
+        expect(legacyAdminRoots(root)).toEqual(["admin.raayti.com", root]);
+        expect(legacyAdminRoots("admin.localhost")).toEqual(["admin.localhost"]);
     });
 
     it("marks a legacy-shaped host without a valid slug invalid", () => {

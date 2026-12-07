@@ -28,11 +28,11 @@ export const signupOpen = process.env.NEXT_PUBLIC_SIGNUP_OPEN === "true";
 
 /**
  * The shop admins' URL template when `ADMIN_URL_TEMPLATE` is unset: one admin host, the shop in the
- * path (`https://admin.<site host>/<slug>`), the layout production and staging share
- * (`admin.<RAAYTI_DOMAIN>`, deploy/compose.yaml). The signup flow builds and checks admin links with
+ * path (`https://dashboard.<site host>/<slug>`), the layout production and staging share
+ * (`dashboard.<RAAYTI_DOMAIN>`, deploy/compose.yaml). The signup flow builds and checks admin links with
  * it (`#/lib/signup/flow`).
  */
-export const adminUrlTemplateFor = (host: string) => `https://admin.${host}/{slug}`;
+export const adminUrlTemplateFor = (host: string) => `https://dashboard.${host}/{slug}`;
 
 /**
  * The messengers' public link bases for the support channels (`src/content/support.ts`), kept here

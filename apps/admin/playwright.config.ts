@@ -5,7 +5,7 @@ import { OWNER_STATE } from "./tests/e2e/support";
 
 /**
  * One admin host for every shop (`docs/multi-workspace.md` §2.1): pages live at
- * `admin.<domain>/<shop>/…`, so the base URL is the admin host itself and specs put the shop in the
+ * `dashboard.<domain>/<shop>/…`, so the base URL is the admin host itself and specs put the shop in the
  * path (`tests/e2e/support.ts`). Pin `NEXT_PUBLIC_ADMIN_ROOT` for the auto-started dev server so the
  * old `<slug>.admin.localhost` hosts are recognised and redirected. Point `BASE_URL` at a spin's
  * admin (`pnpm -s spin url <slug> admin`); its edge certificate is local, hence `ignoreHTTPSErrors`.

@@ -139,7 +139,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
     "terms",
     "trust",
     /**
-     * First path segments of the shared admin host (`admin.<domain>/<shop-slug>/…`,
+     * First path segments of the shared admin host (`dashboard.<domain>/<shop-slug>/…`,
      * `docs/multi-workspace.md` §2.1): the locale codes of `@raayti/shared/i18n` (listed literally;
      * the spec checks the registry) and the account-level pages. `login`, `shops`, `account`, `api`
      * and `dev` are reserved above already.

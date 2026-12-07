@@ -172,18 +172,20 @@ single() {
     edge "$d" "$d"
     expect "api.$d" app=api
     expect "console.$d" app=platform
-    expect "admin.$d" app=admin
+    expect "dashboard.$d" app=admin
+    expect "admin.$d" "redirect:https://dashboard.$d/probe"
     expect "aurora.admin.$d" app=admin
     expect "aurora.$d" app=web
     expect "demo-shop.$d" app=web
     expect "$d" app=marketing
     expect "www.$d" "redirect:https://$d/"
     apex_headers "$d"
+    referrer_policy "dashboard.$d" no-referrer
     referrer_policy "admin.$d" no-referrer
     referrer_policy "aurora.admin.$d" no-referrer
     referrer_policy "api.$d" strict-origin-when-cross-origin
     referrer_policy "aurora.$d" strict-origin-when-cross-origin
-    admin_log_redaction "admin.$d"
+    admin_log_redaction "dashboard.$d"
     admin_log_redaction "aurora.admin.$d"
     for label in mail media staging status errors grafana search storage s3 ns1 mx autodiscover postmaster no-reply demo test checkout raayti; do
         expect "$label.$d" 404
@@ -196,7 +198,8 @@ split() {
     edge "$d" "$s"
     expect "api.$d" app=api
     expect "console.$d" app=platform
-    expect "admin.$d" app=admin
+    expect "dashboard.$d" app=admin
+    expect "admin.$d" "redirect:https://dashboard.$d/probe"
     expect "aurora.admin.$d" app=admin
     expect "aurora.$s" app=web
     expect "$d" app=marketing
@@ -205,6 +208,7 @@ split() {
     expect "www.$s" "redirect:https://$d/"
     expect "mail.$s" 404
     expect "admin.$s" 404
+    expect "dashboard.$s" 404
 }
 
 cleanup
