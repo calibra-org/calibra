@@ -1199,13 +1199,14 @@ step_volta() {
     local id done_id dk pw="" creds="$CREDS_DIR/volta-owner.txt"
     if [ "$ENV_NAME" != staging ]; then info "not staging: no Volta (production never carries third-party demo content)"; return 0; fi
     if [ "$(cfg STAGING_VOLTA)" = none ]; then info "Volta skipped (--no-volta)"; return 0; fi
-    if [ "$DRY_RUN" = 1 ]; then plan "seed Volta ($VOLTA_SLUG) if missing: dev:demo-shop + icons + shipping + merchandising + banners + search:reindex"; return 0; fi
+    if [ "$DRY_RUN" = 1 ]; then plan "seed Volta ($VOLTA_SLUG) if missing: dev:demo-shop + icons + shipping + merchandising + banners + notifications + search:reindex"; return 0; fi
     id="$(psql_q "select id from tenants where slug = '$VOLTA_SLUG' and deleted_at is null")" || fail "$EXIT_DATABASE" "could not query tenants"
     done_id="$(state_get volta.tenant_id)"
     if [ -n "$id" ] && [ "$id" = "$done_id" ]; then
         dk="$(psql_q "select count(*) from products where tenant_id = $id and sku like 'DK-%' and deleted_at is null")" || dk=0
         if [ "${dk:-0}" -gt 0 ]; then
             ok "Volta is seeded ($dk products) — https://dashboard.$DOMAIN/$VOLTA_SLUG"
+            volta_ace dev:demo-notifications --slug="$VOLTA_SLUG" || warn "dev:demo-notifications failed"
             [ -f "$creds" ] && CRED_FILES+=("$creds")
             return 0
         fi
@@ -1222,6 +1223,7 @@ step_volta() {
     volta_ace dev:demo-shipping --slug="$VOLTA_SLUG" || warn "dev:demo-shipping failed"
     volta_ace dev:demo-merchandising --tenant="$VOLTA_SLUG" || warn "dev:demo-merchandising failed"
     volta_ace dev:demo-banners --slug="$VOLTA_SLUG" || warn "dev:demo-banners failed"
+    volta_ace dev:demo-notifications --slug="$VOLTA_SLUG" || warn "dev:demo-notifications failed"
     x compose run --rm --no-deps -T api node ace search:reindex --tenant="$VOLTA_SLUG" || warn "search:reindex $VOLTA_SLUG failed"
     id="$(psql_q "select id from tenants where slug = '$VOLTA_SLUG' and deleted_at is null")"
     state_set volta.tenant_id "$id"

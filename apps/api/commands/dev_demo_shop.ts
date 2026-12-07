@@ -217,6 +217,10 @@ export default class DevDemoShop extends BaseCommand {
         const { seedDemoBanners } = await import("#services/dev_demo_shop/demo_banners");
         const banners = await seedDemoBanners(Number(summary.tenantId));
         if (!banners.skipped) this.logger.info(`[${preset.slug}] ${banners.created} home banners generated.`);
+        /** The bell and notifications page, from the orders, stock and reviews just imported. */
+        const { seedDemoNotifications } = await import("#services/dev_demo_shop/demo_notifications");
+        const notifications = await seedDemoNotifications(Number(summary.tenantId));
+        if (!notifications.skipped) this.logger.info(`[${preset.slug}] ${notifications.created} notifications seeded.`);
     }
 
     private logStats(fetcher: import("#services/dev_demo_catalog/fetcher").CrawlFetcher): void {
