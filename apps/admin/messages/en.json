@@ -3318,7 +3318,11 @@
                 "sendReply": "Post reply",
                 "hasReply": "Shop has replied",
                 "reply": "Reply",
-                "openProduct": "Quick edit the product"
+                "openProduct": "Quick edit the product",
+                "draftReply": "AI draft",
+                "draftHint": "Shoppers don't see it until you publish it.",
+                "publishDraft": "Publish reply",
+                "draftPublished": "Reply published."
             },
             "emptyQueue": {
                 "pending": {
@@ -9194,7 +9198,13 @@
                 "read": "Sees products, orders, customers and reports, and changes nothing.",
                 "read_write": "Sees and edits as far as your role allows. Risky actions wait for your approval first."
             },
-            "verified": "Verified"
+            "verified": "Verified",
+            "sections": {
+                "connections": "Apps and tokens",
+                "activity": "Activity",
+                "approvals": "Approvals",
+                "policy": "AI policy"
+            }
         },
         "consent": {
             "title": "Connect an AI app",
@@ -9459,6 +9469,412 @@
                 "step3": "Set your app up to read the token from that variable:",
                 "vscodeNote": "VS Code asks for the token once and keeps it in its own secret storage.",
                 "revoke": "If a token leaks anywhere, revoke it here; it stops working at once."
+            }
+        },
+        "activity": {
+            "title": "AI activity",
+            "subtitle": "Everything AI apps did in this shop, and the connections made and ended.",
+            "views": {
+                "label": "View",
+                "requests": "Requests",
+                "connections": "Connections"
+            },
+            "filters": {
+                "pii": "Customer data only",
+                "failed": "Failed only"
+            },
+            "scope": {
+                "label": "Whose activity",
+                "mine": "Mine",
+                "all": "All members"
+            },
+            "loadFailed": "Couldn't load the activity.",
+            "retry": "Try again",
+            "loadMore": "Load more",
+            "requests": {
+                "empty": {
+                    "title": "No activity yet",
+                    "description": "When an AI app reads or changes something in the shop, it shows here.",
+                    "filtered": "No requests match these filters",
+                    "filteredHint": "Turn the filters off to see every request."
+                }
+            },
+            "connections": {
+                "empty": {
+                    "title": "No events yet",
+                    "description": "Connections made and ended, and why, are recorded here."
+                }
+            },
+            "columns": {
+                "when": "When",
+                "connection": "Connection",
+                "tool": "Tool",
+                "outcome": "Outcome",
+                "changes": "Changes",
+                "customers": "Customers",
+                "event": "Event",
+                "actor": "By",
+                "reason": "Reason"
+            },
+            "unknownConnection": "Deleted connection",
+            "outcome": {
+                "ok": "Done",
+                "refused": "Refused",
+                "failed": "Error"
+            },
+            "customersHint": "Customer rows this request read",
+            "changesCount": "{count, plural, one {# change} other {# changes}}",
+            "plan": "Plan",
+            "system": "Raayti",
+            "events": {
+                "connection_created": "Connection created",
+                "connection_revoked": "Connection ended",
+                "connections_revoked_all": "All connections ended",
+                "personal_token_created": "Personal token created"
+            },
+            "reasons": {
+                "user_revoked": "Ended by the member",
+                "admin_revoked": "Ended by an admin",
+                "owner_revoked_all": "Owner ended all",
+                "member_removed": "Member removed",
+                "member_left": "Member left",
+                "role_changed": "Role changed",
+                "account_deactivated": "Account deactivated",
+                "password_changed": "Password changed",
+                "idle_expired": "Unused for 90 days",
+                "token_expired": "Token expired",
+                "refresh_reuse": "Refresh token reused",
+                "code_reuse": "Authorization code reused",
+                "superseded": "Replaced by a new connection",
+                "client_revoked": "The app ended it",
+                "client_blocked": "App blocked by Raayti",
+                "shop_closed": "Shop closed"
+            }
+        },
+        "approvals": {
+            "title": "Approvals",
+            "subtitle": "Risky changes an AI app asked you to approve before it runs them.",
+            "tabs": {
+                "label": "Which requests",
+                "waiting": "Waiting",
+                "all": "All"
+            },
+            "loadFailed": "Couldn't load the requests.",
+            "retry": "Try again",
+            "loadMore": "Load more",
+            "cancel": "Cancel",
+            "empty": {
+                "waiting": {
+                    "title": "Nothing waits for you",
+                    "description": "When an app asks to approve a risky change, it shows here and in your notifications."
+                },
+                "all": {
+                    "title": "No approval requests yet",
+                    "description": "Customer exports and changes over a daily limit need an approval first."
+                }
+            },
+            "columns": {
+                "plan": "Request",
+                "requester": "Requested by",
+                "count": "Items",
+                "status": "Status",
+                "requested": "Requested",
+                "actions": "Actions"
+            },
+            "kinds": {
+                "products_bulk": "Bulk product change",
+                "variations_bulk": "Bulk variation change",
+                "destructive": "Delete",
+                "over_budget": "Change over a daily limit",
+                "customer_export": "Customer export"
+            },
+            "status": {
+                "previewed": "Previewed",
+                "awaiting_approval": "Waiting",
+                "approved": "Approved",
+                "denied": "Denied",
+                "applying": "Applying",
+                "applied": "Applied",
+                "partially_applied": "Partly applied",
+                "failed": "Failed",
+                "expired": "Expired",
+                "cancelled": "Cancelled"
+            },
+            "unknownApp": "AI app",
+            "expiresAt": "Until {time}",
+            "review": "Review",
+            "open": "Open",
+            "yes": "Yes",
+            "no": "No",
+            "unnamed": "Untitled",
+            "newItem": "new",
+            "noItems": "This request changes nothing.",
+            "showMore": "Show {count} more",
+            "diff": {
+                "field": "Field",
+                "before": "Now",
+                "after": "After"
+            },
+            "fields": {
+                "regular_price": "Price",
+                "sale_price": "Sale price",
+                "sale_starts_at": "Sale starts",
+                "sale_ends_at": "Sale ends",
+                "effective_price": "Selling price",
+                "status": "Status",
+                "category_ids": "Categories",
+                "tag_ids": "Tags",
+                "sku": "SKU",
+                "trashed": "In trash",
+                "deleted": "Deleted",
+                "deal_price": "Deal price",
+                "is_active": "Active",
+                "discount_type": "Discount type",
+                "amount_minor": "Discount amount",
+                "amount_percent": "Discount percent",
+                "working_days": "Working days",
+                "holidays": "Holidays",
+                "windows": "Delivery windows",
+                "enabled": "On",
+                "name": "Name",
+                "title_default": "Title",
+                "title_override": "Title",
+                "label": "Label",
+                "rate": "Rate",
+                "cost": "Cost",
+                "min_amount": "Minimum cart",
+                "attribute_pins": "Variation attributes"
+            },
+            "entities": {
+                "product": "Product",
+                "variation": "Variation",
+                "coupon": "Coupon",
+                "deal": "Deal",
+                "shipping_zone": "Shipping zone",
+                "shipping_method": "Shipping method",
+                "shipping_zone_method": "Zone shipping method",
+                "shipping_calendar": "Shipping calendar",
+                "delivery_slots": "Delivery windows",
+                "tax_rate": "Tax rate",
+                "review_reply": "Review reply"
+            },
+            "budgets": {
+                "over": "Over the limit",
+                "hard": "Over a hard limit",
+                "limit": "Limit",
+                "used": "Used today",
+                "attempted": "With this request"
+            },
+            "skipReasons": {
+                "not_found": "No longer exists",
+                "not_variable": "Not a variable product",
+                "target_not_found": "Product or variation not found",
+                "price_not_below_regular": "Deal price not below the regular price"
+            },
+            "affected": {
+                "methods": "{count} shipping methods of this zone go too.",
+                "zones": "Removed from {count} shipping zones."
+            },
+            "aiNote": {
+                "label": "Written by the AI app — not checked by Raayti",
+                "labelNamed": "Written by {app} — not checked by Raayti"
+            },
+            "exportFields": {
+                "name": "Name",
+                "phone": "Mobile",
+                "email": "Email",
+                "address": "Address",
+                "city": "City",
+                "orders_count": "Orders",
+                "total_spent": "Total spent",
+                "tags": "Tags"
+            },
+            "detail": {
+                "title": "Approval request",
+                "back": "Back to approvals",
+                "notFound": {
+                    "title": "Request not found",
+                    "description": "The link is wrong, or you may not see this request."
+                },
+                "requestedBy": "Requested by {member} via {app}, {time}",
+                "approve": "Approve",
+                "deny": "Deny",
+                "denied": "Request denied.",
+                "failed": "That didn't work. Try again.",
+                "tiles": {
+                    "count": "Items",
+                    "countHint": "From the data right now",
+                    "delta": "Selling price change",
+                    "deltaHint": "Sum over every item",
+                    "skipped": "Skipped",
+                    "skippedHint": "Changed since the request",
+                    "expires": "Deadline",
+                    "decided": "Decided",
+                    "tool": "Tool {tool}"
+                },
+                "budgetsTitle": "Daily limits",
+                "budgetsHint": "The limits this request reaches. Approving exempts only this request.",
+                "affectedTitle": "Goes with this delete",
+                "itemsTitle": "What changes",
+                "itemsHint": "Raayti built this list from the shop's current data, not from what the app said.",
+                "skippedTitle": "Skipped",
+                "denyTitle": "Deny this request?",
+                "denyBody": "{app} can't make this change. It has to ask again if needed.",
+                "reason": {
+                    "you": "If these changes are right, approve them; the app then has an hour to run them.",
+                    "youOverBudget": "This request goes over the requester's daily limit. Approving exempts only this request.",
+                    "youExport": "Approving gives the app the contact details of {count} customers. Approve only if you trust this app.",
+                    "approved": "Approved; the app may run it until the deadline. You can still deny it.",
+                    "needsManager": "An admin or the owner approves this request. You can view and deny it.",
+                    "ownerOnly": "The owner approves your own requests, unless they turn on self-approval in the AI policy.",
+                    "notAllowed": "Your role can't approve this request."
+                },
+                "export": {
+                    "title": "Customer export",
+                    "hint": "Exactly this filter and these columns, nothing more, go to the app.",
+                    "count": "Customers",
+                    "fields": "Columns",
+                    "filter": "Filter",
+                    "allCustomers": "All customers"
+                },
+                "result": {
+                    "title": "Result",
+                    "applied": "{count} applied.",
+                    "skipped": "{count} skipped.",
+                    "failed": "{count} parts failed:"
+                }
+            },
+            "approveDialog": {
+                "title": "Approve request",
+                "description": "Confirm it's you to let {app} go ahead.",
+                "proofRequired": "Enter your password or the SMS code.",
+                "done": "Approved. The app can run it now.",
+                "wrongProof": "The password or code is wrong.",
+                "expired": "This request has expired.",
+                "state": "This request changed. Reload the page."
+            }
+        },
+        "policy": {
+            "title": "AI policy",
+            "subtitle": "Who may connect AI apps, how far they may go, and the daily limits.",
+            "loadFailed": "Couldn't load the policy.",
+            "retry": "Try again",
+            "neverSaved": "Raayti's defaults; nothing changed yet.",
+            "updated": "Last changed by {member}, {time}",
+            "someone": "a member",
+            "discard": "Discard changes",
+            "save": "Save",
+            "saved": "Saved.",
+            "saveFailed": "Couldn't save. Try again.",
+            "readOnly": "Only the shop's {role} changes these settings; you can view them.",
+            "settle": {
+                "saving": "Saving…",
+                "pending": "Saving in a moment",
+                "failed": "Not saved"
+            },
+            "access": {
+                "title": "Access",
+                "description": "Who may connect AI apps to this shop, and how far they may go.",
+                "enabled": {
+                    "label": "AI is on in this shop",
+                    "on": "Connected apps work within the member's role and this policy.",
+                    "off": "Every connection is paused and no new one can be made. Turning it back on resumes them."
+                },
+                "staffMode": {
+                    "label": "Staff access",
+                    "options": {
+                        "off": "Off",
+                        "read": "Read only",
+                        "read_write": "Read and write"
+                    },
+                    "hints": {
+                        "off": "Staff can't connect AI apps and their connections stop working.",
+                        "read": "Staff apps only read; they change nothing.",
+                        "read_write": "Staff apps can also make changes, within the staff role."
+                    }
+                },
+                "unverified": {
+                    "label": "Unverified apps",
+                    "options": {
+                        "off": "Nobody",
+                        "owners_admins": "Owner and admins",
+                        "all": "All members"
+                    },
+                    "hints": {
+                        "off": "Only apps Raayti verified can connect.",
+                        "owners_admins": "The owner and admins may connect apps Raayti doesn't know; staff may not.",
+                        "all": "Every member may connect apps Raayti doesn't know."
+                    }
+                },
+                "selfApprove": {
+                    "label": "Admins approve their own requests",
+                    "hint": "Off: the owner approves an admin's risky requests. Never applies to a customer export requested by staff."
+                }
+            },
+            "media": {
+                "title": "Image import from a URL",
+                "description": "Apps may import images into the media library only from these domains (at most {max}).",
+                "label": "Allowed domains",
+                "off": "The list is empty, so apps can't import images from the internet. Write one domain per line.",
+                "hint": "One domain per line; only that domain, not its subdomains.",
+                "problems": {
+                    "invalid": "“{host}” is not a valid domain. Just the domain name, no * and no path.",
+                    "ip": "“{host}” is an IP address; only domain names are allowed.",
+                    "tooMany": "At most {max} domains."
+                }
+            },
+            "budgets": {
+                "title": "Daily limits",
+                "description": "How much each member can do through AI in one day (Tehran time). Over a limit, the work needs your approval or is refused. A staff limit can't exceed the admin's, nor an admin's the owner's.",
+                "reset": "Reset to defaults",
+                "metric": "Limit",
+                "metrics": {
+                    "price_drift_max_pct": {
+                        "label": "Price change per item",
+                        "hint": "Percent change of the selling price since the start of the day; more needs approval."
+                    },
+                    "products_touched_per_day": {
+                        "label": "Products changed",
+                        "hint": "One by one; more must go through a bulk preview."
+                    },
+                    "bulk_items_max": {
+                        "label": "Items per bulk change",
+                        "hint": "More needs approval."
+                    },
+                    "bulk_items_per_day": {
+                        "label": "Bulk items per day",
+                        "hint": "Across every bulk change; more needs approval."
+                    },
+                    "coupon_max_percent": {
+                        "label": "Discount percent",
+                        "hint": "Coupons and deals; more needs approval."
+                    },
+                    "coupon_max_fixed_rial": {
+                        "label": "Discount amount",
+                        "hint": "Fixed discounts; more needs approval."
+                    },
+                    "trash_per_day": {
+                        "label": "Deletes per day",
+                        "hint": "Products, zones, methods, rates and replies; more needs approval."
+                    },
+                    "customer_rows_per_day": {
+                        "label": "Customers viewed per day",
+                        "hint": "Customer rows with contact details; more only through an approved export."
+                    },
+                    "customer_export_max_rows": {
+                        "label": "Rows per customer export",
+                        "hint": "A hard limit; approval doesn't raise it."
+                    },
+                    "writes_per_day": {
+                        "label": "Changes per day",
+                        "hint": "Every change; more is refused until tomorrow."
+                    }
+                },
+                "problems": {
+                    "ceiling": "At most {max}.",
+                    "aboveRole": "Can't exceed the {role} limit.",
+                    "negative": "No negative numbers."
+                }
             }
         }
     }

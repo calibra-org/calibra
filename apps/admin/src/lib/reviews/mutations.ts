@@ -138,3 +138,20 @@ export function useSaveReviewReply() {
         },
     });
 }
+
+/**
+ * Publish an AI app's draft reply: `POST /admin/reviews/{id}/reply/publish` makes it public
+ * (`docs/mcp.md` §3.4). A person's decision only; the route refuses AI apps. Publishing a reply
+ * that is already public is a no-op on the API.
+ */
+export function usePublishReviewReply() {
+    const queryClient = useQueryClient();
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    return useMutation<unknown, Error, { id: number }>({
+        mutationFn: ({ id }) => apiMutate<unknown>("POST", `reviews/${id}/reply/publish`, { shop, locale }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ["admin", "reviews", "list"] });
+        },
+    });
+}

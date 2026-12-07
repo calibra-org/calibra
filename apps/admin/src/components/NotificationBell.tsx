@@ -92,7 +92,8 @@ function groupByDay(items: AdminNotification[]): { key: "today" | "earlier"; ite
 /**
  * Where an AI notification opens (`docs/mcp.md` §3.4): a plan opens its approval when the
  * notification names the plan's `mpl_` handle in `params.plan` (the row's numeric `entity_id` is not
- * the page's id), else the approvals list; a connection, a token or a budget opens the AI page.
+ * the page's id), else the approvals list; a budget hit opens the AI policy (where the budgets are
+ * set); a connection or a token opens the AI page.
  */
 function aiHref(item: AdminNotification): string | null {
     if (item.entity_kind === "ai_plan" || item.type === "ai.approval_requested" || item.type === "ai.approval_decided") {
@@ -101,6 +102,8 @@ function aiHref(item: AdminNotification): string | null {
             ? routes.ai.approval.generate({ id: plan })
             : routes.ai.approvals.generate();
     }
+    /** A budget hit bells the owners, who set the budgets on the policy page (§7.4, §7.8). */
+    if (item.type === "ai.budget_hit") return routes.ai.policy.generate();
     if (item.entity_kind === "ai_grant" || item.type.startsWith("ai.")) {
         return item.type === "ai.personal_token_created"
             ? routes.ai.connections.generate(undefined, { tab: "tokens" })

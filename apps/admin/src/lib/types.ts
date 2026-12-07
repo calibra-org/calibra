@@ -183,13 +183,15 @@ export interface AdminReview {
     createdAt: string;
     /** Last change to the review (a moderation action, an edit); `null` when the API omits it. */
     updatedAt: string | null;
-    /**
-     * Optional admin reply persisted client-side. The API does not yet expose a reply field on
-     * the review row; once it does, this becomes the canonical source.
-     */
+    /** The shop's public reply (`review.reply.body`), or `null` when there is none. */
     reply: string | null;
-    /** ISO timestamp of the reply edit, when {@link reply} is non-null. Client-side only for now. */
+    /** When the reply was last written, when {@link reply} is non-null. */
     repliedAt: string | null;
+    /**
+     * The reply was written by an AI app and shoppers do not see it until a person publishes it
+     * (`docs/mcp.md` §3.4, §7.7). Absent on rows built without the API's reply object.
+     */
+    replyDraft?: boolean;
     /** Optional headline the reviewer gave. */
     title: string | null;
     /** Strengths / weaknesses the reviewer listed. */

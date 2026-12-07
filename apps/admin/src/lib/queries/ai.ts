@@ -1,5 +1,6 @@
 "use client";
 
+import type { AdminSchemas } from "@raayti/sdk";
 import type { Locale } from "@raayti/shared/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
@@ -9,6 +10,8 @@ import type { Paginated } from "#/lib/types";
 
 import { apiGet, apiMutate } from "./api-client";
 import { useInfiniteListQuery } from "./infinite-list-query";
+
+type Schemas = AdminSchemas["schemas"];
 
 /**
  * AI apps connected to the shop over MCP (`docs/mcp.md` §4.3, §4.4): connections (an app's OAuth
@@ -53,6 +56,43 @@ export interface AiPolicy {
     updated_at: string | null;
 }
 
+/** The budget limits of one role (`docs/mcp.md` §7.4). */
+export type AiBudgetLimits = Schemas["AiBudgetLimits"];
+
+/** The roles the budgets are set for, most trusted first. */
+export const AI_BUDGET_ROLES = ["owner", "admin", "staff"] as const;
+export type AiBudgetRole = (typeof AI_BUDGET_ROLES)[number];
+
+/** The whole policy as `GET ai/policy` answers it: effective budgets per role, the code defaults and who saved it last. */
+export type AiPolicyDetail = Schemas["AiPolicy"];
+
+/** `PATCH ai/policy`: any field; `budgets` partial per role (`null` resets every override). */
+export interface AiPolicyPatch {
+    enabled?: boolean;
+    staff_mode?: AiStaffMode;
+    self_approve?: boolean;
+    unverified_clients?: AiPolicy["unverified_clients"];
+    media_import_hosts?: string[];
+    budgets?: Partial<Record<AiBudgetRole, Partial<AiBudgetLimits>>> | null;
+}
+
+/** One request an AI connection made, with what it changed (`docs/mcp.md` §4.5). */
+export type AiActivityEntry = Schemas["AiActivityEntry"];
+
+/** A connection created or revoked (the activity page's second tab). */
+export type AiConnectionEvent = Schemas["AiConnectionEvent"];
+
+/** A plan (tier-2 preview or tier-3 approval, `docs/mcp.md` §4.6). */
+export type McpPlan = Schemas["McpPlan"];
+export type McpPlanStatus = McpPlan["status"];
+export type McpPlanRendered = Schemas["McpPlanRendered"];
+
+/** A plan on the approvals list, with its requester and connection. */
+export type AiApprovalSummary = Schemas["AiApprovalSummary"];
+
+/** One plan on its approval page: `rendered` rebuilt by the API, the approver rule's answer and the AI's note. */
+export type AiApproval = Schemas["AiApproval"];
+
 /** Whose connections a list shows: the caller's own, or everyone's (`ai.manage`). */
 export type AiConnectionScope = "mine" | "all";
 
@@ -65,6 +105,8 @@ export const PERSONAL_TOKEN_LIMIT = 10;
 
 const CONNECTIONS = ["admin", "ai", "connections"] as const;
 const POLICY = ["admin", "ai", "policy"] as const;
+const ACTIVITY = ["admin", "ai", "activity"] as const;
+const APPROVALS = ["admin", "ai", "approvals"] as const;
 
 /** One page size for both tabs: a member rarely has more than a handful of connections. */
 export const AI_CONNECTIONS_PAGE_SIZE = 25;
@@ -93,7 +135,7 @@ export function useAiConnections({ scope, kind }: { scope: AiConnectionScope; ki
 /** `GET ai/policy`: whether AI is on for the shop and what staff may do. */
 export function useAiPolicy() {
     const locale = useLocale() as Locale;
-    return useQuery<{ data: AiPolicy }, Error, AiPolicy>({
+    return useQuery<{ data: AiPolicyDetail }, Error, AiPolicyDetail>({
         queryKey: [...POLICY, { locale }],
         queryFn: ({ signal }) => apiGet("ai/policy", { locale, signal }),
         select: (payload) => payload.data,
@@ -138,4 +180,131 @@ export function useCreatePersonalToken() {
         mutationFn: (body) => apiMutate("POST", "ai/personal-tokens", { shop, locale, body }),
         onSettled: () => queryClient.invalidateQueries({ queryKey: CONNECTIONS }),
     });
+}
+
+/**
+ * `PATCH ai/policy` (owner, `ai.policy`): the switches settle-then-persist through it, the host list
+ * and the budgets save with a button. A same-value PATCH is a no-op on the API. The answer replaces
+ * the cached policy, so every reader (the connections page's AI-off notice too) agrees at once.
+ */
+export function useUpdateAiPolicy() {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const queryClient = useQueryClient();
+    return useMutation<{ data: AiPolicyDetail }, Error, AiPolicyPatch>({
+        mutationFn: (body) => apiMutate("PATCH", "ai/policy", { shop, locale, body }),
+        onSuccess: (payload) => queryClient.setQueryData([...POLICY, { locale }], payload),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: POLICY }),
+    });
+}
+
+/** One page of the activity tables: the log runs long, so it pages like the connections. */
+export const AI_ACTIVITY_PAGE_SIZE = 50;
+
+export interface AiActivityFilters {
+    scope: AiConnectionScope;
+    /** Only requests that served customer rows. */
+    pii: boolean;
+    /** Only failed requests (HTTP status 400 and up). */
+    failed: boolean;
+}
+
+/** `GET ai/activity`: the requests of the caller's connections (or everyone's), newest first. */
+export function useAiActivity({ scope, pii, failed }: AiActivityFilters) {
+    const locale = useLocale() as Locale;
+    return useInfiniteListQuery<AiActivityEntry>({
+        queryKey: [...ACTIVITY, "requests", { locale, scope, pii, failed }],
+        pageSize: AI_ACTIVITY_PAGE_SIZE,
+        fetchPage: ({ page, limit, signal }) =>
+            apiGet<Paginated<AiActivityEntry>>("ai/activity", {
+                locale,
+                signal,
+                query: {
+                    scope,
+                    ...(pii ? { pii: "true" } : {}),
+                    ...(failed ? { "filter[]": ["status:gte:400"] } : {}),
+                    "sort[]": ["occurred_at:desc"],
+                    page,
+                    limit,
+                },
+            }),
+        getId: (row) => row.id,
+    });
+}
+
+/** `GET ai/activity/connections`: connections made and ended, and why. */
+export function useAiConnectionEvents({ scope }: { scope: AiConnectionScope }) {
+    const locale = useLocale() as Locale;
+    return useInfiniteListQuery<AiConnectionEvent>({
+        queryKey: [...ACTIVITY, "connections", { locale, scope }],
+        pageSize: AI_ACTIVITY_PAGE_SIZE,
+        fetchPage: ({ page, limit, signal }) =>
+            apiGet<Paginated<AiConnectionEvent>>("ai/activity/connections", {
+                locale,
+                signal,
+                query: { scope, "sort[]": ["occurred_at:desc"], page, limit },
+            }),
+        getId: (row) => row.id,
+    });
+}
+
+/** The approvals list's tabs: waiting for a decision, or every tier-3 plan. */
+export type AiApprovalsTab = "waiting" | "all";
+
+export const AI_APPROVALS_PAGE_SIZE = 25;
+
+/** `GET ai/approvals`: own plans; with `ai.manage` everyone's. */
+export function useAiApprovals({ tab }: { tab: AiApprovalsTab }) {
+    const locale = useLocale() as Locale;
+    return useInfiniteListQuery<AiApprovalSummary>({
+        queryKey: [...APPROVALS, "list", { locale, tab }],
+        pageSize: AI_APPROVALS_PAGE_SIZE,
+        fetchPage: ({ page, limit, signal }) =>
+            apiGet<Paginated<AiApprovalSummary>>("ai/approvals", {
+                locale,
+                signal,
+                query: {
+                    ...(tab === "waiting" ? { status: "awaiting_approval" } : { "filter[]": ["tier:eq:3"] }),
+                    "sort[]": ["created_at:desc"],
+                    page,
+                    limit,
+                },
+            }),
+        getId: (row) => row.id,
+    });
+}
+
+/** `GET ai/approvals/:id`: the plan with its diff rebuilt from the current database state. */
+export function useAiApproval(id: string) {
+    const locale = useLocale() as Locale;
+    return useQuery<{ data: AiApproval }, Error, AiApproval>({
+        queryKey: [...APPROVALS, "detail", id, { locale }],
+        queryFn: ({ signal }) => apiGet(`ai/approvals/${encodeURIComponent(id)}`, { locale, signal }),
+        select: (payload) => payload.data,
+        /** The diff is rebuilt from live data and the plan can expire while the page is open. */
+        staleTime: 0,
+    });
+}
+
+/** Approve (with a re-auth bound to `ai.approve:<id>`) or deny one plan; the answer replaces the cached detail. */
+function usePlanDecision<TBody>(action: "approve" | "deny") {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const queryClient = useQueryClient();
+    return useMutation<{ data: AiApproval }, Error, { id: string; body?: TBody }>({
+        mutationFn: ({ id, body }) =>
+            apiMutate("POST", `ai/approvals/${encodeURIComponent(id)}/${action}`, { shop, locale, body: body ?? {} }),
+        onSuccess: (payload, { id }) => queryClient.setQueryData([...APPROVALS, "detail", id, { locale }], payload),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: APPROVALS }),
+    });
+}
+
+/** `POST ai/approvals/:id/approve { reauth_token }`. */
+export function useApproveAiPlan() {
+    return usePlanDecision<{ reauth_token: string }>("approve");
+}
+
+/** `POST ai/approvals/:id/deny`. */
+export function useDenyAiPlan() {
+    return usePlanDecision<never>("deny");
 }

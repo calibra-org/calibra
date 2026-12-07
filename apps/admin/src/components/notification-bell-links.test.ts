@@ -45,10 +45,12 @@ describe("AI notification links", () => {
         ).toBe("/ai/approvals");
     });
 
-    it.each(["ai.connected", "ai.connection_revoked", "ai.budget_hit"] as const)("opens the AI page for %s", (type) => {
-        expect(entityHref(notification({ type, entity_kind: type === "ai.budget_hit" ? null : "ai_grant", entity_id: 3 }))).toBe(
-            "/ai",
-        );
+    it.each(["ai.connected", "ai.connection_revoked"] as const)("opens the AI page for %s", (type) => {
+        expect(entityHref(notification({ type, entity_kind: "ai_grant", entity_id: 3 }))).toBe("/ai");
+    });
+
+    it("opens the AI policy, where the budgets are set, for a budget hit", () => {
+        expect(entityHref(notification({ type: "ai.budget_hit", entity_kind: null, entity_id: null }))).toBe("/ai/policy");
     });
 
     it("opens the tokens tab for a new personal token", () => {

@@ -147,7 +147,12 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
              * review, pros / cons and the reply thread open in the detail sheet on row click.
              */
             meta: { lines: 2 },
-            cell: ({ row }) => <ReviewBodyCell review={row.original} repliedLabel={ctx.t("detail.hasReply")} />,
+            cell: ({ row }) => (
+                <ReviewBodyCell
+                    review={row.original}
+                    repliedLabel={ctx.t(row.original.replyDraft ? "detail.draftReply" : "detail.hasReply")}
+                />
+            ),
             enableSorting: false,
         },
         {
@@ -295,7 +300,10 @@ function ReviewerName({ name }: { name: string }) {
     );
 }
 
-/** The review's headline (foreground) over a muted one-line excerpt, with the replied mark before it. */
+/**
+ * The review's headline (foreground) over a muted one-line excerpt, with the replied mark before it;
+ * the mark turns warning while the reply is an AI app's draft no shopper sees yet.
+ */
 function ReviewBodyCell({ review, repliedLabel }: { review: AdminReview; repliedLabel: string }) {
     const body = review.body.replace(/\s+/g, " ").trim();
     const hasTitle = review.title !== null && review.title.length > 0;
@@ -303,7 +311,10 @@ function ReviewBodyCell({ review, repliedLabel }: { review: AdminReview; replied
     return (
         <span className="flex min-w-0 items-center gap-1.5" title={reviewExcerpt(review)}>
             {replied ? (
-                <span className="inline-flex shrink-0 text-muted-foreground">
+                <span
+                    className={cn("inline-flex shrink-0", review.replyDraft ? "text-warning" : "text-muted-foreground")}
+                    title={review.replyDraft ? repliedLabel : undefined}
+                >
                     <CornerDownRight className="size-3.5" aria-hidden="true" />
                     <span className="sr-only">{repliedLabel}</span>
                 </span>

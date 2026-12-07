@@ -1,10 +1,31 @@
-import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+
+import { requireCapability, shopCapabilities } from "#/lib/auth";
+import { ClientMessages } from "#/lib/i18n/client-messages";
+import { AiActivityView } from "#/views/ai/activity/ai-activity-view";
+
+interface PageProps {
+    params: Promise<{ locale: string; shop: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "ai.activity" });
+    return { title: t("title") };
+}
 
 /**
- * Placeholder until WP-9 builds this page (`docs/mcp.md` §2.4, §9.3). The route exists now so the
- * route table (`routes.ai.*`) and the AI notifications can link here; until then it is the shop's
- * plain "page not found".
+ * AI activity (`docs/mcp.md` §2.4, §4.5): what the member's AI connections did (everyone's with
+ * `ai.manage`), and the connections made and ended. Every member (`ai.connect`).
  */
-export default function Page(): never {
-    notFound();
+export default async function AiActivityPage({ params }: PageProps) {
+    const { locale, shop } = await params;
+    setRequestLocale(locale);
+    requireCapability(await shopCapabilities(locale, shop), "ai.connect");
+    return (
+        <ClientMessages namespaces={["ai.activity", "ai.common"]}>
+            <AiActivityView />
+        </ClientMessages>
+    );
 }

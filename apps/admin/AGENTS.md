@@ -244,6 +244,14 @@ Every place that attaches files uses `MediaPicker` (`#/components/media-picker`)
 - **Props.** `open`, `mode` (`single` | `multiple`), `value` (preselected ids), `onOpenChange`, `onSelect` (one row, or the rows in selection order), plus `accept` (`any` by default; `image` locks the type filter, the file chooser and drops to images), `initialScope` (a folder or smart group to open on; otherwise the last one of this tab, from session storage) and `title`.
 - **Behaviour.** The selection is an ordered id list that survives folder, filter and search changes (numbered tiles, the footer tray and «انتخاب‌شده‌ها (N)»); preselected rows off the loaded page are fetched by id (`filter[]=id:in:…`). Enter or a double click picks at once in single mode, Space or the eye previews in the library's lightbox, Ctrl / ⌘ A selects the loaded tiles. Uploads (header button or a drop on the grid) go into the folder on screen and are selected as they land. Pure rules: `selection-model.ts` and `scope-memory.ts`; keyboard and selection: `media-picker.test.tsx`.
 
+## AI governance (`/ai/*`)
+
+The AI section (`docs/mcp.md` §2.4) is four routes under one link strip (`AiSectionTabs`, `views/ai/ai-section-tabs.tsx`): connected apps and tokens (`/ai`), activity (`/ai/activity`), approvals (`/ai/approvals`, `/ai/approvals/mpl_…`) and the owner's policy (`/ai/policy`). Hooks live in `lib/queries/ai.ts`, typed from `AdminSchemas`.
+
+- **Approvals render only what the API rendered** (`rendered`, rebuilt from the stored operations and the database). `plan-parts.tsx` prints values by field (`plan-model.ts`: money by field name, dates, lists); the AI app's `ai_note` sits apart in a box labelled as not checked by Raayti. Approve takes a re-auth bound to `ai.approve:<mpl_id>`; `can_approve` from the API is the only gate, and `approverReason` only explains it in words.
+- **Policy**: switches and segments settle-then-persist (one PATCH per control); the host list and the budget table save from the header primary. `policy-model.ts` mirrors the API's checks (hostnames, ceilings, staff ≤ admin ≤ owner) so the page refuses before sending.
+- **Review replies written by an AI app are drafts** (`AdminReview.replyDraft`): the review sheet shows a draft pill and «انتشار پاسخ» (`usePublishReviewReply`, `POST reviews/:id/reply/publish`).
+
 ## Deployment
 
 ```sh

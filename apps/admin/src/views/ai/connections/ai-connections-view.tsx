@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { AlertTriangle, MoreHorizontal, Plus } from "#/icons";
 import { type AiConnectionScope, useAiPolicy } from "#/lib/queries/ai";
 import { useCan, useShop } from "#/lib/shop/shop-context";
+import { AiSectionTabs } from "#/views/ai/ai-section-tabs";
 import { GuideCard, GuideDisclosure } from "#/views/ai/connect/guide-card";
 import { CreateTokenDialog } from "#/views/ai/tokens/create-token-dialog";
 import { tokenAccessOptions } from "#/views/ai/tokens/token-model";
@@ -27,7 +28,7 @@ const tabParser = parseAsStringEnum<AiTab>([...TABS]).withDefault("apps");
 
 /**
  * The shop's AI page (`docs/mcp.md` §2.4, §4.3): connected apps and personal tokens, each a tab
- * (`?tab=tokens` links straight to tokens). Every member sees their own; `ai.manage` switches to
+ * (`?tab=tokens` links straight to tokens) in a segmented switch under the section's link tabs. Every member sees their own; `ai.manage` switches to
  * everyone's. The one primary creates a personal token; the owner (`ai.policy`) can disconnect
  * everything from the overflow menu, behind a re-auth. Each tab leads with its guide (per-client
  * steps and snippets, server-rendered by the page) while it is empty, and folds it under the list
@@ -87,13 +88,14 @@ export function AiConnectionsView({ connectGuide, tokenGuide }: { connectGuide: 
                 }
                 primaryAction={createButton}
             />
+            <AiSectionTabs />
             {policy.data?.enabled === false && (
                 <p className="flex items-start gap-2 rounded-md bg-warning-subtle px-3 py-2 text-ui text-warning">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                     <span>{t("aiOff")}</span>
                 </p>
             )}
-            <Tabs variant="line" value={tab} onValueChange={(value) => void setTab(value as AiTab)} className="gap-5">
+            <Tabs value={tab} onValueChange={(value) => void setTab(value as AiTab)} className="gap-5">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <TabsList>
                         {TABS.map((key) => (

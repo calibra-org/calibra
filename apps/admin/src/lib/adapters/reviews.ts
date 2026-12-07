@@ -65,6 +65,7 @@ export function toAdminReview(r: SdkAdminReview, ctx: AdapterContext = {}): Admi
         updatedAt: r.updated_at ?? null,
         reply: r.reply?.body ?? null,
         repliedAt: r.reply?.replied_at ?? null,
+        replyDraft: r.reply?.draft === true,
         title: r.title ?? null,
         pros: r.pros ?? [],
         cons: r.cons ?? [],

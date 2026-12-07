@@ -28,7 +28,7 @@ import {
 } from "#/icons";
 import { formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { useSaveReviewReply } from "#/lib/reviews/mutations";
+import { usePublishReviewReply, useSaveReviewReply } from "#/lib/reviews/mutations";
 import { useReview } from "#/lib/reviews/queries";
 import { routes } from "#/lib/routes";
 import { SheetBackButton, SheetLink, SheetLoading, SheetNotFound, useCloseSheet, useIsTopSheet } from "#/lib/sheets";
@@ -382,12 +382,17 @@ function ActionButton({ icon: Icon, onClick, tone, primary = false, children }: 
     );
 }
 
-/** The shop's public reply: shown as a thread entry, editable in place, or a composer when there is none. */
+/**
+ * The shop's public reply: shown as a thread entry, editable in place, or a composer when there is
+ * none. An AI app's reply is a draft shoppers do not see (`docs/mcp.md` §3.4): it carries a draft
+ * pill and a «انتشار» button, the one way it goes public.
+ */
 function ReplyThread({ review, autoFocus, focusSignal }: { review: AdminReview; autoFocus: boolean; focusSignal: number }) {
     const t = useTranslations("Reviews.list");
     const d = useTranslations("Reviews.list.detail");
     const locale = useLocale() as Locale;
     const saveReply = useSaveReviewReply();
+    const publishReply = usePublishReviewReply();
     const hasReply = review.reply !== null && review.reply.length > 0;
     const [editing, setEditing] = useState(!hasReply);
     const [draft, setDraft] = useState(review.reply ?? "");
@@ -417,13 +422,35 @@ function ReplyThread({ review, autoFocus, focusSignal }: { review: AdminReview; 
         }
     }, [draft, review.id, review.reply, saveReply, t]);
 
+    const publish = useCallback(async () => {
+        try {
+            await publishReply.mutateAsync({ id: review.id });
+            toast.add({ title: d("draftPublished"), timeout: 2500, data: { tone: "success" } });
+        } catch {
+            toast.add({ title: t("saveFailed"), timeout: 4000, data: { tone: "error" } });
+        }
+    }, [d, publishReply, review.id, t]);
+
     return (
         <section className="flex flex-col gap-2">
             <h4 className="font-medium text-muted-foreground text-meta">{t("quickEdit.reply")}</h4>
             {hasReply && !editing ? (
-                <div className="flex items-start gap-2 rounded-md border-accent-subtle-border border-s-2 bg-inset px-3 py-2">
+                <div
+                    className={cn(
+                        "flex items-start gap-2 rounded-md border-s-2 bg-inset px-3 py-2",
+                        review.replyDraft ? "border-warning-border" : "border-accent-subtle-border",
+                    )}
+                >
                     <CornerDownRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        {review.replyDraft ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <StatusBadge tone="warning" dot={false}>
+                                    {d("draftReply")}
+                                </StatusBadge>
+                                <span className="text-muted-foreground text-meta">{d("draftHint")}</span>
+                            </div>
+                        ) : null}
                         <p dir="auto" className="whitespace-pre-line text-start text-ui leading-relaxed">
                             {review.reply}
                         </p>
@@ -436,6 +463,18 @@ function ReplyThread({ review, autoFocus, focusSignal }: { review: AdminReview; 
                             >
                                 {d("editReply")}
                             </button>
+                            {review.replyDraft ? (
+                                <Button
+                                    size="xs"
+                                    className="ms-auto"
+                                    isLoading={publishReply.isPending}
+                                    disabled={publishReply.isPending}
+                                    onClick={() => void publish()}
+                                    data-testid="review-reply-publish"
+                                >
+                                    {d("publishDraft")}
+                                </Button>
+                            ) : null}
                         </div>
                     </div>
                 </div>

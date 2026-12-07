@@ -9,6 +9,8 @@ import { cn } from "#/lib/utils";
 export interface SubTab {
     href: string;
     labelKey: string;
+    /** Light only on this exact path, not below it (a section's index tab, `/ai` beside `/ai/activity`). */
+    exact?: boolean;
 }
 
 /** The Shipping section's sub-routes. */
@@ -34,7 +36,7 @@ export function SubTabs({ namespace, tabs }: SubTabsProps) {
     return (
         <nav className="flex w-full max-w-full items-center gap-4 overflow-x-auto overflow-y-hidden border-border border-b text-muted-foreground text-ui [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {tabs.map((tab) => {
-                const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+                const active = pathname === tab.href || (tab.exact !== true && pathname.startsWith(`${tab.href}/`));
                 return (
                     <Link
                         key={tab.href}
