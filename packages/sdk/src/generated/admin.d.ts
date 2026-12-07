@@ -4242,7 +4242,7 @@ export interface paths {
         post?: never;
         /**
          * Soft-delete a product
-         * @description Sets `products.deleted_at = now()`. The product disappears from every storefront query but remains referenced by historical orders. Restoring is a `PATCH` with `deleted_at: null`.
+         * @description Sets `products.deleted_at = now()`. The product disappears from every storefront query but remains referenced by historical orders. Restoring is a `PATCH` with `deleted_at: null`. `force=1` deletes the product for good instead (409 `product_in_use` while an open order holds it). An AI connection may only trash: any `force` (query or body) is refused with 422 `E_MCP_FIELD_FORBIDDEN`, field `force`, reason `permanent_delete`, and each trash counts toward the member's daily trash budget (over it, 409 `E_AI_BUDGET_EXCEEDED`).
          */
         delete: operations["adminProductDelete"];
         options?: never;
@@ -9112,6 +9112,32 @@ export interface components {
                 [key: string]: unknown;
             })[];
             deleted?: number[];
+        };
+        /**
+         * McpFieldForbiddenError
+         * @description An AI connection's write refused because of one field (`docs/mcp.md` §4.9.5): a field only the dashboard may set (`reason` absent, or e.g. `permanent_delete`, `phase_2`, `paid_order`, `pattern`, `too_many`, `fixed_product_needs_targets`, `external_link`), or shopper-visible text that would carry contact details or an outside address (`reason` `phone`, `email`, `national_id` or `url`). Dashboard requests never get it.
+         * @example {
+         *       "message": "This field can only be set in the dashboard.",
+         *       "code": "E_MCP_FIELD_FORBIDDEN",
+         *       "field": "force",
+         *       "reason": "permanent_delete"
+         *     }
+         * @example {
+         *       "message": "This field can only be set in the dashboard.",
+         *       "code": "E_MCP_FIELD_FORBIDDEN",
+         *       "field": "description",
+         *       "reason": "phone"
+         *     }
+         */
+        McpFieldForbiddenError: {
+            /** @description Localized human-readable message. */
+            message?: string | null;
+            /** @enum {string} */
+            code: "E_MCP_FIELD_FORBIDDEN";
+            /** @description Dotted path of the refused field. */
+            field: string;
+            /** @description Why the field is refused, when more than "dashboard only". */
+            reason?: string;
         };
         /**
          * OrderTotalsBreakdown
@@ -14507,6 +14533,17 @@ export interface components {
                 };
             };
         };
+        /** @description Refused (422): a field failed validation (VineJS, `rule` and `field`), or, for an AI connection only, the write sets a field the dashboard keeps to itself or adds contact details or an outside address to shopper-visible text (`code` `E_MCP_FIELD_FORBIDDEN` with `field` and `reason`). */
+        ValidationOrMcpRefusal: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    errors: (components["schemas"]["ValidationErrorMessage"] | components["schemas"]["McpFieldForbiddenError"])[];
+                };
+            };
+        };
         /** @description Too many requests (429) — a rate limit or lockout applies. `Retry-After` carries the seconds until the caller may try again. Examples: too many OTP codes requested for one phone (`E_OTP_RATE_LIMITED`), or an identifier locked after repeated wrong codes (`E_OTP_LOCKED`). */
         TooManyRequests: {
             headers: {
@@ -14941,7 +14978,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminOrderMarkPaid: {
@@ -15026,7 +15063,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminOrderResendConfirmation: {
@@ -15105,7 +15142,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminOrderAddLineItem: {
@@ -15772,7 +15809,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminOrderNoteDelete: {
@@ -16294,7 +16331,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminCouponsCounts: {
@@ -16542,7 +16579,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminCouponRedemptions: {
@@ -16827,7 +16864,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminSettingsDatetimeShow: {
@@ -17424,7 +17461,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminDealsBulk: {
@@ -17577,7 +17614,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminCollectionsIndex: {
@@ -17636,7 +17673,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminCollectionsReorder: {
@@ -17791,7 +17828,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminCustomersIndex: {
@@ -17911,7 +17948,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminCustomersCounts: {
@@ -18086,7 +18123,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminCustomersRestore: {
@@ -20320,7 +20357,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminProductsCounts: {
@@ -20473,7 +20510,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminProductsRestoreBatch: {
@@ -20629,7 +20666,10 @@ export interface operations {
     };
     adminProductDelete: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `1` deletes the product permanently instead of moving it to the trash. Dashboard only. */
+                force?: "0" | "1";
+            };
             header?: never;
             path: {
                 id: number;
@@ -20649,6 +20689,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminProductPatch: {
@@ -20704,7 +20745,7 @@ export interface operations {
                     };
                 };
             };
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminProductDuplicate: {
@@ -21311,7 +21352,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminAttributeShow: {
@@ -21433,7 +21474,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminTermsIndex: {
@@ -21517,7 +21558,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminAttributeTermsReorder: {
@@ -21646,7 +21687,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminCategoriesIndex: {
@@ -21724,7 +21765,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminCategoriesReorder: {
@@ -21883,7 +21924,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminTagsIndex: {
@@ -21955,7 +21996,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminTagShow: {
@@ -22076,7 +22117,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminBrandsIndex: {
@@ -22149,7 +22190,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminBrandShow: {
@@ -22270,7 +22311,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminShippingClassesIndex: {
@@ -23066,7 +23107,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminShippingMethodShow: {
@@ -23158,7 +23199,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminShippingMethodDeliverySlotsShow: {
@@ -23768,7 +23809,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminMediaImport: {
@@ -23800,7 +23841,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminLinksSearch: {
@@ -24161,7 +24202,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminMediaReferences: {
@@ -26812,7 +26853,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminReviewReplyDestroy: {
@@ -26879,7 +26920,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
     adminReviewReplyPublish: {
