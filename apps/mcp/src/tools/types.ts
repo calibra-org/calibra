@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import type { GrantAccess, GrantKind, MemberRole, StaffMode } from "../auth/introspection_types";
+import type { ShopContext } from "./shop_context";
 
 /**
  * The tool contract (`docs/mcp.md` §5.1). Every tool of the eight sets is a `ToolDefinition`; the
@@ -93,6 +94,13 @@ export interface ToolContext {
     /** The tool-call id (UUID): the idempotency key when the tool takes no `request_id`. */
     toolCallId: string;
     api: ToolApi;
+    /**
+     * The shop context (`GET /admin/mcp/context`: currency, clock, member, budgets), fetched at most
+     * once per MCP request and shared by every tool call in it.
+     */
+    shopContext(): Promise<ShopContext>;
+    /** The tool sets this grant sees (registry order), for `shop_overview`. */
+    toolsets: readonly Toolset[];
     /** `${MCP_ADMIN_ORIGIN}/${slug}${path}` (§6.8). */
     adminUrl(path: string): string;
     /** Progress notifications (SSE) for long tools; a no-op when the client sent no progress token. */
