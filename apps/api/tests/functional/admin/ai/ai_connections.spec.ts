@@ -207,11 +207,19 @@ test.group("admin / ai personal tokens", (group) => {
                     last_four: "abcd",
                 });
         }
-        const over = await client
-            .post(TOKENS)
-            .bearerToken(bearer)
-            .json({ name: "t11", access: "read", reauth_token: await reauthFor(client, bearer, "ai.token") });
+        const proof = await reauthFor(client, bearer, "ai.token");
+        const over = await client.post(TOKENS).bearerToken(bearer).json({ name: "t11", access: "read", reauth_token: proof });
         assert.equal(over.body().errors[0].code, "E_AI_TOKEN_LIMIT");
+        assert.lengthOf(await securityEvents("personal_token_created"), 1, "a refused create logs no token (t0 is the one)");
+
+        const oldest = await admin().from("oauth_grants").where("kind", "personal").orderBy("id", "asc").firstOrFail();
+        await admin()
+            .from("oauth_grants")
+            .where("id", oldest.id)
+            .update({ revoked_at: new Date(), revoke_reason: "user_revoked" });
+        const retried = await client.post(TOKENS).bearerToken(bearer).json({ name: "t11", access: "read", reauth_token: proof });
+        retried.assertStatus(201);
+        assert.lengthOf(await securityEvents("personal_token_created"), 2, "the limit refusal did not spend the reauth proof");
     });
 });
 

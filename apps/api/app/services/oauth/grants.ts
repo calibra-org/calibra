@@ -148,8 +148,6 @@ export async function createPersonalToken(input: {
     const policy = await loadAiPolicy(trx, tenantId);
     const refusal = consentRefusal({ policy, role: member.role, verified: true, requested: access }, access);
     if (refusal) throw refusal;
-    await ReauthService.consume(input.reauthToken, member.accountId, member.accessTokenId, "ai.token");
-
     await trx.rawQuery("SELECT pg_advisory_xact_lock(hashtext(?))", [`ai_personal_tokens:${tenantId}:${member.userId}`]);
     const live = (await trx
         .from("oauth_grants as g")
@@ -163,6 +161,8 @@ export async function createPersonalToken(input: {
         .count("* as n")
         .first()) as { n: number | string } | null;
     if (Number(live?.n ?? 0) >= PERSONAL_TOKEN_LIMIT) throw AiErrors.tokenLimit(PERSONAL_TOKEN_LIMIT);
+    /** The proof is spent only once the token can actually be created, so a refusal above keeps it. */
+    await ReauthService.consume(input.reauthToken, member.accountId, member.accessTokenId, "ai.token");
 
     const [grant] = (await trx
         .table("oauth_grants")

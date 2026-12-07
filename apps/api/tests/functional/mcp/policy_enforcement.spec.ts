@@ -1,4 +1,6 @@
+import router from "@adonisjs/core/services/router";
 import { test } from "@japa/runner";
+import { DateTime } from "luxon";
 
 import { MCP_ROUTE_POLICY, MCP_SETTINGS_GROUPS, type McpRoutePolicy } from "#authz/mcp_policy";
 import { OrderStatus } from "#enums/order_status";
@@ -36,6 +38,23 @@ async function usage(userId: number): Promise<number> {
         .where({ tenant_id: TEST_TENANT_ID, user_id: userId, day: budgetDay(), metric: "customer_rows_per_day", entity_key: "" })
         .first();
     return Number(row?.amount ?? 0);
+}
+
+/** One processing order today with a buyer's email on it. */
+async function buyerOrder(): Promise<void> {
+    await Order.create({
+        tenantId: TEST_TENANT_ID,
+        orderNumber: await nextTestNumber("order"),
+        status: OrderStatus.Processing,
+        customerId: null,
+        currency: "IRR",
+        currencyDisplay: "IRT",
+        pricesIncludeTax: true,
+        createdVia: "checkout",
+        billingEmail: "buyer@example.com",
+        itemsTotal: 1000,
+        grandTotal: 1000,
+    });
 }
 
 async function guestCustomers(count: number): Promise<number[]> {
@@ -259,6 +278,14 @@ test.group("mcp / policy enforcement", (group) => {
         mismatch.assertStatus(409);
         assert.equal(mismatch.body().errors[0].code, "E_MCP_PLAN_MISMATCH");
 
+        const withQuery = await grantRequest(client, "post", `${CATEGORIES}?force=true`, grant, {
+            plan: { ...plan0, op: 1 },
+        }).json({
+            translations: [{ locale: "fa", name: "دیگر" }],
+        });
+        withQuery.assertStatus(409);
+        assert.equal(withQuery.body().errors[0].code, "E_MCP_PLAN_MISMATCH", "a query the owner never saw breaks the binding");
+
         await admin()
             .from("mcp_plans")
             .where("id", planId)
@@ -273,6 +300,52 @@ test.group("mcp / policy enforcement", (group) => {
         const appliedRow = log.find((row) => row.status === 201);
         assert.equal(Number(appliedRow?.plan_id), planId);
         assert.equal(appliedRow?.plan_op, 0);
+    });
+
+    test("a retried plan operation with the same idempotency key replays its answer", async ({ client, assert, cleanup }) => {
+        allow({ "admin.categories.store": { access: "write", tier: 2, pii: { mode: "none", reason: "spec" } } }, cleanup);
+        const owner = await createMember({ email: "owner@policy.test", role: "owner" });
+        const grant = await createGrant(owner);
+        const publicId = "mpl_BBBBBBBBBBBBBBBBBBBBBB";
+        const [plan] = await admin()
+            .table("mcp_plans")
+            .insert({
+                public_id: publicId,
+                tenant_id: TEST_TENANT_ID,
+                grant_id: grant.id,
+                account_id: grant.accountId,
+                user_id: grant.userId,
+                tool: "destructive_preview",
+                kind: "destructive",
+                tier: 2,
+                status: "applying",
+                rendered: JSON.stringify({}),
+                expires_at: new Date(Date.now() + 900_000),
+                applying_expires_at: new Date(Date.now() + 900_000),
+            })
+            .returning("id");
+        await admin()
+            .table("mcp_plan_operations")
+            .insert({
+                tenant_id: TEST_TENANT_ID,
+                plan_id: Number((plan as { id: number | string }).id),
+                idx: 0,
+                route: "admin.categories.store",
+                method: "POST",
+                path: CATEGORIES,
+                body: JSON.stringify(CATEGORY_BODY),
+                req_sha256: operationRequestHash("POST", CATEGORIES, CATEGORY_BODY),
+                item_count: 1,
+            });
+        const call = { plan: { publicId, op: 0 }, idempotencyKey: `${grant.id}:retry:0` };
+        const first = await grantRequest(client, "post", CATEGORIES, grant, call).json(CATEGORY_BODY);
+        first.assertStatus(201);
+        const retry = await grantRequest(client, "post", CATEGORIES, grant, call).json(CATEGORY_BODY);
+        retry.assertStatus(201);
+        assert.equal(retry.header("idempotency-replay"), "true");
+        assert.deepEqual(retry.body(), first.body());
+        const count = await admin().from("product_categories").where("tenant_id", TEST_TENANT_ID).count("* as n").first();
+        assert.equal(Number(count.n), 1, "the retry did not create a second category");
     });
 
     test("customer lists are clamped to the rows left today, counted and logged with the ids", async ({ client, assert }) => {
@@ -344,6 +417,66 @@ test.group("mcp / policy enforcement", (group) => {
 
         const dashboard = await client.get("/api/v1/admin/orders").bearerToken(await staffBearer(owner));
         assert.equal(dashboard.body().data[0].billing_email, "buyer@example.com");
+    });
+
+    test("a grant cannot rebuild a hidden billing email from search or filters", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@policy.test", role: "owner" });
+        const grant = await createGrant(owner);
+        await buyerOrder();
+        const list = (qs: Record<string, unknown>) => grantRequest(client, "get", "/api/v1/admin/orders", grant).qs(qs);
+
+        const prefix = await list({ q: "buy" });
+        prefix.assertStatus(200);
+        assert.lengthOf(prefix.body().data, 0, "a substring of the hidden email matches nothing");
+        const whole = await list({ q: "Buyer@Example.com" });
+        whole.assertStatus(200);
+        assert.lengthOf(whole.body().data, 1, "the whole address still finds the order");
+
+        for (const qs of [{ "filter[]": "billing_email:contains:buy" }, { "filterOr[]": "billing_email:eq:buyer@example.com" }]) {
+            const refused = await list(qs);
+            refused.assertStatus(422);
+            assert.equal(refused.body().errors[0].code, "E_MCP_FIELD_FORBIDDEN");
+        }
+        const counts = await grantRequest(client, "get", "/api/v1/admin/orders/counts", grant).qs({
+            "filter[]": "billing_email:contains:buy",
+        });
+        counts.assertStatus(422);
+
+        const dashboard = await client
+            .get("/api/v1/admin/orders")
+            .bearerToken(await staffBearer(owner))
+            .qs({ q: "buy" });
+        assert.lengthOf(dashboard.body().data, 1, "the dashboard keeps its substring search");
+    });
+
+    test("no aggregate report hands a grant an email or a mobile number", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@policy.test", role: "owner" });
+        const grant = await createGrant(owner);
+        await buyerOrder();
+        const today = DateTime.now().setZone("Asia/Tehran").toISODate()!;
+        const patterns = new Map(
+            Object.values(router.toJSON())
+                .flat()
+                .map((route) => [route.name, route.pattern] as const),
+        );
+        const identity = /[^\s"@]+@[^\s"@]+\.[a-z]{2,}|(?:\+98|0)9\d{9}/i;
+
+        const orders = await grantRequest(client, "get", "/api/v1/admin/reports/orders", grant).qs({
+            date_from: today,
+            date_to: today,
+        });
+        orders.assertStatus(200);
+        assert.isAbove(JSON.stringify(orders.body()).length, 0);
+        assert.notMatch(JSON.stringify(orders.body()), identity);
+
+        const reports = Object.entries(MCP_ROUTE_POLICY).filter(([, policy]) => policy.limiter === "mcp_reports");
+        assert.isAbove(reports.length, 5);
+        for (const [name, policy] of reports) {
+            const pattern = patterns.get(name);
+            if (!pattern || pattern.includes(":")) continue;
+            const res = await grantRequest(client, "get", pattern, grant).qs({ date_from: today, date_to: today });
+            if (policy.pii.mode === "none") assert.notMatch(JSON.stringify(res.body()), identity, name);
+        }
     });
 
     test("successful reads are logged after the response with the tool and the route", async ({ client, assert }) => {

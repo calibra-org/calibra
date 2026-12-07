@@ -1,6 +1,7 @@
 import { test } from "@japa/runner";
 
 import { assertionPayload, signAssertion, verifyAssertion } from "#services/ai/assertion";
+import { parseInternalCidr } from "#services/ai/mcp_config";
 import { canonicalJson, operationRequestHash } from "#services/ai/plan_hash";
 import { AI_BUDGET_DEFAULTS, AI_BUDGET_METRICS, budgetLimitsFor } from "#services/ai/policy_defaults";
 import {
@@ -65,13 +66,23 @@ test.group("ai / contracts", () => {
         assert.deepEqual(verifyAssertion(KEY, long, now), { ok: false, reason: "lifetime" });
     });
 
-    test("an operation's request hash ignores key order and nothing else", ({ assert }) => {
+    test("an operation's request hash ignores key and query order and nothing else", ({ assert }) => {
         assert.equal(canonicalJson({ b: 1, a: [2, { d: 3, c: null }] }), canonicalJson({ a: [2, { c: null, d: 3 }], b: 1 }));
         const one = operationRequestHash("PATCH", "/api/v1/admin/products/1", { price: 10, name: "x" });
         assert.equal(one, operationRequestHash("PATCH", "/api/v1/admin/products/1", { name: "x", price: 10 }));
         assert.notEqual(one, operationRequestHash("PATCH", "/api/v1/admin/products/2", { name: "x", price: 10 }));
         assert.notEqual(one, operationRequestHash("PUT", "/api/v1/admin/products/1", { name: "x", price: 10 }));
         assert.notEqual(one, operationRequestHash("PATCH", "/api/v1/admin/products/1", { name: "x", price: 11 }));
+        assert.notEqual(one, operationRequestHash("PATCH", "/api/v1/admin/products/1?force=true", { name: "x", price: 10 }));
+        assert.equal(one, operationRequestHash("PATCH", "/api/v1/admin/products/1?", { name: "x", price: 10 }));
+        assert.equal(
+            operationRequestHash("DELETE", "/p?b=2&a=1&ids[]=3&ids[]=4", null),
+            operationRequestHash("DELETE", "/p?a=1&ids%5B%5D=3&b=2&ids%5B%5D=4", null),
+        );
+        assert.notEqual(
+            operationRequestHash("DELETE", "/p?ids[]=3&ids[]=4", null),
+            operationRequestHash("DELETE", "/p?ids[]=4&ids[]=3", null),
+        );
     });
 
     test("limiter keys group an IPv6 subscriber by its /64 and keep IPv4 as is", ({ assert }) => {
@@ -81,6 +92,27 @@ test.group("ai / contracts", () => {
         assert.notEqual(ipBucket("2001:db8:1:2::1"), ipBucket("2001:db8:1:3::1"));
         assert.equal(ipBucket("2001:db8::1"), ipBucket("2001:0db8:0000:0000:9::"));
         assert.equal(ipBucket(undefined), "unknown");
+    });
+
+    test("MCP_INTERNAL_CIDR fails closed on a malformed entry and never throws", ({ assert }) => {
+        for (const raw of [
+            "10.203.2.0/",
+            "10.203.2.0/0",
+            "10.203.2.0/33",
+            "10.203.2.0/-1",
+            "10.203.2.0/8x",
+            "fd00::/129",
+            "nope/24",
+        ]) {
+            const list = parseInternalCidr(raw);
+            assert.isFalse(list.check("198.51.100.7", "ipv4"), raw);
+            assert.isFalse(list.check("10.203.2.5", "ipv4"), raw);
+        }
+        const list = parseInternalCidr("10.203.2.0/, 10.203.2.0/24, fd00::/64");
+        assert.isTrue(list.check("10.203.2.5", "ipv4"));
+        assert.isFalse(list.check("10.203.3.5", "ipv4"));
+        assert.isTrue(list.check("fd00::9", "ipv6"));
+        assert.isTrue(parseInternalCidr("10.203.2.9").check("10.203.2.9", "ipv4"));
     });
 
     test("budgets: staff never above admin, overrides apply per role, ceilings always hold", ({ assert }) => {

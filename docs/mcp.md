@@ -664,7 +664,7 @@ Order of checks:
 
 #### 4.1.3 `POST /api/v1/oauth/token`
 
-No auth (public clients). `Content-Type: application/x-www-form-urlencoded` (JSON also accepted). Limiters `oauth_token`: 60/min per IP (/64) and 30/min per `client_id`. Every response `Cache-Control: no-store`. Must answer within Claude's 10 s (30 s refresh) budget.
+No auth (public clients). `Content-Type: application/x-www-form-urlencoded` (JSON also accepted). Limiters `oauth_token`: 60/min per IP (/64) and 30/min per `client_id` + IP (/64). Every response `Cache-Control: no-store`. Must answer within Claude's 10 s (30 s refresh) budget.
 
 `grant_type=authorization_code`: `code`, `redirect_uri`, `client_id`, `code_verifier`, `resource` (optional, must be canonical).
 
@@ -815,7 +815,7 @@ Grant-only endpoints use the gate option `mcp: "only"` (§4.9.3): a dashboard se
 
 1. Validate the kind against `PLAN_KINDS` (`app/services/ai/plan_kinds.ts`). Each kind lists the routes it may contain and, per route, the **declared change set**: the body fields allowed. `products_bulk`: `admin.products.batch` with only `update` items (fields `id`, `regular_price`, `sale_price`, `date_on_sale_from`, `date_on_sale_to`, `status` ∈ {`publish`,`draft`,`private`,`pending`}, `category_ids`, `tag_ids`, `stock_status`) and `delete` items (ids, soft trash only); `create`, `force` and `forceDeletedIds` are refused (`422 E_MCP_FIELD_FORBIDDEN`). `variations_bulk`: `admin.variations.batch` with price, sale price, sku, stock fields. `destructive`: one operation on a route listed in §5.8 / §5.3 as tier 2. `over_budget`: exactly one operation on the tier-1 route that answered `E_AI_BUDGET_EXCEEDED` with `approvable: true`, with that route's tool change set. Exact field names are taken from the route validators by WP-7.
 2. Parse every operation body with the route's own VineJS validator (no side effects) and reject fields outside the declared change set. Every `route` must pass the route policy for this grant (allowlist, never-list, params, access).
-3. Compute `req_sha256` per operation: `sha256(method + " " + path + "\n" + canonicalJSON(body))` (canonical JSON: sorted keys, no whitespace, numbers as integers). `item_count` = number of items in the batch body (1 otherwise). Per-operation cap: 100 items.
+3. Compute `req_sha256` per operation: `sha256(method + " " + target + "\n" + canonicalJSON(body))`, where `target` is the concrete path plus, when the request has a query, `?` and its pairs stably sorted by key (canonical JSON: sorted keys, no whitespace, numbers as integers). The query is part of the binding, for plan operations and idempotency alike. `item_count` = number of items in the batch body (1 otherwise). Per-operation cap: 100 items.
 4. Compute `rendered` from current DB state: per item before → after for the changed fields, count, total Rial delta of effective prices, items skipped because they no longer exist, budgets touched.
 5. Compute the **tier**: route policy tier and a dry run of the budgets (§7.4) against `rendered`. Over an approvable budget → tier 3, `approval_reason: over_budget`; over a hard ceiling → `409 E_AI_BUDGET_EXCEEDED` (`approvable: false`). `customer_export` is always tier 3. `over_budget` with a dry run that is no longer over → `409 E_MCP_PLAN_NOT_NEEDED`. Any value `apps/mcp` sends for `tier` is ignored.
 6. Insert plan and operation rows; tier 3 notifies approvers (`ai.approval_requested`, §7.8).
@@ -907,7 +907,7 @@ All in `apps/api/start/routes/admin_mcp.ts`, prefix `/api/v1/admin/mcp`, unless 
 6. Set `ctx.mcp = { grant, effectiveAccess, clientId, clientName, tool, requestId, plan: { publicId, op } | null, policy }` (declare on `HttpContext` in `types/`). Set `this.account`, `this.user` (the membership), `this.isAuthenticated = true` and `this.authenticationAttempted = true` exactly as the `act_` path does. `currentAccessToken` stays undefined; `recordAudit` reads `user.currentAccessToken ?? ctx.accountToken` and is safe with undefined.
 7. Do **not** run `recordActivity` (AI calls are not admin logins). Bump `oauth_grants.last_used_at` after the response (throttled once a minute).
 
-Any failure in steps 1–3 writes an `assertion_rejected` security event (rate-limited per reason) and increments `raayti_mcp_assertion_failures_total{reason}`.
+Any failure in steps 1–3 writes an `assertion_rejected` security event (rate-limited per reason and source IP /64; only the attacker-driven rejections `assertion_rejected`, `introspection_rejected` and `client_fetch_failed` are ever rate-limited, lifecycle and reuse events always write, counted after commit) and increments `raayti_mcp_assertion_failures_total{reason}`.
 
 Note: `impersonationOf(undefined)` returns `null`, so `impersonation: "refuse"` gates do **not** stop grant requests. It is not an MCP control. Only the allowlist, `MCP_NEVER` and `mcp: "refuse"` are.
 
@@ -957,7 +957,7 @@ export const MCP_ROUTE_POLICY: Record<string /* route name */, McpRoutePolicy> =
 4. **Plan operations.** When `X-Raayti-Mcp-Plan` is present: the plan belongs to this grant and is `applying` with `applying_expires_at > now`; `X-Raayti-Mcp-Op` names an operation whose `route` equals `ctx.route.name` and whose `req_sha256` equals the hash of this request (§4.6 step 3); then `UPDATE mcp_plan_operations SET consumed_at = now() WHERE plan_id = $1 AND idx = $2 AND consumed_at IS NULL RETURNING id` **on the request transaction** — no row → `409 E_MCP_PLAN_OP_USED`. Any mismatch → `409 E_MCP_PLAN_MISMATCH`. A rolled-back request un-consumes the op (it never committed). The response status is recorded on the op row. Without the header: `tier: 2` routes → `409 E_MCP_PLAN_REQUIRED`; `planAbove` routes with more items than the threshold → `409 E_MCP_PLAN_REQUIRED`.
 5. MCP limiters (§7.5), keyed on the grant id (never the IP). Grant requests are exempt from `adminWriteLimiter` (which would otherwise let an AI loop block the member's own dashboard writes); `mcp_grant_writes` replaces it.
 6. **PII.** `mode: "count"` on a list: clamp the query `limit` to `min(limit, customer_rows_per_day − used)`; zero remaining → `409 E_AI_BUDGET_EXCEEDED` (`metric: customer_rows_per_day`, `approvable: false`, hint `customers_export_preview`). After `next()`, on the request transaction: count the identity rows at `rows`, increment `customer_rows_per_day`, and write the synchronous `mcp_request_log` row with `pii_rows` and the ids at `idField`. `mode: "mask"`: after `next()`, remove the listed fields from every row of the response body (the customer identity is reduced to `{ id, name }`).
-7. **Idempotency** for `access: "write"`: when `Idempotency-Key` is present, look up `(tenant_id, key)` in `admin_idempotency_keys`; same `request_sha256` and a stored response → replay it with `Idempotency-Replay: true` without running the handler; different body → `409 E_IDEMPOTENCY_MISMATCH`; row with no response yet (in flight) → `409 E_IDEMPOTENCY_IN_FLIGHT` (retryable). Otherwise insert the row on the request transaction, run, and store `response_status` + body (2xx only) before commit. A rolled-back request leaves no row, so a retry runs again. (No per-route mounting: this lives in `enforceMcpPolicy`.)
+7. **Idempotency** for `access: "write"`: when `Idempotency-Key` is present, look up `(tenant_id, key)` in `admin_idempotency_keys` — **before step 4**, so a retried plan operation whose first answer was lost replays it instead of answering `E_MCP_PLAN_OP_USED`; same `request_sha256` and a stored response → replay it with `Idempotency-Replay: true` without running the handler; different body → `409 E_IDEMPOTENCY_MISMATCH`; row with no response yet (in flight) → `409 E_IDEMPOTENCY_IN_FLIGHT` (retryable). Otherwise insert the row on the request transaction, run, and store `response_status` + body (2xx only) before commit. A rolled-back request leaves no row, so a retry runs again. (No per-route mounting: this lives in `enforceMcpPolicy`.)
 8. For grant requests, strip `fresh` from the query (never recompute reports).
 
 Tests (WP-1 skeleton, WP-7 for the full table; extending `tests/functional/authz/route_roles.spec.ts`), all driven by `router.toJSON()`:
@@ -965,7 +965,7 @@ Tests (WP-1 skeleton, WP-7 for the full table; extending `tests/functional/authz
 - Every key of `MCP_ROUTE_POLICY` names a real route; the tool catalog's `apiRoutes` (exported from `apps/mcp` as JSON at build time, or a mirrored constant checked in both packages) are all keys with the same access.
 - Walking each allowlisted route's **full middleware chain**, no gate capability (`can` or `write`) is in `MCP_NEVER`, and no route with `mcp: "refuse"` is allowlisted.
 - Every key in `SETTINGS_GROUP_KEYS` is in exactly one of `MCP_SETTINGS_GROUPS.allowed` / `refused` (a new registry group fails the test until classified).
-- **PII:** for every allowlisted route, walk its OpenAPI response schema; if any property is named `phone`, `mobile`, `email`, `address_1`, `address_2`, `postcode`, `national_id` or `billing_*`/`shipping_*` variants, the entry must be `count` or `mask`. Routes absent from the spec must declare `mode: "none"` with a reason, and a functional test hits them as a grant and asserts no such key in the body.
+- **PII:** for every allowlisted route, walk its OpenAPI response schema; if any property is named `phone`, `mobile`, `email`, `address_1`, `address_2`, `postcode`, `national_id` or `billing_*`/`shipping_*` variants, the entry must be `count` or `mask`. Routes absent from the spec must declare `mode: "none"` with a reason, and a functional test hits them as a grant and asserts no such key in the body. Names are not enough (the orders report carries the billing email as `customer`), so the functional test also refuses any **value** shaped like an email or an Iranian mobile in a `none` route's grant answer. A route that hides identity also lists the hidden columns in `unfilterable` (`filter[]` / `filterOr[]` on them → `E_MCP_FIELD_FORBIDDEN`), and its free-text `q` matches a hidden column only by whole value for a grant (`GET /orders`: the whole billing email), so whether rows come back cannot rebuild a hidden value.
 - **Audit:** every `access: "write"` key resolves (via the handler reference in `router.toJSON()`) to a controller method whose source calls `recordAudit` directly or through a service listed in `AUDITED_SERVICES`; a missing call fails the test.
 
 #### 4.9.5 Field-level refusals and checks for grant requests
@@ -1234,7 +1234,7 @@ Tool errors use `isError: true` with `structuredContent = { error: { code, messa
 |---|---|---|---|
 | 401 (grant revoked, idle) | — | HTTP 401 to the client (re-auth), not a tool error | — |
 | 403 `E_ROLE_REQUIRED` (`required`) | `ROLE_REQUIRED` | "Your role cannot do this. Ask a shop {required} or use the dashboard." + `required_role` | no |
-| 403 `E_MCP_READ_ONLY` | `READ_ONLY` | HTTP 403 `insufficient_scope` challenge with `scope="shop:read shop:write"` when the grant is read; tool error when staff mode caps it | no |
+| 403 `E_MCP_READ_ONLY` | `READ_ONLY` | HTTP 403 `insufficient_scope` challenge with `scope="shop:read shop:write"` when the grant is read; tool error when staff mode caps it or the grant is a personal token (re-consent cannot lift either) | no |
 | 403 `E_MCP_ROUTE_FORBIDDEN` | `NOT_AVAILABLE_OVER_AI` | "This action is only available in the Raayti dashboard." + `admin_url` | no |
 | 403 `E_AI_DISABLED` / `E_AI_STAFF_ACCESS` | `AI_DISABLED` | "The shop owner turned AI access off." | no |
 | 404 `E_TENANT_NOT_FOUND` | `SHOP_UNAVAILABLE` | "The connection lost access to this shop. Reconnect." | no |
@@ -1374,7 +1374,7 @@ Budgets are enforced **in the write controllers and services at execution time**
 | API `mcp_reports` | grant id | 20 report/insight calls/min |
 | API `mcp_shop` | tenant | 600 req/min across all grants |
 | Open plans | grant | 20 (`E_MCP_PLAN_LIMIT`) |
-| OAuth `/token` | IP (/64) / client | 60/min / 30/min |
+| OAuth `/token` | IP (/64) / client + IP (/64) | 60/min / 30/min (never per client alone: a CIMD client id is shared by every user of the app) |
 | OAuth `/register` | IP (/64) / global | 10/h / 200/h |
 | OAuth `/authorize` | IP (/64) | 30/min; ≤ 20 open requests per IP, ≤ 5,000 globally |
 | CIMD fetch | process | 8 concurrent; failures cached 5 min |

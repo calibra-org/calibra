@@ -74,13 +74,16 @@ export default class AdminAiPersonalTokensController {
                 revokeReason: grant.revoke_reason,
             },
         ]);
-        recordSecurityEvent({
-            event: "personal_token_created",
-            tenantId: shop.tenantId,
-            grantId: created.grantId,
-            accountId: member.accountId,
-            ip: ctx.request.ip(),
-        });
+        recordSecurityEvent(
+            {
+                event: "personal_token_created",
+                tenantId: shop.tenantId,
+                grantId: created.grantId,
+                accountId: member.accountId,
+                ip: ctx.request.ip(),
+            },
+            trx,
+        );
         const labels = await ActorDirectory.labels(shop.tenantId, [member.userId], trx);
         await notifyPersonalToken({
             shop,

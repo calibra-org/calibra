@@ -6,7 +6,7 @@ import type { Logger } from "../telemetry/log";
 import { METRIC, type Metrics } from "../telemetry/metrics";
 import type { ApiRequest, ApiResponse, GrantInfo, ToolApi } from "../tools/types";
 
-import { mapApiError } from "./errors";
+import { canStepUp, mapApiError } from "./errors";
 
 /**
  * The per-call API face tools use (`docs/mcp.md` §4.9.1): every request carries the grant
@@ -88,7 +88,7 @@ export function createToolApi(context: CallContext): ToolApi {
                 });
                 throw mapApiError(
                     { status: error.status, body: error.body, retryAfter: error.retryAfter },
-                    { access: context.grant.access, adminUrl: context.fallbackAdminUrl },
+                    { access: context.grant.access, stepUp: canStepUp(context.grant), adminUrl: context.fallbackAdminUrl },
                 );
             }
         },

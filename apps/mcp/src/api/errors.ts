@@ -1,4 +1,4 @@
-import type { GrantAccess, MemberRole } from "../auth/introspection_types";
+import type { GrantAccess, GrantKind, MemberRole, StaffMode } from "../auth/introspection_types";
 import type { ToolErrorCode, ToolErrorPayload } from "../tools/types";
 
 /**
@@ -126,8 +126,28 @@ export interface ApiFailure {
 export interface MapContext {
     /** The grant's effective access. */
     access: GrantAccess;
+    /**
+     * Whether re-consent could raise a read grant to read-write ({@link canStepUp}). Without it a
+     * read-only refusal is a tool error, never a scope challenge the client would loop on.
+     */
+    stepUp?: boolean;
     /** An `admin_url` to attach to dashboard-only refusals. */
     adminUrl?: string;
+}
+
+/**
+ * Whether an `insufficient_scope` challenge can help this grant: an OAuth grant whose read access is
+ * its own choice. A personal token cannot re-consent, and a staff member's access capped by the shop's
+ * staff mode stays read whatever they consent to, so both get the read-only tool error instead.
+ */
+export function canStepUp(grant: {
+    kind: GrantKind;
+    access: GrantAccess;
+    role: MemberRole;
+    policy: { staffMode: StaffMode };
+}): boolean {
+    if (grant.kind !== "oauth" || grant.access !== "read") return false;
+    return !(grant.role === "staff" && grant.policy.staffMode !== "read_write");
 }
 
 /**
@@ -196,7 +216,7 @@ function mapForbidden(code: string | undefined, message: string, entry: ApiError
         return toolError("ROLE_REQUIRED", message, { required_role: required, vars: { required: required ?? "admin" } });
     }
     if (code === "E_MCP_READ_ONLY") {
-        if (context.access === "read") throw new AuthChallenge("insufficient_scope");
+        if (context.access === "read" && context.stepUp === true) throw new AuthChallenge("insufficient_scope");
         return toolError("READ_ONLY", message, { required_access: "read_write", admin_url: context.adminUrl });
     }
     if (code === "E_AI_DISABLED" || code === "E_AI_STAFF_ACCESS") return toolError("AI_DISABLED", message);

@@ -164,3 +164,30 @@ export async function grantRow(
 ): Promise<Record<string, unknown> & { revoked_at: Date | null; revoke_reason: string | null }> {
     return admin().from("oauth_grants").where("id", id).firstOrFail();
 }
+
+/** Runs authorize → approve (as `bearer`) → code exchange; answers the code, tokens and grant id. */
+export async function connect(
+    client: ApiClient,
+    bearer: string,
+    opts: { verified?: boolean; access?: "read" | "read_write"; scope?: string; reauth?: boolean } = {},
+) {
+    const app = await seedClient({ verified: opts.verified ?? true, name: "Shop Helper" });
+    const { verifier, challenge } = pkce();
+    const requestId = await startAuthorization(client, app, { challenge, scope: opts.scope });
+    const body: Record<string, unknown> = { request_id: requestId, access: opts.access ?? "read" };
+    if (opts.reauth) body.reauth_token = await reauthFor(client, bearer, `ai.consent:${requestId}`);
+    const approved = await approve(client, bearer, body);
+    approved.assertStatus(200);
+    const code = codeFrom(approved.body().data.redirect_to);
+    const exchanged = await token(client, {
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: LOOPBACK,
+        client_id: app.clientId,
+        code_verifier: verifier,
+        resource: RESOURCE,
+    });
+    exchanged.assertStatus(200);
+    const grant = await admin().from("oauth_grants").orderBy("id", "desc").firstOrFail();
+    return { app, code, verifier, tokens: exchanged.body(), grantId: Number(grant.id), requestId };
+}

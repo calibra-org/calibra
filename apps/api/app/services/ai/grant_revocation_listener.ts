@@ -6,7 +6,7 @@ import { AI_AUDIT_ACTIONS, AI_AUDIT_ENTITY_KINDS } from "#services/ai/audit_name
 import type { RevokedGrant } from "#services/ai/grant_revocation";
 import type { GrantRevokeReason } from "#services/ai/grant_types";
 import { recordGrantRevocations } from "#services/ai/mcp_metrics";
-import { recordSecurityEvent } from "#services/ai/security_events";
+import { recordSecurityEvents } from "#services/ai/security_events";
 import { notificationChannel, type NotificationPushEvent } from "#services/notifications/admin_notifier";
 
 /**
@@ -26,19 +26,17 @@ export async function grantRevocationSideEffects(
     reason: GrantRevokeReason,
 ): Promise<void> {
     recordGrantRevocations(reason, revoked.length);
-    for (const grant of revoked) {
-        recordSecurityEvent(
-            {
-                event: "grant_revoked",
-                reason,
-                tenantId: grant.tenantId,
-                grantId: grant.id,
-                clientId: grant.clientId,
-                accountId: grant.accountId,
-            },
-            client,
-        );
-    }
+    recordSecurityEvents(
+        revoked.map((grant) => ({
+            event: "grant_revoked" as const,
+            reason,
+            tenantId: grant.tenantId,
+            grantId: grant.id,
+            clientId: grant.clientId,
+            accountId: grant.accountId,
+        })),
+        client,
+    );
     const trx = client as TransactionClientContract;
     if (!trx.isTransaction || typeof trx.transaction !== "function") return;
     try {

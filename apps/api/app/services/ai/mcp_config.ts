@@ -1,3 +1,4 @@
+import logger from "@adonisjs/core/services/logger";
 import { BlockList, isIPv4, isIPv6 } from "node:net";
 
 import env from "#start/env";
@@ -49,23 +50,42 @@ export function oauthDcrEnabled(): boolean {
 
 let cidrCache: { raw: string; list: BlockList } | null = null;
 
-/** The `mcp_internal` network (`MCP_INTERNAL_CIDR`) as a `BlockList`; empty when unset. */
-export function mcpInternalNetwork(): BlockList {
-    const raw = env.get("MCP_INTERNAL_CIDR") ?? "";
-    if (cidrCache?.raw === raw) return cidrCache.list;
+/**
+ * Parses `MCP_INTERNAL_CIDR` (comma-separated addresses or CIDRs) into a `BlockList`, failing closed: an
+ * entry with a missing, non-numeric, zero or out-of-range prefix (`10.0.0.0/`, `/0`, `/33`) or an
+ * unparsable address is skipped and logged, never widened to "every address" and never thrown at
+ * request time.
+ */
+export function parseInternalCidr(raw: string): BlockList {
     const list = new BlockList();
     for (const entry of raw
         .split(",")
         .map((part) => part.trim())
         .filter(Boolean)) {
-        const [address, bits] = entry.split("/");
-        if (!address) continue;
+        const slash = entry.indexOf("/");
+        const address = slash === -1 ? entry : entry.slice(0, slash);
+        const bits = slash === -1 ? null : entry.slice(slash + 1);
         const type = isIPv4(address) ? "ipv4" : isIPv6(address) ? "ipv6" : null;
-        if (type === null) continue;
-        const prefix = bits === undefined ? (type === "ipv4" ? 32 : 128) : Number(bits);
-        if (!Number.isInteger(prefix)) continue;
-        list.addSubnet(address, prefix, type);
+        const max = type === "ipv4" ? 32 : 128;
+        const prefix = bits === null ? max : /^\d{1,3}$/.test(bits) ? Number(bits) : Number.NaN;
+        if (type === null || !(prefix > 0 && prefix <= max)) {
+            logger.warn({ entry }, "MCP_INTERNAL_CIDR entry ignored: malformed address or prefix");
+            continue;
+        }
+        try {
+            list.addSubnet(address, prefix, type);
+        } catch (error) {
+            logger.warn({ err: error, entry }, "MCP_INTERNAL_CIDR entry ignored");
+        }
     }
+    return list;
+}
+
+/** The `mcp_internal` network (`MCP_INTERNAL_CIDR`) as a `BlockList`; empty when unset. */
+export function mcpInternalNetwork(): BlockList {
+    const raw = env.get("MCP_INTERNAL_CIDR") ?? "";
+    if (cidrCache?.raw === raw) return cidrCache.list;
+    const list = parseInternalCidr(raw);
     cidrCache = { raw, list };
     return list;
 }

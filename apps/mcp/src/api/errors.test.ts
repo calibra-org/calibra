@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { AuthChallenge, mapApiError, ToolError } from "./errors";
+import { AuthChallenge, canStepUp, mapApiError, ToolError } from "./errors";
 
 const WRITE = { access: "read_write" as const, adminUrl: "https://dashboard.raayti.test/volta/orders" };
-const READ = { access: "read" as const, adminUrl: WRITE.adminUrl };
+const READ = { access: "read" as const, stepUp: true, adminUrl: WRITE.adminUrl };
 
 const envelope = (code: string, extra: Record<string, unknown> = {}) => ({ errors: [{ message: "No", code, ...extra }] });
 
@@ -62,6 +62,25 @@ describe("API error mapping", () => {
             expect(error).toBeInstanceOf(AuthChallenge);
             expect((error as AuthChallenge).kind).toBe("insufficient_scope");
         }
+    });
+
+    it("answers a read-only refusal that re-consent cannot lift with a tool error", () => {
+        const capped = mapApiError({ status: 403, body: envelope("E_MCP_READ_ONLY") }, { ...READ, stepUp: false });
+        expect(capped.payload.code).toBe("READ_ONLY");
+    });
+
+    it("steps up only an OAuth grant whose read access is its own choice", () => {
+        const grant = {
+            kind: "oauth" as const,
+            access: "read" as const,
+            role: "admin" as const,
+            policy: { staffMode: "read" as const },
+        };
+        expect(canStepUp(grant)).toBe(true);
+        expect(canStepUp({ ...grant, role: "staff" })).toBe(false);
+        expect(canStepUp({ ...grant, role: "staff", policy: { staffMode: "read_write" } })).toBe(true);
+        expect(canStepUp({ ...grant, kind: "personal" })).toBe(false);
+        expect(canStepUp({ ...grant, access: "read_write" })).toBe(false);
     });
 
     it("returns ToolError instances with a fix for every mapped code", () => {

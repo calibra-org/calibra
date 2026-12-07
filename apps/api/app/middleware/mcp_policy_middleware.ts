@@ -24,7 +24,8 @@ import { mcpGrantBuckets } from "#start/limiter";
  * the rest of the chain. In order:
  *
  *  1. the route allowlist (`MCP_ROUTE_POLICY`), else 403 `E_MCP_ROUTE_FORBIDDEN`;
- *  2. the param allowlists, else 403 `E_MCP_ROUTE_FORBIDDEN`;
+ *  2. the param allowlists, else 403 `E_MCP_ROUTE_FORBIDDEN`; filters on a route's `unfilterable`
+ *     identity columns, else 403 `E_MCP_FIELD_FORBIDDEN`;
  *  3. access: a `write` route needs an effective `read_write` grant, else 403 `E_MCP_READ_ONLY`;
  *  4. plan operations: with `X-Raayti-Mcp-Plan` the named operation of this grant's `applying` plan
  *     must match the route and the request hash and is consumed once on the request transaction;
@@ -34,8 +35,9 @@ import { mcpGrantBuckets } from "#start/limiter";
  *     `E_AI_BUDGET_EXCEEDED`), then counts the identity rows served, raises `customer_rows_per_day`
  *     and writes the request-log row on the request transaction; `mask` strips identity fields from
  *     every row of the answer;
- *  7. idempotency for `write` routes with an `Idempotency-Key`: replay a stored 2xx answer, refuse a
- *     different body (409 `E_IDEMPOTENCY_MISMATCH`) or an in-flight duplicate (409
+ *  7. idempotency for `write` routes with an `Idempotency-Key`: replay a stored 2xx answer (looked up
+ *     before step 4, so a retried plan operation replays rather than answering `E_MCP_PLAN_OP_USED`),
+ *     refuse a different body (409 `E_IDEMPOTENCY_MISMATCH`) or an in-flight duplicate (409
  *     `E_IDEMPOTENCY_IN_FLIGHT`), else store the answer before commit;
  *  8. `fresh` is stripped from the query (reports are never recomputed for a grant).
  *
@@ -54,9 +56,13 @@ export function requestBodyForHash(body: unknown): unknown {
     return body;
 }
 
-/** `sha256(method + " " + path + "\n" + canonicalJSON(body))` of this request (§4.6 step 3). */
+/**
+ * `sha256(method + " " + path?canonical query + "\n" + canonicalJSON(body))` of this request (§4.6 step
+ * 3). The query is the one the client sent (`url(true)`), so it binds plan operations and idempotency
+ * keys alike.
+ */
 export function requestHash(ctx: HttpContext): string {
-    return operationRequestHash(ctx.request.method(), ctx.request.url(), requestBodyForHash(ctx.request.body()));
+    return operationRequestHash(ctx.request.method(), ctx.request.url(true), requestBodyForHash(ctx.request.body()));
 }
 
 /** Items in a batch-shaped body (`create` / `update` / `delete` / `items` arrays, or a bare array); at least 1. */
@@ -94,6 +100,31 @@ function assertParams(ctx: HttpContext, policy: McpRoutePolicy): void {
     for (const [param, allowed] of Object.entries(policy.params)) {
         const value = params[param];
         if (typeof value !== "string" || !allowed.includes(value)) throw AiErrors.routeForbidden();
+    }
+}
+
+/** The field of every `filter[]` / `filterOr[]` entry of the query (`field:op:value`). */
+function filterFields(ctx: HttpContext): string[] {
+    const qs = ctx.request.qs() as Record<string, unknown>;
+    const fields: string[] = [];
+    for (const key of ["filter", "filterOr"]) {
+        const value = qs[key];
+        const entries = Array.isArray(value)
+            ? value
+            : value !== null && typeof value === "object"
+              ? Object.values(value)
+              : [value];
+        for (const entry of entries) if (typeof entry === "string") fields.push(entry.split(":")[0]!.trim());
+    }
+    return fields;
+}
+
+/** A route refuses filters on its `unfilterable` identity columns (403 `E_MCP_FIELD_FORBIDDEN`). */
+function assertFilters(ctx: HttpContext, policy: McpRoutePolicy): void {
+    const refused = policy.unfilterable;
+    if (!refused?.length) return;
+    for (const field of filterFields(ctx)) {
+        if (refused.includes(field)) throw AiErrors.fieldForbidden(field, "masked");
     }
 }
 
@@ -285,6 +316,53 @@ async function settlePii(
     recordPiiRows(rows.length);
 }
 
+/** This request's `Idempotency-Key` (trimmed), or `null`; refuses one that is too long. */
+function idempotencyKeyOf(ctx: HttpContext): string | null {
+    const key = ctx.request.header(MCP_HEADERS.idempotencyKey)?.trim();
+    if (!key) return null;
+    if (key.length > IDEMPOTENCY_KEY_MAX) throw AiErrors.fieldForbidden(MCP_HEADERS.idempotencyKey, "too_long");
+    return key;
+}
+
+function idempotencyHash(ctx: HttpContext, routeName: string): string {
+    return createHash("sha256")
+        .update(`${routeName}\n${requestHash(ctx)}`, "utf8")
+        .digest("hex");
+}
+
+/**
+ * Answers from the stored row of `key` when there is one: replays a stored answer (`true`), or
+ * refuses a different request (409 `E_IDEMPOTENCY_MISMATCH`) or one still in flight (409
+ * `E_IDEMPOTENCY_IN_FLIGHT`). `false` when the key is new.
+ */
+async function replayStored(ctx: HttpContext, key: string, hash: string, trx: TransactionClientContract): Promise<boolean> {
+    const stored = (await trx
+        .from("admin_idempotency_keys")
+        .where("tenant_id", String(ctx.mcp!.grant.tenantId))
+        .where("key", key)
+        .select("request_sha256", "response_status", "response_body")
+        .first()) as { request_sha256: string; response_status: number | null; response_body: unknown } | null;
+    if (!stored) return false;
+    if (stored.request_sha256 !== hash) throw AiErrors.idempotencyMismatch();
+    if (stored.response_status === null) throw AiErrors.idempotencyInFlight();
+    ctx.response.header(MCP_HEADERS.idempotencyReplay, "true");
+    ctx.response.status(stored.response_status);
+    if (stored.response_body === null) ctx.response.send("");
+    else ctx.response.send(stored.response_body);
+    return true;
+}
+
+/**
+ * Step 7, first half (run before the plan operation is consumed): a retry of a write that already
+ * committed replays its stored answer, so a client whose first answer was lost learns the plan
+ * operation was applied instead of getting `E_MCP_PLAN_OP_USED`. `true` when it answered.
+ */
+async function replayIdempotent(ctx: HttpContext, routeName: string, trx: TransactionClientContract): Promise<boolean> {
+    const key = idempotencyKeyOf(ctx);
+    if (key === null) return false;
+    return replayStored(ctx, key, idempotencyHash(ctx, routeName), trx);
+}
+
 /**
  * Step 7: runs `run` once per `Idempotency-Key` of this shop. Returns without running it when a
  * stored answer was replayed.
@@ -295,31 +373,17 @@ async function withIdempotency(
     trx: TransactionClientContract,
     run: () => Promise<void>,
 ): Promise<void> {
-    const key = ctx.request.header(MCP_HEADERS.idempotencyKey)?.trim();
-    if (!key) return run();
-    if (key.length > IDEMPOTENCY_KEY_MAX) throw AiErrors.fieldForbidden(MCP_HEADERS.idempotencyKey, "too_long");
+    const key = idempotencyKeyOf(ctx);
+    if (key === null) return run();
     const tenantId = String(ctx.mcp!.grant.tenantId);
-    const hash = createHash("sha256")
-        .update(`${routeName}\n${requestHash(ctx)}`, "utf8")
-        .digest("hex");
+    const hash = idempotencyHash(ctx, routeName);
     const inserted = await trx.rawQuery(
         `INSERT INTO admin_idempotency_keys (tenant_id, key, route_name, request_sha256)
          VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING key`,
         [tenantId, key, routeName, hash],
     );
     if ((inserted.rows as unknown[]).length === 0) {
-        const stored = (await trx
-            .from("admin_idempotency_keys")
-            .where("tenant_id", tenantId)
-            .where("key", key)
-            .select("request_sha256", "response_status", "response_body")
-            .first()) as { request_sha256: string; response_status: number | null; response_body: unknown } | null;
-        if (!stored || stored.request_sha256 !== hash) throw AiErrors.idempotencyMismatch();
-        if (stored.response_status === null) throw AiErrors.idempotencyInFlight();
-        ctx.response.header(MCP_HEADERS.idempotencyReplay, "true");
-        ctx.response.status(stored.response_status);
-        if (stored.response_body === null) ctx.response.send("");
-        else ctx.response.send(stored.response_body);
+        if (!(await replayStored(ctx, key, hash, trx))) throw AiErrors.idempotencyInFlight();
         return;
     }
     await run();
@@ -382,10 +446,12 @@ export async function enforceMcpPolicy(ctx: HttpContext, next: NextFn, precheck:
         precheck();
         const { name, policy } = routePolicy(ctx);
         assertParams(ctx, policy);
+        assertFilters(ctx, policy);
         if (policy.access === "write" && mcp.effectiveAccess !== "read_write") throw AiErrors.readOnly();
         stripFresh(ctx);
         mcp.argsSha256 = requestHash(ctx);
         const trx = currentTrx();
+        if (policy.access === "write" && (await replayIdempotent(ctx, name, trx))) return undefined;
         await consumePlanOperation(ctx, mcp, name, policy, trx, state);
         await consumeLimiters(mcp, policy);
         await clampPii(ctx, mcp, policy.pii, trx);

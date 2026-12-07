@@ -28,9 +28,27 @@ export function canonicalJson(value: unknown): string {
     throw new TypeError(`canonicalJson: unsupported ${typeof value}`);
 }
 
-/** `req_sha256` of one operation. `method` is upper-cased; `path` is the concrete path without a query. */
-export function operationRequestHash(method: string, path: string, body: unknown): string {
+/**
+ * A request target in canonical form: the path, then `?` and the query pairs sorted by key (a stable
+ * sort, so the order of repeated keys such as `ids[]` is kept) when there is a query. Two spellings of
+ * one query hash the same; a different query never does.
+ */
+export function canonicalTarget(target: string): string {
+    const mark = target.indexOf("?");
+    if (mark === -1) return target;
+    const path = target.slice(0, mark);
+    const pairs = [...new URLSearchParams(target.slice(mark + 1))];
+    if (pairs.length === 0) return path;
+    pairs.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `${path}?${new URLSearchParams(pairs).toString()}`;
+}
+
+/**
+ * `req_sha256` of one operation. `method` is upper-cased; `target` is the concrete path with its query,
+ * which is part of the binding (an approved operation replayed with another query flag must not match).
+ */
+export function operationRequestHash(method: string, target: string, body: unknown): string {
     return createHash("sha256")
-        .update(`${method.toUpperCase()} ${path}\n${canonicalJson(body ?? null)}`, "utf8")
+        .update(`${method.toUpperCase()} ${canonicalTarget(target)}\n${canonicalJson(body ?? null)}`, "utf8")
         .digest("hex");
 }

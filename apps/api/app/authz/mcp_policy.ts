@@ -36,6 +36,11 @@ export interface McpRoutePolicy {
     /** Route-param allowlist, e.g. `{ group: MCP_SETTINGS_GROUPS.allowed }`. */
     params?: Readonly<Record<string, readonly string[]>>;
     pii: McpPii;
+    /**
+     * Columns a grant may not filter on (`filter[]` / `filterOr[]`): identity the grant never sees,
+     * which whether rows come back (or a count) would otherwise rebuild one character at a time.
+     */
+    unfilterable?: readonly string[];
     /** Budgets the route's controller enforces (documentation and a test hook). */
     budgets?: readonly AiBudgetMetric[];
     /** The per-grant report limiter. */
@@ -65,6 +70,8 @@ export const MCP_SETTINGS_GROUPS = {
 } as const;
 
 const NO_IDENTITY_AGGREGATE: McpPii = { mode: "none", reason: "aggregates only; no customer rows" };
+/** Order list columns that hold the buyer's contact details. */
+const ORDER_IDENTITY_FILTERS = ["billing_email"] as const;
 const REPORT: McpRoutePolicy = { access: "read", pii: NO_IDENTITY_AGGREGATE, limiter: "mcp_reports" };
 
 /**
@@ -77,7 +84,11 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.mcp.context": { access: "read", pii: { mode: "none", reason: "the caller's own membership and shop" } },
     "admin.mcp.feedback.store": { access: "read", pii: { mode: "none", reason: "stores feedback; answers no shop data" } },
     "admin.reports.dashboard": REPORT,
-    "admin.orders.counts": { access: "read", pii: { mode: "none", reason: "counts by status only" } },
+    "admin.orders.counts": {
+        access: "read",
+        pii: { mode: "none", reason: "counts by status only" },
+        unfilterable: ORDER_IDENTITY_FILTERS,
+    },
 
     /** core: search */
     "admin.links.search": { access: "read", pii: { mode: "none", reason: "catalog and content link targets only" } },
@@ -91,13 +102,17 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     /** orders: orders_search */
     "admin.orders.index": {
         access: "read",
-        pii: { mode: "mask", fields: ["billing_phone", "billing_email", "customer.email", "customer.phone"] },
+        pii: {
+            mode: "mask",
+            fields: ["billing_phone", "billing_email", "customer.email", "customer.phone"],
+        },
+        unfilterable: ORDER_IDENTITY_FILTERS,
     },
 
     /** analytics: report_run */
     "admin.reports.sales_stats": REPORT,
     "admin.reports.revenue": REPORT,
-    "admin.reports.orders": REPORT,
+    "admin.reports.orders": { ...REPORT, pii: { mode: "mask", fields: ["customer"] } },
     "admin.reports.products": REPORT,
     "admin.reports.categories": REPORT,
     "admin.reports.coupons": REPORT,

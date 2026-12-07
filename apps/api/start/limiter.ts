@@ -489,13 +489,18 @@ export const oauthTokenIpLimiter = limiter.define("oauth_token_ip", (ctx) => {
         .limitExceeded(() => recordRateLimitThrottled("oauth_token_ip"));
 });
 
-/** `POST /api/v1/oauth/token`: 30/min per `client_id` (form or JSON body). */
+/**
+ * `POST /api/v1/oauth/token`: 30/min per `client_id` (form or JSON body) **and** IP (/64). A CIMD
+ * client id is one URL shared by every user of that app across the platform, and the caller is not
+ * authenticated yet, so a bucket keyed on the client id alone would let one anonymous caller (or plain
+ * traffic) lock every user of the app out of code exchange and refresh.
+ */
 export const oauthTokenClientLimiter = limiter.define("oauth_token_client", (ctx) => {
     const clientId = String(ctx.request.input("client_id", "")).slice(0, 512);
     return limiter
         .allowRequests(MCP_LIMITS.tokenPerClientPerMinute)
         .every("1 minute")
-        .usingKey(`oauth_token:client:${clientId}`)
+        .usingKey(`oauth_token:client:${clientId}:ip:${ipBucket(ctx.request.ip())}`)
         .limitExceeded(() => recordRateLimitThrottled("oauth_token_client"));
 });
 

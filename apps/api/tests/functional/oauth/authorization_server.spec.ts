@@ -7,11 +7,11 @@ import {
     approve,
     authorizeRaw,
     codeFrom,
+    connect,
     grantRow,
     ISSUER,
     LOOPBACK,
     pkce,
-    reauthFor,
     resetOAuth,
     RESOURCE,
     securityEvents,
@@ -20,33 +20,6 @@ import {
     token,
 } from "#tests/helpers/oauth";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
-
-/** Runs authorize → approve (as `bearer`) → code exchange; answers the code, tokens and grant id. */
-async function connect(
-    client: Parameters<typeof authorizeRaw>[0],
-    bearer: string,
-    opts: { verified?: boolean; access?: "read" | "read_write"; scope?: string; reauth?: boolean } = {},
-) {
-    const app = await seedClient({ verified: opts.verified ?? true, name: "Shop Helper" });
-    const { verifier, challenge } = pkce();
-    const requestId = await startAuthorization(client, app, { challenge, scope: opts.scope });
-    const body: Record<string, unknown> = { request_id: requestId, access: opts.access ?? "read" };
-    if (opts.reauth) body.reauth_token = await reauthFor(client, bearer, `ai.consent:${requestId}`);
-    const approved = await approve(client, bearer, body);
-    approved.assertStatus(200);
-    const code = codeFrom(approved.body().data.redirect_to);
-    const exchanged = await token(client, {
-        grant_type: "authorization_code",
-        code,
-        redirect_uri: LOOPBACK,
-        client_id: app.clientId,
-        code_verifier: verifier,
-        resource: RESOURCE,
-    });
-    exchanged.assertStatus(200);
-    const grant = await admin().from("oauth_grants").orderBy("id", "desc").firstOrFail();
-    return { app, code, verifier, tokens: exchanged.body(), grantId: Number(grant.id), requestId };
-}
 
 test.group("oauth / metadata", (group) => {
     group.each.setup(() => resetOAuth());
@@ -259,6 +232,22 @@ test.group("oauth / code exchange", (group) => {
         const missing = await token(client, { grant_type: "authorization_code", client_id: "x" });
         assert.equal(missing.body().error, "invalid_request");
         assert.equal(missing.header("cache-control"), "no-store");
+    });
+
+    test("one caller exhausting a shared client id's bucket does not lock out other callers of that client", async ({
+        client,
+        assert,
+    }) => {
+        const shared = "https://claude.ai/oauth/claude-code-client-metadata";
+        const form = { grant_type: "refresh_token", refresh_token: "x", client_id: shared };
+        const statuses: number[] = [];
+        for (let i = 0; i < 31; i += 1) {
+            statuses.push((await token(client, form, { "X-Forwarded-For": "203.0.113.50" })).status());
+        }
+        assert.notInclude(statuses.slice(0, 30), 429);
+        assert.equal(statuses[30], 429, "the attacker's own (client, IP) bucket runs out");
+        const victim = await token(client, form, { "X-Forwarded-For": "198.51.100.7" });
+        assert.notEqual(victim.status(), 429, "another user of the same client is not throttled");
     });
 });
 

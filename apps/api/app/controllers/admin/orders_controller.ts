@@ -59,8 +59,12 @@ export default class AdminOrdersController {
         if (payload.q !== undefined) {
             const needle = `%${payload.q.toLowerCase()}%`;
             const numeric = Number(payload.q);
+            /** A grant sees no billing email (route policy `mask`), so it matches the whole address only:
+             * a substring match would let it rebuild a hidden email from whether rows come back. */
+            const viaGrant = ctx.mcp !== undefined && ctx.mcp !== null;
             builder.where((sub) => {
-                sub.whereRaw("LOWER(COALESCE(orders.billing_email, '')) LIKE ?", [needle]);
+                if (viaGrant) sub.whereRaw("LOWER(COALESCE(orders.billing_email, '')) = ?", [payload.q!.trim().toLowerCase()]);
+                else sub.whereRaw("LOWER(COALESCE(orders.billing_email, '')) LIKE ?", [needle]);
                 if (Number.isFinite(numeric)) {
                     sub.orWhere("orders.order_number", numeric).orWhere("orders.id", numeric);
                 }
