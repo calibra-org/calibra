@@ -20,6 +20,14 @@ requestBody:
                 properties:
                     password: { type: string, minLength: 1, maxLength: 200 }
                     code: { type: string, minLength: 4, maxLength: 12 }
+                    purpose:
+                        type: string
+                        description: >
+                            Binds the token to one decision. Without it the token serves team changes,
+                            closing the shop and the password; the AI decisions need their own purpose
+                            (`ai.approve:<plan id>`, `ai.consent:<request id>`, `ai.token`,
+                            `ai.disconnect_all`) and accept no other token.
+                        pattern: "^(team|shop|ai\\.(approve:mpl_[A-Za-z0-9_-]{22}|consent:mar_[A-Za-z0-9_-]{32}|token|disconnect_all))$"
 responses:
     "200":
         description: The proof.

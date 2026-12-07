@@ -14,7 +14,14 @@ export type AdminNotificationType =
     | "import.finished"
     | "export.finished"
     | "review.pending"
-    | "return.requested";
+    | "return.requested"
+    /** AI connections and approvals (`docs/mcp.md` §3.4, §7.8); the dashboard maps them to `/ai`. */
+    | "ai.connected"
+    | "ai.approval_requested"
+    | "ai.approval_decided"
+    | "ai.connection_revoked"
+    | "ai.personal_token_created"
+    | "ai.budget_hit";
 
 export interface NotifyInput {
     type: AdminNotificationType;
@@ -22,7 +29,17 @@ export interface NotifyInput {
     titleKey: string;
     bodyKey?: string | null;
     params?: NotificationParams;
-    entityKind?: "order" | "product" | "review" | "return" | "product_import" | "product_export" | "order_export" | null;
+    entityKind?:
+        | "order"
+        | "product"
+        | "review"
+        | "return"
+        | "product_import"
+        | "product_export"
+        | "order_export"
+        | "ai_grant"
+        | "ai_plan"
+        | null;
     entityId?: bigint | number | null;
     /** Skips recipients who still have an unread notification with this key. */
     dedupeKey?: string | null;

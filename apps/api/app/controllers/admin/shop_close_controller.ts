@@ -34,6 +34,7 @@ export default class AdminShopCloseController {
             input.reauth_token,
             accountId,
             guard.accessToken ? String(guard.accessToken.identifier) : null,
+            "shop",
         );
 
         const reason = input.reason?.trim() || "Closed by the shop owner";

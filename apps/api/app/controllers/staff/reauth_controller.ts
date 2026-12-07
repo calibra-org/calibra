@@ -8,7 +8,7 @@ import Account from "#models/account";
 import { AccountOtpService } from "#services/accounts/account_otp_service";
 import { deliverStaffMessage } from "#services/accounts/staff_delivery";
 import { staffThrottled } from "#services/accounts/staff_errors";
-import { ReauthService } from "#services/auth/reauth_service";
+import { isReauthPurpose, ReauthService } from "#services/auth/reauth_service";
 import { maskRecipient } from "#services/messaging/phone";
 import { OtpThrottledError } from "#services/otp_service";
 import { reauthValidator } from "#validators/team/team_validator";
@@ -76,13 +76,14 @@ export default class StaffReauthController {
     }
 
     /**
-     * `POST /api/v1/staff/auth/reauth { password } | { code }` — answers `{ reauth_token, expires_in }`.
+     * `POST /api/v1/staff/auth/reauth { password } | { code }` (+ optional `purpose`, which binds the
+     * token to one decision, `docs/mcp.md` §7.3) — answers `{ reauth_token, expires_in }`.
      * A wrong password is 422 `E_REAUTH_FAILED` on `password`; a wrong, spent or expired code (or one
      * sent before the phone changed) is 422 `E_REAUTH_CODE_INVALID` on `code`.
      */
     async store(ctx: HttpContext) {
         ctx.response.header("Cache-Control", "no-store");
-        const { password, code } = await ctx.request.validateUsing(reauthValidator);
+        const { password, code, purpose } = await ctx.request.validateUsing(reauthValidator);
         const account = await liveAccount(ctx);
         if (code !== undefined) {
             const phone = verifiedPhone(account);
@@ -100,7 +101,11 @@ export default class StaffReauthController {
             const ok = await hash.use("scrypt").verify(account.passwordHash, password ?? "");
             if (!ok) throw TeamErrors.reauthFailed();
         }
-        const issued = await ReauthService.issue(account.id, String(ctx.accountToken!.identifier));
+        const issued = await ReauthService.issue(
+            account.id,
+            String(ctx.accountToken!.identifier),
+            isReauthPurpose(purpose) ? purpose : null,
+        );
         return { data: { reauth_token: issued.token, expires_in: issued.expiresIn } };
     }
 }

@@ -397,4 +397,32 @@ export default await Env.create(new URL("../", import.meta.url), {
     INFRA_SAMPLER: Env.schema.boolean.optional(),
     INFRA_THRESHOLDS_OVERRIDE: Env.schema.string.optional(),
     RAAYTI_VERSION: Env.schema.string.optional(),
+
+    /**
+     * The MCP server and its OAuth authorization server (`docs/mcp.md` §2.2–§2.5, §7.6). Every key is
+     * optional so an environment without MCP boots unchanged; `#services/ai/mcp_config` reads them and
+     * treats MCP as off until `MCP_ENABLED=true` and the secrets are set.
+     *
+     *  - `MCP_ENABLED` — the platform kill switch. Off: introspection answers `active: false` and
+     *    `/oauth/authorize` answers `temporarily_unavailable`; grants keep existing.
+     *  - `MCP_PUBLIC_URL` — `https://mcp.<domain>`: the OAuth issuer and the resource base
+     *    (`<MCP_PUBLIC_URL>/mcp` is the canonical resource).
+     *  - `MCP_SERVICE_SECRET` — shared with `apps/mcp` (≥ 32 bytes, base64url); sent as
+     *    `X-Raayti-Mcp-Service` on introspection and every grant request.
+     *  - `MCP_ASSERTION_KEY` — API-only HMAC key of the `mga_` grant assertion (≥ 32 bytes, base64url).
+     *  - `MCP_INTERNAL_CIDR` — comma-separated CIDRs of the `mcp_internal` network; a grant request's
+     *    raw socket peer must be inside it (a spin uses `127.0.0.1/32,::1/128`).
+     *  - `OAUTH_DCR_ENABLED` — dynamic client registration (`/oauth/register`); off → 404 and no
+     *    `registration_endpoint` in the metadata.
+     *  - `MCP_EVAL_ENABLED` / `MCP_EVAL_SECRET` — the eval fixtures (`mcp:eval:*` commands refuse
+     *    without them and always in production).
+     */
+    MCP_ENABLED: Env.schema.boolean.optional(),
+    MCP_PUBLIC_URL: Env.schema.string.optional({ format: "url", tld: false }),
+    MCP_SERVICE_SECRET: Env.schema.string.optional(),
+    MCP_ASSERTION_KEY: Env.schema.string.optional(),
+    MCP_INTERNAL_CIDR: Env.schema.string.optional(),
+    OAUTH_DCR_ENABLED: Env.schema.boolean.optional(),
+    MCP_EVAL_ENABLED: Env.schema.boolean.optional(),
+    MCP_EVAL_SECRET: Env.schema.string.optional(),
 });

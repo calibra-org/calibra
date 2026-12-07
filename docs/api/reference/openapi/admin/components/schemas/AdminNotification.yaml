@@ -6,7 +6,21 @@ description: >
 type: object
 properties:
     id: { type: integer }
-    type: { type: string, enum: [order.placed, product.low_stock, import.finished, export.finished, review.pending, return.requested] }
+    type:
+        type: string
+        enum:
+            - order.placed
+            - product.low_stock
+            - import.finished
+            - export.finished
+            - review.pending
+            - return.requested
+            - ai.connected
+            - ai.approval_requested
+            - ai.approval_decided
+            - ai.connection_revoked
+            - ai.personal_token_created
+            - ai.budget_hit
     title_key: { type: string }
     body_key: { type: [string, "null"] }
     params:
@@ -20,7 +34,7 @@ properties:
     body: { type: [string, "null"] }
     entity_kind:
         type: [string, "null"]
-        description: "What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export` or `order_export`."
+        description: "What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export`, `order_export`, `ai_grant` or `ai_plan`."
     entity_id: { type: [integer, "null"] }
     read_at: { type: [string, "null"], format: date-time }
     created_at: { type: [string, "null"], format: date-time }

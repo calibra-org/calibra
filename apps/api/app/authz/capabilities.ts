@@ -47,6 +47,15 @@ export const CAPABILITY_MIN_ROLE = {
     "ownership.transfer": "owner",
     /** The member's own profile and notifications. */
     "profile.self": "staff",
+    /**
+     * Connect AI apps to this shop, create and revoke own personal tokens, see own connections, AI
+     * activity and approvals (`docs/mcp.md` §3.3). Never reachable over MCP (`MCP_NEVER`).
+     */
+    "ai.connect": "staff",
+    /** See and revoke every AI connection of the shop, see all AI activity, approve AI plans. */
+    "ai.manage": "admin",
+    /** The AI policy: the kill switch, staff mode, budgets, self-approval, unverified apps, media hosts. */
+    "ai.policy": "owner",
 } as const satisfies Record<string, MemberRole>;
 
 export type Capability = keyof typeof CAPABILITY_MIN_ROLE;

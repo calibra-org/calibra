@@ -29,6 +29,9 @@ import logger from "@adonisjs/core/services/logger";
  *   recs-prune       45 5 * * *    RecsPruneJob (rec_events > 90 days, price history > 180 days)
  *   recs-rollup      every 15 min  RecsRollupJob (same-visit order attribution, the pooled holdout read)
  *   recs-trend       20 * * * *    RecsTrendJob (hourly trend scores of T2+ shops with activity in the last hour)
+ *   ai-sweep         15 * * * *    AiSweepJob (idle grants, expired tokens and plans, used OAuth rows, DCR clients;
+ *                                  `docs/mcp.md` §3.6)
+ *   mcp-log-prune    40 3 * * *    McpLogPruneJob (MCP request log > 90 days, budgets > 35 days, security events > 180 days)
  *
  * The `recs-*` jobs (and the per-shop `RecsStatsJob` runs they enqueue, and the on-save
  * `RecsContentJob`) ride the `recs` queue, which
@@ -79,6 +82,10 @@ if (isWorker && !app.inTest) {
         await RecsRollupJob.schedule({}).id("recs-rollup").cron("*/15 * * * *").timezone("Asia/Tehran").run();
         const { default: RecsTrendJob } = await import("#jobs/recs_trend_job");
         await RecsTrendJob.schedule({}).id("recs-trend").cron("20 * * * *").timezone("Asia/Tehran").run();
+        const { default: AiSweepJob } = await import("#jobs/ai_sweep_job");
+        const { default: McpLogPruneJob } = await import("#jobs/mcp_log_prune_job");
+        await AiSweepJob.schedule({}).id("ai-sweep").cron("15 * * * *").timezone("Asia/Tehran").run();
+        await McpLogPruneJob.schedule({}).id("mcp-log-prune").cron("40 3 * * *").timezone("Asia/Tehran").run();
     };
 
     /**

@@ -352,6 +352,36 @@
             "E_ACCOUNT_NOT_FOUND": "No account uses this email.",
             "E_ACCOUNT_UNVERIFIED": "An account with this email exists but has not verified it. Send an invitation instead.",
             "E_ACCOUNT_DEACTIVATED": "This account is deactivated."
+        },
+        "ai": {
+            "E_MCP_ROUTE_FORBIDDEN": "This action is only available in the Raayti dashboard, not through AI apps.",
+            "E_MCP_READ_ONLY": "This AI connection is read-only.",
+            "E_MCP_FIELD_FORBIDDEN": "This field can only be set in the dashboard.",
+            "E_MCP_PLAN_REQUIRED": "This change needs a preview first.",
+            "E_MCP_PLAN_STATE": "This plan cannot do that in its current state.",
+            "E_MCP_PLAN_EXPIRED": "This plan has expired. Run the preview again.",
+            "E_MCP_PLAN_MISMATCH": "The request does not match the planned change.",
+            "E_MCP_PLAN_OP_USED": "This part of the plan was already applied.",
+            "E_MCP_PLAN_LIMIT": "This connection has too many open plans. Apply or cancel some first.",
+            "E_MCP_PLAN_NOT_NEEDED": "This change is within today's limit now. Apply it directly.",
+            "E_MCP_GRANT_REVOKED": "This AI connection was disconnected or has expired. Connect it again.",
+            "E_AI_DISABLED": "The shop owner turned AI access off for this shop.",
+            "E_AI_STAFF_ACCESS": "The shop owner does not allow this for staff.",
+            "E_AI_ACCESS_ABOVE_REQUEST": "The app did not ask for this much access.",
+            "E_AI_UNVERIFIED_CLIENT": "Apps that are not verified cannot be connected with your role in this shop.",
+            "E_AI_BUDGET_EXCEEDED": "This is over the shop's daily AI limit.",
+            "E_AI_TOKEN_LIMIT": "You already have {max} personal tokens in this shop. Revoke one first.",
+            "E_IDEMPOTENCY_MISMATCH": "This request key was already used for a different request.",
+            "E_IDEMPOTENCY_IN_FLIGHT": "The same request is still running. Check again shortly.",
+            "E_OAUTH_REQUEST_NOT_FOUND": "This connection request was not found.",
+            "E_OAUTH_REQUEST_EXPIRED": "This connection request has expired. Start again from the app.",
+            "E_OAUTH_REQUEST_USED": "This connection request was already answered.",
+            "E_MEDIA_IMPORT_FETCH": "The image could not be downloaded from this address.",
+            "E_MEDIA_IMPORT_TYPE": "This address is not a supported image.",
+            "E_MEDIA_IMPORT_SIZE": "This image is too large.",
+            "E_MEDIA_IMPORT_HOST": "Images cannot be imported from this address.",
+            "E_ROUTE_NOT_FOUND": "Not found.",
+            "E_NOT_IMPLEMENTED": "This is not available yet."
         }
     },
     "order": {
@@ -421,6 +451,30 @@
         "return_requested": {
             "title": "New return request",
             "body": "Return {return_number} was requested for order {order_number}."
+        },
+        "ai_connected": {
+            "title": "AI app connected",
+            "body": "{member} connected {client} with {access} access."
+        },
+        "ai_approval_requested": {
+            "title": "AI change awaiting approval",
+            "body": "{member} asked {client} to {tool}. Review it before it runs."
+        },
+        "ai_approval_decided": {
+            "title": "AI change {decision}",
+            "body": "Your AI change request was {decision}."
+        },
+        "ai_connection_revoked": {
+            "title": "AI connection disconnected",
+            "body": "{client} was disconnected from this shop."
+        },
+        "ai_personal_token_created": {
+            "title": "Personal token created",
+            "body": "{member} created the personal token “{name}”."
+        },
+        "ai_budget_hit": {
+            "title": "AI limit reached",
+            "body": "{member} reached today's {metric} limit."
         }
     },
     "validator": {

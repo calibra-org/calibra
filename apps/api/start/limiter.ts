@@ -1,6 +1,7 @@
 import limiter from "@adonisjs/limiter/services/main";
 
 import { recordRateLimitThrottled } from "#services/metrics/domain_metrics";
+import { ipBucket } from "#services/net/ip_bucket";
 import { maybeTenantId } from "#services/tenant_context";
 import env from "#start/env";
 
@@ -66,8 +67,13 @@ export const webhookLimiter = limiter.define("webhooks", (ctx) => {
         .limitExceeded(() => recordRateLimitThrottled("webhooks"));
 });
 
-/** 120/min per admin user on admin mutation routes. Lets one operator do bulk updates without rugpulling them, but a runaway script gets capped. */
+/**
+ * 120/min per admin user on admin mutation routes. Lets one operator do bulk updates without rugpulling them, but a runaway script gets capped.
+ * Grant requests (MCP, `ctx.mcp`) are exempt: they count against `mcp_grant_writes` instead, so an AI
+ * loop cannot exhaust the member's own dashboard budget (`docs/mcp.md` §4.9.4 step 5).
+ */
 export const adminWriteLimiter = limiter.define("admin_writes", (ctx) => {
+    if (ctx.mcp) return limiter.noLimit();
     const userId = ctx.auth.user?.id ?? ctx.request.ip();
     return limiter
         .allowRequests(120)
@@ -418,3 +424,105 @@ export function signupBuckets() {
 export function signupSmsBreaker(cap: number) {
     return limiter.use({ requests: cap, duration: "1 hour", blockDuration: SIGNUP_LIMITS.breakerOpenFor });
 }
+
+/**
+ * MCP and OAuth budgets (`docs/mcp.md` §7.5); every IP-keyed one keys IPv6 on its /64 (`ipBucket`).
+ *
+ * Grant requests are budgeted inside `enforceMcpPolicy` (once per request, keyed on the grant id,
+ * never the IP) through {@link mcpGrantBuckets}; the OAuth endpoints and media URL import mount the
+ * route limiters below.
+ */
+export const MCP_LIMITS = {
+    /** API requests per grant a minute (`mcp_grant`). */
+    grantPerMinute: 180,
+    /** Writes per grant a minute (`mcp_grant_writes`); replaces `admin_writes` for grant requests. */
+    grantWritesPerMinute: 30,
+    /** Report and insight calls per grant a minute (`mcp_reports`). */
+    reportsPerMinute: 20,
+    /** API requests per shop a minute across every grant (`mcp_shop`). */
+    shopPerMinute: 600,
+    /** `GET /oauth/authorize` per IP (/64) a minute. */
+    authorizePerMinute: 30,
+    /** Unconsumed authorization requests per IP (/64), and in total (checked by the controller). */
+    openRequestsPerIp: 20,
+    openRequestsGlobal: 5000,
+    /** `POST /oauth/token` per IP (/64) and per `client_id` a minute. */
+    tokenPerIpPerMinute: 60,
+    tokenPerClientPerMinute: 30,
+    /** `POST /oauth/register` per IP (/64) and in total an hour. */
+    registerPerIpPerHour: 10,
+    registerGlobalPerHour: 200,
+    /** Concurrent CIMD fetches per process (checked by the fetcher). */
+    cimdConcurrent: 8,
+    /** `POST /admin/media/import` per shop an hour. */
+    mediaImportPerHour: 30,
+} as const;
+
+/**
+ * The per-grant and per-shop buckets of a grant request. Keys: `grant:<id>` for the first three,
+ * `tenant:<id>` for `shop`. Consumed by `enforceMcpPolicy`; a refusal is a 429 with `Retry-After`.
+ */
+export function mcpGrantBuckets() {
+    return {
+        grant: limiter.use({ requests: MCP_LIMITS.grantPerMinute, duration: "1 minute" }),
+        grantWrites: limiter.use({ requests: MCP_LIMITS.grantWritesPerMinute, duration: "1 minute" }),
+        reports: limiter.use({ requests: MCP_LIMITS.reportsPerMinute, duration: "1 minute" }),
+        shop: limiter.use({ requests: MCP_LIMITS.shopPerMinute, duration: "1 minute" }),
+    };
+}
+
+/** `GET /api/v1/oauth/authorize`: 30/min per IP (/64). */
+export const oauthAuthorizeLimiter = limiter.define("oauth_authorize", (ctx) => {
+    return limiter
+        .allowRequests(MCP_LIMITS.authorizePerMinute)
+        .every("1 minute")
+        .usingKey(`oauth_authorize:ip:${ipBucket(ctx.request.ip())}`)
+        .limitExceeded(() => recordRateLimitThrottled("oauth_authorize"));
+});
+
+/** `POST /api/v1/oauth/token`: 60/min per IP (/64). */
+export const oauthTokenIpLimiter = limiter.define("oauth_token_ip", (ctx) => {
+    return limiter
+        .allowRequests(MCP_LIMITS.tokenPerIpPerMinute)
+        .every("1 minute")
+        .usingKey(`oauth_token:ip:${ipBucket(ctx.request.ip())}`)
+        .limitExceeded(() => recordRateLimitThrottled("oauth_token_ip"));
+});
+
+/** `POST /api/v1/oauth/token`: 30/min per `client_id` (form or JSON body). */
+export const oauthTokenClientLimiter = limiter.define("oauth_token_client", (ctx) => {
+    const clientId = String(ctx.request.input("client_id", "")).slice(0, 512);
+    return limiter
+        .allowRequests(MCP_LIMITS.tokenPerClientPerMinute)
+        .every("1 minute")
+        .usingKey(`oauth_token:client:${clientId}`)
+        .limitExceeded(() => recordRateLimitThrottled("oauth_token_client"));
+});
+
+/** `POST /api/v1/oauth/register`: 10/h per IP (/64). */
+export const oauthRegisterIpLimiter = limiter.define("oauth_register_ip", (ctx) => {
+    return limiter
+        .allowRequests(MCP_LIMITS.registerPerIpPerHour)
+        .every("1 hour")
+        .usingKey(`oauth_register:ip:${ipBucket(ctx.request.ip())}`)
+        .limitExceeded(() => recordRateLimitThrottled("oauth_register_ip"));
+});
+
+/** `POST /api/v1/oauth/register`: 200/h across every caller. */
+export const oauthRegisterGlobalLimiter = limiter.define("oauth_register_global", () => {
+    return limiter
+        .allowRequests(MCP_LIMITS.registerGlobalPerHour)
+        .every("1 hour")
+        .usingKey("oauth_register:global")
+        .limitExceeded(() => recordRateLimitThrottled("oauth_register_global"));
+});
+
+/** `POST /api/v1/admin/media/import`: 30/h per shop. */
+export const mediaImportLimiter = limiter.define("media_import", (ctx) => {
+    const tenantId = maybeTenantId() ?? `ip:${ipBucket(ctx.request.ip())}`;
+    return limiter
+        .allowRequests(MCP_LIMITS.mediaImportPerHour)
+        .every("1 hour")
+        .usingKey(`media_import:tenant:${tenantId}`)
+        .limitExceeded(() => recordRateLimitThrottled("media_import"));
+});

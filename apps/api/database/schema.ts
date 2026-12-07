@@ -91,7 +91,7 @@ export class AccountSchema extends BaseModel {
 }
 
 export class AdminAuditLogSchema extends BaseModel {
-  static $columns = ['action', 'actorUserId', 'entityId', 'entityKind', 'id', 'ipAddress', 'occurredAt', 'payload', 'tenantId'] as const
+  static $columns = ['action', 'actorUserId', 'entityId', 'entityKind', 'id', 'ipAddress', 'mcpTool', 'oauthClientId', 'oauthGrantId', 'occurredAt', 'payload', 'tenantId', 'via'] as const
   $columns = AdminAuditLogSchema.$columns
   @column()
   declare action: string
@@ -105,11 +105,38 @@ export class AdminAuditLogSchema extends BaseModel {
   declare id: bigint | number
   @column()
   declare ipAddress: string | null
+  @column()
+  declare mcpTool: string | null
+  @column()
+  declare oauthClientId: bigint | number | null
+  @column()
+  declare oauthGrantId: bigint | number | null
   @column.dateTime()
   declare occurredAt: DateTime
   @column()
   declare payload: any
   @column()
+  declare tenantId: bigint | number
+  @column()
+  declare via: string | null
+}
+
+export class AdminIdempotencyKeySchema extends BaseModel {
+  static $columns = ['createdAt', 'key', 'requestSha256', 'responseBody', 'responseStatus', 'routeName', 'tenantId'] as const
+  $columns = AdminIdempotencyKeySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare key: string
+  @column({ columnName: 'request_sha256' })
+  declare requestSha256: string
+  @column()
+  declare responseBody: any | null
+  @column()
+  declare responseStatus: number | null
+  @column()
+  declare routeName: string
+  @column({ isPrimary: true })
   declare tenantId: bigint | number
 }
 
@@ -140,6 +167,63 @@ export class AdminNotificationSchema extends BaseModel {
   declare type: string
   @column()
   declare userId: bigint | number
+}
+
+export class AiBudgetUsageSchema extends BaseModel {
+  static $columns = ['amount', 'day', 'entityKey', 'metric', 'tenantId', 'userId'] as const
+  $columns = AiBudgetUsageSchema.$columns
+  @column()
+  declare amount: bigint | number
+  @column.date()
+  declare day: DateTime
+  @column()
+  declare entityKey: string
+  @column()
+  declare metric: string
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+  @column()
+  declare userId: bigint | number
+}
+
+export class AiPolicySchema extends BaseModel {
+  static $columns = ['budgets', 'enabled', 'mediaImportHosts', 'selfApprove', 'staffMode', 'tenantId', 'unverifiedClients', 'updatedAt', 'updatedByUserId'] as const
+  $columns = AiPolicySchema.$columns
+  @column()
+  declare budgets: any | null
+  @column()
+  declare enabled: boolean
+  @column()
+  declare mediaImportHosts: any
+  @column()
+  declare selfApprove: boolean
+  @column()
+  declare staffMode: string
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+  @column()
+  declare unverifiedClients: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedByUserId: bigint | number | null
+}
+
+export class AiPriceBaselineSchema extends BaseModel {
+  static $columns = ['baselineRial', 'createdAt', 'day', 'entityId', 'entityKind', 'tenantId'] as const
+  $columns = AiPriceBaselineSchema.$columns
+  @column()
+  declare baselineRial: bigint | number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.date()
+  declare day: DateTime
+  @column()
+  declare entityId: bigint | number
+  @column()
+  declare entityKind: string
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
 }
 
 export class AnalyticsDailySchema extends BaseModel {
@@ -1544,6 +1628,181 @@ export class InvoiceSchema extends BaseModel {
   declare voidedAt: DateTime | null
 }
 
+export class McpFeedbackSchema extends BaseModel {
+  static $columns = ['createdAt', 'grantId', 'id', 'sentiment', 'tenantId', 'text', 'tool', 'userId'] as const
+  $columns = McpFeedbackSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare grantId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare sentiment: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare text: string
+  @column()
+  declare tool: string | null
+  @column()
+  declare userId: bigint | number
+}
+
+export class McpPersonalTokenSchema extends BaseModel {
+  static $columns = ['createdAt', 'expiresAt', 'grantId', 'id', 'lastFour', 'tenantId', 'tokenHash'] as const
+  $columns = McpPersonalTokenSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+  @column()
+  declare grantId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare lastFour: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare tokenHash: string
+}
+
+export class McpPlanOperationSchema extends BaseModel {
+  static $columns = ['body', 'consumedAt', 'errorCode', 'id', 'idx', 'itemCount', 'method', 'outcome', 'path', 'planId', 'reqSha256', 'responseStatus', 'route', 'tenantId'] as const
+  $columns = McpPlanOperationSchema.$columns
+  @column()
+  declare body: any | null
+  @column.dateTime()
+  declare consumedAt: DateTime | null
+  @column()
+  declare errorCode: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare idx: number
+  @column()
+  declare itemCount: number
+  @column()
+  declare method: string
+  @column()
+  declare outcome: any | null
+  @column()
+  declare path: string
+  @column()
+  declare planId: bigint | number
+  @column({ columnName: 'req_sha256' })
+  declare reqSha256: string
+  @column()
+  declare responseStatus: number | null
+  @column()
+  declare route: string
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class McpPlanSchema extends BaseModel {
+  static $columns = ['accountId', 'aiNote', 'appliedAt', 'applyingExpiresAt', 'approvalReason', 'createdAt', 'decidedAt', 'decidedByUserId', 'expiresAt', 'exportCount', 'exportCursor', 'exportFields', 'exportQuery', 'exportQuerySha256', 'grantId', 'id', 'kind', 'publicId', 'rendered', 'result', 'rowsServed', 'status', 'tenantId', 'tier', 'tool', 'updatedAt', 'userId'] as const
+  $columns = McpPlanSchema.$columns
+  @column()
+  declare accountId: bigint | number
+  @column()
+  declare aiNote: string | null
+  @column.dateTime()
+  declare appliedAt: DateTime | null
+  @column.dateTime()
+  declare applyingExpiresAt: DateTime | null
+  @column()
+  declare approvalReason: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare decidedAt: DateTime | null
+  @column()
+  declare decidedByUserId: bigint | number | null
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column()
+  declare exportCount: number | null
+  @column()
+  declare exportCursor: bigint | number | null
+  @column()
+  declare exportFields: any | null
+  @column()
+  declare exportQuery: any | null
+  @column({ columnName: 'export_query_sha256' })
+  declare exportQuerySha256: string | null
+  @column()
+  declare grantId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare kind: string
+  @column()
+  declare publicId: string
+  @column()
+  declare rendered: any
+  @column()
+  declare result: any | null
+  @column()
+  declare rowsServed: number
+  @column()
+  declare status: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare tier: number
+  @column()
+  declare tool: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: bigint | number
+}
+
+export class McpRequestLogSchema extends BaseModel {
+  static $columns = ['clientId', 'durationMs', 'errorCode', 'grantId', 'id', 'ip', 'method', 'occurredAt', 'piiEntityIds', 'piiEntityIdsSha256', 'piiRows', 'planId', 'planOp', 'requestId', 'routeName', 'status', 'tenantId', 'tool', 'userId'] as const
+  $columns = McpRequestLogSchema.$columns
+  @column()
+  declare clientId: bigint | number | null
+  @column()
+  declare durationMs: number
+  @column()
+  declare errorCode: string | null
+  @column()
+  declare grantId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ip: string | null
+  @column()
+  declare method: string
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare piiEntityIds: any | null
+  @column({ columnName: 'pii_entity_ids_sha256' })
+  declare piiEntityIdsSha256: string | null
+  @column()
+  declare piiRows: number
+  @column()
+  declare planId: bigint | number | null
+  @column()
+  declare planOp: number | null
+  @column()
+  declare requestId: string | null
+  @column()
+  declare routeName: string | null
+  @column()
+  declare status: number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare tool: string | null
+  @column()
+  declare userId: bigint | number
+}
+
 export class MediaSchema extends BaseModel {
   static $columns = ['alt', 'attributes', 'caption', 'createdAt', 'description', 'filename', 'folderId', 'height', 'id', 'kind', 'mime', 'sizeBytes', 'tenantId', 'title', 'updatedAt', 'uploadedByUserId', 'url', 'width'] as const
   $columns = MediaSchema.$columns
@@ -1667,6 +1926,213 @@ export class MessageDeliverySchema extends BaseModel {
   declare type: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class OauthAccessTokenSchema extends BaseModel {
+  static $columns = ['createdAt', 'expiresAt', 'grantId', 'id', 'refreshTokenId', 'revokedAt', 'tenantId', 'tokenHash'] as const
+  $columns = OauthAccessTokenSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column()
+  declare grantId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare refreshTokenId: bigint | number | null
+  @column.dateTime()
+  declare revokedAt: DateTime | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare tokenHash: string
+}
+
+export class OauthAuthorizationCodeSchema extends BaseModel {
+  static $columns = ['clientId', 'codeChallenge', 'codeHash', 'consumedAt', 'createdAt', 'expiresAt', 'grantId', 'id', 'redirectUri', 'requestId', 'resource', 'tenantId'] as const
+  $columns = OauthAuthorizationCodeSchema.$columns
+  @column()
+  declare clientId: bigint | number
+  @column()
+  declare codeChallenge: string
+  @column()
+  declare codeHash: string
+  @column.dateTime()
+  declare consumedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column()
+  declare grantId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare redirectUri: string
+  @column()
+  declare requestId: bigint | number | null
+  @column()
+  declare resource: string
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class OauthAuthorizationRequestSchema extends BaseModel {
+  static $columns = ['accountId', 'clientId', 'codeChallenge', 'consumedAt', 'createdAt', 'decision', 'expiresAt', 'id', 'ip', 'publicId', 'redirectUri', 'requestedAccess', 'resource', 'state', 'tenantId'] as const
+  $columns = OauthAuthorizationRequestSchema.$columns
+  @column()
+  declare accountId: bigint | number | null
+  @column()
+  declare clientId: bigint | number
+  @column()
+  declare codeChallenge: string
+  @column.dateTime()
+  declare consumedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare decision: string | null
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ip: string | null
+  @column()
+  declare publicId: string
+  @column()
+  declare redirectUri: string
+  @column()
+  declare requestedAccess: string
+  @column()
+  declare resource: string
+  @column()
+  declare state: string | null
+  @column()
+  declare tenantId: bigint | number | null
+}
+
+export class OauthClientSchema extends BaseModel {
+  static $columns = ['applicationType', 'blockedAt', 'clientId', 'clientName', 'clientUri', 'createdAt', 'fetchFailedUntil', 'id', 'kind', 'lastUsedAt', 'logoUri', 'metadata', 'metadataExpiresAt', 'redirectUris', 'registeredIp', 'updatedAt', 'verified'] as const
+  $columns = OauthClientSchema.$columns
+  @column()
+  declare applicationType: string
+  @column.dateTime()
+  declare blockedAt: DateTime | null
+  @column()
+  declare clientId: string
+  @column()
+  declare clientName: string
+  @column()
+  declare clientUri: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare fetchFailedUntil: DateTime | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare kind: string
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare logoUri: string | null
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare metadataExpiresAt: DateTime | null
+  @column()
+  declare redirectUris: any
+  @column()
+  declare registeredIp: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare verified: boolean
+}
+
+export class OauthGrantSchema extends BaseModel {
+  static $columns = ['access', 'accountId', 'clientId', 'createdAt', 'id', 'kind', 'lastUsedAt', 'name', 'revokeReason', 'revokedAt', 'revokedByUserId', 'tenantId', 'updatedAt', 'userId'] as const
+  $columns = OauthGrantSchema.$columns
+  @column()
+  declare access: string
+  @column()
+  declare accountId: bigint | number
+  @column()
+  declare clientId: bigint | number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare kind: string
+  @column.dateTime()
+  declare lastUsedAt: DateTime
+  @column()
+  declare name: string
+  @column()
+  declare revokeReason: string | null
+  @column.dateTime()
+  declare revokedAt: DateTime | null
+  @column()
+  declare revokedByUserId: bigint | number | null
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: bigint | number
+}
+
+export class OauthRefreshTokenSchema extends BaseModel {
+  static $columns = ['createdAt', 'grantId', 'id', 'parentId', 'revokedAt', 'rotatedAt', 'rotatedIp', 'rotatedUserAgentSha256', 'tenantId', 'tokenHash'] as const
+  $columns = OauthRefreshTokenSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare grantId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare parentId: bigint | number | null
+  @column.dateTime()
+  declare revokedAt: DateTime | null
+  @column.dateTime()
+  declare rotatedAt: DateTime | null
+  @column()
+  declare rotatedIp: string | null
+  @column({ columnName: 'rotated_user_agent_sha256' })
+  declare rotatedUserAgentSha256: string | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare tokenHash: string
+}
+
+export class OauthSecurityEventSchema extends BaseModel {
+  static $columns = ['accountId', 'clientId', 'detail', 'event', 'grantId', 'id', 'ip', 'occurredAt', 'reason', 'tenantId'] as const
+  $columns = OauthSecurityEventSchema.$columns
+  @column()
+  declare accountId: bigint | number | null
+  @column()
+  declare clientId: bigint | number | null
+  @column()
+  declare detail: any
+  @column()
+  declare event: string
+  @column()
+  declare grantId: bigint | number | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ip: string | null
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare reason: string | null
+  @column()
+  declare tenantId: bigint | number | null
 }
 
 export class OrderAddressIranExtensionSchema extends BaseModel {
@@ -3256,7 +3722,7 @@ export class ProductReviewVoteSchema extends BaseModel {
 }
 
 export class ProductReviewSchema extends BaseModel {
-  static $columns = ['body', 'cons', 'createdAt', 'customerId', 'dislikesCount', 'id', 'likesCount', 'productId', 'pros', 'rating', 'recommended', 'repliedAt', 'replyAuthorUserId', 'replyBody', 'reviewerEmail', 'reviewerName', 'status', 'tenantId', 'title', 'updatedAt', 'verified'] as const
+  static $columns = ['body', 'cons', 'createdAt', 'customerId', 'dislikesCount', 'id', 'likesCount', 'productId', 'pros', 'rating', 'recommended', 'repliedAt', 'replyAuthorUserId', 'replyBody', 'replyDraft', 'reviewerEmail', 'reviewerName', 'status', 'tenantId', 'title', 'updatedAt', 'verified'] as const
   $columns = ProductReviewSchema.$columns
   @column()
   declare body: string
@@ -3286,6 +3752,8 @@ export class ProductReviewSchema extends BaseModel {
   declare replyAuthorUserId: bigint | number | null
   @column()
   declare replyBody: string | null
+  @column()
+  declare replyDraft: boolean
   @column()
   declare reviewerEmail: string
   @column()

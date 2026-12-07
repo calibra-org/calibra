@@ -57,6 +57,13 @@ const CONTROL_PLANE_WITH_TENANT_ID = [
     "tenant_usage_samples",
     /** The self-serve signup ledger: `tenant_id` is the shop a signup created (`postgres_admin` only). */
     "signups",
+    /**
+     * MCP consent handles (`docs/mcp.md` §3.3): global until the member picks a shop, so `tenant_id` is
+     * nullable; `raayti_app` may only read them and record the decision (`account_grants.ts`).
+     */
+    "oauth_authorization_requests",
+    /** The MCP security ledger (`docs/mcp.md` §7.6): `postgres_admin` only, `raayti_app` has no grant. */
+    "oauth_security_events",
 ];
 
 test.group("RLS tenant isolation (raayti_app)", (group) => {

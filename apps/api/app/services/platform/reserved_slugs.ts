@@ -116,6 +116,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
     "legal",
     "login",
     "marketing",
+    "mcp",
     "my",
     "news",
     "oauth",

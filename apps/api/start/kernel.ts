@@ -51,4 +51,6 @@ export const middleware = router.named({
     webhookSignature: () => import("#middleware/webhook_signature_middleware"),
     storefrontBeacon: () => import("#middleware/storefront_beacon_middleware"),
     requireTenant: () => import("#middleware/require_tenant_middleware"),
+    /** `/internal/mcp/*`: the `X-Raayti-Mcp-Service` secret shared with `apps/mcp` (`docs/mcp.md` §4.8). */
+    mcpService: () => import("#middleware/mcp_service_middleware"),
 });

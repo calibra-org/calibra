@@ -21,6 +21,7 @@ const MeController = () => import("#controllers/staff/me_controller");
 const ReauthController = () => import("#controllers/staff/reauth_controller");
 const InvitationsController = () => import("#controllers/staff/invitations_controller");
 const ShopsController = () => import("#controllers/staff/shops_controller");
+const OAuthRequestsController = () => import("#controllers/staff/oauth_requests_controller");
 
 /**
  * Account-level staff routes (`docs/multi-workspace.md` §2.2, §5.1). Tenant-less: the tenant
@@ -98,6 +99,9 @@ router
                     .where("id", router.matchers.number())
                     .as("staff.invitations.decline");
                 router.post("/shops", [ShopsController, "store"]).as("staff.shops.store").use(shopCreateLimiter);
+                /** The MCP consent page's reads and deny (`docs/mcp.md` §4.2); approve is a shop route. */
+                router.get("/oauth/requests/:public_id", [OAuthRequestsController, "show"]).as("staff.oauth.requests.show");
+                router.post("/oauth/requests/:public_id/deny", [OAuthRequestsController, "deny"]).as("staff.oauth.requests.deny");
             })
             .use(middleware.accountAuth({ impersonation: "refuse" }));
     })

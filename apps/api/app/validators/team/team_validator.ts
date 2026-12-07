@@ -1,6 +1,7 @@
 import vine from "@vinejs/vine";
 
 import { MEMBER_ROLES } from "#authz/roles";
+import { REAUTH_PURPOSE_PATTERN } from "#services/auth/reauth_purpose";
 
 /** New account passwords (the staff rule): 8–128 characters with at least one letter and one digit. */
 const passwordRule = vine
@@ -59,6 +60,8 @@ export const reauthValidator = vine.compile(
     vine.object({
         password: vine.string().minLength(1).maxLength(200).optional().requiredIfMissing("code"),
         code: vine.string().trim().minLength(4).maxLength(12).optional().requiredIfMissing("password"),
+        /** Binds the proof to one decision (`docs/mcp.md` §7.3, `REAUTH_PURPOSE_PATTERN`). */
+        purpose: vine.string().regex(REAUTH_PURPOSE_PATTERN).optional(),
     }),
 );
 

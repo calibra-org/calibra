@@ -6,6 +6,8 @@ import { TeamErrors } from "#exceptions/team_error";
 import type { InvitationRevokeReason } from "#models/invitation";
 import { invalidateAccountView } from "#services/accounts/account_profile_service";
 import { recordAudit } from "#services/admin_audit_log_service";
+import { revokeGrantsInTrx } from "#services/ai/grant_revocation";
+import type { GrantRevokeReason } from "#services/ai/grant_types";
 import { type RevokeReason, revokeUserSessionsInTrx } from "#services/composer/session_service";
 import { lockTenantMemberships, ShopMembers } from "#services/members/shop_members";
 import type { TeamActor, TeamScope } from "#services/members/team_actor";
@@ -33,6 +35,27 @@ type SessionRevoker = (
 ) => Promise<unknown>;
 
 let revoker: SessionRevoker = revokeUserSessionsInTrx;
+
+type GrantRevoker = (
+    trx: TransactionClientContract,
+    tenantId: number | bigint,
+    userId: number | bigint,
+    reason: GrantRevokeReason,
+) => Promise<unknown>;
+
+let grantRevoker: GrantRevoker = revokeGrantsInTrx;
+
+/**
+ * Test seam: replaces the in-transaction AI grant revoke (`revokeGrantsInTrx`, `docs/mcp.md` §3.5), so
+ * a spec can force it to fail and prove the membership change rolls back. Returns a restore function.
+ */
+export function setGrantRevoker(next: GrantRevoker | null): () => void {
+    const previous = grantRevoker;
+    grantRevoker = next ?? revokeGrantsInTrx;
+    return () => {
+        grantRevoker = previous;
+    };
+}
 
 /**
  * Test seam: replaces the in-transaction editor revoke (`revokeUserSessionsInTrx`), so a spec can
@@ -148,11 +171,12 @@ function bustAfterCommit(scope: TeamScope, accountIds: number[]): void {
 
 /**
  * Removes a membership in place (soft: `deleted_at`, the row keeps its role for history, §3.5.1):
- * revoke the member's editor sessions on the same transaction (a failure aborts the removal), mark
- * the row removed, withdraw the invitations it sent.
+ * revoke the member's editor sessions and AI connections on the same transaction (a failure aborts
+ * the removal), mark the row removed, withdraw the invitations it sent.
  */
-async function softRemove(scope: TeamScope, target: LockedMember): Promise<void> {
+async function softRemove(scope: TeamScope, target: LockedMember, reason: "member_removed" | "member_left"): Promise<void> {
     await revoker(scope.client, scope.tenantId, target.id, "member_removed");
+    await grantRevoker(scope.client, scope.tenantId, target.id, reason);
     await updateLive(scope, target.id, { deleted_at: nowSql() });
     await withdrawInvitations(scope, target.id, null, "inviter_removed");
     bustAfterCommit(scope, [target.accountId]);
@@ -177,7 +201,7 @@ async function softRemove(scope: TeamScope, target: LockedMember): Promise<void>
  * transaction and busts the affected accounts' cached shop list after commit.
  */
 export const MembershipService = {
-    /** Changes a member's role (admin ↔ staff, or any role by an owner). Demotion withdraws invitations the member can no longer grant and, below admin, ends its editor sessions. */
+    /** Changes a member's role (admin ↔ staff, or any role by an owner). Demotion withdraws invitations the member can no longer grant, revokes its AI connections and, below admin, ends its editor sessions. */
     async changeRole(scope: TeamScope, targetId: number, role: MemberRole): Promise<MembershipChange> {
         await lockTenantMemberships(scope.client, scope.tenantId);
         const actor = await actorRole(scope);
@@ -192,6 +216,7 @@ export const MembershipService = {
         if (ROLE_RANK[role] < ROLE_RANK[target.role]) {
             await withdrawInvitations(scope, target.id, role, "inviter_demoted");
             if (!atLeast(role, "admin")) await revoker(scope.client, scope.tenantId, target.id, "role_changed");
+            await grantRevoker(scope.client, scope.tenantId, target.id, "role_changed");
         }
         await audit(scope, "member.role_changed", target.id, { from: target.role, to: role, account_id: target.accountId });
         bustAfterCommit(scope, [target.accountId]);
@@ -208,7 +233,7 @@ export const MembershipService = {
         assertMayManage(actor.role, target.role);
         if (target.role === "owner") await assertNotLastOwner(scope, target.id);
 
-        await softRemove(scope, target);
+        await softRemove(scope, target, "member_removed");
         await audit(scope, "member.removed", target.id, { role: target.role, account_id: target.accountId });
         return target;
     },
@@ -220,7 +245,7 @@ export const MembershipService = {
         if (!self) throw TeamErrors.memberNotFound();
         if (self.role === "owner") await assertNotLastOwner(scope, self.id);
 
-        await softRemove(scope, self);
+        await softRemove(scope, self, "member_left");
         await audit(scope, "member.left", self.id, { role: self.role, account_id: self.accountId });
         return self;
     },
@@ -228,7 +253,7 @@ export const MembershipService = {
     /**
      * Hands the shop to another member: target := owner, the acting owner := admin, in one locked
      * transaction (§4.2). The caller has already consumed a fresh `reauth_token`. The demoted owner's
-     * pending owner invitations are withdrawn.
+     * pending owner invitations are withdrawn and its AI connections revoked (`role_changed`).
      */
     async transferOwnership(
         scope: TeamScope & { actor: { kind: "member"; userId: number } },
@@ -244,6 +269,7 @@ export const MembershipService = {
         if (target.role !== "owner") await updateLive(scope, target.id, { role: "owner" });
         await updateLive(scope, self.id, { role: "admin" });
         await withdrawInvitations(scope, self.id, "admin", "inviter_demoted");
+        await grantRevoker(scope.client, scope.tenantId, self.id, "role_changed");
         await audit(scope, "member.ownership_transferred", target.id, {
             from_member_id: self.id,
             to_member_id: target.id,

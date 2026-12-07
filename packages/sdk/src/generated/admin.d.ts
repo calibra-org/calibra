@@ -12708,7 +12708,7 @@ export interface components {
         AdminNotification: {
             id: number;
             /** @enum {string} */
-            type: "order.placed" | "product.low_stock" | "import.finished" | "export.finished" | "review.pending" | "return.requested";
+            type: "order.placed" | "product.low_stock" | "import.finished" | "export.finished" | "review.pending" | "return.requested" | "ai.connected" | "ai.approval_requested" | "ai.approval_decided" | "ai.connection_revoked" | "ai.personal_token_created" | "ai.budget_hit";
             title_key: string;
             body_key: string | null;
             /** @description Interpolation values for the title / body keys. */
@@ -12717,7 +12717,7 @@ export interface components {
             };
             title: string;
             body: string | null;
-            /** @description What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export` or `order_export`. */
+            /** @description What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export`, `order_export`, `ai_grant` or `ai_plan`. */
             entity_kind: string | null;
             entity_id: number | null;
             /** Format: date-time */
@@ -23357,6 +23357,8 @@ export interface operations {
                 "application/json": {
                     password?: string;
                     code?: string;
+                    /** @description Binds the token to one decision. Without it the token serves team changes, closing the shop and the password; the AI decisions need their own purpose (`ai.approve:<plan id>`, `ai.consent:<request id>`, `ai.token`, `ai.disconnect_all`) and accept no other token. */
+                    purpose?: string;
                 };
             };
         };

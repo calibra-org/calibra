@@ -3,8 +3,11 @@ import type { HttpContext } from "@adonisjs/core/http";
 import type { NextFn } from "@adonisjs/core/types/http";
 
 import { can, CAPABILITY_MIN_ROLE, type Capability } from "#authz/capabilities";
+import { isMcpNever } from "#authz/mcp_policy";
 import { atLeast, type MemberRole } from "#authz/roles";
+import { AiErrors } from "#exceptions/ai_error";
 import { StaffRuleException } from "#exceptions/domain_exceptions";
+import { enforceMcpPolicy } from "#middleware/mcp_policy_middleware";
 import { impersonationOf } from "#services/auth/impersonation";
 
 /**
@@ -25,6 +28,12 @@ export interface MemberGateOptions {
      * outlive the 30-minute grant or act as the person: team changes, closing the shop).
      */
     impersonation?: "allow" | "refuse";
+    /**
+     * MCP reachability (`docs/mcp.md` §4.9.3): `only` answers 404 `E_ROUTE_NOT_FOUND` to anything but a
+     * grant request (the `/admin/mcp/*` routes); `refuse` answers 403 `E_MCP_ROUTE_FORBIDDEN` to a grant
+     * request (belt and braces on top of the allowlist).
+     */
+    mcp?: "only" | "refuse";
 }
 
 /** Whether an HTTP method only reads. */
@@ -70,7 +79,9 @@ export function requireCapability(ctx: HttpContext, capability: Capability): voi
  */
 export default class MemberMiddleware {
     async handle(ctx: HttpContext, next: NextFn, options: MemberGateOptions) {
-        const min = requiredRole(options, ctx.request.method());
+        const method = ctx.request.method();
+        if (options.mcp === "only" && !ctx.mcp) throw AiErrors.routeNotFound();
+        const min = requiredRole(options, method);
         if (ctx.auth.authenticatedViaGuard !== "staff" || !ctx.auth.user) {
             throw new errors.E_UNAUTHORIZED_ACCESS("Unauthorized access", { guardDriverName: "access_tokens" });
         }
@@ -87,6 +98,24 @@ export default class MemberMiddleware {
                 403,
             );
         }
+        if (ctx.mcp) {
+            assertMcpGate(options, method);
+            if (!ctx.mcp.policyEnforced) {
+                ctx.mcp.policyEnforced = true;
+                return enforceMcpPolicy(ctx, next);
+            }
+        }
         return next();
     }
+}
+
+/**
+ * The per-gate MCP checks, run on every `member` invocation of a grant request (routes stack gates):
+ * `mcp: "refuse"`, and the capability this gate asks for (`can`, or `write` on a write) on the
+ * never-list. Both answer 403 `E_MCP_ROUTE_FORBIDDEN`.
+ */
+export function assertMcpGate(options: MemberGateOptions, method: string): void {
+    if (options.mcp === "refuse") throw AiErrors.routeForbidden();
+    if (isMcpNever(options.can)) throw AiErrors.routeForbidden();
+    if (options.write && !isReadMethod(method) && isMcpNever(options.write)) throw AiErrors.routeForbidden();
 }

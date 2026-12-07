@@ -165,6 +165,7 @@ export default class AdminTeamController {
             reauthToken,
             Number(user.accountId),
             guard.accessToken ? String(guard.accessToken.identifier) : null,
+            "team",
         );
         const scope = scopeOf(ctx);
         await MembershipService.transferOwnership(scope, memberId);

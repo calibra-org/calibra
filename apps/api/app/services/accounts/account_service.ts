@@ -7,6 +7,7 @@ import { AccountUnverified } from "#exceptions/provisioning_errors";
 import { TeamErrors } from "#exceptions/team_error";
 import Account from "#models/account";
 import { generateTemporaryPassword } from "#services/accounts/temporary_password";
+import { revokeAccountGrantsInTrx } from "#services/ai/grant_revocation";
 import { revokeUserSessions, type RevokeReason } from "#services/composer/session_service";
 import { maskRecipient, normalizeIranianMobile } from "#services/messaging/phone";
 
@@ -241,9 +242,9 @@ export const AccountService = {
     /**
      * The only writer of `accounts.password_hash` after creation (§3.5). In one `postgres_admin`
      * transaction: hashes once (through `Account.save()`), deletes every `act_` token of the account
-     * except `keepTokenId` and every `oat_` token of its memberships, and marks every unused account
-     * reset token used. After commit it revokes
-     * the Composer editor sessions of every membership.
+     * except `keepTokenId` and every `oat_` token of its memberships, revokes every AI connection of
+     * the account (`password_changed`, `docs/mcp.md` §3.5), and marks every unused account reset token
+     * used. After commit it revokes the Composer editor sessions of every membership.
      */
     async setPassword(
         accountId: Id,
@@ -258,6 +259,7 @@ export const AccountService = {
             if (opts.keepTokenId !== undefined && opts.keepTokenId !== null) tokens.whereNot("id", String(opts.keepTokenId));
             await tokens.delete();
             await deleteMembershipTokens(trx, accountId);
+            await revokeAccountGrantsInTrx(trx, accountId, "password_changed");
             await trx
                 .from("password_reset_tokens")
                 .where("account_id", String(accountId))
@@ -269,7 +271,8 @@ export const AccountService = {
 
     /**
      * Deactivates an account: `deactivated_at` set, every `act_` token and every `oat_` token of its
-     * memberships deleted, every Composer session of its memberships revoked. The staff guard, the
+     * memberships deleted, every AI connection revoked (`account_deactivated`), every Composer session
+     * of its memberships revoked. The staff guard, the
      * admin middleware and the signup handoff refuse a deactivated account.
      */
     async deactivate(accountId: Id): Promise<void> {
@@ -278,6 +281,7 @@ export const AccountService = {
             await trx.from("accounts").where("id", String(accountId)).update({ deactivated_at: now, updated_at: now });
             await trx.from("account_access_tokens").where("tokenable_id", String(accountId)).delete();
             await deleteMembershipTokens(trx, accountId);
+            await revokeAccountGrantsInTrx(trx, accountId, "account_deactivated");
         });
         await revokeComposerSessions(accountId, "user_disabled");
     },

@@ -19,8 +19,9 @@ import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#s
  *
  * Resolution order: the `X-Raayti-Tenant` header (id or slug, set by the web/admin BFFs) first, then
  * the request Host → `tenant_domains`. Platform (`/api/v1/platform/*`), account-level staff
- * (`/api/v1/staff/*`, `docs/multi-workspace.md` §2.2) and infra (`/health*`, `/metrics`,
- * `/internal/*`) routes are global and skip resolution entirely.
+ * (`/api/v1/staff/*`, `docs/multi-workspace.md` §2.2), the MCP OAuth server (`/api/v1/oauth/*`,
+ * `docs/mcp.md` §2.3) and infra (`/health*`, `/metrics`, `/internal/*`) routes are global and skip
+ * resolution entirely.
  *
  * When a tenant resolves, the middleware opens a transaction on the tenant's connection, sets the
  * `app.current_tenant` GUC transaction-locally (`set_config(..., true)` ≡ `SET LOCAL`, safe under
@@ -105,6 +106,7 @@ export default class TenantContextMiddleware {
         if (
             path.startsWith("/api/v1/platform") ||
             path.startsWith("/api/v1/staff/") ||
+            path.startsWith("/api/v1/oauth/") ||
             path === "/api/v1/leads" ||
             path === "/api/v1/signup" ||
             path.startsWith("/api/v1/signup/") ||

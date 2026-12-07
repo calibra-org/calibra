@@ -1,5 +1,7 @@
 /**
- * The runtime role's privileges on the global account tables (`docs/multi-workspace.md` §3.1).
+ * The runtime role's privileges on the global account tables (`docs/multi-workspace.md` §3.1) and on
+ * the global MCP tables (`docs/mcp.md` §3.1: the OAuth clients, the authorization requests and the
+ * security events).
  *
  * `accounts` has no RLS, so a SQL bug in any tenant request running as the app role could otherwise
  * read or rewrite every staff password hash. The app role therefore reads only the public columns of
@@ -24,6 +26,38 @@ export const ACCOUNT_APP_COLUMNS = [
     "deactivated_at",
 ] as const;
 
+/**
+ * The `oauth_clients` columns the app role may select (`docs/mcp.md` §3.4): the approve endpoint is a
+ * tenant request and shows the client, but the raw metadata document, the fetch bookkeeping and the
+ * registering IP stay on `postgres_admin`.
+ */
+export const OAUTH_CLIENT_APP_COLUMNS = [
+    "id",
+    "client_id",
+    "kind",
+    "client_name",
+    "client_uri",
+    "logo_uri",
+    "verified",
+    "redirect_uris",
+    "blocked_at",
+] as const;
+
+/**
+ * Every global table {@link accountGrantStatements} narrows: the account tables, plus the global MCP
+ * tables (`docs/mcp.md` §3.1). `bootstrapRoles` re-applies the narrowing to the ones present.
+ */
+export const NARROWED_GLOBAL_TABLES = [
+    "accounts",
+    "account_access_tokens",
+    "account_otp_codes",
+    "oauth_clients",
+    "oauth_authorization_requests",
+    "oauth_security_events",
+] as const;
+
+export type NarrowedGlobalTable = (typeof NARROWED_GLOBAL_TABLES)[number];
+
 /** Quote a Postgres identifier (role name). */
 function ident(value: string): string {
     return `"${value.replaceAll('"', '""')}"`;
@@ -47,6 +81,17 @@ export function accountGrantStatements(role: string, tables: ReadonlySet<string>
     if (tables.has("account_otp_codes")) {
         out.push(`REVOKE ALL ON account_otp_codes FROM ${r}`);
     }
+    if (tables.has("oauth_clients")) {
+        out.push(`REVOKE ALL ON oauth_clients FROM ${r}`);
+        out.push(`GRANT SELECT (${OAUTH_CLIENT_APP_COLUMNS.join(", ")}) ON oauth_clients TO ${r}`);
+    }
+    if (tables.has("oauth_authorization_requests")) {
+        out.push(`REVOKE ALL ON oauth_authorization_requests FROM ${r}`);
+        out.push(`GRANT SELECT, UPDATE (consumed_at, decision, account_id, tenant_id) ON oauth_authorization_requests TO ${r}`);
+    }
+    if (tables.has("oauth_security_events")) {
+        out.push(`REVOKE ALL ON oauth_security_events FROM ${r}`);
+    }
     return out;
 }
 
@@ -55,7 +100,7 @@ export function accountGrantStatements(role: string, tables: ReadonlySet<string>
  * role `raayti_app` when it exists and is a plain role (never the superuser or the migrating role
  * itself, which is the case in the single-role CI database).
  */
-export function accountGrantsDoBlock(table: "accounts" | "account_access_tokens" | "account_otp_codes"): string {
+export function accountGrantsDoBlock(table: NarrowedGlobalTable): string {
     const body = accountGrantStatements("raayti_app", new Set([table]))
         .map((sql) => `EXECUTE ${quoteLiteral(sql)};`)
         .join("\n                ");

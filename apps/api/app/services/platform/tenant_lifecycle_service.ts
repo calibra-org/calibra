@@ -4,6 +4,7 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 
 import { PlatformError } from "#exceptions/platform_error";
+import { revokeShopGrantsInTrx } from "#services/ai/grant_revocation";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { InvoiceService } from "#services/platform/invoice_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
@@ -221,6 +222,7 @@ export class TenantLifecycleService {
             });
             if (command.action === "archive") {
                 await new SubscriptionService().cancelForArchive(trx, tenantId, command.reason, actor);
+                await revokeShopGrantsInTrx(trx, tenantId, "shop_closed");
             }
             if (command.action === "restore") {
                 const resumed = await new SubscriptionService().resumeAfterSuspension(trx, tenantId, actor);

@@ -1,6 +1,6 @@
 import type { QueryClientContract } from "@adonisjs/lucid/types/database";
 
-import { accountGrantStatements } from "#database/sql/account_grants";
+import { accountGrantStatements, NARROWED_GLOBAL_TABLES } from "#database/sql/account_grants";
 
 /**
  * Idempotent bootstrap of the two Postgres roles the multi-tenant runtime depends on. Must run on a
@@ -90,11 +90,12 @@ export async function bootstrapRoles(client: QueryClientContract, config: Bootst
     }
 
     /**
-     * The blanket grant above re-opened the global account tables; narrow them again so the app role
-     * never reads a password hash (`docs/multi-workspace.md` §3.1).
+     * The blanket grant above re-opened the global account and MCP tables; narrow them again so the app
+     * role never reads a password hash (`docs/multi-workspace.md` §3.1) or the MCP security log
+     * (`docs/mcp.md` §3.1).
      */
     const present = await client.rawQuery(
-        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('accounts', 'account_access_tokens', 'account_otp_codes')",
+        `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename IN (${NARROWED_GLOBAL_TABLES.map((t) => `'${t}'`).join(", ")})`,
     );
     const tables = new Set<string>((present.rows as Array<{ tablename: string }>).map((row) => row.tablename));
     for (const sql of accountGrantStatements(config.appUser, tables)) {
