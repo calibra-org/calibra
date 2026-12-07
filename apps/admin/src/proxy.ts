@@ -1,7 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { NextRequest, NextResponse } from "next/server";
 
-import { contentSecurityPolicy, createNonce } from "#/lib/csp";
+import { contentSecurityPolicy, createNonce, isConsentPath } from "#/lib/csp";
 import { routing } from "#/lib/i18n/routing";
 import { REQUEST_URL_HEADER } from "#/lib/tenant/constants";
 import { legacyRedirectTarget } from "#/lib/tenant/legacy-redirect";
@@ -61,7 +61,8 @@ export default function proxy(request: NextRequest) {
     if (isPassThrough(request.nextUrl.pathname)) return NextResponse.next();
 
     const nonce = createNonce();
-    const policy = contentSecurityPolicy(nonce, DEV);
+    const consent = isConsentPath(request.nextUrl.pathname);
+    const policy = contentSecurityPolicy(nonce, DEV, consent ? { frameAncestors: "'none'" } : {});
     const headers = new Headers(request.headers);
     headers.set("x-nonce", nonce);
     headers.set("content-security-policy", policy);
@@ -69,7 +70,9 @@ export default function proxy(request: NextRequest) {
 
     const response = handleI18n(new NextRequest(request.url, { headers, method: request.method }));
     response.headers.set("content-security-policy", policy);
-    if (/^\/(?:en\/)?invite(?:\/|$)/.test(request.nextUrl.pathname)) response.headers.set("referrer-policy", "no-referrer");
+    if (consent || /^\/(?:en\/)?invite(?:\/|$)/.test(request.nextUrl.pathname)) {
+        response.headers.set("referrer-policy", "no-referrer");
+    }
     return response;
 }
 

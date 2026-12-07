@@ -87,7 +87,7 @@ describe("Sidebar", () => {
             expect(trigger(id).tagName).toBe("BUTTON");
             expect(trigger(id).getAttribute("aria-expanded")).toBe("true");
         }
-        expect(container.querySelectorAll("svg[aria-hidden='true'].stroke-\\[1\\.75\\]")).toHaveLength(7);
+        expect(container.querySelectorAll("svg[aria-hidden='true'].stroke-\\[1\\.75\\]")).toHaveLength(8);
     });
 
     it.each([

@@ -59,8 +59,9 @@ export function resolveLocale(header: string | null): string {
 }
 
 /**
- * The account-level paths the `/api/staff` proxy forwards: the profile, invitations, shop creation
- * and re-auth. Sign-in, sign-out, the handoff and impersonation stop never pass (they have their own
+ * The account-level paths the `/api/staff` proxy forwards: the profile, invitations, shop creation,
+ * re-auth and denying an AI app's connection request (`docs/mcp.md` §2.4; reading the request is a
+ * server render, approving it a shop call). Sign-in, sign-out, the handoff and impersonation stop never pass (they have their own
  * server actions and routes), so a stolen CSRF value cannot reach them through the proxy.
  */
 export function isAllowedStaffPath(path: string): boolean {
@@ -71,6 +72,7 @@ export function isAllowedStaffPath(path: string): boolean {
         /^invitations\/\d+\/(accept|decline)$/.test(path) ||
         path === "shops" ||
         path === "auth/reauth" ||
-        path === "auth/reauth/code"
+        path === "auth/reauth/code" ||
+        /^oauth\/requests\/mar_[A-Za-z0-9_-]+\/deny$/.test(path)
     );
 }

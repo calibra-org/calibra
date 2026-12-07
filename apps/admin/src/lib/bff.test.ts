@@ -72,6 +72,7 @@ describe("isAllowedStaffPath", () => {
         "shops",
         "auth/reauth",
         "auth/reauth/code",
+        "oauth/requests/mar_AbC-12_xyzAbC-12_xyzAbC-12_xyzAb/deny",
     ])("forwards %s", (path) => {
         expect(isAllowedStaffPath(path)).toBe(true);
     });
@@ -86,6 +87,12 @@ describe("isAllowedStaffPath", () => {
         "invitations/x/accept",
         "me/../auth/login",
         "admin/orders",
+        "oauth/requests/mar_abc",
+        "oauth/requests/mar_abc/approve",
+        "oauth/requests/abc/deny",
+        "oauth/requests/mar_a.b/deny",
+        "oauth/requests/mar_abc/deny/x",
+        "oauth/token",
     ])("refuses %s", (path) => {
         expect(isAllowedStaffPath(path)).toBe(false);
     });

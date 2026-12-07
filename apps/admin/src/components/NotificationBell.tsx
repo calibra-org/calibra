@@ -10,7 +10,21 @@ import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover
 import { ScrollArea } from "#/components/ui/scroll-area";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Spinner } from "#/components/ui/spinner";
-import { AlertTriangle, Bell, CheckCheck, Download, MessageSquare, Package, ReceiptText, RotateCcw, Upload } from "#/icons";
+import {
+    AlertTriangle,
+    Bell,
+    CheckCheck,
+    Download,
+    KeyRound,
+    MessageSquare,
+    Package,
+    ReceiptText,
+    RotateCcw,
+    ShieldCheck,
+    Sparkles,
+    Upload,
+    XCircle,
+} from "#/icons";
 import { formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { downloadOrderExport } from "#/lib/order-exports/api";
@@ -32,7 +46,16 @@ const ICONS: Record<string, ReactNode> = {
     "export.finished": <Download />,
     "review.pending": <MessageSquare />,
     "return.requested": <RotateCcw />,
+    "ai.connected": <Sparkles />,
+    "ai.approval_requested": <ShieldCheck />,
+    "ai.approval_decided": <ShieldCheck />,
+    "ai.connection_revoked": <XCircle />,
+    "ai.personal_token_created": <KeyRound />,
+    "ai.budget_hit": <AlertTriangle />,
 };
+
+/** An AI plan's handle (`mpl_…`): the approval page's id, carried in the notification's `params.plan`. */
+const PLAN_HANDLE_RE = /^mpl_[A-Za-z0-9_-]+$/;
 
 /**
  * The popup's height cap: 32rem, or less when the trigger leaves less room below it (Base UI's
@@ -61,8 +84,30 @@ function groupByDay(items: AdminNotification[]): { key: "today" | "earlier"; ite
     ].filter((group) => group.items.length > 0);
 }
 
+/**
+ * Where an AI notification opens (`docs/mcp.md` §3.4): a plan opens its approval when the
+ * notification names the plan's `mpl_` handle in `params.plan` (the row's numeric `entity_id` is not
+ * the page's id), else the approvals list; a connection, a token or a budget opens the AI page.
+ */
+function aiHref(item: AdminNotification): string | null {
+    if (item.entity_kind === "ai_plan" || item.type === "ai.approval_requested" || item.type === "ai.approval_decided") {
+        const plan = item.params.plan;
+        return typeof plan === "string" && PLAN_HANDLE_RE.test(plan)
+            ? routes.ai.approval.generate({ id: plan })
+            : routes.ai.approvals.generate();
+    }
+    if (item.entity_kind === "ai_grant" || item.type.startsWith("ai.")) {
+        return item.type === "ai.personal_token_created"
+            ? routes.ai.connections.generate(undefined, { tab: "tokens" })
+            : routes.ai.connections.generate();
+    }
+    return null;
+}
+
 /** The page a notification opens, or `null` when it is an action (a download) or has no target. */
-function entityHref(item: AdminNotification): string | null {
+export function entityHref(item: AdminNotification): string | null {
+    const ai = aiHref(item);
+    if (ai !== null) return ai;
     const id = item.entity_id;
     switch (item.entity_kind) {
         case "order":

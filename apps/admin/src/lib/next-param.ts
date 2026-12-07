@@ -4,13 +4,13 @@ import { isShopSlug } from "./tenant/constants";
 
 /**
  * The `next` parameter of the sign-in pages (`docs/multi-workspace.md` §2.1.1): where to go once
- * signed in. Only **page routes** pass: an account page (`/shops`, `/account`, `/invite`) or a shop
+ * signed in. Only **page routes** pass: an account page (`/shops`, `/account`, `/invite`, `/oauth/consent`) or a shop
  * page (`/<slug>/…`), optionally behind a locale prefix. API routes (`/api/signup-handoff?code=…`,
  * `/api/impersonate?token=…`), `_next`, `dev`, `login`, `logout` and SSE paths are refused, so a
  * crafted link cannot bounce a token landing through the sign-in.
  */
 
-const ACCOUNT_PAGE_SEGMENTS: ReadonlySet<string> = new Set(["shops", "account", "invite"]);
+const ACCOUNT_PAGE_SEGMENTS: ReadonlySet<string> = new Set(["shops", "account", "invite", "oauth"]);
 const LOCALES: ReadonlySet<string> = new Set(locales);
 
 /** Every check of one form (raw or decoded) of the value. */
