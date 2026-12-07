@@ -96,8 +96,22 @@ function checksum(body: string): string {
 export function mintPersonalToken(): string {
     let body = "";
     for (let i = 0; i < PERSONAL_BODY_LENGTH; i += 1) body += BASE62[randomInt(62)];
+    return personalTokenFromBody(body);
+}
+
+/**
+ * The personal access token for a given 40-character base62 body (prefix + body + checksum). Used by
+ * {@link mintPersonalToken} and by the eval fixtures, whose tokens are derived deterministically.
+ */
+export function personalTokenFromBody(body: string): string {
+    if (body.length !== PERSONAL_BODY_LENGTH || !/^[A-Za-z0-9]+$/.test(body)) {
+        throw new Error("personalTokenFromBody: the body must be 40 base62 characters");
+    }
     return `${MCP_TOKEN_PREFIX.personalToken}${body}${checksum(body)}`;
 }
+
+/** The base62 alphabet of personal token bodies. */
+export const PERSONAL_TOKEN_ALPHABET = BASE62;
 
 /**
  * Whether `raw` is a well-formed personal access token whose checksum matches, checked before any
