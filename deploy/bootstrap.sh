@@ -89,12 +89,13 @@ Run control
 
 Steps
   preflight probe system docker harden layout env registry pull datastores roles migrate seed
-  operator demo release mail tls verify
+  operator demo release mail tls backups verify
 
 Exit codes
   0 ok · 1 unexpected · 2 usage · 10 preflight · 11 network/mirror · 12 docker install ·
   13 configuration/env · 14 registry login/pull · 15 database (roles/migrations/seed/operator) ·
-  16 release/health gate · 17 TLS certificate · 18 ssh (remote.sh) · 19 mail-test: not delivered
+  16 release/health gate · 17 TLS certificate · 18 ssh (remote.sh) · 19 mail-test: not delivered ·
+  20 backups (no encryption / off-box target, or the first backup failed)
   The mail step never fails a run: port 25, PTR and DNS problems are warnings + next_actions.
 
 Files
@@ -119,7 +120,7 @@ EOF
 
 # ------------------------------------------------------------------------------ configuration
 
-STEPS=(preflight probe system docker harden layout env registry pull datastores roles migrate seed operator demo release mail tls verify)
+STEPS=(preflight probe system docker harden layout env registry pull datastores roles migrate seed operator demo release mail tls backups verify)
 declare -A STEP_TITLE=(
     [preflight]="Preflight: OS, resources, ports"
     [probe]="Network probe and mirror choice"
@@ -139,6 +140,7 @@ declare -A STEP_TITLE=(
     [release]="Release (deploy.sh)"
     [mail]="Mail: port 25, PTR, DKIM and DNS records (never fatal)"
     [tls]="TLS certificate"
+    [backups]="Backups: nightly cron, encryption, off-box copy, first run"
     [verify]="Final health gate"
 )
 declare -A STEP_EXIT=(
@@ -146,13 +148,13 @@ declare -A STEP_EXIT=(
     [harden]=$EXIT_PREFLIGHT [layout]=$EXIT_CONFIG [env]=$EXIT_CONFIG [registry]=$EXIT_REGISTRY
     [pull]=$EXIT_REGISTRY [datastores]=$EXIT_DATABASE [roles]=$EXIT_DATABASE [migrate]=$EXIT_DATABASE
     [seed]=$EXIT_DATABASE [operator]=$EXIT_DATABASE [demo]=$EXIT_DATABASE [release]=$EXIT_HEALTH
-    [mail]=$EXIT_MAIL [tls]=$EXIT_TLS [verify]=$EXIT_HEALTH
+    [mail]=$EXIT_MAIL [tls]=$EXIT_TLS [backups]=$EXIT_BACKUP [verify]=$EXIT_HEALTH
 )
 # Steps that always run (cheap, idempotent, or decide something) instead of being skipped when done.
 # Ubuntu releases the bootstrap supports; apt suites follow the detected codename (OS_CODENAME).
 SUPPORTED_UBUNTU="24.04 26.04"
 
-ALWAYS_STEPS=" preflight probe layout env registry release mail tls verify "
+ALWAYS_STEPS=" preflight probe layout env registry release mail tls backups verify "
 
 # Bootstrap-only keys (never written to .env).
 BOOT_KEYS=" MIRRORS UBUNTU_APT_MIRROR DOCKER_APT_MIRROR DOCKER_HUB_MIRRORS INSECURE_REGISTRIES PROBE_EXTRA
@@ -1347,6 +1349,58 @@ dns_records() {
     printf '%s' "$list"
 }
 
+# Backups are part of a finished server, not a follow-up: the step refuses to pass without encryption
+# and an off-box target (BACKUP_ALLOW_UNSAFE=1 is the explicit, logged escape for rehearsal hosts),
+# installs the nightly cron + logrotate, and runs the first backup when none has succeeded yet.
+step_backups() {
+    local dir age gpg rclone_remote rsync_target media_remote
+    dir="$(env_get "$ENV_FILE" BACKUP_DIR)"
+    dir="${dir:-/var/backups/raayti}"
+    age="$(env_get "$ENV_FILE" BACKUP_AGE_RECIPIENT)"
+    gpg="$(env_get "$ENV_FILE" BACKUP_GPG_RECIPIENT)"
+    rclone_remote="$(env_get "$ENV_FILE" BACKUP_RCLONE_REMOTE)"
+    rsync_target="$(env_get "$ENV_FILE" BACKUP_RSYNC_TARGET)"
+    media_remote="$(env_get "$ENV_FILE" BACKUP_MEDIA_REMOTE)"
+    if [ "$(env_get "$ENV_FILE" BACKUP_ALLOW_UNSAFE)" = 1 ]; then
+        warn "BACKUP_ALLOW_UNSAFE=1: backups may be unencrypted and on this server only (rehearsal hosts only)"
+    else
+        [ -n "$age$gpg" ] || fail "$EXIT_BACKUP" "no backup encryption: set BACKUP_AGE_RECIPIENT (age1… public key; keep the private key off this server) in the config, then bootstrap.sh --only backups"
+        [ -n "$rclone_remote$rsync_target" ] || fail "$EXIT_BACKUP" "no off-box backup target: set BACKUP_RCLONE_REMOTE (rclone remote:bucket/path in /root/.config/rclone/rclone.conf) or BACKUP_RSYNC_TARGET, then bootstrap.sh --only backups"
+        [ -n "$media_remote" ] || warn "BACKUP_MEDIA_REMOTE is empty: product images in the media bucket are not backed up"
+    fi
+    if [ -n "$rclone_remote$media_remote" ] && [ "$DRY_RUN" != 1 ]; then
+        local remote
+        for remote in $rclone_remote $media_remote; do
+            rclone lsf --max-depth 1 "${remote%%/*}" >/dev/null 2>&1 ||
+                fail "$EXIT_BACKUP" "rclone cannot reach ${remote%%/*} (check /root/.config/rclone/rclone.conf and the bucket)"
+        done
+    fi
+    write_file /etc/cron.d/raayti-backup 0644 <<EOF || info "cron already installed"
+# Written by raayti bootstrap.sh: nightly backup at 02:15 Asia/Tehran (22:45 UTC).
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+45 22 * * * root $DEPLOY_DIR/backup/backup.sh >>/var/log/raayti-backup.log 2>&1
+EOF
+    write_file /etc/logrotate.d/raayti-backup 0644 <<'EOF' || true
+/var/log/raayti-backup.log {
+    weekly
+    rotate 8
+    compress
+    missingok
+    notifempty
+}
+EOF
+    if [ "$DRY_RUN" = 1 ]; then plan "run $DEPLOY_DIR/backup/backup.sh once when $dir/status/last-success.json is missing"; return 0; fi
+    if [ -f "$dir/status/last-success.json" ] && [ -z "$ONLY_STEPS" ]; then
+        ok "last backup $(jq -r .finished_at "$dir/status/last-success.json" 2>/dev/null)"
+        return 0
+    fi
+    info "running the first backup (log: /var/log/raayti-backup.log)"
+    ENV_FILE="$ENV_FILE" "$DEPLOY_DIR/backup/backup.sh" >>/var/log/raayti-backup.log 2>&1 ||
+        fail "$EXIT_BACKUP" "the backup failed: tail /var/log/raayti-backup.log"
+    ok "backup done: $(jq -r '"encrypted=" + (.encrypted|tostring) + " offbox=" + (.offbox|tostring) + " media=" + ((.media // false)|tostring)' "$dir/status/last-success.json")"
+}
+
 step_verify() {
     if [ "$DRY_RUN" = 1 ]; then plan "health gate: containers, api, console, admin (and its old-host 308), demo shop through Caddy"; return 0; fi
     local k bad=0 code slug
@@ -1436,7 +1490,11 @@ print_summary() {
     say "  DNS records (A → ${ip:-<server ip>}): $dns"
     next_action "DNS: A records → ${ip:-<server ip>} for $dns (RUNBOOK.md §DNS)"
     say "  mail         from $(env_get "$ENV_FILE" MAIL_FROM_ADDRESS) via $(env_get "$ENV_FILE" SMTP_HOST); records in $RAAYTI_STATE_DIR/mail-dns.txt; test: bootstrap.sh mail-test --to <you>"
-    next_action "Backups: configure BACKUP_RCLONE_REMOTE or BACKUP_RSYNC_TARGET + age key, and the host cron (RUNBOOK.md §Backups and restore)"
+    if [ -f "$(env_get "$ENV_FILE" BACKUP_DIR)/status/last-success.json" ]; then
+        say "  backups      nightly 22:45 UTC; last: $(jq -r '.finished_at + "  encrypted=" + (.encrypted|tostring) + " offbox=" + (.offbox|tostring) + " media=" + ((.media // false)|tostring)' "$(env_get "$ENV_FILE" BACKUP_DIR)/status/last-success.json" 2>/dev/null)"
+    else
+        next_action "Backups: no successful backup yet: bootstrap.sh --only backups (RUNBOOK.md §Backups and restore)"
+    fi
     next_action "If ArvanCloud CDN goes in front: raise its upload body-size limit (imports/media up to 25 MB) and set CADDY_TRUSTED_PROXIES"
     local a
     for a in "${NEXT_ACTIONS[@]}"; do say "  next: $a"; done
