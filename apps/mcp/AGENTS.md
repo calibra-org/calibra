@@ -46,12 +46,27 @@
 - **Mirrors.** `CAPABILITY_MIN_ROLE` in `src/auth/grant.ts` mirrors the API's matrix, and `src/auth/introspection_types.ts` mirrors the API's introspection contract. Tests read the API files as text and fail on drift. Change both sides together.
 - `evals/` and `plugin/` belong to other packages (WP-10, WP-9).
 
+## Adding an admin route or a tool
+
+MCP coverage cannot drift silently: every `/api/v1/admin` route is decided once, and the allowlist matches the tools that exist. All three maps live in `apps/api/app/authz/mcp_policy.ts`.
+
+1. **A new admin route** goes in exactly one place, unless its gates already refuse grants (a never-list capability or `mcp: "refuse"`; then list it nowhere):
+   - `MCP_ROUTE_POLICY`: an existing tool calls it (with `access`, `pii` and the rest).
+   - `MCP_ROUTES_PLANNED` (`route → tool`): a `docs/mcp.md` §5 catalog tool that does not exist yet will call it. It may also be in the policy already.
+   - `MCP_ROUTES_DASHBOARD_ONLY` (`route → reason`): never over AI, with a short reason.
+2. **A new or changed tool:** list every route it calls in `apiRoutes`, give each a `MCP_ROUTE_POLICY` entry, drop the tool's routes from `MCP_ROUTES_PLANNED`, then regenerate and commit the manifest: `pnpm --filter @raayti/mcp manifest` (writes `apps/mcp/tools.manifest.json`).
+3. **The tests that enforce it:**
+   - `apps/mcp/src/tools/manifest.test.ts` fails when `tools.manifest.json` is stale.
+   - `apps/api/tests/functional/authz/mcp_coverage.spec.ts` fails on an unclassified or doubly classified route, a stale key, a manifest route outside the policy, a policy route no tool calls and none is planned for, a write route only read tools call, and a planned tool that already exists. Each failure names the routes and the map to fix.
+   - `apps/api/tests/functional/authz/mcp_policy.spec.ts` and `src/tools/registry.test.ts` check the gates and the tools' routes against the policy.
+
 ## Commands
 
 ```sh
 pnpm --filter @raayti/mcp typecheck     # tsc --noEmit
 pnpm --filter @raayti/mcp test          # vitest (API mocked; no spin needed)
 pnpm --filter @raayti/mcp build         # tsdown → dist/server.js
+pnpm --filter @raayti/mcp manifest      # regenerate tools.manifest.json after changing a tool
 docker build -f apps/mcp/Dockerfile -t raayti-mcp .   # from the repo root
 ```
 
