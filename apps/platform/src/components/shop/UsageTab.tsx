@@ -7,8 +7,7 @@ import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { bandFor, levelOf } from "#/components/charts/severity";
 import { formatDecimal, formatMs, formatPercent } from "#/components/infrastructure/format";
 import { InfraChart, pickSeries } from "#/components/infrastructure/InfraChart";
-import { LevelPill } from "#/components/infrastructure/primitives";
-import { GradedValue } from "#/components/infrastructure/ShopsTab";
+import { GradedValue, LevelPill } from "#/components/infrastructure/shared";
 import { StatTile } from "#/components/StatTile";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
@@ -33,7 +32,7 @@ const USAGE_STEP: Record<InfraRange, number> = { "1h": 3_600_000, "24h": 3_600_0
  */
 export function UsageTab({ id }: { id: string }) {
     const t = useTranslations("Usage");
-    const ti = useTranslations("Infra");
+    const ti = useTranslations("Monitoring");
     const tc = useTranslations("Common");
     const locale = useLocale();
     const [range, setRange] = useQueryState("urange", parseAsStringLiteral(RANGES).withDefault("24h"));

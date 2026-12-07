@@ -1,31 +1,33 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { bandFor } from "#/components/charts/severity";
 import { InlineEmpty, Panel } from "#/components/Panel";
 import { StatGrid, StatTile } from "#/components/StatTile";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Activity, CircleSlash, Database, Gauge, Lock, Timer, TriangleAlert, Users } from "#/icons";
-import { formatBytes, formatCount, formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { useInfraDatabase, useInfraSeries } from "#/lib/queries";
 
-import { formatDecimal, formatDuration, formatPercent } from "./format";
 import { InfraChart, pickSeries } from "./InfraChart";
-import { SortableTable, Unavailable, useInfraLive } from "./primitives";
+import { CopyButton, Mono, Unavailable, useInfraFormat, useInfraLive } from "./primitives";
+import { SortableTable } from "./shared";
 
+/** One line of redacted SQL, the full statement on hover and one click from the clipboard. */
 function QueryText({ sql }: { sql: string }) {
+    const t = useTranslations("Infra");
     return (
-        <code dir="ltr" className="block max-w-[32rem] truncate font-mono text-xs" title={sql}>
-            {sql}
-        </code>
+        <span className="flex min-w-0 max-w-[40rem] items-center gap-1">
+            <Mono title={sql}>{sql}</Mono>
+            <CopyButton value={sql} what={t("copy.query")} className="shrink-0" />
+        </span>
     );
 }
 
 /** Database: Postgres vitals, size/connections/TPS charts, largest tables, vacuum, slow queries. */
 export function DatabaseTab() {
     const t = useTranslations("Infra");
-    const locale = useLocale();
+    const f = useInfraFormat();
     const { paused, range } = useInfraLive();
     const query = useInfraDatabase(paused);
     const series = useInfraSeries("database", range, paused);
@@ -52,19 +54,19 @@ export function DatabaseTab() {
                 <StatTile
                     label={t("db.size")}
                     icon={Database}
-                    value={s.size_bytes != null ? formatBytes(s.size_bytes, locale) : "—"}
-                    sub={<bdi dir="ltr">Postgres {s.version}</bdi>}
+                    value={s.size_bytes != null ? f.bytes(s.size_bytes) : "—"}
+                    sub={t("db.version", { version: s.version ?? "—" })}
                 />
                 <StatTile
                     label={t("db.connections")}
                     icon={Users}
-                    value={conn ? `${formatNumber(conn.total, locale)} / ${formatNumber(s.max_connections ?? 0, locale)}` : "—"}
+                    value={conn ? `${f.number(conn.total)} / ${f.number(s.max_connections ?? 0)}` : "—"}
                     sub={
                         conn
                             ? t("db.connectionsSplit", {
-                                  active: formatNumber(conn.active, locale),
-                                  idle: formatNumber(conn.idle, locale),
-                                  txn: formatNumber(conn.idle_in_transaction, locale),
+                                  active: f.number(conn.active),
+                                  idle: f.number(conn.idle),
+                                  txn: f.number(conn.idle_in_transaction),
                               })
                             : undefined
                     }
@@ -73,27 +75,27 @@ export function DatabaseTab() {
                 <StatTile
                     label={t("db.cacheHit")}
                     icon={Gauge}
-                    value={formatPercent(s.cache_hit_ratio, locale, 2)}
-                    sub={s.stats_reset ? t("db.since", { at: formatDateTime(s.stats_reset, locale) }) : t("db.sinceStart")}
+                    value={f.percent(s.cache_hit_ratio, 2)}
+                    sub={s.stats_reset ? t("db.since", { at: f.dateTime(s.stats_reset) }) : t("db.sinceStart")}
                 />
                 <StatTile
                     label={t("db.tps")}
                     icon={Activity}
-                    value={s.tps != null ? formatDecimal(s.tps, locale, 1) : "—"}
+                    value={s.tps != null ? f.decimal(s.tps, 1) : "—"}
                     sub={t("db.tpsHint")}
                     empty={s.tps == null}
                 />
                 <StatTile
                     label={t("db.locks")}
                     icon={Lock}
-                    value={formatCount(s.locks_waiting ?? 0, locale)}
-                    sub={t("db.deadlocks", { count: formatNumber(s.deadlocks ?? 0, locale) })}
+                    value={f.count(s.locks_waiting ?? 0)}
+                    sub={t("db.deadlocks", { count: f.number(s.deadlocks ?? 0) })}
                     tone={(s.locks_waiting ?? 0) > 0 ? "warning" : "default"}
                 />
                 <StatTile
                     label={t("db.longRunning")}
                     icon={Timer}
-                    value={formatCount(s.long_running ?? 0, locale)}
+                    value={f.count(s.long_running ?? 0)}
                     sub={t("db.longHint")}
                     tone={(s.long_running ?? 0) > 0 ? "warning" : "default"}
                 />
@@ -104,14 +106,14 @@ export function DatabaseTab() {
                     title={t("chart.dbSize")}
                     series={pickSeries(series.data?.series, "pg.db_bytes", undefined, t("chart.dbSize"))}
                     range={range}
-                    format={(v) => formatBytes(v, locale)}
+                    format={(v) => f.bytes(v)}
                     loading={series.isLoading}
                 />
                 <InfraChart
                     title={t("chart.connections")}
                     series={pickSeries(series.data?.series, "pg.connections", undefined, t("chart.connections"))}
                     range={range}
-                    format={(v) => formatDecimal(v, locale, 0)}
+                    format={(v) => f.decimal(v, 0)}
                     loading={series.isLoading}
                     band={bandFor(series.data?.thresholds, "pg.connections")}
                 />
@@ -119,7 +121,7 @@ export function DatabaseTab() {
                     title={t("chart.tps")}
                     series={pickSeries(series.data?.series, "pg.tps", undefined, t("chart.tps"))}
                     range={range}
-                    format={(v) => formatDecimal(v, locale, 1)}
+                    format={(v) => f.decimal(v, 1)}
                     loading={series.isLoading}
                 />
             </div>
@@ -138,17 +140,26 @@ export function DatabaseTab() {
                                 header: "PID",
                                 numeric: true,
                                 sortValue: (r) => r.pid,
-                                cell: (r) => <bdi dir="ltr">{r.pid}</bdi>,
+                                cell: (r) => <span className="font-mono text-xs">{r.pid}</span>,
                             },
                             {
                                 key: "duration",
                                 header: t("db.duration"),
                                 numeric: true,
                                 sortValue: (r) => r.duration_seconds,
-                                cell: (r) => formatDuration(r.duration_seconds, locale),
+                                cell: (r) => f.duration(r.duration_seconds),
                             },
-                            { key: "state", header: t("db.state"), cell: (r) => <bdi dir="ltr">{r.wait_event ?? r.state}</bdi> },
-                            { key: "query", header: t("db.query"), cell: (r) => <QueryText sql={r.query} /> },
+                            {
+                                key: "state",
+                                header: t("db.state"),
+                                cell: (r) => <span className="font-mono text-xs">{r.wait_event ?? r.state}</span>,
+                            },
+                            {
+                                key: "query",
+                                header: t("db.query"),
+                                className: "w-full",
+                                cell: (r) => <QueryText sql={r.query} />,
+                            },
                         ]}
                     />
                 ) : (
@@ -171,35 +182,35 @@ export function DatabaseTab() {
                                     key: "name",
                                     header: t("db.table"),
                                     sortValue: (r) => r.name,
-                                    cell: (r) => <bdi dir="ltr">{r.name}</bdi>,
+                                    cell: (r) => <span className="font-mono text-xs">{r.name}</span>,
                                 },
                                 {
                                     key: "total",
                                     header: t("db.total"),
                                     numeric: true,
                                     sortValue: (r) => r.total_bytes,
-                                    cell: (r) => formatBytes(r.total_bytes, locale),
+                                    cell: (r) => f.bytes(r.total_bytes),
                                 },
                                 {
                                     key: "heap",
                                     header: t("db.heap"),
                                     numeric: true,
                                     sortValue: (r) => r.table_bytes,
-                                    cell: (r) => formatBytes(r.table_bytes, locale),
+                                    cell: (r) => f.bytes(r.table_bytes),
                                 },
                                 {
                                     key: "index",
                                     header: t("db.indexes"),
                                     numeric: true,
                                     sortValue: (r) => r.index_bytes,
-                                    cell: (r) => formatBytes(r.index_bytes, locale),
+                                    cell: (r) => f.bytes(r.index_bytes),
                                 },
                                 {
                                     key: "rows",
                                     header: t("db.rows"),
                                     numeric: true,
                                     sortValue: (r) => r.row_estimate,
-                                    cell: (r) => formatNumber(r.row_estimate, locale),
+                                    cell: (r) => f.number(r.row_estimate),
                                 },
                             ]}
                         />
@@ -221,28 +232,27 @@ export function DatabaseTab() {
                                     key: "name",
                                     header: t("db.table"),
                                     sortValue: (r) => r.name,
-                                    cell: (r) => <bdi dir="ltr">{r.name}</bdi>,
+                                    cell: (r) => <span className="font-mono text-xs">{r.name}</span>,
                                 },
                                 {
                                     key: "dead",
                                     header: t("db.dead"),
                                     numeric: true,
                                     sortValue: (r) => r.dead_tuples,
-                                    cell: (r) => formatNumber(r.dead_tuples, locale),
+                                    cell: (r) => f.number(r.dead_tuples),
                                 },
                                 {
                                     key: "ratio",
                                     header: t("db.deadRatio"),
                                     numeric: true,
                                     sortValue: (r) => r.dead_ratio,
-                                    cell: (r) => formatPercent(r.dead_ratio, locale),
+                                    cell: (r) => f.percent(r.dead_ratio),
                                 },
                                 {
                                     key: "vacuum",
                                     header: t("db.lastAutovacuum"),
                                     sortValue: (r) => r.last_autovacuum,
-                                    cell: (r) =>
-                                        r.last_autovacuum ? formatRelativeTime(r.last_autovacuum, locale) : t("db.never"),
+                                    cell: (r) => (r.last_autovacuum ? f.relative(r.last_autovacuum) : t("db.never")),
                                 },
                             ]}
                         />
@@ -267,23 +277,28 @@ export function DatabaseTab() {
                                 header: t("db.totalTime"),
                                 numeric: true,
                                 sortValue: (r) => r.total_ms,
-                                cell: (r) => formatDuration(r.total_ms / 1000, locale),
+                                cell: (r) => f.duration(r.total_ms / 1000),
                             },
                             {
                                 key: "calls",
                                 header: t("db.calls"),
                                 numeric: true,
                                 sortValue: (r) => r.calls,
-                                cell: (r) => formatNumber(r.calls, locale),
+                                cell: (r) => f.number(r.calls),
                             },
                             {
                                 key: "mean",
                                 header: t("db.mean"),
                                 numeric: true,
                                 sortValue: (r) => r.mean_ms,
-                                cell: (r) => `${formatDecimal(r.mean_ms, locale, 1)} ms`,
+                                cell: (r) => f.ms(r.mean_ms),
                             },
-                            { key: "query", header: t("db.query"), cell: (r) => <QueryText sql={r.query} /> },
+                            {
+                                key: "query",
+                                header: t("db.query"),
+                                className: "w-full",
+                                cell: (r) => <QueryText sql={r.query} />,
+                            },
                         ]}
                     />
                 ) : (

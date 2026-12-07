@@ -1,25 +1,25 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { InlineEmpty, Panel } from "#/components/Panel";
 import { StatGrid, StatTile } from "#/components/StatTile";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Archive, Boxes, HardDrive, ImageIcon, TriangleAlert } from "#/icons";
-import { formatBytes, formatCount, formatDateTime, formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { RouteLink } from "#/lib/i18n/english-scope";
 import { useInfraOverview, useInfraSeries, useInfraStorage } from "#/lib/queries";
 import { routes } from "#/lib/routes";
 import type { InfraLevel } from "#/lib/types";
 
-import { formatDuration, formatPercent } from "./format";
 import { InfraChart, pickSeries } from "./InfraChart";
-import { Facts, LevelPill, SortableTable, Unavailable, UsageBar, useInfraLive } from "./primitives";
+import { Facts, Mono, Unavailable, useInfraFormat, useInfraLive } from "./primitives";
+import { LevelPill, SortableTable, UsageBar } from "./shared";
 
 /** Storage & Backups: media footprint per shop (from the media table), growth, last backup. */
 export function StorageTab() {
     const t = useTranslations("Infra");
-    const locale = useLocale();
+    const tm = useTranslations("Monitoring");
+    const f = useInfraFormat();
     const { paused, range } = useInfraLive();
     const query = useInfraStorage(paused);
     /** Same cached snapshot the header reads — the backup level comes from the API's thresholds, never a copy here. */
@@ -48,23 +48,21 @@ export function StorageTab() {
                 <StatTile
                     label={t("storage.bytes")}
                     icon={HardDrive}
-                    value={media.available ? formatBytes(total, locale) : "—"}
+                    value={media.available ? f.bytes(total) : "—"}
                     sub={t("storage.originals")}
                     empty={!media.available}
                 />
                 <StatTile
                     label={t("storage.objects")}
                     icon={ImageIcon}
-                    value={media.available ? formatCount(media.objects ?? 0, locale) : "—"}
-                    sub={
-                        media.available ? t("storage.variants", { count: formatNumber(media.variants ?? 0, locale) }) : undefined
-                    }
+                    value={media.available ? f.count(media.objects ?? 0) : "—"}
+                    sub={media.available ? t("storage.variants", { count: f.number(media.variants ?? 0) }) : undefined}
                     empty={!media.available}
                 />
                 <StatTile
                     label={t("storage.tenants")}
                     icon={Boxes}
-                    value={media.available ? formatCount((media.tenants ?? []).length, locale) : "—"}
+                    value={media.available ? f.count((media.tenants ?? []).length) : "—"}
                     sub={t("storage.withMedia")}
                     empty={!media.available}
                 />
@@ -74,11 +72,11 @@ export function StorageTab() {
                     value={
                         backups.available
                             ? backups.last
-                                ? t("tile.ago", { age: formatDuration((backups.age_hours ?? 0) * 3600, locale) })
+                                ? t("tile.ago", { age: f.duration((backups.age_hours ?? 0) * 3600) })
                                 : t("tile.never")
                             : "—"
                     }
-                    sub={backups.available ? t(`level.${level}`) : t(`reason.${backups.reason ?? "error"}`)}
+                    sub={backups.available ? tm(`level.${level}`) : t(`reason.${backups.reason ?? "error"}`)}
                     tone={level === "critical" ? "danger" : level === "warning" ? "warning" : "default"}
                     empty={!backups.available}
                 />
@@ -99,12 +97,12 @@ export function StorageTab() {
                                     header: t("storage.shop"),
                                     sortValue: (r) => r.name ?? r.slug ?? String(r.tenant_id),
                                     cell: (r) => (
-                                        <Link
+                                        <RouteLink
                                             href={routes.tenants.detail.generate({ id: r.tenant_id })}
                                             className="font-medium hover:underline"
                                         >
                                             <bdi>{r.name ?? r.slug ?? `#${r.tenant_id}`}</bdi>
-                                        </Link>
+                                        </RouteLink>
                                     ),
                                 },
                                 {
@@ -112,14 +110,14 @@ export function StorageTab() {
                                     header: t("storage.objects"),
                                     numeric: true,
                                     sortValue: (r) => r.objects,
-                                    cell: (r) => formatNumber(r.objects, locale),
+                                    cell: (r) => f.number(r.objects),
                                 },
                                 {
                                     key: "bytes",
                                     header: t("storage.bytes"),
                                     numeric: true,
                                     sortValue: (r) => r.bytes,
-                                    cell: (r) => formatBytes(r.bytes, locale),
+                                    cell: (r) => f.bytes(r.bytes),
                                 },
                                 {
                                     key: "share",
@@ -130,7 +128,7 @@ export function StorageTab() {
                                         <div className="flex items-center gap-2">
                                             <UsageBar ratio={total > 0 ? r.bytes / total : 0} level="unknown" />
                                             <span className="w-10 shrink-0 text-end text-muted-foreground text-xs tabular-nums">
-                                                {formatPercent(total > 0 ? r.bytes / total : 0, locale)}
+                                                {f.percent(total > 0 ? r.bytes / total : 0)}
                                             </span>
                                         </div>
                                     ),
@@ -148,9 +146,20 @@ export function StorageTab() {
                         <Facts
                             items={[
                                 { label: t("storage.provider"), value: t(`storage.provider_${bucket.provider}`) },
-                                { label: t("storage.bucketName"), value: <bdi dir="ltr">{bucket.bucket ?? "—"}</bdi> },
-                                { label: t("storage.endpoint"), value: <bdi dir="ltr">{bucket.endpoint_host ?? "—"}</bdi> },
-                                { label: t("storage.publicHost"), value: <bdi dir="ltr">{bucket.public_host ?? "—"}</bdi> },
+                                {
+                                    label: t("storage.bucketName"),
+                                    value: <Mono className="text-sm">{bucket.bucket ?? "—"}</Mono>,
+                                },
+                                {
+                                    label: t("storage.endpoint"),
+                                    value: <Mono className="text-sm">{bucket.endpoint_host ?? "—"}</Mono>,
+                                    title: bucket.endpoint_host ?? undefined,
+                                },
+                                {
+                                    label: t("storage.publicHost"),
+                                    value: <Mono className="text-sm">{bucket.public_host ?? "—"}</Mono>,
+                                    title: bucket.public_host ?? undefined,
+                                },
                             ]}
                         />
                     </Panel>
@@ -160,28 +169,27 @@ export function StorageTab() {
                                 <div className="flex flex-col gap-3">
                                     {level !== "ok" ? (
                                         <InlineEmpty icon={TriangleAlert}>
-                                            {t("backups.stale", { hours: formatNumber(26, locale) })}
+                                            {t("backups.stale", { hours: f.number(26) })}
                                         </InlineEmpty>
                                     ) : null}
                                     <Facts
                                         items={[
                                             {
                                                 label: t("backups.finished"),
-                                                value: formatDateTime(backups.last.finished_at, locale),
+                                                value: f.dateTime(backups.last.finished_at),
                                             },
                                             {
                                                 label: t("backups.age"),
-                                                value: formatDuration((backups.age_hours ?? 0) * 3600, locale),
+                                                value: f.duration((backups.age_hours ?? 0) * 3600),
                                             },
                                             {
                                                 label: t("backups.size"),
-                                                value: backups.last.size_bytes
-                                                    ? formatBytes(backups.last.size_bytes, locale)
-                                                    : "—",
+                                                value: backups.last.size_bytes ? f.bytes(backups.last.size_bytes) : "—",
                                             },
                                             {
                                                 label: t("backups.files"),
-                                                value: <bdi dir="ltr">{backups.last.files.join(", ") || "—"}</bdi>,
+                                                value: <Mono className="text-sm">{backups.last.files.join(", ") || "—"}</Mono>,
+                                                title: backups.last.files.join("\n"),
                                             },
                                             { label: t("backups.encrypted"), value: backups.last.encrypted ? t("yes") : t("no") },
                                             { label: t("backups.offbox"), value: backups.last.offbox ? t("yes") : t("no") },
@@ -203,7 +211,7 @@ export function StorageTab() {
                 description={t("chart.mediaHint")}
                 series={pickSeries(series.data?.series, "storage.media_bytes", undefined, t("chart.media"))}
                 range={range}
-                format={(v) => formatBytes(v, locale)}
+                format={(v) => f.bytes(v)}
                 loading={series.isLoading}
             />
         </div>

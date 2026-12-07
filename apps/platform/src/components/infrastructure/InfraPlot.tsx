@@ -111,7 +111,7 @@ export interface PlotProps {
 /** One plot: a graded area (with `band`), a single area, or categorical lines. */
 export function InfraPlot({ series, rows, range, format, top, band, height, compact = false }: PlotProps) {
     const locale = useLocale();
-    const t = useTranslations("Infra");
+    const t = useTranslations("Monitoring");
     const reduce = useReducedMotion();
     const id = `infra-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
     const tick = tickFormatter(range, locale);

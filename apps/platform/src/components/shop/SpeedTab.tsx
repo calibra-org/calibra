@@ -7,7 +7,7 @@ import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { formatPercent } from "#/components/infrastructure/format";
 import { InfraChart } from "#/components/infrastructure/InfraChart";
 import type { ChartSeries } from "#/components/infrastructure/InfraChart";
-import { SortableTable } from "#/components/infrastructure/primitives";
+import { SortableTable } from "#/components/infrastructure/shared";
 import { Panel } from "#/components/Panel";
 import { StatGrid, StatTile } from "#/components/StatTile";
 import { Button } from "#/components/ui/button";

@@ -1,21 +1,22 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { bandFor } from "#/components/charts/severity";
 import { Panel } from "#/components/Panel";
 import { StatGrid, StatTile } from "#/components/StatTile";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Activity, Archive, Boxes, Cpu, Database, Gauge, HardDrive, Inbox, MemoryStick, Timer } from "#/icons";
-import { formatBytes, formatCount, formatDateTime, formatNumber } from "#/lib/format";
 import { useInfraSeries } from "#/lib/queries";
 import { routes } from "#/lib/routes";
 import type { InfraCheck, InfraLevel, InfraOverview } from "#/lib/types";
+import { cn } from "#/lib/utils";
 
-import { formatDecimal, formatDuration, formatMs, formatPercent } from "./format";
+import { parseImage, shortDigest } from "./format";
 import { IncidentTimeline } from "./IncidentTimeline";
 import { InfraChart, pickSeries } from "./InfraChart";
-import { Facts, LevelPill, SortableTable, Unavailable, UsageBar, useInfraLive } from "./primitives";
+import { Facts, Mono, Unavailable, useInfraFormat, useInfraLive } from "./primitives";
+import { LevelPill, SortableTable, UsageBar } from "./shared";
 
 type Tone = "default" | "warning" | "danger";
 
@@ -32,7 +33,7 @@ function checkOf(checks: InfraCheck[], key: InfraCheck["key"], label?: string): 
 /** Overview: KPI tiles from the one snapshot, host disks, build info and the headline charts. */
 export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
     const t = useTranslations("Infra");
-    const locale = useLocale();
+    const f = useInfraFormat();
     const { paused, range } = useInfraLive();
     const series = useInfraSeries("overview", range, paused);
 
@@ -61,13 +62,13 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                 <StatTile
                     label={t("tile.cpu")}
                     icon={Cpu}
-                    value={host.available ? formatPercent(host.cpu_ratio, locale) : "—"}
+                    value={host.available ? f.percent(host.cpu_ratio) : "—"}
                     sub={
                         host.available
                             ? t("tile.load", {
-                                  one: formatDecimal(host.load?.one, locale, 2),
-                                  five: formatDecimal(host.load?.five, locale, 2),
-                                  fifteen: formatDecimal(host.load?.fifteen, locale, 2),
+                                  one: f.decimal(host.load?.one, 2),
+                                  five: f.decimal(host.load?.five, 2),
+                                  fifteen: f.decimal(host.load?.fifteen, 2),
                               })
                             : t("unavailable")
                     }
@@ -77,12 +78,12 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                 <StatTile
                     label={t("tile.memory")}
                     icon={MemoryStick}
-                    value={host.available ? formatPercent(host.memory?.used_ratio, locale) : "—"}
+                    value={host.available ? f.percent(host.memory?.used_ratio) : "—"}
                     sub={
                         host.available && host.memory
                             ? t("tile.ofTotal", {
-                                  used: formatBytes(host.memory.used_bytes, locale),
-                                  total: formatBytes(host.memory.total_bytes, locale),
+                                  used: f.bytes(host.memory.used_bytes),
+                                  total: f.bytes(host.memory.total_bytes),
                               })
                             : t("unavailable")
                     }
@@ -92,10 +93,10 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                 <StatTile
                     label={t("tile.disk")}
                     icon={HardDrive}
-                    value={worstDisk ? formatPercent(worstDisk.used_ratio, locale) : "—"}
+                    value={worstDisk ? f.percent(worstDisk.used_ratio) : "—"}
                     sub={
                         worstDisk
-                            ? t("tile.freeOn", { free: formatBytes(worstDisk.free_bytes, locale), label: worstDisk.label })
+                            ? t("tile.freeOn", { free: f.bytes(worstDisk.free_bytes), label: worstDisk.label })
                             : t("unavailable")
                     }
                     tone={toneOf(worstDisk ? checkOf(checks, "disk", worstDisk.label)?.level : undefined)}
@@ -107,15 +108,15 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     value={
                         containers.available
                             ? t("tile.running", {
-                                  running: formatNumber(containers.running ?? 0, locale),
-                                  total: formatNumber(containers.total ?? 0, locale),
+                                  running: f.number(containers.running ?? 0),
+                                  total: f.number(containers.total ?? 0),
                               })
                             : "—"
                     }
                     sub={
                         containers.available
                             ? (containers.problems ?? []).length > 0
-                                ? t("tile.problems", { names: (containers.problems ?? []).join("، ") })
+                                ? t("tile.problems", { names: (containers.problems ?? []).join(", ") })
                                 : t("tile.allHealthy")
                             : t(`reason.${containers.reason ?? "error"}`)
                     }
@@ -126,12 +127,12 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                 <StatTile
                     label={t("tile.dbSize")}
                     icon={Database}
-                    value={postgres.available && postgres.size_bytes != null ? formatBytes(postgres.size_bytes, locale) : "—"}
+                    value={postgres.available && postgres.size_bytes != null ? f.bytes(postgres.size_bytes) : "—"}
                     sub={
                         postgres.available && postgres.connections
                             ? t("tile.connections", {
-                                  used: formatNumber(postgres.connections.total, locale),
-                                  max: formatNumber(postgres.max_connections ?? 0, locale),
+                                  used: f.number(postgres.connections.total),
+                                  max: f.number(postgres.max_connections ?? 0),
                               })
                             : t("unavailable")
                     }
@@ -142,11 +143,11 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                 <StatTile
                     label={t("tile.redis")}
                     icon={Gauge}
-                    value={redis.available ? formatBytes(redis.used_memory_bytes ?? 0, locale) : "—"}
+                    value={redis.available ? f.bytes(redis.used_memory_bytes ?? 0) : "—"}
                     sub={
                         redis.available
                             ? redis.max_memory_bytes
-                                ? t("tile.ofMax", { max: formatBytes(redis.max_memory_bytes, locale) })
+                                ? t("tile.ofMax", { max: f.bytes(redis.max_memory_bytes) })
                                 : t("tile.noMax")
                             : t(`reason.${redis.reason ?? "error"}`)
                     }
@@ -157,12 +158,8 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                 <StatTile
                     label={t("tile.backlog")}
                     icon={Inbox}
-                    value={backlog === null ? "—" : formatCount(backlog, locale)}
-                    sub={
-                        oldest && oldest.value
-                            ? t("tile.oldest", { age: formatDuration(oldest.value, locale) })
-                            : t("tile.noBacklog")
-                    }
+                    value={backlog === null ? "—" : f.count(backlog)}
+                    sub={oldest && oldest.value ? t("tile.oldest", { age: f.duration(oldest.value) }) : t("tile.noBacklog")}
                     tone={toneOf(oldest?.level)}
                     empty={backlog === null}
                     href={routes.infrastructure.generate(undefined, { tab: "queues" })}
@@ -170,8 +167,8 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                 <StatTile
                     label={t("tile.requests")}
                     icon={Activity}
-                    value={t("tile.perSec", { value: formatDecimal(reqs.rate_per_sec, locale, 1) })}
-                    sub={t("tile.p95", { p95: formatMs(reqs.p95_ms, locale), errors: formatPercent(reqs.error_rate, locale, 1) })}
+                    value={t("tile.perSec", { value: f.decimal(reqs.rate_per_sec, 1) })}
+                    sub={t("tile.p95", { p95: f.ms(reqs.p95_ms), errors: f.percent(reqs.error_rate, 1) })}
                     tone={toneOf(checkOf(checks, "error_rate")?.level)}
                 />
                 <StatTile
@@ -180,14 +177,14 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     value={
                         backups.available
                             ? backups.last
-                                ? t("tile.ago", { age: formatDuration((backups.age_hours ?? 0) * 3600, locale) })
+                                ? t("tile.ago", { age: f.duration((backups.age_hours ?? 0) * 3600) })
                                 : t("tile.never")
                             : "—"
                     }
                     sub={
                         backups.available
                             ? backups.last?.size_bytes
-                                ? formatBytes(backups.last.size_bytes, locale)
+                                ? f.bytes(backups.last.size_bytes)
                                 : t("tile.noBackup")
                             : t(`reason.${backups.reason ?? "error"}`)
                     }
@@ -198,29 +195,25 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                 <StatTile
                     label={t("tile.media")}
                     icon={HardDrive}
-                    value={storage.available ? formatBytes(storage.bytes ?? 0, locale) : "—"}
-                    sub={
-                        storage.available
-                            ? t("tile.objects", { count: formatNumber(storage.objects ?? 0, locale) })
-                            : t("unavailable")
-                    }
+                    value={storage.available ? f.bytes(storage.bytes ?? 0) : "—"}
+                    sub={storage.available ? t("tile.objects", { count: f.number(storage.objects ?? 0) }) : t("unavailable")}
                     empty={!storage.available}
                     href={routes.infrastructure.generate(undefined, { tab: "storage" })}
                 />
                 <StatTile
                     label={t("tile.uptime")}
                     icon={Timer}
-                    value={host.available ? formatDuration(host.uptime_seconds, locale) : "—"}
-                    sub={t("tile.apiUptime", { uptime: formatDuration(app.uptime_seconds, locale) })}
+                    value={host.available ? f.duration(host.uptime_seconds) : "—"}
+                    sub={t("tile.apiUptime", { uptime: f.duration(app.uptime_seconds) })}
                     empty={!host.available}
                 />
                 <StatTile
                     label={t("tile.tps")}
                     icon={Database}
-                    value={postgres.available && postgres.tps != null ? formatDecimal(postgres.tps, locale, 1) : "—"}
+                    value={postgres.available && postgres.tps != null ? f.decimal(postgres.tps, 1) : "—"}
                     sub={
                         postgres.available
-                            ? t("tile.cacheHit", { ratio: formatPercent(postgres.cache_hit_ratio, locale, 1) })
+                            ? t("tile.cacheHit", { ratio: f.percent(postgres.cache_hit_ratio, 1) })
                             : t("unavailable")
                     }
                     empty={!postgres.available || postgres.tps == null}
@@ -234,7 +227,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     title={t("chart.cpu")}
                     series={pickSeries(all, "host.cpu_ratio", undefined, t("chart.cpu"))}
                     range={range}
-                    format={(v) => formatPercent(v, locale)}
+                    format={(v) => f.percent(v)}
                     loading={series.isLoading}
                     yMax={1}
                     band={bandFor(bands, "host.cpu_ratio")}
@@ -243,7 +236,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     title={t("chart.memory")}
                     series={pickSeries(all, "host.mem_ratio", undefined, t("chart.memory"))}
                     range={range}
-                    format={(v) => formatPercent(v, locale)}
+                    format={(v) => f.percent(v)}
                     loading={series.isLoading}
                     yMax={1}
                     band={bandFor(bands, "host.mem_ratio")}
@@ -252,7 +245,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     title={t("chart.disk")}
                     series={pickSeries(all, "host.disk_ratio", "disk", "disk")}
                     range={range}
-                    format={(v) => formatPercent(v, locale)}
+                    format={(v) => f.percent(v)}
                     loading={series.isLoading}
                     yMax={1}
                     band={bandFor(bands, "host.disk_ratio")}
@@ -261,14 +254,14 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     title={t("chart.requests")}
                     series={pickSeries(all, "http.rate", undefined, t("chart.requests"))}
                     range={range}
-                    format={(v) => formatDecimal(v, locale, 2)}
+                    format={(v) => f.decimal(v, 2)}
                     loading={series.isLoading}
                 />
                 <InfraChart
                     title={t("chart.p95")}
                     series={pickSeries(all, "http.p95_ms", undefined, t("chart.p95"))}
                     range={range}
-                    format={(v) => formatMs(v, locale)}
+                    format={(v) => f.ms(v)}
                     loading={series.isLoading}
                     band={bandFor(bands, "http.p95_ms")}
                 />
@@ -276,7 +269,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     title={t("chart.errorRate")}
                     series={pickSeries(all, "http.error_rate", undefined, t("chart.errorRate"))}
                     range={range}
-                    format={(v) => formatPercent(v, locale, 1)}
+                    format={(v) => f.percent(v, 1)}
                     yFloor={0.05}
                     loading={series.isLoading}
                     band={bandFor(bands, "http.error_rate")}
@@ -291,22 +284,32 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                                 const level = checkOf(checks, "disk", disk.label)?.level ?? "unknown";
                                 return (
                                     <li key={disk.path} className="flex flex-col gap-1.5">
-                                        <div className="flex items-center justify-between gap-3 text-sm">
-                                            <span className="min-w-0 truncate">
-                                                <bdi className="font-medium">{disk.label}</bdi>{" "}
-                                                <bdi className="text-muted-foreground text-xs" dir="ltr">
-                                                    {disk.path}
-                                                </bdi>
+                                        <div className="flex items-baseline justify-between gap-3 text-sm">
+                                            <span className="flex min-w-0 items-baseline gap-2">
+                                                <span className="font-medium">{disk.label}</span>
+                                                <Mono className="text-muted-foreground">{disk.path}</Mono>
                                             </span>
-                                            <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-                                                {t("disks.usage", {
-                                                    used: formatBytes(disk.used_bytes, locale),
-                                                    total: formatBytes(disk.total_bytes, locale),
-                                                    ratio: formatPercent(disk.used_ratio, locale),
-                                                })}
+                                            <span className="shrink-0 text-xs tabular-nums">
+                                                <span
+                                                    className={cn(
+                                                        "font-medium",
+                                                        level === "critical" && "text-danger",
+                                                        level === "warning" && "text-warning",
+                                                    )}
+                                                >
+                                                    {f.percent(disk.used_ratio)}
+                                                </span>
+                                                <span className="text-muted-foreground">
+                                                    {" · "}
+                                                    {t("disks.usage", {
+                                                        used: f.bytes(disk.used_bytes),
+                                                        total: f.bytes(disk.total_bytes),
+                                                        free: f.bytes(disk.free_bytes),
+                                                    })}
+                                                </span>
                                             </span>
                                         </div>
-                                        <UsageBar ratio={disk.used_ratio} level={level} />
+                                        <UsageBar ratio={disk.used_ratio} level={level === "unknown" ? "ok" : level} />
                                     </li>
                                 );
                             })}
@@ -319,42 +322,67 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     <div className="flex flex-col gap-4">
                         <Facts
                             items={[
-                                { label: t("app.version"), value: <bdi dir="ltr">{app.version ?? "—"}</bdi> },
-                                { label: t("app.node"), value: <bdi dir="ltr">{app.node_version}</bdi> },
-                                { label: t("app.environment"), value: <bdi dir="ltr">{app.environment}</bdi> },
-                                { label: t("app.memory"), value: formatBytes(app.rss_bytes, locale) },
-                                { label: t("app.generated"), value: formatDateTime(data.generated_at, locale) },
+                                { label: t("app.version"), value: <Mono className="text-sm">{app.version ?? "—"}</Mono> },
+                                { label: t("app.node"), value: <Mono className="text-sm">{app.node_version}</Mono> },
+                                { label: t("app.environment"), value: app.environment },
+                                { label: t("app.memory"), value: f.bytes(app.rss_bytes) },
+                                { label: t("app.generated"), value: f.dateTime(data.generated_at) },
                             ]}
                         />
-                        {app.images && app.images.length > 0 ? (
-                            <SortableTable
-                                label={t("app.images")}
-                                rows={app.images}
-                                rowKey={(r) => r.service}
-                                columns={[
-                                    { key: "service", header: t("app.service"), cell: (r) => <bdi dir="ltr">{r.service}</bdi> },
-                                    {
-                                        key: "tag",
-                                        header: t("app.tag"),
-                                        cell: (r) => (
-                                            <bdi dir="ltr" className="font-mono text-xs">
-                                                {(r.revision ?? r.tag ?? "—").slice(0, 12)}
-                                            </bdi>
-                                        ),
-                                    },
-                                    {
-                                        key: "state",
-                                        header: t("app.state"),
-                                        cell: (r) => (
-                                            <LevelPill level={r.state === "running" ? "ok" : "warning"}>{r.state}</LevelPill>
-                                        ),
-                                    },
-                                ]}
-                            />
-                        ) : null}
                     </div>
                 </Panel>
             </div>
+
+            {app.images && app.images.length > 0 ? (
+                <Panel title={t("app.images")} description={t("app.imagesHint")} flush>
+                    <SortableTable
+                        label={t("app.images")}
+                        rows={app.images}
+                        rowKey={(r) => r.service}
+                        initialSort={{ key: "service", dir: "asc" }}
+                        pin={(r) => (r.state === "running" ? 1 : 0)}
+                        columns={[
+                            {
+                                key: "service",
+                                header: t("app.service"),
+                                sortValue: (r) => r.service,
+                                cell: (r) => <span className="font-medium">{r.service}</span>,
+                            },
+                            {
+                                key: "image",
+                                header: t("app.image"),
+                                sortValue: (r) => r.image,
+                                cell: (r) => {
+                                    const ref = parseImage(r.image, r.tag);
+                                    return (
+                                        <Mono title={ref.full} className="max-w-80">
+                                            {ref.digest ? shortDigest(ref.digest) : ref.name}
+                                            {ref.tag ? <span className="text-muted-foreground">:{ref.tag}</span> : null}
+                                        </Mono>
+                                    );
+                                },
+                            },
+                            {
+                                key: "revision",
+                                header: t("app.revision"),
+                                sortValue: (r) => r.revision,
+                                cell: (r) =>
+                                    r.revision ? (
+                                        <Mono title={r.revision}>{r.revision.slice(0, 12)}</Mono>
+                                    ) : (
+                                        <span className="text-faint">—</span>
+                                    ),
+                            },
+                            {
+                                key: "state",
+                                header: t("app.state"),
+                                sortValue: (r) => r.state,
+                                cell: (r) => <LevelPill level={r.state === "running" ? "ok" : "warning"}>{r.state}</LevelPill>,
+                            },
+                        ]}
+                    />
+                </Panel>
+            ) : null}
         </div>
     );
 }

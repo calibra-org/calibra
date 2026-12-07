@@ -20,17 +20,26 @@ function files(dir: string): string[] {
     });
 }
 
-/** The namespaces a route file ships itself: every `<ClientMessages namespaces={[…]}>` literal in it. */
-function ownNamespaces(file: string): string[] {
+function namespacesOf(file: string, component: "ClientMessages" | "EnglishOnly"): string[] {
     const text = readFileSync(file, "utf8");
-    return [...text.matchAll(/<ClientMessages\s+namespaces=\{\[([^\]]*)\]\}/g)].flatMap((m) =>
+    return [...text.matchAll(new RegExp(`<${component}\\s+namespaces=\\{\\[([^\\]]*)\\]\\}`, "g"))].flatMap((m) =>
         [...m[1]!.matchAll(/"([^"]+)"/g)].map((n) => n[1]!),
     );
 }
 
+/** The namespaces a route file ships itself: every `<ClientMessages namespaces={[…]}>` literal in it. */
+function ownNamespaces(file: string): string[] {
+    return namespacesOf(file, "ClientMessages");
+}
+
+/** The namespaces a route file ships from the English catalog: every `<EnglishOnly namespaces={[…]}>` literal. */
+function englishNamespaces(file: string): string[] {
+    return namespacesOf(file, "EnglishOnly");
+}
+
 /** Everything the browser holds for a route file: the root set, the shell set (signed-in and print routes), every layout above it, and its own. */
 function provided(file: string): string[] {
-    const out: string[] = [...CONSOLE_ROOT_MESSAGES, ...ownNamespaces(file)];
+    const out: string[] = [...CONSOLE_ROOT_MESSAGES, ...ownNamespaces(file), ...englishNamespaces(file)];
     if (/[\\/]\((authenticated|print)\)[\\/]/.test(file)) out.push(...CONSOLE_SHELL_MESSAGES);
     let dir = path.dirname(file);
     while (dir.startsWith(TREE)) {
@@ -73,6 +82,15 @@ describe("console client messages", () => {
             dotted.split(".").reduce<unknown>((v, k) => (v as Record<string, unknown>)?.[k], catalog);
         const listed = [...CONSOLE_ROOT_MESSAGES, ...CONSOLE_SHELL_MESSAGES, ...files(TREE).flatMap(ownNamespaces)];
         expect(listed.filter((n) => resolve(n) === undefined)).toEqual([]);
+    });
+
+    it("English-only pages ship namespaces the English catalog has, and the Persian one never translates them", () => {
+        const english = JSON.parse(readFileSync(path.join(process.cwd(), "messages/en.json"), "utf8")) as Record<string, unknown>;
+        const shipped = files(TREE).flatMap(englishNamespaces);
+        expect(shipped).toContain("Infra");
+        expect(shipped.filter((n) => english[n] === undefined)).toEqual([]);
+        /** Ops copy lives in English only (`apps/platform/AGENTS.md` → "Ops pages are English-only"). */
+        expect(catalog.Infra, "Infra is English-only: do not add it to fa.json").toBeUndefined();
     });
 
     it("never ships the whole catalog, and keeps page copy out of the shell", () => {

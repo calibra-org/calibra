@@ -1,53 +1,28 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
-import { levelOf } from "#/components/charts/severity";
-import { SeverityMarker } from "#/components/charts/SeverityMarker";
 import { Panel } from "#/components/Panel";
 import { RatedVital } from "#/components/shop/vitals-parts";
 import { Sparkline } from "#/components/Sparkline";
 import { StatGrid, StatTile } from "#/components/StatTile";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Activity, Database, HardDrive, TriangleAlert } from "#/icons";
-import { formatBytes, formatCount, formatDateTime, formatMoneyCompact, formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { formatMoneyCompact } from "#/lib/format";
+import { RouteLink } from "#/lib/i18n/english-scope";
 import { useFleetVitals, useInfraTenants } from "#/lib/queries";
 import { routes } from "#/lib/routes";
-import type { InfraTenantUsage, InfraThreshold } from "#/lib/types";
+import type { InfraTenantUsage } from "#/lib/types";
 import { cn } from "#/lib/utils";
 import { vitalChangePct } from "#/lib/vitals";
 
-import { formatMs, formatPercent } from "./format";
-import { SortableTable, Unavailable, useInfraLive } from "./primitives";
+import { Unavailable, useInfraFormat, useInfraLive } from "./primitives";
+import { GradedValue, SortableTable } from "./shared";
 
 /** Categorical slots for the share bars; a shop keeps its slot by id order (colour follows the entity). */
 const SLOT_BG = ["bg-viz-1", "bg-viz-2", "bg-viz-3", "bg-viz-4", "bg-viz-5"];
 const SHARE_SHOPS = 4;
-
-/** A graded figure: the value in text ink, plus the status shape + word when it is past a threshold. */
-export function GradedValue({ text, value, band }: { text: string; value: number | null; band: InfraThreshold | undefined }) {
-    const t = useTranslations("Infra");
-    const level = levelOf(value, band);
-    const flagged = level === "warning" || level === "critical";
-    return (
-        <span className="inline-flex items-center justify-end gap-1.5">
-            {flagged ? (
-                <span
-                    className={cn(
-                        "inline-flex items-center gap-1 text-xs",
-                        level === "critical" ? "text-danger" : "text-warning",
-                    )}
-                >
-                    <SeverityMarker level={level} className="size-2.5" />
-                    <span className="sr-only">{t(`level.${level}`)}</span>
-                </span>
-            ) : null}
-            <span className={cn(flagged && "font-medium")}>{text}</span>
-        </span>
-    );
-}
 
 /**
  * Stacked share of one resource across the {@link SHARE_SHOPS} heaviest shops + everyone else.
@@ -66,7 +41,7 @@ function ShareBar({
     format: (n: number) => string;
 }) {
     const t = useTranslations("Infra");
-    const locale = useLocale();
+    const f = useInfraFormat();
     const shown = parts.reduce((s, p) => s + p.value, 0);
     const rest = Math.max(0, total - shown);
     const top = parts[0];
@@ -76,7 +51,7 @@ function ShareBar({
                 <span className="font-medium">{label}</span>
                 <span className="text-muted-foreground tabular-nums">
                     {total > 0 && top
-                        ? t("shops.topShare", { share: formatPercent(top.value / total, locale), total: format(total) })
+                        ? t("shops.topShare", { share: f.percent(top.value / total), total: format(total) })
                         : format(total)}
                 </span>
             </div>
@@ -109,7 +84,7 @@ function ShareBar({
  */
 export function ShopsTab() {
     const t = useTranslations("Infra");
-    const locale = useLocale();
+    const f = useInfraFormat();
     const { paused, range } = useInfraLive();
     const query = useInfraTenants(range, paused);
     const data = query.data;
@@ -167,30 +142,25 @@ export function ShopsTab() {
                 <StatTile
                     label={t("shops.requests")}
                     icon={Activity}
-                    value={formatCount(share.totals.requests, locale)}
+                    value={f.count(share.totals.requests)}
                     sub={
                         busiest && busiest.requests > 0
                             ? t("shops.busiest", { name: busiest.name })
                             : t(`shops.rangeOf.${data.range}`)
                     }
                 />
-                <StatTile
-                    label={t("shops.db")}
-                    icon={Database}
-                    value={formatBytes(share.totals.db, locale)}
-                    sub={t("shops.dbEstimate")}
-                />
+                <StatTile label={t("shops.db")} icon={Database} value={f.bytes(share.totals.db)} sub={t("shops.dbEstimate")} />
                 <StatTile
                     label={t("shops.media")}
                     icon={HardDrive}
-                    value={formatBytes(share.totals.media, locale)}
-                    sub={t("shops.shopsCount", { count: formatNumber(data.items.length, locale) })}
+                    value={f.bytes(share.totals.media)}
+                    sub={t("shops.shopsCount", { count: f.number(data.items.length) })}
                 />
                 <StatTile
                     label={t("shops.flagged")}
                     icon={TriangleAlert}
-                    value={formatCount(flagged.length, locale)}
-                    sub={flagged.length > 0 ? flagged.map((i) => i.name).join("، ") : t("shops.noneFlagged")}
+                    value={f.count(flagged.length)}
+                    sub={flagged.length > 0 ? flagged.map((i) => i.name).join(", ") : t("shops.noneFlagged")}
                     tone={flagged.some((i) => i.level === "critical") ? "danger" : flagged.length > 0 ? "warning" : "default"}
                 />
             </StatGrid>
@@ -222,19 +192,19 @@ export function ShopsTab() {
                             label={t("shops.db")}
                             total={share.totals.db}
                             parts={parts((i) => i.db_bytes)}
-                            format={(n) => formatBytes(n, locale)}
+                            format={(n) => f.bytes(n)}
                         />
                         <ShareBar
                             label={t("shops.media")}
                             total={share.totals.media}
                             parts={parts((i) => i.media_bytes)}
-                            format={(n) => formatBytes(n, locale)}
+                            format={(n) => f.bytes(n)}
                         />
                         <ShareBar
                             label={t("shops.requests")}
                             total={share.totals.requests}
                             parts={parts((i) => i.requests)}
-                            format={(n) => formatCount(n, locale)}
+                            format={(n) => f.count(n)}
                         />
                     </div>
                 </Panel>
@@ -243,9 +213,7 @@ export function ShopsTab() {
             <Panel
                 title={t("shops.title")}
                 description={
-                    data.usage_sampled_at
-                        ? t("shops.hint", { at: formatDateTime(data.usage_sampled_at, locale) })
-                        : t("shops.hintNoSnapshot")
+                    data.usage_sampled_at ? t("shops.hint", { at: f.dateTime(data.usage_sampled_at) }) : t("shops.hintNoSnapshot")
                 }
                 flush
             >
@@ -260,15 +228,13 @@ export function ShopsTab() {
                             header: t("shops.shop"),
                             sortValue: (r) => r.name,
                             cell: (r) => (
-                                <Link
+                                <RouteLink
                                     href={routes.tenants.detail.generate({ id: r.tenant_id }, { tab: "usage" })}
                                     className="flex min-w-0 flex-col outline-none hover:underline focus-visible:underline"
                                 >
                                     <bdi className="font-medium">{r.name}</bdi>
-                                    <bdi className="text-muted-foreground text-xs" dir="ltr">
-                                        {r.slug}
-                                    </bdi>
-                                </Link>
+                                    <span className="font-mono text-muted-foreground text-xs">{r.slug}</span>
+                                </RouteLink>
                             ),
                         },
                         {
@@ -281,7 +247,7 @@ export function ShopsTab() {
                                     {r.spark.some((v) => v > 0) ? (
                                         <Sparkline data={r.spark} width={64} height={20} strokeClass="stroke-chart-1" />
                                     ) : null}
-                                    <span className="min-w-12">{formatCount(r.requests, locale)}</span>
+                                    <span className="min-w-12">{f.count(r.requests)}</span>
                                 </span>
                             ),
                         },
@@ -292,7 +258,7 @@ export function ShopsTab() {
                             sortValue: (r) => r.error_rate,
                             cell: (r) => (
                                 <GradedValue
-                                    text={r.error_rate === null ? "—" : formatPercent(r.error_rate, locale, 1)}
+                                    text={r.error_rate === null ? "—" : f.percent(r.error_rate, 1)}
                                     value={r.error_rate}
                                     band={errorBand}
                                 />
@@ -305,7 +271,7 @@ export function ShopsTab() {
                             sortValue: (r) => r.avg_latency_ms,
                             cell: (r) => (
                                 <GradedValue
-                                    text={formatMs(r.avg_latency_ms, locale)}
+                                    text={f.ms(r.avg_latency_ms)}
                                     value={r.requests >= data.method.min_requests_for_rate ? r.avg_latency_ms : null}
                                     band={latencyBand}
                                 />
@@ -330,7 +296,7 @@ export function ShopsTab() {
                                                 )}
                                             >
                                                 {t(lcp.change > 0 ? "shops.speedSlower" : "shops.speedFaster", {
-                                                    percent: formatPercent(Math.abs(lcp.change) / 100, locale),
+                                                    percent: f.percent(Math.abs(lcp.change) / 100),
                                                 })}
                                             </span>
                                         ) : null}
@@ -343,21 +309,21 @@ export function ShopsTab() {
                             header: t("shops.dbShort"),
                             numeric: true,
                             sortValue: (r) => r.db_bytes,
-                            cell: (r) => formatBytes(r.db_bytes, locale),
+                            cell: (r) => f.bytes(r.db_bytes),
                         },
                         {
                             key: "media",
                             header: t("shops.mediaShort"),
                             numeric: true,
                             sortValue: (r) => r.media_bytes,
-                            cell: (r) => formatBytes(r.media_bytes, locale),
+                            cell: (r) => f.bytes(r.media_bytes),
                         },
                         {
                             key: "jobs",
                             header: t("shops.jobs"),
                             numeric: true,
                             sortValue: (r) => r.jobs,
-                            cell: (r) => formatCount(r.jobs, locale),
+                            cell: (r) => f.count(r.jobs),
                         },
                         {
                             key: "messages",
@@ -366,8 +332,8 @@ export function ShopsTab() {
                             sortValue: (r) => r.sms + r.emails,
                             cell: (r) =>
                                 t("shops.messagesValue", {
-                                    sms: formatCount(r.sms, locale),
-                                    email: formatCount(r.emails, locale),
+                                    sms: f.count(r.sms),
+                                    email: f.count(r.emails),
                                 }),
                         },
                         {
@@ -378,31 +344,31 @@ export function ShopsTab() {
                             cell: (r) =>
                                 r.payments > 0
                                     ? t("shops.paymentsValue", {
-                                          count: formatCount(r.payments, locale),
-                                          amount: formatMoneyCompact(r.payment_amount, locale),
+                                          count: f.count(r.payments),
+                                          amount: formatMoneyCompact(r.payment_amount, f.locale),
                                       })
-                                    : formatCount(0, locale),
+                                    : f.count(0),
                         },
                         {
                             key: "orders",
                             header: t("shops.orders"),
                             numeric: true,
                             sortValue: (r) => r.orders,
-                            cell: (r) => formatCount(r.orders, locale),
+                            cell: (r) => f.count(r.orders),
                         },
                         {
                             key: "products",
                             header: t("shops.products"),
                             numeric: true,
                             sortValue: (r) => r.products,
-                            cell: (r) => formatCount(r.products, locale),
+                            cell: (r) => f.count(r.products),
                         },
                         {
                             key: "customers",
                             header: t("shops.customers"),
                             numeric: true,
                             sortValue: (r) => r.customers,
-                            cell: (r) => formatCount(r.customers, locale),
+                            cell: (r) => f.count(r.customers),
                         },
                     ]}
                 />
@@ -412,14 +378,12 @@ export function ShopsTab() {
                     </summary>
                     <ul className="mt-2 flex list-disc flex-col gap-1 ps-4">
                         <li>
-                            {t("shops.methodDb", { count: formatNumber(data.method.db_tables.length, locale) })}{" "}
-                            <bdi dir="ltr" className="font-mono">
-                                {data.method.db_tables.join(", ")}
-                            </bdi>
+                            {t("shops.methodDb", { count: f.number(data.method.db_tables.length) })}{" "}
+                            <span className="font-mono">{data.method.db_tables.join(", ")}</span>
                         </li>
-                        <li>{t("shops.methodTraffic", { minutes: formatNumber(data.method.traffic_window_minutes, locale) })}</li>
-                        <li>{t("shops.methodRate", { n: formatNumber(data.method.min_requests_for_rate, locale) })}</li>
-                        <li>{t("shops.methodRecent", { hours: formatNumber(data.method.recent_hours, locale) })}</li>
+                        <li>{t("shops.methodTraffic", { minutes: f.number(data.method.traffic_window_minutes) })}</li>
+                        <li>{t("shops.methodRate", { n: f.number(data.method.min_requests_for_rate) })}</li>
+                        <li>{t("shops.methodRecent", { hours: f.number(data.method.recent_hours) })}</li>
                         <li>{t("shops.methodSpeed")}</li>
                     </ul>
                 </details>

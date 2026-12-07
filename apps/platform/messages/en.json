@@ -1083,22 +1083,15 @@
     },
     "Infra": {
         "title": "Infrastructure",
-        "subtitle": "Server, containers, database, queues and storage — read-only, refreshed every 10 seconds.",
+        "subtitle": "Server, containers, database, queues and storage. Read-only, refreshed every 10 seconds.",
         "unavailable": "Not available in this environment.",
-        "noSamples": "No samples in this range yet — the sampler records one point per minute.",
         "updatedAgo": "Updated {seconds}s ago",
         "pausedAgo": "Paused · data from {seconds}s ago",
         "pause": "Pause",
         "resume": "Resume",
-        "range": "Chart range",
         "checksLabel": "Health checks",
         "yes": "Yes",
         "no": "No",
-        "rangeOption": {
-            "1h": "1h",
-            "24h": "24h",
-            "7d": "7d"
-        },
         "tab": {
             "overview": "Overview",
             "containers": "Containers",
@@ -1106,12 +1099,6 @@
             "queues": "Redis & queues",
             "storage": "Storage & backups",
             "shops": "Shops"
-        },
-        "level": {
-            "ok": "OK",
-            "warning": "Warning",
-            "critical": "Critical",
-            "unknown": "Unknown"
         },
         "overall": {
             "ok": "All systems normal",
@@ -1198,7 +1185,7 @@
         "disks": {
             "title": "Disks",
             "hint": "statfs of the paths configured in INFRA_DISK_PATHS.",
-            "usage": "{used} / {total} · {ratio}"
+            "usage": "{used} of {total} · {free} free"
         },
         "app": {
             "title": "Build & runtime",
@@ -1209,24 +1196,55 @@
             "generated": "Snapshot",
             "images": "Running images",
             "service": "Service",
-            "tag": "Revision",
-            "state": "State"
+            "state": "State",
+            "imagesHint": "Image and git revision of each app service (OCI labels).",
+            "image": "Image",
+            "revision": "Revision"
         },
         "containers": {
             "title": "Containers",
             "hint": "From the read-only Docker socket proxy.",
             "project": "Compose project {project}, via the read-only Docker socket proxy.",
             "empty": "No containers in this project.",
-            "name": "Service",
+            "name": "Container",
             "image": "Image",
-            "state": "State",
-            "stateHealth": "{state} · {health}",
+            "state": "Status",
             "uptime": "Uptime",
             "restarts": "Restarts",
             "cpu": "CPU",
             "memory": "Memory",
-            "network": "Network",
-            "rxTx": "↓{rx} ↑{tx}"
+            "network": "Net I/O",
+            "untagged": "untagged",
+            "revision": "Revision {revision}",
+            "restartsHint": "Times Docker restarted this container",
+            "cpuHint": "Share of the whole host's CPU",
+            "memoryHint": "Used (net of page cache) / the container's limit",
+            "networkHint": "Received ↓ and sent ↑ since the container started",
+            "rxTxLabel": "received {rx}, sent {tx}",
+            "summaryLabel": "Containers by status",
+            "totals": "All containers: CPU {cpu} · memory {memory}",
+            "status": {
+                "healthy": "healthy",
+                "running": "running",
+                "starting": "starting",
+                "unhealthy": "unhealthy",
+                "restarting": "restarting",
+                "dead": "dead",
+                "exited": "exited",
+                "exitedCode": "exited ({code})",
+                "paused": "paused",
+                "other": "{state}"
+            },
+            "bucket": {
+                "failed": "{count} failed",
+                "unhealthy": "{count} unhealthy",
+                "restarting": "{count} restarting",
+                "starting": "{count} starting",
+                "healthy": "{count} healthy",
+                "running": "{count} running (no healthcheck)",
+                "exited": "{count} exited cleanly",
+                "other": "{count} other"
+            }
         },
         "db": {
             "size": "Database size",
@@ -1267,7 +1285,8 @@
             "mean": "Mean",
             "statements_not_installed": "pg_stat_statements isn't installed in this database. See RUNBOOK → Infrastructure monitoring to enable it.",
             "statements_not_loaded": "pg_stat_statements is installed but not preloaded (shared_preload_libraries).",
-            "statements_error": "pg_stat_statements couldn't be read."
+            "statements_error": "pg_stat_statements couldn't be read.",
+            "version": "Postgres {version}"
         },
         "redis": {
             "memory": "Memory",
@@ -1279,24 +1298,42 @@
             "sinceStart": "Up {uptime}",
             "clients": "Clients",
             "blocked": "{count} blocked",
-            "ops": "Ops/s"
+            "ops": "Ops/s",
+            "title": "Redis",
+            "version": "Redis {version}: queues, cache and rate limits.",
+            "opsHint": "Commands per second"
         },
         "queues": {
             "title": "Queues",
-            "hint": "Completed jobs are kept for an hour, failed ones for 7 days.",
+            "hint": "Completed jobs are kept for an hour, failed ones for 7 days. Zeros are dimmed; anything waiting or failing stands out.",
             "queue": "Queue",
-            "pending": "Pending",
+            "pending": "Waiting",
             "active": "Running",
-            "delayed": "Delayed",
+            "delayed": "Scheduled",
             "oldest": "Oldest waiting",
             "doneHour": "Done/h",
-            "failedHour": "Failed/h"
+            "failedHour": "Failed/h",
+            "delayedHint": "Due later: delayed jobs and retries waiting out their backoff",
+            "consumers": "Consumers",
+            "consumersHint": "Live workers consuming this queue",
+            "noConsumer": "None",
+            "failedRetained": "Failed (7d)",
+            "failedRetainedHint": "Failed jobs still kept (7 days)",
+            "summary": "{waiting} waiting · {failed} failed in the last hour",
+            "empty": "No queues reported."
         },
         "workers": {
             "title": "Workers",
-            "hint": "Each worker checks in every minute.",
+            "hint": "Grouped by the queues each worker consumes. Workers check in every minute; live means heard from in the last 3 minutes.",
             "none": "No worker has checked in during the last 24 hours.",
-            "sync": "Jobs run inline (QUEUE_DRIVER=sync); there is no worker."
+            "sync": "Jobs run inline (QUEUE_DRIVER=sync); there is no worker.",
+            "noneLive": "No live worker",
+            "live": "{count, plural, one {# live} other {# live}}",
+            "lost": "{count} live · workers lost",
+            "liveTotal": "{count, plural, one {# live worker} other {# live workers}}",
+            "lastBeat": "Last heartbeat {age}",
+            "idHint": "Container id (the worker's hostname)",
+            "stopped": "{count, plural, one {# stopped worker} other {# stopped workers}} from earlier deploys or restarts · last seen {newest} to {oldest}"
         },
         "failed": {
             "title": "Failed jobs",
@@ -1316,8 +1353,10 @@
             "next": "Next run",
             "status": "Status",
             "every": "every {duration}",
-            "runs": "{count} runs",
-            "took": "took {duration}"
+            "runs": "{count, plural, one {# run} other {# runs}}",
+            "took": "took {duration}",
+            "ok": "OK",
+            "notOk": "Attention"
         },
         "storage": {
             "bytes": "Size",
@@ -1352,19 +1391,6 @@
             "files": "Files",
             "encrypted": "Encrypted",
             "offbox": "Copied off the server"
-        },
-        "severity": {
-            "warningTip": "Warning: at or above {value}",
-            "criticalTip": "Critical: at or above {value}",
-            "warning_above": "Warning at {value}",
-            "critical_above": "Critical at {value}",
-            "warning_below": "Warning below {value}",
-            "critical_below": "Critical below {value}",
-            "offScale": "(off scale)",
-            "reached": {
-                "warning": "Warning in range",
-                "critical": "Critical in range"
-            }
         },
         "shops": {
             "title": "Shops by resource usage",
@@ -1420,6 +1446,43 @@
             "resolved": "{at} · lasted {duration}",
             "ongoing": "Since {at} · {duration} so far",
             "ongoingPill": "Ongoing"
+        },
+        "copy": {
+            "label": "Copy {what}",
+            "done": "Copied {what}",
+            "failed": "Couldn't copy to the clipboard",
+            "containerName": "container name",
+            "image": "image reference",
+            "workerId": "worker id",
+            "query": "query"
+        }
+    },
+    "Monitoring": {
+        "range": "Chart range",
+        "rangeOption": {
+            "1h": "1h",
+            "24h": "24h",
+            "7d": "7d"
+        },
+        "level": {
+            "ok": "OK",
+            "warning": "Warning",
+            "critical": "Critical",
+            "unknown": "Unknown"
+        },
+        "noSamples": "No samples in this range yet — the sampler records one point per minute.",
+        "severity": {
+            "warningTip": "Warning: at or above {value}",
+            "criticalTip": "Critical: at or above {value}",
+            "warning_above": "Warning at {value}",
+            "critical_above": "Critical at {value}",
+            "warning_below": "Warning below {value}",
+            "critical_below": "Critical below {value}",
+            "offScale": "(off scale)",
+            "reached": {
+                "warning": "Warning in range",
+                "critical": "Critical in range"
+            }
         }
     },
     "Usage": {

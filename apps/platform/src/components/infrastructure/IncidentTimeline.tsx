@@ -1,20 +1,19 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
 import { SeverityMarker } from "#/components/charts/SeverityMarker";
 import { InlineEmpty, Panel } from "#/components/Panel";
 import { Skeleton } from "#/components/ui/skeleton";
 import { CheckCircle2 } from "#/icons";
-import { formatDateTime } from "#/lib/format";
 import { useInfraEvents } from "#/lib/queries";
 import type { InfraIncident, InfraRange } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 import { checkName, checkValue } from "./checks";
-import { formatDuration } from "./format";
-import { LevelPill, useInfraLive } from "./primitives";
+import { useInfraFormat, useInfraLive } from "./primitives";
+import { LevelPill } from "./shared";
 
 const RANGE_MS: Record<InfraRange, number> = { "1h": 3_600_000, "24h": 86_400_000, "7d": 7 * 86_400_000 };
 const LIST_LIMIT = 8;
@@ -54,7 +53,7 @@ function segments(incident: InfraIncident, from: number, to: number) {
  */
 export function IncidentTimeline() {
     const t = useTranslations("Infra");
-    const locale = useLocale();
+    const f = useInfraFormat();
     const { paused, range } = useInfraLive();
     const query = useInfraEvents(range, paused);
     const data = query.data;
@@ -69,11 +68,11 @@ export function IncidentTimeline() {
 
     const ticks = useMemo(() => {
         const fmt = new Intl.DateTimeFormat(
-            locale === "fa" ? "fa-IR" : "en-US",
+            f.locale === "fa" ? "fa-IR" : "en-US",
             range === "7d" ? { weekday: "short" } : { hour: "2-digit", minute: "2-digit", hour12: false },
         );
         return [0, 0.25, 0.5, 0.75, 1].map((p) => ({ p, label: fmt.format(new Date(from + p * (to - from))) }));
-    }, [from, to, locale, range]);
+    }, [from, to, f.locale, range]);
 
     return (
         <Panel
@@ -127,7 +126,7 @@ export function IncidentTimeline() {
 
                     <ol className="flex flex-col divide-y divide-border-subtle border-border-subtle border-t">
                         {(data.incidents ?? []).slice(0, LIST_LIMIT).map((incident) => {
-                            const figure = checkValue(incident.check, incident.peak_value, locale);
+                            const figure = checkValue(incident.check, incident.peak_value, f.locale);
                             return (
                                 <li
                                     key={`${incident.id}-${incident.started_at}`}
@@ -145,12 +144,12 @@ export function IncidentTimeline() {
                                         <span className="text-muted-foreground text-xs">
                                             {incident.resolved_at
                                                 ? t("incidents.resolved", {
-                                                      at: formatDateTime(incident.started_at, locale),
-                                                      duration: formatDuration(incident.duration_seconds, locale),
+                                                      at: f.dateTime(incident.started_at),
+                                                      duration: f.duration(incident.duration_seconds),
                                                   })
                                                 : t("incidents.ongoing", {
-                                                      at: formatDateTime(incident.started_at, locale),
-                                                      duration: formatDuration(incident.duration_seconds, locale),
+                                                      at: f.dateTime(incident.started_at),
+                                                      duration: f.duration(incident.duration_seconds),
                                                   })}
                                         </span>
                                     </div>

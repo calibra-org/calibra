@@ -12,7 +12,7 @@ import type { InfraRange, InfraSeries, InfraThreshold } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 import type { PlotProps } from "./InfraPlot";
-import { LevelPill } from "./primitives";
+import { LevelPill } from "./shared";
 
 /**
  * recharts (+ d3) is the console's heaviest dependency: the plot is its own chunk, downloaded
@@ -104,7 +104,7 @@ function BandLegend({
     format: (value: number) => string;
     seriesLabel?: string;
 }) {
-    const t = useTranslations("Infra");
+    const t = useTranslations("Monitoring");
     const op = band.direction === "below" ? "below" : "above";
     const item = (level: "warning" | "critical", value: number) => (
         <li className="flex items-center gap-1.5">
@@ -148,8 +148,9 @@ function BandLegend({
  *   legend. Several series WITH a band (disks, queues) become small multiples, one graded plot per
  *   series on a shared y-scale, so status colour never has to share a chart with series colour.
  *
- * Hovering shows a crosshair tooltip with every value at that bucket. Ticks and tooltip are
- * localized (Persian digits + Jalali dates under `fa`). With no samples yet the plot area says so.
+ * Hovering shows a crosshair tooltip with every value at that bucket. Ticks and tooltip follow the
+ * locale (English on the Infrastructure page; Persian digits + Jalali dates on the shop page under
+ * `fa`). With no samples yet the plot area says so.
  */
 export function InfraChart({
     title,
@@ -183,7 +184,7 @@ export function InfraChart({
     /** Empty-state text when the default ("the sampler records one point per minute") doesn't fit. */
     emptyText?: string;
 }) {
-    const t = useTranslations("Infra");
+    const t = useTranslations("Monitoring");
     const ordered = useMemo(() => [...series].sort((a, b) => a.id.localeCompare(b.id)), [series]);
     const step = stepMs ?? STEP_MS[range];
     const rows = useMemo(() => toRows(ordered, step), [ordered, step]);
@@ -208,41 +209,43 @@ export function InfraChart({
         );
     } else if (faceted) {
         body = (
-            <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-                {ordered.map((s) => {
-                    const own = worstOf(
-                        rows.map((r) => r[s.id]),
-                        band,
-                    );
-                    return (
-                        <div key={s.id} className="flex min-w-0 flex-col gap-1">
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                                <bdi className="truncate font-medium">{s.label}</bdi>
-                                {own === "warning" || own === "critical" ? (
-                                    <span
-                                        className={cn(
-                                            "inline-flex items-center gap-1 font-medium",
-                                            own === "critical" ? "text-danger" : "text-warning",
-                                        )}
-                                    >
-                                        <SeverityMarker level={own} className="size-2.5" />
-                                        {t(`level.${own}`)}
-                                    </span>
-                                ) : null}
+            <div className="@container">
+                <div className="grid gap-x-4 gap-y-3 @md:grid-cols-2 @4xl:grid-cols-3">
+                    {ordered.map((s) => {
+                        const own = worstOf(
+                            rows.map((r) => r[s.id]),
+                            band,
+                        );
+                        return (
+                            <div key={s.id} className="flex min-w-0 flex-col gap-1">
+                                <div className="flex items-center justify-between gap-2 text-xs">
+                                    <bdi className="truncate font-medium">{s.label}</bdi>
+                                    {own === "warning" || own === "critical" ? (
+                                        <span
+                                            className={cn(
+                                                "inline-flex items-center gap-1 font-medium",
+                                                own === "critical" ? "text-danger" : "text-warning",
+                                            )}
+                                        >
+                                            <SeverityMarker level={own} className="size-2.5" />
+                                            {t(`level.${own}`)}
+                                        </span>
+                                    ) : null}
+                                </div>
+                                <Plot
+                                    series={[s]}
+                                    rows={rows}
+                                    range={range}
+                                    format={format}
+                                    top={top}
+                                    band={band}
+                                    height="h-32"
+                                    compact
+                                />
                             </div>
-                            <Plot
-                                series={[s]}
-                                rows={rows}
-                                range={range}
-                                format={format}
-                                top={top}
-                                band={band}
-                                height="h-32"
-                                compact
-                            />
-                        </div>
-                    );
-                })}
+                        );
+                    })}
+                </div>
             </div>
         );
     } else {

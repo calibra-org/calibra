@@ -1,7 +1,7 @@
 "use client";
 
 import { SegmentedControl, SegmentedControlItem } from "@raayti/panel-kit";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useState } from "react";
 
@@ -9,8 +9,9 @@ import { checkText } from "#/components/infrastructure/checks";
 import { ContainersTab } from "#/components/infrastructure/ContainersTab";
 import { DatabaseTab } from "#/components/infrastructure/DatabaseTab";
 import { OverviewTab } from "#/components/infrastructure/OverviewTab";
-import { InfraLiveProvider, LevelPill, Unavailable, UpdatedAgo } from "#/components/infrastructure/primitives";
+import { InfraLiveProvider, Unavailable, UpdatedAgo, useInfraFormat } from "#/components/infrastructure/primitives";
 import { QueuesTab } from "#/components/infrastructure/QueuesTab";
+import { LevelPill } from "#/components/infrastructure/shared";
 import { ShopsTab } from "#/components/infrastructure/ShopsTab";
 import { StorageTab } from "#/components/infrastructure/StorageTab";
 import { PageHeader } from "#/components/PageHeader";
@@ -24,7 +25,8 @@ export const INFRA_TABS = ["overview", "shops", "containers", "database", "queue
 export const INFRA_RANGES = ["1h", "24h", "7d"] as const;
 
 /**
- * Console → Infrastructure (`/infrastructure?tab=&range=`): a read-only view of the box. The header
+ * Console → Infrastructure (`/infrastructure?tab=&range=`): a read-only view of the box, always in
+ * English (the page wraps it in `EnglishOnly`). The header
  * shows the overall level, one pill per health check (OK / warning / critical, from the API's
  * thresholds), "updated Xs ago", a pause toggle and the chart range. The overview snapshot polls
  * every 10s; polling stops while the browser tab is hidden or paused, and backs off on errors.
@@ -32,7 +34,8 @@ export const INFRA_RANGES = ["1h", "24h", "7d"] as const;
  */
 export function InfrastructureView() {
     const t = useTranslations("Infra");
-    const locale = useLocale();
+    const tm = useTranslations("Monitoring");
+    const f = useInfraFormat();
     const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(INFRA_TABS).withDefault("overview"));
     const [range, setRange] = useQueryState("range", parseAsStringLiteral(INFRA_RANGES).withDefault("1h"));
     const [paused, setPaused] = useState(false);
@@ -67,13 +70,13 @@ export function InfrastructureView() {
                                 <span>{paused ? t("resume") : t("pause")}</span>
                             </Button>
                             <SegmentedControl
-                                aria-label={t("range")}
+                                aria-label={tm("range")}
                                 value={range}
                                 onValueChange={(next) => void setRange(next === "1h" ? null : next)}
                             >
                                 {INFRA_RANGES.map((r) => (
                                     <SegmentedControlItem key={r} value={r}>
-                                        {t(`rangeOption.${r}`)}
+                                        {tm(`rangeOption.${r}`)}
                                     </SegmentedControlItem>
                                 ))}
                             </SegmentedControl>
@@ -87,9 +90,7 @@ export function InfrastructureView() {
                     <ul className="flex flex-wrap items-center gap-1.5" aria-label={t("checksLabel")}>
                         {[...flagged, ...healthy].map((check) => (
                             <li key={`${check.key}:${check.label ?? ""}`}>
-                                <LevelPill level={check.level}>
-                                    <bdi>{checkText(check, t, locale)}</bdi>
-                                </LevelPill>
+                                <LevelPill level={check.level}>{checkText(check, t, f.locale)}</LevelPill>
                             </li>
                         ))}
                     </ul>
