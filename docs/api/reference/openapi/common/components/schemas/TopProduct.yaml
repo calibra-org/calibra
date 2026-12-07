@@ -1,21 +1,26 @@
 title: TopProduct
 description: >
     One product row inside a top-sellers report. Aggregates units sold and gross revenue across
-    every line item the product appeared in within the report window. `name` is resolved from the
-    locale matching `Accept-Language` with a fallback to the order's line-item snapshot, so
-    historical bestsellers still render correctly after a rename or product deletion.
+    every line item the product appeared in within the report window. Every row has a non-empty
+    `name`, also for a trashed product or one with no translation in the request locale.
 type: object
-required: [product_id, name, units, revenue]
+required: [product_id, name, sku, units, revenue]
 properties:
     product_id:
         type: integer
         description: Primary key of the product the line items reference.
     name:
         type: string
-        description: Locale-resolved product name (or the order-time snapshot when the product was deleted / has no matching translation).
+        minLength: 1
+        description: >
+            The product's name in the `Accept-Language` locale, else in the shop's default locale
+            (Persian), else any translation, else the name on its most recent order line, else
+            `#<product_id>`. Blank names count as missing.
     sku:
         type: [string, "null"]
-        description: SKU as captured on the order line at sale time. Null only if the original product had no SKU.
+        description: >
+            The product's current SKU, else the SKU on its most recent order line that had one. Null
+            only when neither the product nor any of its lines ever had a SKU.
     units:
         type: integer
         minimum: 0

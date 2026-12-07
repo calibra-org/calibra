@@ -1,0 +1,15 @@
+title: TopCategoriesReport
+description: The top-categories leaderboard, the report window and when it was computed.
+type: object
+required: [data, range, generated_at]
+properties:
+    data:
+        type: array
+        items:
+            $ref: "./TopCategory.yaml"
+    range:
+        $ref: "./ReportRange.yaml"
+    generated_at:
+        type: string
+        format: date-time
+        description: When the numbers were computed (the answer may come from a cache of up to five minutes).

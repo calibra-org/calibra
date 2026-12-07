@@ -1,0 +1,17 @@
+title: TopProductsReport
+description: The top-products leaderboard, its window totals, the report window and when it was computed.
+type: object
+required: [data, totals, range, generated_at]
+properties:
+    data:
+        type: array
+        items:
+            $ref: "./TopProduct.yaml"
+    totals:
+        $ref: "./TopProductsTotals.yaml"
+    range:
+        $ref: "./ReportRange.yaml"
+    generated_at:
+        type: string
+        format: date-time
+        description: When the numbers were computed (the answer may come from a cache of up to five minutes).

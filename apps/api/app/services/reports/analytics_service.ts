@@ -1,5 +1,13 @@
 import { defaultLowStockThreshold, lowStockRowSql } from "#services/catalog/stock_availability";
 import {
+    fallbackLocale,
+    LATEST_NAME_SNAPSHOT_SQL,
+    LATEST_SKU_SNAPSHOT_SQL,
+    PRODUCT_NAME_LATERAL_SQL,
+    PRODUCT_NAME_SQL,
+    PRODUCT_SKU_SQL,
+} from "#services/reports/product_label";
+import {
     foldIntoBuckets,
     type IntervalUnit,
     periodBounds,
@@ -710,6 +718,98 @@ export async function computeTopCategories(
             units: n(row.units as number),
             net_sales: n(row.net_sales as number),
         })),
+        range: window.range,
+    };
+}
+
+export interface TopProductRow {
+    product_id: number;
+    name: string;
+    sku: string | null;
+    units: number;
+    revenue: number;
+}
+
+export interface TopProductsTotals {
+    /** Distinct products sold in the window: every product that could rank, not just the returned rows. */
+    products: number;
+    units: number;
+    revenue: number;
+}
+
+/**
+ * Products ranked by gross revenue over the report window, with the window's totals across every
+ * product that could rank. Only `processing` and `completed` orders count (refunded orders are
+ * left out so the ranking matches money the shop kept) and staff-placed orders are skipped, like
+ * every other report. Lines whose product was permanently deleted carry no product id and are not
+ * attributable, so they rank nowhere and are not in the totals.
+ *
+ * Names and SKUs follow {@link "#services/reports/product_label"}: a row always has a name, and a
+ * trashed product keeps its name and SKU.
+ */
+export async function computeTopProducts(
+    window: LeaderboardWindow,
+    limit: number,
+    locale: string,
+): Promise<{ data: TopProductRow[]; totals: TopProductsTotals; range: LeaderboardWindow["range"] }> {
+    const { rows } = await currentTrx().rawQuery<{ rows: Record<string, unknown>[] }>(
+        `
+        WITH agg AS (
+            SELECT
+                li.product_id,
+                SUM(li.quantity)::bigint AS units,
+                SUM(li.total)::bigint AS revenue,
+                ${LATEST_NAME_SNAPSHOT_SQL} AS snapshot_name,
+                ${LATEST_SKU_SNAPSHOT_SQL} AS snapshot_sku
+            FROM order_line_items li
+            INNER JOIN orders o ON o.id = li.order_id
+            WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff
+              AND o.status IN ('processing', 'completed')
+              AND o.created_at >= :start AND o.created_at < :end
+              AND li.product_id IS NOT NULL
+            GROUP BY li.product_id
+        ),
+        ranked AS (
+            SELECT
+                agg.*,
+                COUNT(*) OVER () AS total_products,
+                SUM(agg.units) OVER () AS total_units,
+                SUM(agg.revenue) OVER () AS total_revenue
+            FROM agg
+            ORDER BY agg.revenue DESC, agg.product_id ASC
+            LIMIT :limit
+        )
+        SELECT
+            agg.product_id,
+            ${PRODUCT_NAME_SQL} AS name,
+            ${PRODUCT_SKU_SQL} AS sku,
+            agg.units,
+            agg.revenue,
+            agg.total_products,
+            agg.total_units,
+            agg.total_revenue
+        FROM ranked agg
+        LEFT JOIN products p ON p.id = agg.product_id
+        ${PRODUCT_NAME_LATERAL_SQL}
+        ORDER BY agg.revenue DESC, agg.product_id ASC
+        `,
+        { start: window.start, end: window.end, locale, fallbackLocale: fallbackLocale(), limit },
+    );
+
+    const first = rows[0];
+    return {
+        data: rows.map((row) => ({
+            product_id: n(row.product_id as number),
+            name: row.name as string,
+            sku: (row.sku as string | null) ?? null,
+            units: n(row.units as number),
+            revenue: n(row.revenue as number),
+        })),
+        totals: {
+            products: n(first?.total_products as number | undefined),
+            units: n(first?.total_units as number | undefined),
+            revenue: n(first?.total_revenue as number | undefined),
+        },
         range: window.range,
     };
 }

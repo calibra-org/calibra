@@ -1,0 +1,21 @@
+title: TopProductsTotals
+description: >
+    Totals of the top-products window across every product that could rank, not only the returned
+    rows, so a client can show each row's share. Lines whose product was permanently deleted are not
+    attributable to a product and are not counted.
+type: object
+required: [products, units, revenue]
+properties:
+    products:
+        type: integer
+        minimum: 0
+        description: Distinct products sold in the window.
+    units:
+        type: integer
+        minimum: 0
+        description: Units sold across those products.
+    revenue:
+        $ref: "./Money.yaml"
+        description: Gross revenue across those products in Rial minor units.
+examples:
+    - { products: 42, units: 118, revenue: 96500000000 }

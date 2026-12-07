@@ -2,6 +2,14 @@ import { DateTime } from "luxon";
 
 import { AUDIENCE_TZ } from "#services/audience/rollup";
 import { defaultLowStockThreshold, lowStockRowSql } from "#services/catalog/stock_availability";
+import {
+    fallbackLocale,
+    LATEST_NAME_SNAPSHOT_SQL,
+    LATEST_SKU_SNAPSHOT_SQL,
+    PRODUCT_NAME_LATERAL_SQL,
+    PRODUCT_NAME_SQL,
+    PRODUCT_SKU_SQL,
+} from "#services/reports/product_label";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
@@ -120,7 +128,7 @@ interface SnapshotRow {
 
 interface TopRow {
     product_id: string | number;
-    name: string | null;
+    name: string;
     sku: string | null;
     units: string | number;
     revenue: string | number;
@@ -259,8 +267,8 @@ export async function computeDashboardSummary(
             SELECT li.product_id,
                    SUM(li.quantity)::int AS units,
                    SUM(li.total)::bigint AS revenue,
-                   MAX(li.name_snapshot) AS snapshot_name,
-                   MAX(li.sku_snapshot) AS sku
+                   ${LATEST_NAME_SNAPSHOT_SQL} AS snapshot_name,
+                   ${LATEST_SKU_SNAPSHOT_SQL} AS snapshot_sku
             FROM order_line_items li
             INNER JOIN orders o ON o.id = li.order_id
             WHERE o.tenant_id = :tenant AND o.deleted_at IS NULL AND NOT o.placed_by_staff
@@ -272,19 +280,19 @@ export async function computeDashboardSummary(
             LIMIT :limit
         )
         SELECT agg.product_id,
-               COALESCE(pt.name, agg.snapshot_name) AS name,
-               agg.sku,
+               ${PRODUCT_NAME_SQL} AS name,
+               ${PRODUCT_SKU_SQL} AS sku,
                agg.units,
                agg.revenue,
                img.image_url,
-               (COALESCE(p.stock_status = 'outofstock', false) OR EXISTS (
+               (COALESCE(p.deleted_at IS NULL AND p.stock_status = 'outofstock', false) OR EXISTS (
                    SELECT 1 FROM inventory_items ii
                    WHERE ii.tenant_id = :tenant AND ii.product_id = agg.product_id
                      AND ${lowStockRowSql("ii", ":threshold")}
                )) AS low_stock
         FROM agg
-        LEFT JOIN products p ON p.id = agg.product_id AND p.tenant_id = :tenant AND p.deleted_at IS NULL
-        LEFT JOIN product_translations pt ON pt.product_id = agg.product_id AND pt.locale = :locale
+        LEFT JOIN products p ON p.id = agg.product_id AND p.tenant_id = :tenant
+        ${PRODUCT_NAME_LATERAL_SQL}
         LEFT JOIN LATERAL (
             SELECT COALESCE(m.attributes->'variants'->'thumbnail'->>'url', m.url) AS image_url
             FROM product_images pi
@@ -295,7 +303,7 @@ export async function computeDashboardSummary(
         ) img ON true
         ORDER BY agg.units DESC, agg.revenue DESC, agg.product_id ASC
         `,
-        { tenant, start, to, locale, threshold, limit: TOP_PRODUCTS_LIMIT },
+        { tenant, start, to, locale, fallbackLocale: fallbackLocale(), threshold, limit: TOP_PRODUCTS_LIMIT },
     );
 
     return assembleSummary({
@@ -351,7 +359,7 @@ export function assembleSummary(input: {
     const statusRows = input.statuses.map((row) => ({ status: row.status, count: num(row.count) }));
     const top = input.top.map((row) => ({
         product_id: num(row.product_id),
-        name: row.name ?? "",
+        name: row.name,
         sku: row.sku,
         units: num(row.units),
         revenue: num(row.revenue),

@@ -7,8 +7,8 @@ type: object
 required: [product_id, name, sku, units, revenue, image_url, low_stock]
 properties:
     product_id: { type: integer }
-    name: { type: string, description: "Locale-resolved name, else the order-time snapshot." }
-    sku: { type: [string, "null"] }
+    name: { type: string, minLength: 1, description: "Resolved like `TopProduct.name`: never empty, also for a trashed product." }
+    sku: { type: [string, "null"], description: "Resolved like `TopProduct.sku`." }
     units: { type: integer, minimum: 0 }
     revenue: { $ref: "./Money.yaml" }
     image_url:

@@ -30,13 +30,7 @@ responses:
         content:
             application/json:
                 schema:
-                    type: object
-                    required: [data, range]
-                    properties:
-                        data:
-                            type: array
-                            items: { $ref: "../../../common/components/schemas/TopCategory.yaml" }
-                        range: { $ref: "../../../common/components/schemas/ReportRange.yaml" }
+                    $ref: "../../../common/components/schemas/TopCategoriesReport.yaml"
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"
     "403":

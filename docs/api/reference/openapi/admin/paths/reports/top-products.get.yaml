@@ -3,9 +3,9 @@ summary: Top-selling products (admin)
 description: >
     Ranks products by gross revenue over the report window (`date_from` / `date_to`, Tehran shop days), or a trailing `days` window ending today (default 30 days). Only `processing`
     and `completed` orders contribute — refunded / cancelled / failed / draft orders are excluded
-    so the chart matches what the merchant actually billed. Names are resolved from the locale
-    matching `Accept-Language`, falling back to the order's line-item name snapshot when no
-    translation is available (so deleted-product bestsellers still render correctly).
+    so the chart matches what the merchant actually billed, and staff-placed orders are skipped like
+    in every other report. Every row has a name (see `TopProduct.name`), and `totals` sums every
+    product that could rank, not only the returned rows.
 
     Window and result-size are capped (`days` ≤ 365, `limit` ≤ 50) to keep the aggregation
     bounded; it always scans the `order_line_items` ⋈ `orders` join, so very large windows are
@@ -37,15 +37,7 @@ responses:
         content:
             application/json:
                 schema:
-                    type: object
-                    required: [data, range]
-                    properties:
-                        data:
-                            type: array
-                            items:
-                                $ref: "../../../common/components/schemas/TopProduct.yaml"
-                        range:
-                            $ref: "../../../common/components/schemas/ReportRange.yaml"
+                    $ref: "../../../common/components/schemas/TopProductsReport.yaml"
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"
     "403":

@@ -14,6 +14,7 @@ import {
     STOCK_TABLE_DEFAULT_SORT,
     computeTaxesTable,
     computeTopCategories,
+    computeTopProducts,
     type LeaderboardWindow,
     type PaginatedRows,
     type StockStatusFilter,
@@ -31,7 +32,7 @@ import {
     type ReportPeriod,
     resolveInterval,
 } from "#services/reports/report_period";
-import { currentTenantId, currentTrx } from "#services/tenant_context";
+import { currentTenantId } from "#services/tenant_context";
 import {
     adminReportStatsValidator,
     adminDashboardValidator,
@@ -45,14 +46,6 @@ const DEFAULT_DAYS = 30;
 const DEFAULT_LIMIT = 5;
 const TABLE_PAGE_LIMIT = 25;
 const CSV_ROW_CAP = 10_000;
-
-interface TopProductRow {
-    product_id: string | number;
-    name: string;
-    sku: string | null;
-    units: string | number;
-    revenue: string | number;
-}
 
 /**
  * Admin reports — narrow, dashboard-shaped aggregations powering the `/analytics` section. These do
@@ -98,9 +91,8 @@ export default class AdminReportsController {
      * actually fulfilled or is fulfilling (`processing` + `completed`); refunded / cancelled /
      * failed / draft orders are excluded so the chart matches what hit the bank account.
      *
-     * Name is resolved from `product_translations` for the request's locale, falling back to the
-     * snapshot the order was placed with (so historical bestsellers still render even after the
-     * product is renamed or deleted).
+     * The answer carries the window's `totals` across every product that could rank and the
+     * compute time; the math and the name / SKU fallbacks are in {@link computeTopProducts}.
      */
     async topProducts(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminTopProductsValidator);
@@ -113,7 +105,7 @@ export default class AdminReportsController {
             ttl: "5m",
             grace: "1h",
             tags: [CacheTags.adminReports(currentTenantId()), CacheTags.catalogProducts(currentTenantId())],
-            factory: () => this.computeTopProducts(window, limit, locale),
+            factory: async () => ({ ...(await computeTopProducts(window, limit, locale)), generated_at: DateTime.utc().toISO() }),
         });
     }
 
@@ -133,7 +125,10 @@ export default class AdminReportsController {
                 CacheTags.catalogProducts(currentTenantId()),
                 CacheTags.catalogCategories(currentTenantId()),
             ],
-            factory: () => computeTopCategories(window, limit, locale),
+            factory: async () => ({
+                ...(await computeTopCategories(window, limit, locale)),
+                generated_at: DateTime.utc().toISO(),
+            }),
         });
     }
 
@@ -579,50 +574,5 @@ export default class AdminReportsController {
         ctx.response.header("Content-Type", "text/csv; charset=utf-8");
         ctx.response.header("Content-Disposition", `attachment; filename="${filename}.csv"`);
         return body;
-    }
-
-    private async computeTopProducts(window: LeaderboardWindow, limit: number, locale: string) {
-        const { rows } = await currentTrx().rawQuery<{ rows: TopProductRow[] }>(
-            `
-            WITH agg AS (
-                SELECT
-                    li.product_id,
-                    SUM(li.quantity)::int AS units,
-                    SUM(li.total)::bigint AS revenue,
-                    MAX(li.name_snapshot) AS snapshot_name,
-                    MAX(li.sku_snapshot) AS sku
-                FROM order_line_items li
-                INNER JOIN orders o ON o.id = li.order_id
-                WHERE o.deleted_at IS NULL
-                    AND o.status IN ('processing', 'completed')
-                    AND o.created_at >= :start AND o.created_at < :end
-                    AND li.product_id IS NOT NULL
-                GROUP BY li.product_id
-            )
-            SELECT
-                agg.product_id,
-                COALESCE(pt.name, agg.snapshot_name) AS name,
-                agg.sku,
-                agg.units,
-                agg.revenue
-            FROM agg
-            LEFT JOIN product_translations pt
-                ON pt.product_id = agg.product_id AND pt.locale = :locale
-            ORDER BY agg.revenue DESC, agg.product_id ASC
-            LIMIT :limit
-            `,
-            { start: window.start, end: window.end, locale, limit },
-        );
-
-        return {
-            data: rows.map((row) => ({
-                product_id: Number(row.product_id),
-                name: row.name ?? "",
-                sku: row.sku,
-                units: Number(row.units),
-                revenue: Number(row.revenue),
-            })),
-            range: window.range,
-        };
     }
 }
