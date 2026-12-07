@@ -16,6 +16,7 @@ import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { loadAdminOrder } from "#services/admin_order_loader";
+import { GRANT_TRACKING_NUMBER_RE, grantOf, refuseForGrant } from "#services/ai/field_refusals";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { orderNotifications } from "#services/messaging/order_notifications";
 import { withRefundedTotal } from "#services/order_refunded_total";
@@ -263,6 +264,7 @@ export default class AdminOrdersController {
     async markShipped(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
         const payload = await ctx.request.validateUsing(adminOrderMarkShippedValidator);
+        assertGrantShipment(ctx, payload);
         const recordedShipment = ((order.attributes as Record<string, unknown> | null)?.shipping ?? null) as Record<
             string,
             unknown
@@ -532,12 +534,36 @@ export default class AdminOrdersController {
 }
 
 /**
+ * A grant request's shipment (`docs/mcp.md` §4.9.5, §7.7): the shopper's notification may carry a
+ * tracking number of a strict shape, never a link.
+ */
+function assertGrantShipment(ctx: HttpContext, payload: { tracking_url?: string | null; tracking_number?: string | null }): void {
+    if (!grantOf(ctx)) return;
+    if (payload.tracking_url) refuseForGrant(ctx, "tracking_url");
+    if (payload.tracking_number && !GRANT_TRACKING_NUMBER_RE.test(payload.tracking_number)) {
+        refuseForGrant(ctx, "tracking_number", "pattern");
+    }
+}
+
+/**
+ * The status changes a grant request may not make (§4.9.5): refunding (refunds are phase 2), and
+ * cancelling a paid order (phase 2, a dashboard approval). Marking paid has no status route here and
+ * stays dashboard-only (`admin.orders.markPaid`).
+ */
+function assertGrantTransition(ctx: HttpContext, order: Order, to: OrderStatus): void {
+    if (!grantOf(ctx)) return;
+    if (to === OrderStatus.Refunded) refuseForGrant(ctx, "to_status", "phase_2");
+    if (to === OrderStatus.Cancelled && isPaymentReceived(order)) refuseForGrant(ctx, "to_status", "phase_2");
+}
+
+/**
  * The free status endpoint never stands in for the named order actions (`docs/detail-pages.md`
  * §3.6 (2)): an unpaid order reaches processing only through mark-paid, refunded only through a
  * refund, and a paid order is refunded before it is cancelled. The state machine itself stays as it
  * is, so the PSP callbacks and the refund service keep driving it.
  */
 async function assertAdminTransitionAllowed(ctx: HttpContext, order: Order, to: OrderStatus): Promise<void> {
+    assertGrantTransition(ctx, order, to);
     if (to === OrderStatus.Processing && !isPaymentReceived(order)) {
         throw new OrderRuleException(
             "E_ORDER_USE_MARK_PAID",

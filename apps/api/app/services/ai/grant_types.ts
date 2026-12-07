@@ -104,6 +104,9 @@ export interface McpRequestContext {
     argsSha256?: string;
     /** `mcp_plans.id` of the plan operation this request consumed, once consumed. */
     planRowId?: number | null;
+    /** The consumed plan's tier and approval reason (an approved over-budget plan lifts its budgets). */
+    planTier?: 2 | 3 | null;
+    planApprovalReason?: string | null;
 }
 
 declare module "@adonisjs/core/http" {

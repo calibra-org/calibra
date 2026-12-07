@@ -2,6 +2,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import vine from "@vinejs/vine";
 
 import ProductBrand from "#models/product_brand";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
 import { currentTenantId } from "#services/tenant_context";
@@ -85,6 +86,7 @@ export default class AdminBrandsController {
         });
         await row.load("translations");
         await row.load("image");
+        await recordAudit({ ctx, action: "brand.create", entityKind: "brand", entityId: Number(row.id) });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         ctx.response.status(201);
         return resource(ProductBrandTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
@@ -112,6 +114,13 @@ export default class AdminBrandsController {
         });
         await row.load("translations");
         await row.load("image");
+        await recordAudit({
+            ctx,
+            action: "brand.update",
+            entityKind: "brand",
+            entityId: Number(row.id),
+            payload: { fields: Object.keys(payload) },
+        });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return resource(ProductBrandTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
@@ -120,6 +129,7 @@ export default class AdminBrandsController {
         const row = await ProductBrand.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ error: "brand_not_found" });
         await row.delete();
+        await recordAudit({ ctx, action: "brand.delete", entityKind: "brand", entityId: Number(row.id) });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return ctx.response.status(204);
     }

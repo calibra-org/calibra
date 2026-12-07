@@ -5,6 +5,7 @@ import Currency from "#models/currency";
 import Region from "#models/region";
 import type { SettingValueType } from "#models/setting";
 import { recordAudit } from "#services/admin_audit_log_service";
+import { grantOf, refuseForGrant } from "#services/ai/field_refusals";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { SUPPORTED_COUNTRIES } from "#services/currency_config_service";
 import SettingsService from "#services/settings_service";
@@ -38,6 +39,7 @@ export default class AdminSettingsGeneralController {
      */
     async update(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminGeneralSettingsUpdateValidator);
+        assertGrantGeneralSettings(ctx, payload);
 
         const [general, tax, currencies, provinces] = await Promise.all([
             this.settings.all("general"),
@@ -266,4 +268,26 @@ function valuesEqual(a: unknown, b: unknown): boolean {
     if (a === b) return true;
     if (Array.isArray(a) || Array.isArray(b)) return JSON.stringify(a) === JSON.stringify(b);
     return false;
+}
+
+/**
+ * General settings an AI app may not change (`docs/mcp.md` §1.4, §4.9.5): everything that reprices
+ * or re-scopes the whole shop — the currency block, the tax switch and where the shop sells.
+ */
+function assertGrantGeneralSettings(
+    ctx: HttpContext,
+    payload: {
+        currency?: Record<string, unknown>;
+        taxes_and_coupons?: { taxes_enabled?: boolean };
+        general_options?: Record<string, unknown>;
+    },
+): void {
+    if (!grantOf(ctx)) return;
+    for (const [key, value] of Object.entries(payload.currency ?? {})) {
+        if (value !== undefined) refuseForGrant(ctx, `currency.${key}`);
+    }
+    if (payload.taxes_and_coupons?.taxes_enabled !== undefined) refuseForGrant(ctx, "taxes_and_coupons.taxes_enabled");
+    for (const key of ["selling_locations", "selling_locations_specific", "selling_locations_excluded"]) {
+        if (payload.general_options?.[key] !== undefined) refuseForGrant(ctx, `general_options.${key}`);
+    }
 }

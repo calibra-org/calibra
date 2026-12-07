@@ -7,6 +7,8 @@ import { requireCapability } from "#middleware/member_middleware";
 import Customer from "#models/customer";
 import CustomerDownload from "#models/customer_download";
 import User from "#models/user";
+import { recordAudit } from "#services/admin_audit_log_service";
+import { refuseBodyFields, refuseChangeForGrant } from "#services/ai/field_refusals";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { aggregateForCustomerIds, fetchCounts, forSingleCustomer } from "#services/customer_stats_service";
 import { ACCOUNT_INVITE_TTL_MINUTES, devEchoToken, sendAccountLink, unusablePassword } from "#services/messaging/account_emails";
@@ -325,8 +327,9 @@ export default class AdminCustomersController {
         /**
          * Choosing a shopper's password is admin+ (`customers.impersonate`, §4.2); staff send a
          * set-password link. Checked on the raw body first, so the refusal never depends on the rest of
-         * the form validating.
+         * the form validating. An AI app creates guest customers only (`docs/mcp.md` §4.9.5).
          */
+        refuseBodyFields(ctx, ["password", "send_password_reset_email", "email"]);
         if (ctx.request.input("password")) requireCapability(ctx, "customers.impersonate");
         const payload = await ctx.request.validateUsing(adminCustomerCreateValidator);
         if (payload.password) requireCapability(ctx, "customers.impersonate");
@@ -389,6 +392,13 @@ export default class AdminCustomersController {
 
         ctx.response.status(201);
         await customer.load("user");
+        await recordAudit({
+            ctx,
+            action: "customer.create",
+            entityKind: "customer",
+            entityId: Number(customer.id),
+            payload: { account: customer.userId !== null, invite: sendLink },
+        });
         await CacheInvalidation.customerChanged(currentTenantId(), customer.id);
         return {
             data: {
@@ -402,6 +412,8 @@ export default class AdminCustomersController {
 
     async update(ctx: HttpContext) {
         const customer = await this.findOrFail(ctx.params.id);
+        /** The phone is identity: changing it hands guest orders to whoever verifies it (§4.9.5). */
+        refuseBodyFields(ctx, ["password"]);
         const payload = await ctx.request.validateUsing(adminCustomerUpdateValidator);
 
         const country = (payload.country_default ?? customer.countryDefault).toUpperCase();
@@ -411,6 +423,7 @@ export default class AdminCustomersController {
                 : payload.phone === null
                   ? null
                   : phoneService.normalize(payload.phone, country);
+        refuseChangeForGrant(ctx, "phone", normalizedPhone, customer.phone);
 
         await withTenantTransaction(async (trx) => {
             customer.useTransaction(trx);
@@ -427,6 +440,13 @@ export default class AdminCustomersController {
             }
         });
 
+        await recordAudit({
+            ctx,
+            action: "customer.update",
+            entityKind: "customer",
+            entityId: Number(customer.id),
+            payload: { fields: Object.keys(payload) },
+        });
         await CacheInvalidation.customerChanged(currentTenantId(), customer.id);
         return {
             data: {
@@ -456,6 +476,7 @@ export default class AdminCustomersController {
                 await trx.from("auth_access_tokens").where("tokenable_id", Number(customer.user.id)).delete();
             }
         });
+        await recordAudit({ ctx, action: "customer.delete", entityKind: "customer", entityId: Number(customer.id) });
         await CacheInvalidation.customerChanged(currentTenantId(), customer.id);
         return ctx.response.noContent();
     }
@@ -622,6 +643,7 @@ export default class AdminCustomersController {
                 await customer.user.save();
             }
         });
+        await recordAudit({ ctx, action: "customer.restore", entityKind: "customer", entityId: Number(customer.id) });
         await CacheInvalidation.customerChanged(currentTenantId(), customer.id);
         return {
             data: {

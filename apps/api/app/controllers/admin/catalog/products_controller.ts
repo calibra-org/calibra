@@ -7,6 +7,8 @@ import { BusinessRuleException } from "#exceptions/domain_exceptions";
 import Product from "#models/product";
 import ProductAttributeTerm from "#models/product_attribute_term";
 import { recordAudit } from "#services/admin_audit_log_service";
+import { BudgetService, loadProductDeals, productEffectivePrice } from "#services/ai/budget_service";
+import { GRANT_PRODUCT_BATCH_MAX, grantOf, refuseForGrant } from "#services/ai/field_refusals";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { productSummaries } from "#services/catalog/product_summaries";
 import {
@@ -511,6 +513,8 @@ export default class AdminProductsController {
             await syncProductCustomAttributes(trx, row.id, payload.custom_attributes);
             return row;
         });
+        await BudgetService.touchProducts(grantOf(ctx), [Number(product.id)]);
+        await recordAudit({ ctx, action: "product.create", entityKind: "product", entityId: Number(product.id) });
         const reloaded = await this.reload(product.id);
         await CacheInvalidation.productChanged(currentTenantId(), product.id);
         ctx.response.status(201);
@@ -533,9 +537,21 @@ export default class AdminProductsController {
             payload.upsell_ids !== undefined || payload.cross_sell_ids !== undefined || payload.grouped_member_ids !== undefined;
         const downloadsTouched = payload.downloads !== undefined;
         const attributesTouched = payload.attribute_links !== undefined || payload.custom_attributes !== undefined;
+        const mcp = grantOf(ctx);
+        await BudgetService.touchProducts(mcp, [Number(product.id)]);
+        if (mcp) await loadProductDeals(product);
+        const priceBefore = mcp ? productEffectivePrice(product) : null;
         await withTransaction(async (trx) => {
             product.useTransaction(trx);
             assignProductFields(product, payload);
+            if (mcp) {
+                await BudgetService.checkPriceChange(mcp, {
+                    kind: "product",
+                    id: Number(product.id),
+                    before: priceBefore,
+                    after: productEffectivePrice(product),
+                });
+            }
             await product.save();
             if (payload.translations) {
                 await upsertTranslations(
@@ -576,6 +592,13 @@ export default class AdminProductsController {
         await CacheInvalidation.productChanged(currentTenantId(), product.id);
         /** A price or sale-window edit may satisfy waiting price-drop alerts (checked after commit). */
         await scheduleProductAlerts([product.id]);
+        await recordAudit({
+            ctx,
+            action: "product.update",
+            entityKind: "product",
+            entityId: Number(product.id),
+            payload: { fields: Object.keys(payload) },
+        });
         if (attributesTouched) {
             await recordAudit({
                 ctx,
@@ -691,6 +714,7 @@ export default class AdminProductsController {
         if (!product) {
             return ctx.response.status(404).json({ error: "product_not_found" });
         }
+        await BudgetService.consumeTrash(grantOf(ctx));
         if (force) {
             const conflict = await this.assertNotInActiveOrders(Number(product.id));
             if (conflict) {
@@ -848,7 +872,9 @@ export default class AdminProductsController {
      * trash the row (back-compat).
      */
     async batch(ctx: HttpContext) {
+        assertGrantBatch(ctx);
         const payload = await ctx.request.validateUsing(batchProductsValidator);
+        const mcp = grantOf(ctx);
         const createdIds: number[] = [];
         const updatedIds: number[] = [];
         const deletedIds: number[] = [];
@@ -881,7 +907,17 @@ export default class AdminProductsController {
                     .where("id", (body as { id: number }).id)
                     .first();
                 if (!row) continue;
+                if (mcp) await loadProductDeals(row);
+                const priceBefore = mcp ? productEffectivePrice(row) : null;
                 assignProductFields(row, validated);
+                if (mcp) {
+                    await BudgetService.checkPriceChange(mcp, {
+                        kind: "product",
+                        id: Number(row.id),
+                        before: priceBefore,
+                        after: productEffectivePrice(row),
+                    });
+                }
                 await row.save();
                 if (validated.translations) {
                     await upsertTranslations(
@@ -903,6 +939,7 @@ export default class AdminProductsController {
                 const id = typeof entry === "number" ? entry : Number((entry as { id: number }).id);
                 const force = typeof entry === "object" && entry !== null && (entry as { force?: boolean }).force === true;
                 if (!Number.isFinite(id) || id <= 0) continue;
+                await BudgetService.consumeTrash(mcp);
                 if (force) {
                     const conflict = await this.assertNotInActiveOrders(id);
                     if (conflict) {
@@ -927,6 +964,17 @@ export default class AdminProductsController {
             ...forceDeletedIds,
         ]);
         await scheduleProductAlerts(updatedIds);
+        /** One audit row per item (`docs/mcp.md` §4.9.6). */
+        const audited: Array<[string, number[]]> = [
+            ["product.create", createdIds],
+            ["product.update", updatedIds],
+            ["product.trash", deletedIds],
+            ["product.force_delete", forceDeletedIds],
+        ];
+        for (const [action, ids] of audited) {
+            for (const id of ids)
+                await recordAudit({ ctx, action, entityKind: "product", entityId: id, payload: { batch: true } });
+        }
         return {
             data: {
                 created: createdIds,
@@ -1073,4 +1121,22 @@ function assignProductFields(row: Product, payload: Record<string, unknown>): vo
         (row as unknown as { defaultVariationId: number | null }).defaultVariationId =
             (payload.default_variation_id as number | null) ?? null;
     }
+}
+
+/**
+ * What a grant request may not do in `POST /admin/products/batch` (`docs/mcp.md` §4.9.5): create
+ * products, hard-delete them, or send more than {@link GRANT_PRODUCT_BATCH_MAX} items. Checked on
+ * the raw body before validation.
+ */
+function assertGrantBatch(ctx: HttpContext): void {
+    if (!grantOf(ctx)) return;
+    const body = ctx.request.body() as Record<string, unknown>;
+    if (Array.isArray(body.create) && body.create.length > 0) refuseForGrant(ctx, "create");
+    if (Object.hasOwn(body, "forceDeletedIds")) refuseForGrant(ctx, "forceDeletedIds");
+    const deletes = Array.isArray(body.delete) ? (body.delete as unknown[]) : [];
+    if (deletes.some((entry) => entry !== null && typeof entry === "object" && (entry as { force?: unknown }).force === true)) {
+        refuseForGrant(ctx, "force");
+    }
+    const items = deletes.length + (Array.isArray(body.update) ? body.update.length : 0);
+    if (items > GRANT_PRODUCT_BATCH_MAX) refuseForGrant(ctx, "items", "too_many");
 }

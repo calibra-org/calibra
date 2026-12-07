@@ -5,6 +5,7 @@ import ShippingMethod from "#models/shipping_method";
 import ShippingZone from "#models/shipping_zone";
 import ShippingZoneMethod from "#models/shipping_zone_method";
 import { recordAudit } from "#services/admin_audit_log_service";
+import { BudgetService } from "#services/ai/budget_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { ReorderMismatchError, type ReorderResult, reorderSiblings } from "#services/reorder_service";
 import { SHIPPING_TOTAL_BUCKET_MINOR } from "#services/shipping_rate_service";
@@ -119,6 +120,7 @@ export default class AdminShippingZoneMethodsController {
 
     async destroy(ctx: HttpContext) {
         const row = await this.findInstance(ctx);
+        await BudgetService.consumeTrash(ctx.mcp);
         await row.delete();
         await CacheInvalidation.shippingZonesChanged(currentTenantId());
         return ctx.response.status(204);

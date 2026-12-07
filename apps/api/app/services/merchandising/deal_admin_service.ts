@@ -6,6 +6,7 @@ import { BusinessRuleException } from "#exceptions/domain_exceptions";
 import Deal from "#models/deal";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
+import { BudgetService } from "#services/ai/budget_service";
 import { percentOffPrice } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
 import { currentTrx, maybeTenantId } from "#services/tenant_context";
@@ -170,6 +171,15 @@ export async function applyDealWrite(ctx: HttpContext, deal: Deal, payload: Deal
     if (regular === null) rule(ctx, "no_regular_price", "The product has no regular price", "deal_price");
     if (nextPrice >= regular) {
         rule(ctx, "price_not_below_regular", "The deal price must be below the regular price", "deal_price", { regular });
+    }
+    if (ctx.mcp && (isNew || Number(deal.dealPrice) !== nextPrice)) {
+        /** A deal is a discount for the AI budgets (`docs/mcp.md` §7.4): percent off and Rial off. */
+        const off = Number(regular) - nextPrice;
+        await BudgetService.checkDiscount(ctx.mcp, {
+            percent: Math.round((off * 10_000) / Number(regular)) / 100,
+            fixedRial: off,
+            lowestPriceRial: null,
+        });
     }
 
     const start = payload.starts_at === undefined ? deal.startsAt : parseInstant(ctx, payload.starts_at, "starts_at");

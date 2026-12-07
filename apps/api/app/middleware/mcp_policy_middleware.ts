@@ -9,11 +9,19 @@ import { MCP_ROUTE_POLICY, type McpPii, type McpRoutePolicy } from "#authz/mcp_p
 import { AiError, AiErrors } from "#exceptions/ai_error";
 import { TABLE_VIEW_DEFAULT_LIMIT } from "#lib/table_view/constants";
 import { MCP_HEADERS } from "#services/ai/assertion";
+import {
+    addToCounter,
+    BudgetService,
+    budgetError,
+    budgetSubjectOf,
+    lockCounter,
+    notifyBudgetHit,
+} from "#services/ai/budget_service";
 import type { McpRequestContext } from "#services/ai/grant_types";
 import { recordPiiRows } from "#services/ai/mcp_metrics";
 import { runAsMcpRequest } from "#services/ai/mcp_request_store";
 import { operationRequestHash } from "#services/ai/plan_hash";
-import { budgetDay, budgetLimitsFor } from "#services/ai/policy_defaults";
+import { budgetLimitsFor } from "#services/ai/policy_defaults";
 import { queueRequestLog, type RequestLogRow, writeRequestLogInTrx } from "#services/ai/request_log";
 import { recordRateLimitThrottled } from "#services/metrics/domain_metrics";
 import { currentTrx } from "#services/tenant_context";
@@ -30,7 +38,9 @@ import { mcpGrantBuckets } from "#start/limiter";
  *  4. plan operations: with `X-Raayti-Mcp-Plan` the named operation of this grant's `applying` plan
  *     must match the route and the request hash and is consumed once on the request transaction;
  *     without it, `tier: 2` and `planAbove` routes answer 409 `E_MCP_PLAN_REQUIRED`;
- *  5. the per-grant and per-shop limiters (never the IP);
+ *  5. the per-grant and per-shop limiters (never the IP), then the AI budgets the policy owns
+ *     (`#services/ai/budget_service`): `writes_per_day` per write request, `bulk_items_per_day` per
+ *     consumed plan operation (its `item_count`);
  *  6. PII: `count` clamps a list's `limit` to the rows left today (none left → 409
  *     `E_AI_BUDGET_EXCEEDED`), then counts the identity rows served, raises `customer_rows_per_day`
  *     and writes the request-log row on the request transaction; `mask` strips identity fields from
@@ -156,8 +166,14 @@ async function consumePlanOperation(
         .where("public_id", mcp.plan.publicId)
         .where("tenant_id", tenantId)
         .where("grant_id", String(mcp.grant.id))
-        .select("id", "status", "applying_expires_at")
-        .first()) as { id: number | string; status: string; applying_expires_at: Date | null } | null;
+        .select("id", "status", "applying_expires_at", "tier", "approval_reason")
+        .first()) as {
+        id: number | string;
+        status: string;
+        applying_expires_at: Date | null;
+        tier: number;
+        approval_reason: string | null;
+    } | null;
     if (!plan) throw AiErrors.planMismatch();
     if (plan.status !== "applying") throw AiErrors.planState(plan.status);
     if (!plan.applying_expires_at || new Date(plan.applying_expires_at).getTime() <= Date.now()) throw AiErrors.planExpired();
@@ -166,8 +182,8 @@ async function consumePlanOperation(
         .where("plan_id", String(plan.id))
         .where("tenant_id", tenantId)
         .where("idx", mcp.plan.op)
-        .select("id", "route", "req_sha256")
-        .first()) as { id: number | string; route: string; req_sha256: string } | null;
+        .select("id", "route", "req_sha256", "item_count")
+        .first()) as { id: number | string; route: string; req_sha256: string; item_count: number } | null;
     if (!operation || operation.route !== routeName || operation.req_sha256 !== requestHash(ctx)) throw AiErrors.planMismatch();
     const consumed = await trx
         .from("mcp_plan_operations")
@@ -177,7 +193,10 @@ async function consumePlanOperation(
         .update({ consumed_at: new Date() }, ["id"]);
     if (consumed.length === 0) throw AiErrors.planOpUsed();
     mcp.planRowId = Number(plan.id);
+    mcp.planTier = plan.tier === 3 ? 3 : 2;
+    mcp.planApprovalReason = plan.approval_reason;
     state.planOp = mcp.plan.op;
+    await BudgetService.consumeBulkItems(mcp, Math.max(1, Number(operation.item_count)));
 }
 
 /** Step 5: the per-grant and per-shop budgets; a refusal is the limiter's own 429 with `Retry-After`. */
@@ -201,43 +220,19 @@ async function consumeLimiters(mcp: McpRequestContext, policy: McpRoutePolicy): 
 
 const CUSTOMER_ROWS = "customer_rows_per_day";
 
-/**
- * The member's `customer_rows_per_day` counter row for today, created when missing and locked for the
- * rest of the request, so parallel reads of one member cannot overshoot the budget.
- */
-async function lockCustomerRows(trx: TransactionClientContract, mcp: McpRequestContext): Promise<number> {
-    const bindings = [String(mcp.grant.tenantId), String(mcp.grant.userId), budgetDay(), CUSTOMER_ROWS];
-    await trx.rawQuery(
-        `INSERT INTO ai_budget_usage (tenant_id, user_id, day, metric, entity_key, amount)
-         VALUES (?, ?, ?, ?, '', 0) ON CONFLICT DO NOTHING`,
-        bindings,
-    );
-    const result = await trx.rawQuery(
-        `SELECT amount FROM ai_budget_usage
-          WHERE tenant_id = ? AND user_id = ? AND day = ? AND metric = ? AND entity_key = '' FOR UPDATE`,
-        bindings,
-    );
-    return Number((result.rows as Array<{ amount: string | number }>)[0]?.amount ?? 0);
-}
-
 /** Step 6 (before): clamps a counted list's `limit` to what is left today, or refuses. */
 async function clampPii(ctx: HttpContext, mcp: McpRequestContext, pii: McpPii, trx: TransactionClientContract): Promise<void> {
     if (pii.mode !== "count") return;
     const limit = budgetLimitsFor(mcp.grant.role, mcp.policy.budgets)[CUSTOMER_ROWS];
-    const used = await lockCustomerRows(trx, mcp);
+    const used = await lockCounter(trx, budgetSubjectOf(mcp), CUSTOMER_ROWS);
     const remaining = limit - used;
     const qs = ctx.request.qs() as Record<string, unknown>;
     const asked = Number(qs.limit);
     const requested = pii.rows === "one" ? 1 : Number.isInteger(asked) && asked > 0 ? asked : TABLE_VIEW_DEFAULT_LIMIT;
     if (remaining <= 0) {
-        throw AiErrors.budgetExceeded({
-            metric: CUSTOMER_ROWS,
-            limit,
-            used,
-            attempted: requested,
-            approvable: false,
-            hint: "customers_export_preview",
-        });
+        const subject = budgetSubjectOf(mcp);
+        notifyBudgetHit(subject, CUSTOMER_ROWS);
+        throw budgetError({ metric: CUSTOMER_ROWS, limit, used, attempted: requested, approvable: false });
     }
     if (pii.rows !== "one" && requested > remaining) ctx.request.updateQs({ ...qs, limit: String(remaining) });
 }
@@ -304,13 +299,7 @@ async function settlePii(
     const ids = rows.map((item) => Number(item[pii.idField])).filter((id) => Number.isSafeInteger(id));
     state.piiRows = rows.length;
     state.piiIds = ids;
-    if (rows.length > 0) {
-        await trx.rawQuery(
-            `UPDATE ai_budget_usage SET amount = amount + ?
-              WHERE tenant_id = ? AND user_id = ? AND day = ? AND metric = ? AND entity_key = ''`,
-            [rows.length, String(mcp.grant.tenantId), String(mcp.grant.userId), budgetDay(), CUSTOMER_ROWS],
-        );
-    }
+    await addToCounter(trx, budgetSubjectOf(mcp), CUSTOMER_ROWS, rows.length);
     await writeRequestLogInTrx(trx, row());
     state.written = true;
     recordPiiRows(rows.length);
@@ -454,6 +443,7 @@ export async function enforceMcpPolicy(ctx: HttpContext, next: NextFn, precheck:
         if (policy.access === "write" && (await replayIdempotent(ctx, name, trx))) return undefined;
         await consumePlanOperation(ctx, mcp, name, policy, trx, state);
         await consumeLimiters(mcp, policy);
+        if (policy.access === "write") await BudgetService.consumeWrite(mcp);
         await clampPii(ctx, mcp, policy.pii, trx);
         const run = async () => {
             await runAsMcpRequest(mcp, () => next());

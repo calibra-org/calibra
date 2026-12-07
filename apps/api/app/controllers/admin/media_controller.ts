@@ -5,6 +5,8 @@ import { DateTime } from "luxon";
 import { TABLE_VIEW_MAX_LIMIT } from "#lib/table_view/index";
 import Media from "#models/media";
 import MediaFolder from "#models/media_folder";
+import { recordAudit } from "#services/admin_audit_log_service";
+import { assertShopperTextsSafe } from "#services/ai/dlp";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import {
     MEDIA_GROUP_KEYS,
@@ -288,6 +290,13 @@ export default class AdminMediaController {
             if (folder !== null) row.folderId = Number(folder.id);
         }
         await row.save();
+        await recordAudit({
+            ctx,
+            action: "media.upload",
+            entityKind: "media",
+            entityId: Number(row.id),
+            payload: { kind: row.kind },
+        });
 
         response.status(201);
         return resource(MediaTransformer.transform(row));
@@ -299,6 +308,14 @@ export default class AdminMediaController {
         if (!row) return ctx.response.status(404).json({ errors: [{ message: "Media not found", code: "E_NOT_FOUND" }] });
 
         const payload = await ctx.request.validateUsing(updateMediaValidator);
+        await assertShopperTextsSafe(
+            (["title", "alt", "caption", "description"] as const).map((field) => ({
+                field,
+                value: payload[field],
+                previous: row[field],
+            })),
+            ctx.mcp,
+        );
         if (payload.title !== undefined) row.title = payload.title;
         if (payload.alt !== undefined) row.alt = payload.alt;
         if (payload.caption !== undefined) row.caption = payload.caption;
@@ -306,7 +323,16 @@ export default class AdminMediaController {
         if (payload.filename !== undefined) row.filename = payload.filename;
         const touchesStorefront = row.$isDirty;
         await row.save();
-        if (touchesStorefront) await CacheInvalidation.mediaChanged(currentTenantId(), await productsUsingMedia(row.id));
+        if (touchesStorefront) {
+            await recordAudit({
+                ctx,
+                action: "media.update",
+                entityKind: "media",
+                entityId: Number(row.id),
+                payload: { fields: Object.keys(payload) },
+            });
+            await CacheInvalidation.mediaChanged(currentTenantId(), await productsUsingMedia(row.id));
+        }
 
         return resource(MediaTransformer.transform(row));
     }
@@ -326,6 +352,7 @@ export default class AdminMediaController {
         await trx.from("product_images").where("media_id", String(row.id)).delete();
         await trx.from("product_downloads").where("media_id", String(row.id)).delete();
         await row.delete();
+        await recordAudit({ ctx, action: "media.delete", entityKind: "media", entityId: Number(row.id) });
         await CacheInvalidation.mediaChanged(currentTenantId(), productIds);
         await deleteMediaObjects(backing);
         return ctx.response.status(204);

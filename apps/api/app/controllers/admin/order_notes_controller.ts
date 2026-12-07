@@ -4,6 +4,8 @@ import logger from "@adonisjs/core/services/logger";
 
 import Order from "#models/order";
 import OrderNote from "#models/order_note";
+import { recordAudit } from "#services/admin_audit_log_service";
+import { refuseForGrant } from "#services/ai/field_refusals";
 import { withDeletedActors } from "#services/deleted_admins";
 import { type AdminOrderNotesViewQuery, adminOrderNotesView } from "#table_views/admin/order_notes";
 import OrderNoteTransformer from "#transformers/order_note_transformer";
@@ -37,6 +39,9 @@ export default class AdminOrderNotesController {
     async store(ctx: HttpContext) {
         const order = await this.findOrderOrFail(ctx.params.order_id);
         const payload = await ctx.request.validateUsing(adminNoteCreateValidator);
+        /** Customer-facing free text stays off for AI apps (`docs/mcp.md` §1.4, §4.9.5). */
+        if (payload.visibility === "customer") refuseForGrant(ctx, "visibility");
+        if (payload.send_email === true) refuseForGrant(ctx, "send_email");
 
         const note = new OrderNote();
         note.orderId = order.id;
@@ -46,6 +51,13 @@ export default class AdminOrderNotesController {
         note.attributes = {};
         await note.save();
         await note.load("author");
+        await recordAudit({
+            ctx,
+            action: "order.note.create",
+            entityKind: "order",
+            entityId: Number(order.id),
+            payload: { note_id: Number(note.id), visibility: note.visibility },
+        });
 
         if (payload.send_email && payload.visibility === "customer") {
             /**

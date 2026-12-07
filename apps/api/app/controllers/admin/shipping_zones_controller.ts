@@ -5,6 +5,7 @@ import Region from "#models/region";
 import ShippingZone from "#models/shipping_zone";
 import ShippingZoneLocation from "#models/shipping_zone_location";
 import ShippingZoneMethod from "#models/shipping_zone_method";
+import { BudgetService } from "#services/ai/budget_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { currentTenantId } from "#services/tenant_context";
 import { adminShippingZonesView } from "#table_views/admin/shipping_zones";
@@ -105,6 +106,7 @@ export default class AdminShippingZonesController {
      */
     async destroy(ctx: HttpContext) {
         const zone = await this.findOrFail(ctx);
+        await BudgetService.consumeTrash(ctx.mcp);
         if (zone.isFallback) {
             throw new ResourceConflictException(
                 ctx.i18n.t("messages.errors.shipping.fallback_delete", {}, "The fallback zone can't be deleted"),

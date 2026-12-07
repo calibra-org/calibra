@@ -5,6 +5,8 @@ import { BusinessRuleException, ResourceConflictException, ResourceNotFoundExcep
 import ShippingMethod from "#models/shipping_method";
 import ShippingMethodTranslation from "#models/shipping_method_translation";
 import ShippingZoneMethod from "#models/shipping_zone_method";
+import { BudgetService } from "#services/ai/budget_service";
+import { assertShopperTextsSafe, translationTexts } from "#services/ai/dlp";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { CARRIERS, type DeliveryMode, defaultMethodTitle, isKnownCarrier } from "#services/shipping/carriers";
 import { currentTenantId } from "#services/tenant_context";
@@ -50,6 +52,11 @@ export default class AdminShippingMethodsController {
 
     async store(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminShippingMethodCreateValidator);
+        await assertShopperTextsSafe([
+            ...translationTexts(payload.translations as never, ["title", "description"], new Map()),
+            { field: "title_default", value: payload.title_default },
+            { field: "description_default", value: payload.description_default },
+        ]);
         const mode: DeliveryMode = payload.delivery_mode ?? "carrier";
         const carrierCode = mode === "pickup" ? null : (payload.carrier_code ?? null);
         const carrierName = carrierCode === "other" ? (payload.carrier_name?.trim() ?? null) : null;
@@ -115,6 +122,15 @@ export default class AdminShippingMethodsController {
     async update(ctx: HttpContext) {
         const row = await this.findOrFail(ctx);
         const payload = await ctx.request.validateUsing(adminShippingMethodUpdateValidator);
+        await assertShopperTextsSafe([
+            ...translationTexts(
+                payload.translations as never,
+                ["title", "description"],
+                new Map(row.translations.map((t) => [t.locale, { title: t.title, description: t.description }])),
+            ),
+            { field: "title_default", value: payload.title_default, previous: row.titleDefault },
+            { field: "description_default", value: payload.description_default, previous: row.descriptionDefault },
+        ]);
         this.applyDelivery(ctx, row, payload);
 
         let changed = false;
@@ -145,6 +161,7 @@ export default class AdminShippingMethodsController {
     /** Refused with 409 while any zone still offers the method (`ON DELETE RESTRICT`). */
     async destroy(ctx: HttpContext) {
         const row = await this.findOrFail(ctx);
+        await BudgetService.consumeTrash(ctx.mcp);
         const inUse = await ShippingZoneMethod.query().where("method_id", Number(row.id)).first();
         if (inUse) {
             throw new ResourceConflictException(

@@ -15,7 +15,9 @@ import OrderMeta from "#models/order_meta";
 import OrderShippingLine from "#models/order_shipping_line";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { loadAdminOrder } from "#services/admin_order_loader";
+import { grantOf, refuseChangeForGrant } from "#services/ai/field_refusals";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { resolveVariantTerms, withVariantTerms } from "#services/order_variant_terms";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
@@ -32,6 +34,44 @@ import {
     adminOrderShippingLineCreateValidator,
     adminOrderShippingLineUpdateValidator,
 } from "#validators/admin/order_validator";
+
+/** Order statuses in which a paid order's goods may still be redirected by a person only (§4.9.5). */
+const PAID_REDIRECT_STATUSES: ReadonlySet<string> = new Set([OrderStatus.Processing, OrderStatus.OnHold]);
+
+/**
+ * What a grant request may not change on an order address (`docs/mcp.md` §4.9.5, §7.7): the phone
+ * and the email on either kind (a billing phone hands the buyer's guest orders to whoever verifies
+ * it), and where a paid, not yet shipped order goes.
+ */
+function assertGrantAddress(
+    ctx: HttpContext,
+    order: Order,
+    kind: "billing" | "shipping",
+    payload: {
+        phone?: string | null;
+        email?: string | null;
+        address_line_1: string;
+        address_line_2?: string | null;
+        city: string;
+        region_id?: number | null;
+        region_text?: string | null;
+        postcode?: string | null;
+    },
+    existing: OrderAddress | null,
+): void {
+    if (!grantOf(ctx)) return;
+    refuseChangeForGrant(ctx, "phone", payload.phone, existing?.phone ?? null);
+    refuseChangeForGrant(ctx, "email", payload.email, existing?.email ?? null);
+    const paid = order.datePaidAt !== null && order.datePaidAt !== undefined;
+    if (kind !== "shipping" || !paid || !PAID_REDIRECT_STATUSES.has(order.status)) return;
+    const reason = "paid_order";
+    refuseChangeForGrant(ctx, "address_line_1", payload.address_line_1, existing?.addressLine1 ?? null, reason);
+    refuseChangeForGrant(ctx, "address_line_2", payload.address_line_2 ?? null, existing?.addressLine2 ?? null, reason);
+    refuseChangeForGrant(ctx, "city", payload.city, existing?.city ?? null, reason);
+    refuseChangeForGrant(ctx, "region_id", payload.region_id ?? null, existing?.regionId ?? null, reason);
+    refuseChangeForGrant(ctx, "region_text", payload.region_text ?? null, existing?.regionText ?? null, reason);
+    refuseChangeForGrant(ctx, "postcode", payload.postcode ?? null, existing?.postcode ?? null, reason);
+}
 
 /**
  * All admin-only mutations against an existing order — addresses, line items, fees, shipping
@@ -52,6 +92,12 @@ export default class AdminOrderEditController {
                 .where("order_id", Number(order.id))
                 .where("kind", kind)
                 .first();
+            assertGrantAddress(ctx, order, kind, payload, existing);
+            /** A grant may not change the contact fields; one that leaves them out keeps the stored ones. */
+            if (grantOf(ctx) && existing) {
+                if (payload.phone === undefined) payload.phone = existing.phone;
+                if (payload.email === undefined) payload.email = existing.email;
+            }
             const row = existing ?? new OrderAddress();
             row.useTransaction(trx);
             row.orderId = order.id;
@@ -82,7 +128,7 @@ export default class AdminOrderEditController {
             }
         });
 
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.address.update", { kind });
     }
 
     async createLineItem(ctx: HttpContext) {
@@ -130,7 +176,7 @@ export default class AdminOrderEditController {
 
         await this.recomputeTotals(order);
         ctx.response.status(201);
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.line_item.create");
     }
 
     async updateLineItem(ctx: HttpContext) {
@@ -157,7 +203,7 @@ export default class AdminOrderEditController {
         await line.save();
 
         await this.recomputeTotals(order);
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.line_item.update");
     }
 
     async deleteLineItem(ctx: HttpContext) {
@@ -184,7 +230,7 @@ export default class AdminOrderEditController {
         }
         await line.delete();
         await this.recomputeTotals(order);
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.line_item.delete");
     }
 
     async createFee(ctx: HttpContext) {
@@ -201,7 +247,7 @@ export default class AdminOrderEditController {
         await fee.save();
         await this.recomputeTotals(order);
         ctx.response.status(201);
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.fee.create");
     }
 
     async deleteFee(ctx: HttpContext) {
@@ -214,7 +260,7 @@ export default class AdminOrderEditController {
         }
         await fee.delete();
         await this.recomputeTotals(order);
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.fee.delete");
     }
 
     async createShippingLine(ctx: HttpContext) {
@@ -231,7 +277,7 @@ export default class AdminOrderEditController {
         await line.save();
         await this.recomputeTotals(order);
         ctx.response.status(201);
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.shipping_line.create");
     }
 
     async updateShippingLine(ctx: HttpContext) {
@@ -248,7 +294,7 @@ export default class AdminOrderEditController {
         if (payload.total_minor !== undefined) line.total = payload.total_minor;
         await line.save();
         await this.recomputeTotals(order);
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.shipping_line.update");
     }
 
     async deleteShippingLine(ctx: HttpContext) {
@@ -261,7 +307,7 @@ export default class AdminOrderEditController {
         }
         await line.delete();
         await this.recomputeTotals(order);
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.shipping_line.delete");
     }
 
     async applyCoupon(ctx: HttpContext) {
@@ -290,7 +336,7 @@ export default class AdminOrderEditController {
         await line.save();
         await this.recomputeTotals(order);
         ctx.response.status(201);
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.coupon.apply");
     }
 
     async removeCoupon(ctx: HttpContext) {
@@ -306,7 +352,7 @@ export default class AdminOrderEditController {
         }
         await line.delete();
         await this.recomputeTotals(order);
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.coupon.remove");
     }
 
     async recalculateTotals(ctx: HttpContext) {
@@ -317,7 +363,7 @@ export default class AdminOrderEditController {
             return { data: { preview, current: this.snapshotTotals(order) } };
         }
         await this.recomputeTotals(order);
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.recalculate");
     }
 
     async updateHeader(ctx: HttpContext) {
@@ -347,7 +393,7 @@ export default class AdminOrderEditController {
             };
         }
         await order.save();
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.header.update");
     }
 
     async upsertMeta(ctx: HttpContext) {
@@ -366,7 +412,7 @@ export default class AdminOrderEditController {
             row.value = value;
             await row.save();
         }
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.meta.upsert");
     }
 
     async deleteMeta(ctx: HttpContext) {
@@ -378,7 +424,7 @@ export default class AdminOrderEditController {
             throw new Exception("Meta key not found", { status: 404, code: "E_NOT_FOUND" });
         }
         await row.delete();
-        return this.respondWithOrder(order);
+        return this.respondWithOrder(ctx, order, "order.meta.delete");
     }
 
     /**
@@ -438,7 +484,9 @@ export default class AdminOrderEditController {
         };
     }
 
-    private async respondWithOrder(order: Order) {
+    /** Audits the mutation (`docs/mcp.md` §4.9.6) and answers with the freshly loaded order. */
+    private async respondWithOrder(ctx: HttpContext, order: Order, action: string, payload?: Record<string, unknown>) {
+        await recordAudit({ ctx, action, entityKind: "order", entityId: Number(order.id), payload });
         await order.refresh();
         await this.loadForResponse(order);
         await CacheInvalidation.customerChanged(currentTenantId(), order.customerId as bigint | number | null | undefined);

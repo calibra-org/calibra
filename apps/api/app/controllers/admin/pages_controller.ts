@@ -3,6 +3,7 @@ import { manifestFor } from "@raayti/composer/registry";
 
 import Media from "#models/media";
 import ShopPage from "#models/shop_page";
+import { assertShopperTextSafe, assertShopperTextsSafe } from "#services/ai/dlp";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { composableTemplate } from "#services/composer/design_service";
 import { runPageBulk } from "#services/pages/page_bulk";
@@ -153,6 +154,7 @@ export default class AdminPagesController {
     /** `POST /api/v1/admin/pages` — a hidden, never-published page from a preset. */
     async store(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(createPageValidator);
+        await assertShopperTextSafe("title", payload.title, undefined, ctx.mcp);
         const { template, manifest } = await composableTemplate(ctx);
         const actor = actorOf(ctx);
         const page = await createPage(ctx, template, manifest, payload, actor);
@@ -200,6 +202,13 @@ export default class AdminPagesController {
         const page = await findPage(ctx, ctx.params.id, { lock: true });
         const actor = actorOf(ctx);
         const before = pageMetaSnapshot(page);
+        await assertShopperTextsSafe(
+            [
+                { field: "title", value: payload.title, previous: before.title },
+                { field: "seo", value: payload.seo, previous: before.seo },
+            ],
+            ctx.mcp,
+        );
         const { changes, previousSlug } = await updatePageMeta(ctx, page, payload, actor);
         if (changes.size > 0) {
             if (previousSlug !== null)

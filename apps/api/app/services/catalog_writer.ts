@@ -1,6 +1,8 @@
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 
+import { assertShopperTextsSafe, translationTexts } from "#services/ai/dlp";
+import { currentMcpRequest } from "#services/ai/mcp_request_store";
 import { slugify } from "#services/slug_service";
 import { withTenantTransaction } from "#services/tenant_context";
 
@@ -27,9 +29,36 @@ export type TranslationField =
     | "warranty";
 
 /**
+ * DLP for a grant request's translation write (`docs/mcp.md` §4.9.5): every shopper-visible field
+ * (all but the slug) that changes against the stored row of its locale. Covers product, taxonomy,
+ * attribute, term and shipping-class text in one place.
+ */
+async function assertTranslationsSafe(
+    trx: TransactionClientContract,
+    table: string,
+    parentColumn: string,
+    parentId: bigint | number,
+    rows: TranslationInput[],
+    fields: TranslationField[],
+): Promise<void> {
+    const stored = (await trx
+        .from(table)
+        .where(parentColumn, String(parentId))
+        .whereIn(
+            "locale",
+            rows.map((row) => row.locale),
+        )
+        .select("*")) as Array<Record<string, unknown>>;
+    const byLocale = new Map(stored.map((row) => [String(row.locale), row]));
+    const visible = fields.filter((field) => field !== "slug");
+    await assertShopperTextsSafe(translationTexts(rows as unknown as Array<Record<string, unknown>>, visible, byLocale));
+}
+
+/**
  * Write/replace translation rows for a translatable parent. `parentColumn` is the FK column on the
  * translation table (e.g. `product_id`). Deletes nothing — `updateOrInsert` upserts based on
- * `(parentColumn, locale)`. Caller passes the active transaction.
+ * `(parentColumn, locale)`. Caller passes the active transaction. A grant request's text passes DLP
+ * first.
  */
 export async function upsertTranslations(
     trx: TransactionClientContract,
@@ -40,6 +69,7 @@ export async function upsertTranslations(
     fields: TranslationField[],
 ): Promise<void> {
     if (rows.length === 0) return;
+    if (currentMcpRequest()) await assertTranslationsSafe(trx, table, parentColumn, parentId, rows, fields);
     const now = DateTime.utc().toSQL();
     const records = rows.map((row) => {
         const record: Record<string, unknown> = {

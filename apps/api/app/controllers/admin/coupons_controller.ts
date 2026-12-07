@@ -11,6 +11,10 @@ import CouponEmailRestriction from "#models/coupon_email_restriction";
 import CouponProductConstraint from "#models/coupon_product_constraint";
 import CouponRedemption from "#models/coupon_redemption";
 import CouponTranslation from "#models/coupon_translation";
+import { recordAudit } from "#services/admin_audit_log_service";
+import { BudgetService, lowestEffectivePrice } from "#services/ai/budget_service";
+import { assertShopperTextsSafe, translationTexts } from "#services/ai/dlp";
+import { grantOf, refuseForGrant } from "#services/ai/field_refusals";
 import { exportCouponsToCsv } from "#services/coupon_csv_exporter";
 import { runCouponTest } from "#services/coupon_test_runner";
 import { currentTrx, withTenantTransaction } from "#services/tenant_context";
@@ -23,6 +27,60 @@ import { batchCouponValidator, createCouponValidator, updateCouponValidator } fr
 
 type CreatePayload = Awaited<ReturnType<typeof createCouponValidator.validate>>;
 type UpdatePayload = Awaited<ReturnType<typeof updateCouponValidator.validate>>;
+
+/** The ids a constraint list includes. */
+function included<T extends { mode: string }>(list: readonly T[], id: (row: T) => number): number[] {
+    return list.filter((row) => row.mode === "include").map(id);
+}
+
+/**
+ * A grant request's coupon write (`docs/mcp.md` §4.9.5, §7.4): no email restrictions (the shopper
+ * emails stay out of AI reach, as on the list), a `fixed_product` coupon names the products or
+ * categories it applies to, the description passes DLP, and the discount stays inside the coupon
+ * budgets (a `fixed_product` amount is also capped as a percent of the lowest price it applies to).
+ * The checks read the coupon as it will be after the write.
+ */
+async function assertGrantCoupon(ctx: HttpContext, payload: CreatePayload | UpdatePayload, coupon: Coupon | null): Promise<void> {
+    const mcp = grantOf(ctx);
+    if (!mcp) return;
+    if (payload.email_restrictions !== undefined && payload.email_restrictions.length > 0) {
+        refuseForGrant(ctx, "email_restrictions");
+    }
+    if (coupon) {
+        await coupon.load("translations");
+        await coupon.load("productConstraints");
+        await coupon.load("categoryConstraints");
+    }
+    const type = payload.discount_type ?? coupon?.discountType;
+    const productIds =
+        payload.product_constraints !== undefined
+            ? included(payload.product_constraints, (row) => row.product_id)
+            : included(coupon?.productConstraints ?? [], (row) => Number(row.productId));
+    const categoryIds =
+        payload.category_constraints !== undefined
+            ? included(payload.category_constraints, (row) => row.category_id)
+            : included(coupon?.categoryConstraints ?? [], (row) => Number(row.categoryId));
+    if (type === "fixed_product" && productIds.length === 0 && categoryIds.length === 0) {
+        refuseForGrant(ctx, "product_constraints", "fixed_product_needs_targets");
+    }
+    const stored = new Map((coupon?.translations ?? []).map((row) => [row.locale, { description: row.description }]));
+    await assertShopperTextsSafe(translationTexts(payload.translations as never, ["description"], stored), mcp);
+
+    const amountMinor = payload.amount_minor !== undefined ? payload.amount_minor : (coupon?.amountMinor ?? null);
+    const amountPercent =
+        payload.amount_percent !== undefined
+            ? payload.amount_percent
+            : coupon?.amountPercent === null || coupon?.amountPercent === undefined
+              ? null
+              : Number(coupon.amountPercent);
+    if (type === "percent") {
+        await BudgetService.checkDiscount(mcp, { percent: amountPercent, fixedRial: null, lowestPriceRial: null });
+    } else if (type === "fixed_cart" || type === "fixed_product") {
+        const fixedRial = amountMinor === null ? null : Number(amountMinor);
+        const lowest = type === "fixed_product" ? await lowestEffectivePrice(productIds, categoryIds) : null;
+        await BudgetService.checkDiscount(mcp, { percent: null, fixedRial, lowestPriceRial: lowest });
+    }
+}
 
 /** Defaults retained for the redemptions sub-endpoint (the main list now flows via TableView). */
 const PAGE_SIZE_DEFAULT = 25;
@@ -290,11 +348,13 @@ export default class AdminCouponsController {
 
     async store(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(createCouponValidator);
+        await assertGrantCoupon(ctx, payload, null);
         const coupon = await withTenantTransaction(async (trx) => {
             const created = await Coupon.create(this.buildAttributes(payload, "create"), { client: trx });
             await this.writeRelations(trx, created.id, payload);
             return created;
         });
+        await recordAudit({ ctx, action: "coupon.create", entityKind: "coupon", entityId: Number(coupon.id) });
         const fresh = await this.loadWithRelations(Number(coupon.id));
         ctx.response.status(201);
         return resource(CouponTransformer.transform(fresh!).useVariant("forAdmin"));
@@ -304,12 +364,20 @@ export default class AdminCouponsController {
         const coupon = await Coupon.query().where("id", Number(ctx.params.id)).whereNull("deleted_at").first();
         if (!coupon) throw notFound();
         const payload = await ctx.request.validateUsing(updateCouponValidator);
+        await assertGrantCoupon(ctx, payload, coupon);
 
         await withTenantTransaction(async (trx) => {
             coupon.useTransaction(trx);
             coupon.merge(this.buildAttributes(payload, "update"));
             await coupon.save();
             await this.writeRelations(trx, coupon.id, payload);
+        });
+        await recordAudit({
+            ctx,
+            action: "coupon.update",
+            entityKind: "coupon",
+            entityId: Number(coupon.id),
+            payload: { fields: Object.keys(payload) },
         });
 
         const fresh = await this.loadWithRelations(Number(coupon.id));
@@ -325,6 +393,7 @@ export default class AdminCouponsController {
          */
         coupon.deletedAt = DateTime.utc();
         await coupon.save();
+        await recordAudit({ ctx, action: "coupon.delete", entityKind: "coupon", entityId: Number(coupon.id) });
         return ctx.response.status(204);
     }
 

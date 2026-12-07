@@ -8,6 +8,7 @@ import CollectionProduct from "#models/collection_product";
 import CollectionTranslation from "#models/collection_translation";
 import Media from "#models/media";
 import Product from "#models/product";
+import { assertShopperTextsSafe, translationTexts } from "#services/ai/dlp";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
 import { collectionProductIds, normalizeRules, ruleMatchCount } from "#services/merchandising/collection_rules";
 import { preloadDeals } from "#services/merchandising/deal_rules";
@@ -130,6 +131,15 @@ async function assertProducts(ctx: HttpContext, ids: readonly number[]): Promise
  */
 export async function applyCollectionWrite(ctx: HttpContext, collection: Collection, payload: CollectionWrite): Promise<boolean> {
     const isNew = !collection.$isPersisted;
+    if (ctx.mcp) {
+        const stored = new Map(
+            (isNew ? [] : (collection.translations ?? [])).map((row) => [
+                row.locale,
+                { title: row.title, description: row.description },
+            ]),
+        );
+        await assertShopperTextsSafe(translationTexts(payload.translations as never, ["title", "description"], stored), ctx.mcp);
+    }
     if (payload.slug !== undefined) {
         const slug = payload.slug.trim().toLowerCase();
         if (!SLUG_RE.test(slug)) rule(ctx, "invalid_slug", "Use lowercase latin letters, digits and dashes", "slug");
