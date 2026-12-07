@@ -838,7 +838,8 @@ age-keygen -o raayti-<env>.agekey           # on YOUR machine, never the VPS: th
                                             # the password manager; only the public "age1…" line goes
                                             # in BACKUP_AGE_RECIPIENT
 # On the VPS: /root/.config/rclone/rclone.conf (0600), remote "arvan": type s3, provider Other,
-# endpoint s3.ir-thr-at1.arvanstorage.ir (or your region), the bucket's access keys. Turn on
+# endpoint s3.ir-central1.arvanstorage.ir, region ir-thr-at1, no_check_bucket = true (rclone would
+# otherwise send ir-central1 as a location constraint and Arvan rejects it), the access keys. Turn on
 # versioning on the backup bucket.
 bootstrap.sh --only backups                 # installs /etc/cron.d/raayti-backup + logrotate, runs one
 ```

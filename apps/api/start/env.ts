@@ -318,7 +318,7 @@ export default await Env.create(new URL("../", import.meta.url), {
      * container on the same code path; Japa swaps the disk for Drive's fake.
      *
      *  - `MEDIA_S3_ENDPOINT` — the S3 API endpoint the api writes to, e.g.
-     *    `https://s3.ir-thr-at1.arvanstorage.ir` (Arvan) or `http://127.0.0.1:13xxx` (spin MinIO).
+     *    `https://s3.ir-central1.arvanstorage.ir` (Arvan) or `http://127.0.0.1:13xxx` (spin MinIO).
      *  - `MEDIA_S3_REGION` — the signing region (`ir-thr-at1` on Arvan; MinIO accepts any value).
      *  - `MEDIA_S3_BUCKET` — the bucket name. Keys are tenant-namespaced inside it
      *    (`tenants/<tenantId>/media/…`), so one bucket serves every shop.
