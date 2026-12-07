@@ -26,7 +26,7 @@ export interface paths {
          *
          *     **Orderable fields**: `id`, `order_number`, `status`, `created_at`, `updated_at`, `grand_total`, `date_paid_at`, `date_completed_at`.
          *
-         *     Two extras outside the TableView grammar: `q` is a free-text search across `billing_email`, `order_number`, and `id`. `trashed=true` flips the soft-delete scope so only deleted orders are returned (default scope excludes deleted rows).
+         *     Extras outside the TableView grammar: `q` is a free-text search across `billing_email`, `order_number`, and `id`; `province` narrows to one ship-to province. `trashed=true` flips the soft-delete scope so only deleted orders are returned (default scope excludes deleted rows).
          *
          *     All pre-TableView per-list query params (`status=`, `customer_id=`, `source=`, `payment=`, `country=`, `created=`, `sort=`, `perPage=`) are no longer accepted and return `422`.
          */
@@ -7733,6 +7733,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/notifications/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count the signed-in admin's notifications by read state
+         * @description The notifications page's tabs. Takes the list's `filter[]` / `filterOr[]` (e.g. `filter[]=type:in:order.placed,return.requested`); a `read_at` filter is ignored, because the read state is what the counts split.
+         */
+        get: operations["adminNotificationsCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark read, mark unread or delete several of the signed-in admin's notifications
+         * @description Acts only on the caller's own notifications among `ids`; other ids are skipped without an error. `updated` counts the rows that changed (an already-read row marked read does not count).
+         */
+        post: operations["adminNotificationsBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/notifications/read-all": {
         parameters: {
             query?: never;
@@ -8205,6 +8263,31 @@ export interface components {
             /** @description True when the customer is linked to a login (`customers.user_id` is set). */
             has_account: boolean;
         } | null;
+        /**
+         * Region
+         * @description Country-scoped region (state, province, ostan). Names are resolved server-side from the active locale; Iran's 31 ostans are seeded with both Persian and English names.
+         */
+        Region: {
+            /** @description Stable region id. */
+            id: number;
+            /**
+             * @description ISO-3166-1 alpha-2 country code.
+             * @example IR
+             */
+            country_code: string;
+            /**
+             * @description Country-scoped region code (e.g. `THR` for Tehran).
+             * @example THR
+             * @example ISF
+             */
+            code: string;
+            /**
+             * @description Region name, resolved from the active locale.
+             * @example تهران
+             * @example Tehran
+             */
+            name: string;
+        };
         /**
          * Money
          * Format: int64
@@ -13272,6 +13355,33 @@ export interface components {
             unread: number;
         };
         /**
+         * AdminNotificationCounts
+         * @description The signed-in admin's notifications per read state, under the list's other filters.
+         */
+        AdminNotificationCounts: {
+            all: number;
+            unread: number;
+            read: number;
+        };
+        /**
+         * AdminNotificationBulkInput
+         * @description One action on up to 200 of the signed-in admin's notifications.
+         */
+        AdminNotificationBulkInput: {
+            /** @enum {string} */
+            action: "read" | "unread" | "delete";
+            ids: number[];
+        };
+        /**
+         * AdminNotificationBulkResult
+         * @description Outcome of a bulk notification action.
+         */
+        AdminNotificationBulkResult: {
+            /** @enum {string} */
+            action: "read" | "unread" | "delete";
+            updated: number;
+        };
+        /**
          * AdminNotificationReadAllResult
          * @description Outcome of marking every notification read.
          */
@@ -13704,6 +13814,8 @@ export interface operations {
                 trashed?: boolean;
                 /** @description Multi-select billing-country filter — a comma-separated list of ISO-2 codes (`?country=IR,DE`). Matches orders whose billing `order_addresses` row is in any of the given countries via a `whereExists` subquery (not a TableView column WHERE). */
                 country?: string;
+                /** @description Orders shipped to one province: its region id, code (`IR-24`) or name in Persian or English («تهران», «استان تهران», `Tehran`). Matches the ship-to address the row shows (the shipping address, else the billing one). A value that names no province returns no orders. */
+                province?: string;
             };
             header?: never;
             path?: never;
@@ -13731,6 +13843,8 @@ export interface operations {
                             billing_phone?: string | null;
                             shipping_city?: string | null;
                             shipping_country?: string | null;
+                            /** @description The ship-to address's province, named in the request locale; null when the address has none. */
+                            shipping_province?: components["schemas"]["Region"] | null;
                             billing_email?: string | null;
                             grand_total?: components["schemas"]["Money"];
                             items_total?: number;
@@ -25507,6 +25621,8 @@ export interface operations {
                 "filterOr[]"?: components["parameters"]["FilterOr"];
                 /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
                 "sort[]"?: components["parameters"]["Sort"];
+                /** @description Words to find in what a notification names (order number, customer, product, app); every word must match, Persian-folded. */
+                q?: string;
             };
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
@@ -25556,6 +25672,67 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    adminNotificationsCounts: {
+        parameters: {
+            query?: {
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Words to find in what a notification names (order number, customer, product, app); every word must match, Persian-folded. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts per tab. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminNotificationCounts"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminNotificationsBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminNotificationBulkInput"];
+            };
+        };
+        responses: {
+            /** @description How many notifications changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminNotificationBulkResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     adminNotificationsReadAll: {
