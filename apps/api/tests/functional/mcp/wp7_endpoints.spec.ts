@@ -2,7 +2,6 @@ import { test } from "@japa/runner";
 import type { DesignDocument } from "@raayti/composer";
 import sharp from "sharp";
 
-import { MCP_ROUTE_POLICY, type McpRoutePolicy } from "#authz/mcp_policy";
 import { setSafeFetchResolver, setSafeFetchTransport, type SafeFetchTransportInput } from "#services/net/safe_fetch";
 import { createProduct } from "#tests/functional/catalog/helpers";
 import { createOwner, startSession, tab, useTemplate } from "#tests/helpers/composer";
@@ -10,20 +9,6 @@ import { createGrant, grantRequest, resetMcp } from "#tests/helpers/mcp";
 import { createMember, staffBearer } from "#tests/helpers/members";
 import { admin } from "#tests/helpers/team";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
-
-const WRITE: McpRoutePolicy = { access: "write", pii: { mode: "none", reason: "spec" } };
-
-/** Existing write routes these specs reach as a grant (their real policy entries land with their tools). */
-const ROUTES = ["admin.reviews.reply.store", "admin.products.inventory.update", "admin.products.inventory"];
-
-function allowWrites(cleanup: (fn: () => void) => void): void {
-    const table = MCP_ROUTE_POLICY as Record<string, McpRoutePolicy>;
-    const added = ROUTES.filter((name) => !Object.hasOwn(table, name));
-    for (const name of added) table[name] = WRITE;
-    cleanup(() => {
-        for (const name of added) delete table[name];
-    });
-}
 
 type ErrorBody = { errors: Array<Record<string, unknown>> };
 
@@ -66,8 +51,7 @@ test.group("mcp / wp7 endpoints", (group) => {
         await admin().from("ai_policies").where("tenant_id", TEST_TENANT_ID).delete();
     });
 
-    test("an AI reply stays hidden from shoppers until a person publishes it", async ({ client, assert, cleanup }) => {
-        allowWrites(cleanup);
+    test("an AI reply stays hidden from shoppers until a person publishes it", async ({ client, assert }) => {
         const member = await owner();
         const grant = await createGrant(member);
         const item = await createProduct({ fa: { name: "گوشی" }, en: { name: "Phone" } });
@@ -112,12 +96,7 @@ test.group("mcp / wp7 endpoints", (group) => {
         (await client.post(`/api/v1/admin/reviews/${bare}/reply/publish`).bearerToken(bearer)).assertStatus(404);
     });
 
-    test("inventory adjust_by moves a tracked count under the lock and records the reason", async ({
-        client,
-        assert,
-        cleanup,
-    }) => {
-        allowWrites(cleanup);
+    test("inventory adjust_by moves a tracked count under the lock and records the reason", async ({ client, assert }) => {
         const member = await owner();
         const grant = await createGrant(member);
         const item = await createProduct({ fa: { name: "گوشی" }, en: { name: "Phone" } });

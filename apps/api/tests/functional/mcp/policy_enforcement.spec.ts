@@ -17,14 +17,18 @@ const CATEGORIES = "/api/v1/admin/categories";
 const CATEGORY_BODY = { translations: [{ locale: "fa", name: "دستهٔ هوش مصنوعی" }] };
 
 /**
- * Adds route-policy entries for one test (WP-7 owns the real ones), restoring the table afterwards.
- * The table is frozen by type only; specs widen it to exercise the enforcement steps on real routes.
+ * Overrides route-policy entries for one test, restoring the real ones (or their absence) afterwards.
+ * The table is frozen by type only; specs bend it to exercise one enforcement step on a real route.
  */
 function allow(entries: Record<string, McpRoutePolicy>, cleanup: (fn: () => void) => void): void {
     const table = MCP_ROUTE_POLICY as Record<string, McpRoutePolicy>;
+    const previous = new Map(Object.keys(entries).map((name) => [name, table[name]] as const));
     for (const [name, policy] of Object.entries(entries)) table[name] = policy;
     cleanup(() => {
-        for (const name of Object.keys(entries)) delete table[name];
+        for (const [name, policy] of previous) {
+            if (policy === undefined) delete table[name];
+            else table[name] = policy;
+        }
     });
 }
 
@@ -88,7 +92,7 @@ test.group("mcp / policy enforcement", (group) => {
     test("a route that is not allowlisted, or carries mcp: refuse, is a logged 403", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@policy.test", role: "owner" });
         const grant = await createGrant(owner);
-        const unlisted = await grantRequest(client, "get", CATEGORIES, grant);
+        const unlisted = await grantRequest(client, "get", "/api/v1/admin/customer-segments", grant);
         unlisted.assertStatus(403);
         assert.equal(unlisted.body().errors[0].code, "E_MCP_ROUTE_FORBIDDEN");
         const team = await grantRequest(client, "get", "/api/v1/admin/team/members", grant);
@@ -99,7 +103,7 @@ test.group("mcp / policy enforcement", (group) => {
         assert.deepEqual(
             log.map((row) => [row.route_name, row.status, row.error_code]),
             [
-                ["admin.categories.index", 403, "E_MCP_ROUTE_FORBIDDEN"],
+                ["admin.customer-segments.index", 403, "E_MCP_ROUTE_FORBIDDEN"],
                 ["admin.team.members.index", 403, "E_MCP_ROUTE_FORBIDDEN"],
             ],
         );

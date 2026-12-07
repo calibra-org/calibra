@@ -17,22 +17,6 @@ const BATCH = "/api/v1/admin/products/batch";
 const ZONE_NAME = "منطقه آزمایشی پلن";
 
 /** The plan routes reach these as plan operations; WP-7's later slices add the real entries. */
-const PLAN_ROUTES: Record<string, McpRoutePolicy> = {
-    "admin.products.batch": { access: "write", tier: 2, pii: { mode: "none", reason: "spec" } },
-    "admin.products.patch": { access: "write", pii: { mode: "none", reason: "spec" } },
-    "admin.variations.batch": { access: "write", planAbove: 20, pii: { mode: "none", reason: "spec" } },
-    "admin.shippingZones.destroy": { access: "write", tier: 2, pii: { mode: "none", reason: "spec" } },
-};
-
-function allowPlanRoutes(cleanup: (fn: () => void) => void): void {
-    const table = MCP_ROUTE_POLICY as Record<string, McpRoutePolicy>;
-    const added = Object.keys(PLAN_ROUTES).filter((name) => !Object.hasOwn(table, name));
-    for (const name of added) table[name] = PLAN_ROUTES[name]!;
-    cleanup(() => {
-        for (const name of added) delete table[name];
-    });
-}
-
 function errorOf(res: { body(): { errors: Array<Record<string, unknown>> } }): Record<string, unknown> {
     return res.body().errors[0]!;
 }
@@ -115,9 +99,7 @@ test.group("mcp / plans", (group) => {
     test("products_bulk: rendered from the database, claimed, applied once through the middleware, completed", async ({
         client,
         assert,
-        cleanup,
     }) => {
-        allowPlanRoutes(cleanup);
         const owner = await createMember({ email: "owner@plans.test", role: "owner" });
         const grant = await createGrant(owner);
         const phone = await product(1_000_000);
@@ -199,9 +181,7 @@ test.group("mcp / plans", (group) => {
     test("refusals: fields outside the change set, foreign routes, read-only, path mismatch and the open-plan cap", async ({
         client,
         assert,
-        cleanup,
     }) => {
-        allowPlanRoutes(cleanup);
         const owner = await createMember({ email: "owner@plans.test", role: "owner" });
         const grant = await createGrant(owner);
         const phone = await product();
@@ -249,11 +229,16 @@ test.group("mcp / plans", (group) => {
         readOnly.assertStatus(403);
         assert.equal(errorOf(readOnly).code, "E_MCP_READ_ONLY");
 
-        delete (MCP_ROUTE_POLICY as Record<string, McpRoutePolicy>)["admin.products.batch"];
-        const offPolicy = await grantRequest(client, "post", PLANS, grant).json(bulkPlan([{ id, status: "draft" }]));
-        offPolicy.assertStatus(403);
-        assert.equal(errorOf(offPolicy).code, "E_MCP_ROUTE_FORBIDDEN", "a route off the policy cannot be planned");
-        (MCP_ROUTE_POLICY as Record<string, McpRoutePolicy>)["admin.products.batch"] = PLAN_ROUTES["admin.products.batch"]!;
+        const table = MCP_ROUTE_POLICY as Record<string, McpRoutePolicy>;
+        const batchPolicy = table["admin.products.batch"]!;
+        delete table["admin.products.batch"];
+        try {
+            const offPolicy = await grantRequest(client, "post", PLANS, grant).json(bulkPlan([{ id, status: "draft" }]));
+            offPolicy.assertStatus(403);
+            assert.equal(errorOf(offPolicy).code, "E_MCP_ROUTE_FORBIDDEN", "a route off the policy cannot be planned");
+        } finally {
+            table["admin.products.batch"] = batchPolicy;
+        }
 
         await admin()
             .table("mcp_plans")
@@ -285,9 +270,7 @@ test.group("mcp / plans", (group) => {
     test("budgets choose the tier: over an approvable budget is tier 3, over a hard ceiling is refused", async ({
         client,
         assert,
-        cleanup,
     }) => {
-        allowPlanRoutes(cleanup);
         const owner = await createMember({ email: "owner@plans.test", role: "owner" });
         const adminMember = await createMember({ email: "admin@plans.test", role: "admin" });
         const staff = await createMember({ email: "staff@plans.test", role: "staff" });
@@ -344,12 +327,7 @@ test.group("mcp / plans", (group) => {
         assert.deepInclude(errorOf(hard), { code: "E_AI_BUDGET_EXCEEDED", metric: "bulk_items_per_day", approvable: false });
     });
 
-    test("over_budget plans exist only while the single write is over an approvable budget", async ({
-        client,
-        assert,
-        cleanup,
-    }) => {
-        allowPlanRoutes(cleanup);
+    test("over_budget plans exist only while the single write is over an approvable budget", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@plans.test", role: "owner" });
         const grant = await createGrant(owner);
         const phone = await product(1_000_000);
@@ -384,8 +362,7 @@ test.group("mcp / plans", (group) => {
         assert.equal(errorOf(nameChange).field, "operations.0.body.translations");
     });
 
-    test("destructive and variations_bulk plans render their target from the database", async ({ client, assert, cleanup }) => {
-        allowPlanRoutes(cleanup);
+    test("destructive and variations_bulk plans render their target from the database", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@plans.test", role: "owner" });
         const grant = await createGrant(owner);
         const [zone] = await admin()
@@ -485,12 +462,7 @@ test.group("mcp / plans", (group) => {
         assert.equal(errorOf(deletes).field, "operations.0.body.delete");
     });
 
-    test("deadlines: expired plans read as expired, refuse a claim, and the sweep settles them", async ({
-        client,
-        assert,
-        cleanup,
-    }) => {
-        allowPlanRoutes(cleanup);
+    test("deadlines: expired plans read as expired, refuse a claim, and the sweep settles them", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@plans.test", role: "owner" });
         const grant = await createGrant(owner);
         const phone = await product();

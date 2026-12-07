@@ -124,7 +124,10 @@ test.group("authz / route roles", (group) => {
         };
         const failures: string[] = [];
         let probed = 0;
-        for (const route of walk().filter((r) => r.pattern.startsWith(ADMIN_PREFIX))) {
+        /** A grant-only route (`mcp: "only"`) answers 404 to every dashboard session, whatever the role. */
+        const grantOnly = (route: WalkedRoute) =>
+            route.named.some((m) => m.name === "member" && (m.args as MemberGateOptions).mcp === "only");
+        for (const route of walk().filter((r) => r.pattern.startsWith(ADMIN_PREFIX) && !grantOnly(r))) {
             for (const method of route.methods) {
                 const min = strictest(route, method);
                 if (!min) continue;

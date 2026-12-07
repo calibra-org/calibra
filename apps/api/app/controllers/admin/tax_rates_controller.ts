@@ -5,6 +5,7 @@ import Region from "#models/region";
 import TaxClass from "#models/tax_class";
 import TaxRate from "#models/tax_rate";
 import { recordAudit } from "#services/admin_audit_log_service";
+import { BudgetService } from "#services/ai/budget_service";
 import { reorderSiblings, withReorderErrors } from "#services/reorder_service";
 import { adminTaxRatesView } from "#table_views/admin/tax_rates";
 import { collection, resource } from "#transformers/api_envelope";
@@ -93,6 +94,7 @@ export default class AdminTaxRatesController {
 
     async destroy(ctx: HttpContext) {
         const row = await this.findOrFail(ctx);
+        await BudgetService.consumeTrash(ctx.mcp);
         await row.delete();
         return ctx.response.status(204);
     }

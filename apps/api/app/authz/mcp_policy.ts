@@ -82,10 +82,72 @@ const NO_IDENTITY_AGGREGATE: McpPii = { mode: "none", reason: "aggregates only; 
 const ORDER_IDENTITY_FILTERS = ["billing_email"] as const;
 const REPORT: McpRoutePolicy = { access: "read", pii: NO_IDENTITY_AGGREGATE, limiter: "mcp_reports" };
 
+/** A `none` declaration with its reason. */
+function none(reason: string): McpPii {
+    return { mode: "none", reason };
+}
+
+const CATALOG_ROWS = none("catalog rows only");
+const TAXONOMY_ROWS = none("taxonomy terms only");
+const SHOP_CONFIG = none("shop configuration only");
+const NO_BODY = none("answers 204 with no body");
+const MERCHANDISING_ROWS = none("deals and collections reference products, never customers");
+const CONTENT_ROWS = none("pages and media only");
+const REORDERED = none("answers the new order of the rows");
+
+/** A product review as the admin sees it: the reviewer's email is identity the AI never reads. */
+const REVIEW_MASK: McpPii = { mode: "mask", fields: ["reviewer_email"] };
+/** A return request as the admin sees it: `customer` keeps the id and name, never the phone. */
+const RETURN_MASK: McpPii = { mode: "mask", fields: ["customer.phone"] };
 /**
- * The allowlist, keyed by route name (`router.toJSON()`). WP-1 holds the entries the wave-1 tools
- * need (`shop_overview`, `search`, `send_feedback`, `products_search`, `orders_search`, `report_run`);
- * WP-7 completes it from the tool catalog (§5.11).
+ * The full admin order answered by an order write. `admin.orders.show` counts the read instead;
+ * a write answers the same shape, so it is masked rather than counted, or a no-op write would read
+ * an order's contact details for free.
+ */
+const ORDER_WRITE_MASK: McpPii = {
+    mode: "mask",
+    fields: [
+        "billing_email",
+        "billing_address.phone",
+        "billing_address.email",
+        "billing_address.national_id",
+        "shipping_address.phone",
+        "shipping_address.email",
+        "shipping_address.national_id",
+        "customer.phone",
+        "customer.email",
+        "ip_address",
+        "user_agent",
+    ],
+};
+/**
+ * The customer answered by a customer update, the same row `admin.customers.show` counts: masked for
+ * the same reason as {@link ORDER_WRITE_MASK}. A grant creates guests only (no account, no invite),
+ * so a create answers no `user`.
+ */
+const CUSTOMER_WRITE_MASK: McpPii = { mode: "mask", fields: ["phone", "user.email"] };
+const CUSTOMER_CREATE_MASK: McpPii = { mode: "mask", fields: ["phone"] };
+/** Customer notes name their author by email, which may be a shopper's account. */
+const NOTE_AUTHOR_MASK: McpPii = { mode: "mask", fields: ["author.email"] };
+/** Timeline and status-history rows name their actor by email, which may be the shopper's own. */
+const ACTOR_EMAIL_MASK: McpPii = { mode: "mask", fields: ["actor.email"] };
+/** A coupon's email restrictions are shoppers' addresses (as on the coupon list). */
+const COUPON_MASK: McpPii = { mode: "mask", fields: ["email_restrictions"] };
+
+const TRASH: readonly AiBudgetMetric[] = ["trash_per_day"];
+const DISCOUNT_BUDGETS: readonly AiBudgetMetric[] = ["coupon_max_percent", "coupon_max_fixed_rial"];
+/** A destructive_preview route: always a claimed plan operation (§5.8). */
+const DESTRUCTIVE: McpRoutePolicy = { access: "write", tier: 2, pii: NO_BODY, budgets: TRASH };
+const DESTRUCTIVE_REPLACE: McpRoutePolicy = { access: "write", tier: 2, pii: SHOP_CONFIG };
+
+/**
+ * The allowlist, keyed by route name (`router.toJSON()`): exactly the routes behind the §5 "API"
+ * columns (§5.11). WP-1 wrote the wave-1 tools' entries; WP-7 completed it for the whole v1 catalog,
+ * so most entries are also in {@link MCP_ROUTES_PLANNED} until their tool ships.
+ *
+ * `pii` departs from §5.11 where a route answers the identity it would otherwise read for free: a
+ * write that answers the full order or customer, review rows (`reviewer_email`), note and timeline
+ * actors, and payment attempts (`card_pan_masked`) are masked rather than `none`.
  */
 export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     /** core: shop_overview, send_feedback */
@@ -128,7 +190,10 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     /** core: search */
     "admin.links.search": { access: "read", pii: { mode: "none", reason: "catalog and content link targets only" } },
     "admin.customers.index": { access: "read", pii: { mode: "count", rows: "data", idField: "id" } },
-    "admin.coupons.index": { access: "read", pii: { mode: "mask", fields: ["email_restrictions"] } },
+    "admin.coupons.index": {
+        access: "read",
+        pii: { mode: "none", reason: "list rows carry email_restrictions_count, never the addresses" },
+    },
 
     /** catalog: products_search */
     "admin.products.index": { access: "read", pii: { mode: "none", reason: "catalog rows only" } },
@@ -160,6 +225,176 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.reports.audience.pages": REPORT,
     "admin.insights.customers": REPORT,
     "admin.insights.regional.provinces": REPORT,
+
+    /** catalog: product_get, product_create, product_update, product_trash */
+    "admin.products.show": { access: "read", pii: CATALOG_ROWS },
+    "admin.variations.index": { access: "read", pii: CATALOG_ROWS },
+    "admin.products.performance": { access: "read", pii: NO_IDENTITY_AGGREGATE },
+    "admin.products.store": { access: "write", pii: CATALOG_ROWS, budgets: ["products_touched_per_day"] },
+    "admin.products.patch": {
+        access: "write",
+        pii: CATALOG_ROWS,
+        budgets: ["products_touched_per_day", "price_drift_max_pct"],
+    },
+    "admin.products.destroy": { access: "write", pii: CATALOG_ROWS, budgets: TRASH },
+    "admin.products.restore": { access: "write", pii: CATALOG_ROWS },
+
+    /** catalog: products_bulk_preview applies through plan_apply */
+    "admin.products.batch": {
+        access: "write",
+        tier: 2,
+        pii: CATALOG_ROWS,
+        budgets: ["price_drift_max_pct", "trash_per_day"],
+    },
+
+    /** catalog: variations_upsert, inventory_adjust */
+    "admin.variations.batch": { access: "write", planAbove: 20, pii: CATALOG_ROWS },
+    "admin.products.inventory": { access: "read", pii: CATALOG_ROWS },
+    "admin.products.inventory.update": { access: "write", pii: CATALOG_ROWS },
+
+    /** catalog: taxonomy_list, taxonomy_upsert */
+    "admin.categories.index": { access: "read", pii: TAXONOMY_ROWS },
+    "admin.tags.index": { access: "read", pii: TAXONOMY_ROWS },
+    "admin.brands.index": { access: "read", pii: TAXONOMY_ROWS },
+    "admin.attributes.index": { access: "read", pii: TAXONOMY_ROWS },
+    "admin.terms.index": { access: "read", pii: TAXONOMY_ROWS },
+    "admin.shippingClasses.index": { access: "read", pii: TAXONOMY_ROWS },
+    "admin.categories.store": { access: "write", pii: TAXONOMY_ROWS },
+    "admin.categories.patch": { access: "write", pii: TAXONOMY_ROWS },
+    "admin.tags.store": { access: "write", pii: TAXONOMY_ROWS },
+    "admin.tags.patch": { access: "write", pii: TAXONOMY_ROWS },
+    "admin.brands.store": { access: "write", pii: TAXONOMY_ROWS },
+    "admin.brands.patch": { access: "write", pii: TAXONOMY_ROWS },
+    "admin.attributes.store": { access: "write", pii: TAXONOMY_ROWS },
+    "admin.attributes.patch": { access: "write", pii: TAXONOMY_ROWS },
+    "admin.terms.store": { access: "write", pii: TAXONOMY_ROWS },
+    "admin.terms.patch": { access: "write", pii: TAXONOMY_ROWS },
+    "admin.shippingClasses.store": { access: "write", pii: TAXONOMY_ROWS },
+    "admin.shippingClasses.patch": { access: "write", pii: TAXONOMY_ROWS },
+
+    /** catalog: products_export_start (starts a job, changes no shop data) */
+    "admin.exports.start": { access: "read", pii: none("answers the job id and status; the file stays in the dashboard") },
+
+    /** catalog: reviews_list, review_moderate (a grant's reply is stored as a draft) */
+    "admin.reviews.index": { access: "read", pii: REVIEW_MASK },
+    "admin.reviews.counts": { access: "read", pii: none("counts by status only") },
+    "admin.reviews.update": { access: "write", pii: REVIEW_MASK },
+    "admin.reviews.reply.store": { access: "write", pii: REVIEW_MASK },
+    "admin.reviews.reply.update": { access: "write", pii: REVIEW_MASK },
+
+    /** orders: order_get */
+    "admin.orders.show": { access: "read", pii: { mode: "count", rows: "one", idField: "id" } },
+    "admin.orders.notes.index": { access: "read", pii: none("staff notes; authors by display name only") },
+    "admin.orders.history.index": { access: "read", pii: none("status changes; actors by display name only") },
+    "admin.orders.refunds.index": { access: "read", pii: none("refund amounts and states only") },
+    "admin.orders.customerStats": { access: "read", pii: NO_IDENTITY_AGGREGATE },
+    "admin.payment_attempts.index": { access: "read", pii: { mode: "mask", fields: ["card_pan_masked"] } },
+
+    /** orders: order_update_status, order_update_address, order_add_note */
+    "admin.orders.status": { access: "write", pii: ORDER_WRITE_MASK },
+    "admin.orders.markShipped": { access: "write", pii: ORDER_WRITE_MASK },
+    "admin.shippingCarriers.index": { access: "read", pii: SHOP_CONFIG },
+    "admin.orders.address.update": { access: "write", pii: ORDER_WRITE_MASK },
+    "admin.orders.notes.store": { access: "write", pii: none("answers the staff note just written") },
+
+    /** orders: returns_search, return_update (refunds are phase 2) */
+    "admin.returns.index": { access: "read", pii: RETURN_MASK },
+    "admin.returns.counts": { access: "read", pii: none("counts by status only") },
+    "admin.returns.show": { access: "read", pii: RETURN_MASK },
+    "admin.returns.approve": { access: "write", pii: RETURN_MASK },
+    "admin.returns.reject": { access: "write", pii: RETURN_MASK },
+    "admin.returns.receive": { access: "write", pii: RETURN_MASK },
+
+    /** customers: customer_get (full PII, counted on the profile read) */
+    "admin.customers.show": { access: "read", pii: { mode: "count", rows: "one", idField: "id" } },
+    "admin.customers.stats": { access: "read", pii: NO_IDENTITY_AGGREGATE },
+    "admin.customers.timeline": { access: "read", pii: ACTOR_EMAIL_MASK },
+    "admin.customers.notes.index": { access: "read", pii: NOTE_AUTHOR_MASK },
+    "admin.customers.marketing.show": { access: "read", pii: none("opt-in flags and dates only") },
+
+    /** customers: customer_create, customer_update (no phone or email changes) */
+    "admin.customers.store": { access: "write", pii: CUSTOMER_CREATE_MASK },
+    "admin.customers.update": { access: "write", pii: CUSTOMER_WRITE_MASK },
+    "admin.customers.tags.attach": { access: "write", pii: none("answers the tag") },
+    "admin.customers.tags.detach": { access: "write", pii: NO_BODY },
+    "admin.customer-tags.store": { access: "write", pii: none("answers the tag") },
+    "admin.customers.notes.store": { access: "write", pii: NOTE_AUTHOR_MASK },
+    "admin.customers.status.update": { access: "write", pii: none("answers the status change without its actor") },
+
+    /** marketing: coupons_search, coupon_upsert */
+    "admin.coupons.codeCheck": { access: "read", pii: none("whether a code is free") },
+    "admin.coupons.redemptions": { access: "read", pii: { mode: "mask", fields: ["email_snapshot"] } },
+    "admin.coupons.store": { access: "write", pii: COUPON_MASK, budgets: DISCOUNT_BUDGETS },
+    "admin.coupons.patch": { access: "write", pii: COUPON_MASK, budgets: DISCOUNT_BUDGETS },
+    "admin.coupons.test": { access: "read", pii: none("a dry run on a synthetic cart") },
+
+    /** marketing: merchandising_list, merchandising_upsert (banners are read-only here) */
+    "admin.deals.index": { access: "read", pii: MERCHANDISING_ROWS },
+    "admin.collections.index": { access: "read", pii: MERCHANDISING_ROWS },
+    "admin.banners.index": { access: "read", pii: none("banner sections of the storefront design") },
+    "admin.bannerPlacements.index": { access: "read", pii: SHOP_CONFIG },
+    "admin.deals.store": { access: "write", pii: MERCHANDISING_ROWS, budgets: DISCOUNT_BUDGETS },
+    "admin.deals.update": { access: "write", pii: MERCHANDISING_ROWS, budgets: DISCOUNT_BUDGETS },
+    "admin.collections.store": { access: "write", pii: MERCHANDISING_ROWS },
+    "admin.collections.update": { access: "write", pii: MERCHANDISING_ROWS },
+    "admin.collections.preview": { access: "read", pii: CATALOG_ROWS },
+
+    /** marketing: reorder (the drag-and-drop endpoints) */
+    "admin.categories.reorder": { access: "write", pii: REORDERED },
+    "admin.terms.reorder": { access: "write", pii: REORDERED },
+    "admin.deals.reorder": { access: "write", pii: REORDERED },
+    "admin.collections.reorder": { access: "write", pii: REORDERED },
+    "admin.taxRates.reorder": { access: "write", pii: REORDERED },
+    "admin.shippingZoneMethods.reorder": { access: "write", pii: REORDERED },
+
+    /** content: pages_list, page_create, media_list */
+    "admin.pages.index": { access: "read", pii: CONTENT_ROWS },
+    "admin.pages.counts": { access: "read", pii: none("counts by status only") },
+    "admin.pages.presets": { access: "read", pii: CONTENT_ROWS },
+    "admin.pages.slugCheck": { access: "read", pii: none("whether a slug is free") },
+    "admin.pages.store": { access: "write", pii: CONTENT_ROWS },
+    "admin.media.index": { access: "read", pii: CONTENT_ROWS },
+    "admin.media.months": { access: "read", pii: none("upload months only") },
+
+    /** settings: settings_get, settings_update (the tax group is read-only, §5.8) */
+    "admin.settings.general.show": { access: "read", pii: SHOP_CONFIG },
+    "admin.settings.datetime.show": { access: "read", pii: SHOP_CONFIG },
+    "admin.settings.groups.products.show": { access: "read", pii: SHOP_CONFIG },
+    "admin.settings.groups.merchandising.show": { access: "read", pii: SHOP_CONFIG },
+    "admin.settings.groups.show": {
+        access: "read",
+        params: { group: [...MCP_SETTINGS_GROUPS.allowed, ...MCP_SETTINGS_GROUPS.refused] },
+        pii: SHOP_CONFIG,
+    },
+    "admin.settings.general.update": { access: "write", pii: SHOP_CONFIG },
+    "admin.settings.datetime.update": { access: "write", pii: SHOP_CONFIG },
+    "admin.settings.groups.update": { access: "write", params: { group: MCP_SETTINGS_GROUPS.allowed }, pii: SHOP_CONFIG },
+
+    /** settings: shipping and tax reads (settings_get) and shipping_tax_update */
+    "admin.shippingZones.index": { access: "read", pii: SHOP_CONFIG },
+    "admin.shippingZoneMethods.index": { access: "read", pii: SHOP_CONFIG },
+    "admin.shippingMethods.index": { access: "read", pii: SHOP_CONFIG },
+    "admin.shippingCalendar.show": { access: "read", pii: SHOP_CONFIG },
+    "admin.taxRates.index": { access: "read", pii: SHOP_CONFIG },
+    "admin.taxClasses.index": { access: "read", pii: SHOP_CONFIG },
+    "admin.shippingZones.store": { access: "write", pii: SHOP_CONFIG },
+    "admin.shippingZones.update": { access: "write", pii: SHOP_CONFIG },
+    "admin.shippingMethods.store": { access: "write", pii: SHOP_CONFIG },
+    "admin.shippingMethods.update": { access: "write", pii: SHOP_CONFIG },
+    "admin.shippingZoneMethods.store": { access: "write", pii: SHOP_CONFIG },
+    "admin.shippingZoneMethods.update": { access: "write", pii: SHOP_CONFIG },
+    "admin.taxRates.store": { access: "write", pii: SHOP_CONFIG },
+    "admin.taxRates.update": { access: "write", pii: SHOP_CONFIG },
+    "admin.shippingMethods.estimatePreview": { access: "read", pii: none("rates for a synthetic cart") },
+
+    /** settings: destructive_preview applies through plan_apply */
+    "admin.shippingZones.destroy": DESTRUCTIVE,
+    "admin.shippingMethods.destroy": DESTRUCTIVE,
+    "admin.shippingZoneMethods.destroy": DESTRUCTIVE,
+    "admin.taxRates.destroy": DESTRUCTIVE,
+    "admin.reviews.reply.destroy": { access: "write", tier: 2, pii: REVIEW_MASK, budgets: TRASH },
+    "admin.shippingCalendar.update": DESTRUCTIVE_REPLACE,
+    "admin.shippingMethods.deliverySlots.update": DESTRUCTIVE_REPLACE,
 };
 
 /** Whether `capability` is on the never-list. */

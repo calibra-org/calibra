@@ -17,33 +17,17 @@ import { nextTestNumber, truncatePhase05Tables } from "#tests/helpers/orders";
 import { admin } from "#tests/helpers/team";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
-const WRITE: McpRoutePolicy = { access: "write", pii: { mode: "none", reason: "spec" } };
-
-/** The write routes these specs reach as a grant (WP-7's later slices add the real entries). */
-const ROUTES = [
-    "admin.products.store",
-    "admin.products.patch",
-    "admin.products.destroy",
-    "admin.products.batch",
-    "admin.categories.store",
-    "admin.reviews.reply.store",
-    "admin.orders.status",
-    "admin.orders.markShipped",
-    "admin.orders.address.update",
-    "admin.orders.notes.store",
-    "admin.customers.store",
-    "admin.customers.update",
-    "admin.settings.general.update",
-    "admin.coupons.store",
-    "admin.shippingMethods.store",
-];
-
-function allowWrites(cleanup: (fn: () => void) => void): void {
+/**
+ * Lets one test reach the product batch's own grant checks without a plan operation: the real entry
+ * is `tier: 2`, so the policy would answer `E_MCP_PLAN_REQUIRED` first.
+ */
+function batchWithoutPlan(cleanup: (fn: () => void) => void): void {
     const table = MCP_ROUTE_POLICY as Record<string, McpRoutePolicy>;
-    const added = ROUTES.filter((name) => !Object.hasOwn(table, name));
-    for (const name of added) table[name] = WRITE;
+    const real = table["admin.products.batch"]!;
+    const { tier: _tier, ...withoutTier } = real;
+    table["admin.products.batch"] = withoutTier;
     cleanup(() => {
-        for (const name of added) delete table[name];
+        table["admin.products.batch"] = real;
     });
 }
 
@@ -130,12 +114,7 @@ test.group("mcp / grant writes", (group) => {
         await admin().from("admin_notifications").where("tenant_id", TEST_TENANT_ID).where("type", "ai.budget_hit").delete();
     });
 
-    test("DLP refuses contact details and outside links in changed shop text, for grants only", async ({
-        client,
-        assert,
-        cleanup,
-    }) => {
-        allowWrites(cleanup);
+    test("DLP refuses contact details and outside links in changed shop text, for grants only", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@writes.test", role: "owner" });
         const grant = await createGrant(owner);
         const item = await product();
@@ -184,8 +163,7 @@ test.group("mcp / grant writes", (group) => {
         assert.equal(errorOf(method).reason, "email");
     });
 
-    test("an AI review reply passes DLP and is stored as a draft", async ({ client, assert, cleanup }) => {
-        allowWrites(cleanup);
+    test("an AI review reply passes DLP and is stored as a draft", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@writes.test", role: "owner" });
         const grant = await createGrant(owner);
         const item = await product();
@@ -219,9 +197,7 @@ test.group("mcp / grant writes", (group) => {
     test("order transitions: grants may not refund or cancel a paid order; the dashboard rules hold", async ({
         client,
         assert,
-        cleanup,
     }) => {
-        allowWrites(cleanup);
         const owner = await createMember({ email: "owner@writes.test", role: "owner" });
         const grant = await createGrant(owner);
         const order = await paidOrder();
@@ -242,9 +218,7 @@ test.group("mcp / grant writes", (group) => {
     test("shipments, notes and order addresses refuse the fields that reach or hand over a customer", async ({
         client,
         assert,
-        cleanup,
     }) => {
-        allowWrites(cleanup);
         const owner = await createMember({ email: "owner@writes.test", role: "owner" });
         const grant = await createGrant(owner);
         const order = await paidOrder();
@@ -300,9 +274,7 @@ test.group("mcp / grant writes", (group) => {
     test("customers are created as guests and keep their phone; settings that reprice the shop are refused", async ({
         client,
         assert,
-        cleanup,
     }) => {
-        allowWrites(cleanup);
         const owner = await createMember({ email: "owner@writes.test", role: "owner" });
         const grant = await createGrant(owner);
         const withEmail = await grantRequest(client, "post", "/api/v1/admin/customers", grant).json({
@@ -341,9 +313,7 @@ test.group("mcp / grant writes", (group) => {
     test("coupons: no email restrictions, fixed_product needs targets, and discounts stay inside the budgets", async ({
         client,
         assert,
-        cleanup,
     }) => {
-        allowWrites(cleanup);
         const owner = await createMember({ email: "owner@writes.test", role: "owner" });
         const staff = await createMember({ email: "staff@writes.test", role: "staff" });
         await admin()
@@ -414,12 +384,7 @@ test.group("mcp / grant writes", (group) => {
         ).assertStatus(201);
     });
 
-    test("price drift is measured against the day's first AI-seen price, shared across writes", async ({
-        client,
-        assert,
-        cleanup,
-    }) => {
-        allowWrites(cleanup);
+    test("price drift is measured against the day's first AI-seen price, shared across writes", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@writes.test", role: "owner" });
         const grant = await createGrant(owner);
         const item = await product(1_000_000);
@@ -457,8 +422,7 @@ test.group("mcp / grant writes", (group) => {
         ).assertStatus(200);
     });
 
-    test("distinct products, writes and trash are counted per member and day", async ({ client, assert, cleanup }) => {
-        allowWrites(cleanup);
+    test("distinct products, writes and trash are counted per member and day", async ({ client, assert }) => {
         await setBudgets({ owner: { products_touched_per_day: 2, trash_per_day: 1, writes_per_day: 6 } });
         const owner = await createMember({ email: "owner@writes.test", role: "owner" });
         const grant = await createGrant(owner);
@@ -500,7 +464,7 @@ test.group("mcp / grant writes", (group) => {
         assert,
         cleanup,
     }) => {
-        allowWrites(cleanup);
+        batchWithoutPlan(cleanup);
         const owner = await createMember({ email: "owner@writes.test", role: "owner" });
         const grant = await createGrant(owner);
         const url = "/api/v1/admin/products/batch";

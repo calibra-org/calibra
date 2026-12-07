@@ -100,6 +100,11 @@ test.group("authz / mcp policy", (group) => {
                 "admin.mcp.plans.claim",
                 "admin.mcp.plans.complete",
                 "admin.mcp.plans.export_next",
+                "admin.mcp.jobs.product_exports.show",
+                "admin.mcp.drafts.design.show",
+                "admin.mcp.drafts.design.update",
+                "admin.mcp.drafts.pages.show",
+                "admin.mcp.drafts.pages.update",
             ],
         );
         const introspect = routes.find((route) => route.name === "internal.mcp.introspect");
