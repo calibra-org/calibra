@@ -28,6 +28,10 @@ interface ConnectionsListProps {
     scope: AiConnectionScope;
     /** The empty state's next step (create a token), when the member can take one. */
     emptyAction?: ReactNode;
+    /** Shown instead of the table once the list has loaded empty (the connection guide). */
+    whenEmpty?: ReactNode;
+    /** Shown under the table while it has rows (the guide again, folded). */
+    after?: ReactNode;
 }
 
 /**
@@ -35,7 +39,7 @@ interface ConnectionsListProps {
  * whose it is (everyone's view), when it was made and last used, and a disconnect / revoke behind a
  * confirm. An admin cannot revoke an owner's connection; the API says so and the toast repeats it.
  */
-export function ConnectionsList({ kind, scope, emptyAction }: ConnectionsListProps) {
+export function ConnectionsList({ kind, scope, emptyAction, whenEmpty, after }: ConnectionsListProps) {
     const t = useTranslations("ai.connections");
     const common = useTranslations("ai.common");
     const locale = useLocale() as Locale;
@@ -72,6 +76,9 @@ export function ConnectionsList({ kind, scope, emptyAction }: ConnectionsListPro
             />
         );
     }
+
+    const loadedEmpty = !list.isPending && !list.isPlaceholderData && list.items.length === 0;
+    if (whenEmpty !== undefined && loadedEmpty) return whenEmpty;
 
     return (
         <div className="flex flex-col gap-3">
@@ -179,6 +186,7 @@ export function ConnectionsList({ kind, scope, emptyAction }: ConnectionsListPro
                     />
                 )}
             </OverlayTarget>
+            {after !== undefined && list.items.length > 0 && <div className="mt-5">{after}</div>}
         </div>
     );
 }

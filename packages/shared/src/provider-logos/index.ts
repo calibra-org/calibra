@@ -5,6 +5,8 @@ import amadast from "./logos/amadast.logo.png";
 import aparat from "./logos/aparat.logo.svg";
 import bale from "./logos/bale.logo.svg";
 import chapar from "./logos/chapar.logo.svg";
+import claude from "./logos/claude.logo.svg";
+import cursor from "./logos/cursor.logo.svg";
 import ecunion from "./logos/ecunion.logo.png";
 import eitaa from "./logos/eitaa.logo.svg";
 import enamad from "./logos/enamad.logo.png";
@@ -17,6 +19,7 @@ import linkedin from "./logos/linkedin.logo.svg";
 import mahex from "./logos/mahex.logo.png";
 import miare from "./logos/miare.logo.svg";
 import nextpay from "./logos/nextpay.logo.png";
+import openai from "./logos/openai.logo.svg";
 import payir from "./logos/payir.logo.svg";
 import rubika from "./logos/rubika.logo.svg";
 import samandehi from "./logos/samandehi.logo.png";
@@ -24,6 +27,7 @@ import smsir from "./logos/smsir.logo.svg";
 import snappbox from "./logos/snappbox.logo.svg";
 import telegram from "./logos/telegram.logo.svg";
 import tipax from "./logos/tipax.logo.svg";
+import vscode from "./logos/vscode.logo.svg";
 import whatsapp from "./logos/whatsapp.logo.svg";
 import x from "./logos/x.logo.svg";
 import zarinpal from "./logos/zarinpal.logo.svg";
@@ -39,7 +43,8 @@ import zibal from "./logos/zibal.logo.svg";
  */
 
 /** What a provider does. `internal` covers Raayti's own options (COD, the platform account, …). */
-export type ProviderKind = "payment" | "sms" | "email" | "carrier" | "internal" | "social" | "trust_seal";
+/** `ai_app`: an MCP client a member connects to the shop (Claude, ChatGPT, Cursor, …). */
+export type ProviderKind = "payment" | "sms" | "email" | "carrier" | "internal" | "social" | "trust_seal" | "ai_app";
 
 /** A provider's brand name in both locales. */
 export interface ProviderName {
@@ -120,6 +125,12 @@ export const providerBrands: Readonly<Record<string, ProviderBrand>> = {
     bale: mono("social", "بله", "Bale", bale),
     eitaa: mono("social", "ایتا", "Eitaa", eitaa),
     rubika: mono("social", "روبیکا", "Rubika", rubika),
+    claude: { kind: "ai_app", name: { fa: "Claude", en: "Claude" }, logo: claude },
+    claude_code: { kind: "ai_app", name: { fa: "Claude Code", en: "Claude Code" }, logo: claude },
+    chatgpt: mono("ai_app", "ChatGPT", "ChatGPT", openai),
+    codex: mono("ai_app", "Codex", "Codex", openai),
+    cursor: mono("ai_app", "Cursor", "Cursor", cursor),
+    vscode: { kind: "ai_app", name: { fa: "VS Code", en: "VS Code" }, logo: vscode },
     enamad: { kind: "trust_seal", name: { fa: "نماد اعتماد الکترونیکی", en: "eNamad" }, logo: enamad },
     samandehi: { kind: "trust_seal", name: { fa: "نشان ملی ثبت رسانه‌های دیجیتال", en: "Samandehi" }, logo: samandehi },
     ecunion: {

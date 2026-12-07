@@ -3,7 +3,7 @@
 import { OverlayTarget } from "@raayti/panel-kit";
 import { useTranslations } from "next-intl";
 import { parseAsStringEnum, useQueryState } from "nuqs";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
 import { Button, IconButton } from "#/components/ui/button";
@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { AlertTriangle, MoreHorizontal, Plus } from "#/icons";
 import { type AiConnectionScope, useAiPolicy } from "#/lib/queries/ai";
 import { useCan, useShop } from "#/lib/shop/shop-context";
+import { GuideCard, GuideDisclosure } from "#/views/ai/connect/guide-card";
 import { CreateTokenDialog } from "#/views/ai/tokens/create-token-dialog";
 import { tokenAccessOptions } from "#/views/ai/tokens/token-model";
 
@@ -28,10 +29,13 @@ const tabParser = parseAsStringEnum<AiTab>([...TABS]).withDefault("apps");
  * The shop's AI page (`docs/mcp.md` §2.4, §4.3): connected apps and personal tokens, each a tab
  * (`?tab=tokens` links straight to tokens). Every member sees their own; `ai.manage` switches to
  * everyone's. The one primary creates a personal token; the owner (`ai.policy`) can disconnect
- * everything from the overflow menu, behind a re-auth.
+ * everything from the overflow menu, behind a re-auth. Each tab leads with its guide (per-client
+ * steps and snippets, server-rendered by the page) while it is empty, and folds it under the list
+ * once something is connected.
  */
-export function AiConnectionsView() {
+export function AiConnectionsView({ connectGuide, tokenGuide }: { connectGuide: ReactNode; tokenGuide: ReactNode }) {
     const t = useTranslations("ai.connections");
+    const connect = useTranslations("ai.connect");
     const { membership } = useShop();
     const canManage = useCan("ai.manage");
     const canDisconnectAll = useCan("ai.policy");
@@ -111,11 +115,38 @@ export function AiConnectionsView() {
                     )}
                 </div>
                 <TabsContent value="apps">
-                    <ConnectionsList kind="oauth" scope={listScope} />
+                    <ConnectionsList
+                        kind="oauth"
+                        scope={listScope}
+                        whenEmpty={
+                            <GuideCard
+                                kind="apps"
+                                title={connect("title")}
+                                description={connect("description")}
+                                note={listScope === "all" ? t("apps.empty.all") : undefined}
+                            >
+                                {connectGuide}
+                            </GuideCard>
+                        }
+                        after={<GuideDisclosure label={connect("titleMore")}>{connectGuide}</GuideDisclosure>}
+                    />
                 </TabsContent>
-                <TabsContent value="tokens" className="flex flex-col gap-3">
-                    <p className="text-muted-foreground text-ui">{t("tokens.intro")}</p>
-                    <ConnectionsList kind="personal" scope={listScope} />
+                <TabsContent value="tokens">
+                    <ConnectionsList
+                        kind="personal"
+                        scope={listScope}
+                        whenEmpty={
+                            <GuideCard
+                                kind="tokens"
+                                title={connect("tokens.title")}
+                                description={connect("tokens.description")}
+                                note={listScope === "all" ? t("tokens.empty.all") : undefined}
+                            >
+                                {tokenGuide}
+                            </GuideCard>
+                        }
+                        after={<GuideDisclosure label={connect("tokens.title")}>{tokenGuide}</GuideDisclosure>}
+                    />
                 </TabsContent>
             </Tabs>
             <OverlayTarget target={creating}>

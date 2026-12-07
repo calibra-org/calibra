@@ -9310,6 +9310,62 @@
                     "envNote": "Put the token in an environment variable (such as RAAYTI_MCP_TOKEN), not directly in the app's config file."
                 }
             }
+        },
+        "connect": {
+            "title": "Connect your AI app",
+            "titleMore": "Connect another app",
+            "description": "Claude, ChatGPT, Cursor and other apps connect to the shop over MCP. Pick your app and follow the steps; you sign in with this Raayti account, so no password or token changes hands.",
+            "url": {
+                "label": "MCP server URL",
+                "hint": "Every app uses this same address.",
+                "missing": "The MCP server address isn't known in this environment. Open this page from the dashboard address (dashboard.)."
+            },
+            "copy": "Copy",
+            "copied": "Copied",
+            "clientsLabel": "Your app",
+            "openApp": "Open in {app}",
+            "terminal": "Terminal",
+            "approve": "Raayti's approval page opens: pick the shop and the access level, then press <ui>Allow</ui>. The app then shows up in this list.",
+            "steps": {
+                "claude": {
+                    "1": "In Claude, go to <ui>Settings › Connectors</ui> and press <ui>Add custom connector</ui>.",
+                    "2": "Name it <ui>Raayti</ui>, paste the MCP server URL into <ui>Remote MCP server URL</ui>, then press <ui>Add</ui> and <ui>Connect</ui>.",
+                    "note": "It works the same on Claude web, desktop and mobile; a connection you add once is available everywhere."
+                },
+                "claude_code": {
+                    "1": "Run this in a terminal:",
+                    "2": "In Claude Code, run <code>/mcp</code>, choose <ui>raayti</ui> and press <ui>Authenticate</ui>.",
+                    "note": "<code>--scope user</code> makes the server available in every folder. Use <code>--scope project</code> for a single project."
+                },
+                "chatgpt": {
+                    "1": "In ChatGPT, go to <ui>Settings › Apps & Connectors › Advanced settings</ui> and turn on <ui>Developer mode</ui>.",
+                    "2": "In <ui>Apps & Connectors</ui>, press <ui>Create</ui>, name it <ui>Raayti</ui>, paste the MCP server URL and set <ui>Authentication</ui> to <ui>OAuth</ui>.",
+                    "note": "ChatGPT connects MCP servers through Developer mode for now, and not every plan has it."
+                },
+                "cursor": {
+                    "1": "Add Raayti to Cursor with the button below, or put this in the file:",
+                    "2": "In Cursor, go to <ui>Settings › MCP</ui> and press <ui>Connect</ui> next to <ui>raayti</ui>.",
+                    "note": "For a single project, put the same config in the project's <code>.cursor/mcp.json</code>."
+                },
+                "vscode": {
+                    "1": "Install with the button below, or run this in a terminal:",
+                    "2": "When VS Code asks to sign in, press <ui>Allow</ui>.",
+                    "note": "The server is available in Copilot Chat's <ui>Agent</ui> mode."
+                },
+                "codex": {
+                    "1": "Run these two commands in a terminal; the second opens the browser to sign in:",
+                    "note": "The Codex CLI and the Codex extension for VS Code share this config."
+                }
+            },
+            "tokens": {
+                "title": "Using a personal token",
+                "description": "For apps and scripts that can't sign in with a Raayti account. Each token works only on this shop, with the access you choose.",
+                "step1": "Create a token (the <ui>Create personal token</ui> button at the top). It is shown only once.",
+                "step2": "Put the token in an environment variable, never straight into a config file:",
+                "step3": "Set your app up to read the token from that variable:",
+                "vscodeNote": "VS Code asks for the token once and keeps it in its own secret storage.",
+                "revoke": "If a token leaks anywhere, revoke it here; it stops working at once."
+            }
         }
     }
 }
