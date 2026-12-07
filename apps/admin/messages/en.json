@@ -9076,17 +9076,17 @@
             "failed": "That didn't work. Try again.",
             "E_REAUTH_CODE_INVALID": "The code is wrong or has expired.",
             "E_REAUTH_PHONE_REQUIRED": "This account has no verified mobile. Use your password."
-        },
-        "reauth": {
-            "password": "Your password",
-            "code": "Text code",
-            "useCode": "No password, or forgot it: text me a code",
-            "usePassword": "Use my password",
-            "sendCode": "Send code",
-            "resendCode": "Send again",
-            "codeSent": "A code was sent to your verified mobile.",
-            "noPhone": "This account has no verified mobile. Use your password.",
-            "sendFailed": "Couldn't send the code. Try again."
         }
+    },
+    "Reauth": {
+        "password": "Your password",
+        "code": "Text code",
+        "useCode": "No password, or forgot it: text me a code",
+        "usePassword": "Use my password",
+        "sendCode": "Send code",
+        "resendCode": "Send again",
+        "codeSent": "A code was sent to your verified mobile.",
+        "noPhone": "This account has no verified mobile. Use your password.",
+        "sendFailed": "Couldn't send the code. Try again."
     }
 }
