@@ -7,7 +7,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { Code } from "#/components/Code";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
 import { MoneyInput } from "#/components/MoneyInput";
-import { OwnerHandoffCard } from "#/components/OwnerHandoffCard";
+import { OwnerAttachedCard, OwnerHandoffCard } from "#/components/OwnerHandoffCard";
 import { PageHeader } from "#/components/PageHeader";
 import { FormSection, Page } from "#/components/Panel";
 import { useCurrencyOptions } from "#/components/shop/currency-options";
@@ -187,7 +187,14 @@ export function NewShopView() {
                         inviteSent={created.owner_credentials.invite_sent}
                         inviteEmail={form.owner_email || null}
                     />
-                ) : null}
+                ) : (
+                    <OwnerAttachedCard
+                        shopName={created.name}
+                        shopUrl={created.shop_url}
+                        adminUrl={created.admin_url}
+                        login={form.owner_email || form.owner_phone}
+                    />
+                )}
                 <div className="flex justify-center gap-2">
                     <Button variant="primary" render={<Link href={routes.tenants.detail.generate({ id: created.id })} />}>
                         {t("viewDetail")}

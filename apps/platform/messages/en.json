@@ -541,7 +541,9 @@
         "inviteNotSent": "No invite email was sent.",
         "sendInvite": "Send invite",
         "copyMessage": "Copy hand-off message",
-        "message": "Hello! Your shop “{shop}” is ready.\nStorefront: {shopUrl}\nAdmin panel: {adminUrl}\nLogin: {login}\nTemporary password: {password}\nPlease change your password after your first login."
+        "message": "Hello! Your shop “{shop}” is ready.\nStorefront: {shopUrl}\nAdmin panel: {adminUrl}\nLogin: {login}\nTemporary password: {password}\nPlease change your password after your first login.",
+        "attached": "{login} already has a Raayti account, so the shop was added to it. They sign in with their own password; no temporary password was created.",
+        "attachedMessage": "Hello! Your shop “{shop}” is ready and added to your Raayti account.\nStorefront: {shopUrl}\nAdmin panel: {adminUrl}\nSign in with your usual account; the new shop is in your shop list."
     },
     "EditShop": {
         "title": "Edit shop",

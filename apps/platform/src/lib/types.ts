@@ -17,7 +17,6 @@ export type TenantMetrics = S["PlatformTenantMetrics"];
 export type OwnerCredentials = S["PlatformOwnerCredentials"];
 export type ProvisionedOwner = S["PlatformProvisionedOwner"];
 export type OwnerInvite = S["PlatformOwnerInvite"];
-export type ShopOwner = S["PlatformShopOwner"];
 export type ShopMember = S["PlatformShopMember"];
 export type ShopInvitation = S["PlatformInvitation"];
 export type MemberRole = ShopMember["role"];
@@ -58,11 +57,13 @@ export interface SetupInvoiceSummary {
     total: number;
 }
 /**
- * The provisioning 201 body: tenant detail + shop URL + one-time owner hand-off (`null` when an
- * existing verified account became the owner and keeps its own password).
+ * The provisioning 201 body: tenant detail + shop and admin URLs + one-time owner hand-off (`null`
+ * when an existing verified account became the owner and keeps its own password).
  */
 export type ProvisionedTenant = TenantDetail & {
     shop_url: string;
+    /** The shop's admin on the one admin host (`admin.<domain>/<slug>`). */
+    admin_url: string;
     owner_credentials: ProvisionedOwner | null;
     setup_invoice: SetupInvoiceSummary | null;
 };

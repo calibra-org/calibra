@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { platformGet, platformSend } from "#/lib/api-client";
+import { impersonationUrl } from "#/lib/impersonation";
 import type {
     MetricsRange,
     OwnerCredentials,
@@ -173,7 +174,7 @@ export function useRecheckDomain(id: number | string) {
     });
 }
 
-export type ImpersonationGrant = { token: { value: string }; admin_url: string };
+export type ImpersonationGrant = { token: { value: string }; admin_url: string; impersonate_url: string };
 
 /**
  * Impersonation grant where the tenant id (and the audited reason) are mutate variables. Rows,
@@ -190,14 +191,12 @@ export function useImpersonateTenant() {
 
 /**
  * Open an impersonation grant in a new admin tab (shared by rows, detail header, and the palette).
- * Targets the admin's `/api/impersonate` hand-off route, which exchanges the token for an
- * `admin_session` cookie and redirects into the dashboard — so the operator lands logged-in, not
- * on the login screen.
+ * Targets the grant's `impersonate_url` (the admin's root-level `/api/impersonate` on the one admin
+ * host), which exchanges the token for the impersonation cookie and lands on the pinned shop's
+ * dashboard, so the operator arrives signed in, not on the sign-in page.
  */
 export function openImpersonationTab(grant: ImpersonationGrant): void {
-    const url = new URL("/api/impersonate", grant.admin_url);
-    url.searchParams.set("token", grant.token.value);
-    window.open(url.toString(), "_blank", "noopener");
+    window.open(impersonationUrl(grant), "_blank", "noopener");
 }
 
 /** Email the owner a fresh single-use set-password invite. */

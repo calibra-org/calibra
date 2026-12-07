@@ -113,6 +113,38 @@ export function OwnerHandoffCard({ tenantId, shopName, shopUrl, credentials, inv
     );
 }
 
+interface OwnerAttachedCardProps {
+    shopName: string;
+    shopUrl: string;
+    /** The shop's admin on the one admin host (`admin.<domain>/<slug>`). */
+    adminUrl: string;
+    /** The owner email (else phone) the operator typed. */
+    login: string;
+}
+
+/**
+ * The hand-off when provisioning attached an existing verified account as the owner: there is no
+ * temporary password (the account keeps its own), so the card says so and offers the admin URL and
+ * a ready-to-paste message that tells the owner to sign in as usual.
+ */
+export function OwnerAttachedCard({ shopName, shopUrl, adminUrl, login }: OwnerAttachedCardProps) {
+    const t = useTranslations("Handoff");
+    const copied = t("copied");
+    const failed = t("copyFailed");
+    const message = t("attachedMessage", { shop: shopName, shopUrl, adminUrl });
+
+    return (
+        <div className="mission-panel flex flex-col gap-3 p-4 text-start" data-testid="owner-attached">
+            <p className="text-muted-foreground text-sm">{t("attached", { login })}</p>
+            <Row label={t("adminUrl")} value={adminUrl} onCopy={() => copyText(adminUrl, copied, failed)} />
+            <Button variant="secondary" onClick={() => copyText(message, copied, failed)}>
+                <Copy className="size-4" aria-hidden="true" />
+                {t("copyMessage")}
+            </Button>
+        </div>
+    );
+}
+
 function Row({ label, value, onCopy }: { label: string; value: string; onCopy: () => void }) {
     const t = useTranslations("Handoff");
     return (
