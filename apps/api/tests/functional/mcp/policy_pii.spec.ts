@@ -20,7 +20,7 @@ import { createProduct } from "#tests/functional/catalog/helpers";
 import { createShopper } from "#tests/helpers/account";
 import { createGrant, grantRequest, requestLog, resetMcp, type TestGrant } from "#tests/helpers/mcp";
 import { createMember } from "#tests/helpers/members";
-import { nextTestNumber, truncatePhase05Tables } from "#tests/helpers/orders";
+import { nextTestNumber, resetPhase05 } from "#tests/helpers/orders";
 import { admin } from "#tests/helpers/team";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
@@ -348,7 +348,8 @@ async function rowsUsed(userId: number): Promise<number> {
 test.group("mcp / policy pii", (group) => {
     group.each.setup(async () => {
         await resetMcp();
-        await truncatePhase05Tables();
+        /** Reseeds the foundation (the `cod` gateway the payment-attempt case needs) when another spec truncated it. */
+        await resetPhase05();
         await admin().from("product_reviews").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("products").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("coupons").where("tenant_id", TEST_TENANT_ID).delete();
@@ -365,6 +366,22 @@ test.group("mcp / policy pii", (group) => {
         assert.sameMembers(byMode("count"), Object.keys(COUNT_CASES), "add the route to COUNT_CASES");
         assert.sameMembers(byMode("mask"), Object.keys(MASK_CASES), "add the route to MASK_CASES");
         assert.sameMembers(byMode("export"), ["admin.mcp.plans.export_next"], "export pages are covered by plans.spec.ts");
+    });
+
+    test("an order write answers no postal address: the customer is reduced to id and name", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@pii.test", role: "owner" });
+        const grant = await createGrant(owner);
+        for (const route of ["admin.orders.status", "admin.orders.markShipped", "admin.orders.address.update"]) {
+            const res = await send(client, grant, await MASK_CASES[route]!({ owner, grant }));
+            assert.isBelow(res.status(), 300, `${route}: ${JSON.stringify(res.body()).slice(0, 300)}`);
+            const text = JSON.stringify(res.body());
+            for (const leak of ["خیابان یک", "address_line_1", "postcode", "billing_address", "shipping_address"]) {
+                assert.notInclude(text, leak, `${route} answers "${leak}"`);
+            }
+            const data = (res.body() as { data: { customer: Record<string, unknown> } }).data;
+            assert.sameMembers(Object.keys(data.customer), ["id", "first_name", "last_name", "has_account"], route);
+        }
+        assert.equal(await rowsUsed(grant.userId), 0, "a masked answer spends no customer rows");
     });
 
     test("each count route raises customer_rows_per_day by the rows it served and logs their ids", async ({ client, assert }) => {

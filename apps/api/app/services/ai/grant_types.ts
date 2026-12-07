@@ -1,5 +1,5 @@
 import type { MemberRole } from "#authz/roles";
-import type { AiBudgetOverrides } from "#services/ai/policy_defaults";
+import type { AiBudgetMetric, AiBudgetOverrides } from "#services/ai/policy_defaults";
 
 /**
  * Shared vocabulary of MCP grants (`docs/mcp.md` §3.4, §3.5, §4.8). The CHECK constraints of
@@ -107,6 +107,8 @@ export interface McpRequestContext {
     /** The consumed plan's tier and approval reason (an approved over-budget plan lifts its budgets). */
     planTier?: 2 | 3 | null;
     planApprovalReason?: string | null;
+    /** The budgets the approver saw the consumed tier-3 plan go over (approvable `rendered.budgets`). */
+    planApprovedMetrics?: readonly AiBudgetMetric[];
 }
 
 declare module "@adonisjs/core/http" {

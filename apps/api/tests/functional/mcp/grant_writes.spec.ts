@@ -504,6 +504,89 @@ test.group("mcp / grant writes", (group) => {
         );
     });
 
+    test("a grant only trashes a product: force in the query or the body is refused; the dashboard may still", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createMember({ email: "owner@writes.test", role: "owner" });
+        const grant = await createGrant(owner);
+        const item = await product();
+        const url = `/api/v1/admin/products/${item.id}`;
+
+        const viaQuery = await grantRequest(client, "delete", url, grant).qs({ force: "1" });
+        viaQuery.assertStatus(422);
+        assert.deepInclude(errorOf(viaQuery), { code: "E_MCP_FIELD_FORBIDDEN", field: "force", reason: "permanent_delete" });
+        const viaBody = await grantRequest(client, "delete", url, grant).json({ force: "1" });
+        viaBody.assertStatus(422);
+        assert.equal(errorOf(viaBody).field, "force");
+        const stored = await admin().from("products").where("id", Number(item.id)).first();
+        assert.isNull(stored.deleted_at, "nothing was deleted");
+        assert.equal(await usage(Number(owner.id), "trash_per_day"), 0, "a refused delete spends no trash budget");
+
+        (await grantRequest(client, "delete", url, grant)).assertStatus(204);
+        const trashed = await admin().from("products").where("id", Number(item.id)).first();
+        assert.isNotNull(trashed.deleted_at, "a plain delete is a soft trash");
+
+        (
+            await client
+                .delete(url)
+                .bearerToken(await staffBearer(owner))
+                .qs({ force: "1" })
+        ).assertStatus(204);
+        assert.isNull(await admin().from("products").where("id", Number(item.id)).first(), "the dashboard hard-deletes");
+    });
+
+    test("a grant's variation price change is held to the price-drift budget per variation", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@writes.test", role: "owner" });
+        const grant = await createGrant(owner);
+        const parent = await createProduct({
+            fa: { name: "گوشی متغیر" },
+            en: { name: "Variable phone" },
+            regularPrice: 1_000_000,
+            type: "variable",
+        });
+        const [row] = await admin()
+            .table("product_variations")
+            .insert({
+                tenant_id: TEST_TENANT_ID,
+                product_id: Number(parent.id),
+                regular_price: 1_000_000,
+                status: "active",
+                attributes: JSON.stringify({}),
+            })
+            .returning("id");
+        const variationId = Number((row as { id: number | string }).id);
+        const url = `/api/v1/admin/products/${parent.id}/variations/batch`;
+
+        const fits = await grantRequest(client, "post", url, grant).json({
+            update: [{ id: variationId, regular_price: 1_200_000 }],
+        });
+        fits.assertStatus(200);
+        const baseline = await admin()
+            .from("ai_price_baselines")
+            .where({ tenant_id: TEST_TENANT_ID, entity_kind: "variation", entity_id: variationId })
+            .first();
+        assert.equal(Number(baseline.baseline_rial), 1_000_000);
+
+        const over = await grantRequest(client, "post", url, grant).json({ update: [{ id: variationId, regular_price: 1 }] });
+        over.assertStatus(409);
+        assert.deepInclude(errorOf(over), {
+            code: "E_AI_BUDGET_EXCEEDED",
+            metric: "price_drift_max_pct",
+            limit: 30,
+            approvable: true,
+        });
+        const stored = await admin().from("product_variations").where("id", variationId).first();
+        assert.equal(Number(stored.regular_price), 1_200_000, "the refused write rolled back");
+
+        (
+            await client
+                .post(url)
+                .bearerToken(await staffBearer(owner))
+                .json({ update: [{ id: variationId, regular_price: 1 }] })
+        ).assertStatus(200);
+    });
+
     test("the dry run reports what a change set would exceed without writing anything", async ({ assert }) => {
         const staff = await createMember({ email: "staff@writes.test", role: "staff" });
         const subject: BudgetSubject = {
@@ -511,7 +594,7 @@ test.group("mcp / grant writes", (group) => {
             userId: Number(staff.id),
             role: "staff",
             budgets: null,
-            approvedOverBudget: false,
+            approvedMetrics: [],
             viaPlan: true,
         };
         let verdicts: Awaited<ReturnType<typeof dryRunBudgets>> = [];

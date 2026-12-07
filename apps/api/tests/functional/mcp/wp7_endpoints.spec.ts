@@ -287,6 +287,35 @@ test.group("mcp / wp7 endpoints", (group) => {
         internal.assertStatus(422);
         assert.equal(errorOf(internal).code, "E_MEDIA_IMPORT_HOST");
     });
+
+    test("media import is capped at 30 an hour per shop, for grants and the dashboard alike", async ({
+        client,
+        assert,
+        cleanup,
+    }) => {
+        setSafeFetchResolver(async () => ["10.0.0.5"]);
+        cleanup(() => setSafeFetchResolver(null));
+        const member = await owner();
+        const bearer = await staffBearer(member);
+        const url = "/api/v1/admin/media/import";
+        const statuses: number[] = [];
+        for (let i = 0; i < 30; i += 1) {
+            statuses.push(
+                (
+                    await client
+                        .post(url)
+                        .bearerToken(bearer)
+                        .json({ url: `https://intranet.example/${i}.png` })
+                ).status(),
+            );
+        }
+        assert.deepEqual([...new Set(statuses)], [422], "each import is refused on its own merits, never throttled");
+        const over = await client.post(url).bearerToken(bearer).json({ url: "https://intranet.example/last.png" });
+        over.assertStatus(429);
+        const grant = await createGrant(member);
+        const viaGrant = await grantRequest(client, "post", url, grant).json({ url: "https://images.supplier.example/a.png" });
+        viaGrant.assertStatus(429);
+    });
 });
 
 test.group("mcp / wp7 drafts", (group) => {

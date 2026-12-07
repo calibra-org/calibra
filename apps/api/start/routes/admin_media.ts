@@ -1,5 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
+import { mediaImportLimiter } from "#start/limiter";
 import { staffGate } from "#start/staff_routes";
 
 const AdminMediaController = () => import("#controllers/admin/media_controller");
@@ -24,7 +25,8 @@ router
         router.patch("/folders/:id", [AdminMediaFoldersController, "update"]).as("admin.media.folders.update");
         router.delete("/folders/:id", [AdminMediaFoldersController, "destroy"]).as("admin.media.folders.destroy");
         router.post("/", [AdminMediaController, "store"]).as("admin.media.store");
-        router.post("/import", [AdminMediaController, "import"]).as("admin.media.import");
+        /** Every import is a server-side fetch and decode: 30 an hour per shop (`docs/mcp.md` §7.5). */
+        router.post("/import", [AdminMediaController, "import"]).as("admin.media.import").use(mediaImportLimiter);
         router.get("/:id", [AdminMediaController, "show"]).as("admin.media.show");
         router.get("/:id/references", [AdminMediaController, "references"]).as("admin.media.references");
         router.patch("/:id", [AdminMediaController, "update"]).as("admin.media.update");

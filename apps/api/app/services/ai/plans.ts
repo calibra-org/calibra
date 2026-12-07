@@ -106,9 +106,14 @@ function secondsFromNow(seconds: number): DateTime {
     return DateTime.utc().plus({ seconds });
 }
 
-/** The route a concrete path reaches, with its params; refuses one that is not `route`. */
+/**
+ * The route a concrete path reaches, with its params; refuses one that is not `route`. A query
+ * string is refused outright: no plan kind declares one, and it would reach the controller unchecked
+ * (`?force=1` turns a rendered trash into a permanent delete) while still matching `req_sha256`.
+ */
 function matchRoute(operation: OperationIn, field: string): Record<string, string> {
-    const path = operation.path.split("?")[0]!;
+    if (/[?#]/.test(operation.path)) throw AiErrors.fieldForbidden(`${field}.path`, "query_string");
+    const path = operation.path;
     const matched = router.match(path, operation.method, true);
     if (!matched || matched.route.name !== operation.route) throw AiErrors.fieldForbidden(`${field}.path`, "route_mismatch");
     return Object.fromEntries(Object.entries(matched.params ?? {}).map(([key, value]) => [key, String(value)]));
@@ -161,7 +166,7 @@ function changeSetOf(kind: WritePlanKind, renders: readonly OperationRender[], i
 
 /** Plan-creation subject: the member's limits, never lifted by an approval. */
 function dryRunSubject(mcp: McpRequestContext): BudgetSubject {
-    return { ...budgetSubjectOf(mcp), approvedOverBudget: false, viaPlan: true };
+    return { ...budgetSubjectOf(mcp), approvedMetrics: [], viaPlan: true };
 }
 
 /** Renders stored (or proposed) operations of a write kind from the current database state. */

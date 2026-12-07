@@ -706,10 +706,13 @@ export default class AdminProductsController {
     /**
      * `DELETE /api/v1/admin/products/:id` — soft-delete by default. With `?force=1` hard-deletes
      * after verifying no active orders still reference the product. Active orders are anything not
-     * in {cancelled, refunded, failed, draft}.
+     * in {cancelled, refunded, failed, draft}. A grant only ever trashes (`docs/mcp.md` §4.9.5):
+     * `force` in the query or the body, whatever its value, is refused before anything runs.
      */
     async destroy(ctx: HttpContext) {
-        const force = String(ctx.request.input("force", ctx.request.qs().force ?? "")) === "1";
+        const rawForce = ctx.request.input("force", ctx.request.qs().force);
+        if (rawForce !== undefined) refuseForGrant(ctx, "force", "permanent_delete");
+        const force = String(rawForce ?? "") === "1";
         const product = await Product.query().where("id", ctx.params.id).first();
         if (!product) {
             return ctx.response.status(404).json({ error: "product_not_found" });

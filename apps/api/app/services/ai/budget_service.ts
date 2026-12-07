@@ -3,6 +3,7 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import type { MemberRole } from "#authz/roles";
 import { type AiError, AiErrors } from "#exceptions/ai_error";
 import type Product from "#models/product";
+import type ProductVariation from "#models/product_variation";
 import type { McpRequestContext } from "#services/ai/grant_types";
 import {
     AI_BUDGET_HARD_CEILINGS,
@@ -38,8 +39,9 @@ import { forEachTenant } from "#services/tenant_runner";
  * What going over does follows {@link AI_BUDGET_OVERFLOW}: `tier3` is approvable (409
  * `E_AI_BUDGET_EXCEEDED`, `approvable: true`) unless the total also passes the metric's hard
  * ceiling; `plan_required` answers 409 `E_MCP_PLAN_REQUIRED`; the rest are never approvable. An
- * approved over-budget plan operation lifts the approvable budgets for that operation only; usage is
- * still recorded and hard ceilings still hold (§7.2).
+ * approved over-budget plan operation lifts, for that operation only, the budgets the approver saw it
+ * go over (the plan's stored `rendered.budgets`) and no other; usage is still recorded and hard
+ * ceilings still hold (§7.2).
  */
 
 /** Who spends: the member a grant acts for, with the limits of their role. */
@@ -48,8 +50,11 @@ export interface BudgetSubject {
     userId: number;
     role: MemberRole;
     budgets: AiBudgetOverrides | null;
-    /** The request applies an operation of an approved over-budget (tier 3) plan. */
-    approvedOverBudget: boolean;
+    /**
+     * The budgets an approved over-budget (tier 3) plan was approved for, when the request applies one
+     * of its operations; empty otherwise. Only these are lifted, and only where approvable.
+     */
+    approvedMetrics: readonly AiBudgetMetric[];
     /** The request applies a plan operation (bulk work is not "single-item" work). */
     viaPlan: boolean;
 }
@@ -70,7 +75,7 @@ export function budgetSubjectOf(mcp: McpRequestContext): BudgetSubject {
         userId: mcp.grant.userId,
         role: mcp.grant.role,
         budgets: mcp.policy.budgets,
-        approvedOverBudget: mcp.planTier === 3 && mcp.planApprovalReason === "over_budget",
+        approvedMetrics: mcp.planTier === 3 && mcp.planApprovalReason === "over_budget" ? (mcp.planApprovedMetrics ?? []) : [],
         viaPlan: mcp.planRowId !== undefined && mcp.planRowId !== null,
     };
 }
@@ -96,6 +101,11 @@ function isApprovable(metric: AiBudgetMetric, total: number): boolean {
 
 function verdict(metric: AiBudgetMetric, limit: number, used: number, attempted: number, total: number): BudgetVerdict {
     return { metric, limit, used, attempted, approvable: isApprovable(metric, total) };
+}
+
+/** Whether an approved over-budget plan lifts this verdict for the operation being applied. */
+function lifted(subject: BudgetSubject, v: BudgetVerdict): boolean {
+    return v.approvable && subject.approvedMetrics.includes(v.metric);
 }
 
 /** The refusal for a verdict (§4.10, §6.6). */
@@ -223,7 +233,7 @@ async function spend(
     const used = await lockCounter(trx, subject, metric);
     if (used + amount > limit) {
         const v = verdict(metric, limit, used, amount, used + amount);
-        if (!(v.approvable && subject.approvedOverBudget)) refuse(subject, v);
+        if (!lifted(subject, v)) refuse(subject, v);
     }
     await addToCounter(trx, subject, metric, amount);
 }
@@ -280,7 +290,17 @@ export function productEffectivePrice(product: Product): number | null {
     return price === null ? null : Number(price);
 }
 
-/** Loads the deals {@link productEffectivePrice} needs (once per product). */
+/**
+ * A variation's effective selling price as it stands in memory (live product-wide deal → the
+ * variation's live sale → its regular price, falling back to the parent's), for the price-drift
+ * budget. Call {@link loadProductDeals} on the parent once first.
+ */
+export function variationEffectivePrice(product: Product, variation: ProductVariation): number | null {
+    const price = resolvePrice(product as never, variation).effectivePrice;
+    return price === null ? null : Number(price);
+}
+
+/** Loads the deals {@link productEffectivePrice} and {@link variationEffectivePrice} need (once per product). */
 export async function loadProductDeals(product: Product): Promise<void> {
     await loadDeals(product);
 }
@@ -383,7 +403,7 @@ export const BudgetService = {
         const attempted = driftPercent(baseline, change.after);
         if (attempted <= limit) return;
         const v = verdict("price_drift_max_pct", limit, driftPercent(baseline, change.before), attempted, attempted);
-        if (v.approvable && subject.approvedOverBudget) return;
+        if (lifted(subject, v)) return;
         refuse(subject, v);
     },
 
@@ -392,7 +412,7 @@ export const BudgetService = {
         if (!mcp) return;
         const subject = budgetSubjectOf(mcp);
         for (const v of discountVerdicts(limitsOf(subject), change)) {
-            if (v.approvable && subject.approvedOverBudget) continue;
+            if (lifted(subject, v)) continue;
             refuse(subject, v);
         }
     },

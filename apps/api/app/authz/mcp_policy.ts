@@ -102,18 +102,15 @@ const RETURN_MASK: McpPii = { mode: "mask", fields: ["customer.phone"] };
 /**
  * The full admin order answered by an order write. `admin.orders.show` counts the read instead;
  * a write answers the same shape, so it is masked rather than counted, or a no-op write would read
- * an order's contact details for free.
+ * an order's contact details for free. Both postal addresses go whole (street, city, postcode and
+ * the recipient with them): the customer is left as `customer { id, first_name, last_name }`.
  */
 const ORDER_WRITE_MASK: McpPii = {
     mode: "mask",
     fields: [
         "billing_email",
-        "billing_address.phone",
-        "billing_address.email",
-        "billing_address.national_id",
-        "shipping_address.phone",
-        "shipping_address.email",
-        "shipping_address.national_id",
+        "billing_address",
+        "shipping_address",
         "customer.phone",
         "customer.email",
         "ip_address",
@@ -248,7 +245,7 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     },
 
     /** catalog: variations_upsert, inventory_adjust */
-    "admin.variations.batch": { access: "write", planAbove: 20, pii: CATALOG_ROWS },
+    "admin.variations.batch": { access: "write", planAbove: 20, pii: CATALOG_ROWS, budgets: ["price_drift_max_pct"] },
     "admin.products.inventory": { access: "read", pii: CATALOG_ROWS },
     "admin.products.inventory.update": { access: "write", pii: CATALOG_ROWS },
 

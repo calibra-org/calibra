@@ -188,7 +188,7 @@ export default class AdminAiApprovalsController {
             userId: Number(plan.userId),
             role,
             budgets: policy.budgets,
-            approvedOverBudget: false,
+            approvedMetrics: [],
             viaPlan: true,
         };
     }

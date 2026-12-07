@@ -462,6 +462,125 @@ test.group("mcp / plans", (group) => {
         assert.equal(errorOf(deletes).field, "operations.0.body.delete");
     });
 
+    test("an operation path may not carry a query string: ?force=1 would turn a rendered trash into a delete", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createMember({ email: "owner@plans.test", role: "owner" });
+        const grant = await createGrant(owner);
+        const phone = await product();
+        await setBudgets({ owner: { trash_per_day: 0 } });
+        const trash = (path: string) => ({
+            kind: "over_budget",
+            tool: "product_trash",
+            operations: [{ route: "admin.products.destroy", method: "DELETE", path }],
+        });
+
+        for (const suffix of ["?force=1", "?x=1", "#force"]) {
+            const res = await grantRequest(client, "post", PLANS, grant).json(
+                trash(`/api/v1/admin/products/${phone.id}${suffix}`),
+            );
+            res.assertStatus(422);
+            assert.deepInclude(errorOf(res), {
+                code: "E_MCP_FIELD_FORBIDDEN",
+                field: "operations.0.path",
+                reason: "query_string",
+            });
+        }
+        const plain = await grantRequest(client, "post", PLANS, grant).json(trash(`/api/v1/admin/products/${phone.id}`));
+        plain.assertStatus(201);
+        assert.equal(plain.body().data.approval_reason, "over_budget");
+    });
+
+    test("an approved over-budget plan lifts only the budgets it was approved for", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@plans.test", role: "owner" });
+        const ownerBearer = await staffBearer(owner);
+        const grant = await createGrant(owner);
+        const a = await product(1_000_000);
+        const b = await product(1_000_000);
+        await setBudgets({ owner: { bulk_items_max: 1 } });
+        const body = {
+            update: [
+                { id: Number(a.id), regular_price: 1_100_000 },
+                { id: Number(b.id), regular_price: 1_100_000 },
+            ],
+        };
+        const created = await grantRequest(client, "post", PLANS, grant).json(bulkPlan(body.update));
+        created.assertStatus(201);
+        const plan = created.body().data;
+        assert.equal(plan.tier, 3);
+        assert.deepEqual(
+            plan.rendered.budgets.map((v: { metric: string }) => v.metric),
+            ["bulk_items_max"],
+            "the +10% prices fit the drift budget; only the plan size needs approval",
+        );
+        const reauth = await reauthFor(client, ownerBearer, `ai.approve:${plan.id}`);
+        (
+            await client
+                .post(`/api/v1/admin/ai/approvals/${plan.id}/approve`)
+                .bearerToken(ownerBearer)
+                .json({ reauth_token: reauth })
+        ).assertStatus(200);
+        (await grantRequest(client, "post", `${PLANS}/${plan.id}/claim`, grant)).assertStatus(200);
+
+        /** After approval the day's first AI-seen price of `a` is half: +10% on the old price is now +120%. */
+        await admin()
+            .table("ai_price_baselines")
+            .insert({
+                tenant_id: TEST_TENANT_ID,
+                day: budgetDay(),
+                entity_kind: "product",
+                entity_id: Number(a.id),
+                baseline_rial: 500_000,
+            });
+        const applied = await grantRequest(client, "post", BATCH, grant, { plan: { publicId: plan.id, op: 0 } }).json(body);
+        applied.assertStatus(409);
+        assert.deepInclude(errorOf(applied), { code: "E_AI_BUDGET_EXCEEDED", metric: "price_drift_max_pct", approvable: true });
+        const stored = await admin().from("products").where("id", Number(a.id)).first();
+        assert.equal(Number(stored.regular_price), 1_000_000, "a drift nobody approved never goes live");
+    });
+
+    test("complete waits for an operation in flight; an operation after complete is refused", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@plans.test", role: "owner" });
+        const grant = await createGrant(owner);
+        const phone = await product(1_000_000);
+        const body = { update: [{ id: Number(phone.id), regular_price: 1_050_000 }] };
+        const created = await grantRequest(client, "post", PLANS, grant).json(bulkPlan(body.update));
+        const id = created.body().data.id as string;
+        (await grantRequest(client, "post", `${PLANS}/${id}/claim`, grant)).assertStatus(200);
+
+        /** Stands in for `complete`: holds the plan row `FOR UPDATE`, then settles it and commits. */
+        const completing = await admin().transaction();
+        let settled = false;
+        let pending: Promise<Awaited<ReturnType<typeof grantRequest>>>;
+        try {
+            await completing.from("mcp_plans").where("public_id", id).forUpdate().first();
+            pending = Promise.resolve(
+                grantRequest(client, "post", BATCH, grant, { plan: { publicId: id, op: 0 } }).json(body),
+            ).finally(() => {
+                settled = true;
+            });
+            await new Promise((resolve) => setTimeout(resolve, 750));
+            assert.isFalse(settled, "the operation waits for the plan row");
+            await completing.from("mcp_plans").where("public_id", id).update({ status: "failed" });
+            await completing.commit();
+        } catch (error) {
+            await completing.rollback();
+            throw error;
+        }
+        const late = await pending;
+        late.assertStatus(409);
+        assert.equal(errorOf(late).code, "E_MCP_PLAN_STATE");
+        const stored = await admin().from("products").where("id", Number(phone.id)).first();
+        assert.equal(Number(stored.regular_price), 1_000_000, "nothing applies behind a settled plan");
+        const operation = await admin()
+            .from("mcp_plan_operations")
+            .where("idx", 0)
+            .whereIn("plan_id", admin().from("mcp_plans").where("public_id", id).select("id"))
+            .first();
+        assert.isNull(operation.consumed_at);
+    });
+
     test("deadlines: expired plans read as expired, refuse a claim, and the sweep settles them", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@plans.test", role: "owner" });
         const grant = await createGrant(owner);

@@ -5,6 +5,8 @@ import { DateTime } from "luxon";
 import Product from "#models/product";
 import ProductAttributeLink from "#models/product_attribute_link";
 import ProductVariation from "#models/product_variation";
+import { BudgetService, loadProductDeals, variationEffectivePrice } from "#services/ai/budget_service";
+import { grantOf } from "#services/ai/field_refusals";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
 import { scheduleProductAlerts } from "#services/product_alerts";
@@ -141,7 +143,8 @@ export default class AdminVariationsController {
      * `POST /admin/products/:product_id/variations/batch` — atomic `{create, update, delete}` over
      * a variable product's variations. Refuses with 422 when the parent product isn't `variable`.
      * Each create/update entry re-runs through the single-row validator (the outer validator only
-     * checks shape), mirroring the products-batch pattern.
+     * checks shape), mirroring the products-batch pattern. A grant's price change on an existing
+     * variation is held to the price-drift budget (`docs/mcp.md` §7.4), per variation.
      */
     async batch(ctx: HttpContext) {
         const product = await Product.find(ctx.params.product_id);
@@ -161,6 +164,8 @@ export default class AdminVariationsController {
         const created: number[] = [];
         const updated: number[] = [];
         const deleted: number[] = [];
+        const mcp = grantOf(ctx);
+        if (mcp) await loadProductDeals(product);
 
         await withTransaction(async (trx) => {
             for (const body of payload.create ?? []) {
@@ -199,7 +204,16 @@ export default class AdminVariationsController {
                     .first();
                 if (!row) continue;
                 const validated = await updateVariationValidator.validate(body);
+                const priceBefore = mcp ? variationEffectivePrice(product, row) : null;
                 applyVariationFields(row, validated);
+                if (mcp) {
+                    await BudgetService.checkPriceChange(mcp, {
+                        kind: "variation",
+                        id: Number(row.id),
+                        before: priceBefore,
+                        after: variationEffectivePrice(product, row),
+                    });
+                }
                 await row.save();
                 if (validated.translations) {
                     await upsertTranslations(

@@ -21,7 +21,7 @@ import type { McpRequestContext } from "#services/ai/grant_types";
 import { recordPiiRows } from "#services/ai/mcp_metrics";
 import { runAsMcpRequest } from "#services/ai/mcp_request_store";
 import { operationRequestHash } from "#services/ai/plan_hash";
-import { budgetLimitsFor } from "#services/ai/policy_defaults";
+import { type AiBudgetMetric, budgetLimitsFor } from "#services/ai/policy_defaults";
 import { queueRequestLog, type RequestLogRow, writeRequestLogInTrx } from "#services/ai/request_log";
 import { recordRateLimitThrottled } from "#services/metrics/domain_metrics";
 import { currentTrx } from "#services/tenant_context";
@@ -162,18 +162,25 @@ async function consumePlanOperation(
     }
     if (mcp.plan.op < 0) throw AiErrors.planMismatch();
     const tenantId = String(mcp.grant.tenantId);
+    /**
+     * `FOR SHARE` until the request commits: `complete` locks the plan `FOR UPDATE`, so it waits for
+     * every operation in flight and sees its write, and an operation arriving after `complete` reads
+     * the settled status and is refused. Operations of one plan do not block each other.
+     */
     const plan = (await trx
         .from("mcp_plans")
         .where("public_id", mcp.plan.publicId)
         .where("tenant_id", tenantId)
         .where("grant_id", String(mcp.grant.id))
-        .select("id", "status", "applying_expires_at", "tier", "approval_reason")
+        .select("id", "status", "applying_expires_at", "tier", "approval_reason", "rendered")
+        .forShare()
         .first()) as {
         id: number | string;
         status: string;
         applying_expires_at: Date | null;
         tier: number;
         approval_reason: string | null;
+        rendered: { budgets?: Array<{ metric: AiBudgetMetric; approvable: boolean }> } | null;
     } | null;
     if (!plan) throw AiErrors.planMismatch();
     if (plan.status !== "applying") throw AiErrors.planState(plan.status);
@@ -196,6 +203,7 @@ async function consumePlanOperation(
     mcp.planRowId = Number(plan.id);
     mcp.planTier = plan.tier === 3 ? 3 : 2;
     mcp.planApprovalReason = plan.approval_reason;
+    mcp.planApprovedMetrics = (plan.rendered?.budgets ?? []).filter((b) => b.approvable).map((b) => b.metric);
     state.planOp = mcp.plan.op;
     await BudgetService.consumeBulkItems(mcp, Math.max(1, Number(operation.item_count)));
 }
