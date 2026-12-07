@@ -51,17 +51,17 @@
 ```sh
 pnpm --filter @raayti/mcp typecheck     # tsc --noEmit
 pnpm --filter @raayti/mcp test          # vitest (API mocked; no spin needed)
-pnpm --filter @raayti/mcp build         # tsdown → dist/server.mjs
+pnpm --filter @raayti/mcp build         # tsdown → dist/server.js
 docker build -f apps/mcp/Dockerfile -t raayti-mcp .   # from the repo root
 ```
 
-`pnpm --filter @raayti/mcp build` bundles the workspace packages into `dist/server.mjs`. `@raayti/sdk` and `@raayti/links` resolve to their `dist/`, so build those first. The Dockerfile does this already.
+`pnpm --filter @raayti/mcp build` bundles the workspace packages into `dist/server.js`. `@raayti/sdk` and `@raayti/links` resolve to their `dist/`, so build those first. The Dockerfile does this already.
 
 ## Spike results (WP-3, 2026-12-07)
 
 **Setup:**
 
-- `dist/server.mjs` ran locally on `127.0.0.1` with `MCP_ALLOWED_HOSTNAMES=127.0.0.1,localhost`.
+- `dist/server.js` ran locally on `127.0.0.1` with `MCP_ALLOWED_HOSTNAMES=127.0.0.1,localhost`.
 - It ran against a stub API that answered introspection as an active owner grant, `GET /admin/mcp/context` as the WP-1 501 stub, and every list as empty.
 - The client was `@modelcontextprotocol/client` with `StreamableHTTPClientTransport` and a static bearer `mat_…`.
 

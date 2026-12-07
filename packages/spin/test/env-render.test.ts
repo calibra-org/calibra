@@ -5,7 +5,9 @@ import {
     renderAdminEnv,
     renderApiEnv,
     renderCaddyfile,
+    mcpSecret,
     renderMarketingEnv,
+    renderMcpEnv,
     renderPlatformEnv,
     renderWebEnv,
     SPIN_ENV_HEADER_MARKER,
@@ -186,5 +188,70 @@ describe("the opt-in marketing site", () => {
         expect(renderMarketingEnv(meta)).toContain(
             `ADMIN_URL_TEMPLATE=https://admin.demo.raayti.localhost:${meta.ports.caddyHttps}/{slug}`,
         );
+    });
+});
+
+describe("the opt-in MCP server", () => {
+    function withMcp(): SpinMeta {
+        const meta = makeMeta();
+        meta.ports.mcp = 13990;
+        return meta;
+    }
+
+    it("renders no MCP env, api settings or Caddy block for a spin that never opted in", () => {
+        const meta = makeMeta();
+        expect(meta.ports.mcp).toBeUndefined();
+        expect(renderMcpEnv(meta)).toBeNull();
+        expect(renderApiEnv(meta)).not.toContain("MCP_");
+        expect(renderCaddyfile(meta)).not.toContain("mcp.demo.raayti.localhost");
+    });
+
+    it("serves mcp.<slug> like production: OAuth metadata and /oauth/* to the api, the rest to the MCP server", () => {
+        const meta = withMcp();
+        const out = renderCaddyfile(meta);
+        const block = out.slice(out.indexOf("mcp.demo.raayti.localhost {"));
+        expect(block).toContain("request_header -X-Raayti-Mcp-*");
+        expect(block).toContain(
+            `handle /.well-known/oauth-authorization-server {\n        rewrite * /api/v1/oauth/metadata\n        reverse_proxy host.docker.internal:${meta.ports.api}\n    }`,
+        );
+        expect(block).toContain(
+            `handle /oauth/* {\n        uri replace /oauth/ /api/v1/oauth/ 1\n        reverse_proxy host.docker.internal:${meta.ports.api}\n    }`,
+        );
+        expect(block).toContain("reverse_proxy host.docker.internal:13990 {\n            flush_interval -1");
+    });
+
+    it("turns MCP on in the api with loopback as the internal network and the Caddy host as issuer", () => {
+        const meta = withMcp();
+        const env = renderApiEnv(meta);
+        expect(env).toContain("MCP_ENABLED=true");
+        expect(env).toContain(`MCP_PUBLIC_URL=https://mcp.demo.raayti.localhost:${meta.ports.caddyHttps}`);
+        expect(env).toContain("MCP_INTERNAL_CIDR=127.0.0.1/32,::1/128");
+        expect(env).toContain(`MCP_SERVICE_SECRET=${mcpSecret(meta, "service")}`);
+        expect(env).toContain(`MCP_ASSERTION_KEY=${mcpSecret(meta, "assertion")}`);
+        expect(env).not.toContain("MCP_REQUEST_STATE_KEY");
+    });
+
+    it("hands apps/mcp the same service secret, its own state key, and the api over loopback", () => {
+        const meta = withMcp();
+        const env = renderMcpEnv(meta)!;
+        expect(env.split("\n")[0]).toContain(SPIN_ENV_HEADER_MARKER);
+        expect(env).toContain("PORT=13990");
+        expect(env).toContain(`MCP_PUBLIC_URL=https://mcp.demo.raayti.localhost:${meta.ports.caddyHttps}`);
+        expect(env).toContain(`MCP_API_BASE_URL=http://127.0.0.1:${meta.ports.api}`);
+        expect(env).toContain(`MCP_ADMIN_ORIGIN=https://admin.demo.raayti.localhost:${meta.ports.caddyHttps}`);
+        expect(env).toContain(`MCP_SERVICE_SECRET=${mcpSecret(meta, "service")}`);
+        expect(env).toContain(`MCP_REQUEST_STATE_KEY=${mcpSecret(meta, "request-state")}`);
+        expect(env).not.toContain("MCP_ASSERTION_KEY");
+    });
+
+    it("derives three distinct 32-byte base64url secrets from the app key", () => {
+        const meta = withMcp();
+        const values = (["service", "assertion", "request-state"] as const).map((purpose) => mcpSecret(meta, purpose));
+        expect(new Set(values).size).toBe(3);
+        for (const value of values) {
+            expect(value).toMatch(/^[A-Za-z0-9_-]{43}$/);
+            expect(Buffer.from(value, "base64url")).toHaveLength(32);
+        }
+        expect(mcpSecret(makeMeta({ appKey: "d".repeat(64) }), "service")).not.toBe(values[0]);
     });
 });

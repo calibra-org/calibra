@@ -45,6 +45,7 @@ const PortsSchema = z
         platform: z.number().optional(),
         minio: z.number().optional(),
         marketing: z.number().optional(),
+        mcp: z.number().optional(),
     })
     .passthrough();
 
@@ -259,9 +260,24 @@ async function otherSpinsPorts(slug: string): Promise<Set<number>> {
  */
 export async function ensureMarketingPort(meta: SpinMeta): Promise<number> {
     if (typeof meta.ports.marketing === "number") return meta.ports.marketing;
+    return assignOverflowPort(meta, "marketing");
+}
+
+/**
+ * The opt-in MCP server's port (`--with-mcp`). The role has no slot offset (see `OVERFLOW_ROLES`), so
+ * every meta gets it from the overflow range the first time it opts in, persisted so the MCP URL stays
+ * the same afterwards.
+ */
+export async function ensureMcpPort(meta: SpinMeta): Promise<number> {
+    if (typeof meta.ports.mcp === "number") return meta.ports.mcp;
+    return assignOverflowPort(meta, "mcp");
+}
+
+/** A free overflow port no spin claims, stored on `meta.ports[role]` and persisted. */
+async function assignOverflowPort(meta: SpinMeta, role: "marketing" | "mcp"): Promise<number> {
     const claimed = claimedPorts([...(await listMeta()).filter((other) => other.slug !== meta.slug), meta]);
     const port = await pickOverflowPort(claimed);
-    meta.ports.marketing = port;
+    meta.ports[role] = port;
     await writeMeta(meta);
     return port;
 }

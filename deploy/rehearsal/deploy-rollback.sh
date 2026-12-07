@@ -7,7 +7,9 @@
 #
 # Above all it pins the landing's independence: a rollback to a tag from before the marketing service
 # (no raayti-marketing:<tag>) must bring api, console and shops back while the apex keeps its landing,
-# and a broken landing must never veto or revert the commerce release.
+# and a broken landing must never veto or revert the commerce release. The MCP server rides on
+# RAAYTI_TAG the same way: a tag without a raayti-mcp image releases without it (its container is
+# removed), and a broken MCP server only warns.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -40,6 +42,7 @@ image_of() {
         api | worker | recs-worker | scheduler) echo "$reg/raayti-api:$tag" ;;
         platform | admin | web) echo "$reg/raayti-$1:$tag" ;;
         marketing) t="$(envv RAAYTI_MARKETING_TAG)"; echo "$reg/raayti-marketing:${t:-$tag}" ;;
+        mcp) echo "$reg/raayti-mcp:$tag" ;;
         *) echo "" ;;
     esac
 }
@@ -86,12 +89,19 @@ case "$cmd" in
         for s in "${args[@]}"; do img="$(image_of "$s")"; [ -n "$img" ] && run_svc "$s" "$img"; done
         exit 0 ;;
     run) [ -f "$F/fail-migration" ] && exit 1; exit 0 ;;
+    rm)
+        for s in "${args[@]}"; do
+            tmp="$(mktemp)"
+            grep -v "^$s=" "$F/running" >"$tmp" || true
+            mv "$tmp" "$F/running"
+        done
+        exit 0 ;;
     exec)
         case "${args[0]:-}" in
             api) img="$(running_image api)"; [ -n "$img" ] && ! has broken "$img" && exit 0; exit 1 ;;
             *) exit 0 ;;
         esac ;;
-    config) printf '%s\n' api worker recs-worker scheduler platform admin web marketing cache-redis caddy mail ;;
+    config) printf '%s\n' api worker recs-worker scheduler platform admin web marketing mcp cache-redis caddy mail ;;
     *) exit 0 ;;
 esac
 STUB
@@ -115,6 +125,7 @@ svc_image() { awk -F= -v s="$1" '$1 == s { print $2 }' "$F/running"; }
 healthy() { local img; img="$(svc_image "$1")"; [ -n "$img" ] && ! grep -qxF "$img" "$F/broken"; }
 case "$host" in
     api.* | console.*) healthy api || exit 22 ;;
+    mcp.*) healthy mcp || exit 22; echo '{"resource":"https://mcp.raayti.test/mcp"}' ;;
     *)
         healthy marketing || exit 22
         case "$url" in
@@ -140,11 +151,13 @@ box() {
     cp -r "$DEPLOY/lib" "$BOX/deploy/"
     printf 'RAAYTI_ENV=production\nRAAYTI_DOMAIN=raayti.test\nRAAYTI_REGISTRY=%s\nRAAYTI_TAG=\n' "$REG" >"$BOX/deploy/.env"
 }
-# publish <tag> [--no-marketing]: CI pushed <tag>'s images.
+# publish <tag> [--no-marketing] [--no-mcp]: CI pushed <tag>'s images.
 publish() {
     local tag="$1" name
+    shift
     for name in api platform admin web; do echo "$REG/raayti-$name:$tag" >>"$BOX/state/registry"; done
-    [ "${2:-}" = --no-marketing ] || echo "$REG/raayti-marketing:$tag" >>"$BOX/state/registry"
+    [[ " $* " == *" --no-marketing "* ]] || echo "$REG/raayti-marketing:$tag" >>"$BOX/state/registry"
+    [[ " $* " == *" --no-mcp "* ]] || echo "$REG/raayti-mcp:$tag" >>"$BOX/state/registry"
 }
 break_image() { echo "$REG/raayti-$1:$2" >>"$BOX/state/broken"; }
 # deploy [args…]: runs deploy.sh; its exit code lands in $RC, its output in $OUT.
@@ -223,6 +236,22 @@ deploy v2
 check "api, panels and shops roll to the new tag" '[ "$(runs api)" = "$REG/raayti-api:v2" ] && [ "$(cat "$BOX/deploy/.release")" = v2 ]'
 check "the apex keeps its landing" '[ "$(runs marketing)" = "$REG/raayti-marketing:v1" ] && [ "$(envv RAAYTI_MARKETING_TAG)" = v1 ]'
 check "the run fails, naming the missing image" '[ "$RC" != 0 ] && grep -q "without its landing" <<<"$OUT"'
+
+say "the MCP server follows the release, and a tag without it releases without it"
+box mcp
+publish v1
+deploy v1
+check "the MCP server runs the release's tag" '[ "$RC" = 0 ] && [ "$(runs mcp)" = "$REG/raayti-mcp:v1" ]'
+publish v2 --no-mcp
+deploy v2
+check "a release without a raayti-mcp image still succeeds" '[ "$RC" = 0 ] && [ "$(runs api)" = "$REG/raayti-api:v2" ] && [ "$(cat "$BOX/deploy/.release")" = v2 ]'
+check "…and removes the old MCP server instead of keeping it" '[ -z "$(runs mcp)" ] && grep -q "the MCP server is not running" <<<"$OUT"'
+deploy --rollback
+check "a rollback to a tag with the image brings the MCP server back" '[ "$RC" = 0 ] && [ "$(runs mcp)" = "$REG/raayti-mcp:v1" ]'
+publish v3
+break_image mcp v3
+deploy v3
+check "a broken MCP server only warns: the release stands" '[ "$RC" = 0 ] && [ "$(runs api)" = "$REG/raayti-api:v3" ] && grep -q "oauth-protected-resource/mcp did not answer" <<<"$OUT"'
 
 say "a failed migration switches nothing"
 box migrate

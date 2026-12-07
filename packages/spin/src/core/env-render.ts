@@ -129,6 +129,40 @@ export function storefrontRevalidateSecret(meta: SpinMeta): string {
         .digest("hex");
 }
 
+/**
+ * One of the MCP server's secrets (`MCP_SERVICE_SECRET`, `MCP_ASSERTION_KEY`, `MCP_REQUEST_STATE_KEY`):
+ * 32 bytes as base64url, the shape the api and `apps/mcp` require. Derived from the spin's app key
+ * per purpose, so each is stable across re-renders, distinct, and never a fixed literal.
+ */
+export function mcpSecret(meta: SpinMeta, purpose: "service" | "assertion" | "request-state"): string {
+    return createHash("sha256")
+        .update(`${requireSecret(meta, "appKey")}:mcp-${purpose}`)
+        .digest("base64url");
+}
+
+/** The MCP server's public base, `https://mcp.<slug>.raayti.localhost:<port>`: the OAuth issuer too. */
+function mcpPublicUrl(meta: SpinMeta): string {
+    return caddyBaseUrl(meta, `mcp.${spinDomain(meta)}`);
+}
+
+/**
+ * The api's MCP settings, only for a spin that has opted in (`--with-mcp`, so it has an `mcp` port).
+ * The MCP server runs on the host and calls the api over loopback, so the internal network is
+ * loopback (`docs/mcp.md` §2.5); requests through Caddy arrive from the docker bridge and are refused
+ * as grant requests, as the edge's are in production.
+ */
+function mcpApiEnv(meta: SpinMeta): string[] {
+    if (effectivePort(meta, "mcp") === null) return [];
+    return [
+        "MCP_ENABLED=true",
+        `MCP_PUBLIC_URL=${mcpPublicUrl(meta)}`,
+        `MCP_SERVICE_SECRET=${mcpSecret(meta, "service")}`,
+        `MCP_ASSERTION_KEY=${mcpSecret(meta, "assertion")}`,
+        "MCP_INTERNAL_CIDR=127.0.0.1/32,::1/128",
+        "OAUTH_DCR_ENABLED=true",
+    ];
+}
+
 /** Render `apps/api/.env`. */
 export function renderApiEnv(meta: SpinMeta): string {
     const meiliPort = requirePort(meta, "meilisearch");
@@ -179,6 +213,7 @@ export function renderApiEnv(meta: SpinMeta): string {
         /** API → storefront cache revalidation: the spin's web app on its host port. */
         `STOREFRONT_INTERNAL_URL=http://localhost:${meta.ports.web}`,
         `STOREFRONT_REVALIDATE_SECRET=${storefrontRevalidateSecret(meta)}`,
+        ...mcpApiEnv(meta),
         ...mediaStorageEnv(meta),
         ...observabilityEnv(meta),
         `SPIN_API_LOG_PATH=${apiNdjsonLogFile(meta.worktreePath)}`,
@@ -293,6 +328,28 @@ export function renderMarketingEnv(meta: SpinMeta): string | null {
     ].join("\n");
 }
 
+/**
+ * Render `apps/mcp/.env.local` (read by its `dev` script), or `null` when the spin has no `mcp` port
+ * (it never ran with `--with-mcp`). The public URL is the spin's Caddy host, so the resource and the
+ * issuer match what the api advertises; the api is called directly over loopback, never through Caddy.
+ */
+export function renderMcpEnv(meta: SpinMeta): string | null {
+    const port = effectivePort(meta, "mcp");
+    if (port === null) return null;
+    return [
+        envHeader(meta.slug),
+        "NODE_ENV=development",
+        `PORT=${port}`,
+        "LOG_LEVEL=info",
+        `MCP_PUBLIC_URL=${mcpPublicUrl(meta)}`,
+        `MCP_API_BASE_URL=http://${HOST_LOOPBACK}:${meta.ports.api}`,
+        `MCP_ADMIN_ORIGIN=${adminOrigin(meta)}`,
+        `MCP_SERVICE_SECRET=${mcpSecret(meta, "service")}`,
+        `MCP_REQUEST_STATE_KEY=${mcpSecret(meta, "request-state")}`,
+        "",
+    ].join("\n");
+}
+
 function requireSecret(meta: SpinMeta, key: "appKey" | "meiliMasterKey" | "glitchtipSecretKey"): string {
     const value = meta[key];
     if (!value) throw new Error(`spin "${meta.slug}" meta is missing secret "${key}"`);
@@ -312,6 +369,10 @@ export async function renderEnvFiles(meta: SpinMeta): Promise<void> {
     if (marketingEnv) {
         await writeFile(join(meta.worktreePath, "apps/marketing/.env.local"), marketingEnv);
     }
+    const mcpEnv = renderMcpEnv(meta);
+    if (mcpEnv) {
+        await writeFile(join(meta.worktreePath, "apps/mcp/.env.local"), mcpEnv);
+    }
 }
 
 function caddyBlock(host: string, upstream: string): string {
@@ -320,6 +381,36 @@ function caddyBlock(host: string, upstream: string): string {
 
 function caddyOnDemandBlock(host: string, upstream: string): string {
     return `${host} {\n    tls internal {\n        on_demand\n    }\n    reverse_proxy ${upstream}\n}\n`;
+}
+
+/**
+ * The MCP host, shaped like production's `mcp.<domain>` site (`deploy/caddy/Caddyfile`): the OAuth
+ * metadata and `/oauth/*` rewritten onto the api's `/api/v1/oauth/*`, everything else to the MCP
+ * server unbuffered (tool progress streams as Server-Sent Events), and no `X-Raayti-Mcp-*` header from
+ * outside ever passed on.
+ */
+function caddyMcpBlock(host: string, upstream: string, apiUpstream: string): string {
+    return [
+        `${host} {`,
+        "    tls internal",
+        "    request_header -X-Raayti-Mcp-*",
+        "    handle /.well-known/oauth-authorization-server {",
+        "        rewrite * /api/v1/oauth/metadata",
+        `        reverse_proxy ${apiUpstream}`,
+        "    }",
+        "    handle /oauth/* {",
+        "        uri replace /oauth/ /api/v1/oauth/ 1",
+        `        reverse_proxy ${apiUpstream}`,
+        "    }",
+        "    handle {",
+        `        reverse_proxy ${upstream} {`,
+        "            flush_interval -1",
+        "            header_up X-Real-IP {client_ip}",
+        "        }",
+        "    }",
+        "}",
+        "",
+    ].join("\n");
 }
 
 /**
@@ -346,6 +437,7 @@ function serviceCaddyBlocks(meta: SpinMeta, service: ServiceDef): string[] {
 
     const domain = spinDomain(meta);
     const apexHost = route.subdomain === "" ? domain : `${route.subdomain}.${domain}`;
+    if (route.oauthToApi) return [caddyMcpBlock(apexHost, upstream, `host.docker.internal:${meta.ports.api}`)];
     const blocks = [caddyBlock(apexHost, upstream)];
 
     if (route.tenantWildcard) {

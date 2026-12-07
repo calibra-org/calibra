@@ -45,6 +45,12 @@ export interface CaddyRoute {
      * per-seeded-tenant blocks. Only the multi-tenant surfaces (admin, web) set this.
      */
     tenantWildcard?: boolean;
+    /**
+     * The MCP host (`docs/mcp.md` §2.5): also send the OAuth authorization server's metadata
+     * (`/.well-known/oauth-authorization-server` → `/api/v1/oauth/metadata`) and `/oauth/*`
+     * (→ `/api/v1/oauth/*`) to the api, exactly as production's `mcp.<domain>` site does.
+     */
+    oauthToApi?: boolean;
 }
 
 /** How a service's health is probed (Phase 5 consumes this). */
@@ -135,6 +141,19 @@ export const SERVICES: ServiceDef[] = [
         portRole: "marketing",
         caddy: { subdomain: "www", upstream: "host" },
         health: { kind: "http", path: "/api/health", viaCaddy: false },
+    },
+    {
+        /**
+         * The MCP server for AI apps (`apps/mcp`, `docs/mcp.md`). Opt-in (`--with-mcp`), like the
+         * marketing site; its host also carries the api's OAuth endpoints, rewritten as in production.
+         */
+        id: "mcp",
+        label: "MCP server",
+        category: "app",
+        kind: "host",
+        portRole: "mcp",
+        caddy: { subdomain: "mcp", upstream: "host", oauthToApi: true },
+        health: { kind: "http", path: "/health/live", viaCaddy: false },
     },
     {
         id: "agent",

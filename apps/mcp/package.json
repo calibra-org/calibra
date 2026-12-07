@@ -5,7 +5,8 @@
     "type": "module",
     "scripts": {
         "build": "tsdown",
-        "start": "node dist/server.mjs",
+        "dev": "tsdown --watch --on-success \"node --enable-source-maps --env-file-if-exists=.env.local dist/server.js\"",
+        "start": "node dist/server.js",
         "test": "vitest --run --passWithNoTests",
         "typecheck": "tsc --noEmit",
         "eval": "node evals/run.ts"

@@ -78,6 +78,34 @@ restore_marketing() {
     fi
 }
 
+# The MCP server (apps/mcp) follows RAAYTI_TAG, but a tag from before it has no raayti-mcp image.
+# Its pull never aborts a run, and `up` starts it only with its image on the box; without one its
+# container is removed (an old MCP server must not keep calling an api it was not built for), so
+# mcp.<d> answers 502 until a release that has one.
+mcp_image() { printf '%s/raayti-mcp:%s\n' "$(env_get .env RAAYTI_REGISTRY)" "$(env_get .env RAAYTI_TAG)"; }
+mcp_present() { docker image inspect "$(mcp_image)" >/dev/null 2>&1; }
+pull_mcp() {
+    docker compose pull --quiet mcp && return 0
+    log "WARNING: no $(mcp_image) in the registry: the MCP server is not started for this release"
+    return 1
+}
+
+# The MCP server's own check, after the commerce release is recorded and never fatal: its protected
+# resource metadata through the edge (apps/mcp answers it, so a storefront soft 404 cannot pass).
+mcp_check() {
+    local domain port
+    mcp_present || return 0
+    domain="$(env_get .env RAAYTI_DOMAIN)"
+    port="$(env_get .env HTTPS_PORT)"
+    port="${port:-443}"
+    for _ in $(seq 1 12); do
+        curl -kfsS --connect-timeout 5 --max-time 10 --resolve "mcp.$domain:$port:127.0.0.1" \
+            "https://mcp.$domain:$port/.well-known/oauth-protected-resource/mcp" >/dev/null && return 0
+        sleep 5
+    done
+    log "WARNING: https://mcp.$domain/.well-known/oauth-protected-resource/mcp did not answer — docker compose logs mcp"
+}
+
 # Liveness through the real edge (-k: this checks routing, not certificate trust — cert expiry is
 # watched by Uptime Kuma) plus api readiness (DB + Redis) from inside the container. The commerce
 # release only: the landing is gated on its own (marketing_check).
@@ -116,6 +144,12 @@ up() {
         extra="marketing $extra"
     else
         log "WARNING: no $(marketing_image "$(marketing_tag)") on the box: the landing is left as it is (the apex answers 502 without a container)"
+    fi
+    if mcp_present; then
+        extra="mcp $extra"
+    else
+        docker compose rm -sf mcp >/dev/null 2>&1 || true
+        log "WARNING: no $(mcp_image) on the box: the MCP server is not running (mcp.<domain> answers 502)"
     fi
     # shellcheck disable=SC2086 # one word per service
     docker compose up -d --remove-orphans --wait --wait-timeout 180 api worker recs-worker scheduler platform admin web cache-redis caddy docker-socket-proxy $extra ||
@@ -222,11 +256,13 @@ if [ "${1:-}" = "--rollback" ]; then
     set_tag "$previous"
     docker compose pull --quiet api platform admin web
     pull_marketing "$previous" "$landing_before" || true
+    pull_mcp || true
     up
     health || die "rollback is unhealthy too — investigate (docker compose logs api)"
     echo "$previous" >.release
     echo "$current" >.release.previous
     log "rolled back to $previous (landing: raayti-marketing:$(marketing_tag))"
+    mcp_check
     landing_gate "$landing_before" "$previous"
     exit 0
 fi
@@ -237,6 +273,7 @@ set_tag "$tag"
 docker compose pull --quiet api platform admin web
 landing_missing=0
 pull_marketing "$tag" "$landing_before" || landing_missing=1
+pull_mcp || true
 
 # Database first, on the BYPASSRLS admin connection. The worker keeps running old code meanwhile —
 # fine as long as migrations are additive.
@@ -256,6 +293,7 @@ if health; then
     echo "$tag" >.release
     log "deployed $tag"
     warm
+    mcp_check
     landing_gate "$landing_before" "$tag"
     [ "$landing_missing" = 0 ] || die "deployed $tag without its landing: the registry has no $(marketing_image "$tag"), so the apex stays on raayti-marketing:$(marketing_tag)"
     docker image prune -f >/dev/null

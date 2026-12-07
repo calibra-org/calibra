@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { CONTAINER_SERVICES, DEMO_TENANTS, HOST_SERVICES, SERVICES, serviceById } from "../src/core/catalog";
-import { ROLES } from "../src/core/ports";
+import { OVERFLOW_ROLES, ROLES } from "../src/core/ports";
 
-const ROLE_SET = new Set<string>(ROLES);
+const ROLE_SET = new Set<string>([...ROLES, ...OVERFLOW_ROLES]);
 
 describe("services catalog", () => {
     it("has unique service ids", () => {
@@ -11,7 +11,7 @@ describe("services catalog", () => {
         expect(new Set(ids).size).toBe(ids.length);
     });
 
-    it("every declared port role is a real role in the frozen table", () => {
+    it("every declared port role is a real role: the frozen table or an overflow-only role", () => {
         for (const service of SERVICES) {
             if (service.portRole) expect(ROLE_SET.has(service.portRole)).toBe(true);
         }
@@ -37,6 +37,12 @@ describe("services catalog", () => {
         for (const id of ["api", "queue", "admin", "web", "agent"]) {
             expect(serviceById(id)?.kind).toBe("host");
         }
+    });
+
+    it("routes only the MCP host's OAuth paths to the api", () => {
+        const routed = SERVICES.filter((service) => service.caddy?.oauthToApi).map((service) => service.id);
+        expect(routed).toEqual(["mcp"]);
+        expect(serviceById("mcp")).toMatchObject({ kind: "host", portRole: "mcp", caddy: { subdomain: "mcp" } });
     });
 
     it("seeds the three demo tenants matching the api seeder", () => {

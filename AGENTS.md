@@ -57,7 +57,7 @@ just spin-upgrade          # promote a running lite spin in place (keeps data + 
 just spin-downgrade        # drop back to lite, removing those containers
 ```
 
-Reach for full only when the task is actually about dashboards, traces, alert rules, or error reporting. The raayti.com marketing site is opt-in the same way: `just spin --with-marketing` (or `pnpm spin <slug> --with-marketing`) adds it at `https://www.<slug>.raayti.localhost:<port>/`. Anything that reads Grafana/Prometheus/GlitchTip (including the `just spin-metrics` / `just spin-alerts` recipes) needs a full spin.
+Reach for full only when the task is actually about dashboards, traces, alert rules, or error reporting. The raayti.com marketing site is opt-in the same way: `just spin --with-marketing` (or `pnpm spin <slug> --with-marketing`) adds it at `https://www.<slug>.raayti.localhost:<port>/`, and the MCP server for AI apps likewise: `just spin --with-mcp` serves it at `https://mcp.<slug>.raayti.localhost:<port>/mcp` with the API's OAuth endpoints on the same host. Anything that reads Grafana/Prometheus/GlitchTip (including the `just spin-metrics` / `just spin-alerts` recipes) needs a full spin.
 
 Each spin gets a dedicated port block in the 13xxx range (deterministic per slug — `local` always lands on the same block), its own docker compose project, and its own `.env` files, so multiple spins (including a `local` alongside one or more worktrees) run side by side without clobbering each other. Nothing binds a default service port — no `5432`, no `6379` — so a spin cannot collide with, or accidentally connect to, an unrelated project's stack on the same machine.
 

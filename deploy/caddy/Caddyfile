@@ -7,6 +7,8 @@
 #   admin.{$RAAYTI_DOMAIN}           → 308 to dashboard.<d>, same path and query (the former host)
 #   *.admin.{$RAAYTI_DOMAIN}         → admin:3001     (old per-shop admin hosts: the app answers a 308
 #                                                      to dashboard.<d>/<slug>/…, path and query kept)
+#   mcp.{$RAAYTI_DOMAIN}             → mcp:3004       (the MCP server for AI apps, docs/mcp.md §2.5; its
+#                                                      OAuth metadata and /oauth/* go to api:3333)
 #   *.{$RAAYTI_SHOP_DOMAIN}          → web:3000       (per-shop storefront; reserved platform labels → 404)
 #   {$RAAYTI_DOMAIN} (the apex)      → marketing:3003 (raayti.com, the landing; CSP below)
 #   www. + the shop apex and its www → 301 to the apex
@@ -15,7 +17,7 @@
 # One apex or two. The reference layout is ONE apex: RAAYTI_SHOP_DOMAIN defaults to RAAYTI_DOMAIN
 # (compose.yaml), so production is api./console./dashboard./<slug>.raayti.com and staging the same under
 # staging.raayti.com. Every platform host is then also a syntactically valid shop host; three
-# things keep them apart: Caddy matches an exact site (api., console., www., media., …) before the
+# things keep them apart: Caddy matches an exact site (api., console., mcp., www., media., …) before the
 # `*.` wildcard (dashboard. and admin. included), the shop wildcard refuses every reserved platform label (`@platform_label`, below),
 # and the api never resolves nor certifies a platform host as a shop (isPlatformHost). A separate shop
 # apex (RAAYTI_SHOP_DOMAIN=raayti-shops.com) still works unchanged.
@@ -32,7 +34,7 @@
 #             Needs the image built with that module — see caddy/Dockerfile and RUNBOOK.md §TLS.
 #   files     Certificates you upload (e.g. issued by ArvanCloud CDN or a commercial CA) mounted at
 #             /etc/caddy/certs/{fullchain,privkey}.pem. One cert must cover every host above (SANs:
-#             apex, *.domain — which covers dashboard.domain and admin.domain —, *.admin.domain — plus shop apex and
+#             apex, *.domain — which covers dashboard.domain, admin.domain and mcp.domain —, *.admin.domain — plus shop apex and
 #             *.shop-domain when they differ).
 #   internal  Caddy's own CA — staging / smoke tests only; browsers will not trust it.
 #
@@ -168,6 +170,10 @@ Disallow: /
 		-Server
 		-X-Powered-By
 	}
+	# The MCP server's internal headers (service secret, tool, request id, plan, …: docs/mcp.md §4.9.1)
+	# only ever travel on the private mcp_internal network; nobody on the internet may send one to any
+	# app behind this edge.
+	request_header -X-Raayti-Mcp-*
 }
 
 (access-log) {
@@ -183,8 +189,8 @@ Disallow: /
 }
 
 # The admin's access log, redacted. Account-level links carry one-time secrets in the URL: the
-# invitation token as a path segment (/invite/<token>, /en/invite/<token>) and `token`, `code` and
-# `next` query values (/reset-password?token=, /api/impersonate?token=, /api/signup-handoff?code=, a
+# invitation token as a path segment (/invite/<token>, /en/invite/<token>) and `token`, `code`,
+# `request` (the AI-app consent handle, /oauth/consent?request=mar_…) and `next` query values (/reset-password?token=, /api/impersonate?token=, /api/signup-handoff?code=, a
 # `next` that carries a path). The request URI and the Location of a redirect (the old hosts' 308
 # repeats the query) have each such value replaced by REDACTED; the Referer, which can repeat a page
 # address, is dropped. Caddy already redacts Cookie and Authorization. One regexp per field (Caddy
@@ -194,8 +200,23 @@ Disallow: /
 	log {
 		output stdout
 		format filter {
-			request>uri regexp "(/invite/)[^/?#]+|([?&](?:token|code|next)=)[^&#]*" "${1}${2}REDACTED"
-			resp_headers>Location regexp "(/invite/)[^/?#]+|([?&](?:token|code|next)=)[^&#]*" "${1}${2}REDACTED"
+			request>uri regexp "(/invite/)[^/?#]+|([?&](?:token|code|next|request)=)[^&#]*" "${1}${2}REDACTED"
+			resp_headers>Location regexp "(/invite/)[^/?#]+|([?&](?:token|code|next|request)=)[^&#]*" "${1}${2}REDACTED"
+			request>headers>Referer delete
+			wrap json
+		}
+	}
+}
+
+# The MCP host's access log: the OAuth authorization request handle (`request=mar_…`, in the
+# Location the authorize endpoint answers) and any `code` are written as REDACTED; Authorization
+# (the bearer token) is redacted by Caddy already.
+(mcp-access-log) {
+	log {
+		output stdout
+		format filter {
+			request>uri regexp "([?&](?:code|request)=)[^&#]*" "${1}REDACTED"
+			resp_headers>Location regexp "([?&](?:code|request)=)[^&#]*" "${1}REDACTED"
 			request>headers>Referer delete
 			wrap json
 		}
@@ -264,6 +285,11 @@ api.{$RAAYTI_DOMAIN} {
 	# scripts around that page's honeypot and minimum-fill gates.
 	@marketing_only path /api/v1/leads /api/v1/leads/* /api/v1/signup /api/v1/signup/*
 	respond @marketing_only 404
+
+	# The OAuth authorization server of the MCP server has one issuer and one host, mcp.<d> (below):
+	# its endpoints are never answered here.
+	@oauth path /api/v1/oauth /api/v1/oauth/*
+	respond @oauth 404
 
 	# Imports (CSV) and media uploads; the api's own bodyparser cap is 20mb, media per-tenant.
 	request_body {
@@ -343,6 +369,46 @@ admin.{$RAAYTI_DOMAIN} {
 *.admin.{$RAAYTI_DOMAIN} {
 	import tls-wild-{$CADDY_TLS_MODE:dns}
 	import admin-site
+}
+
+# The MCP server (docs/mcp.md §2.3, §2.5): AI apps call https://mcp.<d>/mcp. One public host is both
+# the resource server (apps/mcp: /mcp, /.well-known/oauth-protected-resource*) and the OAuth issuer
+# (the api: its metadata and /oauth/* rewritten to /api/v1/oauth/*), so a hosted client needs one
+# reachable name. An exact site, so it wins over the shop wildcard below (and `mcp` is a reserved
+# label there too). The OAuth calls reach the api as ordinary public traffic, with the caller's
+# address as X-Forwarded-For (the api's OAuth limiters key on it); apps/mcp gets it as X-Real-IP.
+mcp.{$RAAYTI_DOMAIN} {
+	import tls-{$CADDY_TLS_MODE:dns}
+	import baseline-core
+	import mcp-access-log
+	request_header -X-Forwarded-For
+	request_body {
+		max_size 2MB
+	}
+
+	handle /.well-known/oauth-authorization-server {
+		rewrite * /api/v1/oauth/metadata
+		reverse_proxy api:3333 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle /oauth/* {
+		uri replace /oauth/ /api/v1/oauth/ 1
+		reverse_proxy api:3333 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	# /mcp streams Server-Sent Events while a tool reports progress (a long apply): unbuffered. The
+	# internal surfaces are refused in here: a site-level `respond` would run after `handle`.
+	handle {
+		import block-internal
+		reverse_proxy mcp:3004 {
+			import sse-proxy
+			header_up X-Real-IP {client_ip}
+		}
+	}
 }
 
 *.{$RAAYTI_SHOP_DOMAIN} {

@@ -10,7 +10,7 @@ import { spinLogDir } from "../core/paths";
  * `tail`/`jq`/`less`), or stream it with `-f`. `api.ndjson` is the structured api stream; the
  * rest are the `<service>.log` host-process files.
  */
-const STREAMS = new Set(["api.ndjson", "api", "admin", "web", "platform", "marketing", "queue", "agent"]);
+const STREAMS = new Set(["api.ndjson", "api", "admin", "web", "platform", "marketing", "mcp", "queue", "agent"]);
 
 function logPath(worktreePath: string, stream: string): string {
     if (stream === "api.ndjson") return join(spinLogDir(worktreePath), "api.ndjson");
@@ -44,7 +44,7 @@ export function registerLogs(program: Command): void {
     program
         .command("logs")
         .argument("<slug>", "sandbox slug")
-        .argument("[stream]", "api.ndjson | api | admin | web | platform | marketing | queue | agent", "api.ndjson")
+        .argument("[stream]", "api.ndjson | api | admin | web | platform | marketing | mcp | queue | agent", "api.ndjson")
         .description("print a host log path (default) or stream it with -f")
         .option("-f, --follow", "tail and follow the log")
         .option("--tail <n>", "lines to print before following", "200")

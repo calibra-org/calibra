@@ -18,7 +18,10 @@
 # Networks: `edge` carries HTTP between Caddy and the apps and has egress (PSP, SMS calls);
 # `data` is internal-only (no egress) and holds Postgres / Redis / Meilisearch; `mail` is
 # internal-only and is the one way to the MTA (only the processes that send mail join it);
-# `mail-egress` is the MTA's own way out (outbound SMTP), shared with nobody.
+# `mail-egress` is the MTA's own way out (outbound SMTP), shared with nobody. `mcp_internal` is
+# internal-only and holds exactly `api` (alias `api-mcp`) and `mcp`: the MCP server's calls to the api
+# come from its fixed subnet (MCP_SUBNET), which the api checks for grant requests (docs/mcp.md §2.7).
+# Caddy is not on it.
 
 name: raayti
 
@@ -57,10 +60,11 @@ x-api-env: &api-env
     # The admin is one exact origin (a `*.` entry never matches the bare host, lib/cors_origins.ts).
     # The old admin. and <slug>.admin. hosts only 308, so they call nothing and are not listed.
     ALLOWED_ORIGINS: https://console.${RAAYTI_DOMAIN},https://dashboard.${RAAYTI_DOMAIN},https://*.${RAAYTI_SHOP_DOMAIN:-${RAAYTI_DOMAIN}}${EXTRA_ALLOWED_ORIGINS:-}
-    # Hops allowed to set X-Forwarded-*: Caddy, and the Next apps' dynamic edge addresses (their
-    # server-side calls hand the API the browser's IP, taken from Caddy's X-Real-IP). Nothing else
-    # can reach the api: its port is not published.
-    TRUST_PROXY: ${CADDY_IP:-10.203.0.2},${EDGE_IP_RANGE:-10.203.0.128/25}
+    # Hops allowed to set X-Forwarded-*: Caddy, the Next apps' dynamic edge addresses (their
+    # server-side calls hand the API the browser's IP, taken from Caddy's X-Real-IP), and the MCP
+    # server on `mcp_internal` (it forwards its caller's IP the same way). Nothing else can reach the
+    # api: its port is not published.
+    TRUST_PROXY: ${CADDY_IP:-10.203.0.2},${EDGE_IP_RANGE:-10.203.0.128/25},${MCP_SUBNET:-10.203.2.0/24}
     # One apex by default: shops at <slug>.RAAYTI_DOMAIN beside api./console./dashboard. (RUNBOOK.md §DNS).
     # ADMIN_DOMAIN_SUFFIX is the admin host itself: every link is https://dashboard.<d>/<slug>/… (ADMIN_ORIGIN
     # unset → https://<ADMIN_DOMAIN_SUFFIX>).
@@ -140,6 +144,13 @@ x-api-env: &api-env
     INFRA_DISK_PATHS: ${INFRA_DISK_PATHS:-docker:/app/storage,backups:/run/raayti/backup}
     INFRA_BACKUP_STATUS_FILE: /run/raayti/backup/last-success.json
     INFRA_SAMPLER: ${INFRA_SAMPLER:-true}
+    # The MCP server's OAuth authorization server (docs/mcp.md §2.3, §7.6). MCP_ENABLED is the platform
+    # kill switch: off, introspection answers inactive and /oauth/authorize temporarily_unavailable.
+    # The two secrets are on the `api` service only (below), never on the background processes.
+    MCP_ENABLED: ${MCP_ENABLED:-false}
+    MCP_PUBLIC_URL: https://mcp.${RAAYTI_DOMAIN}
+    MCP_INTERNAL_CIDR: ${MCP_SUBNET:-10.203.2.0/24}
+    OAUTH_DCR_ENABLED: ${OAUTH_DCR_ENABLED:-true}
 
 x-api-base: &api-base
     <<: *api-image
@@ -192,6 +203,7 @@ services:
                 aliases:
                     - api.${RAAYTI_DOMAIN}
                     - console.${RAAYTI_DOMAIN}
+                    - mcp.${RAAYTI_DOMAIN}
         healthcheck:
             test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
             interval: 30s
@@ -206,6 +218,22 @@ services:
     api:
         <<: *api-base
         command: ["node", "bin/server.js"]
+        environment:
+            <<: *api-env
+            # Shared with `mcp` (its header on every internal call) / API-only (the HMAC key of the
+            # 60-second grant assertion). bootstrap.sh generates both; rotate them together
+            # (RUNBOOK.md §MCP server).
+            MCP_SERVICE_SECRET: ${MCP_SERVICE_SECRET:-}
+            MCP_ASSERTION_KEY: ${MCP_ASSERTION_KEY:-}
+        # `mcp_internal` under the alias `api-mcp`: the only address the MCP server calls, so its
+        # requests arrive from MCP_SUBNET (a grant request from anywhere else is refused).
+        networks:
+            edge: {}
+            data: {}
+            mail: {}
+            mcp_internal:
+                aliases:
+                    - api-mcp
         volumes:
             - api_storage:/app/storage
             # Read-only view of the backup status marker written by backup/backup.sh (and, through
@@ -317,6 +345,43 @@ services:
             API_BASE_URL: ${PANEL_API_BASE_URL:-http://api:3333}
         mem_limit: 256m
         networks: [edge]
+
+    # The MCP server (apps/mcp, docs/mcp.md §2.2): the resource server AI clients call at
+    # https://mcp.<domain>/mcp. Stateless, no database. It introspects every token and acts through the
+    # api on `mcp_internal` (http://api-mcp:3333) with the service secret and a short grant assertion;
+    # `edge` only carries Caddy's requests to it. Off at the api unless MCP_ENABLED=true (every token
+    # then introspects inactive). Its image follows RAAYTI_TAG; deploy.sh leaves it stopped for a tag
+    # that has no raayti-mcp image.
+    mcp:
+        image: ${RAAYTI_REGISTRY}/raayti-mcp:${RAAYTI_TAG}
+        restart: unless-stopped
+        logging: *logging
+        environment:
+            NODE_ENV: production
+            TZ: UTC
+            PORT: "3004"
+            LOG_LEVEL: ${LOG_LEVEL:-info}
+            MCP_PUBLIC_URL: https://mcp.${RAAYTI_DOMAIN}
+            MCP_API_BASE_URL: http://api-mcp:3333
+            MCP_ADMIN_ORIGIN: https://dashboard.${RAAYTI_DOMAIN}
+            MCP_SERVICE_SECRET: ${MCP_SERVICE_SECRET:-}
+            MCP_REQUEST_STATE_KEY: ${MCP_REQUEST_STATE_KEY:-}
+            # Host header names it answers (421 otherwise), and the browser Origin hostnames it accepts
+            # when an Origin is sent (403 otherwise; CLI and server-side clients send none).
+            MCP_ALLOWED_HOSTNAMES: ${MCP_ALLOWED_HOSTNAMES:-mcp.${RAAYTI_DOMAIN}}
+            MCP_ALLOWED_ORIGIN_HOSTNAMES: ${MCP_ALLOWED_ORIGIN_HOSTNAMES:-claude.ai,chatgpt.com,www.cursor.com,vscode.dev,insiders.vscode.dev}
+            MCP_GRANT_CALLS_PER_MINUTE: ${MCP_GRANT_CALLS_PER_MINUTE:-60}
+        networks: [edge, mcp_internal]
+        mem_limit: 384m
+        healthcheck:
+            test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3004/health/live"]
+            interval: 15s
+            timeout: 5s
+            retries: 3
+            start_period: 15s
+        depends_on:
+            api:
+                condition: service_healthy
 
     # Storefront. Its shop pages are prerendered shells cached per shop (apps/web/docs/performance.md
     # §8): every replica shares them, the cached API data and one tag ledger through `cache-redis`, and
@@ -683,6 +748,13 @@ networks:
                 - subnet: ${MAIL_SUBNET:-10.203.1.0/24}
     # The MTA's outbound SMTP (port 25 to the world, or the relay host). Nothing else joins it.
     mail-egress:
+    # The MCP server's way to the api: `api` (alias `api-mcp`) and `mcp` only, never Caddy. The subnet
+    # is fixed because the api trusts it by address (MCP_INTERNAL_CIDR, TRUST_PROXY).
+    mcp_internal:
+        internal: true
+        ipam:
+            config:
+                - subnet: ${MCP_SUBNET:-10.203.2.0/24}
 
 volumes:
     postgres_data:

@@ -83,6 +83,46 @@ groups:
         annotations:
           summary: "Limiter {{ $labels.limiter }} throttling > 10/s"
 
+  # The MCP server and its OAuth authorization server (docs/mcp.md §4.9.6). Counters on the api's
+  # /metrics: raayti_mcp_assertion_failures_total{reason}, raayti_mcp_introspection_total{result,reason}
+  # (result is "active" or "inactive") and raayti_mcp_grant_revocations_total{reason}, whose reasons
+  # are oauth_grants.revoke_reason. What to do for each: deploy/RUNBOOK.md §MCP server.
+  - name: raayti_mcp
+    rules:
+      - alert: McpAssertionFailures
+        expr: sum(increase(raayti_mcp_assertion_failures_total[5m])) > 5
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: "More than 5 MCP grant assertions refused in 5m — forged or replayed internal calls?"
+          description: "Refused (5m): {{ $value | humanize }}. Reasons: raayti_mcp_assertion_failures_total by reason; rows in oauth_security_events (assertion_rejected)."
+
+      - alert: OAuthTokenReuse
+        expr: sum(increase(raayti_mcp_grant_revocations_total{reason=~"refresh_reuse|code_reuse"}[10m])) > 0
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: "An OAuth refresh token or authorization code was replayed — its AI connection was revoked"
+          description: "Revocations for reuse (10m): {{ $value | humanize }}. A stolen token is the likely cause; see oauth_security_events (refresh_reuse, code_reuse)."
+
+      - alert: McpIntrospectionInactiveRatioHigh
+        expr: |
+          (
+            sum(increase(raayti_mcp_introspection_total{result="inactive"}[10m]))
+            /
+            sum(increase(raayti_mcp_introspection_total[10m]))
+          ) > 0.5
+          and
+          sum(increase(raayti_mcp_introspection_total[10m])) > 100
+        for: 0m
+        labels:
+          severity: warn
+        annotations:
+          summary: "More than half of the MCP token introspections are inactive (over 100 calls in 10m)"
+          description: "Inactive ratio (10m): {{ $value | humanizePercentage }}. Token guessing, a client stuck on a revoked token, or MCP_ENABLED=false; reasons: raayti_mcp_introspection_total by reason."
+
   - name: raayti_runtime
     rules:
       - alert: EventLoopLagHigh

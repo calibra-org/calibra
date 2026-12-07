@@ -22,6 +22,8 @@ export interface PipelineContext {
     withWeb: boolean;
     /** Start the marketing site too (off by default; `--with-marketing` opts in). */
     withMarketing: boolean;
+    /** Start the MCP server too (off by default; `--with-mcp` opts in). */
+    withMcp: boolean;
 }
 
 export interface PipelineStep {

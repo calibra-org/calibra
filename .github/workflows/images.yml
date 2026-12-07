@@ -24,6 +24,8 @@ name: Images
 #
 # Tags: the full git sha (immutable — deploy this) and the branch name (`main`, moving).
 # NEXT_PUBLIC_* values are compiled into admin/platform/web/marketing, so one image set = one domain.
+# The mcp image (apps/mcp, docs/mcp.md §2.5) bakes no domain: like api, it is built even when
+# vars.RAAYTI_DOMAIN is unset, and its public URL comes from the runtime env (MCP_PUBLIC_URL).
 # The marketing image is the strictest case: only NEXT_PUBLIC_SITE_URL=https://raayti.com builds an
 # indexable site, so a staging marketing image must never be retagged or promoted to production
 # (apps/marketing/AGENTS.md "One image per origin"); build production's from the production environment. For a
@@ -59,7 +61,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                image: [api, admin, platform, web, marketing, caddy]
+                image: [api, admin, platform, web, marketing, mcp, caddy]
         env:
             REGISTRY: ${{ vars.IMAGE_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
             DOMAIN: ${{ vars.RAAYTI_DOMAIN }}
@@ -72,7 +74,7 @@ jobs:
                   if [ "${{ matrix.image }}" = "caddy" ] && [ -z "${{ vars.CADDY_DNS_MODULE }}" ]; then
                       echo "::notice::caddy skipped: vars.CADDY_DNS_MODULE is not set"
                       echo "skip=true" >> "$GITHUB_OUTPUT"
-                  elif [ "${{ matrix.image }}" != "api" ] && [ "${{ matrix.image }}" != "caddy" ] && [ -z "$DOMAIN" ]; then
+                  elif [ "${{ matrix.image }}" != "api" ] && [ "${{ matrix.image }}" != "mcp" ] && [ "${{ matrix.image }}" != "caddy" ] && [ -z "$DOMAIN" ]; then
                       echo "::notice::${{ matrix.image }} skipped: vars.RAAYTI_DOMAIN is not set (NEXT_PUBLIC_* would be baked empty)"
                       echo "skip=true" >> "$GITHUB_OUTPUT"
                   else

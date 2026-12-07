@@ -6,6 +6,7 @@ import {
     hashToSlot,
     layoutFromBase,
     OVERFLOW_PORTS,
+    OVERFLOW_ROLES,
     pickOverflowPort,
     PORT_BASE,
     PORTS_PER_SLOT,
@@ -66,6 +67,15 @@ describe("ports layout", () => {
         expect(layout.platform).toBe(base + 21);
         expect(layout.minio).toBe(base + 22);
         expect(layout.marketing).toBe(base + 23);
+    });
+
+    it("keeps the overflow-only roles out of every slot layout", () => {
+        expect([...OVERFLOW_ROLES]).toEqual(["mcp"]);
+        const layout = layoutFromBase(13044) as Record<string, number | undefined>;
+        for (const role of OVERFLOW_ROLES) {
+            expect((ROLES as readonly string[]).includes(role)).toBe(false);
+            expect(layout[role]).toBeUndefined();
+        }
     });
 });
 
