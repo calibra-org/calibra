@@ -827,16 +827,20 @@ step_env() {
     [ -r "$example" ] || example="$SELF_DIR/.env.production.example"
     env_done="$(state_get step.env)"
     [ -r "$example" ] || fail "$EXIT_CONFIG" "$example is missing — run the layout step first"
-    if [ ! -f "$ENV_FILE" ]; then
-
-        if [ "$DRY_RUN" = 1 ]; then
-            plan "create $ENV_FILE from .env.production.example (0600) and generate every secret"
-            ENV_FILE="$(mktemp)"
-            cp "$example" "$ENV_FILE"
+    # A dry run works on a scratch copy only: the real file is never edited, and only the copy is removed.
+    if [ "$DRY_RUN" = 1 ]; then
+        local scratch
+        scratch="$(mktemp)"
+        if [ -f "$ENV_FILE" ]; then
+            cp "$ENV_FILE" "$scratch"
         else
-            (umask 077 && cp "$example" "$ENV_FILE")
-            info "created $ENV_FILE from the example"
+            plan "create $ENV_FILE from .env.production.example (0600) and generate every secret"
+            cp "$example" "$scratch"
         fi
+        ENV_FILE="$scratch"
+    elif [ ! -f "$ENV_FILE" ]; then
+        (umask 077 && cp "$example" "$ENV_FILE")
+        info "created $ENV_FILE from the example"
     fi
     chmod 600 "$ENV_FILE" 2>/dev/null || true
 
