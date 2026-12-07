@@ -81,7 +81,7 @@ export function tokenEnvSnippet(): Snippet {
     return {
         title: "~/.bashrc · ~/.zshrc",
         language: "bash",
-        code: `export ${TOKEN_ENV}="mat_…"`,
+        code: `export ${TOKEN_ENV}="raayti_mpt_…"`,
     };
 }
 
