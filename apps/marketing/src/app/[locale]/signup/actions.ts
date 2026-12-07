@@ -17,7 +17,9 @@ import {
     type SignupFlow,
     type SignupState,
     type SlugVerdict,
+    adminLoginUrl,
     adminOriginFor,
+    adminShopUrlFor,
     decodeFlow,
     encodeFlash,
     encodeFlow,
@@ -51,8 +53,8 @@ const siteHost = siteUrl.host;
 /** `ADMIN_URL_TEMPLATE`: runtime-only, the same template the API uses for admin links (dev and spin). */
 const adminTemplate = () => process.env.ADMIN_URL_TEMPLATE;
 
-/** A shop's admin origin from its slug: the only source of the links the flow renders. */
-const shopOrigin = (slug: string) => adminOriginFor(slug, adminTemplate(), siteHost);
+/** A shop's admin page from its slug: the only source of the shop links the flow renders. */
+const shopAdminUrl = (slug: string) => adminShopUrlFor(slug, adminTemplate(), siteHost);
 
 /** The current time in ms. Server actions run per request, never in a render, so the clock is safe here. */
 function now(): number {
@@ -134,7 +136,7 @@ function refusal(answer: ApiAnswer | null): SignupError {
 }
 
 async function readFlow(): Promise<SignupFlow | null> {
-    return decodeFlow((await cookies()).get(COOKIE)?.value, shopOrigin);
+    return decodeFlow((await cookies()).get(COOKIE)?.value, shopAdminUrl);
 }
 
 /** Writes the signup cookie: httpOnly, `SameSite=Strict`, host-only, `Path=/`, at most the token's 20 minutes. */
@@ -244,7 +246,7 @@ async function verifyCode(form: FormData): Promise<Outcome> {
     const next: SignupFlow = { ...flow, token, key: crypto.randomUUID(), shops: shops.length > 0 ? shops : undefined };
     delete next.cap;
     delete next.fresh;
-    const stored = decodeFlow(encodeFlow(next), shopOrigin);
+    const stored = decodeFlow(encodeFlow(next), shopAdminUrl);
     if (!stored?.token) return { state: { view: codeView, error: { code: "E_GENERIC" } } };
     await writeFlow(stored, seconds);
     return { state: { view: viewForFlow(stored) } };
@@ -301,14 +303,14 @@ async function createShop(form: FormData): Promise<Outcome> {
         await clearFlow();
         const tenant = answer.data?.tenant as Record<string, unknown> | undefined;
         const created = typeof tenant?.slug === "string" ? tenant.slug : slug;
-        const origin = adminOriginFor(created, adminTemplate(), siteHost);
+        const origin = adminOriginFor(adminTemplate(), siteHost);
         const handoff = answer.data?.handoff_url;
-        if (isHandoffUrl(handoff, created, origin)) {
+        if (isHandoffUrl(handoff, origin)) {
             return { state: { view: { step: "building", shopName, handoffUrl: handoff } }, handoff };
         }
         return {
             state: {
-                view: { step: "ready", slug: created, loginUrl: `${origin}/login?from=signup` },
+                view: { step: "ready", slug: created, loginUrl: adminLoginUrl(origin, created, true) },
                 error: { code: "E_HANDOFF" },
             },
         };

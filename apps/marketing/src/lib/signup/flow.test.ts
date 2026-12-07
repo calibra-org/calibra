@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
     type SignupFlow,
+    adminLoginUrl,
     adminOriginFor,
+    adminShopUrlFor,
     decodeFlash,
     decodeFlow,
     encodeFlash,
@@ -24,8 +26,8 @@ import {
 const FLOW: SignupFlow = { phone: "09121234567", sentAt: 1_700_000_000_000, ref: "hero", utm: { source: "instagram" } };
 const TOKEN = { token: "svt_abcdefghijklmnop", key: "7d1c2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b" };
 const WAIT = { seconds: "{n} ثانیهٔ دیگر", minutes: "{n} دقیقهٔ دیگر", hours: "{n} ساعت دیگر", soon: "کمی بعد" };
-const ORIGIN = "https://bahar.admin.raayti.com";
-const shopOrigin = (slug: string) => adminOriginFor(slug, undefined, "raayti.com");
+const ORIGIN = "https://admin.raayti.com";
+const shopAdmin = (slug: string) => adminShopUrlFor(slug, undefined, "raayti.com");
 
 describe("the signup cookie", () => {
     it("is __Host- prefixed only on an https origin", () => {
@@ -37,11 +39,11 @@ describe("the signup cookie", () => {
         const flow: SignupFlow = {
             ...FLOW,
             ...TOKEN,
-            shops: [{ slug: "gol", name: "گل", adminUrl: "https://gol.admin.raayti.com" }],
+            shops: [{ slug: "gol", name: "گل", adminUrl: "https://admin.raayti.com/gol" }],
             cap: 2,
             fresh: true,
         };
-        expect(decodeFlow(encodeFlow(flow), shopOrigin)).toEqual(flow);
+        expect(decodeFlow(encodeFlow(flow), shopAdmin)).toEqual(flow);
     });
 
     it.each([
@@ -49,7 +51,7 @@ describe("the signup cookie", () => {
         ["a foreign phone", JSON.stringify({ ...FLOW, phone: "+15551234567" })],
         ["no send time", JSON.stringify({ ...FLOW, sentAt: "soon" })],
     ])("reads %s as no flow", (_label, raw) => {
-        expect(decodeFlow(raw, shopOrigin)).toBeNull();
+        expect(decodeFlow(raw, shopAdmin)).toBeNull();
     });
 
     it("drops a malformed token or key, an unknown ref and a shop with a bad slug", () => {
@@ -61,7 +63,7 @@ describe("the signup cookie", () => {
                 key: TOKEN.key,
                 shops: [{ slug: "Bad Slug", name: "x", adminUrl: "javascript:alert(1)" }],
             }),
-            shopOrigin,
+            shopAdmin,
         );
         expect(flow).toEqual({ ...FLOW, ref: null });
     });
@@ -69,9 +71,9 @@ describe("the signup cookie", () => {
     it("rebuilds a shop's admin link from its slug, never the stored one", () => {
         const flow = decodeFlow(
             JSON.stringify({ ...FLOW, ...TOKEN, shops: [{ slug: "gol", name: "گل", adminUrl: "https://evil.example" }] }),
-            shopOrigin,
+            shopAdmin,
         );
-        expect(flow?.shops).toEqual([{ slug: "gol", name: "گل", adminUrl: "https://gol.admin.raayti.com" }]);
+        expect(flow?.shops).toEqual([{ slug: "gol", name: "گل", adminUrl: "https://admin.raayti.com/gol" }]);
     });
 });
 
@@ -107,7 +109,7 @@ describe("the step a request opens on", () => {
         flow: null,
         flash: {},
         readySlug: undefined,
-        adminOrigin: (slug: string) => `https://${slug}.admin.raayti.com`,
+        adminOrigin: ORIGIN,
     };
 
     it("shows the paused screen for E_SIGNUP_PAUSED and the sign-in link for E_HANDOFF", () => {
@@ -115,7 +117,7 @@ describe("the step a request opens on", () => {
         expect(initialView({ ...base, error: { code: "E_HANDOFF" }, readySlug: "bahar" })).toEqual({
             step: "ready",
             slug: "bahar",
-            loginUrl: `${ORIGIN}/login?from=signup`,
+            loginUrl: `${ORIGIN}/login?from=signup&next=%2Fbahar`,
         });
         expect(initialView({ ...base, error: { code: "E_HANDOFF" }, readySlug: "evil.com/x" }).step).toBe("phone");
     });
@@ -137,36 +139,52 @@ describe("the step a request opens on", () => {
 });
 
 describe("handoff links", () => {
-    it("builds the admin origin from the template, or the site's admin layout", () => {
-        expect(adminOriginFor("bahar", undefined, "raayti.com")).toBe(ORIGIN);
-        expect(adminOriginFor("bahar", "http://{slug}.admin.localhost:13101/", "localhost:3003")).toBe(
-            "http://bahar.admin.localhost:13101",
+    it("builds shop pages on the one admin host, from the template or the site's admin layout", () => {
+        expect(adminShopUrlFor("bahar", undefined, "raayti.com")).toBe("https://admin.raayti.com/bahar");
+        expect(adminShopUrlFor("bahar", "http://admin.localhost:13101/{slug}/", "localhost:3003")).toBe(
+            "http://admin.localhost:13101/bahar",
         );
     });
 
-    it("accepts exactly the new shop's own handoff URL", () => {
-        expect(isHandoffUrl(`${ORIGIN}/api/signup-handoff?code=sgh_abcdefghijklmnop`, "bahar", ORIGIN)).toBe(true);
+    it("takes the admin origin from the template: every shop shares it", () => {
+        expect(adminOriginFor(undefined, "raayti.com")).toBe(ORIGIN);
+        expect(adminOriginFor(undefined, "staging.raayti.com")).toBe("https://admin.staging.raayti.com");
+        expect(adminOriginFor("https://admin.dev.raayti.localhost:13143/{slug}", "www.dev.raayti.localhost:13143")).toBe(
+            "https://admin.dev.raayti.localhost:13143",
+        );
+        expect(adminOriginFor("not a url {slug}", "raayti.com")).toBe(ORIGIN);
+    });
+
+    it("signs in on the admin origin and lands on the shop's path", () => {
+        expect(adminLoginUrl(ORIGIN, "gol")).toBe(`${ORIGIN}/login?next=%2Fgol`);
+        expect(new URL(adminLoginUrl(ORIGIN, "gol", true)).searchParams.get("next")).toBe("/gol");
+    });
+
+    it("accepts exactly the admin origin's root-level handoff URL", () => {
+        expect(isHandoffUrl(`${ORIGIN}/api/signup-handoff?code=sgh_abcdefghijklmnop`, ORIGIN)).toBe(true);
     });
 
     it.each([
-        ["another shop", "https://gol.admin.raayti.com/api/signup-handoff?code=sgh_abcdefghijklmnop"],
-        ["another host", "https://evil.example/api/signup-handoff?code=sgh_abcdefghijklmnop"],
-        ["plain http", "http://bahar.admin.raayti.com/api/signup-handoff?code=sgh_abcdefghijklmnop"],
+        ["a foreign origin with the handoff path", "https://evil.example/api/signup-handoff?code=sgh_abcdefghijklmnop"],
+        ["an old per-shop admin host", "https://bahar.admin.raayti.com/api/signup-handoff?code=sgh_abcdefghijklmnop"],
+        ["the handoff under a shop's path", `${ORIGIN}/bahar/api/signup-handoff?code=sgh_abcdefghijklmnop`],
+        ["plain http", "http://admin.raayti.com/api/signup-handoff?code=sgh_abcdefghijklmnop"],
+        ["another port", "https://admin.raayti.com:8443/api/signup-handoff?code=sgh_abcdefghijklmnop"],
         ["another path", `${ORIGIN}/login?code=sgh_abcdefghijklmnop`],
         ["an extra parameter", `${ORIGIN}/api/signup-handoff?code=sgh_abcdefghijklmnop&next=https://evil.example`],
-        ["credentials", "https://u:p@bahar.admin.raayti.com/api/signup-handoff?code=sgh_abcdefghijklmnop"],
+        ["credentials", "https://u:p@admin.raayti.com/api/signup-handoff?code=sgh_abcdefghijklmnop"],
         ["a fragment", `${ORIGIN}/api/signup-handoff?code=sgh_abcdefghijklmnop#x`],
         ["a short code", `${ORIGIN}/api/signup-handoff?code=sgh_x`],
         ["not a URL", "javascript:alert(1)"],
     ])("refuses %s", (_label, url) => {
-        expect(isHandoffUrl(url, "bahar", ORIGIN)).toBe(false);
+        expect(isHandoffUrl(url, ORIGIN)).toBe(false);
     });
 
     it("rebuilds an existing shop's admin link from its slug, never the API's URL", () => {
         expect(shopLinkFrom({ slug: "gol", name: "گل", admin_url: "https://evil.example" }, undefined, "raayti.com")).toEqual({
             slug: "gol",
             name: "گل",
-            adminUrl: "https://gol.admin.raayti.com",
+            adminUrl: "https://admin.raayti.com/gol",
         });
         expect(shopLinkFrom({ slug: "../x", name: "x" }, undefined, "raayti.com")).toBeNull();
     });

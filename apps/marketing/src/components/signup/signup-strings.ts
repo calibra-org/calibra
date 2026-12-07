@@ -48,6 +48,7 @@ export async function signupStrings(): Promise<SignupStrings> {
             title: t("existing.title"),
             lede: t("existing.lede"),
             enter: raw("existing.enter"),
+            account: t("existing.account"),
             create: t("existing.create"),
         },
         shop: {

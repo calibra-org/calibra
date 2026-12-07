@@ -12,6 +12,7 @@ import { type MarketingLocale, routing } from "#/lib/i18n/routing";
 import {
     SIGNUP_FLASH_COOKIE,
     adminOriginFor,
+    adminShopUrlFor,
     decodeFlash,
     decodeFlow,
     initialView,
@@ -62,9 +63,11 @@ export default async function SignupPage({ params, searchParams }: SignupPagePro
     const jar = await cookies();
     const error = readErrorSearch(get);
     const template = process.env.ADMIN_URL_TEMPLATE;
-    const adminOrigin = (slug: string) => adminOriginFor(slug, template, siteUrl.host);
+    const adminOrigin = adminOriginFor(template, siteUrl.host);
     const view = initialView({
-        flow: decodeFlow(jar.get(signupCookieName(siteUrl.protocol === "https:"))?.value, adminOrigin),
+        flow: decodeFlow(jar.get(signupCookieName(siteUrl.protocol === "https:"))?.value, (slug) =>
+            adminShopUrlFor(slug, template, siteUrl.host),
+        ),
         error,
         flash: decodeFlash(jar.get(SIGNUP_FLASH_COOKIE)?.value),
         readySlug: get("s"),
@@ -83,6 +86,7 @@ export default async function SignupPage({ params, searchParams }: SignupPagePro
                     from={readSignupRef(get("ref"))}
                     utm={readUtm(get)}
                     shopHost={siteUrl.host}
+                    adminOrigin={adminOrigin}
                     building={<BuildingShot />}
                 />
             </Container>

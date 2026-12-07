@@ -5,7 +5,7 @@ import { openReady } from "../ready";
 /**
  * The happy path against the real API (PLAN P9 ACCEPTANCE), run only when `SIGNUP_LIVE_API` names
  * one: the worktree API with `SIGNUP_MODE=open`, the `mock` SMS driver (its in-process gateway keeps
- * every text) and `ADMIN_URL_TEMPLATE=http://{slug}.admin.localhost:3435`, so the handoff lands on the
+ * every text) and `ADMIN_URL_TEMPLATE=http://admin.localhost:3435/{slug}`, so the handoff lands on the
  * stub's admin stand-in. The code is read from the mock gateway's inbox, as a person would read the
  * SMS. Never point it at a shared database: it creates a real shop.
  *
@@ -38,7 +38,7 @@ test.describe("signup against the live API", () => {
         await page.locator("#signup-shopName").fill("فروشگاه آزمایشی");
         await page.locator("#signup-slug").fill(slug);
         await expect(page.locator("#signup-slug-status")).toHaveText("این نشانی آزاد است.");
-        const handoff = page.waitForURL(new RegExp(`^http://${slug}\\.admin\\.localhost:3435/api/signup-handoff\\?code=sgh_`));
+        const handoff = page.waitForURL(/^http:\/\/admin\.localhost:3435\/api\/signup-handoff\?code=sgh_/);
         await page.getByRole("button", { name: "ساخت فروشگاه" }).click({ clickCount: 2 });
         await handoff;
 

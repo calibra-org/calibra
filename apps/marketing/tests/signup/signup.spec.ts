@@ -16,7 +16,7 @@ import { openReady } from "../ready";
 const STUB = `http://127.0.0.1:${process.env.STUB_PORT ?? "3434"}`;
 
 test.skip(Boolean(process.env.SIGNUP_LIVE_API), "the scripted cases need the stand-in API, not a live one");
-const ADMIN = /^http:\/\/([a-z0-9-]+)\.admin\.localhost:3435\//;
+const ADMIN = /^http:\/\/admin\.localhost:3435\/api\/signup-handoff\?/;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa", "best-practice"];
 
 const COPY = {
@@ -132,7 +132,7 @@ test.describe("signup with JavaScript", () => {
         await handoff;
 
         const url = new URL(page.url());
-        expect(url.hostname).toBe(`${slug}.admin.localhost`);
+        expect(url.hostname).toBe("admin.localhost");
         expect(url.pathname).toBe("/api/signup-handoff");
         expect(url.searchParams.get("code")).toMatch(/^sgh_/);
         const creates = await (await fetch(`${STUB}/__stub/creates`)).json();
@@ -223,9 +223,13 @@ test.describe("signup with JavaScript", () => {
         await sendCode(page, "09120000006");
         await verify(page);
         await expect(heading(page)).toHaveText(COPY.existingTitle);
+        await expect(page.getByRole("link", { name: "ورود به حساب کاربری" })).toHaveAttribute(
+            "href",
+            "http://admin.localhost:3435/",
+        );
         await expect(page.getByRole("link", { name: "ورود به فروشگاه «گل‌فروشی گل»" })).toHaveAttribute(
             "href",
-            "http://gol.admin.localhost:3435/login",
+            "http://admin.localhost:3435/login?next=%2Fgol",
         );
         await shot(page, info, "signup-03-existing");
         await page.getByRole("button", { name: "ساخت فروشگاه تازه" }).click();
@@ -285,13 +289,13 @@ test.describe("signup with JavaScript", () => {
         await shot(page, info, "signup-err-verification-expired");
     });
 
-    test("a handoff URL off the new shop's host is never followed: the sign-in link instead", async ({ page }, info) => {
+    test("a handoff URL off the admin origin is never followed: the sign-in link instead", async ({ page }, info) => {
         await toShopStep(page);
         await create(page, "badhandoff");
         await expect(heading(page)).toHaveText(COPY.readyTitle);
         await expect(page.getByRole("link", { name: "ورود به پنل فروشگاه" })).toHaveAttribute(
             "href",
-            "http://badhandoff.admin.localhost:3435/login?from=signup",
+            "http://admin.localhost:3435/login?from=signup&next=%2Fbadhandoff",
         );
         expect(page.url()).not.toContain("evil.example");
         await shot(page, info, "signup-err-handoff");
@@ -358,7 +362,7 @@ test.describe("signup without JavaScript", () => {
         await page.locator("#signup-slug").fill(slug);
         await page.getByRole("button", { name: "ساخت فروشگاه" }).click();
         await page.waitForURL(ADMIN);
-        expect(new URL(page.url()).hostname).toBe(`${slug}.admin.localhost`);
+        expect(new URL(page.url()).hostname).toBe("admin.localhost");
         expect((await (await fetch(`${STUB}/__stub/creates`)).json())[slug]).toEqual({ keys: 1, calls: 1 });
     });
 });

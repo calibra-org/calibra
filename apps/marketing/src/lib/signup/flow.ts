@@ -32,7 +32,7 @@ export function readUtm(get: (name: string) => unknown): Utm | null {
     return Object.keys(utm).length > 0 ? utm : null;
 }
 
-/** A shop the verified phone already owns: its name, slug and admin origin (E4 `existing_shops`). */
+/** A shop the verified phone already owns: its name, slug and admin page (E4 `existing_shops`). */
 export interface ShopLink {
     slug: string;
     name: string;
@@ -84,23 +84,23 @@ export function encodeFlow(flow: SignupFlow): string {
 
 /**
  * A shop link back from JSON, only in its exact shape; anything else reads as nothing. The stored
- * `adminUrl` is never trusted: the link is rebuilt from the slug with `adminOrigin`.
+ * `adminUrl` is never trusted: the link is rebuilt from the slug with `adminShopUrl`.
  */
-function readShop(value: unknown, adminOrigin: (slug: string) => string): ShopLink | null {
+function readShop(value: unknown, adminShopUrl: (slug: string) => string): ShopLink | null {
     if (!value || typeof value !== "object") return null;
     const { slug, name } = value as Record<string, unknown>;
     if (typeof slug !== "string" || !SLUG.test(slug) || slug.length > 63) return null;
     if (typeof name !== "string") return null;
-    return { slug, name: name.slice(0, 80), adminUrl: adminOrigin(slug) };
+    return { slug, name: name.slice(0, 80), adminUrl: adminShopUrl(slug) };
 }
 
 /**
  * The cookie read back. Every field is checked again, and each shop's admin link is rebuilt from
- * its slug with `adminOrigin` (`adminOriginFor` with the runtime template and site host), so a
+ * its slug with `adminShopUrl` (`adminShopUrlFor` with the runtime template and site host), so a
  * hand-edited or tossed cookie can only ever change its own visitor's flow, and never smuggles
  * markup or a foreign link into the page.
  */
-export function decodeFlow(raw: string | undefined, adminOrigin: (slug: string) => string): SignupFlow | null {
+export function decodeFlow(raw: string | undefined, adminShopUrl: (slug: string) => string): SignupFlow | null {
     if (!raw) return null;
     try {
         const parsed: unknown = JSON.parse(raw);
@@ -123,7 +123,7 @@ export function decodeFlow(raw: string | undefined, adminOrigin: (slug: string) 
         }
         if (Array.isArray(value.shops)) {
             const shops = value.shops
-                .map((shop) => readShop(shop, adminOrigin))
+                .map((shop) => readShop(shop, adminShopUrl))
                 .filter((shop): shop is ShopLink => shop !== null)
                 .slice(0, 10);
             if (shops.length > 0) flow.shops = shops;
@@ -226,23 +226,53 @@ export function viewForFlow(flow: SignupFlow | null): SignupView {
     return { step: "shop" };
 }
 
-/**
- * The shop-admin origin for a slug, from the same template the API uses (`ADMIN_URL_TEMPLATE`,
- * `{slug}` replaced; dev and spin point it at the local admin host), or else `adminUrlTemplateFor`:
- * `<slug>.admin.<site host>` over https, the layout production and staging share.
- */
-export function adminOriginFor(slug: string, template: string | undefined, siteHost: string): string {
-    const pattern = template?.trim() || adminUrlTemplateFor(siteHost);
-    return pattern.replace("{slug}", slug).replace(/\/+$/, "");
+/** The admin URL template in force: `ADMIN_URL_TEMPLATE` when it is set, else `adminUrlTemplateFor`. */
+function adminTemplateOf(template: string | undefined, siteHost: string): string {
+    return template?.trim() || adminUrlTemplateFor(siteHost);
 }
 
 /**
- * Whether E5's `handoff_url` is exactly `<admin origin of slug>/api/signup-handoff?code=sgh_…` for
- * the shop just created: the same origin, that path, one `code` query value, no credentials and no
- * fragment. Anything else is never followed (no open redirect through the API's answer).
+ * A shop's admin page, from the same template the API uses (`ADMIN_URL_TEMPLATE`, `{slug}`
+ * replaced; dev and spin point it at the local admin host), or else `adminUrlTemplateFor`:
+ * `admin.<site host>/<slug>` over https, the layout production and staging share.
  */
-export function isHandoffUrl(value: unknown, slug: string, adminOrigin: string): value is string {
-    if (typeof value !== "string" || !SLUG.test(slug)) return false;
+export function adminShopUrlFor(slug: string, template: string | undefined, siteHost: string): string {
+    return adminTemplateOf(template, siteHost).replace("{slug}", slug).replace(/\/+$/, "");
+}
+
+/**
+ * The one admin origin (`docs/multi-workspace.md` §2.1): the origin of the admin template, which
+ * every shop shares. Account-level pages (sign-in, the signup handoff) live at its root. A template
+ * that does not parse falls back to the production layout's origin, never to anything else.
+ */
+export function adminOriginFor(template: string | undefined, siteHost: string): string {
+    const shop = adminShopUrlFor("x", template, siteHost);
+    try {
+        return new URL(shop).origin;
+    } catch {
+        return new URL(adminShopUrlFor("x", undefined, siteHost)).origin;
+    }
+}
+
+/**
+ * The admin sign-in page that lands on one shop: `<admin origin>/login?next=/<slug>` (the admin
+ * accepts a same-origin path as `next` and re-checks the membership), with `from=signup` when the
+ * handoff could not sign the new owner in.
+ */
+export function adminLoginUrl(adminOrigin: string, slug: string, fromSignup = false): string {
+    const next = `next=${encodeURIComponent(`/${slug}`)}`;
+    return `${adminOrigin}/login?${fromSignup ? "from=signup&" : ""}${next}`;
+}
+
+/**
+ * Whether E5's `handoff_url` is exactly `<admin origin>/api/signup-handoff?code=sgh_…`: the admin's
+ * own origin, that exact root-level path, one `code` query value, no credentials and no fragment.
+ * The code binds the shop, so origin and path are the whole check; a foreign origin with the right
+ * path, or the right origin with any other path, is never followed (no open redirect through the
+ * API's answer).
+ */
+export function isHandoffUrl(value: unknown, adminOrigin: string): value is string {
+    if (typeof value !== "string") return false;
     let url: URL;
     let origin: string;
     try {
@@ -257,7 +287,7 @@ export function isHandoffUrl(value: unknown, slug: string, adminOrigin: string):
     return keys.length === 1 && keys[0] === "code" && /^sgh_[A-Za-z0-9_-]{16,200}$/.test(url.searchParams.get("code") ?? "");
 }
 
-/** An E4 / E5 `existing_shops` entry as a link, kept only when its admin URL is the slug's own origin. */
+/** An E4 / E5 `existing_shops` entry as a link to its admin page, rebuilt from the slug (the API's URL is ignored). */
 export function shopLinkFrom(value: unknown, template: string | undefined, siteHost: string): ShopLink | null {
     if (!value || typeof value !== "object") return null;
     const { slug, name } = value as Record<string, unknown>;
@@ -265,7 +295,7 @@ export function shopLinkFrom(value: unknown, template: string | undefined, siteH
     return {
         slug,
         name: typeof name === "string" && name.trim() ? name.trim().slice(0, 80) : slug,
-        adminUrl: adminOriginFor(slug, template, siteHost),
+        adminUrl: adminShopUrlFor(slug, template, siteHost),
     };
 }
 
@@ -396,12 +426,12 @@ export function initialView(input: {
     error: SignupError | undefined;
     flash: SignupFlash;
     readySlug: string | undefined;
-    adminOrigin: (slug: string) => string;
+    adminOrigin: string;
 }): SignupView {
     const { flow, error, flash, readySlug } = input;
     if (error?.code === "E_SIGNUP_PAUSED") return { step: "paused" };
     if (error?.code === "E_HANDOFF" && readySlug && SLUG.test(readySlug) && readySlug.length <= 63) {
-        return { step: "ready", slug: readySlug, loginUrl: `${input.adminOrigin(readySlug)}/login?from=signup` };
+        return { step: "ready", slug: readySlug, loginUrl: adminLoginUrl(input.adminOrigin, readySlug, true) };
     }
     const view = viewForFlow(flow);
     if (view.step === "phone") return flash.phone ? { step: "phone", phone: flash.phone } : view;

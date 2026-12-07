@@ -9,7 +9,7 @@
  *                       5 a 500 without a code · 6 owns a shop · 7 at the shop cap on create
  *   code               11111 right · 33333 locked (15 min) · anything else wrong
  *   address            taken · shop (reserved) · busy (in progress) · used (verification used)
- *                      expired (verification expired) · badhandoff (a handoff on another host)
+ *                      expired (verification expired) · badhandoff (a handoff on a foreign origin)
  *
  * `GET /__stub/creates` answers, per created address, how many `Idempotency-Key`s (shops) and E5
  * calls it took, so a test can prove a double submit made one shop. Node built-ins only.
@@ -20,8 +20,11 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 
 const PORT = Number(process.argv[2] ?? process.env.STUB_PORT ?? 3434);
-const ADMIN = process.env.ADMIN_URL_TEMPLATE ?? "http://{slug}.admin.localhost:3435";
+const ADMIN = process.env.ADMIN_URL_TEMPLATE ?? "http://admin.localhost:3435/{slug}";
+/** A shop's admin page (`<admin origin>/<slug>`), as the API's `adminShopUrl` builds it. */
 const adminUrl = (slug) => ADMIN.replace("{slug}", slug);
+/** The one admin origin: the signup handoff is root-level on it, the code binds the shop. */
+const adminOrigin = new URL(adminUrl("x")).origin;
 
 /** Idempotency-Key → { calls, slug }: a replay returns the same shop with a fresh handoff. */
 const creates = new Map();
@@ -37,7 +40,7 @@ const refuse = (res, status, code, meta = {}) => {
     json(res, status, { errors: [{ code, message: code, ...meta }] }, headers);
 };
 const digits = (value) => String(value ?? "").replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
-const handoff = (slug) => `${adminUrl(slug)}/api/signup-handoff?code=sgh_${randomBytes(18).toString("base64url")}`;
+const handoff = () => `${adminOrigin}/api/signup-handoff?code=sgh_${randomBytes(18).toString("base64url")}`;
 
 async function body(req) {
     let raw = "";
@@ -161,12 +164,12 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, "127.0.0.1", () => console.log(`signup api stub on http://127.0.0.1:${PORT}`));
 
 /**
- * The shop admins' stand-in on the template's port (any `<slug>.admin.localhost`, which Chromium
- * resolves to loopback): the handoff route and the login page answer a plain page, as the real admin
- * would after it signs the owner in. A redirect is followed by the browser's network stack, which
+ * The admin's stand-in on the template's port (`admin.localhost`, which Chromium resolves to
+ * loopback): the handoff route and the login page answer a plain page, as the real admin would after
+ * it signs the owner in. A redirect is followed by the browser's network stack, which
  * Playwright's `page.route` does not see, so a real listener is needed for the no-JS path.
  */
-const adminPort = Number(new URL(adminUrl("x")).port || 80);
+const adminPort = Number(new URL(adminOrigin).port || 80);
 createServer((req, res) => {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     res.end(`<!doctype html><html lang="fa" dir="rtl"><title>پنل</title><h1>پنل مدیریت</h1><p>${req.headers.host}</p></html>`);

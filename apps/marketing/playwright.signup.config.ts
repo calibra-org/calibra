@@ -9,7 +9,8 @@ import base from "./playwright.config";
  *   pnpm --filter @raayti/marketing exec playwright test -c playwright.signup.config.ts
  *
  * It starts the scripted API stand-in (`tests/signup/api-stub.mjs`, :3434) and `next start` on :3003
- * pointed at it, with the admin template on :3435, whose handoff route each test answers itself. The
+ * pointed at it, with the admin template on :3435 (one admin host, the shop in the path), whose
+ * handoff route each test answers itself. The
  * stub scripts every refusal the page has copy for, so each error state renders from a real server
  * action round trip. With `SIGNUP_LIVE_API` set, the marketing server talks to that API instead and
  * only `live.spec.ts` runs (the stub still serves the admin stand-in on :3435). One heavy job at a
@@ -17,7 +18,7 @@ import base from "./playwright.config";
  */
 const PORT = process.env.MARKETING_PORT ?? "3003";
 const STUB_PORT = process.env.STUB_PORT ?? "3434";
-export const ADMIN_TEMPLATE = "http://{slug}.admin.localhost:3435";
+export const ADMIN_TEMPLATE = "http://admin.localhost:3435/{slug}";
 
 export default defineConfig({
     ...base,

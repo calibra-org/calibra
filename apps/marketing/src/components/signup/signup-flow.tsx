@@ -28,6 +28,7 @@ import {
     type SlugVerdict,
     type Utm,
     type WaitStrings,
+    adminLoginUrl,
     errorField,
     formatWait,
     normaliseSlugInput,
@@ -70,7 +71,7 @@ export interface SignupStrings {
         expired: string;
         sent: string;
     };
-    existing: { title: string; lede: string; enter: string; create: string };
+    existing: { title: string; lede: string; enter: string; account: string; create: string };
     shop: {
         title: string;
         lede: string;
@@ -110,6 +111,8 @@ interface SignupFlowProps {
     utm: Utm | null;
     /** The shops' host suffix, for the address preview (`<slug>.raayti.com`). */
     shopHost: string;
+    /** The one admin origin (`admin.raayti.com` over https): the existing-shops step's account sign-in. */
+    adminOrigin: string;
     /** The building screen's picture (`BuildingShot`), rendered on the server. */
     building: ReactNode;
 }
@@ -417,7 +420,10 @@ function CodeStep({
     );
 }
 
-/** After the code: the phone already owns shops. Sign in to one, or start another (unless the cap is reached). */
+/**
+ * After the code: the phone already owns shops. One sign-in to the account on the admin host (its
+ * shop list), a direct link to each shop's admin page, or start another (unless the cap is reached).
+ */
 function ExistingStep({
     strings,
     action,
@@ -425,14 +431,18 @@ function ExistingStep({
     busy,
     view,
     shopHost,
-}: StepProps & { view: Extract<SignupView, { step: "existing" }>; shopHost: string }) {
+    adminOrigin,
+}: StepProps & { view: Extract<SignupView, { step: "existing" }>; shopHost: string; adminOrigin: string }) {
     return (
         <div>
+            <a href={`${adminOrigin}/`} className={`${plainButtonClasses()} mb-4 w-full md:w-auto`}>
+                {strings.existing.account}
+            </a>
             <ul className="flex flex-col gap-3">
                 {view.shops.map((shop: ShopLink) => (
                     <li key={shop.slug} className="flex flex-col gap-1">
                         <a
-                            href={`${shop.adminUrl}/login`}
+                            href={adminLoginUrl(adminOrigin, shop.slug)}
                             className={`${plainButtonClasses({ variant: "secondary" })} w-full justify-between md:w-auto md:justify-center`}
                         >
                             {strings.existing.enter.replace("{name}", shop.name)}
@@ -664,7 +674,7 @@ function StatusLine({ strings, error }: { strings: SignupStrings; error: SignupE
  *
  * Class strings are written out so `tailwind-merge` stays out of the island.
  */
-export function SignupFlow({ strings, initial, from, utm, shopHost, building }: SignupFlowProps) {
+export function SignupFlow({ strings, initial, from, utm, shopHost, adminOrigin, building }: SignupFlowProps) {
     const [state, formAction, pending] = useActionState(signupAction, initial);
     const headingRef = useRef<HTMLHeadingElement>(null);
     const mountedAt = useRef(0);
@@ -770,7 +780,7 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, building }: 
     } else if (view.step === "existing") {
         title = strings.existing.title;
         lede = strings.existing.lede;
-        body = <ExistingStep {...step} view={view} shopHost={shopHost} />;
+        body = <ExistingStep {...step} view={view} shopHost={shopHost} adminOrigin={adminOrigin} />;
         restart = true;
     } else {
         title = strings.shop.title;

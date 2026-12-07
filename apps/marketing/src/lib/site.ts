@@ -27,11 +27,12 @@ export const indexable = siteUrl.origin === productionOrigin;
 export const signupOpen = process.env.NEXT_PUBLIC_SIGNUP_OPEN === "true";
 
 /**
- * The shop admins' URL template when `ADMIN_URL_TEMPLATE` is unset: `https://<slug>.admin.<site
- * host>`, the layout production and staging share (`admin.<RAAYTI_DOMAIN>`, deploy/compose.yaml).
- * The signup flow builds and checks admin links with it (`#/lib/signup/flow`).
+ * The shop admins' URL template when `ADMIN_URL_TEMPLATE` is unset: one admin host, the shop in the
+ * path (`https://admin.<site host>/<slug>`), the layout production and staging share
+ * (`admin.<RAAYTI_DOMAIN>`, deploy/compose.yaml). The signup flow builds and checks admin links with
+ * it (`#/lib/signup/flow`).
  */
-export const adminUrlTemplateFor = (host: string) => `https://{slug}.admin.${host}`;
+export const adminUrlTemplateFor = (host: string) => `https://admin.${host}/{slug}`;
 
 /**
  * The messengers' public link bases for the support channels (`src/content/support.ts`), kept here
