@@ -1,0 +1,54 @@
+title: McpPlanRendered
+description: >
+    The API-computed diff of a plan (`docs/mcp.md` §4.6 step 4): per item before → after for the
+    changed fields, the count, the total change of effective selling prices in Rial, items skipped
+    because they no longer exist, the budgets the plan goes over, and for a customer export the
+    canonical filter, the fields and the count. Nothing in it is text from the AI app.
+type: object
+required: [count, items, rial_delta, skipped, budgets]
+properties:
+    count: { type: integer }
+    items:
+        type: array
+        items:
+            type: object
+            required: [entity_kind, entity_id, name, before, after]
+            properties:
+                entity_kind: { type: string }
+                entity_id: { type: integer, description: "0 for a row the operation creates or a shop-wide setting." }
+                name: { type: [string, "null"] }
+                before: { type: object, additionalProperties: true }
+                after: { type: object, additionalProperties: true }
+    rial_delta: { type: integer, description: "Total change of effective selling prices, in Rial." }
+    skipped:
+        type: array
+        items:
+            type: object
+            required: [entity_kind, entity_id, reason]
+            properties:
+                entity_kind: { type: string }
+                entity_id: { type: integer }
+                reason: { type: string }
+    budgets:
+        type: array
+        items:
+            type: object
+            required: [metric, limit, used, attempted, over, approvable]
+            properties:
+                metric: { type: string }
+                limit: { type: number }
+                used: { type: number }
+                attempted: { type: number }
+                over: { type: boolean }
+                approvable: { type: boolean }
+    affected:
+        type: object
+        description: Destructive plans — what else the change takes with it (methods of a zone, …).
+        additionalProperties: { type: integer }
+    export:
+        type: object
+        required: [query, fields, count]
+        properties:
+            query: { $ref: "./McpCustomerExportQuery.yaml" }
+            fields: { type: array, items: { $ref: "./McpExportField.yaml" } }
+            count: { type: integer }

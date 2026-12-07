@@ -43,7 +43,8 @@ import { mcpGrantBuckets } from "#start/limiter";
  *     consumed plan operation (its `item_count`);
  *  6. PII: `count` clamps a list's `limit` to the rows left today (none left → 409
  *     `E_AI_BUDGET_EXCEEDED`), then counts the identity rows served, raises `customer_rows_per_day`
- *     and writes the request-log row on the request transaction; `mask` strips identity fields from
+ *     and writes the request-log row on the request transaction; `export` counts and logs the same
+ *     way without the daily counter (an approved export page); `mask` strips identity fields from
  *     every row of the answer;
  *  7. idempotency for `write` routes with an `Idempotency-Key`: replay a stored 2xx answer (looked up
  *     before step 4, so a retried plan operation replays rather than answering `E_MCP_PLAN_OP_USED`),
@@ -299,7 +300,7 @@ async function settlePii(
     const ids = rows.map((item) => Number(item[pii.idField])).filter((id) => Number.isSafeInteger(id));
     state.piiRows = rows.length;
     state.piiIds = ids;
-    await addToCounter(trx, budgetSubjectOf(mcp), CUSTOMER_ROWS, rows.length);
+    if (pii.mode === "count") await addToCounter(trx, budgetSubjectOf(mcp), CUSTOMER_ROWS, rows.length);
     await writeRequestLogInTrx(trx, row());
     state.written = true;
     recordPiiRows(rows.length);

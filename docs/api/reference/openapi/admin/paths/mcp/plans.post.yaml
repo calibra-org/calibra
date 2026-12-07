@@ -1,0 +1,36 @@
+operationId: adminMcpPlansStore
+summary: Propose a plan (AI connections only)
+description: >
+    Grant requests only (`mcp: "only"`; a dashboard session gets 404). The API validates every
+    operation against its kind's declared change set and the route's own validators (422
+    `E_MCP_FIELD_FORBIDDEN` with the field), checks the route policy for this connection (403
+    `E_MCP_ROUTE_FORBIDDEN` / `E_MCP_READ_ONLY`), renders the diff from the database and computes
+    the tier from a budget dry run: over an approvable budget the plan needs approval (tier 3, `over_budget`);
+    over a hard ceiling 409 `E_AI_BUDGET_EXCEEDED`. A customer export is always tier 3; more matching
+    customers than the member's export cap is 409 `E_AI_BUDGET_EXCEEDED`. An `over_budget` plan
+    that now fits is 409 `E_MCP_PLAN_NOT_NEEDED`. At most 20 open plans per connection (409
+    `E_MCP_PLAN_LIMIT`).
+tags: [Admin / MCP]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/McpPlanCreate.yaml" }
+responses:
+    "201":
+        description: The plan, previewed (tier 2) or awaiting approval (tier 3).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/McpPlan.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

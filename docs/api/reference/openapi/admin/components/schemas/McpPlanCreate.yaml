@@ -1,0 +1,26 @@
+title: McpPlanCreate
+description: >
+    `POST /api/v1/admin/mcp/plans` (`docs/mcp.md` §4.6). Write kinds send `operations` (≤ 50, each on
+    a route the kind allows, with only the fields of its declared change set; ≤ 100 items each);
+    `customer_export` sends `query` and `fields`. The whole body is at most 256 KB. Any `tier` sent is
+    ignored.
+type: object
+required: [kind, tool]
+properties:
+    kind: { type: string, enum: [products_bulk, variations_bulk, destructive, over_budget, customer_export] }
+    tool: { type: string, maxLength: 64 }
+    ai_note: { type: string, maxLength: 500 }
+    operations:
+        type: array
+        minItems: 1
+        maxItems: 50
+        items:
+            type: object
+            required: [route, method, path]
+            properties:
+                route: { type: string, description: "Route name, e.g. `admin.products.batch`." }
+                method: { type: string, enum: [POST, PUT, PATCH, DELETE] }
+                path: { type: string, description: "The concrete path, e.g. `/api/v1/admin/products/batch`." }
+                body: { description: The exact body the apply request will send. }
+    query: { $ref: "./McpCustomerExportQuery.yaml" }
+    fields: { type: array, items: { $ref: "./McpExportField.yaml" } }

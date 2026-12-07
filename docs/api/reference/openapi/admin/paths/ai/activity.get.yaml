@@ -1,0 +1,33 @@
+operationId: adminAiActivityIndex
+summary: List what AI connections did
+description: >
+    Requests made by the caller's own AI connections, or every member's with `scope=all` (needs
+    `ai.manage`, else 403 `E_ROLE_REQUIRED`). Each row carries the customer rows it served and the
+    audit rows it wrote. `pii=true` keeps only requests that served customer rows. TableView grammar;
+    filterable `grant_id`, `user_id`, `tool`, `status`, `pii_rows`, `occurred_at`; orderable
+    `pii_rows`, `occurred_at` (default `occurred_at:desc`).
+tags: [Admin / AI]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: scope, in: query, required: false, schema: { type: string, enum: [mine, all], default: mine } }
+    - { name: pii, in: query, required: false, schema: { type: boolean } }
+responses:
+    "200":
+        description: A page of requests.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data: { type: array, items: { $ref: "../../components/schemas/AiActivityEntry.yaml" } }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

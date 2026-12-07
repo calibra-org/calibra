@@ -92,7 +92,15 @@ test.group("authz / mcp policy", (group) => {
         const grantOnly = routes.filter((route) => route.gates.some((gate) => gate.mcp === "only"));
         assert.sameMembers(
             grantOnly.map((route) => route.name),
-            ["admin.mcp.context", "admin.mcp.feedback.store"],
+            [
+                "admin.mcp.context",
+                "admin.mcp.feedback.store",
+                "admin.mcp.plans.store",
+                "admin.mcp.plans.show",
+                "admin.mcp.plans.claim",
+                "admin.mcp.plans.complete",
+                "admin.mcp.plans.export_next",
+            ],
         );
         const introspect = routes.find((route) => route.name === "internal.mcp.introspect");
         assert.includeMembers(introspect?.middleware ?? [], ["mcpService"]);

@@ -1,0 +1,4 @@
+title: McpPlanStatus
+description: One status set for every plan (`docs/mcp.md` §4.6).
+type: string
+enum: [previewed, awaiting_approval, approved, denied, applying, applied, partially_applied, failed, expired, cancelled]

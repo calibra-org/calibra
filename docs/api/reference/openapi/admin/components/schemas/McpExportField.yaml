@@ -1,0 +1,4 @@
+title: McpExportField
+description: A customer field a customer export may carry (`docs/mcp.md` §4.6).
+type: string
+enum: [name, phone, email, address, city, orders_count, total_spent, tags]

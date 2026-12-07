@@ -1,0 +1,39 @@
+title: AiActivityEntry
+description: >
+    One request an AI connection made (`docs/mcp.md` §4.5), with the audit rows it wrote (`changes`,
+    joined on `payload.mcp.request_id`).
+type: object
+required: [id, connection, member, tool, route_name, method, status, error_code, duration_ms, plan_id, plan_op, pii_rows, occurred_at, changes]
+properties:
+    id: { type: integer }
+    connection:
+        type: object
+        required: [id, name]
+        properties:
+            id: { type: integer }
+            name: { type: [string, "null"] }
+    member:
+        type: object
+        required: [id, name]
+        properties:
+            id: { type: integer }
+            name: { type: [string, "null"] }
+    tool: { type: [string, "null"] }
+    route_name: { type: [string, "null"] }
+    method: { type: string }
+    status: { type: integer }
+    error_code: { type: [string, "null"] }
+    duration_ms: { type: integer }
+    plan_id: { type: [string, "null"], description: The plan's `mpl_` handle. }
+    plan_op: { type: [integer, "null"] }
+    pii_rows: { type: integer, description: Customer rows the request served. }
+    occurred_at: { type: string, format: date-time }
+    changes:
+        type: array
+        items:
+            type: object
+            required: [action, entity_kind, entity_id]
+            properties:
+                action: { type: string }
+                entity_kind: { type: string }
+                entity_id: { type: [integer, "null"] }

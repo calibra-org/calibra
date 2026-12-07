@@ -1,0 +1,24 @@
+operationId: adminAiApprovalsDeny
+summary: Deny an AI plan
+description: >
+    The requester or an approver. An `awaiting_approval` or `approved` plan becomes `denied`; any
+    other status is 409 `E_MCP_PLAN_STATE`. Bells the requester when someone else denied it.
+tags: [Admin / AI]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: public_id, in: path, required: true, schema: { type: string, pattern: "^mpl_[A-Za-z0-9_-]{22}$" } }
+responses:
+    "200":
+        description: The denied plan.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AiApproval.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

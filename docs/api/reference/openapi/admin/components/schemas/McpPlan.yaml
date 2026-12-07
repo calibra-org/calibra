@@ -1,0 +1,61 @@
+title: McpPlan
+description: >
+    A tier-2 preview or tier-3 approval (`docs/mcp.md` §4.6). `tier` and `rendered` are computed by
+    the API. `approval_url` (tier 3 only) opens the approval in the dashboard; it carries no PII and is
+    not pre-authenticated.
+type: object
+required:
+    [id, kind, tool, tier, status, approval_reason, rendered, operations, expires_at, approval_url, created_at, decided_at, applied_at, result]
+properties:
+    id: { type: string, pattern: "^mpl_[A-Za-z0-9_-]{22}$" }
+    kind: { type: string, enum: [products_bulk, variations_bulk, destructive, over_budget, customer_export] }
+    tool: { type: string }
+    tier: { type: integer, enum: [2, 3] }
+    status: { $ref: "./McpPlanStatus.yaml" }
+    approval_reason: { type: [string, "null"], enum: [customer_export, over_budget, null] }
+    rendered: { $ref: "./McpPlanRendered.yaml" }
+    operations:
+        type: array
+        items:
+            type: object
+            required: [idx, route, item_count]
+            properties:
+                idx: { type: integer }
+                route: { type: string }
+                item_count: { type: integer }
+    export:
+        type: object
+        description: Customer exports only.
+        required: [fields, count, served]
+        properties:
+            fields: { type: array, items: { $ref: "./McpExportField.yaml" } }
+            count: { type: integer }
+            served: { type: integer }
+    expires_at: { type: string, format: date-time }
+    approval_url: { type: [string, "null"] }
+    created_at: { type: string, format: date-time }
+    decided_at: { type: [string, "null"], format: date-time }
+    applied_at: { type: [string, "null"], format: date-time }
+    result:
+        oneOf:
+            - type: "null"
+            - type: object
+              required: [applied, skipped, failed]
+              properties:
+                  applied: { type: integer, description: "Items applied (rows served for an export)." }
+                  skipped:
+                      type: array
+                      items:
+                          type: object
+                          required: [id, reason]
+                          properties:
+                              id: { type: integer }
+                              reason: { type: string }
+                  failed:
+                      type: array
+                      items:
+                          type: object
+                          required: [idx, error]
+                          properties:
+                              idx: { type: integer }
+                              error: { type: string }

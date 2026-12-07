@@ -1,0 +1,23 @@
+operationId: adminAiApprovalsShow
+summary: Read one AI plan for approval
+description: >
+    The requester or a member who may approve (`ai.manage`) sees it; anyone else gets 404. While the
+    plan is open, `rendered` is rebuilt from the stored operations and the current database state
+    (a customer export is re-counted).
+tags: [Admin / AI]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: public_id, in: path, required: true, schema: { type: string, pattern: "^mpl_[A-Za-z0-9_-]{22}$" } }
+responses:
+    "200":
+        description: The plan.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AiApproval.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

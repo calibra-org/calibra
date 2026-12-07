@@ -1,0 +1,15 @@
+title: AiApprovalSummary
+description: A plan on the approvals list (`docs/mcp.md` §4.6) with its requester and connection.
+allOf:
+    - $ref: "./McpPlan.yaml"
+    - type: object
+      required: [requester, client_name, can_approve]
+      properties:
+          requester:
+              type: object
+              required: [id, name]
+              properties:
+                  id: { type: integer }
+                  name: { type: [string, "null"] }
+          client_name: { type: [string, "null"] }
+          can_approve: { type: boolean }

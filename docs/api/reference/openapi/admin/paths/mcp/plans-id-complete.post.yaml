@@ -1,0 +1,24 @@
+operationId: adminMcpPlansComplete
+summary: Close an applying plan (AI connections only)
+description: >
+    Closes an `applying` plan. The API derives `applied`, `partially_applied` or `failed` from
+    the operation rows (an operation never consumed did not apply) and fills `result`. A customer
+    export is `applied` once it served its approved count.
+tags: [Admin / MCP]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: public_id, in: path, required: true, schema: { type: string, pattern: "^mpl_[A-Za-z0-9_-]{22}$" } }
+responses:
+    "200":
+        description: The closed plan.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/McpPlan.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }

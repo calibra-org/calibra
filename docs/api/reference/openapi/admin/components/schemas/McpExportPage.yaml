@@ -1,0 +1,26 @@
+title: McpExportPage
+description: >
+    One server-side page of an approved customer export (`docs/mcp.md` §5.5): up to 100 rows with only
+    the approved fields (plus `id`), how many were served so far, how many remain, and whether the
+    export is done.
+type: object
+required: [rows, served, remaining, done]
+properties:
+    rows:
+        type: array
+        items:
+            type: object
+            required: [id]
+            properties:
+                id: { type: integer }
+                name: { type: string }
+                phone: { type: [string, "null"] }
+                email: { type: [string, "null"] }
+                address: { type: [string, "null"] }
+                city: { type: [string, "null"] }
+                orders_count: { type: integer }
+                total_spent: { type: integer, description: Rial. }
+                tags: { type: array, items: { type: string } }
+    served: { type: integer }
+    remaining: { type: integer }
+    done: { type: boolean }

@@ -1,7 +1,10 @@
 import vine from "@vinejs/vine";
 
 import { GRANT_ACCESS, STAFF_MODES, UNVERIFIED_CLIENT_MODES } from "#services/ai/grant_types";
+import { PLAN_STATUSES } from "#services/ai/plan_types";
 import { AI_BUDGET_METRICS, MEDIA_IMPORT_HOSTS_MAX } from "#services/ai/policy_defaults";
+import { adminAiActivityView, adminAiConnectionEventsView } from "#table_views/admin/ai_activity";
+import { adminAiApprovalsView } from "#table_views/admin/ai_approvals";
 import { adminAiConnectionsView } from "#table_views/admin/ai_connections";
 
 /**
@@ -79,3 +82,31 @@ export const aiPolicyUpdateValidator = vine.compile(
         budgets: vine.object({ owner: budgetRole, admin: budgetRole, staff: budgetRole }).nullable().optional(),
     }),
 );
+
+/** `GET /admin/ai/approvals`: the TableView grammar plus a `status` shortcut. */
+export const aiApprovalsListValidator = adminAiApprovalsView.compileStrict({
+    extras: { status: vine.enum(PLAN_STATUSES).optional() },
+    defaultLimit: 50,
+});
+
+/** `POST /admin/ai/approvals/:public_id/approve`: the `ai.approve:<mpl_id>` re-auth proof. */
+export const aiApproveValidator = vine.compile(
+    vine.object({
+        reauth_token: reauthToken,
+    }),
+);
+
+/** `GET /admin/ai/activity`: the TableView grammar plus `scope` and `pii`. */
+export const aiActivityListValidator = adminAiActivityView.compileStrict({
+    extras: {
+        scope: vine.enum(["mine", "all"] as const).optional(),
+        pii: vine.boolean().optional(),
+    },
+    defaultLimit: 50,
+});
+
+/** `GET /admin/ai/activity/connections`: the TableView grammar plus `scope`. */
+export const aiConnectionEventsListValidator = adminAiConnectionEventsView.compileStrict({
+    extras: { scope: vine.enum(["mine", "all"] as const).optional() },
+    defaultLimit: 50,
+});

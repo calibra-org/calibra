@@ -1,0 +1,14 @@
+title: McpCustomerExportQuery
+description: >
+    The customer-export filter (`docs/mcp.md` §4.6). The API stores it canonicalised: sorted keys,
+    folded `q`, sorted and de-duplicated ids. `segment_id` is refused for now (saved segments have no
+    server-side resolver), 422 `E_MCP_FIELD_FORBIDDEN` with reason `unsupported`.
+type: object
+properties:
+    q: { type: string, maxLength: 200 }
+    tag_ids: { type: array, maxItems: 50, items: { type: integer } }
+    segment_id: { type: integer }
+    status: { type: string, enum: [active, blocked] }
+    has_orders: { type: boolean }
+    created_from: { type: string, format: date, description: "Tehran calendar day, inclusive." }
+    created_to: { type: string, format: date, description: "Tehran calendar day, inclusive." }

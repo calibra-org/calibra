@@ -1,0 +1,31 @@
+operationId: adminAiActivityConnections
+summary: List AI connection events
+description: >
+    The shop's AI connection events from the audit log (connected, revoked and why): the caller's own
+    connections, or every member's with `scope=all` (needs `ai.manage`). TableView grammar;
+    filterable `action`, `entity_id`, `occurred_at`; orderable `occurred_at` (default
+    `occurred_at:desc`).
+tags: [Admin / AI]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: scope, in: query, required: false, schema: { type: string, enum: [mine, all], default: mine } }
+responses:
+    "200":
+        description: A page of events.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data: { type: array, items: { $ref: "../../components/schemas/AiConnectionEvent.yaml" } }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

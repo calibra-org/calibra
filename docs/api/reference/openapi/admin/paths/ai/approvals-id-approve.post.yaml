@@ -1,0 +1,44 @@
+operationId: adminAiApprovalsApprove
+summary: Approve an AI plan
+description: >
+    An approver per `docs/mcp.md` §7.3: an owner always; an admin for someone else's plan, or their
+    own when the owner turned `self_approve` on (never a customer export a staff member requested).
+    Otherwise 403 `E_ROLE_REQUIRED`. Needs a `reauth_token` minted for `ai.approve:<mpl_id>` (403
+    `E_REAUTH_REQUIRED`). `awaiting_approval → approved` with one hour to claim; a customer export
+    is re-counted. Bells the requester.
+tags: [Admin / AI]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: public_id, in: path, required: true, schema: { type: string, pattern: "^mpl_[A-Za-z0-9_-]{22}$" } }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    reauth_token: { type: string }
+responses:
+    "200":
+        description: The approved plan.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AiApproval.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "410":
+        description: The plan's deadline passed (`E_MCP_PLAN_EXPIRED`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors: { type: array, items: { $ref: "../../../common/components/schemas/BasicMessage.yaml" } }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

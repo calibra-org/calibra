@@ -1,0 +1,30 @@
+operationId: adminAiApprovalsIndex
+summary: List AI plans
+description: >
+    The caller's own plans, or every plan of the shop with `ai.manage`. TableView grammar; filterable
+    `status`, `kind`, `tier`, `user_id`, `created_at`, `expires_at`; orderable `created_at`,
+    `expires_at` (default `created_at:desc`). `status` is a shortcut filter.
+tags: [Admin / AI]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: status, in: query, required: false, schema: { $ref: "../../components/schemas/McpPlanStatus.yaml" } }
+responses:
+    "200":
+        description: A page of plans.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data: { type: array, items: { $ref: "../../components/schemas/AiApprovalSummary.yaml" } }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

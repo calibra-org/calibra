@@ -95,8 +95,11 @@ export const AiErrors = {
         ),
     planRequired: (hint?: string) =>
         make("E_MCP_PLAN_REQUIRED", "This change needs a preview first.", hint === undefined ? {} : { hint }),
-    planState: (status?: string) =>
-        make("E_MCP_PLAN_STATE", "The plan is not in a state that allows this.", status === undefined ? {} : { status }),
+    planState: (status?: string, extra: Record<string, unknown> = {}) =>
+        make("E_MCP_PLAN_STATE", "The plan is not in a state that allows this.", {
+            ...(status === undefined ? {} : { status }),
+            ...extra,
+        }),
     planExpired: () => make("E_MCP_PLAN_EXPIRED", "The plan has expired."),
     planMismatch: () => make("E_MCP_PLAN_MISMATCH", "The request does not match the planned operation."),
     planOpUsed: () => make("E_MCP_PLAN_OP_USED", "This planned operation was already applied."),

@@ -116,6 +116,10 @@ tags:
           Connected AI apps (`docs/mcp.md` §4): consent approval, the connection list and revokes,
           personal access tokens and the shop's AI policy. Refused to a console impersonation token
           and to MCP connections.
+    - name: Admin / MCP
+      description: >
+          Endpoints only an AI connection reaches (`docs/mcp.md` §4.6, §4.7): plans — propose, read,
+          claim, complete, and customer-export pages. A dashboard session gets 404.
     - name: OAuth
       description: >
           The MCP authorization server (`docs/mcp.md` §4.1): metadata, authorize, token, dynamic
@@ -1289,6 +1293,45 @@ paths:
     /api/v1/admin/ai/personal-tokens:
         post:
             $ref: "./admin/paths/ai/personal-tokens.post.yaml"
+    /api/v1/admin/ai/approvals:
+        get:
+            $ref: "./admin/paths/ai/approvals.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/ai/approvals/{public_id}:
+        get:
+            $ref: "./admin/paths/ai/approvals-id.get.yaml"
+    /api/v1/admin/ai/approvals/{public_id}/approve:
+        post:
+            $ref: "./admin/paths/ai/approvals-id-approve.post.yaml"
+    /api/v1/admin/ai/approvals/{public_id}/deny:
+        post:
+            $ref: "./admin/paths/ai/approvals-id-deny.post.yaml"
+    /api/v1/admin/ai/activity:
+        get:
+            $ref: "./admin/paths/ai/activity.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/ai/activity/connections:
+        get:
+            $ref: "./admin/paths/ai/activity-connections.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/mcp/plans:
+        post:
+            $ref: "./admin/paths/mcp/plans.post.yaml"
+    /api/v1/admin/mcp/plans/{public_id}:
+        get:
+            $ref: "./admin/paths/mcp/plans-id.get.yaml"
+    /api/v1/admin/mcp/plans/{public_id}/claim:
+        post:
+            $ref: "./admin/paths/mcp/plans-id-claim.post.yaml"
+    /api/v1/admin/mcp/plans/{public_id}/complete:
+        post:
+            $ref: "./admin/paths/mcp/plans-id-complete.post.yaml"
+    /api/v1/admin/mcp/plans/{public_id}/export/next:
+        post:
+            $ref: "./admin/paths/mcp/plans-id-export-next.post.yaml"
     /api/v1/admin/ai/policy:
         get:
             $ref: "./admin/paths/ai/policy.get.yaml"

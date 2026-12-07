@@ -24,10 +24,14 @@ export type McpAccess = "read" | "write";
  * - `count`: identity rows are counted against `customer_rows_per_day` and logged; `rows` says where
  *   they are in the body (`one` = the whole `data` object is one row) and `idField` names the id.
  * - `mask`: the listed fields (dotted paths inside each row) are removed from the response.
+ * - `export`: an approved customer-export page (`docs/mcp.md` §5.5): the rows are counted and logged
+ *   on the request transaction like `count`, but against the export plan's own cap rather than
+ *   `customer_rows_per_day`, which the approval already lifted.
  * - `none`: the response carries no identity; `reason` says why.
  */
 export type McpPii =
     | { mode: "count"; rows: "data" | "data.items" | "data.rows" | "one"; idField: string }
+    | { mode: "export"; rows: "data.rows"; idField: string }
     | { mode: "mask"; fields: readonly string[] }
     | { mode: "none"; reason: string };
 
@@ -88,6 +92,23 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.mcp.context": { access: "read", pii: { mode: "none", reason: "the caller's own membership and shop" } },
     "admin.mcp.feedback.store": { access: "read", pii: { mode: "none", reason: "stores feedback; answers no shop data" } },
     "admin.reports.dashboard": REPORT,
+
+    /**
+     * plans (§4.6): read routes, as they change no shop data themselves; a write kind needs a
+     * read-write grant, which the plans service checks per kind.
+     */
+    "admin.mcp.plans.store": {
+        access: "read",
+        pii: { mode: "none", reason: "a plan holds counts and diffs, never customer rows" },
+    },
+    "admin.mcp.plans.show": {
+        access: "read",
+        pii: { mode: "none", reason: "a plan holds counts and diffs, never customer rows" },
+    },
+    "admin.mcp.plans.claim": { access: "read", pii: { mode: "none", reason: "plan status only" } },
+    "admin.mcp.plans.complete": { access: "read", pii: { mode: "none", reason: "plan status only" } },
+    "admin.mcp.plans.export_next": { access: "read", pii: { mode: "export", rows: "data.rows", idField: "id" } },
+
     "admin.orders.counts": {
         access: "read",
         pii: { mode: "none", reason: "counts by status only" },
@@ -158,11 +179,18 @@ function routeMap<V>(groups: ReadonlyArray<readonly [V, readonly string[]]>): Re
  * `apps/mcp/tools.manifest.json`), its entries here are stale and `mcp_coverage.spec.ts` fails until
  * they are removed. Each route names the first tool that calls it.
  *
- * Not listed because their routes do not exist yet: `jobs_get` and `plan_apply` (`/mcp/jobs/*`,
- * `/mcp/plans/*`), `customers_export_preview` / `customers_export_fetch`, `draft_get` / `draft_update`
- * (`/mcp/drafts/*`) and `media_import_url` (`POST /media/import`).
+ * Not listed because their routes do not exist yet: `jobs_get`'s product-export status
+ * (`/mcp/jobs/*`), `draft_get` / `draft_update` (`/mcp/drafts/*`) and `media_import_url`
+ * (`POST /media/import`). `customers_export_preview` calls `admin.mcp.plans.store`, planned under
+ * `products_bulk_preview`.
  */
 export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap([
+    /** core: plans */
+    ["products_bulk_preview", ["admin.mcp.plans.store"]],
+    ["jobs_get", ["admin.mcp.plans.show"]],
+    ["plan_apply", ["admin.mcp.plans.claim", "admin.mcp.plans.complete"]],
+    ["customers_export_fetch", ["admin.mcp.plans.export_next"]],
+
     /** catalog */
     ["product_get", ["admin.products.show", "admin.variations.index", "admin.products.performance"]],
     ["product_create", ["admin.products.store"]],
