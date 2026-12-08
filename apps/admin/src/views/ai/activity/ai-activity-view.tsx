@@ -6,7 +6,6 @@ import { parseAsStringEnum, useQueryState } from "nuqs";
 import { useState } from "react";
 
 import { DataTable } from "#/components/DataTable";
-import { PageHeader } from "#/components/PageHeader";
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
@@ -24,7 +23,6 @@ import {
 } from "#/lib/queries/ai";
 import { routes } from "#/lib/routes";
 import { useCan } from "#/lib/shop/shop-context";
-import { AiSectionTabs } from "#/views/ai/ai-section-tabs";
 
 import { PLAN_ID_RE } from "../approvals/plan-model";
 
@@ -51,8 +49,6 @@ export function AiActivityView() {
 
     return (
         <div className="flex flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
-            <AiSectionTabs />
             <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <SegmentedControl<ActivityView>

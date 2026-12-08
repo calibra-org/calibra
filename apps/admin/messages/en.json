@@ -9204,6 +9204,15 @@
                 "activity": "Activity",
                 "approvals": "Approvals",
                 "policy": "AI policy"
+            },
+            "section": {
+                "title": "AI",
+                "subtitles": {
+                    "connections": "AI apps and personal tokens with access to this shop.",
+                    "activity": "Everything AI apps did in this shop, and the connections made and ended.",
+                    "approvals": "Risky changes an AI app asked you to approve before it runs them.",
+                    "policy": "Who may connect AI apps, how far they may go, and the daily limits."
+                }
             }
         },
         "consent": {

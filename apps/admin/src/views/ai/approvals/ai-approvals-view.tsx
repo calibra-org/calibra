@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringEnum, useQueryState } from "nuqs";
 
 import { DataTable } from "#/components/DataTable";
-import { PageHeader } from "#/components/PageHeader";
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
@@ -14,7 +13,6 @@ import { formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { type AiApprovalsTab, type AiApprovalSummary, useAiApprovals } from "#/lib/queries/ai";
 import { routes } from "#/lib/routes";
-import { AiSectionTabs } from "#/views/ai/ai-section-tabs";
 
 import { planStatusTone } from "./plan-model";
 import { PlanDelta } from "./plan-parts";
@@ -38,8 +36,6 @@ export function AiApprovalsView() {
 
     return (
         <div className="flex flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
-            <AiSectionTabs />
             <div className="flex flex-col gap-4">
                 <SegmentedControl<AiApprovalsTab>
                     size="sm"

@@ -4,8 +4,6 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
-import { DocumentPageSkeleton } from "#/components/page-skeletons";
-import { PageHeader } from "#/components/PageHeader";
 import { LeaveGuard } from "#/components/record/leave-guard";
 import { SettingRow, SettingRowGroup } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
@@ -32,7 +30,7 @@ import {
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import { useRefusal } from "#/lib/shop/shop-context";
-import { AiSectionTabs } from "#/views/ai/ai-section-tabs";
+import { AiHeaderActions, AiSectionBodySkeleton } from "#/views/ai/ai-section-chrome";
 
 import {
     BUDGET_METRICS,
@@ -67,22 +65,18 @@ export function AiPolicyView() {
     const t = useTranslations("ai.policy");
     const policy = useAiPolicy();
 
-    if (policy.isPending) return <DocumentPageSkeleton />;
+    if (policy.isPending) return <AiSectionBodySkeleton section="policy" />;
     if (policy.isError || policy.data === undefined) {
         return (
-            <div className="flex flex-col gap-6">
-                <PageHeader title={t("title")} subtitle={t("subtitle")} />
-                <AiSectionTabs />
-                <EmptyState
-                    size="page"
-                    title={t("loadFailed")}
-                    action={
-                        <Button size="sm" onClick={() => void policy.refetch()}>
-                            {t("retry")}
-                        </Button>
-                    }
-                />
-            </div>
+            <EmptyState
+                size="page"
+                title={t("loadFailed")}
+                action={
+                    <Button size="sm" onClick={() => void policy.refetch()}>
+                        {t("retry")}
+                    </Button>
+                }
+            />
         );
     }
     return <PolicyEditor policy={policy.data} />;
@@ -135,47 +129,41 @@ function PolicyEditor({ policy }: { policy: AiPolicyDetail }) {
     return (
         <LeaveGuard when={dirty && !saving}>
             <div className="flex flex-col gap-6">
-                <PageHeader
-                    title={t("title")}
-                    subtitle={
-                        policy.updated_at === null
-                            ? t("neverSaved")
-                            : t("updated", {
-                                  time: formatDateTime(policy.updated_at, locale),
-                                  member: policy.updated_by?.name ?? t("someone"),
-                              })
-                    }
-                    actions={
-                        dirty ? (
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => {
-                                    setHostsDraft(null);
-                                    setBudgetDraft(null);
-                                }}
-                                disabled={saving}
-                            >
-                                {t("discard")}
-                            </Button>
-                        ) : undefined
-                    }
-                    primaryAction={
-                        readOnly ? undefined : (
-                            <Button
-                                variant="primary"
-                                size="sm"
-                                disabled={!dirty || invalid || saving}
-                                isLoading={saving}
-                                onClick={() => void save()}
-                                data-testid="ai-policy-save"
-                            >
-                                {t("save")}
-                            </Button>
-                        )
-                    }
-                />
-                <AiSectionTabs />
+                <AiHeaderActions>
+                    {dirty && (
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                                setHostsDraft(null);
+                                setBudgetDraft(null);
+                            }}
+                            disabled={saving}
+                        >
+                            {t("discard")}
+                        </Button>
+                    )}
+                    {!readOnly && (
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            disabled={!dirty || invalid || saving}
+                            isLoading={saving}
+                            onClick={() => void save()}
+                            data-testid="ai-policy-save"
+                        >
+                            {t("save")}
+                        </Button>
+                    )}
+                </AiHeaderActions>
+                <p className="-mt-3 text-meta text-muted-foreground">
+                    {policy.updated_at === null
+                        ? t("neverSaved")
+                        : t("updated", {
+                              time: formatDateTime(policy.updated_at, locale),
+                              member: policy.updated_by?.name ?? t("someone"),
+                          })}
+                </p>
                 {readOnly && (
                     <p className="flex items-start gap-2 rounded-lg bg-inset px-3 py-2.5 text-ui">
                         <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

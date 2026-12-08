@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { parseAsStringEnum, useQueryState } from "nuqs";
 import { type ReactNode, useState } from "react";
 
-import { PageHeader } from "#/components/PageHeader";
 import { Button, IconButton } from "#/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
@@ -13,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { AlertTriangle, MoreHorizontal, Plus } from "#/icons";
 import { type AiConnectionScope, useAiPolicy } from "#/lib/queries/ai";
 import { useCan, useShop } from "#/lib/shop/shop-context";
-import { AiSectionTabs } from "#/views/ai/ai-section-tabs";
+import { AiHeaderActions } from "#/views/ai/ai-section-chrome";
 import { GuideCard, GuideDisclosure } from "#/views/ai/connect/guide-card";
 import { CreateTokenDialog } from "#/views/ai/tokens/create-token-dialog";
 import { tokenAccessOptions } from "#/views/ai/tokens/token-model";
@@ -65,30 +64,25 @@ export function AiConnectionsView({ connectGuide, tokenGuide }: { connectGuide: 
 
     return (
         <div className="flex flex-col gap-6">
-            <PageHeader
-                title={t("title")}
-                subtitle={t("subtitle")}
-                overflow={
-                    canDisconnectAll ? (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger
-                                render={
-                                    <IconButton variant="ghost" size="sm" aria-label={t("more")}>
-                                        <MoreHorizontal aria-hidden="true" />
-                                    </IconButton>
-                                }
-                            />
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem variant="danger" onClick={() => setDisconnectingAll("all")}>
-                                    {t("disconnectAll.action")}
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    ) : undefined
-                }
-                primaryAction={createButton}
-            />
-            <AiSectionTabs />
+            <AiHeaderActions>
+                {canDisconnectAll && (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <IconButton variant="ghost" size="sm" aria-label={t("more")}>
+                                    <MoreHorizontal aria-hidden="true" />
+                                </IconButton>
+                            }
+                        />
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem variant="danger" onClick={() => setDisconnectingAll("all")}>
+                                {t("disconnectAll.action")}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                )}
+                {createButton}
+            </AiHeaderActions>
             {policy.data?.enabled === false && (
                 <p className="flex items-start gap-2 rounded-md bg-warning-subtle px-3 py-2 text-ui text-warning">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

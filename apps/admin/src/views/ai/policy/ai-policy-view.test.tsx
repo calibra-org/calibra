@@ -47,6 +47,7 @@ vi.mock("#/lib/queries/ai", async (original) => ({
 }));
 
 const { AiPolicyView } = await import("./ai-policy-view");
+const { AiSectionChrome } = await import("#/views/ai/ai-section-chrome");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.ResizeObserver ??= class {
@@ -77,7 +78,9 @@ function render(value = testShopValue()) {
         root.render(
             <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
                 <TestShop value={value}>
-                    <AiPolicyView />
+                    <AiSectionChrome>
+                        <AiPolicyView />
+                    </AiSectionChrome>
                 </TestShop>
             </NextIntlClientProvider>,
         );
@@ -99,6 +102,14 @@ function type(element: HTMLTextAreaElement, value: string) {
 }
 
 describe("AI policy page", () => {
+    it("sits under the section header, with the policy tab's subtitle and its save button in the header", () => {
+        render();
+        const header = container.querySelector("[data-slot=page-header-actions]")!.closest("div:has(h1)")!;
+        expect(container.querySelector("h1")?.textContent).toBe(fa.ai.common.section.title);
+        expect(container.textContent).toContain(fa.ai.common.section.subtitles.policy);
+        expect(header.contains(save())).toBe(true);
+    });
+
     it("saves the host list with the header button only once it changed, and refuses an IP", async () => {
         render();
         expect(save().disabled).toBe(true);
