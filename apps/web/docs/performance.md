@@ -200,7 +200,6 @@ Server `now` is baked into pages for countdowns (`(home)/page.tsx:16`, `category
   - platform `currency_code` changes (`platform/tenants_controller.ts:291` busts only tenant resolution);
   - taxonomy renames, which leave product detail (embedded category/brand names and slugs) stale for 5 min;
   - product writes, which leave the collection header `product_count` stale.
-- **Banners.** Admin banner writes moved to the Composer (`start/routes/admin_merchandising.ts:15-19`), and only demo seeding calls `bannersChanged`.
 
 ### Further findings
 
@@ -320,7 +319,6 @@ Every tag is prefixed `t{tenantId}:`. The bare `t{tenantId}` tag is attached to 
 | `t{id}:taxonomy` | brands, attributes plus terms, tags | `taxonomyChanged` |
 | `t{id}:deals` | deals block, `/deals` | `dealsChanged`, order deal counters |
 | `t{id}:collections` / `t{id}:collection:{slug}` | home collection rails, collection header | `collectionsChanged`, product writes (count) |
-| `t{id}:banners` | placements | `designPublished` (banner slides now live in the design), `bannersChanged` |
 | `t{id}:reviews:{pid}` | review list | review create (approved), moderation, reply |
 | `t{id}:shipping` | regions, shipping methods (public part of estimates) | `shippingZonesChanged` |
 
@@ -760,7 +758,6 @@ Every entry carries `t:{slug}` plus its kind tags. The webhook accepts a tag onl
 | `t:{slug}:taxonomy` | brands, attributes + terms, tags | `taxonomyChanged` |
 | `t:{slug}:deals` | the deals block, `/deals` | `dealsChanged`, deal counters at checkout |
 | `t:{slug}:collections` | home collections, collection pages | `collectionsChanged`, product writes (counts) |
-| `t:{slug}:banners` | placements | `bannersChanged`, `designPublished` |
 | `t:{slug}:reviews:{productId}` | review list and summary | review approve, moderate, reply |
 | `t:{slug}:shipping` | public shipping methods | `shippingZonesChanged` |
 | `t:{slug}:pages` | the content page index (slugs, old slugs, liveness): the proxy's in-process index cache only, never a page payload or shell | `pagesChanged` with `linkAffecting` (slug, title, visibility, trash, restore, delete), `pagePublished` when liveness changed |

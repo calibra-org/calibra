@@ -5,12 +5,10 @@ import {
     getDeals,
     getHomeCollections,
     getMe,
-    getPlacements,
     getRecentlyViewed,
     listProducts,
     type Product,
     productRail,
-    type StorefrontPlacement,
 } from "#/lib/data";
 import { routes } from "#/lib/routes";
 
@@ -40,11 +38,9 @@ function toHeroProduct(product: Product): HeroProduct {
     return { ...toCardProduct(product), image_url: largeProductImage(product) };
 }
 
-/** Above the fold: the merchant's placements, the fallback hero's products, the live deals and the catalog size. */
+/** Above the fold: the fallback hero's products, the live deals and the catalog size. */
 export interface HomeTop {
-    /** Every merchandising placement with its live banners (empty when the API has none). */
-    placements: StorefrontPlacement[];
-    /** The generated hero's products — used only when the shop has no live `home_hero` banners. */
+    /** The generated hero's products — used only when the hero section has no live slides. */
     hero: HeroProduct[];
     deals: CardProduct[];
     dealsEndAt: string | null;
@@ -59,17 +55,15 @@ export interface HomeTop {
  * (fallback on) today's on-sale products soonest-ending first, else nothing — the band hides.
  */
 export async function loadHomeTop(): Promise<HomeTop> {
-    const [featured, newestPage, deals, placements] = await Promise.all([
+    const [featured, newestPage, deals] = await Promise.all([
         /** The same queries as the lower rails (`loadHomeRails`), so each is fetched once per render. */
         productRail(FEATURED_RAIL),
         /** The unfiltered newest list also counts the whole catalog (`meta.total`): no separate count probe. */
         listProducts(NEWEST_RAIL).catch(() => null),
         getDeals(null, 16),
-        getPlacements(),
     ]);
     const newest = newestPage?.data ?? [];
     return {
-        placements,
         hero: pickHeroProducts(featured.map(toHeroProduct), newest.map(toHeroProduct)),
         deals: deals.products.map(toCardProduct),
         dealsEndAt: deals.ends_at,

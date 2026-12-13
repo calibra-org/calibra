@@ -11,7 +11,6 @@ import { boundaryLife } from "./life";
 import { LOCAL_ONLY_TAG, tagsFor, tenantTag } from "./tags";
 
 type Schemas = StorefrontSchemas["schemas"];
-export type StorefrontPlacement = Schemas["StorefrontPlacement"];
 export type StorefrontDeals = Schemas["StorefrontDeals"];
 export type StorefrontCollection = Schemas["StorefrontCollection"];
 export type HomeCollections = Schemas["HomeCollections"];
@@ -68,18 +67,6 @@ export async function publishedDesign(tenant: TenantKey, locale: Locale, templat
         if (isNotFound(error)) return null;
         throw error;
     }
-}
-
-/**
- * The merchandising placements with the banners live right now, in the merchant's order. A banner's
- * own schedule is not in the payload, so the profile's 5-minute revalidate bounds a scheduled flip.
- */
-export async function placements(tenant: TenantKey, locale: Locale): Promise<StorefrontPlacement[]> {
-    "use cache: remote";
-    cacheLife("shop");
-    cacheTag(...tagsFor(tenant.slug, tenantTag(tenant.slug, "banners")));
-    const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/placements");
-    return data?.data ?? [];
 }
 
 /** The deals block (curated, else automatic, else `source: "none"`), optionally for one category. */

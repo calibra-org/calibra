@@ -20,7 +20,6 @@
     "fields": {
         "divider_before": "Band above",
         "divider_after": "Band below",
-        "source": "Source",
         "slides": "Banners",
         "hero_fallback": "When there are no banners",
         "pair_fallback": "When there are no banners",

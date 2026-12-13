@@ -26,17 +26,16 @@ import type { FieldControlProps } from "../../registries";
 import { useEditor, useEditorStore } from "../../state/context";
 import { cn, Notice, Spinner } from "../../ui";
 
-import { addImages, commitAdopting, previewLegacy, slidesOf, slidesTarget } from "./actions";
+import { addImages, commitSlides, slidesOf, slidesTarget } from "./actions";
 import { rememberMedia, useMediaInfo } from "./media";
-import { legacyPlacementOf, moveSlide, patchSlide, removeSlide } from "./model";
+import { moveSlide, patchSlide, removeSlide } from "./model";
 import { SlideForm, STATUS_TONE } from "./slide-form";
 
 /**
  * The `slides` field control (banner sections: hero, promo tiles, banner pair, single banner): a
  * drag-and-drop grid of slide thumbnails (dnd-kit sortable: pointer, touch and keyboard, with
  * localized announcements) plus an "add" tile that takes dropped files or opens the file picker,
- * and the selected slide's settings below. Opening a section that still reads the shop's legacy
- * banner placement first adopts those banners into the draft as one undoable step.
+ * and the selected slide's settings below.
  *
  * Every change is a `setting` command through the store, so it is validated by the same package
  * the API uses, lands in the undo history and autosaves to the private draft (shoppers see it only
@@ -57,10 +56,7 @@ export function SlidesField({ field, sectionId, disabled }: FieldControlProps<Sl
         // oxlint-disable-next-line react-hooks/exhaustive-deps -- `doc` is the trigger: the target is read from the store's current document
         [store, sectionId, doc],
     );
-    const legacy = target ? legacyPlacementOf(target.settings) : null;
-    /** A legacy section shows today's banners (read-only preview) until the first real change copies them in. */
-    const [preview, setPreview] = useState<{ section: string; slides: Slide[] } | null>(null);
-    const slides = target ? (legacy ? (preview?.section === sectionId ? preview.slides : []) : slidesOf(target.settings)) : [];
+    const slides = target ? slidesOf(target.settings) : [];
     const locked = disabled || !writable;
     const [selected, setSelected] = useState<string | null>(null);
     const [message, setMessage] = useState<{ tone: "info" | "danger" | "success"; text: string } | null>(null);
@@ -81,21 +77,6 @@ export function SlidesField({ field, sectionId, disabled }: FieldControlProps<Sl
         [t],
     );
 
-    /** A section still reading the shop's legacy banners: load them to show (nothing is written). */
-    const previewFor = legacy && sectionId ? sectionId : null;
-    useEffect(() => {
-        if (!previewFor) return;
-        let active = true;
-        void previewLegacy(store, previewFor).then((loaded) => {
-            if (!active) return;
-            if (loaded) setPreview({ section: previewFor, slides: loaded });
-            else setMessage({ tone: "danger", text: reasonText("network") });
-        });
-        return () => {
-            active = false;
-        };
-    }, [previewFor, store, reasonText]);
-
     const current = slides.find((slide) => slide.id === selected) ?? slides[0] ?? null;
     const currentIndex = current ? slides.indexOf(current) : -1;
 
@@ -106,7 +87,7 @@ export function SlidesField({ field, sectionId, disabled }: FieldControlProps<Sl
 
     const commit = (next: Slide[], label: string, coalesce?: string) => {
         if (!target) return;
-        const refused = commitAdopting(store, target, next, label, coalesce);
+        const refused = commitSlides(store, target, next, label, coalesce);
         setMessage(refused ? { tone: "danger", text: reasonText(refused) } : null);
     };
 
@@ -133,14 +114,6 @@ export function SlidesField({ field, sectionId, disabled }: FieldControlProps<Sl
     };
 
     if (!target || !sectionId) return null;
-
-    if (legacy && (locked || preview?.section !== sectionId)) {
-        return (
-            <Notice tone="info" live={false}>
-                {locked ? t("legacy_read_only") : t("legacy_loading")}
-            </Notice>
-        );
-    }
 
     const full = slides.length >= definition.max;
     return (

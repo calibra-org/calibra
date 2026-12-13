@@ -1,10 +1,10 @@
-import { checkPlainText, newSectionId, type Slide, type SlidesField, TEXT_LIMITS } from "@raayti/composer";
+import { checkPlainText, newSectionId, type Slide, TEXT_LIMITS } from "@raayti/composer";
 
 /**
  * The slides editor's pure rules (tested in `model.test.ts`): building, ordering and patching slides,
- * the per-slide copy limits, the file checks before an upload, the schedule's window rule and
- * adoption of a legacy placement. Every value it produces passes the package validator, so a
- * dispatched change is never refused for a shape the editor itself made.
+ * the per-slide copy limits, the file checks before an upload and the schedule's window rule. Every
+ * value it produces passes the package validator, so a dispatched change is never refused for a
+ * shape the editor itself made.
  */
 
 /** Largest artwork the editor uploads (the BFF caps the body at 10 MB). */
@@ -85,23 +85,3 @@ export function removeSlide(slides: readonly Slide[], id: string): Slide[] {
 
 /** Whether a window is acceptable: the end, when both are set, is after the start (the shared picker rule). */
 export { windowProblem } from "@raayti/shared/date-time";
-
-/** A legacy placement's slides as this field takes them: capped at the field's maximum. */
-export function adoptable(slides: readonly Slide[], field: Pick<SlidesField, "max" | "fields">): Slide[] {
-    return slides.slice(0, field.max).map((slide) => {
-        const next: Slide = { ...slide };
-        if (!field.fields.includes("mobile_image")) delete next.mobile_image;
-        if (!field.fields.includes("schedule")) {
-            delete next.starts_at;
-            delete next.ends_at;
-        }
-        for (const key of ["title", "subtitle", "cta"] as const) if (!field.fields.includes(key)) delete next[key];
-        return next;
-    });
-}
-
-/** The legacy placement a section still reads, or `null` once it reads its own slides. */
-export function legacyPlacementOf(settings: Record<string, unknown>): string | null {
-    const source = settings.source as { legacy_placement?: unknown } | null | undefined;
-    return typeof source?.legacy_placement === "string" ? source.legacy_placement : null;
-}

@@ -165,7 +165,7 @@ Who may design is the membership role: a live `owner` or `admin` membership of t
 
 ### 3.7 What does **not** change
 
-- `banners` / `banner_translations` stay as **legacy read sources** (see §10): the default composition's banner sections read them until a merchant edits that section in the composer, at which point the slides are copied into the design document. No migration of rows.
+- Banners are slides of the design's banner sections (see §10); there is no separate banners table.
 - `settings` group `branding` stays the **public projection** the storefront tenant endpoint and the default template read; publish writes it (see §9).
 - Audit goes to the existing `admin_audit_log` through `recordAudit()` with actions `composer.handoff.mint`, `composer.session.start`, `composer.session.end`, `composer.draft.save`, `composer.draft.discard`, `composer.publish`, `composer.restore`, `composer.lock.takeover`, `staff.permissions.update`, `entity_kind: "storefront_design"`, `entity_id: design id`. Draft-save payloads are a **summary** (`{ revision, ops: ["move", "settings"], pages: ["home"] }`), not the document.
 
@@ -333,7 +333,7 @@ Ref checks (media/collections/categories) need the DB, so the package takes a `R
 
 - **Plain text only.** Reject `<` followed by a letter, `!`, `/` or `?` (HTML/tag-like), reject C0/C1 control characters except `\n` in `textarea`, reject bidi override characters (U+202A–U+202E, U+2066–U+2069) to prevent spoofing, collapse runs of spaces, trim. Rendered as React text nodes only (never `dangerouslySetInnerHTML`).
 - **Links are structured** (`@raayti/links`, since the link picker): `{ kind: "category", id }`, `{ kind: "product", id }`, `brand`, `tag`, `collection`, `deals`, `{ kind: "page", key }`, `{ kind: "search", query, filters? }`, `{ kind: "url", href }`, `{ kind: "path", href }`, resolved to the target's localized URL at render time. Legacy strings are read through `coerceLink`; the raw href rule below still guards `url` / `path`.
-- **Raw hrefs** (`normalizeLink`): moved from `apps/api/app/services/merchandising/placements.ts#normalizeBannerLink` into the package (the API re-exports it so existing banner code keeps working): internal path starting with a single `/` (not `//`, not `/\`), or absolute `http:`/`https:` URL with a host, ≤ 2048 chars, no whitespace. `javascript:`, `data:`, protocol-relative and other schemes are refused.
+- **Raw hrefs** (`normalizeLink`, in the package): internal path starting with a single `/` (not `//`, not `/\`), or absolute `http:`/`https:` URL with a host, ≤ 2048 chars, no whitespace. `javascript:`, `data:`, protocol-relative and other schemes are refused.
 
 ### 4.7 Ops (commands) — shared by editor and tests
 
@@ -373,17 +373,17 @@ Every section that `views/home.tsx` renders today maps to one section type. **Th
 
 | # | Today (`views/home.tsx`) | Section type | Limits | Settings (v1) | Default instance |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `BannerCarousel` (`home_hero`) or generated `HeroCarousel` | `bazaar.hero` | unique, position first | `slides` (slides, max 10, 1800×500 / mobile 1200×600, all slide fields), `fallback` segmented `products \| none` (default `products`: the generated product hero when no live slide), `autoplay` toggle | `{ source: legacy "home_hero" }` (§10.2) |
+| 1 | `BannerCarousel` (`home_hero`) or generated `HeroCarousel` | `bazaar.hero` | unique, position first | `slides` (slides, max 10, 1800×500 / mobile 1200×600, all slide fields), `fallback` segmented `products \| none` (default `products`: the generated product hero when no live slide), `autoplay` toggle | defaults (no slides: the generated product hero) |
 | 2 | `PromoStrip` | `bazaar.promo_strip` | unique | `tone` (`accent_soft` default, `muted`, `default`) | defaults |
 | 3 | `Shortcuts` | `bazaar.shortcuts` | unique | none in v1 (items fixed); hide-per-device only | defaults |
 | 4 | `DealsRail` | `bazaar.deals_rail` | unique | `title` (text, default = current `bazaar.home.deals`), `count` range 4–16 (16) | defaults |
-| 5 | `PromoTiles` (`home_promo`) | `bazaar.promo_tiles` | max 3 per page, duplicable | `slides` (max 4, 900×450, link + alt + title/subtitle/cta + schedule) | `{ source: legacy "home_promo" }` |
+| 5 | `PromoTiles` (`home_promo`) | `bazaar.promo_tiles` | max 3 per page, duplicable | `slides` (max 4, 900×450, link + alt + title/subtitle/cta + schedule) | defaults (no slides: renders nothing) |
 | 6 | `OfferGrids` (category offer grids from `planCategorySections`) | `bazaar.offer_grids` | unique | `max_grids` range 0–4; `personalize`, `keep_shopping`, `deals_card`, `price_band` toggles (recommendations, default on) | defaults |
-| 7 | pair `home_duo_1` or automatic `PromoBanners` | `bazaar.banner_pair` | max 4, duplicable | `slides` (max 2, 1200×400 / mobile 1200×600), `fallback` `automatic \| none` | `{ source: legacy "home_duo_1", fallback_slice: [0,2] }` |
+| 7 | pair `home_duo_1` or automatic `PromoBanners` | `bazaar.banner_pair` | max 4, duplicable | `slides` (max 2, 1200×400 / mobile 1200×600), `fallback` `automatic \| none` | defaults (no slides: automatic banners 0–1) |
 | 8 | `CategoryTiles` | `bazaar.category_tiles` | unique | `title` | `divider_before: band` |
 | 9 | `BestSellers` | `bazaar.best_sellers` | unique | `title`, `count` 3–9, `rank` best_selling \| trending | `divider_before: band` |
 | 10 | per-category `ProductRail`s (`rails`) | `bazaar.category_rails` | unique | `max_rails` 0–8 | defaults |
-| 11 | pair `home_duo_2` or automatic `PromoBanners` | `bazaar.banner_pair` | (as 7) | | `{ source: legacy "home_duo_2", fallback_slice: [2,4] }` |
+| 11 | pair `home_duo_2` or automatic `PromoBanners` | `bazaar.banner_pair` | (as 7) | | defaults (no slides: automatic banners 2–3) |
 | 12 | curated home collection rails, else featured picks (`rails.collections`, `rails.featured` per `collections_fallback`) | `bazaar.home_collections` | unique | `featured_title` (default `bazaar.home.featured`) | defaults |
 | 13 | `ProductRail` top rated | `bazaar.top_rated` | unique | `title`, `min_rating` select 4 / 4.5 | defaults |
 | 14 | `BrandRow` | `bazaar.brands` | unique | `title` | `divider_before: band`, `divider_after: band` |
@@ -530,7 +530,7 @@ export const resolveDesign = cache(async (template: string): Promise<ResolvedDes
 });
 ```
 
-- **Shopper**: `GET /api/v1/storefront/design?template=bazaar` → published document resolved for the request locale (media → `{ url, width, height }`, collection/category refs → `{ id, slug, title }` or absent, slides with their schedule windows). Bentocache: key `CacheKeys.storefrontDesign(tenantId, template, locale)`, tag `CacheTags.storefrontDesign(tenantId)`, TTL 30 min, grace 24 h. **Slide schedules are applied per request after the cache read** (exactly like `/storefront/placements`). Invalidation: publish, restore, and any write that changes a referenced entity's public face (collection rename/visibility via the existing `collectionsChanged`, media delete) also delete `storefrontDesign`.
+- **Shopper**: `GET /api/v1/storefront/design?template=bazaar` → published document resolved for the request locale (media → `{ url, width, height }`, collection/category refs → `{ id, slug, title }` or absent, slides with their schedule windows). Bentocache: key `CacheKeys.storefrontDesign(tenantId, template, locale)`, tag `CacheTags.storefrontDesign(tenantId)`, TTL 30 min, grace 24 h. **Slide schedules are applied per request after the cache read**. Invalidation: publish, restore, and any write that changes a referenced entity's public face (collection rename/visibility via the existing `collectionsChanged`, media delete) also delete `storefrontDesign`.
 - **No published version** → `{ data: null }` → the web renders the manifest default composition (code), so today's shops keep rendering today's layout with zero data.
 - **Editor**: the draft comes from `GET /api/v1/composer/design` with the editor session, `cache: "no-store"`, never through Bentocache, never in a shared cache.
 - **Theme**: shoppers keep getting branding from `GET /storefront/tenant` (already fetched by the proxy, before first paint), which publish keeps in sync (§9). In edit mode the layout uses the draft theme instead.
@@ -773,7 +773,7 @@ Latin runs keep Inter as the fallback in every pairing. `font-heading` is applie
 
 On publish, the API writes the `branding` settings group from the theme (`name`, `tagline`, `logo_media_id`, `favicon_media_id`, `font` = fonts key, `palette_accent` = brand colour, new keys `corners`, `neutral`; other palette keys untouched) **in the publish transaction**, then busts `CacheTags.storefrontTenant`. `StorefrontTenant.branding` gains optional `corners` and `neutral` (defaults `soft` / `tinted`) and the `font` enum grows to the pairing keys (the default template maps any non-`inter` key to Vazirmatn, so it renders as before). Result: the proxy's existing tenant fetch carries the published theme before first paint; the default template keeps working untouched.
 
-The admin `PATCH /admin/settings/branding` is **retired** (returns `410 E_MOVED_TO_COMPOSER`) so nothing bypasses draft/publish; `GET` stays for any reader. The first materialized draft copies today's branding settings into `theme`, so nothing changes until the merchant edits.
+The admin has no branding write (only `GET /admin/settings/branding`, read by the order print views), so nothing bypasses draft/publish. The first materialized draft copies today's branding settings into `theme`, so nothing changes until the merchant edits.
 
 ### 9.4 Live preview
 
@@ -788,22 +788,19 @@ Theme edits apply instantly: the shell computes the stylesheet with the same pur
 Banner-bearing sections (`bazaar.hero`, `bazaar.promo_tiles`, `bazaar.banner_pair`, `bazaar.image_banner`) carry a `slides` field. The slides editor (E) in the settings popover:
 
 - a **drag-and-drop strip of slide thumbnails** (dnd-kit sortable, keyboard accessible) + "Add";
-- per slide: **drop an image** (desktop, required) and optional mobile image → uploaded through `POST /api/editor/media` → API `POST /composer/media` → the existing media pipeline (`ingestFile`: rotate, cap 2000px, WebP q80, metadata strip, SVG sanitize, object storage `tenants/{id}/media/…`), or pick from the media library; the drop zone shows the recommended size and a crop preview at the section's aspect (from the existing placement sizes);
-- link (with shop-page suggestions), alt text (fa required, en optional), optional title/subtitle/CTA per locale, schedule (start/end with Jalali date picker; end exclusive like today), all validated by the same rules as `banner_validator.ts`;
+- per slide: **drop an image** (desktop, required) and optional mobile image → uploaded through `POST /api/editor/media` → API `POST /composer/media` → the existing media pipeline (`ingestFile`: rotate, cap 2000px, WebP q80, metadata strip, SVG sanitize, object storage `tenants/{id}/media/…`), or pick from the media library; the drop zone shows the recommended size and a crop preview at the section's aspect (the section's recommended artwork sizes);
+- link (with shop-page suggestions), alt text (fa required, en optional), optional title/subtitle/CTA per locale, schedule (start/end with Jalali date picker; end exclusive like today), all validated by the package's slide rules;
 - canvas: dropping an image file **onto** a banner section on the canvas adds a slide (overlay drop target).
 
-Slides live in the design document, so they follow **draft → publish → versions** (the old banners table went live immediately, which the composer must not do).
+Slides live in the design document, so they follow **draft → publish → versions**.
 
-### 10.2 Legacy banners (zero-change migration)
+### 10.2 A fresh shop's banner sections
 
-The default composition's banner sections carry `settings.source = { legacy_placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2" }` and no slides. Their renderers read `/storefront/placements` exactly as today (including the generated-hero and automatic-pair fallbacks). The first time an editor opens such a section's settings, E's **adoption** step copies the live + scheduled banners of that placement (media ids, link, translations, window, order) into `slides` and clears `source` — as a normal, undoable draft change. Published shops keep rendering from `banners` until that draft is published. The `dev:demo-banners` seeder keeps working for un-adopted shops.
+The default composition's banner sections start with no slides: the hero shows the generated product hero, each banner pair the automatic category discounts (the n-th pair takes automatic banners `2n…2n+1`), and the promo tiles show shoppers nothing while the editor marks them as a set-up step (`slides_empty`). `node ace dev:demo-banners` writes demo slides into a demo shop's draft and published design.
 
-After the Banners tab is removed, the admin banner **write** endpoints (`POST/PATCH/DELETE /admin/banners`, `/reorder`) are retired (`410 E_MOVED_TO_COMPOSER`); reads stay for adoption; the table is dropped in a later cleanup once every tenant has adopted (out of v1).
+### 10.3 Admin entry point
 
-### 10.3 Admin removals and the entry point
-
-- **Remove** from the admin: the Banners tab (`/banners` route, `views/settings/banners/**`) and the Branding tab (`/branding` route, `views/settings/branding/**`), their `SettingsNav` entries and message keys. Both old URLs redirect to `/design` (below).
-- **Add**: a **"سفارشی‌سازی فروشگاه" (Customize shop)** button in the admin top bar (visible only with `design_storefront`), and a `/design` page under Online store ("طراحی فروشگاه"), the hub for the shop's look: a preview of the shop, the Customize button, what is live and waiting (`GET /admin/composer/status`: version, draft, who is editing, the last five versions), one entry tile per page type, the template and the admin pages that feed the design (see `apps/admin/AGENTS.md`, "Shop design"). Product data, deals, collections and the merchandising fallback switches **stay** where they are; sections only point at them.
+- A **"سفارشی‌سازی فروشگاه" (Customize shop)** button in the admin top bar (visible only with `design_storefront`), and a `/design` page under Online store ("طراحی فروشگاه"), the hub for the shop's look: a preview of the shop, the Customize button, what is live and waiting (`GET /admin/composer/status`: version, draft, who is editing, the last five versions), one entry tile per page type, the template and the admin pages that feed the design (see `apps/admin/AGENTS.md`, "Shop design"). Product data, deals, collections and the merchandising fallback switches **stay** where they are; sections only point at them.
 
 ---
 
@@ -826,7 +823,7 @@ Storefront spec (`storefront.v1.yaml`):
 - `GET /api/v1/storefront/design?template=` → `{ data: PublishedDesign | null }`
 - `POST /api/v1/composer/sessions` `{ token }` → `{ data: { session_token, expires_at, user } }`
 - `GET|DELETE /api/v1/composer/session`
-- `GET /api/v1/composer/design` → `{ data: { document, revision, published_version, has_unpublished_changes, refs, legacy: { placements } } }`
+- `GET /api/v1/composer/design` → `{ data: { document, revision, published_version, has_unpublished_changes, warnings, refs } }`
 - `PUT /api/v1/composer/design` `{ base_revision, document }` → `{ data: { document, revision, warnings } }`
 - `POST /api/v1/composer/design/discard` `{ base_revision }`
 - `POST /api/v1/composer/publish` `{ base_revision, note? }` → `{ data: Version }`
@@ -902,7 +899,7 @@ Extension points F must expose for builders:
 | B | Home section definitions in `templates/bazaar/home.ts` (complete for parity), renderer contract `SectionRenderer`, `editable(sectionId, field)` helper, `PageContext` (locale, now, shell brand/tree, edit flag), loaders memoized in `lib/data.ts`, `EmptySectionPlaceholder`. |
 | C | `product.ts` / `listing.ts` manifests with parity defaults (zones defined, minimal settings), `<Zone>` usable from any view, `resolveDesign().pages.product/listing`, page-settings access (`pageSetting(page, key)`). |
 | D | `theme.ts` manifest with today's values, `ThemeSettings` type + validator hooks in core, `theme_projection.ts` stub called inside publish, frame `theme { css }` message, draft-theme injection point in the bazaar layout (`themeCss(theme)` call site), Theme panel slot in the shell (`registerPanel("theme", …)`). |
-| E | `slides` field kind registered with a placeholder control (`registerField("slides", …)`), `POST /composer/media` + library endpoints, `legacy.placements` in the design GET, legacy-source renderer path for banner sections, `/admin/composer/handoff` + launch route, staff endpoints, `/auth/me` permissions. |
+| E | `slides` field kind registered with a placeholder control (`registerField("slides", …)`), `POST /composer/media` + library endpoints, `/admin/composer/handoff` + launch route, staff endpoints, `/auth/me` permissions. |
 
 ### 14.3 A — Editor UX
 
@@ -922,7 +919,7 @@ Owns `packages/composer/src/templates/bazaar/theme.ts`, `apps/api/app/services/c
 
 ### 14.7 E — In-site banners + admin entry + permission UI
 
-Owns `apps/web/src/composer/editor/fields/slides/**`, `packages/composer/src/templates/bazaar/banners.ts` (banner section definitions: `hero`, `promo_tiles`, `banner_pair`, `image_banner`), `apps/web/src/templates/bazaar/composer/banners/**`, `templates/bazaar/home/{banner-carousel,promo-tiles,banner-art}.tsx`, `templates/bazaar/lib/banners.ts` (+ test), `apps/api/app/services/composer/banner_adoption.ts`, `apps/api/app/controllers/admin/banners_controller.ts` (retire writes), `messages/composer/{fa,en}/banners.json`; in the admin: `components/SettingsNav.tsx`, `components/Topbar.tsx` (Customize button), sidebar entries, `app/[locale]/(authenticated)/(store-config)/{banners,design,staff}/**`, `views/settings/banners/**` (deletion), `views/settings/{design,staff}/**`, `messages/{fa,en}.json` (all admin key additions/removals, including the Branding keys after D's deletion), admin tests. Builds: slides editor (DnD strip, drop image, mobile art, link, alt/title/subtitle/CTA per locale, schedule), canvas image drop, legacy adoption, `/design` page + Customize button (form POST to F's launch route, page chooser), Staff tab with the permission switch, redirects from `/banners` and `/branding`.
+Owns `apps/web/src/composer/editor/fields/slides/**`, `packages/composer/src/templates/bazaar/banners.ts` (banner section definitions: `hero`, `promo_tiles`, `banner_pair`, `image_banner`), `apps/web/src/templates/bazaar/composer/banners/**`, `templates/bazaar/home/{banner-carousel,promo-tiles,banner-art}.tsx`, `templates/bazaar/lib/banners.ts` (+ test) `messages/composer/{fa,en}/banners.json`; in the admin: `components/SettingsNav.tsx`, `components/Topbar.tsx` (Customize button), sidebar entries, `app/[locale]/(authenticated)/(store-config)/{banners,design,staff}/**`, `views/settings/banners/**` (deletion), `views/settings/{design,staff}/**`, `messages/{fa,en}.json` (all admin key additions/removals, including the Branding keys after D's deletion), admin tests. Builds: slides editor (DnD strip, drop image, mobile art, link, alt/title/subtitle/CTA per locale, schedule), canvas image drop, `/design` page + Customize button (form POST to F's launch route, page chooser), Staff tab with the permission switch.
 
 ### 14.8 Ownership conflicts deliberately resolved
 
@@ -966,17 +963,17 @@ Where the shipped Foundation differs from, or makes precise, the plan above:
 
 - **Package API.** Commands are one `Command` union applied by `applyCommand(doc, manifest, command)` / `canApply(...)` (the named wrappers of §4.7 exist too). Validation is `validateDocument()` (sync) + `validateDesign(…, resolver)` (async refs); `normalizeDesign()` is the read path. The shell ↔ frame protocol lives in the web (`composer/editor/protocol.ts`) with hand-written guards, not zod, so the frame agent stays tiny.
 - **Home streaming.** The home awaits its first **5** sections (hero, promo strip, shortcuts, deals, promo tiles: the old above-the-fold group), not 3; `<Zone eager>` sets it per page. Renderers share the old loaders through React `cache` (`templates/bazaar/composer/home/context.ts`), so each API list is fetched once per render whatever the order.
-- **Banner pairs.** No `fallback_slice` setting: the n-th `banner_pair` on the page takes automatic banners `2n…2n+1` (`SectionProps.ordinal`). Banner sections carry `source` (`legacy_source` field kind, hidden) and `slides`; the renderer reads the legacy placement while `source` is set, else the slides (`slidesToBanners`).
+- **Banner pairs.** No `fallback_slice` setting: the n-th `banner_pair` on the page takes automatic banners `2n…2n+1` (`SectionProps.ordinal`). Banner sections render their `slides` (`slidesToBanners`).
 - **Lock + writes.** The tab id travels as `X-Composer-Tab` on every lock and write request. A write from a tab that does not hold a live lock gets 409 `E_COMPOSER_LOCK_LOST` (with the holder) when someone else holds it and 423 `E_COMPOSER_NO_LOCK` when nobody does. A heartbeat on an expired lock nobody took re-acquires it.
 - **Edit mode** requires `?_cmp=frame` AND a valid editor session; an editor browsing the shop normally sees the published shop.
-- **Published design payload** is `{ version, document, refs }` with `refs` resolved per locale (media url/size, collection / category slug + title); the draft GET carries the same `refs` plus `legacy.placements`.
+- **Published design payload** is `{ version, document, refs }` with `refs` resolved per locale (media url/size, collection / category slug + title); the draft GET carries the same `refs`.
 - **Not in Foundation (open):** the prune job (§3.2 retention), log redaction of the `t` parameter, the Docker image check for `@raayti/composer` (`pnpm deploy`), the retired-endpoint 410s (D and E own those controllers), and the product / listing pages rendering from their compositions (C).
 
 ## 17. Integration notes (builders A–E merged)
 
 - **Top-bar panels share the sidebar.** A registered panel (the theme) opens through `useEditorUi().panel` / `togglePanel` / `closePanel`; opening one closes the settings and the reverse. Superseded by §18: both drill into the single sidebar.
 - **Slides live in the settings sheet.** E's `slides` control renders through A's schema-driven settings sheet like every other field; `<CanvasImageDrop/>` stays mounted in the shell.
-- **Retired admin tabs redirect.** `/banners` and `/branding` both redirect to `/design`; the admin `Branding` message namespace is gone. `PATCH /admin/settings/branding` and the banner writes answer 410 `E_MOVED_TO_COMPOSER`; the GETs stay (order print views read branding).
+- **One place for the look.** The admin has no banners or branding pages: banners and the logo are edited in the Composer, reached from `/design`. Only `GET /admin/settings/branding` stays (order print views read branding).
 - **Theme fonts.** The `readex` pairing became `baloo` (Baloo Bhaijaan 2): Readex Pro has no Persian letters or digits. `font-heading` applies to `SectionHeader` only.
 - **Section types not yet unified.** The product and listing blocks keep their own types (`pdp_badges`, `pdp_note`, `pdp_collection`, `cat_collection`, `cat_text`, `cat_banners`, `cat_banner`) next to the home's shared `service_badges` / `collection_rail` and E's `image_banner`; merging them is follow-up work with a document migration.
 
@@ -987,7 +984,7 @@ Where the shipped Foundation differs from, or makes precise, the plan above:
 - **Hardening.** Manifest lookups are own-property only (`sectionDefinitionOf`, `pageDefinitionOf`, `ownMap`). Links refuse control, bidi, invisible and `user:pass@` characters. Text treats U+2028/2029 as newlines and strips the BOM, soft hyphen and word joiner. Brand colours are range-checked, and a restore re-validates like a publish. The BFF streams bodies up to the route limit, refuses JSON nested deeper than 32, derives the expected `Origin` from `Host` only, and hands the API only the edge's `X-Real-IP`. A production build always sets `__Host-` + `Secure` (`RAAYTI_EDITOR_INSECURE_COOKIE=1` for a production build served over plain HTTP locally). `/__editor` is `frame-ancestors 'none'`; the edge appends `Vary: Cookie` to editor renders. Heartbeats are limited per session (12/min), uploads to 30/min per session.
 - **One sidebar.** The outline, a section's settings (drill-in with a back arrow) and the theme panel share one fixed-width sidebar at the inline start, so the canvas never changes width or zoom. A phone-sized editor keeps bottom sheets, a full-bleed canvas and a bottom action bar with 44px targets.
 - **The admin's language.** `raayti_editor_ui` (set by the start route) is the editor's interface language; the preview's content language starts the same, and labels drawn over the page follow the page's direction.
-- **Quiet by default.** Opening a banner section previews the legacy banners without writing; the first real change adopts them in the same undo step. The carousel holds still in the frame and shows the slide being edited.
+- **Quiet by default.** Opening a banner section writes nothing. The carousel holds still in the frame and shows the slide being edited.
 - **Versions.** Each version shows "what changed" against the one before it and opens a read-only preview (`?_cmp=frame&_cmpv=<id>`); restoring over unpublished changes warns first.
 
 ## 19. The site-wide footer (decision 4's v2: header stays locked)

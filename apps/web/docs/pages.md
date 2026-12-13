@@ -334,7 +334,7 @@ Notes on reuse:
 - Every preset is validated by a test (§10), so a section a preset uses but `main` does not accept fails CI.
 
 **Not allowed**:
-- `hero`, `promo_tiles`, `banner_pair`: legacy placements.
+- `hero`, `promo_tiles`, `banner_pair`: the home's banner sections (a page uses `image_banner`).
 - `pdp_*` and the `cat_*` landing built-ins (other than `cat_text`): they need a product or a category.
 - Footer blocks: they belong to the site scope only.
 
@@ -454,7 +454,7 @@ shop_page: entityDefinition("shop_page", {
 
 ### 5.4 Wiring
 
-- **Surfaces that can link to pages in v1**: the footer link columns, the CTAs of `cat_text` and `story`, the slides of `image_banner`, the admin merchandising banners, and rich-text runs. All of them already use link fields or the `LinkValue` resolver, so the picker's new "Pages" results make them able to link pages with no work per surface.
+- **Surfaces that can link to pages in v1**: the footer link columns, the CTAs of `cat_text` and `story`, the slides of every banner section, and rich-text runs. All of them already use link fields or the `LinkValue` resolver, so the picker's new "Pages" results make them able to link pages with no work per surface.
 - **There are no header menus** (the header is a locked zone and no menu model exists; see Later). Owners reach the footer through the hints below and the admin tip (§8).
 - Picker copy:
   - web: `messages/composer/{fa,en}/links.json` `kinds.shop_page`;
@@ -622,10 +622,9 @@ Helpers (all busts run after commit through `bustAfterCommit`):
 |---|---|
 | `pagePublished(id)` (publish, restore, scheduled run) | `page:{id}`, `sitemap`; plus `pages` + design-link tags when the publish changed liveness (first publish, `show: true`) |
 | `pagesChanged(ids, changes)`: SEO or `noindex` only | `page:{id}`, `sitemap` |
-| `pagesChanged`, with `linkAffecting` (slug, title, visibility, trash, restore, delete, create) | `page:{id}`, `pages`, `sitemap`, **`design`, `banners`, `pagerefs`** |
+| `pagesChanged`, with `linkAffecting` (slug, title, visibility, trash, restore, delete, create) | `page:{id}`, `pages`, `sitemap`, **`design`, `pagerefs`** |
 | `designPublished` | unchanged; a combined publish also calls `pagePublished` |
 | **`taxonomyChanged`, `collectionsChanged`, and every other helper that busts `design` because of embedded refs** | also `pagerefs` (one shared `refsChanged(tenant)` helper, so a future helper cannot miss it) |
-| `bannersChanged` | unchanged (banner payloads resolve page links, which is why `pagesChanged` busts `banners`) |
 | General settings `store_address` write | `pagerefs` |
 
 - `storefront_revalidate/tags.ts`: kinds `pages`, `pagerefs`, `sitemap`, and scoped `page:{id}`. `everyStorefrontTag` includes them.

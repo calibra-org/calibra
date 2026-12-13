@@ -1,13 +1,11 @@
-import { applyCommand, defaultDesign, type Slide, type SlidesField } from "@raayti/composer";
-import { BAZAAR_MANIFEST, HERO, PROMO_TILES, slidesFieldOf } from "@raayti/composer/bazaar";
+import { applyCommand, defaultDesign, type Slide } from "@raayti/composer";
+import { BAZAAR_MANIFEST } from "@raayti/composer/bazaar";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-    adoptable,
     altFromFilename,
     fileProblem,
-    legacyPlacementOf,
     MAX_IMAGE_BYTES,
     moveSlide,
     newSlide,
@@ -15,9 +13,6 @@ import {
     removeSlide,
     windowProblem,
 } from "./model";
-
-const hero = slidesFieldOf(HERO) as SlidesField;
-const tiles = slidesFieldOf(PROMO_TILES) as SlidesField;
 
 /** Whether the package accepts `slides` on the default hero (what the store's dispatch checks). */
 function accepted(slides: Slide[]): boolean {
@@ -69,23 +64,4 @@ test("patch removes keys set to undefined; remove drops by id", () => {
 test("a schedule's end must come after its start", () => {
     assert.equal(windowProblem("2026-12-02T00:00:00Z", "2026-12-01T00:00:00Z"), "order");
     assert.equal(windowProblem("2026-12-01T00:00:00Z", null), null);
-});
-
-test("adoption caps at the field's maximum and drops what the field does not carry", () => {
-    const many = Array.from({ length: 6 }, (_, i) => ({
-        ...newSlide(i + 1, `s${i}`),
-        mobile_image: { media_id: 99 },
-        title: { fa: "t" },
-    }));
-    const adopted = adoptable(many, tiles);
-    assert.equal(adopted.length, 4);
-    assert.equal("mobile_image" in adopted[0]!, false);
-    assert.deepEqual(adopted[0]!.title, { fa: "t" });
-    assert.equal(adoptable(many, hero)[0]!.mobile_image?.media_id, 99);
-});
-
-test("legacy placement detection", () => {
-    assert.equal(legacyPlacementOf({ source: { legacy_placement: "home_hero" } }), "home_hero");
-    assert.equal(legacyPlacementOf({ source: null }), null);
-    assert.equal(legacyPlacementOf({}), null);
 });

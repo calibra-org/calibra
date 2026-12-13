@@ -9,7 +9,6 @@ import {
     bannerTarget,
     hasOverlay,
     largeProductImage,
-    placementBanners,
     promoGridClass,
 } from "#/templates/bazaar/lib/banners";
 
@@ -27,38 +26,16 @@ function banner(id: number, over: Partial<BannerLike> = {}): BannerLike {
     };
 }
 
-const HERO = {
-    key: "home_hero",
-    layout: "carousel",
-    desktop_aspect: { width: 1800, height: 500 },
-    mobile_aspect: { width: 1200, height: 600 },
-};
-
-describe("placementBanners", () => {
-    it("returns null for a missing or empty placement", () => {
-        assert.equal(placementBanners([], "home_hero"), null);
-        assert.equal(placementBanners([{ ...HERO, banners: [] }], "home_hero"), null);
-    });
-
-    it("returns the banners in order with the art direction", () => {
-        const got = placementBanners([{ ...HERO, banners: [banner(2), banner(1)] }], "home_hero");
-        assert.deepEqual(
-            got?.banners.map((b) => b.id),
-            [2, 1],
-        );
-        assert.deepEqual(got?.mobile, HERO.desktop_aspect);
-    });
-});
+const HERO = { desktop: { width: 1800, height: 500 }, mobile: { width: 1200, height: 600 } };
 
 describe("artDirection", () => {
     it("keeps the desktop ratio on phones when no banner has mobile artwork", () => {
-        assert.deepEqual(artDirection({ ...HERO, banners: [banner(1)] }).mobile, { width: 1800, height: 500 });
+        assert.deepEqual(artDirection([banner(1)], HERO).mobile, { width: 1800, height: 500 });
     });
 
     it("switches phones to the mobile ratio once any banner brings mobile artwork", () => {
         const withMobile = banner(2, { mobile_image: { url: "https://cdn/m.webp", width: 1200, height: 600 } });
-        const got = artDirection({ ...HERO, banners: [banner(1), withMobile] });
-        assert.deepEqual(got, { desktop: { width: 1800, height: 500 }, mobile: { width: 1200, height: 600 } });
+        assert.deepEqual(artDirection([banner(1), withMobile], HERO), HERO);
     });
 });
 

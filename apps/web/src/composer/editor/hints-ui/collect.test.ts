@@ -17,9 +17,12 @@ function design(): DesignDocument {
     };
 }
 
-test("the default home has no section hints", () => {
+test("the default home's only hint is the promo tiles' set-up step (a fresh shop has no slides)", () => {
     const hints = collectHints(design(), BAZAAR_MANIFEST, "home", [], new Set());
-    assert.equal(hints.bySection.size, 0);
+    assert.deepEqual(
+        [...hints.bySection.entries()].map(([id, list]) => [id, list.map((hint) => [hint.id, hint.tone])]),
+        [["d_promo_tiles", [["slides_empty", "setup"]]]],
+    );
 });
 
 test("a hero moved down gets the 'works best first' tip with its fix, until dismissed", () => {
@@ -65,7 +68,8 @@ test("hidden everywhere is reported once, by the rule", () => {
         new Set(),
     );
     assert.equal(hints.bySection.get("d_brands")?.length, 1);
-    assert.equal(hints.count, hints.page.length + 1);
+    /** The brands' hint plus the empty promo tiles' set-up step. */
+    assert.equal(hints.count, hints.page.length + 2);
     /** The untouched 17-section home is not "too long": that tip is for pages grown past 20. */
     assert.deepEqual(
         hints.page.map((hint) => hint.id),
@@ -102,8 +106,11 @@ test("a fresh empty section is one neutral 'set up' step: the rule and the serve
             tone: "setup",
         },
     ]);
-    /** Plus the trust strip's own "reads best last" tip: the row went in after it. */
-    assert.equal(hints.count, 2);
+    /**
+     * Plus the trust strip's own "reads best last" tip (the row went in after it) and the empty promo
+     * tiles' set-up step.
+     */
+    assert.equal(hints.count, 3);
 });
 
 test("once the merchant touches the section, the same single hint becomes a (calm) warning", () => {

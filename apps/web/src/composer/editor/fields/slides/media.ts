@@ -10,7 +10,7 @@ import type { EditorApi } from "../../state/api";
  * Banner artwork for the slides editor: uploads through the editor BFF (`POST /api/editor/media` →
  * the API's media pipeline: WebP, metadata stripped, object storage, this shop only), the media
  * library listing, and a small per-tab cache of what each media id looks like (the draft's resolved
- * refs, adopted legacy banners, uploads and library picks), so a thumbnail shows the moment an
+ * refs, uploads and library picks), so a thumbnail shows the moment an
  * image is added, before the server render catches up.
  */
 

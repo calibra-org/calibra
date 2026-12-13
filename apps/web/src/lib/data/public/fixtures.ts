@@ -59,7 +59,6 @@ export function shellFixture(url: URL): unknown {
         case "/categories":
         case "/brands":
         case "/attributes":
-        case "/storefront/placements":
         case "/storefront/regions":
             return { data: [] };
         default:

@@ -20,7 +20,6 @@
     "fields": {
         "divider_before": "نوار جداکننده بالا",
         "divider_after": "نوار جداکننده پایین",
-        "source": "منبع",
         "slides": "بنرها",
         "hero_fallback": "وقتی بنری نیست",
         "pair_fallback": "وقتی بنری نیست",

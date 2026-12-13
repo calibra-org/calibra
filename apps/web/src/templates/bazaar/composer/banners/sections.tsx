@@ -3,14 +3,13 @@ import { liveSlides, sectionWidth } from "@raayti/composer/bazaar";
 import { getTranslations } from "next-intl/server";
 
 import type { ResolvedRefs } from "#/composer/runtime/types";
-import type { StorefrontBanner } from "#/lib/data";
 
 import { BannerCarousel } from "../../home/banner-carousel";
 import { HeroCarousel } from "../../home/hero";
 import type { HomeCategories, HomeTop } from "../../home/load-home";
 import { PromoTiles } from "../../home/promo-tiles";
 import { PromoBanners } from "../../home/sections";
-import { type Aspect, placementBanners } from "../../lib/banners";
+import { type Aspect, artDirection, type BannerLike } from "../../lib/banners";
 import { buildPromoBanners } from "../../lib/home";
 import { bannerSizes, CONTAINER_SIZES } from "../../lib/section-width";
 import { SectionWidth } from "../../ui/section-width";
@@ -19,13 +18,12 @@ import { EmptySectionPlaceholder } from "../kit";
 import { sectionHref } from "../links";
 
 /**
- * The bazaar's banner sections as Composer renderers (owned by the banners builder). A section whose
- * `source` still names a legacy placement renders the shop's `/storefront/placements` banners
- * exactly as the hand-written home did (with the same generated hero / automatic category-discount
- * fallbacks); once its slides were adopted into the design, it renders them: published media
- * resolved by the API, and only the slides a shopper would see right now (switched-off and
- * out-of-window ones are skipped, in the editor's canvas too, so the canvas never shows more than
- * the shop will). In the canvas an empty banner section draws a drop-an-image placeholder instead of
+ * The bazaar's banner sections as Composer renderers (owned by the banners builder). A section
+ * renders its own slides: published media resolved by the API, and only the slides a shopper would
+ * see right now (switched-off and out-of-window ones are skipped, in the editor's canvas too, so the
+ * canvas never shows more than the shop will). Without slides the hero falls back to its generated
+ * product slides and a banner pair to the automatic category discounts, unless the section turns
+ * that off. In the canvas an empty banner section draws a drop-an-image placeholder instead of
  * nothing, so the merchant can still find and fill it.
  *
  * The hero and the image banner carry a width setting: their banners render inside
@@ -43,8 +41,8 @@ function text(value: LocalizedText | null | undefined, locale: string): string |
 }
 
 /** Design slides → the banner shape the existing carousel / tiles render (missing artwork skipped). */
-export function slidesToBanners(slides: readonly Slide[], refs: ResolvedRefs, locale: string): StorefrontBanner[] {
-    const out: StorefrontBanner[] = [];
+export function slidesToBanners(slides: readonly Slide[], refs: ResolvedRefs, locale: string): BannerLike[] {
+    const out: BannerLike[] = [];
     slides.forEach((slide, index) => {
         const image = refs.media[String(slide.image.media_id)];
         if (!image) return;
@@ -64,7 +62,6 @@ export function slidesToBanners(slides: readonly Slide[], refs: ResolvedRefs, lo
 }
 
 interface BannerSettings {
-    source?: { legacy_placement: string } | null;
     slides?: Slide[];
     fallback?: string;
 }
@@ -84,13 +81,11 @@ function visibleSlides(slides: readonly Slide[], now: number | undefined): Slide
     return liveSlides(slides, now);
 }
 
-/** The section's banners: the legacy placement's, else its own live slides, else none. */
-function bannersFor(settings: BannerSettings, top: HomeTop | null, context: HomeContext, aspect: BannerAspect) {
-    if (settings.source?.legacy_placement) return top ? placementBanners(top.placements, settings.source.legacy_placement) : null;
+/** The section's live slides as banners with their art direction, or `null` when it has none. */
+function bannersFor(settings: BannerSettings, context: HomeContext, aspect: BannerAspect) {
     const banners = slidesToBanners(visibleSlides(settings.slides ?? [], context.now), context.refs, context.locale);
     if (banners.length === 0) return null;
-    const anyMobile = banners.some((banner) => banner.mobile_image !== null);
-    return { banners, desktop: aspect.desktop, mobile: anyMobile ? aspect.mobile : aspect.desktop };
+    return { banners, ...artDirection(banners, aspect) };
 }
 
 /** Canvas only: the outline an empty banner section draws ("drop an image here"). */
@@ -113,7 +108,7 @@ export const BANNER_RENDERERS: Record<string, HomeRenderer> = {
         Component: ({ data, settings, context }) => {
             const top = data as HomeTop;
             const own = settings as BannerSettings;
-            const hero = bannersFor(own, top, context, HERO_ASPECT);
+            const hero = bannersFor(own, context, HERO_ASPECT);
             if (hero)
                 return (
                     <SectionWidth settings={settings}>
@@ -131,9 +126,8 @@ export const BANNER_RENDERERS: Record<string, HomeRenderer> = {
         },
     },
     "bazaar.promo_tiles": {
-        load: () => homeTop(),
-        Component: ({ data, settings, context }) => {
-            const promo = bannersFor(settings as BannerSettings, data as HomeTop, context, TILE_ASPECT);
+        Component: ({ settings, context }) => {
+            const promo = bannersFor(settings as BannerSettings, context, TILE_ASPECT);
             return promo ? (
                 <PromoTiles
                     shop={context.shell.brand.name}
@@ -147,11 +141,11 @@ export const BANNER_RENDERERS: Record<string, HomeRenderer> = {
         },
     },
     "bazaar.banner_pair": {
-        load: async (context) => ({ top: await homeTop(), categories: await homeCategories(context.shell.tree) }),
+        load: (context) => homeCategories(context.shell.tree),
         Component: ({ data, settings, context, ordinal }) => {
-            const { top, categories } = data as { top: HomeTop; categories: HomeCategories };
+            const categories = data as HomeCategories;
             const own = settings as BannerSettings;
-            const pair = bannersFor(own, top, context, PAIR_ASPECT);
+            const pair = bannersFor(own, context, PAIR_ASPECT);
             if (pair) {
                 return (
                     <PromoTiles
@@ -170,7 +164,7 @@ export const BANNER_RENDERERS: Record<string, HomeRenderer> = {
     },
     "bazaar.image_banner": {
         Component: ({ settings, context }) => {
-            const image = bannersFor(settings as BannerSettings, null, context, IMAGE_ASPECT);
+            const image = bannersFor(settings as BannerSettings, context, IMAGE_ASPECT);
             return image ? (
                 <SectionWidth settings={settings}>
                     <PromoTiles

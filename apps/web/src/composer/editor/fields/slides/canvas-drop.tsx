@@ -46,8 +46,7 @@ function hasFiles(event: DragEvent): boolean {
  * Drop an image straight onto a banner section in the canvas to add it as a slide (spec §10.1). The
  * canvas is a same-origin iframe, so the shell listens to drag events on its document: over a
  * section whose type has a `slides` field, it draws a drop overlay above the iframe; on drop it
- * uploads the files through the editor BFF, appends the slides (adopting the legacy banners first)
- * and selects the section. Anything else dragged over the canvas is left alone. Nothing happens
+ * uploads the files through the editor BFF, appends the slides and selects the section. Anything else dragged over the canvas is left alone. Nothing happens
  * while the editor is read-only.
  */
 export function CanvasImageDrop() {

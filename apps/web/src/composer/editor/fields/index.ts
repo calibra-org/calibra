@@ -15,8 +15,8 @@ import { TextControl } from "./text";
 
 /**
  * Registers the generic field controls the settings panel renders from a section's schema. `slides`
- * belongs to the banners builder (`fields/slides`), and `legacy_source` is bookkeeping that never
- * shows. Idempotent: the shell calls it once when it loads.
+ * belongs to the banners builder (`fields/slides`). Idempotent: the shell calls it once when it
+ * loads.
  */
 export function registerGenericFields(): void {
     registerField("text", TextControl);

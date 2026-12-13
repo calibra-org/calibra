@@ -25,7 +25,7 @@ export type HomeRenderer<Data = unknown> = SectionRenderer<Record<string, unknow
 
 /**
  * The home's data, fetched once per request whatever the order or number of sections that read it
- * (React `cache`): above the fold (placements, hero products, deals, counts), the per-category lists
+ * (React `cache`): above the fold (hero products, deals, counts), the per-category lists
  * + best sellers, and the lower rails (featured / curated collections, newest, brands). Every product
  * list of the page leaves in one batched API call (`listProducts`). The signed-in shopper's recently
  * viewed list is the one PERSONAL loader (`homeRecent`), kept apart so the rest can be cached per shop.

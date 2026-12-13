@@ -1,15 +1,14 @@
 import { useTranslations } from "next-intl";
 
-import type { StorefrontBanner } from "#/lib/data";
 import { cn } from "#/templates/bazaar/lib/cn";
 
-import { type Aspect, bannerLabel, promoGridClass } from "../lib/banners";
+import { type Aspect, type BannerLike, bannerLabel, promoGridClass } from "../lib/banners";
 import type { BannerSizes } from "../lib/section-width";
 
 import { BANNER_BOX_CLASS, BannerLink, BannerOverlay, BannerPicture, bannerAspectStyle } from "./banner-art";
 
 /**
- * The merchant's promo tiles (`home_promo` placement): 2–4 rounded banners, two per row on phones
+ * The merchant's promo tiles (the promo tiles section's slides): 2–4 rounded banners, two per row on phones
  * and one row on desktop, each its own link. Lazy-loaded (below the hero), art-directed like the
  * hero. `gridClass` overrides the column layout (the wide banner pairs stack on phones), `sizes`
  * the image sizes (the single image banner drawn edge to edge). Inside a full-width
@@ -24,7 +23,7 @@ export function PromoTiles({
     sizes,
 }: {
     shop: string;
-    banners: readonly StorefrontBanner[];
+    banners: readonly BannerLike[];
     desktop: Aspect;
     mobile: Aspect;
     gridClass?: string;

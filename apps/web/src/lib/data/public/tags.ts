@@ -18,7 +18,6 @@ export type TagKind =
     | "taxonomy"
     | "deals"
     | "collections"
-    | "banners"
     | "shipping"
     /** The content page index (slugs, old slugs, liveness): busted on a slug or visibility change. */
     | "pages"
@@ -76,7 +75,6 @@ const TAG_KINDS: ReadonlySet<string> = new Set<TagKind>([
     "taxonomy",
     "deals",
     "collections",
-    "banners",
     "shipping",
     "pages",
     "pagerefs",

@@ -112,10 +112,7 @@ function TargetIcon({ target }: { target: SettingsTarget }) {
 /** Fields shown for these settings: not bookkeeping, and their `visibleWhen` condition holds. */
 function visibleFields(fields: readonly FieldDefinition[], settings: Record<string, unknown>): FieldDefinition[] {
     return fields.filter(
-        (field) =>
-            !field.hidden &&
-            field.kind !== "legacy_source" &&
-            (!field.visibleWhen || settings[field.visibleWhen.field] === field.visibleWhen.equals),
+        (field) => !field.hidden && (!field.visibleWhen || settings[field.visibleWhen.field] === field.visibleWhen.equals),
     );
 }
 

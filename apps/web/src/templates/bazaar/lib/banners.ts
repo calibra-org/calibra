@@ -1,7 +1,7 @@
 /**
- * Pure rules for the merchant's merchandising banners (`GET /storefront/placements`): which placement
- * feeds which home section, the artwork ratio per breakpoint, where a banner links to and how the
- * promo tiles lay out. Shapes are structural so the tests need no SDK types.
+ * Pure rules for the merchant's banners (the slides of the design's banner sections): the artwork
+ * ratio per breakpoint, where a banner links to and how the promo tiles lay out. Shapes are
+ * structural so the tests need no SDK types.
  */
 
 export interface Aspect {
@@ -15,6 +15,7 @@ export interface BannerArtwork {
     height: number | null;
 }
 
+/** One banner as the carousel and the tiles render it (a design slide with its media resolved). */
 export interface BannerLike {
     id: number;
     link_url: string | null;
@@ -26,35 +27,17 @@ export interface BannerLike {
     mobile_image: BannerArtwork | null;
 }
 
-export interface PlacementLike<B extends BannerLike = BannerLike> {
-    key: string;
-    layout: string;
-    desktop_aspect: Aspect;
-    mobile_aspect: Aspect;
-    banners: B[];
-}
-
-/** The live banners of one placement, or an empty list when the shop has none (or the API failed). */
-export function placementBanners<B extends BannerLike>(
-    placements: readonly PlacementLike<B>[],
-    key: string,
-): { banners: B[]; desktop: Aspect; mobile: Aspect } | null {
-    const placement = placements.find((p) => p.key === key);
-    if (!placement || placement.banners.length === 0) return null;
-    return { banners: placement.banners, ...artDirection(placement) };
-}
-
 /**
- * The box ratio per breakpoint. Phones get the placement's taller mobile ratio only when at least
- * one banner brings mobile artwork; otherwise every slide keeps the desktop ratio on phones too, so
+ * The box ratio per breakpoint. Phones get the section's taller mobile ratio only when at least one
+ * banner brings mobile artwork; otherwise every slide keeps the desktop ratio on phones too, so
  * desktop-only artwork is never cropped to a ratio it was not drawn for.
  */
-export function artDirection(placement: Pick<PlacementLike, "desktop_aspect" | "mobile_aspect" | "banners">): {
-    desktop: Aspect;
-    mobile: Aspect;
-} {
-    const anyMobile = placement.banners.some((banner) => banner.mobile_image !== null);
-    return { desktop: placement.desktop_aspect, mobile: anyMobile ? placement.mobile_aspect : placement.desktop_aspect };
+export function artDirection(
+    banners: readonly Pick<BannerLike, "mobile_image">[],
+    aspect: { desktop: Aspect; mobile: Aspect },
+): { desktop: Aspect; mobile: Aspect } {
+    const anyMobile = banners.some((banner) => banner.mobile_image !== null);
+    return { desktop: aspect.desktop, mobile: anyMobile ? aspect.mobile : aspect.desktop };
 }
 
 /** `width / height` as a CSS `aspect-ratio` value. */

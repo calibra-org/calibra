@@ -2,18 +2,17 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
-import type { StorefrontBanner } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { cn } from "#/templates/bazaar/lib/cn";
 
-import { type Aspect, bannerLabel } from "../lib/banners";
+import { type Aspect, type BannerLike, bannerLabel } from "../lib/banners";
 import type { BannerSizes } from "../lib/section-width";
 import { Carousel } from "../ui/carousel";
 
 import { BANNER_BOX_CLASS, BannerLink, BannerOverlay, BannerPicture, bannerAspectStyle } from "./banner-art";
 
 /**
- * The merchant's home hero (`home_hero` placement): rounded artwork inside the page, one banner per
+ * The merchant's home hero (the hero section's slides): rounded artwork inside the page, one banner per
  * slide, art-directed per breakpoint (taller mobile artwork below `md`), the first slide eager and
  * high priority. Autoplays every 6s with a pause control, holds on hover/focus, swipes in the
  * page's direction, and names every slide and dot (the shared {@link Carousel}).
@@ -31,7 +30,7 @@ export function BannerCarousel({
     sizes,
 }: {
     shop: string;
-    banners: readonly StorefrontBanner[];
+    banners: readonly BannerLike[];
     desktop: Aspect;
     mobile: Aspect;
     /** Image `sizes` for the width it is drawn at (`bannerSizes`). */
