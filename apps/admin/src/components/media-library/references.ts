@@ -24,8 +24,6 @@ export type MediaReferenceRole =
     | "download"
     | "description"
     | "image"
-    | "desktop"
-    | "mobile"
     | "og_image"
     | "content_draft"
     | "content_published"
@@ -58,7 +56,7 @@ export interface MediaUsage {
     href: string;
 }
 
-/** The admin page that edits the record. Banners are edited on their section in the Composer. */
+/** The admin page that edits the record. Banners (design slides) and the logo / favicon are edited in the Composer. */
 export function referenceHref(kind: MediaReferenceKind, id: number | null): string {
     switch (kind) {
         case "product":
@@ -80,7 +78,6 @@ export function referenceHref(kind: MediaReferenceKind, id: number | null): stri
         case "order":
             return id === null ? routes.orders.list.generate() : routes.orders.detail.generate({ id });
         case "branding":
-            return routes.branding.generate();
         case "banner":
         case "design":
             return routes.design.generate();

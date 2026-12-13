@@ -3574,7 +3574,7 @@
                 "category": "Untitled category",
                 "brand": "Untitled brand",
                 "collection": "Untitled collection",
-                "banner": "Untitled banner",
+                "banner": "Shop banners",
                 "page": "Untitled page",
                 "design": "Shop design",
                 "branding": "Logo and favicon",
@@ -3587,8 +3587,6 @@
                 "download": "Download",
                 "description": "In description",
                 "image": "Image",
-                "desktop": "Desktop",
-                "mobile": "Mobile",
                 "og_image": "Share image",
                 "content_draft": "Draft",
                 "content_published": "Published",
@@ -3598,10 +3596,6 @@
                 "logo": "Logo",
                 "favicon": "Favicon",
                 "document": "Invoice"
-            },
-            "placement": {
-                "home_hero": "Home slider",
-                "home_promo": "Home promo tiles"
             }
         },
         "library": {

@@ -56,22 +56,18 @@ const nextConfig: NextConfig = {
      *
      * - The standalone `/reports` pages were dropped in favour of `/analytics`; old bookmarks land
      *   there instead of a 404.
-     * - The store-config index pages (`/settings`, `/shipping`, `/tax`) and the two retired tabs
-     *   (`/branding`, `/banners`, `/settings/branding`) only redirect. They sit under the section
-     *   group's loading boundary, so a page-level `redirect()` streams the skeleton first and
-     *   redirects in the browser (+70–110 ms per hard load); answered here, the redirect never
-     *   renders. The pages stay as the fallback.
+     * - The store-config index pages (`/settings`, `/shipping`, `/tax`) only redirect. They sit
+     *   under the section group's loading boundary, so a page-level `redirect()` streams the
+     *   skeleton first and redirects in the browser (+70–110 ms per hard load); answered here, the
+     *   redirect never renders. The pages stay as the fallback.
      */
     async redirects() {
         const pairs: ReadonlyArray<readonly [string, string, boolean]> = [
             ["/reports/:path*", "/analytics", true],
             ["/reports", "/analytics", true],
-            ["/settings/branding", "/design", false],
             ["/settings", "/settings/general", false],
             ["/shipping", "/shipping/zones", false],
             ["/tax", "/tax/classes", false],
-            ["/branding", "/design", false],
-            ["/banners", "/design", false],
         ];
         return pairs.flatMap(([from, to, permanent]) => [
             { source: `/:locale(en|fa)/:shop${from}`, destination: `/:locale/:shop${to}`, permanent },

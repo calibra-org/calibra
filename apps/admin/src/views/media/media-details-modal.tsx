@@ -531,9 +531,6 @@ function UsageRow({ usage }: { usage: MediaUsage }) {
     const t = useTranslations("Media.usage");
     const Icon = KIND_ICONS[usage.kind];
     const name = usage.label ?? t(`fallback.${usage.kind}`);
-    /** A banner's placement key reads as its name («اسلایدر صفحهٔ اصلی»); other details are codes. */
-    const placementKey = `placement.${usage.detail ?? ""}`;
-    const detailText = usage.kind === "banner" && t.has(placementKey as never) ? t(placementKey as never) : usage.detail;
     return (
         <Link
             href={usage.href as never}
@@ -551,7 +548,7 @@ function UsageRow({ usage }: { usage: MediaUsage }) {
                     {usage.detail !== null && usage.kind !== "order" ? (
                         <>
                             {" · "}
-                            <bdi dir={usage.kind === "page" ? "auto" : "ltr"}>{detailText}</bdi>
+                            <bdi dir={usage.kind === "page" ? "auto" : "ltr"}>{usage.detail}</bdi>
                         </>
                     ) : null}
                 </span>

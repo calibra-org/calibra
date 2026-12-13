@@ -22,7 +22,7 @@ describe("referenceHref", () => {
         expect(referenceHref("order", 12)).toBe("/orders/12");
         expect(referenceHref("banner", 5)).toBe("/design");
         expect(referenceHref("design", null)).toBe("/design");
-        expect(referenceHref("branding", null)).toBe("/branding");
+        expect(referenceHref("branding", null)).toBe("/design");
     });
 });
 
@@ -31,13 +31,13 @@ describe("groupReferences", () => {
         const rows = groupReferences([
             ref({ role: "featured" }),
             ref({ role: "description" }),
-            ref({ kind: "banner", role: "desktop", id: 5, label: "بنر", detail: "home_hero" }),
+            ref({ kind: "banner", role: "design_draft", id: null, label: null, detail: null }),
             ref({ kind: "design", role: "design_draft", id: null, label: null, detail: null }),
             ref({ kind: "design", role: "design_published", id: null, label: null, detail: null }),
         ]);
         expect(rows.map((row) => [row.key, row.roles])).toEqual([
             ["product:1", ["featured", "description"]],
-            ["banner:5", ["desktop"]],
+            ["banner:-", ["design_draft"]],
             ["design:-", ["design_draft", "design_published"]],
         ]);
         expect(rows[1]?.href).toBe("/design");
@@ -54,7 +54,7 @@ describe("suggestedAlt", () => {
         const refs = [ref({ role: "gallery", label: "دیگر", id: 2 }), ref({ role: "featured", label: "گوشی سامسونگ" })];
         expect(suggestedAlt(refs, "")).toBe("گوشی سامسونگ");
         expect(suggestedAlt(refs, " گوشی سامسونگ ")).toBeNull();
-        expect(suggestedAlt([ref({ kind: "banner", role: "desktop" })], "")).toBeNull();
+        expect(suggestedAlt([ref({ kind: "banner", role: "design_published" })], "")).toBeNull();
         expect(suggestedAlt([ref({ role: "download" })], "")).toBeNull();
     });
 });

@@ -27,8 +27,6 @@ export const routes = {
     design: defineRoute("/design"),
     templates: defineRoute("/templates"),
     messages: defineRoute("/messages"),
-    branding: defineRoute("/branding"),
-    banners: defineRoute("/banners"),
 
     analytics: {
         overview: defineRoute("/analytics"),

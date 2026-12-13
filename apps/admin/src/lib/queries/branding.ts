@@ -13,7 +13,7 @@ const KEY = (locale: string) => ["admin", "settings", "branding", { locale }] as
 /**
  * Reads the shop's published branding (logo, name, palette) through the same-origin admin proxy,
  * read-only: the order print views show the seller block from it. The look is edited in the
- * storefront Composer ("Customize shop"); the old Branding form is gone.
+ * storefront Composer ("Customize shop").
  */
 export function useBranding(initialData?: AdminBrandingSettings) {
     const locale = useLocale();
