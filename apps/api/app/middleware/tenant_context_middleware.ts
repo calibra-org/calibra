@@ -33,18 +33,18 @@ import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#s
  *    byte-identical to the `staff` guard's answer for a shop the caller is not a member of.
  *  - tenant resolved but `status != active` → **503** (`reason: suspended | archived`); an active shop
  *    in maintenance mode → **503** `reason: maintenance` (+ `Retry-After`) except on the admin /
- *    auth / uploads paths (see {@link unavailableReason}).
+ *    auth paths (see {@link unavailableReason}).
  *  - no tenant indicated at all (e.g. a direct, un-tenanted dev/test call) → proceed WITHOUT context.
  *    Such a request runs on the default `raayti_app` connection with no GUC, so fail-closed RLS
  *    returns zero rows for any per-tenant table — never another tenant's data.
  */
 /** Paths that keep working during maintenance so owners can operate the shop and sign in. */
-const MAINTENANCE_PASS_THROUGH = ["/api/v1/admin", "/api/v1/auth", "/uploads"];
+const MAINTENANCE_PASS_THROUGH = ["/api/v1/admin", "/api/v1/auth"];
 
 /**
  * Why a resolved tenant can't serve this request, or `null` when it can. Suspended / archived shops
- * are closed everywhere; an active shop in maintenance mode stays open for the admin, auth, and
- * uploads paths only. The 503 keeps `code: E_TENANT_UNAVAILABLE` for existing clients and adds the
+ * are closed everywhere; an active shop in maintenance mode stays open for the admin and auth
+ * paths only. The 503 keeps `code: E_TENANT_UNAVAILABLE` for existing clients and adds the
  * `reason`.
  */
 export function unavailableReason(

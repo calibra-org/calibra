@@ -8,6 +8,5 @@ tmp/
 coverage/
 .cache/
 .adonisjs/
-storage/uploads/
 storage/imports/
 storage/exports/

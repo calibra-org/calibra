@@ -1,9 +1,8 @@
 import type { MultipartFile } from "@adonisjs/core/bodyparser";
-import app from "@adonisjs/core/services/app";
 import drive from "@adonisjs/drive/services/main";
 import { randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
-import { basename, dirname, extname, join, resolve, sep } from "node:path";
+import { basename, extname } from "node:path";
 import sharp, { type ResizeOptions } from "sharp";
 
 import { InvalidSvgError, isSvgPayload, sanitizeSvg, SVG_MIME } from "#services/svg_sanitizer";
@@ -51,10 +50,6 @@ import type { VariantSpec } from "#transformers/media_settings_transformer";
  * tenant can see, and the key prefix keeps each tenant's objects in its own namespace. Keys embed
  * an unguessable `stableId`, and the bucket grants anonymous *read* of individual objects only
  * (no anonymous listing), so a tenant can neither enumerate nor guess another's media.
- *
- * Rows written before this pipeline still carry legacy `…/uploads/t{id}/…` URLs served from the
- * local disk. `node ace media:migrate-to-object-storage` moves them; until then the `/uploads/*`
- * route keeps serving them (and redirects to the bucket once migrated). See {@link legacyObjectKey}.
  */
 
 /** The Drive disk holding media objects. */
@@ -80,7 +75,7 @@ const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 /** MIME types we never run through sharp — vector + animated formats resize poorly or not at all. */
 const NON_RASTER = new Set(["image/svg+xml", "image/gif"]);
 
-/** Extension → MIME for byte sources with no bodyparser to infer from (seed assets, legacy files). */
+/** Extension → MIME for byte sources with no bodyparser to infer from (seed assets). */
 const EXT_MIME: Record<string, string> = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
@@ -93,12 +88,6 @@ const EXT_MIME: Record<string, string> = {
     ".svg": "image/svg+xml",
     ".pdf": "application/pdf",
 };
-
-/** Legacy local upload root, relative to the app root. Read-only now: nothing new lands here. */
-const LEGACY_STORAGE_SUBPATH = "storage/uploads";
-
-/** URL prefix of the legacy `/uploads/*` route. */
-const LEGACY_PUBLIC_PATH_PREFIX = "/uploads";
 
 export interface SavedMediaFile {
     /** Absolute public URL of the stored original (`<MEDIA_PUBLIC_URL>/<key>`). */
@@ -217,8 +206,7 @@ function passThrough(bytes: Buffer, mime: string | null): ProcessedMedia {
 
 /**
  * Run bytes through the compression pipeline without any I/O — the single source of truth shared
- * by uploads, seed ingestion, the variant backfill and the object-storage migration (whose
- * `--dry-run` measures savings with exactly the encoder settings production uses).
+ * by uploads, seed ingestion and the variant backfill.
  *
  * SVG (claimed, or sniffed from the bytes — `options.ext` is the source's extension, part of the
  * claim) is sanitized and returned as `image/svg+xml` with a `.svg` extension; bytes that claim or
@@ -375,8 +363,6 @@ export async function save(file: MultipartFile, options: { images?: ImageProcess
 export async function ingestFile(
     sourceAbsPath: string,
     options: {
-        /** @deprecated Ignored — public URLs now come from `MEDIA_PUBLIC_URL`. */
-        baseUrl?: string;
         organizeByDate?: boolean;
         variants?: VariantSpec[];
         filename?: string;
@@ -395,8 +381,8 @@ export async function ingestFile(
 
 /**
  * Regenerate variants for an existing bucket-hosted media row from its stored original. Returns
- * `null` when the URL isn't a bucket object (external rows, or legacy `/uploads/` rows — migrate
- * those with `media:migrate-to-object-storage`) or the original is missing / not a raster.
+ * `null` when the URL isn't a bucket object (an external row) or the original is missing / not a
+ * raster.
  */
 export async function regenerateVariants(
     url: string,
@@ -451,113 +437,22 @@ function variantUrlsOf(attributes: unknown): string[] {
 }
 
 /**
- * Delete every object backing a media row — the original and each recorded variant. Bucket rows
- * delete their objects; legacy `/uploads/` rows unlink their local files. Best-effort: a missing
+ * Delete every object backing a media row — the original and each recorded variant (an external
+ * row has none). Best-effort: a missing
  * object or a storage hiccup is swallowed so a partial cleanup never bubbles a 500 after the row
  * itself is gone (the DB row is the source of truth; an orphaned object is harmless).
  */
 export async function deleteMediaObjects(row: { url: string; attributes?: unknown }): Promise<void> {
     const urls = [row.url, ...variantUrlsOf(row.attributes)];
     const keys = urls.map(keyFromPublicUrl).filter((k): k is string => k !== null);
-    if (keys.length > 0) {
-        const disk = drive.use(MEDIA_DISK);
-        await Promise.all(
-            keys.map(async (key) => {
-                try {
-                    await disk.delete(key);
-                } catch {
-                    /* swallow — see JSDoc */
-                }
-            }),
-        );
-        return;
-    }
-    await deleteLegacyFile(row.url);
-}
-
-/**
- * Relative path (under the legacy storage root) of a legacy `/uploads/…` URL, or `null` for any
- * other URL.
- */
-export function legacyRelativePath(url: string): string | null {
-    const marker = `${LEGACY_PUBLIC_PATH_PREFIX}/`;
-    const idx = url.indexOf(marker);
-    if (idx === -1) return null;
-    const relative = url.slice(idx + marker.length).split(/[?#]/)[0] ?? "";
-    return relative.length === 0 ? null : relative;
-}
-
-/** Extensions the pipeline re-encodes to WebP (used to predict migrated keys without decoding). */
-const RASTER_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif", ".tif", ".tiff"]);
-
-/**
- * Deterministic bucket key for a legacy upload path. `t{tenantId}/[yyyy/mm/]{id}[-variant].{ext}`
- * maps to `tenants/{tenantId}/media/[yyyy/mm/]{id}[-variant].{ext'}`, where `ext'` is `.webp` for
- * rasters (which the migration re-encodes) and unchanged otherwise. The migration writes exactly
- * these keys, which is what lets the `/uploads/*` route redirect old URLs to the bucket without a
- * database lookup. Returns `null` for a path without the `t{id}/` tenant segment.
- */
-export function legacyObjectKey(relativePath: string, transcoded?: boolean): string | null {
-    const match = /^t(\d+)\/(.+)$/.exec(relativePath);
-    if (match === null) return null;
-    const [, tenantId, rest] = match as unknown as [string, string, string];
-    if (rest.includes("..")) return null;
-    const ext = extname(rest);
-    const stem = rest.slice(0, rest.length - ext.length);
-    const reencoded = transcoded ?? RASTER_EXTS.has(ext.toLowerCase());
-    return `${tenantMediaPrefix(tenantId)}/${stem}${reencoded ? ".webp" : ext}`;
-}
-
-/**
- * Resolve a legacy `/uploads/...` request to an absolute file-system path under the legacy storage
- * root. Returns `null` for any path that escapes the root (path traversal, absolute paths in the
- * request, weird `..` segments).
- */
-export function resolveServePath(requestedSegments: readonly string[]): string | null {
-    if (requestedSegments.length === 0) return null;
-    const joined = requestedSegments.join("/");
-    if (joined.includes("..") || joined.startsWith("/")) return null;
-    const root = legacyStorageRoot();
-    const absolute = resolve(root, joined);
-    const rootWithSep = root.endsWith(sep) ? root : `${root}${sep}`;
-    if (absolute !== root && !absolute.startsWith(rootWithSep)) return null;
-    return absolute;
-}
-
-/** Absolute legacy local upload root (read-only; only the migration and `/uploads/*` touch it). */
-export function legacyStorageRoot(): string {
-    return resolve(app.makePath(LEGACY_STORAGE_SUBPATH));
-}
-
-/** Absolute path of a legacy relative upload path. */
-export function legacyPathFor(relative: string): string {
-    return join(legacyStorageRoot(), relative);
-}
-
-/** Unlink a legacy local original + its `-{variant}` siblings, then prune an emptied directory. */
-async function deleteLegacyFile(url: string): Promise<void> {
-    const relative = legacyRelativePath(url);
-    if (relative === null) return;
-    const target = resolveServePath(relative.split("/"));
-    if (target === null) return;
-    const ext = extname(target);
-    const base = target.slice(0, target.length - ext.length);
-    for (const path of [target, ...["thumbnail", "medium", "large"].map((n) => `${base}-${n}${ext}`)]) {
-        try {
-            await fs.unlink(path);
-        } catch {
-            /* missing file — swallow */
-        }
-    }
-    try {
-        const parent = dirname(target);
-        if ((await fs.readdir(parent)).length === 0) await fs.rmdir(parent);
-    } catch {
-        /* swallow */
-    }
-}
-
-/** Best-effort MIME for a legacy row whose `mime` column is empty. */
-export function mimeFromExtension(path: string): string | null {
-    return EXT_MIME[extname(path).toLowerCase()] ?? null;
+    const disk = drive.use(MEDIA_DISK);
+    await Promise.all(
+        keys.map(async (key) => {
+            try {
+                await disk.delete(key);
+            } catch {
+                /* swallow — see JSDoc */
+            }
+        }),
+    );
 }

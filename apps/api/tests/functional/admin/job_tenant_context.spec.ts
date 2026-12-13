@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 
 import { withJobTenantContext } from "#jobs/with_job_tenant_context";
 import { bootstrapRoles } from "#services/db_roles";
+import { publicUrlForKey, tenantMediaPrefix } from "#services/media_storage";
 import { maybeTenantId } from "#services/tenant_context";
 import { runInTestTenant, TEST_TENANT_ID } from "#tests/helpers/tenant";
 
@@ -44,7 +45,7 @@ async function seedMedia(su: ReturnType<typeof db.connection>, tenantId: number,
         .insert({
             tenant_id: tenantId,
             kind: "file",
-            url: `http://localhost/uploads/t${tenantId}/owning.bin`,
+            url: publicUrlForKey(`${tenantMediaPrefix(tenantId)}/owning.bin`),
             filename: "owning.bin",
             attributes: JSON.stringify({}),
             created_at: now,

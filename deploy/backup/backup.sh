@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Nightly Raayti backup: Postgres (pg_dump custom format, compressed) + the api storage volume
-# (uploads, import/export files), encryption, local retention, an off-box copy, and a mirror of the
+# (import/export files), encryption, local retention, an off-box copy, and a mirror of the
 # media bucket (product images) with deleted/overwritten objects kept for BACKUP_MEDIA_TRASH_DAYS.
 #
 # Safety gate: the run refuses to start without encryption (BACKUP_AGE_RECIPIENT or

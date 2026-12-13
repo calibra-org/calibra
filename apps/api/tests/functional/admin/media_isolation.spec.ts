@@ -3,6 +3,7 @@ import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
 import { bootstrapRoles } from "#services/db_roles";
+import { publicUrlForKey, tenantMediaPrefix } from "#services/media_storage";
 import env from "#start/env";
 
 /**
@@ -10,8 +11,8 @@ import env from "#start/env";
  * (NOBYPASSRLS) — the same posture as `foundation/rls_isolation.spec.ts`. The functional suite
  * otherwise runs as the superuser (RLS bypassed), so an HTTP admin-media list cannot prove row
  * isolation; this spec opens a dedicated `raayti_app` connection to exercise the real production
- * filter. It also asserts the stored `url` carries the per-tenant `t{id}/` path segment that makes
- * the public serving namespace physical.
+ * filter. It also asserts the stored `url` carries the per-tenant `tenants/{id}/media/` key prefix
+ * that keeps each shop's objects in its own bucket namespace.
  */
 const APP_CONNECTION = "media_isolation_app";
 const APP_USER = "raayti_app";
@@ -46,7 +47,7 @@ async function seedMedia(su: ReturnType<typeof db.connection>, tenantId: number,
     await su.table("media").insert({
         tenant_id: tenantId,
         kind: "image",
-        url: `http://localhost/uploads/t${tenantId}/2026/06/${filename}`,
+        url: publicUrlForKey(`${tenantMediaPrefix(tenantId)}/2026/06/${filename}`),
         mime: "image/jpeg",
         filename,
         width: 100,
@@ -139,11 +140,11 @@ test.group("Media tenant isolation (raayti_app)", (group) => {
         assert.equal(await countFor(TENANT_B), 1, "tenant B must see only its one media row");
     });
 
-    test("each media url carries its tenant's t{id} path segment", async ({ assert }) => {
+    test("each media url carries its tenant's key prefix", async ({ assert }) => {
         const su = db.connection();
         const aRows = (await su.from("media").where("tenant_id", TENANT_A).select("url")) as Array<{ url: string }>;
         const bRows = (await su.from("media").where("tenant_id", TENANT_B).select("url")) as Array<{ url: string }>;
-        for (const row of aRows) assert.match(row.url, new RegExp(`/uploads/t${TENANT_A}/`));
-        for (const row of bRows) assert.match(row.url, new RegExp(`/uploads/t${TENANT_B}/`));
+        for (const row of aRows) assert.include(row.url, `/${tenantMediaPrefix(TENANT_A)}/`);
+        for (const row of bRows) assert.include(row.url, `/${tenantMediaPrefix(TENANT_B)}/`);
     });
 });

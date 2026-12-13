@@ -9562,7 +9562,7 @@ export interface components {
             id: number;
             /**
              * Format: uri
-             * @example https://api.example.com/uploads/t1/logo.png
+             * @example https://media.raayti.com/tenants/1/media/2026/06/0f3c9a7d2b4e6f8091a2b3c4d5e6f708.webp
              */
             url: string;
         };

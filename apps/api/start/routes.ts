@@ -87,7 +87,6 @@ await import("./routes/admin_ai.js");
 await import("./routes/admin_mcp.js");
 await import("./routes/oauth.js");
 await import("./routes/merchandising.js");
-await import("./routes/uploads.js");
 await import("./routes/internal.js");
 await import("./routes/payment.js");
 await import("./routes/payment_webhooks.js");

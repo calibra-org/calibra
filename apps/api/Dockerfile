@@ -57,7 +57,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     && cp -r apps/api/resources/lang /prod/api/resources/lang \
     && mkdir -p /prod/api/database \
     && cp -r apps/api/database/data /prod/api/database/data \
-    && mkdir -p /prod/api/storage/uploads /prod/api/storage/imports /prod/api/storage/exports /prod/api/tmp
+    && mkdir -p /prod/api/storage/imports /prod/api/storage/exports /prod/api/tmp
 
 FROM ${NODE_IMAGE} AS api
 WORKDIR /app
@@ -73,7 +73,7 @@ RUN apk add --no-cache tini \
     && adduser -S -u 1001 -G nodejs adonis
 COPY --from=builder --chown=adonis:nodejs /prod/api ./
 USER adonis
-# `storage/` holds uploads + import/export files. Mount ONE volume here and share it with the worker.
+# `storage/` holds import/export files. Mount ONE volume here and share it with the worker.
 VOLUME ["/app/storage"]
 EXPOSE 3333
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \

@@ -3,6 +3,7 @@ import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
 import { bootstrapRoles } from "#services/db_roles";
+import { publicUrlForKey, tenantMediaPrefix } from "#services/media_storage";
 import env from "#start/env";
 
 /**
@@ -125,7 +126,7 @@ test.group("prod-role reads of converted paths (raayti_app)", (group) => {
         await su.table("media").insert({
             tenant_id: TENANT_A,
             kind: "image",
-            url: `http://localhost/uploads/t${TENANT_A}/x.jpg`,
+            url: publicUrlForKey(`${tenantMediaPrefix(TENANT_A)}/x.jpg`),
             filename: "x.jpg",
             attributes: JSON.stringify({}),
             created_at: now,

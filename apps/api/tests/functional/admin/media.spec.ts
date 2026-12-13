@@ -315,7 +315,7 @@ test.group("/api/v1/admin/media", (group) => {
         assert.equal(body.data.filename, "hello.txt");
         assert.isAbove(body.data.size_bytes ?? 0, 0);
         assert.equal(body.data.uploaded_by_user_id, Number(admin.id));
-        /** Served from the bucket's public base, under the tenant's own key namespace — never `/uploads/`. */
+        /** Served from the bucket's public base, under the tenant's own key namespace. */
         assert.match(
             body.data.url,
             new RegExp(`^${MEDIA_BASE}/tenants/${TEST_TENANT_ID}/media/\\d{4}/\\d{2}/[a-f0-9]{32}\\.txt$`),
@@ -562,27 +562,5 @@ test.group("/api/v1/admin/media", (group) => {
         for (const key of keys) assert.isFalse(await drive.use("media").exists(key));
 
         await fs.rm(tmpDir, { recursive: true, force: true });
-    });
-});
-
-test.group("/uploads/* legacy media route", () => {
-    test("redirects a migrated legacy raster URL to its WebP bucket object", async ({ client, assert }) => {
-        const response = await client.get(`/uploads/t${TEST_TENANT_ID}/2026/05/0123abcd-thumbnail.jpg`).redirects(0);
-        response.assertStatus(301);
-        assert.equal(
-            response.header("location"),
-            `${MEDIA_BASE}/tenants/${TEST_TENANT_ID}/media/2026/05/0123abcd-thumbnail.webp`,
-        );
-    });
-
-    test("redirects a non-raster legacy URL keeping its extension", async ({ client, assert }) => {
-        const response = await client.get(`/uploads/t${TEST_TENANT_ID}/2026/05/0123abcd.svg`).redirects(0);
-        response.assertStatus(301);
-        assert.equal(response.header("location"), `${MEDIA_BASE}/tenants/${TEST_TENANT_ID}/media/2026/05/0123abcd.svg`);
-    });
-
-    test("404s a path without a tenant segment that is not on disk", async ({ client }) => {
-        const response = await client.get("/uploads/2026/05/nothing.jpg").redirects(0);
-        response.assertStatus(404);
     });
 });

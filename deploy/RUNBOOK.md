@@ -365,7 +365,8 @@ Background processes (same image as `api`):
   See `cron/crontab`.
 
 Data: `postgres` (17, volume `postgres_data`), `redis` (password, AOF, volume `redis_data`),
-`api_storage` volume mounted at `/app/storage` in api + worker (uploads, import/export files).
+`api_storage` volume mounted at `/app/storage` in api + worker (import/export files; media lives in
+the bucket, see "Media object storage").
 Postgres and Redis sit on the internal `data` network, which has no egress and no published ports.
 
 All three Next apps call the API **server-side** on the internal network (`http://api:3333`):
@@ -773,7 +774,7 @@ loses every order since that backup.
 - `db.dump`: `pg_dump --format=custom --compress=6` of the whole database, checked with `pg_restore --list`.
   The rows of derived recommendation tables (`backup/derived_tables.sh`: `product_stats`,
   `rec_shop_state`, `product_neighbors`) are left out; they are rebuilt from source data after a restore.
-- `storage.tar.gz`: the `api_storage` volume (uploads, imports, exports), checked with `tar -t`.
+- `storage.tar.gz`: the `api_storage` volume (imports, exports), checked with `tar -t`.
 - `SHA256SUMS`.
 - Encryption, **required**: `BACKUP_AGE_RECIPIENT` (age, preferred) or `BACKUP_GPG_RECIPIENT`.
 - Retention: 7 daily, 4 weekly (Sundays), 6 monthly (the 1st), all configurable.
@@ -841,9 +842,7 @@ S3-compatible bucket (ArvanCloud Object Storage). One bucket serves every shop; 
 5. CORS is not needed for `<img>` tags.
 
 Media is **not** in the nightly `storage.tar.gz` — protect it with the bucket's own versioning /
-replication, or mirror it with `rclone sync` to a second bucket. Moving an existing install off local
-disk: `node ace media:migrate-to-object-storage --dry-run`, then without `--dry-run`, then
-`--delete-local` once the new URLs are confirmed.
+replication, or mirror it with `rclone sync` to a second bucket.
 
 ## Storefront search
 
@@ -1240,7 +1239,7 @@ same DNS name.
   and `REDIS_MAXMEMORY` with the VPS size.
 - **API horizontally on one box**: `docker compose up -d --scale api=2`. Caddy round-robins the
   replicas automatically. The api is stateless (sessions are bearer tokens; cache, limiter and SSE
-  bus are in Redis; uploads are on the shared volume).
+  bus are in Redis; media is in the bucket; import/export files are on the shared volume).
 - **Storefront horizontally**: `docker compose up -d --scale web=2`. Replicas share page shells, cached
   data and cache busts through `cache-redis`; raise `CACHE_REDIS_MAXMEMORY` with the number of shops
   (a page shell is about 150–300 KB compressed).
@@ -1260,8 +1259,8 @@ same DNS name.
   Add PgBouncer (transaction mode is safe: tenant context uses `SET LOCAL` and every advisory lock
   is transaction-scoped) before you need more than about 300.
 - **Second server**: move Postgres to a managed or dedicated host first (point `DB_HOST` at it),
-  then the apps. Uploads need shared storage before the API runs on two hosts. The media service
-  writes to local disk today.
+  then the apps. Import and export files need shared storage before the API runs on two hosts;
+  media is already in the bucket.
 
 ## Incident checklist
 

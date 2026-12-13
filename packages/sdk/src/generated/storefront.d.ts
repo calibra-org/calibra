@@ -4203,7 +4203,7 @@ export interface components {
             font: string;
             /**
              * @description Absolute logo URL, or null to render a name-derived monogram.
-             * @example https://cdn.raayti.com/uploads/t1/2026/06/logo.svg
+             * @example https://media.raayti.com/tenants/1/media/2026/06/0f3c9a7d2b4e6f8091a2b3c4d5e6f708.svg
              */
             logoUrl: string | null;
             /** @description Absolute favicon URL, or null. */

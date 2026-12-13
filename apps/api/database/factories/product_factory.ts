@@ -6,6 +6,7 @@ import ProductBrand from "#models/product_brand";
 import ProductCategory from "#models/product_category";
 import ProductImage from "#models/product_image";
 import ProductTranslation from "#models/product_translation";
+import { publicUrlForKey, tenantMediaPrefix } from "#services/media_storage";
 import { testTenantId } from "#tests/helpers/tenant";
 
 /**
@@ -39,16 +40,19 @@ export const ProductBrandFactory = factory
     .build();
 
 export const MediaFactory = factory
-    .define(Media, async ({ faker }) => ({
-        tenantId: await testTenantId(),
-        kind: "image",
-        url: `http://localhost/uploads/test/${faker.string.uuid()}.jpg`,
-        mime: "image/jpeg",
-        width: 600,
-        height: 600,
-        alt: faker.commerce.productName(),
-        attributes: {},
-    }))
+    .define(Media, async ({ faker }) => {
+        const tenantId = await testTenantId();
+        return {
+            tenantId,
+            kind: "image",
+            url: publicUrlForKey(`${tenantMediaPrefix(tenantId)}/${faker.string.uuid()}.jpg`),
+            mime: "image/jpeg",
+            width: 600,
+            height: 600,
+            alt: faker.commerce.productName(),
+            attributes: {},
+        };
+    })
     .build();
 
 export const ProductFactory = factory
