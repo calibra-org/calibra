@@ -31,18 +31,14 @@ import { BadgePercent, Keyboard, MoreHorizontal, Plus, User } from "#/icons";
 import { orderCustomerIdentity } from "#/lib/customer-display";
 import { formatDateTime, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
-import { apiGet } from "#/lib/queries/api-client";
 import { useExportOrders, useMarkShipped, useOrderCounts, useOrdersList } from "#/lib/queries/orders";
 import { routes } from "#/lib/routes";
 import {
     dateFilterValueToTableViewFilter,
     type FacetColumnMap,
-    type LegacyParamSpec,
-    legacyId,
     scopeIdFrom,
     serializeDateFacetForUrl,
     type TableViewFilter,
-    useLegacyListParams,
     useListSort,
     useDateFacetValues,
     useFacetValuesFromQuery,
@@ -125,22 +121,6 @@ function toDayColumnFilter(filter: TableViewFilter): TableViewFilter {
     const day = (value: unknown) => (typeof value === "string" ? value.slice(0, 10) : value);
     return { ...filter, value: Array.isArray(filter.value) ? filter.value.map(day) : day(filter.value) } as TableViewFilter;
 }
-
-/**
- * Old links and bookmarks keep opening the orders they meant: `?customer_id=7` (customer pages) and
- * `?coupon=CODE` (the coupon page, which linked by code) become the grammar's scope once, on load.
- */
-const LEGACY_PARAMS: LegacyParamSpec = {
-    customer_id: legacyId("customer_id"),
-    coupon: async (code) => {
-        const payload = await apiGet<{ data: { id: number; code: string }[] }>("coupons", {
-            locale: "fa",
-            query: { "filter[]": `code:eq:${code}`, limit: 1 },
-        }).catch(() => null);
-        const id = payload?.data[0]?.id;
-        return id === undefined ? null : { field: "coupon_id", op: "in", value: [id] };
-    },
-};
 
 /** The record scopes an orders list can be narrowed to; neither is ever a toolbar chip. */
 const SCOPE_FIELDS = new Set(["customer_id", "coupon_id"]);
@@ -267,7 +247,6 @@ export function OrdersList() {
      * coupon page): a `customer_id` / `coupon_id` filter naming one record is a scope, shown by the
      * scope bar above the tabs and left with its «نمایش همه».
      */
-    useLegacyListParams(LEGACY_PARAMS);
     const customerScopeId = scopeIdFrom(tv.query.filter, "customer_id");
     const couponScopeId = scopeIdFrom(tv.query.filter, "coupon_id");
     const customerScope = useCustomerScopeRecord(customerScopeId);

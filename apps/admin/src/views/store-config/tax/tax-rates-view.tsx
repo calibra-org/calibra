@@ -44,7 +44,7 @@ import {
 } from "#/lib/queries/tax";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import { routes } from "#/lib/routes";
-import { type LegacyParamSpec, legacyId, scopeIdFrom, useLegacyListParams, useTableView } from "#/lib/table-view";
+import { scopeIdFrom, useTableView } from "#/lib/table-view";
 import { cn } from "#/lib/utils";
 
 import { TAX_TABS } from "./tax-tabs";
@@ -53,8 +53,6 @@ import { TAX_TABS } from "./tax-tabs";
 const NO_RATES: AdminTaxRate[] = [];
 
 /** The classes tab used to link here with `?class=<id>`; such links now open the grammar's scope. */
-const LEGACY_PARAMS: LegacyParamSpec = { class: legacyId("tax_class_id") };
-
 /** Select sentinel for "no restriction" — Select values must be non-empty strings. */
 const ANY = "__any__";
 
@@ -89,7 +87,6 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
      * the scope bar names it in place of the class select, with «نمایش همه» to go back to every rate.
      */
     const tv = useTableView();
-    useLegacyListParams(LEGACY_PARAMS);
     const classId = scopeIdFrom(tv.query.filter, "tax_class_id");
     const setClassId = useCallback(
         (next: number | null) => tv.setFilter(next === null ? [] : [{ field: "tax_class_id", op: "eq", value: next }]),

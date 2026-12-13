@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 
 import { routes } from "#/lib/routes";
 
-import { legacyId, translateLegacyListParams } from "./legacy-params";
 import { scopeFilter } from "./list-href";
 import { parseTableViewQuery } from "./serialize";
 
@@ -58,50 +57,5 @@ describe("links into a list (routes.<list>.generate)", () => {
 
     test("with nothing to narrow, it is the bare route", () => {
         expect(routes.orders.list.generate()).toBe("/orders");
-    });
-});
-
-describe("translateLegacyListParams", () => {
-    const reviews = { product: legacyId("product_id") };
-
-    test("turns an old ?product= into the grammar and drops the legacy key", async () => {
-        const next = await translateLegacyListParams("?product=1133", reviews);
-        expect(next).not.toBeNull();
-        const params = new URLSearchParams(next!);
-        expect(params.has("product")).toBe(false);
-        expect(parseTableViewQuery(params).filter).toEqual([{ field: "product_id", op: "in", value: [1133] }]);
-    });
-
-    test("returns null when the URL holds no legacy key, so nothing is rewritten", async () => {
-        expect(await translateLegacyListParams("?filter%5B%5D=rating%3Ain%3A5", reviews)).toBeNull();
-        expect(await translateLegacyListParams("", reviews)).toBeNull();
-    });
-
-    test("keeps the other filters and params, replaces a filter on the same field and resets the page", async () => {
-        const next = await translateLegacyListParams(
-            "?customer_id=7&filter%5B%5D=customer_id%3Aeq%3A3&filter%5B%5D=status%3Aeq%3Apending&page=4&sheets=x",
-            { customer_id: legacyId("customer_id") },
-        );
-        const params = new URLSearchParams(next!);
-        expect(params.get("sheets")).toBe("x");
-        expect(params.has("customer_id")).toBe(false);
-        const query = parseTableViewQuery(params);
-        expect(query.page).toBe(1);
-        expect(query.filter).toEqual([
-            { field: "status", op: "eq", value: "pending" },
-            { field: "customer_id", op: "in", value: [7] },
-        ]);
-    });
-
-    test("drops a value it cannot read instead of passing it on", async () => {
-        const next = await translateLegacyListParams("?product=abc", reviews);
-        expect(next).toBe("");
-    });
-
-    test("waits for an async resolver (a coupon named by its code)", async () => {
-        const next = await translateLegacyListParams("?coupon=SUMMER", {
-            coupon: async (code) => (code === "SUMMER" ? { field: "coupon_id", op: "in", value: [58] } : null),
-        });
-        expect(parseTableViewQuery(new URLSearchParams(next!)).filter).toEqual([{ field: "coupon_id", op: "in", value: [58] }]);
     });
 });

@@ -17,8 +17,6 @@ this module produces is the wire grammar that module consumes.
   grammar lives in `@raayti/shared/routes`), with `scopeFilter(field, id)` for a record scope
   (`scopeIdFrom` / `withoutScope` to read
   and leave one). `list-links.test.ts` rejects hand-built `?product=` style list links.
-- `legacy-params.ts` — `useLegacyListParams({ product: legacyId("product_id") })` rewrites a list's
-  old bookmarked params into the grammar once on load (`history.replaceState`).
 
 The list pages that compose a query manually (without `useDataTable`) use this module directly.
 

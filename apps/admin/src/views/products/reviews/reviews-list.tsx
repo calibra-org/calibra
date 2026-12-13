@@ -34,11 +34,8 @@ import { useReviewCountsByStatus, useReviewsList } from "#/lib/reviews/queries";
 import { routes } from "#/lib/routes";
 import {
     type FacetColumnMap,
-    type LegacyParamSpec,
-    legacyId,
     scopeIdFrom,
     useFacetValuesFromQuery,
-    useLegacyListParams,
     useListSort,
     useSetFacetValue,
     useTableView,
@@ -75,9 +72,6 @@ const FACET_COLUMN_MAP: FacetColumnMap = {
     product: { field: "product_id", op: "in" },
 };
 
-/** Old links and bookmarks (`?product=12`) open the product's reviews, rewritten into the grammar once. */
-const LEGACY_PARAMS: LegacyParamSpec = { product: legacyId("product_id") };
-
 /** Stable empty row list, so the merged rows and `pinPending` keep their identity while loading. */
 const NO_ROWS: AdminReview[] = [];
 
@@ -106,7 +100,6 @@ export function ReviewsList() {
      *  status tab is a real server status (`pending`/`approved`/`spam`/`trash`) in `filter[]`. */
     const tv = useTableView();
     const [q, setQ] = useState("");
-    useLegacyListParams(LEGACY_PARAMS);
 
     /**
      * One product's reviews (the product page's rating tile links here): `product_id` naming exactly
