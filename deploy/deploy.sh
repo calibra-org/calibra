@@ -227,6 +227,14 @@ caddy_up() {
         fi
         log "caddy: same binary under the new tag — keeping the running edge"
     fi
+    # A single-file bind mount pins the inode it was started with, and a sync that replaces the file
+    # (remote.sh, an editor's rename) leaves the container reading the old one, so `caddy reload`
+    # would silently reload the old config. Recreate when the edge sees a different Caddyfile.
+    if [ "$(docker exec "$id" sha256sum /etc/caddy/Caddyfile 2>/dev/null | awk '{print $1}')" != "$(sha256sum caddy/Caddyfile | awk '{print $1}')" ]; then
+        log "caddy: the edge holds a stale Caddyfile — recreating it (a few seconds without it)"
+        docker compose up -d --no-deps --force-recreate --wait --wait-timeout 120 caddy || log "WARNING: caddy is not healthy yet — the health gate decides"
+        return 0
+    fi
     docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 &&
         log "caddy: config reloaded" || log "WARNING: caddy reload failed — the edge keeps its previous config (docker compose logs caddy)"
 }
