@@ -21,7 +21,6 @@ describe("API error mapping", () => {
         [409, envelope("E_MCP_PLAN_STALE"), "PLAN_INVALID"],
         [409, envelope("E_IDEMPOTENCY_IN_FLIGHT"), "IN_PROGRESS"],
         [409, envelope("product_concurrent_edit"), "STALE"],
-        [410, envelope("E_MOVED_TO_COMPOSER"), "USE_DRAFT"],
         [422, envelope("E_MCP_FIELD_FORBIDDEN", { field: "description", reason: "dlp" }), "FIELD_NOT_ALLOWED"],
         [422, envelope("E_MCP_FIELD_FORBIDDEN", { field: "to_status", reason: "phase_2" }), "PHASE_2"],
         [422, envelope("E_VALIDATION", { field: "name" }), "INVALID_INPUT"],

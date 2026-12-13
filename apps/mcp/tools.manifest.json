@@ -148,7 +148,7 @@
         "access": "read",
         "tier": 0,
         "capability": "catalog.manage",
-        "apiRoutes": ["admin.bannerPlacements.index", "admin.banners.index", "admin.collections.index", "admin.deals.index"]
+        "apiRoutes": ["admin.collections.index", "admin.deals.index"]
     },
     {
         "name": "merchandising_upsert",

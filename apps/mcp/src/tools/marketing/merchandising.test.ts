@@ -38,31 +38,6 @@ describe("merchandising_list", () => {
         expect(second.next_cursor).toBeNull();
     });
 
-    it("lists banner placements, then one placement's banners, read-only", async () => {
-        const api = stubApi({
-            "admin.bannerPlacements.index": { data: [{ key: "home_hero", banner_count: 2, live_count: 1 }] },
-            "admin.banners.index": (request: ApiRequest) => {
-                expect(request.query).toEqual({ placement: "home_hero" });
-                return {
-                    data: [
-                        {
-                            id: 1,
-                            is_active: true,
-                            status: "live",
-                            position: 0,
-                            translations: [{ locale: "fa", title: "حراج زمستانه" }],
-                        },
-                    ],
-                };
-            },
-        });
-        const placements = await runOk(merchandisingList, { kind: "banner" }, makeCtx(api));
-        expect(placements.items[0]).toMatchObject({ id: "home_hero", banner_count: 2, live_count: 1 });
-        expect(placements.note).toContain("draft_update");
-        const banners = await runOk(merchandisingList, { kind: "banner", placement: "home_hero" }, makeCtx(api));
-        expect(banners.items[0]).toMatchObject({ id: 1, name: "حراج زمستانه", status: "live" });
-    });
-
     it("refuses a status filter on collections", async () => {
         await expect(
             merchandisingList.handler({ kind: "collection", status: "live" }, makeCtx(stubApi({}))),

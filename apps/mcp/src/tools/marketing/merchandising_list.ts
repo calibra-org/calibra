@@ -11,24 +11,17 @@ import type { ToolContext, ToolDefinition } from "../types";
 import { localPage, type Row, rowsOf, windowOf, windowOutput } from "./shared";
 
 /**
- * `merchandising_list` (`docs/mcp.md` §5.6): deals (پیشنهاد ویژه), collections (مجموعه) and banners,
- * in display order. Banners are read only: they are sections of the storefront design, changed with
- * `draft_update`. Without `placement`, the banner kind lists the placements and their counts.
+ * `merchandising_list` (`docs/mcp.md` §5.6): deals (پیشنهاد ویژه) and collections (مجموعه), in
+ * display order. Banners are slides of the storefront design, read with `draft_get`.
  */
 
-const KINDS = ["deal", "collection", "banner"] as const;
+const KINDS = ["deal", "collection"] as const;
 const DEAL_STATUSES = ["live", "scheduled", "sold_out", "ended", "inactive"] as const;
 
 const input = z
     .object({
         kind: z.enum(KINDS),
         status: z.enum(DEAL_STATUSES).optional().describe("Deals only: live, scheduled, sold_out, ended or inactive."),
-        placement: z
-            .string()
-            .trim()
-            .regex(/^[a-z0-9_]{1,40}$/)
-            .optional()
-            .describe("Banners only: a placement key; omit to list the placements."),
         limit: limitInput(),
         cursor: cursorInput,
     })
@@ -51,8 +44,6 @@ const item = z.object({
     product_count: z.number().optional(),
     is_public: z.boolean().optional(),
     show_on_home: z.boolean().optional(),
-    banner_count: z.number().optional(),
-    live_count: z.number().optional(),
 });
 type Item = z.infer<typeof item>;
 
@@ -63,7 +54,6 @@ const output = z.object({
     counts: z.record(z.string(), z.number()).optional(),
     next_cursor: z.string().nullable(),
     admin_url: z.string(),
-    note: z.string().optional(),
 });
 type Output = z.infer<typeof output>;
 
@@ -104,34 +94,6 @@ function collectionOf(row: Row): Item {
     };
 }
 
-/** The Persian title of a banner (its translations), else any title. */
-function bannerTitle(row: Row): string | null {
-    const translations = Array.isArray(row.translations) ? (row.translations as Row[]) : [];
-    const fa = translations.find((entry) => entry.locale === "fa") ?? translations[0];
-    return fa === undefined ? null : text(fa.title);
-}
-
-function bannerOf(row: Row, context: ShopContext): Item {
-    return {
-        id: num(row.id) ?? 0,
-        name: bannerTitle(row) ?? `#${num(row.id) ?? 0}`,
-        status: text(row.status) ?? "unknown",
-        active: row.is_active === true,
-        position: num(row.position),
-        window: windowOf(row.starts_at, row.ends_at, context),
-    };
-}
-
-function placementOf(row: Row): Item {
-    const key = text(row.key) ?? "";
-    return {
-        id: key,
-        name: key,
-        banner_count: num(row.banner_count) ?? 0,
-        live_count: num(row.live_count) ?? 0,
-    };
-}
-
 async function load(
     ctx: ToolContext,
     args: z.infer<typeof input>,
@@ -151,34 +113,15 @@ async function load(
         );
         return { rows: rowsOf(response.data).map((row) => dealOf(row, context)), counts };
     }
-    if (args.kind === "collection") {
-        const response = await ctx.api.request({
-            route: "admin.collections.index",
-            method: "GET",
-            path: "/api/v1/admin/collections",
-        });
-        return { rows: rowsOf(response.data).map(collectionOf) };
-    }
-    if (args.placement === undefined) {
-        const response = await ctx.api.request({
-            route: "admin.bannerPlacements.index",
-            method: "GET",
-            path: "/api/v1/admin/banner-placements",
-        });
-        return { rows: rowsOf(response.data).map(placementOf) };
-    }
     const response = await ctx.api.request({
-        route: "admin.banners.index",
+        route: "admin.collections.index",
         method: "GET",
-        path: "/api/v1/admin/banners",
-        query: { placement: args.placement },
+        path: "/api/v1/admin/collections",
     });
-    return { rows: rowsOf(response.data).map((row) => bannerOf(row, context)) };
+    return { rows: rowsOf(response.data).map(collectionOf) };
 }
 
 function lineOf(entry: Item): string {
-    if (entry.banner_count !== undefined)
-        return `- placement ${entry.id} «${entry.name}»: ${entry.live_count} live of ${entry.banner_count}`;
     if (entry.product_count !== undefined)
         return `- ${entry.id} «${entry.name}» (${entry.type}, ${entry.product_count} products)`;
     const price = entry.deal_price?.display === undefined ? "" : ` ${entry.deal_price.display}`;
@@ -187,9 +130,9 @@ function lineOf(entry: Item): string {
 
 export const merchandisingList: ToolDefinition<typeof input, typeof output> = {
     name: "merchandising_list",
-    title: "List deals, collections or banners",
+    title: "List deals or collections",
     description:
-        "List deals / پیشنهاد ویژه, collections / مجموعه‌ها or storefront banners / بنر in display order, with status, window and prices. Banners are read-only here: change them in the design draft (draft_update).",
+        "List deals / پیشنهاد ویژه or collections / مجموعه‌ها in display order, with status, window and prices. Storefront banners / بنر are slides of the design draft (draft_get).",
     toolset: "marketing",
     access: "read",
     capability: "catalog.manage",
@@ -197,7 +140,7 @@ export const merchandisingList: ToolDefinition<typeof input, typeof output> = {
     annotations: READ_ANNOTATIONS,
     input,
     output,
-    apiRoutes: ["admin.deals.index", "admin.collections.index", "admin.banners.index", "admin.bannerPlacements.index"],
+    apiRoutes: ["admin.deals.index", "admin.collections.index"],
     async handler(args, ctx) {
         if (args.status !== undefined && args.kind !== "deal") {
             throw toolError("INVALID_INPUT", "status filters deals only.", { field: "status" });
@@ -206,9 +149,7 @@ export const merchandisingList: ToolDefinition<typeof input, typeof output> = {
         const { cursor, limit, ...filters } = args;
         const loaded = await load(ctx, args, context);
         const page = localPage(loaded.rows, { cursor, limit }, filters);
-        const adminUrl = ctx.adminUrl(
-            adminPath(args.kind === "collection" ? "collections" : args.kind === "deal" ? "deals" : "design"),
-        );
+        const adminUrl = ctx.adminUrl(adminPath(args.kind === "collection" ? "collections" : "deals"));
         const out: Output = {
             kind: args.kind,
             items: page.items,
@@ -217,10 +158,8 @@ export const merchandisingList: ToolDefinition<typeof input, typeof output> = {
             admin_url: adminUrl,
         };
         if (loaded.counts !== undefined) out.counts = loaded.counts;
-        if (args.kind === "banner")
-            out.note = "Banners are sections of the storefront design: change them with draft_get / draft_update.";
         const head =
             page.total === 0 ? `No ${args.kind}s.` : `${page.items.length} of ${page.total} ${args.kind}(s), in display order.`;
-        return ok(out, [head, ...page.items.slice(0, 15).map(lineOf), out.note ?? ""].filter((line) => line !== "").join("\n"));
+        return ok(out, [head, ...page.items.slice(0, 15).map(lineOf)].join("\n"));
     },
 };

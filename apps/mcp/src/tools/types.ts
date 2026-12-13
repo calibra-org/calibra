@@ -121,7 +121,6 @@ export type ToolErrorCode =
     | "PLAN_INVALID"
     | "IN_PROGRESS"
     | "STALE"
-    | "USE_DRAFT"
     | "INVALID_INPUT"
     | "FIELD_NOT_ALLOWED"
     | "LOCKED"

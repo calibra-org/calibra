@@ -50,7 +50,6 @@ export const FIX: Readonly<Record<ToolErrorCode, string>> = {
     PLAN_INVALID: "Run the preview again.",
     IN_PROGRESS: "The same request is still running; check again shortly.",
     STALE: "Someone changed it; read it again and reapply.",
-    USE_DRAFT: "Banners are edited in the storefront design draft.",
     INVALID_INPUT: "Fix the named field and call the tool again.",
     FIELD_NOT_ALLOWED: "This field can only be set in the dashboard.",
     LOCKED: "{name} is editing; try later.",
@@ -190,7 +189,6 @@ function mapFailure(failure: ApiFailure, context: MapContext): ToolError {
     if (status === 409) return mapConflict(code, message, entry);
 
     if (status === 410) {
-        if (code === "E_MOVED_TO_COMPOSER") return toolError("USE_DRAFT", message);
         if (code === "E_MCP_PLAN_EXPIRED") return toolError("PLAN_INVALID", message);
         return toolError("NOT_FOUND", message);
     }
