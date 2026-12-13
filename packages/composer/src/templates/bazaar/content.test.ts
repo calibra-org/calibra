@@ -40,7 +40,7 @@ describe("the bazaar content page", () => {
         }
     });
 
-    it("never accepts legacy placements, product / category built-ins (but cat_text) or footer blocks", () => {
+    it("never accepts the home banner sections, product / category built-ins (but cat_text) or footer blocks", () => {
         for (const type of ["hero", "promo_tiles", "banner_pair"]) expect(main.accepts).not.toContain(`bazaar.${type}`);
         for (const type of main.accepts) {
             expect(type.startsWith("bazaar.pdp_"), type).toBe(false);

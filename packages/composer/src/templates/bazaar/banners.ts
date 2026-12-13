@@ -1,4 +1,4 @@
-import type { FieldDefinition, SlidesField } from "../../core/fields";
+import type { SlidesField } from "../../core/fields";
 import { type HintRule, preferFirst } from "../../core/hints";
 import { CONTENT_PAGE, type SectionDefinition } from "../../core/manifest";
 import type { Slide } from "../../core/types";
@@ -7,21 +7,10 @@ import { defineSection, dividerFields, widthField } from "./shared";
 
 /**
  * The bazaar's banner-bearing sections (owned by the banners builder after Foundation). Each carries
- * a `slides` field and, in the shipped default composition, a hidden `source` pointing at the shop's
- * legacy `banners` placement: the renderer reads that placement exactly as before until the merchant
- * first edits the section's slides (adoption copies them into the design).
+ * a `slides` field: the merchant's banners live in the design itself. A fresh section starts with no
+ * slides; then the hero shows its generated product slides, a banner pair its automatic category
+ * discounts, and the promo tiles and image banner show nothing to shoppers.
  */
-
-/** The legacy placements a banner section can still read from (`/storefront/placements`). */
-export const LEGACY_PLACEMENTS = ["home_hero", "home_promo", "home_duo_1", "home_duo_2"];
-
-const source: FieldDefinition = {
-    key: "source",
-    kind: "legacy_source",
-    label: "composer.fields.source",
-    hidden: true,
-    placements: LEGACY_PLACEMENTS,
-};
 
 /** Where a slide stands at `now`: shown, waiting for its start, past its end, or switched off. */
 export type SlideStatus = "live" | "scheduled" | "ended" | "off";
@@ -40,12 +29,6 @@ export function liveSlides<T extends Pick<Slide, "active" | "starts_at" | "ends_
     return slides.filter((slide) => slideStatus(slide, now) === "live");
 }
 
-/** Whether a banner section reads its own slides (no legacy placement left to read). */
-export function readsOwnSlides(settings: Record<string, unknown>): boolean {
-    const legacy = settings.source as { legacy_placement?: string } | null | undefined;
-    return !legacy?.legacy_placement;
-}
-
 function slideCount(settings: Record<string, unknown>): number {
     return Array.isArray(settings.slides) ? settings.slides.length : 0;
 }
@@ -57,7 +40,7 @@ function slideCount(settings: Record<string, unknown>): number {
 const emptySlides =
     (name: string, unless?: (settings: Record<string, unknown>) => boolean): HintRule =>
     ({ section }) =>
-        readsOwnSlides(section.settings) && slideCount(section.settings) === 0 && !unless?.(section.settings)
+        slideCount(section.settings) === 0 && !unless?.(section.settings)
             ? {
                   id: "slides_empty",
                   level: "warning",
@@ -71,7 +54,7 @@ const fewSlides =
     (name: string, min: number): HintRule =>
     ({ section }) => {
         const count = slideCount(section.settings);
-        return readsOwnSlides(section.settings) && count > 0 && count < min
+        return count > 0 && count < min
             ? {
                   id: "slides_few",
                   level: "tip",
@@ -91,7 +74,6 @@ export const HERO = defineSection("hero", {
     icon: "GalleryHorizontal",
     position: "first",
     settings: [
-        source,
         {
             key: "slides",
             kind: "slides",
@@ -127,7 +109,6 @@ export const PROMO_TILES = defineSection("promo_tiles", {
     icon: "LayoutGrid",
     limits: { maxPerPage: 3, duplicable: true },
     settings: [
-        source,
         {
             key: "slides",
             kind: "slides",
@@ -150,7 +131,6 @@ export const BANNER_PAIR = defineSection("banner_pair", {
     icon: "Columns2",
     limits: { maxPerPage: 4, duplicable: true },
     settings: [
-        source,
         {
             key: "slides",
             kind: "slides",
@@ -178,8 +158,8 @@ export const BANNER_PAIR = defineSection("banner_pair", {
 });
 
 /**
- * One full-width image with a link (a seasonal campaign, a brand story). Gallery-only: it has no
- * legacy placement, so a new one starts empty and the merchant drops its artwork in.
+ * One full-width image with a link (a seasonal campaign, a brand story). Gallery-only: a new one
+ * starts empty and the merchant drops its artwork in.
  */
 export const IMAGE_BANNER = defineSection("image_banner", {
     pages: ["home", CONTENT_PAGE],

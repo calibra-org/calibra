@@ -261,8 +261,8 @@ export const SPACER = content("spacer", {
 export const CONTENT_SECTIONS: SectionDefinition[] = [PAGE_HEADING, RICH_TEXT, FAQ, CONTACT_DETAILS, SPACER];
 
 /**
- * Existing bazaar sections a content page may also use. Not allowed: the legacy placements (`hero`,
- * `promo_tiles`, `banner_pair`), product and category built-ins (they need a product or a category;
+ * Existing bazaar sections a content page may also use. Not allowed: the home's banner sections
+ * (`hero`, `promo_tiles`, `banner_pair`), product and category built-ins (they need a product or a category;
  * `cat_text` reads none, so it is reused) and footer blocks (site scope only).
  */
 export const CONTENT_REUSED: SectionDefinition[] = [

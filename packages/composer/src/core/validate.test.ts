@@ -127,7 +127,7 @@ describe("write validation", () => {
     it("validates slide text, links, schedules and media references", async () => {
         const doc = fresh();
         const slide = { id: "sl_one1", image: { media_id: 5 }, link: "javascript:alert(1)", alt: { fa: "<b>x</b>" } };
-        main(doc)[0]!.settings = { ...main(doc)[0]!.settings, source: null, slides: [slide] };
+        main(doc)[0]!.settings = { ...main(doc)[0]!.settings, slides: [slide] };
         expect(codes(doc)).toEqual(expect.arrayContaining(["link_invalid", "text_html"]));
 
         main(doc)[0]!.settings.slides = [
@@ -167,7 +167,6 @@ describe("structured links", () => {
         const doc = fresh();
         main(doc)[0]!.settings = {
             ...main(doc)[0]!.settings,
-            source: null,
             slides: [{ id: "sl_one1", image: { media_id: 5 }, link, alt: { fa: "بنر" } }],
         };
         return doc;

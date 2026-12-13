@@ -20,7 +20,7 @@ function slide(id: string, extra: Partial<Slide> = {}): Slide {
 function withHeroSlides(slides: unknown[]): DesignDocument {
     const doc = fresh();
     const hero = main(doc)[0]!;
-    hero.settings = { ...hero.settings, source: null, slides };
+    hero.settings = { ...hero.settings, slides };
     return doc;
 }
 
@@ -113,7 +113,7 @@ describe("banner hints", () => {
         expect(hintIds(withHeroSlides([slide("sl_one111")]), "d_hero")).toContain("slides_few");
     });
 
-    it("says nothing about a hero still reading the legacy placement", () => {
+    it("says nothing about a fresh hero: its product slides stand in", () => {
         expect(hintIds(fresh(), "d_hero")).not.toContain("slides_few");
         expect(hintIds(fresh(), "d_hero")).not.toContain("slides_empty");
     });

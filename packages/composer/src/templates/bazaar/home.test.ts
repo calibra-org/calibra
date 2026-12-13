@@ -115,7 +115,7 @@ describe("home defaults are today's home", () => {
             const definition = manifest.sections[section.type]!;
             const defaults = settingsDefaults(definition.settings);
             for (const [key, value] of Object.entries(defaults)) {
-                if (key === "source" || key.startsWith("divider_")) continue;
+                if (key.startsWith("divider_")) continue;
                 expect(section.settings[key], `${section.type}.${key}`).toEqual(value);
             }
         }
@@ -145,7 +145,6 @@ describe("home defaults are today's home", () => {
     it("a design stored before these settings existed reads back with the defaults", () => {
         const doc = fresh();
         for (const section of main(doc)) {
-            if (section.settings.source) continue;
             const { divider_before, divider_after } = section.settings;
             section.settings = { divider_before, divider_after };
         }
@@ -292,8 +291,11 @@ describe("home hints", () => {
             (h) => h.id,
         );
 
-    it("the default home raises no section hints", () => {
-        expect(runHints(fresh(), manifest, "home").sections).toEqual([]);
+    it("the default home asks only for the promo tiles' first banner", () => {
+        const sections = runHints(fresh(), manifest, "home").sections;
+        expect(sections.map((entry) => [entry.sectionId, entry.hints.map((hint) => hint.id)])).toEqual([
+            ["d_promo_tiles", ["slides_empty"]],
+        ]);
     });
 
     it("asks to pick the collection, then warns when it is empty or picked twice", () => {

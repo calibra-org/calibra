@@ -22,7 +22,7 @@ interface FieldBase {
     required?: boolean;
     /** Show the control only when another field of the same section has this value. */
     visibleWhen?: { field: string; equals: unknown };
-    /** Never shown in the settings panel (bookkeeping values like a legacy banner source). */
+    /** Never shown in the settings panel (bookkeeping values). */
     hidden?: boolean;
 }
 
@@ -136,15 +136,6 @@ export interface IconItemsField extends FieldBase {
 }
 
 /**
- * Bookkeeping: a banner section still reading the shop's legacy `banners` placement
- * (`{ legacy_placement }`) until the merchant first edits its slides. Always `hidden`.
- */
-export interface LegacySourceField extends FieldBase {
-    kind: "legacy_source";
-    placements: string[];
-}
-
-/**
  * Footer link columns: each column has a title and an ordered list of structured links (each link
  * may carry its own label; without one the target's name shows), or takes the shop's top
  * categories automatically (`source: "top_categories"`). Columns and links are reordered by drag
@@ -232,7 +223,6 @@ export type FieldDefinition =
     | ImageField
     | SlidesField
     | IconItemsField
-    | LegacySourceField
     | LinkColumnsField
     | PhonesField
     | EmailField
@@ -294,7 +284,6 @@ export function fieldDefault(field: FieldDefinition): unknown {
         case "collection":
         case "category":
         case "image":
-        case "legacy_source":
             return null;
     }
 }
@@ -348,7 +337,6 @@ export interface FieldCheck {
 const localizedShape = z.object({ fa: z.string().nullable(), en: z.string().nullable().optional() });
 const refShape = z.object({ id: z.number().int().positive() });
 const mediaShape = z.object({ media_id: z.number().int().positive() });
-const legacyShape = z.object({ legacy_placement: z.string() });
 const slideShape = z.object({
     id: z.string(),
     image: mediaShape,
@@ -743,15 +731,6 @@ export function checkField(
             }
             refs.media.push({ id: parsed.data.media_id, path });
             return done({ media_id: parsed.data.media_id });
-        }
-        case "legacy_source": {
-            if (raw === null) return done(null);
-            const parsed = legacyShape.safeParse(raw);
-            if (!parsed.success || !field.placements.includes(parsed.data.legacy_placement)) {
-                errors.push(issue("setting_invalid", path));
-                return done(null);
-            }
-            return done({ legacy_placement: parsed.data.legacy_placement });
         }
         case "icon_items": {
             if (!Array.isArray(raw)) {

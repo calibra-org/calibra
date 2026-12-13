@@ -774,17 +774,17 @@ export const HOME_PAGE: PageDefinition = {
     defaultComposition: () => ({
         zones: {
             main: [
-                instance("d_hero", HERO, { source: { legacy_placement: "home_hero" } }),
+                instance("d_hero", HERO),
                 instance("d_promo_strip", PROMO_STRIP),
                 instance("d_shortcuts", SHORTCUTS),
                 instance("d_deals_rail", DEALS_RAIL),
-                instance("d_promo_tiles", PROMO_TILES, { source: { legacy_placement: "home_promo" } }),
+                instance("d_promo_tiles", PROMO_TILES),
                 instance("d_offer_grids", OFFER_GRIDS),
-                instance("d_pair_upper", BANNER_PAIR, { source: { legacy_placement: "home_duo_1" } }),
+                instance("d_pair_upper", BANNER_PAIR),
                 instance("d_category_tiles", CATEGORY_TILES, { divider_before: BAND }),
                 instance("d_best_sellers", BEST_SELLERS, { divider_before: BAND }),
                 instance("d_category_rails", CATEGORY_RAILS),
-                instance("d_pair_lower", BANNER_PAIR, { source: { legacy_placement: "home_duo_2" } }),
+                instance("d_pair_lower", BANNER_PAIR),
                 instance("d_home_collections", HOME_COLLECTIONS),
                 instance("d_top_rated", TOP_RATED),
                 instance("d_brands", BRANDS, { divider_before: BAND, divider_after: BAND }),
