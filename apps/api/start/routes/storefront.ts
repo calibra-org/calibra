@@ -5,7 +5,6 @@ import { recsPersonalLimiter } from "#start/limiter";
 
 const StorefrontTenantController = () => import("#controllers/storefront/tenant_controller");
 const CheckoutOptionsController = () => import("#controllers/storefront/checkout_options_controller");
-const StorefrontPlacementsController = () => import("#controllers/storefront/placements_controller");
 const VisitsController = () => import("#controllers/storefront/visits_controller");
 const VitalsController = () => import("#controllers/storefront/vitals_controller");
 const RecsController = () => import("#controllers/storefront/recs_controller");
@@ -13,7 +12,6 @@ const RecsController = () => import("#controllers/storefront/recs_controller");
 router
     .group(() => {
         router.get("/tenant", [StorefrontTenantController, "show"]).as("storefront.tenant.show");
-        router.get("/placements", [StorefrontPlacementsController, "index"]).as("storefront.placements.index");
         router.get("/regions", [CheckoutOptionsController, "regions"]).as("storefront.regions.index");
         router.get("/regions/:id/cities", [CheckoutOptionsController, "cities"]).as("storefront.regions.cities");
         router.get("/shipping-estimate", [CheckoutOptionsController, "shippingEstimate"]).as("storefront.shipping_estimate");

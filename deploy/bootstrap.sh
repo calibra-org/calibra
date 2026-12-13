@@ -1243,6 +1243,7 @@ step_volta() {
         dk="$(psql_q "select count(*) from products where tenant_id = $id and sku like 'DK-%' and deleted_at is null")" || dk=0
         if [ "${dk:-0}" -gt 0 ]; then
             ok "Volta is seeded ($dk products) — https://dashboard.$DOMAIN/$VOLTA_SLUG"
+            volta_ace dev:demo-banners --slug="$VOLTA_SLUG" || warn "dev:demo-banners failed"
             volta_ace dev:demo-notifications --slug="$VOLTA_SLUG" || warn "dev:demo-notifications failed"
             [ -f "$creds" ] && CRED_FILES+=("$creds")
             return 0

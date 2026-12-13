@@ -150,7 +150,6 @@ function everyStorefrontTag(tenantId: TenantId): string[] {
         CacheTags.shippingZones(tenantId),
         CacheTags.currency(tenantId),
         CacheTags.storefrontTenant(tenantId),
-        CacheTags.storefrontBanners(tenantId),
         CacheTags.storefrontDesign(tenantId),
         CacheTags.storefrontPageIndex(tenantId),
         CacheTags.storefrontPageRefs(tenantId),
@@ -256,7 +255,7 @@ export const CacheInvalidation = {
 
     /**
      * A media row was edited (alt text) or deleted. Its URL and alt are embedded in product payloads,
-     * category and brand images, banners and the published design's resolved refs.
+     * category and brand images and the published design's resolved refs.
      */
     mediaChanged: async (tenantId: TenantId, productIds: ReadonlyArray<ProductId>): Promise<void> => {
         await bustAfterCommit([
@@ -264,7 +263,6 @@ export const CacheInvalidation = {
             ...productTags(tenantId, productIds),
             CacheTags.catalogCategories(tenantId),
             CacheTags.catalogTaxonomy(tenantId),
-            CacheTags.storefrontBanners(tenantId),
             ...refTags(tenantId),
         ]);
     },
@@ -347,16 +345,11 @@ export const CacheInvalidation = {
     },
 
     /**
-     * A Composer design was published or restored: the published design, the tenant profile (publish
-     * projects the theme into the public branding) and the banner placements (slides live in the
-     * design now).
+     * A Composer design was published or restored: the published design and the tenant profile
+     * (publish projects the theme into the public branding).
      */
     designPublished: async (tenantId: TenantId): Promise<void> => {
-        await bustAfterCommit([
-            CacheTags.storefrontDesign(tenantId),
-            CacheTags.storefrontTenant(tenantId),
-            CacheTags.storefrontBanners(tenantId),
-        ]);
+        await bustAfterCommit([CacheTags.storefrontDesign(tenantId), CacheTags.storefrontTenant(tenantId)]);
     },
 
     /**
@@ -370,12 +363,12 @@ export const CacheInvalidation = {
     /**
      * A content page body went live (publish, restore, scheduled run): its payload and the sitemap
      * (`lastmod`). When the publish changed whether the page is live (first publish, `show: true`)
-     * its links in the design, banners and other pages start resolving, and the index changes.
+     * its links in the design and other pages start resolving, and the index changes.
      */
     pagePublished: async (tenantId: TenantId, pageId: number | bigint, options: { livenessChanged: boolean }): Promise<void> => {
         const tags = [...pageTags(tenantId, [pageId]), CacheTags.storefrontSitemap(tenantId)];
         if (options.livenessChanged) {
-            tags.push(CacheTags.storefrontPageIndex(tenantId), CacheTags.storefrontBanners(tenantId), ...refTags(tenantId));
+            tags.push(CacheTags.storefrontPageIndex(tenantId), ...refTags(tenantId));
         }
         await bustAfterCommit(tags);
     },
@@ -383,7 +376,7 @@ export const CacheInvalidation = {
     /**
      * Pages' meta changed. SEO / noindex / OG image only: their payloads and the sitemap.
      * `linkAffecting` (slug, title, visibility, trash, restore, delete, create): links to them
-     * resolve differently everywhere, so also the index, the design, the banners and every page
+     * resolve differently everywhere, so also the index, the design and every page
      * payload (`pagerefs`).
      */
     pagesChanged: async (
@@ -393,7 +386,7 @@ export const CacheInvalidation = {
     ): Promise<void> => {
         const tags = [...pageTags(tenantId, pageIds), CacheTags.storefrontSitemap(tenantId)];
         if (options.linkAffecting) {
-            tags.push(CacheTags.storefrontPageIndex(tenantId), CacheTags.storefrontBanners(tenantId), ...refTags(tenantId));
+            tags.push(CacheTags.storefrontPageIndex(tenantId), ...refTags(tenantId));
         }
         await bustAfterCommit(tags);
     },
@@ -401,11 +394,6 @@ export const CacheInvalidation = {
     /** The shop's General settings address changed: `contact_details` shows it on content pages. */
     storeAddressChanged: async (tenantId: TenantId): Promise<void> => {
         await bustAfterCommit([CacheTags.storefrontPageRefs(tenantId)]);
-    },
-
-    /** Merchandising banner write (create, edit, toggle, reorder, delete). */
-    bannersChanged: async (tenantId: TenantId): Promise<void> => {
-        await bustAfterCommit([CacheTags.storefrontBanners(tenantId)]);
     },
 
     /** The shop's display-currency settings changed (General settings → currency / price format). */

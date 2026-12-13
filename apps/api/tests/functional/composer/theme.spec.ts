@@ -206,29 +206,3 @@ test.group("Composer theme ↔ branding", (group) => {
         res.assertStatus(403);
     });
 });
-
-test.group("Admin branding PATCH (retired)", (group) => {
-    group.each.setup(async () => {
-        const truncate = await testUtils.db().truncate();
-        await truncate();
-        await new SettingsService().clearCache();
-    });
-
-    test("answers 410 E_MOVED_TO_COMPOSER and writes nothing", async ({ client, assert }) => {
-        const admin = await createOwner();
-        const res = await client
-            .patch("/api/v1/admin/settings/branding")
-            .loginAs(admin)
-            .json({ name: "Bypass", palette: { accent: "oklch(64% 0.16 45)" } });
-        res.assertStatus(410);
-        res.assertAgainstApiSpec();
-        assert.equal((res.body() as { errors: Array<{ code: string }> }).errors[0]!.code, "E_MOVED_TO_COMPOSER");
-        assert.isNull(await brandingRow("palette_accent"));
-        assert.notEqual(await brandingRow("name"), "Bypass");
-        assert.equal(await auditCount("settings.branding.patch"), 0);
-    });
-
-    test("still requires a signed-in admin", async ({ client }) => {
-        (await client.patch("/api/v1/admin/settings/branding").json({})).assertStatus(401);
-    });
-});

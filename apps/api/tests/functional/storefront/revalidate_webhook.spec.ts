@@ -214,7 +214,7 @@ test.group("Storefront revalidation webhook", (group) => {
 
     test("a failed POST is retried by the job with the same id; a refused one is not", async ({ assert }) => {
         statuses = [503, 204];
-        await CacheInvalidation.bannersChanged(TEST_TENANT_ID);
+        await CacheInvalidation.storeAddressChanged(TEST_TENANT_ID);
         await drainStorefrontRevalidation();
         /** The retry job is dispatched 1 s later; the sync driver runs it in-process after that delay. */
         for (let waited = 0; sent.length < 2 && waited < 5000; waited += 50) {
@@ -222,11 +222,11 @@ test.group("Storefront revalidation webhook", (group) => {
         }
         assert.lengthOf(sent, 2, "first attempt + one retry");
         assert.equal(sent[0]!.body.id, sent[1]!.body.id, "a retry keeps the id so the receiver can dedupe");
-        assert.deepEqual(sent[1]!.body.tags, [`t:${TEST_TENANT_SLUG}:banners`]);
+        assert.deepEqual(sent[1]!.body.tags, [`t:${TEST_TENANT_SLUG}:pagerefs`]);
 
         sent.length = 0;
         statuses = [401];
-        await CacheInvalidation.bannersChanged(TEST_TENANT_ID);
+        await CacheInvalidation.storeAddressChanged(TEST_TENANT_ID);
         await drainStorefrontRevalidation();
         assert.lengthOf(sent, 1, "a 4xx is a contract or secret mismatch, never retried");
     });

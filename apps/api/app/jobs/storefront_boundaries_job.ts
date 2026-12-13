@@ -12,7 +12,7 @@ const DEFAULT_LOOKBACK_MS = 2 * 60_000;
 
 /**
  * Every minute (`storefront-boundaries`, see `start/schedules.ts`): revalidates the storefront tags
- * of sale windows, deals, banners and Composer slides that opened or closed since the previous run
+ * of sale windows, deals and Composer slides that opened or closed since the previous run
  * (`#services/storefront_revalidate/boundaries`). The window is `(watermark, now]`, so consecutive
  * runs never send a boundary twice; a lock keeps two workers from sweeping the same window. Rides
  * the `messages` queue because every worker runs it (like the other sweeps).

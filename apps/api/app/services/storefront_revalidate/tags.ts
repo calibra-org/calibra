@@ -18,7 +18,6 @@ export type StorefrontTagKind =
     | "taxonomy"
     | "deals"
     | "collections"
-    | "banners"
     | "shipping"
     | "pages"
     | "pagerefs"
@@ -78,8 +77,6 @@ function kindsForApiTag(rest: string): StorefrontTagKind[] {
         case "currency:config":
         case "storefront:tenant":
             return ["tenant"];
-        case "storefront:banners":
-            return ["banners"];
         case "storefront:design":
             return ["design"];
         case "storefront:pages":

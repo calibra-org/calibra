@@ -224,7 +224,7 @@ test.group("Storefront content pages", (group) => {
         assert.equal(await cacheState(client, `/api/v1/storefront/pages/${a.id}`), "miss");
     });
 
-    test("rename, visibility and trash bust the index; a rename busts the design and the banners; SEO busts neither", async ({
+    test("rename, visibility and trash bust the index; a rename busts the design; SEO busts neither", async ({
         client,
         assert,
     }) => {
@@ -234,7 +234,6 @@ test.group("Storefront content pages", (group) => {
             index: "/api/v1/storefront/pages/index",
             page: `/api/v1/storefront/pages/${page.id}`,
             design: "/api/v1/storefront/design",
-            banners: "/api/v1/storefront/placements",
             sitemap: "/api/v1/storefront/pages/sitemap",
         };
         const warm = async () => {
@@ -254,7 +253,7 @@ test.group("Storefront content pages", (group) => {
 
         await warm();
         (await adminPatch(client, owner, `/api/v1/admin/pages/${page.id}`, { slug: "renamed" })).assertStatus(200);
-        for (const key of ["index", "page", "design", "banners", "sitemap"] as const) {
+        for (const key of ["index", "page", "design", "sitemap"] as const) {
             assert.equal(await cacheState(client, urls[key]), "miss", key);
         }
 

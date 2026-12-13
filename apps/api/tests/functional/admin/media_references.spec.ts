@@ -6,8 +6,8 @@ import { DateTime } from "luxon";
 import Customer from "#models/customer";
 import Media from "#models/media";
 import User from "#models/user";
-import { OTHER_TENANT_ID, dropOtherTenant, ensureOtherTenant } from "#tests/helpers/banners";
 import { makeUser } from "#tests/helpers/members";
+import { OTHER_TENANT_ID, dropOtherTenant, ensureOtherTenant } from "#tests/helpers/other_tenant";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /**
@@ -99,9 +99,11 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
             .whereIn("sku", ["SKU-PHONE", "SKU-CASE", "SKU-GALLERY"])
             .delete();
         await admin().from("storefront_designs").where("tenant_id", TEST_TENANT_ID).delete();
+        await admin().from("storefront_design_versions").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("settings").where("tenant_id", TEST_TENANT_ID).where("group_key", "branding").delete();
         return async () => {
             await admin().from("storefront_designs").where("tenant_id", TEST_TENANT_ID).delete();
+            await admin().from("storefront_design_versions").where("tenant_id", TEST_TENANT_ID).delete();
             await admin().from("settings").where("tenant_id", TEST_TENANT_ID).where("group_key", "branding").delete();
             await dropOtherTenant();
         };
@@ -201,7 +203,7 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
         assert.deepEqual(counts, { [Number(cover.id)]: 1, [Number(shared.id)]: 4 });
     });
 
-    test("taxonomy, collection, banner, page, design and branding references, named in the request locale", async ({
+    test("taxonomy, collection, page, banner, design and branding references, named in the request locale", async ({
         client,
         assert,
     }) => {
@@ -233,22 +235,6 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
             updated_at: now(),
         });
         await insert("collection_translations", { collection_id: collection, locale: "fa", title: "تابستانه" });
-        const banner = await insert("banners", {
-            placement: "home_hero",
-            position: 0,
-            desktop_media_id: file.id,
-            mobile_media_id: file.id,
-            created_at: now(),
-            updated_at: now(),
-        });
-        await insert("banner_translations", {
-            banner_id: banner,
-            locale: "fa",
-            alt: "حراج",
-            title: "حراج بزرگ",
-            created_at: now(),
-            updated_at: now(),
-        });
         const docWith = {
             schema: 2,
             page: { zones: { main: [{ id: "s1", type: "x", settings: { image: { media_id: Number(file.id) } } }] } },
@@ -269,7 +255,7 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
             created_at: now(),
             updated_at: now(),
         });
-        await insert("storefront_designs", {
+        const design = await insert("storefront_designs", {
             template_key: "bazaar",
             draft: JSON.stringify({ schema: 2, theme: { identity: { logo: { media_id: Number(file.id) } } }, pages: {} }),
             draft_revision: 1,
@@ -278,6 +264,20 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
             created_at: now(),
             updated_at: now(),
         });
+        /** The published design shows the file as a hero slide (desktop and mobile artwork): a banner. */
+        const slide = { id: "sl_one111", image: { media_id: Number(file.id) }, mobile_image: { media_id: Number(file.id) } };
+        const version = await insert("storefront_design_versions", {
+            template_key: "bazaar",
+            number: 1,
+            document: JSON.stringify({
+                schema: 2,
+                pages: { home: { zones: { main: [{ id: "d_hero", type: "bazaar.hero", settings: { slides: [slide] } }] } } },
+            }),
+            document_hash: "3".repeat(64),
+            source: "publish",
+            created_at: now(),
+        });
+        await admin().from("storefront_designs").where("id", design).update({ published_version_id: version });
         await insertRow("settings", {
             group_key: "branding",
             key: "logo_media_id",
@@ -294,10 +294,9 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
                 ["category", "image", category, "گوشی"],
                 ["brand", "image", brand, "سامسونگ"],
                 ["collection", "image", collection, "تابستانه"],
-                ["banner", "desktop", banner, "حراج بزرگ"],
-                ["banner", "mobile", banner, "حراج بزرگ"],
                 ["page", "content_draft", page, "دربارهٔ ما"],
                 ["page", "og_image", page, "دربارهٔ ما"],
+                ["banner", "design_published", null, null],
                 ["design", "design_draft", null, null],
                 ["branding", "logo", null, null],
             ],
@@ -318,7 +317,8 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
         assert.equal(groups.categories, 1);
         assert.equal(groups.brands, 1);
         assert.equal(groups.collections, 1);
-        for (const group of ["categories", "brands", "collections"]) {
+        assert.equal(groups.banners, 1);
+        for (const group of ["categories", "brands", "collections", "banners", "design"]) {
             const listed = await client.get("/api/v1/admin/media").qs({ group }).loginAs(user);
             listed.assertStatus(200);
             assert.include(
@@ -333,9 +333,21 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
         const user = await createAdmin();
         const file = await image("mine");
         await ensureOtherTenant();
+        const slide = { id: "sl_other1", image: { media_id: Number(file.id) }, alt: { fa: "بنر" } };
         await insert(
-            "banners",
-            { placement: "home_hero", position: 0, desktop_media_id: file.id, created_at: now(), updated_at: now() },
+            "storefront_designs",
+            {
+                template_key: "bazaar",
+                draft: JSON.stringify({
+                    schema: 2,
+                    pages: { home: { zones: { main: [{ id: "d_hero", type: "bazaar.hero", settings: { slides: [slide] } }] } } },
+                }),
+                draft_revision: 1,
+                draft_hash: "4".repeat(64),
+                draft_updated_at: now(),
+                created_at: now(),
+                updated_at: now(),
+            },
             OTHER_TENANT_ID,
         );
         const foreign = await insert(

@@ -20,7 +20,6 @@ import { auditComposer, editorOf, requireLock } from "#services/composer/editor_
 import { refIds, resolveRefs } from "#services/composer/ref_resolver";
 import { themeFromBranding } from "#services/composer/theme_projection";
 import { untrimmedBody } from "#services/composer/untrimmed_body";
-import { loadStorefrontPlacements } from "#services/merchandising/banner_service";
 import { toVersionSummary } from "#transformers/composer_transformer";
 
 const revisionField = vine.number().withoutDecimals().min(0);
@@ -39,9 +38,8 @@ const publishValidator = vine.compile(
 export default class ComposerDesignController {
     /**
      * `GET /api/v1/composer/design` — the draft (materialized from the default composition and the
-     * shop's branding on first use), its revision, the published version, whether they differ, the
-     * referenced entities resolved for display, and the legacy banner placements the default banner
-     * sections still read.
+     * shop's branding on first use), its revision, the published version, whether they differ and
+     * the referenced entities resolved for display.
      */
     async show(ctx: HttpContext) {
         const { user } = editorOf(ctx);
@@ -49,11 +47,10 @@ export default class ComposerDesignController {
         const design = await loadDraft(template, manifest, shopName, Number(user.id));
         const document = draftDocument(design, manifest);
         const { refs, warnings } = validateDocument(document, manifest);
-        const [published, unpublished, resolved, placements] = await Promise.all([
+        const [published, unpublished, resolved] = await Promise.all([
             publishedVersion(design),
             hasUnpublishedChanges(design),
             resolveRefs(refIds(refs), ctx.i18n.locale),
-            loadStorefrontPlacements(ctx.i18n.locale, new Date()),
         ]);
         return {
             data: {
@@ -64,7 +61,6 @@ export default class ComposerDesignController {
                 has_unpublished_changes: unpublished,
                 warnings,
                 refs: resolved,
-                legacy: { placements },
             },
         };
     }

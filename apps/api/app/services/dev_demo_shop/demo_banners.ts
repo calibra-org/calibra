@@ -1,5 +1,17 @@
 import drive from "@adonisjs/drive/services/main";
 import db from "@adonisjs/lucid/services/db";
+import {
+    type DesignDocument,
+    type LocalizedText,
+    newSectionId,
+    normalizeDesign,
+    type Slide,
+    TEXT_LIMITS,
+    validateDesign,
+} from "@raayti/composer";
+import type { TemplateManifest } from "@raayti/composer";
+import { HERO, PROMO_TILES } from "@raayti/composer/bazaar";
+import { manifestFor } from "@raayti/composer/registry";
 import { coerceLink, type LinkValue } from "@raayti/links";
 import { DateTime } from "luxon";
 import fs from "node:fs/promises";
@@ -7,27 +19,33 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 
-import Banner from "#models/banner";
-import BannerTranslation from "#models/banner_translation";
 import Media from "#models/media";
-import { CacheInvalidation } from "#services/cache_invalidation";
+import type StorefrontDesign from "#models/storefront_design";
+import { draftDocument, loadDraft, publishDocument, publishedVersion, writeDraft } from "#services/composer/design_service";
+import { apiRefResolver } from "#services/composer/ref_resolver";
 import { defaultDemoCacheDir } from "#services/dev_demo_catalog/guard";
 import { type ArtTheme, type BannerCopy, heroArt, parseOklch, promoArt, themeFrom } from "#services/dev_demo_shop/banner_art";
 import { MEDIA_DISK, deleteMediaObjects, ingestFile, keyFromPublicUrl } from "#services/media_storage";
 import SettingsService from "#services/settings_service";
-import { currentTrx } from "#services/tenant_context";
+import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { forEachTenant } from "#services/tenant_runner";
 
 /**
- * LOCAL-DEV ONLY. Gives a demo shop a curated home: a `home_hero` carousel and a `home_promo` tile
- * grid whose artwork is generated from the shop's own product photos, brand colour and Persian
+ * LOCAL-DEV ONLY. Gives a demo shop a curated home: slides for the home's hero carousel and its
+ * promo tiles, with artwork generated from the shop's own product photos, brand colour and Persian
  * headlines ({@link heroArt} / {@link promoArt}) and ingested through the real media pipeline. Used by
  * `dev:demo-banners`, by `dev:demo-shop` after an import, and by the dev seeder, so a fresh spin and
  * a rebuilt demo shop both come with banners.
  *
- * Idempotent: a shop that already has banners is left alone (the merchant may have edited them)
- * unless `replace` is set, which removes every banner and the generated artwork first. Generated
- * media rows carry `attributes.dev_demo_banner`.
+ * The slides go into the shop's storefront design through the Composer's own services: the draft
+ * (`writeDraft`) and a new published version (`publishDocument`, which busts the storefront caches
+ * and revalidates the web), each validated like an editor save. The draft keeps the merchant's
+ * other unpublished changes; the published version starts from what shoppers see today. A shop
+ * whose template has no Composer manifest is skipped.
+ *
+ * Idempotent: a shop whose hero or promo tiles already hold slides is left alone (the merchant may
+ * have edited them) unless `replace` is set, which swaps the slides and deletes the artwork earlier
+ * runs generated. Generated media rows carry `attributes.dev_demo_banner`.
  */
 
 /** Headline copy per demo shop, by root-category position; other shops get generic copy. */
@@ -166,10 +184,11 @@ async function ingestArtwork(png: Buffer, name: string, alt: string): Promise<Me
     }
 }
 
-async function removeExisting(): Promise<void> {
-    await Banner.query().delete();
+/** Deletes the artwork earlier runs generated, except the rows the design now shows (`keep`). */
+async function removeGenerated(keep: ReadonlySet<number>): Promise<void> {
     const generated = await Media.query().whereRaw("(attributes->>'dev_demo_banner')::boolean is true");
     for (const row of generated) {
+        if (keep.has(Number(row.id))) continue;
         await row.delete();
         await deleteMediaObjects({ url: row.url, attributes: row.attributes });
     }
@@ -182,43 +201,119 @@ function coerceLinkOrNull(raw: string): LinkValue | null {
 }
 
 interface BannerSpec {
-    placement: "home_hero" | "home_promo";
+    section: "hero" | "promo";
     desktop: Media;
     mobile: Media | null;
     link: string;
     alt: { fa: string; en: string };
     overlay: { fa: BannerCopy; en: BannerCopy } | null;
-    isActive?: boolean;
     startsAt?: DateTime | null;
     endsAt?: DateTime | null;
 }
 
-async function createBanner(spec: BannerSpec, position: number): Promise<void> {
-    const banner = await Banner.create({
-        placement: spec.placement,
-        position,
-        isActive: spec.isActive ?? true,
-        desktopMediaId: spec.desktop.id,
-        mobileMediaId: spec.mobile?.id ?? null,
-        linkUrl: spec.link,
-        link: coerceLinkOrNull(spec.link),
-        startsAt: spec.startsAt ?? null,
-        endsAt: spec.endsAt ?? null,
-    });
-    for (const locale of ["fa", "en"] as const) {
-        const copy = spec.overlay?.[locale] ?? null;
-        await BannerTranslation.create({
-            bannerId: banner.id,
-            locale,
-            alt: spec.alt[locale],
-            title: copy?.headline || null,
-            subtitle: copy?.subline || null,
-            ctaLabel: copy?.cta || null,
-        });
-    }
+/** Plain copy clipped to a slide text limit; `null` when empty. */
+function clip(value: string | null | undefined, max: number): string | null {
+    const text = [...(value ?? "").trim()].slice(0, max).join("").trim();
+    return text.length > 0 ? text : null;
 }
 
-/** Display sizes of the placements' artwork (desktop hero, mobile hero, promo tile). */
+/** Both locales' copy as a slide text, or `undefined` without Persian copy. */
+function localized(fa: string | null | undefined, en: string | null | undefined, max: number): LocalizedText | undefined {
+    const faText = clip(fa, max);
+    if (faText === null) return undefined;
+    const enText = clip(en, max);
+    return enText === null ? { fa: faText } : { fa: faText, en: enText };
+}
+
+/** A banner spec as a Composer slide (the section's own fields decide what it may carry). */
+function slideOf(spec: BannerSpec): Slide {
+    const slide: Slide = {
+        id: newSectionId("sl_"),
+        image: { media_id: Number(spec.desktop.id) },
+        link: coerceLinkOrNull(spec.link),
+        alt: localized(spec.alt.fa, spec.alt.en, TEXT_LIMITS.slideAlt) ?? { fa: "بنر" },
+    };
+    if (spec.mobile) slide.mobile_image = { media_id: Number(spec.mobile.id) };
+    const title = localized(spec.overlay?.fa.headline, spec.overlay?.en.headline, TEXT_LIMITS.slideTitle);
+    const subtitle = localized(spec.overlay?.fa.subline, spec.overlay?.en.subline, TEXT_LIMITS.slideSubtitle);
+    const cta = localized(spec.overlay?.fa.cta, spec.overlay?.en.cta, TEXT_LIMITS.slideCta);
+    if (title) slide.title = title;
+    if (subtitle) slide.subtitle = subtitle;
+    if (cta) slide.cta = cta;
+    if (spec.startsAt) slide.starts_at = spec.startsAt.toUTC().toISO()!;
+    if (spec.endsAt) slide.ends_at = spec.endsAt.toUTC().toISO()!;
+    return slide;
+}
+
+/** The section types the demo fills, by spec section. */
+const SECTION_TYPES = { hero: HERO.type, promo: PROMO_TILES.type } as const;
+
+/** The home's first section of `type` (the one the demo fills), or `undefined`. */
+function homeSection(document: DesignDocument, type: string) {
+    return document.pages.home?.zones.main?.find((section) => section.type === type);
+}
+
+/** Whether the home's hero or promo tiles already hold slides. */
+function hasSlides(document: DesignDocument): boolean {
+    return Object.values(SECTION_TYPES).some((type) => {
+        const slides = homeSection(document, type)?.settings.slides;
+        return Array.isArray(slides) && slides.length > 0;
+    });
+}
+
+/** `document` with the specs' slides in the hero and the promo tiles (a section the home lacks is skipped). */
+function withSlides(document: DesignDocument, specs: readonly BannerSpec[]): DesignDocument {
+    const next = structuredClone(document);
+    for (const [key, type] of Object.entries(SECTION_TYPES)) {
+        const section = homeSection(next, type);
+        if (section)
+            section.settings = { ...section.settings, slides: specs.filter((spec) => spec.section === key).map(slideOf) };
+    }
+    return next;
+}
+
+/** Validates a design like an editor save; throws with the first issues when the package refuses it. */
+async function validated(document: DesignDocument, manifest: TemplateManifest): Promise<DesignDocument> {
+    const result = await validateDesign(document, manifest, apiRefResolver);
+    if (!result.ok) throw new Error(`demo banners: the design was refused: ${JSON.stringify(result.errors.slice(0, 5))}`);
+    return result.document;
+}
+
+/** The shop's Composer draft row and manifest, or `null` when its template has none. */
+async function composerDesign(): Promise<{ design: StorefrontDesign; manifest: TemplateManifest } | null> {
+    const tenant = await db
+        .connection("postgres_admin")
+        .from("tenants")
+        .where("id", String(currentTenantId()))
+        .select("template_key", "name")
+        .first();
+    const manifest = manifestFor(tenant?.template_key);
+    if (!tenant || !manifest) return null;
+    return { design: await loadDraft(String(tenant.template_key), manifest, String(tenant.name), null, true), manifest };
+}
+
+/**
+ * Writes the slides into the draft and publishes them: the published version is what shoppers saw
+ * before (the draft when nothing was published yet) with the new slides, so the merchant's other
+ * unpublished changes stay in the draft only.
+ */
+async function writeSlides(design: StorefrontDesign, manifest: TemplateManifest, specs: readonly BannerSpec[]): Promise<void> {
+    const draft = draftDocument(design, manifest);
+    const published = await publishedVersion(design);
+    const base = published ? normalizedPublished(published.document, manifest) : draft;
+    await writeDraft(design, await validated(withSlides(draft, specs), manifest), null);
+    await publishDocument(design, await validated(withSlides(base, specs), manifest), null, {
+        source: "publish",
+        note: "Demo banners",
+    });
+}
+
+/** A published document read against the current manifest (like the draft is). */
+function normalizedPublished(document: DesignDocument, manifest: TemplateManifest): DesignDocument {
+    return normalizeDesign(document, manifest);
+}
+
+/** Display sizes of the sections' artwork (desktop hero, mobile hero, promo tile). */
 const PACK_SIZES = { hero: [1800, 500], heroMobile: [1200, 600], promo: [900, 450] } as const;
 
 /** One banner of an artwork pack: a source image, the category it links to, and its overlay copy. */
@@ -240,7 +335,7 @@ interface PackCopy {
     cta?: string;
 }
 
-/** Pack copy in the shape banners store (missing parts become empty, then `null` on save). */
+/** Pack copy in the shape a slide takes (missing parts become empty and are left out). */
 function overlayOf(entry: PackEntry): { fa: BannerCopy; en: BannerCopy } {
     const full = (copy: PackCopy): BannerCopy => ({ headline: copy.headline, subline: copy.subline ?? "", cta: copy.cta ?? "" });
     return { fa: full(entry.fa), en: full(entry.en) };
@@ -268,7 +363,7 @@ async function readArtworkPack(slug: string): Promise<{ dir: string; pack: Artwo
 }
 
 /**
- * Crop a pack image to a placement's ratio at the source's full resolution (never downscaled here:
+ * Crop a pack image to a section's ratio at the source's full resolution (never downscaled here:
  * the media pipeline caps the stored original and the storefront optimizer sizes it per screen, so
  * every pixel the artist made stays available to retina screens). Hero art keeps its subject on the
  * physical left (the copy sits on the right in RTL), so the narrower mobile crop is anchored left;
@@ -288,11 +383,7 @@ async function fitPackImage(file: string, [width, height]: readonly [number, num
         .toBuffer();
 }
 
-async function seedFromPack(
-    tenantId: number,
-    source: { dir: string; pack: ArtworkPack },
-    log: (m: string) => void,
-): Promise<DemoBannerResult> {
+async function specsFromPack(source: { dir: string; pack: ArtworkPack }, log: (m: string) => void): Promise<BannerSpec[]> {
     const roots = await rootCategories();
     const fold = (text: string) => text.trim().toLowerCase();
     const linkFor = (entry: PackEntry): string => {
@@ -316,7 +407,7 @@ async function seedFromPack(
             entry.fa.headline,
         );
         specs.push({
-            placement: "home_hero",
+            section: "hero",
             desktop,
             mobile,
             link: linkFor(entry),
@@ -332,7 +423,7 @@ async function seedFromPack(
             entry.fa.headline,
         );
         specs.push({
-            placement: "home_promo",
+            section: "promo",
             desktop,
             mobile: null,
             link: linkFor(entry),
@@ -340,28 +431,11 @@ async function seedFromPack(
             overlay: overlayOf(entry),
         });
     }
-    const positions = { home_hero: 0, home_promo: 0 };
-    for (const spec of specs) await createBanner(spec, positions[spec.placement]++);
-    await CacheInvalidation.bannersChanged(tenantId);
-    return { tenantId, created: specs.length, skipped: false };
+    return specs;
 }
 
-async function seedInTenant(
-    tenantId: number,
-    slug: string,
-    replace: boolean,
-    log: (m: string) => void,
-): Promise<DemoBannerResult> {
-    if (!replace && (await Banner.query().first())) return { tenantId, created: 0, skipped: true, reason: "has banners" };
-    const roots = await rootCategories();
-    if (roots.length === 0) return { tenantId, created: 0, skipped: true, reason: "no categories" };
-    if (replace) await removeExisting();
-    const pack = await readArtworkPack(slug);
-    if (pack) {
-        log(`  using the artwork pack in ${pack.dir}`);
-        return seedFromPack(tenantId, pack, log);
-    }
-
+/** Artwork composed from the shop's own photos, brand accent and headlines (no artwork pack). */
+async function generatedSpecs(slug: string, roots: RootCategory[], log: (m: string) => void): Promise<BannerSpec[]> {
     const branding = await new SettingsService().all("branding");
     const accent = parseOklch(String(branding.palette_accent ?? "")) ?? { l: 0.6, c: 0.14, h: 250 };
     const shopEn = slug.charAt(0).toUpperCase() + slug.slice(1);
@@ -403,7 +477,7 @@ async function seedInTenant(
         const desktop = await ingestArtwork(await heroArt(photos, theme, baked, "desktop"), `demo-hero-${index + 1}`, label);
         const mobile = await ingestArtwork(await heroArt(photos, theme, baked, "mobile"), `demo-hero-${index + 1}-mobile`, label);
         specs.push({
-            placement: "home_hero",
+            section: "hero",
             desktop,
             mobile,
             link: `/category/${root.id}`,
@@ -431,7 +505,7 @@ async function seedInTenant(
             tile.headline,
         );
         specs.push({
-            placement: "home_promo",
+            section: "promo",
             desktop,
             mobile: null,
             link: `/category/${root.id}`,
@@ -440,9 +514,37 @@ async function seedInTenant(
         });
     }
 
-    const positions = { home_hero: 0, home_promo: 0 };
-    for (const spec of specs) await createBanner(spec, positions[spec.placement]++);
-    await CacheInvalidation.bannersChanged(tenantId);
+    return specs;
+}
+
+async function seedInTenant(
+    tenantId: number,
+    slug: string,
+    replace: boolean,
+    log: (m: string) => void,
+): Promise<DemoBannerResult> {
+    const target = await composerDesign();
+    if (!target) return { tenantId, created: 0, skipped: true, reason: "the template has no Composer design" };
+    const { design, manifest } = target;
+    if (!replace) {
+        const published = await publishedVersion(design);
+        const shown = published ? normalizedPublished(published.document, manifest) : null;
+        if (hasSlides(draftDocument(design, manifest)) || (shown && hasSlides(shown))) {
+            return { tenantId, created: 0, skipped: true, reason: "has banners" };
+        }
+    }
+    const roots = await rootCategories();
+    if (roots.length === 0) return { tenantId, created: 0, skipped: true, reason: "no categories" };
+    const pack = await readArtworkPack(slug);
+    if (pack) log(`  using the artwork pack in ${pack.dir}`);
+    const specs = pack ? await specsFromPack(pack, log) : await generatedSpecs(slug, roots, log);
+    await writeSlides(design, manifest, specs);
+    if (replace) {
+        const keep = new Set(
+            specs.flatMap((spec) => [Number(spec.desktop.id), ...(spec.mobile ? [Number(spec.mobile.id)] : [])]),
+        );
+        await removeGenerated(keep);
+    }
     return { tenantId, created: specs.length, skipped: false };
 }
 

@@ -7,12 +7,13 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  * a single `UNION ALL` query that yields `(media_id, kind, role, record_id, sub_id)` rows:
  *
  * - foreign keys: product gallery images (the first by position is the featured image), variation
- *   images, downloadable files, category / brand / collection images, banner desktop / mobile
- *   artwork, a content page's social (OG) image, and the PDF of an order document;
+ *   images, downloadable files, category / brand / collection images, a content page's social (OG)
+ *   image, and the PDF of an order document;
  * - settings: the branding logo and favicon (`settings.branding.{logo,favicon}_media_id`);
  * - documents: `{ media_id }` objects anywhere in the storefront design (draft and published) and in
- *   content pages (draft, live version and pending scheduled publish), found with one
- *   `jsonb_path_query` per document;
+ *   content pages (draft, live version and pending scheduled publish), found with `jsonb_path_query`.
+ *   In the storefront design, slide artwork (the banner sections' desktop and mobile images) is kind
+ *   `banner`, everything else (theme identity, section images) kind `design`;
  * - HTML: an `<img src>` in a product's description or short description that is the file's URL or
  *   one of its variants' URLs.
  *
@@ -40,8 +41,6 @@ export type MediaReferenceRole =
     | "download"
     | "description"
     | "image"
-    | "desktop"
-    | "mobile"
     | "og_image"
     | "content_draft"
     | "content_published"
@@ -56,11 +55,11 @@ export type MediaReferenceRole =
 export interface MediaReference {
     kind: MediaReferenceKind;
     role: MediaReferenceRole;
-    /** The record to open (product, category, banner, page, order…); `null` for the design and branding. */
+    /** The record to open (product, category, page, order…); `null` for the design, its banners and branding. */
     id: number | null;
     /** The record's name in the request locale (falling back to Persian); `null` when it has none. */
     label: string | null;
-    /** A second fact: the variation's SKU, the download's label, the banner's placement, the order number. */
+    /** A second fact: the variation's SKU, the download's label, the page's slug. */
     detail: string | null;
     /** The record is in the trash (products, pages). */
     trashed: boolean;
@@ -76,6 +75,8 @@ interface UsageRow {
 
 /** `{ media_id }` values anywhere in a Composer document (sections, slides, theme identity). */
 const MEDIA_ID_PATH = '$.**.media_id ? (@.type() == "number")';
+/** The artwork of every slide in a Composer document (`image` and `mobile_image` of a `slides` item). */
+const SLIDE_MEDIA_PATH = '$.**.slides[*].*.media_id ? (@.type() == "number")';
 /** The `src` of each `<img>` in product HTML (bound, because knex reads a bare `?` as a placeholder). */
 const IMG_SRC_PATTERN = '<img[^>]*[[:space:]]src="([^"?#]+)';
 
@@ -85,8 +86,8 @@ const KIND_ORDER: MediaReferenceKind[] = [
     "category",
     "brand",
     "collection",
-    "banner",
     "page",
+    "banner",
     "design",
     "branding",
     "order",
@@ -172,8 +173,6 @@ export function usageSql(mediaIds: readonly number[] | null): Branch {
         ["product_categories", "image_media_id", "category", "image"],
         ["product_brands", "image_media_id", "brand", "image"],
         ["collections", "image_media_id", "collection", "image"],
-        ["banners", "desktop_media_id", "banner", "desktop"],
-        ["banners", "mobile_media_id", "banner", "mobile"],
         ["shop_pages", "og_image_id", "page", "og_image"],
     ] as const) {
         add(
@@ -204,29 +203,27 @@ export function usageSql(mediaIds: readonly number[] | null): Branch {
         [tenant],
         only("b.media_id"),
     );
-    /** Composer documents: one `jsonb_path_query` per document yields every `media_id` in it. */
-    const documentBranch = (select: string, from: string, role: string, record: string) =>
+    /**
+     * Composer documents: `jsonb_path_query` yields the `media_id`s of `path` in each document, less
+     * those of `except` (the storefront design's slide artwork is its own kind).
+     */
+    const hits = "SELECT (hit #>> '{}')::bigint AS media_id FROM jsonb_path_query(doc, ?::jsonpath) AS hit";
+    const documentBranch = (select: string, from: string, role: string, record: string, path = MEDIA_ID_PATH, except?: string) =>
         add(
             `SELECT DISTINCT j.media_id, '${select}', '${role}', ${record}, NULL::bigint
              FROM ${from}
-             CROSS JOIN LATERAL (SELECT (hit #>> '{}')::bigint AS media_id FROM jsonb_path_query(doc, ?::jsonpath) AS hit) j
+             CROSS JOIN LATERAL (${except === undefined ? hits : `${hits} EXCEPT ${hits}`}) j
              WHERE TRUE{only}`,
-            [MEDIA_ID_PATH],
+            except === undefined ? [path] : [path, except],
             only("j.media_id"),
         );
-    documentBranch(
-        "design",
-        `(SELECT d.draft AS doc FROM storefront_designs d WHERE d.tenant_id = ${placeholder(tenant)}) docs`,
-        "design_draft",
-        "NULL::bigint",
-    );
-    documentBranch(
-        "design",
-        `(SELECT v.document AS doc FROM storefront_designs d JOIN storefront_design_versions v ON v.id = d.published_version_id
-          WHERE d.tenant_id = ${placeholder(tenant)}) docs`,
-        "design_published",
-        "NULL::bigint",
-    );
+    const designDrafts = `(SELECT d.draft AS doc FROM storefront_designs d WHERE d.tenant_id = ${placeholder(tenant)}) docs`;
+    const designPublished = `(SELECT v.document AS doc FROM storefront_designs d JOIN storefront_design_versions v ON v.id = d.published_version_id
+          WHERE d.tenant_id = ${placeholder(tenant)}) docs`;
+    documentBranch("design", designDrafts, "design_draft", "NULL::bigint", MEDIA_ID_PATH, SLIDE_MEDIA_PATH);
+    documentBranch("design", designPublished, "design_published", "NULL::bigint", MEDIA_ID_PATH, SLIDE_MEDIA_PATH);
+    documentBranch("banner", designDrafts, "design_draft", "NULL::bigint", SLIDE_MEDIA_PATH);
+    documentBranch("banner", designPublished, "design_published", "NULL::bigint", SLIDE_MEDIA_PATH);
     documentBranch(
         "page",
         `(SELECT p.id, p.draft AS doc FROM shop_pages p WHERE p.tenant_id = ${placeholder(tenant)}) docs`,
@@ -383,7 +380,6 @@ export async function mediaReferences(mediaId: number, locale: string): Promise<
             category: idsOf("category"),
             brand: idsOf("brand"),
             collection: idsOf("collection"),
-            banner: idsOf("banner"),
             page: idsOf("page"),
             order: idsOf("order"),
             variation: subIdsOf("variation"),
@@ -444,10 +440,7 @@ function pickName(
 
 /** Names and secondary facts for the referenced records, one query per kind that has any. */
 async function loadNames(
-    ids: Record<
-        "product" | "category" | "brand" | "collection" | "banner" | "page" | "order" | "variation" | "download",
-        number[]
-    >,
+    ids: Record<"product" | "category" | "brand" | "collection" | "page" | "order" | "variation" | "download", number[]>,
     locale: string,
 ): Promise<{ records: Map<string, RecordName>; subs: Map<string, string | null> }> {
     const trx = currentTrx();
@@ -497,18 +490,6 @@ async function loadNames(
             .select("collection_id as id", "locale", "title as name");
         const named = pickName(rows, locale);
         for (const id of ids.collection) set("collection", id, { label: named.get(id) ?? null, detail: null, trashed: false });
-    }
-    if (ids.banner.length > 0) {
-        const banners = await trx.from("banners").where("tenant_id", tenant).whereIn("id", ids.banner).select("id", "placement");
-        const translations = await trx
-            .from("banner_translations")
-            .where("tenant_id", tenant)
-            .whereIn("banner_id", ids.banner)
-            .select("banner_id as id", "locale", trx.raw("coalesce(nullif(title, ''), alt) as name"));
-        const named = pickName(translations, locale);
-        for (const row of banners as Array<{ id: string | number; placement: string }>) {
-            set("banner", Number(row.id), { label: named.get(Number(row.id)) ?? null, detail: row.placement, trashed: false });
-        }
     }
     if (ids.page.length > 0) {
         const pages = await trx

@@ -6,8 +6,8 @@ import { DateTime } from "luxon";
 import Customer from "#models/customer";
 import Media from "#models/media";
 import type User from "#models/user";
-import { OTHER_TENANT_ID, dropOtherTenant, ensureOtherTenant } from "#tests/helpers/banners";
 import { makeUser } from "#tests/helpers/members";
+import { OTHER_TENANT_ID, dropOtherTenant, ensureOtherTenant } from "#tests/helpers/other_tenant";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /**
@@ -55,7 +55,9 @@ test.group("/api/v1/admin/media folders", (group) => {
         await db.rawQuery(`TRUNCATE TABLE "media" RESTART IDENTITY CASCADE`);
         await db.rawQuery(`TRUNCATE TABLE "media_folders" RESTART IDENTITY CASCADE`);
         await db.rawQuery(`TRUNCATE TABLE "users" RESTART IDENTITY CASCADE`);
+        await admin().from("storefront_designs").where("tenant_id", TEST_TENANT_ID).delete();
         return async () => {
+            await admin().from("storefront_designs").where("tenant_id", TEST_TENANT_ID).delete();
             await dropOtherTenant();
         };
     });
@@ -166,14 +168,22 @@ test.group("/api/v1/admin/media folders", (group) => {
         const api = as(client, await createAdmin());
         const old = await file("old.webp", "image/webp", DateTime.fromISO("2026-01-10T10:00:00Z"));
         const banner = await file("banner.webp", "image/webp", DateTime.fromISO("2026-03-05T10:00:00Z"));
-        await admin().table("banners").insert({
-            tenant_id: TEST_TENANT_ID,
-            placement: "home_hero",
-            position: 0,
-            desktop_media_id: banner.id,
-            created_at: now(),
-            updated_at: now(),
-        });
+        const slide = { id: "sl_one111", image: { media_id: Number(banner.id) }, alt: { fa: "بنر" } };
+        await admin()
+            .table("storefront_designs")
+            .insert({
+                tenant_id: TEST_TENANT_ID,
+                template_key: "bazaar",
+                draft: JSON.stringify({
+                    schema: 2,
+                    pages: { home: { zones: { main: [{ id: "d_hero", type: "bazaar.hero", settings: { slides: [slide] } }] } } },
+                }),
+                draft_revision: 1,
+                draft_hash: "1".repeat(64),
+                draft_updated_at: now(),
+                created_at: now(),
+                updated_at: now(),
+            });
 
         const banners = await api.get("/api/v1/admin/media", { group: "banners" });
         banners.assertStatus(200);

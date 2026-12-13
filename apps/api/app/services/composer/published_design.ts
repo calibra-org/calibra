@@ -13,7 +13,7 @@ import { currentTenantId } from "#services/tenant_context";
  * manifest, with its references resolved for the request locale (media → url + size, collections
  * and categories → slug + title; missing ones are simply absent). Cached per tenant × template ×
  * locale and busted on publish / restore (`CacheTags.storefrontDesign`). Slide schedules are applied
- * per request after the cache read, like `/storefront/placements`.
+ * per request after the cache read, so a cached payload never shows a slide past its window.
  */
 export interface PublishedDesignPayload {
     version: { id: number; number: number; published_at: string };

@@ -276,7 +276,6 @@ test.group("Lazy tenant transaction", (group) => {
             "/api/v1/storefront/tenant",
             "/api/v1/storefront/deals",
             "/api/v1/storefront/home-collections",
-            "/api/v1/storefront/placements",
             "/api/v1/storefront/pages/index",
             "/api/v1/storefront/pages/sitemap",
         ]) {

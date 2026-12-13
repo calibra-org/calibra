@@ -2,10 +2,11 @@ import { BaseCommand, flags } from "@adonisjs/core/ace";
 import type { CommandOptions } from "@adonisjs/core/types/ace";
 
 /**
- * **LOCAL DEVELOPMENT ONLY.** Give demo shops a curated home: a `home_hero` banner carousel (one
- * scheduled for next month, one using overlay copy) and four `home_promo` tiles, with artwork
- * generated from each shop's own product photos, brand colour and Persian headlines, ingested
- * through the media pipeline. A shop that already has banners is skipped unless `--replace`.
+ * **LOCAL DEVELOPMENT ONLY.** Give demo shops a curated home: slides for the hero carousel (one
+ * scheduled for next month, one using overlay copy) and four promo tiles, with artwork generated
+ * from each shop's own product photos, brand colour and Persian headlines, ingested through the
+ * media pipeline and written into the shop's storefront design (draft and a published version).
+ * A shop whose home already has banner slides is skipped unless `--replace`.
  *
  *   node ace dev:demo-banners --slug=electro
  *   node ace dev:demo-banners --all --replace
@@ -22,7 +23,7 @@ export default class DevDemoBanners extends BaseCommand {
     @flags.boolean({ description: "Every shop.", default: false })
     declare all: boolean;
 
-    @flags.boolean({ description: "Delete the shop's banners (and generated artwork) first.", default: false })
+    @flags.boolean({ description: "Replace the home's banner slides (and delete earlier generated artwork).", default: false })
     declare replace: boolean;
 
     async run() {

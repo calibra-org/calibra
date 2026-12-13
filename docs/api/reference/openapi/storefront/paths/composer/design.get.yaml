@@ -3,8 +3,8 @@ summary: Load the private draft
 description: >
     The draft design (materialized on first use from the template's default composition and the
     shop's current branding, so it starts identical to what shoppers see), its revision, the
-    published version, whether they differ, the references resolved for display and the legacy
-    banner placements. Only editors ever see a draft; responses are `no-store`.
+    published version, whether they differ and the references resolved for display. Only editors
+    ever see a draft; responses are `no-store`.
 tags: [Composer]
 security:
     - ComposerSession: []

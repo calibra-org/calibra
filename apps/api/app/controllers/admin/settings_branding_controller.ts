@@ -1,5 +1,3 @@
-import type { HttpContext } from "@adonisjs/core/http";
-
 import Media from "#models/media";
 import SettingsService from "#services/settings_service";
 import { BRANDING_GROUP } from "#services/storefront_branding_service";
@@ -16,26 +14,6 @@ export default class AdminSettingsBrandingController {
      */
     async show() {
         return { data: await this.load() };
-    }
-
-    /**
-     * PATCH /api/v1/admin/settings/branding — RETIRED: the shop's look is edited in the storefront
-     * Composer's theme panel (draft → publish → versions), so nothing may bypass draft and publish.
-     * Answers 410 `E_MOVED_TO_COMPOSER` and writes nothing.
-     */
-    async update(ctx: HttpContext) {
-        return ctx.response.status(410).json({
-            errors: [
-                {
-                    code: "E_MOVED_TO_COMPOSER",
-                    message: ctx.i18n.t(
-                        "messages.errors.composer.branding_moved",
-                        {},
-                        "Branding moved to the shop customizer: open “Customize shop” to change it.",
-                    ),
-                },
-            ],
-        });
     }
 
     /**

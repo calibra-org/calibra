@@ -130,7 +130,7 @@ export async function validateSubmitted(
 }
 
 /** Writes a new draft document. Returns whether anything changed (same canonical hash = no-op). */
-export async function writeDraft(design: StorefrontDesign, document: DesignDocument, actorId: number): Promise<boolean> {
+export async function writeDraft(design: StorefrontDesign, document: DesignDocument, actorId: number | null): Promise<boolean> {
     const hash = documentHash(document);
     if (hash === design.draftHash) return false;
     design.draft = document;
@@ -186,7 +186,7 @@ async function nextNumber(template: string): Promise<number> {
 export async function publishDocument(
     design: StorefrontDesign,
     document: DesignDocument,
-    actorId: number,
+    actorId: number | null,
     options: { source: "publish" | "restore"; note?: string | null; restoredFromId?: number | null },
 ): Promise<StorefrontDesignVersion | null> {
     const hash = documentHash(document);

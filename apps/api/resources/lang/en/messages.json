@@ -233,16 +233,6 @@
             "days_required": "Pick at least one delivery day.",
             "closed_date_invalid": "One of the closed dates is not a valid date."
         },
-        "banners": {
-            "not_found": "Banner not found.",
-            "moved_to_composer": "Banners are now edited on the shop itself: open “Edit shop design”.",
-            "invalid_link": "The link must be a shop path starting with “/” or a full http or https URL.",
-            "invalid_timestamp": "That date and time is not valid.",
-            "invalid_window": "The end time must be after the start time.",
-            "media_not_found": "That image is not in this shop's media library.",
-            "media_not_image": "Only images can be used for a banner.",
-            "placement_full": "This placement holds at most {max} banners. Delete one before adding another."
-        },
         "deals": {
             "not_found": "Deal not found.",
             "order_limit": "At most {limit} of this item per order at the deal price.",
@@ -270,7 +260,6 @@
             "title_required": "Enter a Persian title."
         },
         "composer": {
-            "branding_moved": "Branding moved to Shop design: open “Edit shop design” to change it.",
             "session": "Your editing session has ended. Open “Edit shop design” from the admin panel again.",
             "forbidden": "Only the shop's owners and admins can design this shop.",
             "not_composable": "This shop's template can't be customized yet.",

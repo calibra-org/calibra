@@ -30,7 +30,6 @@ router
             .use(middleware.member({ can: "settings.manage" }));
         router.patch("/media", [AdminSettingsMediaController, "update"]).as("admin.settings.media.update");
         router.get("/branding", [AdminSettingsBrandingController, "show"]).as("admin.settings.branding.show");
-        router.patch("/branding", [AdminSettingsBrandingController, "update"]).as("admin.settings.branding.update");
         /** Carries the shop's SMS provider configuration. */
         router
             .get("/sms", [AdminSettingsSmsController, "show"])

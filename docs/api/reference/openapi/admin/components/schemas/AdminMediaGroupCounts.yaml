@@ -2,7 +2,8 @@ title: AdminMediaGroupCounts
 description: >
     How many library files each smart group holds. Groups are filters over where a file is used
     (the same sources as `GET media/{id}/references`), not folders: a file used by a product and a
-    banner counts in both. `unused` counts files used nowhere.
+    banner counts in both. `banners` is the slide artwork of the storefront design's banner
+    sections, `design` everything else in it. `unused` counts files used nowhere.
 type: object
 required: [products, banners, design, pages, categories, brands, collections, unused]
 properties:

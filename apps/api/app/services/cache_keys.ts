@@ -58,8 +58,6 @@ export const CacheTags = {
      * tag (branding edits — the Phase-5 admin branding editor must `deleteByTag` this on every save).
      */
     storefrontTenant: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:tenant`,
-    /** Merchandising banners (`GET /api/v1/storefront/placements`). Busted by every admin banner write. */
-    storefrontBanners: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:banners`,
     /**
      * The published Composer design (`GET /api/v1/storefront/design`). Busted by publish / restore and
      * by writes that change a referenced entity's public face (collections, categories).
@@ -235,12 +233,6 @@ export const CacheKeys = {
     storefront: {
         /** Tenant profile + branding. Locale-independent (palette/logo/name don't translate). */
         tenant: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:tenant`,
-        /**
-         * Every enabled banner of every placement with its schedule window, per locale (alt text and
-         * copy translate). The response filters the window per request, so a cached entry never
-         * serves a banner past its `ends_at`.
-         */
-        banners: (tenantId: TenantId, locale: string): string => `${tenantSegment(tenantId)}:storefront:banners:${locale}`,
         /** The published Composer design of a template with its references resolved, per locale. */
         design: (tenantId: TenantId, template: string, locale: string): string =>
             `${tenantSegment(tenantId)}:storefront:design:${template}:${locale}`,

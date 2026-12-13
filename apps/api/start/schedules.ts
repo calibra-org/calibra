@@ -22,7 +22,7 @@ import logger from "@adonisjs/core/services/logger";
  *   signup-prune     20 4 * * *    SignupPruneJob (signup OTP rows > 30 days, ledger > 13 months, handoff codes > 1 day)
  *   invitations-sweep 35 * * * *   InvitationsSweepJob (revoke pending team invitations past their expiry)
  *   listing-prices   every minute  ListingPricesJob (re-stamp prices a sale / deal window moved)
- *   storefront-boundaries every minute StorefrontBoundariesJob (revalidate storefront tags of sale / deal / banner / slide windows)
+ *   storefront-boundaries every minute StorefrontBoundariesJob (revalidate storefront tags of sale / deal / slide windows)
  *   pages-publish    every minute  PagesPublishJob (publish content pages whose scheduled time has come)
  *   recs-dispatch    30 3 * * *    RecsDispatchJob (one delayed RecsStatsJob per shop, spread over 03:30–06:30:
  *                                  product stats + popularity ranks, then the neighbour lists)

@@ -21,9 +21,9 @@ export const CAPABILITY_MIN_ROLE = {
     "customers.impersonate": "admin",
     /** Coupons, segments, the message delivery log. */
     "marketing.manage": "staff",
-    /** Pages, banners, media. */
+    /** Pages and media. */
     "content.manage": "staff",
-    /** The storefront Composer, templates, branding writes. */
+    /** The storefront Composer (theme and banners included) and templates. */
     "design.manage": "admin",
     /** Settings reads without secrets that day-to-day screens need. */
     "settings.view": "staff",

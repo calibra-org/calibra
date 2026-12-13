@@ -5,10 +5,10 @@ import { budgetDay } from "#services/ai/policy_defaults";
 import { flushMcpWrites } from "#services/ai/request_log";
 import { runAiSweep } from "#services/oauth/sweep";
 import { createProduct } from "#tests/functional/catalog/helpers";
-import { ensureOtherTenant, OTHER_TENANT_ID } from "#tests/helpers/banners";
 import { createGrant, grantRequest, requestLog, resetMcp, type TestGrant } from "#tests/helpers/mcp";
 import { createMember, staffBearer } from "#tests/helpers/members";
 import { reauthFor } from "#tests/helpers/oauth";
+import { ensureOtherTenant, OTHER_TENANT_ID } from "#tests/helpers/other_tenant";
 import { admin } from "#tests/helpers/team";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 

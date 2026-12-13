@@ -210,8 +210,9 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
     }
 
     /**
-     * Home banners generated from each shop's own catalog (`dev:demo-banners`), so a fresh spin opens
-     * on a curated home. A shop that already has banners keeps them. Skipped under Japa: it renders
+     * Home banner slides generated from each shop's own catalog (`dev:demo-banners`), written into the
+     * shop's storefront design, so a fresh spin opens on a curated home. A shop that already has
+     * banner slides keeps them. Skipped under Japa: it renders
      * artwork for every shop, which the seeder specs neither need nor should wait for.
      */
     private async ensureBanners(tenantIds: number[]): Promise<void> {

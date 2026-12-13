@@ -326,11 +326,9 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.coupons.patch": { access: "write", pii: COUPON_MASK, budgets: DISCOUNT_BUDGETS },
     "admin.coupons.test": { access: "read", pii: none("a dry run on a synthetic cart") },
 
-    /** marketing: merchandising_list, merchandising_upsert (banners are read-only here) */
+    /** marketing: merchandising_list, merchandising_upsert */
     "admin.deals.index": { access: "read", pii: MERCHANDISING_ROWS },
     "admin.collections.index": { access: "read", pii: MERCHANDISING_ROWS },
-    "admin.banners.index": { access: "read", pii: none("banner sections of the storefront design") },
-    "admin.bannerPlacements.index": { access: "read", pii: SHOP_CONFIG },
     "admin.deals.store": { access: "write", pii: MERCHANDISING_ROWS, budgets: DEAL_BUDGETS },
     "admin.deals.update": { access: "write", pii: MERCHANDISING_ROWS, budgets: DEAL_BUDGETS },
     "admin.collections.store": { access: "write", pii: MERCHANDISING_ROWS },
@@ -448,7 +446,6 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
             "admin.imports.template",
         ],
     ],
-    ["moved to the Composer", ["admin.banners.store", "admin.banners.update", "admin.banners.destroy", "admin.banners.reorder"]],
     ["phase 2: refunds", ["admin.orders.refunds.store", "admin.orders.refunds.destroy", "admin.returns.refund"]],
     ["owner decision: marking orders paid", ["admin.orders.markPaid"]],
     ["payment gateways", ["admin.payment_gateways.index"]],
@@ -465,7 +462,7 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
     ["page visibility stays with a person (§4.9.3)", ["admin.pages.visibility"]],
     ["not reachable (§5.8): SMS settings", ["admin.settings.sms.show", "admin.settings.sms.update", "admin.settings.sms.test"]],
     ["not reachable (§5.8): media settings", ["admin.settings.media.show", "admin.settings.media.update"]],
-    ["not reachable (§5.8): branding", ["admin.settings.branding.show", "admin.settings.branding.update"]],
+    ["not reachable (§5.8): branding", ["admin.settings.branding.show"]],
     [
         "the member's own notification inbox",
         [
@@ -652,14 +649,7 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
     ],
     [
         "not in the v1 tool catalog: merchandising detail and deletes",
-        [
-            "admin.deals.show",
-            "admin.deals.destroy",
-            "admin.deals.bulk",
-            "admin.collections.show",
-            "admin.collections.destroy",
-            "admin.banners.show",
-        ],
+        ["admin.deals.show", "admin.deals.destroy", "admin.deals.bulk", "admin.collections.show", "admin.collections.destroy"],
     ],
     [
         "not in the v1 tool catalog: page editing goes through draft_update",

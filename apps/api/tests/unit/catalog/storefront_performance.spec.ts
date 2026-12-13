@@ -77,7 +77,6 @@ test.group("Lazy tenant requests", () => {
             "/api/v1/storefront/design",
             "/api/v1/storefront/deals",
             "/api/v1/storefront/home-collections",
-            "/api/v1/storefront/placements",
         ]) {
             assert.isTrue(isLazyTenantRequest("GET", path, undefined), path);
         }

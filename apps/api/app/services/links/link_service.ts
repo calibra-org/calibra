@@ -27,7 +27,7 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
  * Link search + resolve for the pickers (admin and the Composer editor) and the tenant checks /
- * render lookups the Composer and the banners need. Everything runs in the request's tenant
+ * render lookups the Composer needs. Everything runs in the request's tenant
  * context; see `link_kinds.ts` for the per-kind queries.
  */
 

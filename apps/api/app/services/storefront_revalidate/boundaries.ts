@@ -6,12 +6,12 @@ import { CacheTags } from "#services/cache_keys";
 import type { StorefrontTagKind } from "./tags.js";
 
 /**
- * Time-based storefront changes. A sale window, a deal, a banner or a Composer slide (in the design
+ * Time-based storefront changes. A sale window, a deal or a Composer slide (in the design
  * or on a live content page) opening or closing changes what a shopper sees without any write, so
  * nothing calls `CacheInvalidation`.
  * Every minute the `storefront-boundaries` schedule asks which of those boundaries fell inside
  * `(from, to]`, drops the API's OWN cached entries for them (product lists, details, the deals block,
- * banners, the design: they would otherwise keep the old price for their TTL, and the storefront would
+ * the design: they would otherwise keep the old price for their TTL, and the storefront would
  * re-read that stale answer) and then revalidates exactly the affected storefront tags, so a cached
  * page outlives a boundary by at most about a minute (the web additionally caps catalog entries at the next
  * boundary it can see in a payload; scheduled deals and slides are invisible to it until they open,
@@ -82,14 +82,6 @@ export async function boundaryHits(from: Date, to: Date): Promise<Hits> {
         add(hits, row.tenant_id, ["catalog", "collections", `product:${Number(row.product_id)}`]);
     }
 
-    /** Legacy placements banners (`GET /storefront/placements`) apply their window per request. */
-    const banners = (await admin
-        .from("banners")
-        .where("is_active", true)
-        .whereRaw(`(${crossed("starts_at")} OR ${crossed("ends_at")})`, [...window, ...window])
-        .distinct("tenant_id")) as Array<{ tenant_id: string | number }>;
-    for (const row of banners) add(hits, row.tenant_id, ["banners"]);
-
     /** Composer slides carry their own `starts_at` / `ends_at` inside the published document. */
     const slides = (await admin
         .from("storefront_designs as d")
@@ -133,7 +125,6 @@ export function apiTagsForKinds(tenantId: string | number, kinds: Iterable<Store
     for (const kind of kinds) {
         if (kind === "deals") tags.add(CacheTags.merchandisingDeals(id));
         else if (kind === "catalog" || kind === "collections") tags.add(CacheTags.catalogProducts(id));
-        else if (kind === "banners") tags.add(CacheTags.storefrontBanners(id));
         else if (kind === "design") tags.add(CacheTags.storefrontDesign(id));
         else if (kind.startsWith("product:")) tags.add(CacheTags.catalogProduct(id, Number(kind.slice("product:".length))));
         else if (kind.startsWith("page:")) tags.add(CacheTags.storefrontPage(id, Number(kind.slice("page:".length))));

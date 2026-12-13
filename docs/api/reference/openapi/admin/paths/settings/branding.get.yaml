@@ -3,7 +3,7 @@ summary: Get Branding settings (admin)
 description: >
     Returns the shop's PUBLISHED branding, read-only: name, tagline, font, logo + favicon (resolved
     to `{ id, url }`), and the palette the storefront renders. It is written only by publishing the
-    storefront Composer's theme (the old PATCH is retired). The admin chrome itself is not themed by
+    storefront Composer's theme. The admin chrome itself is not themed by
     this (RULE C); the order print views read the logo and name from here.
 tags: [Admin / Settings]
 

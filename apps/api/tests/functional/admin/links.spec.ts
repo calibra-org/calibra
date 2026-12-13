@@ -5,8 +5,6 @@ import type { DesignDocument } from "@raayti/composer";
 import type { LinkTarget } from "@raayti/links";
 import { DateTime } from "luxon";
 
-import Banner from "#models/banner";
-import BannerTranslation from "#models/banner_translation";
 import User from "#models/user";
 import {
     createImage,
@@ -425,47 +423,5 @@ test.group("Link picker: Composer validation + rendering", (group) => {
             (issue) => issue.code,
         );
         assert.include(warnings, "link_unpublished");
-    });
-
-    test("legacy banners serve their structured link as the localized URL, and drop a deleted target", async ({
-        client,
-        assert,
-    }) => {
-        const category = await createCategory({
-            fa: { name: "کفش", slug: "کفش-زنانه" },
-            en: { name: "Shoes", slug: "womens-shoes" },
-        });
-        const image = await createImage("banner");
-        const banner = await Banner.create({
-            placement: "home_hero",
-            position: 0,
-            isActive: true,
-            desktopMediaId: image.id,
-            mobileMediaId: null,
-            linkUrl: `/category/${category.id}`,
-            link: { v: 1, kind: "category", id: Number(category.id) },
-        });
-        await BannerTranslation.create({ bannerId: banner.id, locale: "fa", alt: "بنر" });
-        const gone = await Banner.create({
-            placement: "home_hero",
-            position: 1,
-            isActive: true,
-            desktopMediaId: image.id,
-            mobileMediaId: null,
-            linkUrl: "/category/99999999",
-        });
-        await BannerTranslation.create({ bannerId: gone.id, locale: "fa", alt: "بنر" });
-
-        const read = async (locale: string) => {
-            await cache.clear();
-            const res = await client.get("/api/v1/storefront/placements").header("Accept-Language", locale);
-            res.assertStatus(200);
-            const hero = (res.body() as { data: { key: string; banners: { link_url: string | null }[] }[] }).data.find(
-                (p) => p.key === "home_hero",
-            )!;
-            return hero.banners.map((entry) => entry.link_url);
-        };
-        assert.deepEqual(await read("fa"), [`/category/${encodeURIComponent("کفش-زنانه")}`, null]);
-        assert.deepEqual(await read("en"), ["/category/womens-shoes", null]);
     });
 });
