@@ -1,14 +1,29 @@
+import { fileURLToPath } from "node:url";
 import sharp, { type OverlayOptions } from "sharp";
 
 /**
  * LOCAL-DEV ONLY. Composes demo banner artwork for the demo shops from their own product photos,
  * the shop's brand colour and a Persian headline — original artwork, never a copy of the source
  * marketplace's banners. Everything is drawn with sharp (SVG shapes + Pango text), so it runs
- * offline. Text uses Vazirmatn when the machine has it installed, else DejaVu Sans (which shapes
- * Persian correctly through Pango).
+ * offline. Text is set in Vazirmatn, the storefront's own face, from the static files bundled in
+ * `resources/fonts/vazirmatn/` (OFL): the API image has no system fonts, so Pango would otherwise
+ * draw every Persian glyph as a missing-glyph box.
  */
 
-const FONT = "Vazirmatn, DejaVu Sans";
+const FONT = "Vazirmatn";
+
+/** The bundled file for each Pango weight the banners use; anything else falls back to Bold. */
+const FONT_FILES: Record<string, string> = {
+    normal: "Vazirmatn-Regular.ttf",
+    bold: "Vazirmatn-Bold.ttf",
+    heavy: "Vazirmatn-Black.ttf",
+};
+
+/** `resources/fonts/vazirmatn/<file>`, resolved from this module (the same layout in source and build). */
+function fontFile(weight: string): string {
+    const file = FONT_FILES[weight] ?? FONT_FILES.bold!;
+    return fileURLToPath(new URL(`../../../resources/fonts/vazirmatn/${file}`, import.meta.url));
+}
 
 export interface Rgb {
     r: number;
@@ -90,11 +105,13 @@ async function text(
     content: string,
     options: { size: number; color: string; weight?: string; width: number },
 ): Promise<RenderedText> {
-    const markup = `<span foreground="${options.color}" weight="${options.weight ?? "bold"}">${escapeMarkup(content)}</span>`;
+    const weight = options.weight ?? "bold";
+    const markup = `<span foreground="${options.color}" weight="${weight}">${escapeMarkup(content)}</span>`;
     const { data, info } = await sharp({
         text: {
             text: markup,
             font: `${FONT} ${options.size}`,
+            fontfile: fontFile(weight),
             rgba: true,
             dpi: 72,
             width: options.width,
