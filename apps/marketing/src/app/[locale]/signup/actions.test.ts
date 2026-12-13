@@ -237,7 +237,7 @@ describe("the shop step (E5)", () => {
 
     it.each([
         ["a foreign origin", "https://evil.example/api/signup-handoff?code=sgh_abcdefghijklmnopqrstu"],
-        ["the old per-shop admin host", "https://bahar.admin.localhost:3003/api/signup-handoff?code=sgh_abcdefghijklmnopqrstu"],
+        ["a host under the admin host", "https://bahar.admin.localhost:3003/api/signup-handoff?code=sgh_abcdefghijklmnopqrstu"],
     ])("never follows a handoff URL on %s", async (_label, handoffUrl) => {
         fetchMock.mockResolvedValue(answer(201, { data: { tenant: { slug: "bahar" }, handoff_url: handoffUrl } }));
         expect(await signupAction(IDLE, form(CREATE))).toMatchObject({

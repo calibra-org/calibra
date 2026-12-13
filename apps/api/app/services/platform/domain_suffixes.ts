@@ -3,7 +3,7 @@ import env from "#start/env";
 
 /**
  * Hostname suffixes the platform hands out to tenants. A shop's storefront lives at
- * `<slug>.<SHOP_DOMAIN_SUFFIX>` and its admin panel at `<slug>.<ADMIN_DOMAIN_SUFFIX>`. Both are
+ * `<slug>.<SHOP_DOMAIN_SUFFIX>` and its admin at `<ADMIN_DOMAIN_SUFFIX>/<slug>`. Both are
  * deployment-specific, so they come from the env and fall back to the reference single-domain layout
  * (`raayti.com` for shops, `dashboard.raayti.com` for the shop dashboard). The frontends' `NEXT_PUBLIC_SHOPS_ROOT` /
  * `NEXT_PUBLIC_ADMIN_ROOT` must carry the same values — `deploy/` derives them from `RAAYTI_SHOP_DOMAIN`
@@ -21,13 +21,13 @@ export function shopDomainSuffix(): string {
     return normalize(env.get("SHOP_DOMAIN_SUFFIX") || DEFAULT_SHOP_DOMAIN_SUFFIX);
 }
 
-/** The shop dashboard host, e.g. `dashboard.example.com` (the old per-shop hosts were `<slug>.admin.<apex>`). */
+/** The shop dashboard host, e.g. `dashboard.example.com`. */
 export function adminDomainSuffix(): string {
     return normalize(env.get("ADMIN_DOMAIN_SUFFIX") || DEFAULT_ADMIN_DOMAIN_SUFFIX);
 }
 
 /**
- * The platform apex (`RAAYTI_DOMAIN`: `api.`, `console.`, `*.admin.` live under it), derived from
+ * The platform apex (`RAAYTI_DOMAIN`: `api.`, `console.`, `dashboard.` live under it), derived from
  * the admin suffix by dropping its first label (`dashboard.raayti.com` → `raayti.com`).
  */
 export function platformDomain(): string {

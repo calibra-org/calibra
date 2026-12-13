@@ -107,7 +107,7 @@ jobs:
                       case "${{ matrix.image }}" in
                           admin)
                               echo "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN"
-                              # The admin host: every shop at dashboard.<d>/<slug>; admin.<d> and <slug>.admin.<d> 308 there.
+                              # The admin host: every shop at dashboard.<d>/<slug>.
                               echo "NEXT_PUBLIC_ADMIN_ROOT=dashboard.$DOMAIN"
                               echo "NEXT_PUBLIC_CONSOLE_URL=https://console.$DOMAIN"
                               ;;

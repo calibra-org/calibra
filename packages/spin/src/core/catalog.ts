@@ -42,7 +42,7 @@ export interface CaddyRoute {
     upstream: "host" | { service: string; port: number };
     /**
      * Also emit a per-tenant wildcard (`*.<subdomain>.<slug>.raayti.localhost`) and explicit
-     * per-seeded-tenant blocks. Only the multi-tenant surfaces (admin, web) set this.
+     * per-seeded-tenant blocks. Only the per-shop storefront (web) sets this.
      */
     tenantWildcard?: boolean;
     /**
@@ -107,7 +107,7 @@ export const SERVICES: ServiceDef[] = [
         category: "app",
         kind: "host",
         portRole: "admin",
-        caddy: { subdomain: "admin", upstream: "host", tenantWildcard: true },
+        caddy: { subdomain: "admin", upstream: "host" },
         health: { kind: "http", path: "/", viaCaddy: false },
     },
     {

@@ -4,7 +4,7 @@ import dns, { type LookupAddress, type LookupOptions } from "node:dns";
  * Sends every `*.localhost` name to the IPv4 loopback in the Node process, as Chromium already
  * does (RFC 6761 §6.3). A spin serves its apps at names like `api.<slug>.raayti.localhost`, which
  * the browser reaches but Node's resolver (glibc, without `nss-myhostname`) cannot look up, so a
- * spec's `request` calls to the API, Mailpit or an old per-shop host would fail with `ENOTFOUND`.
+ * spec's `request` calls to the API, or Mailpit would fail with `ENOTFOUND`.
  * The TLS server name still comes from the URL, so the spin's edge picks the right certificate.
  * A copy of `apps/admin/tests/e2e/localhost-loopback.ts` (`docs/mcp.md` §8.3); the eval runner
  * imports it first, so the MCP client reaches `mcp.<slug>.raayti.localhost`.

@@ -38,11 +38,6 @@ const nextConfig: NextConfig = {
         "*.*.raayti.localhost",
         /** The bare dev host (`admin.localhost:<port>`). */
         "admin.localhost",
-        /**
-         * The old per-shop hosts (`<slug>.admin.<spin>.raayti.localhost`), which now only answer
-         * the proxy's 308 to the one admin host.
-         */
-        "*.admin.*.raayti.localhost",
         ...(process.env.NEXT_DEV_ALLOWED_ORIGINS?.split(",")
             .map((s) => s.trim())
             .filter(Boolean) ?? []),

@@ -153,7 +153,7 @@ test.group("Composer token exchange", (group) => {
         (await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() })).assertStatus(403);
     });
 
-    test("the start request must come from the admin origin; a forwarded link or an old per-shop host spends nothing", async ({
+    test("the start request must come from the admin origin; a forwarded link or a host under it spends nothing", async ({
         client,
         assert,
     }) => {

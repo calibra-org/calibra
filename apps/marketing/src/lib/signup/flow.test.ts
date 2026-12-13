@@ -166,7 +166,7 @@ describe("handoff links", () => {
 
     it.each([
         ["a foreign origin with the handoff path", "https://evil.example/api/signup-handoff?code=sgh_abcdefghijklmnop"],
-        ["an old per-shop admin host", "https://bahar.admin.raayti.com/api/signup-handoff?code=sgh_abcdefghijklmnop"],
+        ["another raayti host", "https://bahar.admin.raayti.com/api/signup-handoff?code=sgh_abcdefghijklmnop"],
         ["the handoff under a shop's path", `${ORIGIN}/bahar/api/signup-handoff?code=sgh_abcdefghijklmnop`],
         ["plain http", "http://dashboard.raayti.com/api/signup-handoff?code=sgh_abcdefghijklmnop"],
         ["another port", "https://dashboard.raayti.com:8443/api/signup-handoff?code=sgh_abcdefghijklmnop"],

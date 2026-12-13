@@ -80,8 +80,7 @@ export async function probeTenantViaCaddy(
 ): Promise<boolean> {
     const caddyHttps = requirePort(meta, "caddyHttps");
     /**
-     * The admin is one host with the shop in the path (`docs/multi-workspace.md` §2.1): the old
-     * `<shop>.admin.<spin>` host only 308s, which would read green without proving the shop routes.
+     * The admin is one host with the shop in the path (`docs/multi-workspace.md` §2.1).
      */
     const host = app === "admin" ? `admin.${meta.slug}.raayti.localhost` : `${tenantSlug}.${app}.${meta.slug}.raayti.localhost`;
     const target = app === "admin" ? `/${tenantSlug}${path === "/" ? "" : path}` : path;

@@ -58,7 +58,6 @@ x-api-env: &api-env
     LIMITER_STORE: redis
     CACHE_DRIVER: redis
     # The admin is one exact origin (a `*.` entry never matches the bare host, lib/cors_origins.ts).
-    # The old admin. and <slug>.admin. hosts only 308, so they call nothing and are not listed.
     ALLOWED_ORIGINS: https://console.${RAAYTI_DOMAIN},https://dashboard.${RAAYTI_DOMAIN},https://*.${RAAYTI_SHOP_DOMAIN:-${RAAYTI_DOMAIN}}${EXTRA_ALLOWED_ORIGINS:-}
     # Hops allowed to set X-Forwarded-*: Caddy, the Next apps' dynamic edge addresses (their
     # server-side calls hand the API the browser's IP, taken from Caddy's X-Real-IP), and the MCP

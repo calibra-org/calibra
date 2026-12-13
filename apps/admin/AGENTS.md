@@ -6,13 +6,13 @@ Next.js 16 admin panel for the storefront. App Router, Tailwind v4, next-intl (P
 
 ## Layout
 
-One admin host for every shop (`docs/multi-workspace.md` §2.1): `dashboard.<domain>/<shop>/…`, one sign-in per browser, the shop in the path. The old `<slug>.admin.<domain>` hosts only answer a 308 to `dashboard.<domain>/<slug>/…` (`src/lib/tenant/legacy-redirect.ts`).
+One admin host for every shop (`docs/multi-workspace.md` §2.1): `dashboard.<domain>/<shop>/…`, one sign-in per browser, the shop in the path.
 
 ```
 apps/admin/
 ├── messages/{fa,en}.json        # Persian (default) + English
 ├── src/
-│   ├── proxy.ts                 # legacy-host 308, nonce CSP, x-admin-url, next-intl locale routing
+│   ├── proxy.ts                 # nonce CSP, x-admin-url, next-intl locale routing
 │   ├── app/
 │   │   ├── [locale]/
 │   │   │   ├── page.tsx                  # resolver: last-used shop (if still a member) → only shop → /shops

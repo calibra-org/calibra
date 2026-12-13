@@ -23,7 +23,6 @@ All commands run on the VPS from `/srv/raayti/deploy` (a checkout of this direct
 6. [Environment file](#environment-file)
 7. [Bootstrap sequence](#bootstrap-sequence)
 8. [Routine deploy](#routine-deploy)
-    - [Cutover to the single admin host](#cutover-to-the-single-admin-host)
 9. [Migrations](#migrations)
 10. [Rollback](#rollback)
 11. [Backups and restore](#backups-and-restore)
@@ -96,7 +95,7 @@ The steps, each recorded in `/var/lib/raayti/bootstrap.state`:
 | `volta` | staging only, every run: seeds the test shop Volta (`electro`) when it is missing or the database was reset; owner login → `/root/raayti-credentials/volta-owner.txt` (see [Staging](#staging)) | 15 |
 | `mail` | outbound port 25, PTR + A of `MAIL_HOSTNAME`, the DKIM key, SPF / DKIM / DMARC checked on 1.1.1.1 / 8.8.8.8; writes the records to create into `/var/lib/raayti/mail-dns.txt` (see [Email](#email)) | never (warnings + next actions) |
 | `tls` | DNS vs public IP; waits for a trusted certificate and explains a failure from Caddy's log | 17 |
-| `verify` | all services running; api, console, `dashboard.<domain>/` and the demo shop (`dashboard.<domain>/<slug>/`, the old `<slug>.admin.<domain>` answering 308, the storefront) answer through Caddy | 16 |
+| `verify` | all services running; api, console, `dashboard.<domain>/` and the demo shop (`dashboard.<domain>/<slug>/`, the storefront) answer through Caddy | 16 |
 
 Secrets are never printed. Generated passwords go to root-only files and the output names the file.
 
@@ -313,7 +312,6 @@ project's `IRAN-MIRRORS.md`). **Re-measure: mirrors decay.** `bootstrap.sh probe
 | `api.<domain>` | `api` (AdonisJS, :3333) | `/metrics`, `/health/ready`, `/internal/*` refused at the edge; so are `/api/v1/leads` and `/api/v1/signup` (only the marketing server calls them, over `http://api:3333`) |
 | `console.<domain>` | `platform` (Next, :3002) | Agency control plane |
 | `dashboard.<domain>` | `admin` (Next, :3001) | Shop admin: one host for every shop, the shop in the path (`dashboard.<domain>/<slug>/…`), one sign-in per person. The app sets a nonce CSP; the access log redacts invitation paths and `token` / `code` / `request` / `next` values |
-| `<slug>.admin.<domain>` | `admin` (Next, :3001) | Old per-shop admin hosts, kept: the app answers a 308 to `dashboard.<domain>/<slug>/…` with the path and query kept (stale API calls get a JSON 404 `E_MOVED`) |
 | `mcp.<domain>` | `mcp` (Node, :3004) + `api` | The MCP server for AI apps ([MCP server](#mcp-server)): `/mcp` and its resource metadata from `mcp`; the OAuth metadata and `/oauth/*` rewritten to the api's `/api/v1/oauth/*` (which `api.<domain>` refuses). The access log redacts `request` / `code` values |
 | `<slug>.<shop-domain>` | `web` (Next, :3000) | Storefront, one wildcard |
 | any other host | `web` | Custom shop domains, on-demand TLS |
@@ -352,7 +350,7 @@ Session cookies are host-only and `__Host-` prefixed in production (`__Host-admi
 `__Host-platform_session`, `__Host-raayti_session`, …): a shop page on `<slug>.<domain>` cannot set a
 cookie for `.<domain>` that shadows them (cookie tossing). Changing the names logs everyone out once.
 The admin session is one per person on `dashboard.<domain>` (it carries no shop; every request names its
-shop in the path), so moving the admin from `<slug>.admin.<domain>` signed everyone out once.
+shop in the path).
 
 Mail: `mail` is the stack's own send-only MTA (Postfix + OpenDKIM, built on the server from
 `deploy/mail/`). The api, the workers and GlitchTip hand it mail on the internal `mail` network; it
@@ -453,8 +451,6 @@ api.raayti.com               A  <prod-ip>
 console.raayti.com           A  <prod-ip>
 dashboard.raayti.com         A  <prod-ip>     the shop admin, dashboard.raayti.com/<slug>
 mcp.raayti.com               A  <prod-ip>     the MCP server (AI apps); *.raayti.com covers it too
-admin.raayti.com             A  <prod-ip>     the former admin host, 308 to dashboard. (explicit: see below)
-*.admin.raayti.com           A  <prod-ip>     old <slug>.admin.raayti.com hosts, 308 to the path form
 *.raayti.com                 A  <prod-ip>     <slug>.raayti.com, storefronts
 media.raayti.com             A  <prod-ip>     only with the on-box MinIO (objectstore profile)
 mail.raayti.com              A  <prod-ip>     HELO name of the MTA (+ PTR at the server host, see Email)
@@ -469,8 +465,6 @@ api.staging.raayti.com       A  <staging-ip>
 console.staging.raayti.com   A  <staging-ip>
 dashboard.staging.raayti.com A  <staging-ip>
 mcp.staging.raayti.com       A  <staging-ip>
-admin.staging.raayti.com     A  <staging-ip>
-*.admin.staging.raayti.com   A  <staging-ip>
 *.staging.raayti.com         A  <staging-ip>
 media.staging.raayti.com     A  <staging-ip>
 mail.staging.raayti.com      A  <staging-ip>
@@ -482,19 +476,13 @@ add `<shop-domain>`, `www.<shop-domain>` and `*.<shop-domain>` instead of the sh
 Wildcard notes:
 
 - A DNS wildcard covers **one** label: `*.raayti.com` answers `aurora.raayti.com`, not
-  `aurora.admin.raayti.com` (hence `*.admin.raayti.com`) and not `x.staging.raayti.com` (hence
-  `*.staging.raayti.com`). Neither wildcard ever points at the wrong server.
-- **`admin.<domain>` (the former host, now a 308 to `dashboard.<domain>`) needs its own A record.**
-  `*.admin.raayti.com` makes `admin.raayti.com` an empty non-terminal (a name that exists only
-  because something lives below it), and a wildcard never answers an existing name (RFC 4592):
-  without the explicit record `admin.raayti.com` returns no address even though `*.raayti.com`
-  exists. `dashboard.<domain>` has no such problem (`*.<domain>` covers it), but list it explicitly
-  anyway. `bootstrap.sh` lists both and its `tls` step checks they resolve.
+  `x.staging.raayti.com` (hence `*.staging.raayti.com`). Neither wildcard ever points at the wrong
+  server. `*.<domain>` covers `dashboard.<domain>` and `mcp.<domain>`, but list them explicitly
+  anyway; `bootstrap.sh` does and its `tls` step checks they resolve.
 - An explicit record wins over the wildcard, and a name that exists at any depth blocks the wildcard
   for itself: once `staging.raayti.com` or `*.staging.raayti.com` exists, `staging.raayti.com` is no
   longer covered by `*.raayti.com`. So production's wildcard never leaks into staging.
-- A wildcard certificate has the same one-label rule: DNS-01 mode issues `*.raayti.com` and
-  `*.admin.raayti.com` separately (the Caddyfile does). `*.raayti.com` covers `dashboard.raayti.com`
+- A wildcard certificate has the same one-label rule. `*.raayti.com` covers `dashboard.raayti.com`
   (one label), but Caddy asks for an exact `dashboard.raayti.com` certificate for its exact site anyway.
 - Company mail on the same apex (an MX at a mailbox provider, its SPF) does not collide: shops can
   never be called `mail`, `smtp`, `mx`, `autodiscover`, …; `mail.raayti.com` above is this server's
@@ -512,18 +500,16 @@ certificate.
 
 ## TLS
 
-`CADDY_TLS_MODE` in `.env` picks the mode. One wildcard certificate per apex (`*.admin.<domain>`,
-`*.<shop-domain>`) needs **DNS-01** or an uploaded certificate; HTTP-01 cannot issue wildcards, so
+`CADDY_TLS_MODE` in `.env` picks the mode. A wildcard certificate (`*.<shop-domain>`) needs **DNS-01** or an uploaded certificate; HTTP-01 cannot issue wildcards, so
 the `http` mode issues one certificate per host instead. `dashboard.<domain>` is an exact site in every
 mode: it gets its own certificate at start-up (`http`, `dns`) or is covered by the uploaded
 `*.<domain>` SAN (`files`).
 
 ### A0. `http`: ACME HTTP-01 per host (bootstrap's default; try it first)
 
-Stock Caddy, no DNS API. `api.`, `console.`, `admin.` and the apexes get a certificate at start-up;
-each shop (`<slug>.<shop-domain>`) and old shop-admin host (`<slug>.admin.<domain>`, which only
-redirects) gets one on its first visit (on-demand TLS). The ask goes to a loopback Caddy site that maps `<slug>.admin.<domain>` to the shop's
-own host and asks the api, which approves only live, active shops, so a stranger cannot make Caddy
+Stock Caddy, no DNS API. `api.`, `console.`, `dashboard.`, `mcp.` and the apexes get a certificate
+at start-up; each shop (`<slug>.<shop-domain>`) gets one on its first visit (on-demand TLS). The ask
+goes to a loopback Caddy site that asks the api, which approves only live, active shops, so a stranger cannot make Caddy
 burn rate limits on random subdomains. The first visit to a new shop takes a few seconds longer.
 
 It needs Let's Encrypt to reach the server on :80/:443 from abroad. Some Iranian hosts filter that
@@ -542,7 +528,7 @@ inbound traffic from the CA, which is what you want when international inbound t
    choose), use **acme-dns** instead:
    - Run acme-dns (<https://github.com/joohoi/acme-dns>) on a small second host, or use any
      acme-dns endpoint you trust.
-   - Add one-time CNAMEs: `_acme-challenge.<domain>`, `_acme-challenge.admin.<domain>` and
+   - Add one-time CNAMEs: `_acme-challenge.<domain>` and
      `_acme-challenge.<shop-domain>` → `<id>.<acme-dns-host>`.
    - Module: `github.com/caddy-dns/acmedns`. Its Caddyfile config is a block, so edit the
      `(tls-dns)` snippet in `caddy/Caddyfile` to match the module's README.
@@ -566,7 +552,7 @@ inbound traffic from the CA, which is what you want when international inbound t
 
 Use this when DNS-01 is impossible or you put ArvanCloud CDN in front (the CDN serves its own edge
 certificate, and you install the origin certificate here). Get one certificate whose SANs cover
-`<domain>`, `*.<domain>`, `*.admin.<domain>`, `<shop-domain>` and `*.<shop-domain>`. Then:
+`<domain>`, `*.<domain>`, `<shop-domain>` and `*.<shop-domain>`. Then:
 
 ```sh
 install -m 600 fullchain.pem privkey.pem caddy/certs/
@@ -593,15 +579,14 @@ cp .env.production.example .env && chmod 600 .env
 Fill every value marked REQUIRED. compose refuses to start while one is empty. The file lists
 **every** variable the stack reads, with comments. How the pieces fit:
 
-- `RAAYTI_DOMAIN` (the apex, raayti.com) derives the api, console and `admin.` hosts (and the old
-  `*.admin` ones), the API's `ADMIN_DOMAIN_SUFFIX` (the admin host; every admin link the API builds
+- `RAAYTI_DOMAIN` (the apex, raayti.com) derives the api, console, `dashboard.` and `mcp.` hosts, the API's `ADMIN_DOMAIN_SUFFIX` (the admin host; every admin link the API builds
   is `https://dashboard.<domain>/<slug>/…`), the console/admin `ALLOWED_ORIGINS` and, unless `RAAYTI_SHOP_DOMAIN` names
   a separate shop apex, the `<slug>.raayti.com` storefront hosts, `SHOP_DOMAIN_SUFFIX` and the
   storefront origins. The admin/web images must be **built** for the same domain: CI variable
   `RAAYTI_DOMAIN` (and the optional `RAAYTI_SHOP_DOMAIN`) feeds `NEXT_PUBLIC_API_BASE_URL`,
   `NEXT_PUBLIC_ADMIN_ROOT`, `NEXT_PUBLIC_SHOPS_ROOT` and `NEXT_PUBLIC_CONSOLE_URL`. If they disagree,
-  storefront hosts resolve to "unknown shop" and the admin answers its own host as an old per-shop
-  one. The wildcards (`*.admin.raayti.com`, `*.raayti.com`) need
+  storefront hosts resolve to "unknown shop" and admin links point at the wrong host. The wildcard
+  (`*.raayti.com`) needs
   DNS at a provider the Caddy DNS module supports for DNS-01 (see [DNS](#dns)).
 - The API refuses to boot in production without `ALLOWED_ORIGINS`. compose sets it for you.
 - `TRUST_PROXY` is Caddy's fixed IP (`CADDY_IP`) plus the apps' dynamic edge range (`EDGE_IP_RANGE`).
@@ -677,8 +662,6 @@ docker compose run --rm api node ace platform:operator:create --email=ops@<domai
    - The console login works and the shop is listed.
    - `https://dashboard.<domain>/`: log in as the owner (it lands on the shop), upload a product image,
      and check that the image URL starts with the media host.
-   - `curl -sI https://<slug>.admin.<domain>/orders?x=1` answers `308` with
-     `location: https://dashboard.<domain>/<slug>/orders?x=1`.
    - `deploy/rehearsal/smoke.sh` with `DOMAIN=<domain>` runs these and the rest of the edge checks.
    - `https://<slug>.<shop-domain>` renders the storefront.
    - Start a product import on a small CSV and watch it complete. That shows the worker consumes the
@@ -748,32 +731,6 @@ What this asks of a release:
   (about 300–500 MB for api or a Next.js app).
 - A request still running on an old Next.js container when its 30 s stop grace ends is cut.
   Long-lived streams (SSE) reconnect on their own.
-
-### Cutover to the single admin host
-
-One release moves the shop admin from `<slug>.admin.<domain>` to `dashboard.<domain>/<slug>/…` and
-turns staff into global accounts with per-shop memberships (`docs/multi-workspace.md`). Nothing was
-live, so it is one clean cutover: API, admin, console and marketing ship in the same release, with
-no compatibility path. Per environment (staging first, then production):
-
-1. **DNS first.** Add `dashboard.<domain> A <server-ip>` (`dashboard.staging.raayti.com`, then
-   `dashboard.raayti.com`) and wait until `getent ahostsv4 dashboard.<domain>` answers from the server. Keep
-   `*.admin.<domain>`: the old hosts keep redirecting.
-2. **Snapshot the database**: `backup/backup.sh` (and note the current tag in `.release`). The
-   account conversion strips staff credentials and has no down migration, so this snapshot is the
-   rollback.
-3. **Deploy the single release**: `./deploy.sh <sha>` (the migrations run inside it).
-4. **Smoke**: `deploy/rehearsal/smoke.sh` against the server (`dashboard.<domain>/` has a valid
-   certificate and serves the sign-in; `dashboard.<domain>/<slug>/` answers; `<slug>.admin.<domain>`
-   308s with path and query kept). Then by hand: a marketing signup lands in
-   `dashboard.<domain>/<new-slug>/dashboard?welcome=1`, and console impersonation opens the pinned shop.
-5. Everyone signs in once on `dashboard.<domain>`; the cookies of the old hosts are simply left behind.
-   Links in old emails and SMS (`<slug>.admin.<domain>/orders/…`) keep working through the 308; an
-   old reset link lands on "link expired" (the conversion deleted those tokens).
-
-Rollback: restore the step-2 snapshot (see [Backups and restore](#backups-and-restore)) and
-`./deploy.sh <previous-sha>`. A rollback of the images alone is not enough: the old images cannot
-read the converted schema.
 
 ## Migrations
 

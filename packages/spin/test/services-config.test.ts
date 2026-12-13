@@ -28,9 +28,9 @@ describe("services catalog", () => {
         }
     });
 
-    it("only admin + web carry the per-tenant wildcard", () => {
+    it("only the storefront carries the per-tenant wildcard (the admin is one host)", () => {
         const wildcarded = SERVICES.filter((service) => service.caddy?.tenantWildcard).map((service) => service.id);
-        expect(wildcarded.sort()).toEqual(["admin", "web"]);
+        expect(wildcarded).toEqual(["web"]);
     });
 
     it("exposes the five required host apps", () => {

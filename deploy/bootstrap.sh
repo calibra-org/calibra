@@ -871,7 +871,7 @@ step_env() {
     [[ "$DOMAIN" =~ $re ]] || fail "$EXIT_CONFIG" "RAAYTI_DOMAIN '$DOMAIN' is not a domain name"
     [[ "$SHOP_DOMAIN" =~ $re ]] || fail "$EXIT_CONFIG" "RAAYTI_SHOP_DOMAIN '$SHOP_DOMAIN' is not a domain name"
     if [ "$DOMAIN" != "$SHOP_DOMAIN" ]; then
-        # Two apexes: neither may sit inside the other's host space (x.admin.<d> would be a shop host).
+        # Two apexes: neither may sit inside the other's host space.
         case "$SHOP_DOMAIN" in *".$DOMAIN") fail "$EXIT_CONFIG" "RAAYTI_SHOP_DOMAIN '$SHOP_DOMAIN' is under RAAYTI_DOMAIN: use the same apex (leave it unset) or a separate one" ;; esac
         case "$DOMAIN" in *".$SHOP_DOMAIN") fail "$EXIT_CONFIG" "RAAYTI_DOMAIN '$DOMAIN' is under RAAYTI_SHOP_DOMAIN: use the same apex or a separate one" ;; esac
     fi
@@ -1419,7 +1419,7 @@ step_tls() {
     if [ "$DRY_RUN" = 1 ]; then plan "verify a trusted certificate for api.$DOMAIN (mode $mode)"; return 0; fi
     ip="$(public_ip)"
     info "public IP: ${ip:-unknown}"
-    for host in "api.$DOMAIN" "console.$DOMAIN" "dashboard.$DOMAIN" "admin.$DOMAIN" "mcp.$DOMAIN" "$DOMAIN" "${DEMO_SLUG:-demo-shop}.$SHOP_DOMAIN" "${DEMO_SLUG:-demo-shop}.admin.$DOMAIN"; do
+    for host in "api.$DOMAIN" "console.$DOMAIN" "dashboard.$DOMAIN" "mcp.$DOMAIN" "$DOMAIN" "${DEMO_SLUG:-demo-shop}.$SHOP_DOMAIN"; do
         addrs="$(getent ahostsv4 "$host" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')" || true
         printf '%s dns %s → %s (public ip %s)\n' "$(ts)" "$host" "${addrs:-unresolved}" "${ip:-?}"
         if [ -z "$addrs" ]; then
@@ -1447,13 +1447,11 @@ step_tls() {
     fail "$EXIT_TLS" "no trusted certificate for api.$DOMAIN after ${wait}s (the stack is up; fix TLS then: bootstrap.sh --only tls)"
 }
 
-# The A records this server needs, comma-separated. One apex: the apex, www, api, console, admin and
-# the two wildcards (*.<d> carries every shop, dashboard.<d> and mcp.<d>; *.admin.<d> the old per-shop admin
-# hosts, which 308 to dashboard.<d>/<slug> — a DNS wildcard covers one level only). admin.<d> needs its own record: with
-# *.admin.<d> present it is an empty non-terminal, which *.<d> does not answer (RFC 4592). Two
-# apexes: the platform set plus the shop apex, its www and its wildcard.
+# The A records this server needs, comma-separated. One apex: the apex, www, api, console,
+# dashboard, mcp and the wildcard *.<d> (every shop). Two apexes: the platform set plus the shop
+# apex, its www and its wildcard.
 dns_records() {
-    local list="$DOMAIN, www.$DOMAIN, api.$DOMAIN, console.$DOMAIN, dashboard.$DOMAIN, mcp.$DOMAIN, admin.$DOMAIN, *.admin.$DOMAIN"
+    local list="$DOMAIN, www.$DOMAIN, api.$DOMAIN, console.$DOMAIN, dashboard.$DOMAIN, mcp.$DOMAIN"
     if [ "$SHOP_DOMAIN" = "$DOMAIN" ]; then
         list+=", *.$DOMAIN"
     else
@@ -1535,10 +1533,8 @@ step_verify() {
     _check console "console.$DOMAIN" /api/health 200
     _check "console login" "console.$DOMAIN" / "200|30[0-9]"
     _check dashboard "dashboard.$DOMAIN" / "200|30[0-9]"
-    _check "old admin host (308 to dashboard.$DOMAIN)" "admin.$DOMAIN" / 308
     if [ -n "$slug" ]; then
         _check "shop dashboard" "dashboard.$DOMAIN" "/$slug/" "200|30[0-9]"
-        _check "old shop admin host (308 to dashboard.$DOMAIN/$slug)" "$slug.admin.$DOMAIN" / 308
         _check shop "$slug.$SHOP_DOMAIN" / 200
     fi
     # The MCP server's protected resource metadata, answered by apps/mcp (a 200 from the storefront's

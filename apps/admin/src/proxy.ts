@@ -4,7 +4,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { contentSecurityPolicy, createNonce, isConsentPath } from "#/lib/csp";
 import { routing } from "#/lib/i18n/routing";
 import { REQUEST_URL_HEADER } from "#/lib/tenant/constants";
-import { legacyRedirectTarget } from "#/lib/tenant/legacy-redirect";
 
 const handleI18n = createMiddleware(routing);
 
@@ -26,38 +25,12 @@ function isPassThrough(pathname: string): boolean {
 /**
  * The admin's request pipeline (`docs/multi-workspace.md` §5.2.2), in front of every request:
  *
- * 1. **An old per-shop host** (`<slug>.admin.<domain>`) answers before anything else: a 308 to
- *    `dashboard.<domain>/<slug>/<rest>` with the query kept (`legacyRedirectTarget`), the token landings
- *    and account pages to their root-level homes, a JSON 404 `E_MOVED` for stale API and SSE calls.
- *    No shop is looked up, so the redirect reveals nothing.
- * 2. **Route handlers, SSE and files** pass through untouched (they set their own headers).
- * 3. **Pages** get a fresh CSP nonce (request + response header, `#/lib/csp`) and the requested path
+ * 1. **Route handlers, SSE and files** pass through untouched (they set their own headers).
+ * 2. **Pages** get a fresh CSP nonce (request + response header, `#/lib/csp`) and the requested path
  *    in `x-admin-url`, which the server guards use as the sign-in page's `next`; then next-intl's
  *    locale routing (Persian unprefixed, English under `/en`).
  */
 export default function proxy(request: NextRequest) {
-    const legacy = legacyRedirectTarget({
-        host: request.headers.get("host"),
-        pathname: request.nextUrl.pathname,
-        search: request.nextUrl.search,
-        forwardedProto: request.headers.get("x-forwarded-proto"),
-    });
-    if (legacy !== null) {
-        if (legacy.kind === "redirect") {
-            return new NextResponse(null, {
-                status: 308,
-                headers: { location: legacy.location, "cache-control": "no-store", "referrer-policy": "no-referrer" },
-            });
-        }
-        if (legacy.kind === "moved") {
-            return NextResponse.json(
-                { errors: [{ code: "E_MOVED", message: "The admin moved to one address." }] },
-                { status: 404 },
-            );
-        }
-        return new NextResponse(null, { status: 404 });
-    }
-
     if (isPassThrough(request.nextUrl.pathname)) return NextResponse.next();
 
     const nonce = createNonce();

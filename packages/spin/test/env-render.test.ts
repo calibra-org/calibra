@@ -48,14 +48,15 @@ describe("renderCaddyfile", () => {
     it("emits an explicit block per seeded tenant (the cert-issuance fix)", () => {
         const out = renderCaddyfile(makeMeta());
         for (const tenant of ["aurora", "mehr", "kasra"]) {
-            expect(out).toContain(`${tenant}.admin.demo.raayti.localhost {`);
+            expect(out).not.toContain(`${tenant}.admin.demo.raayti.localhost {`);
             expect(out).toContain(`${tenant}.web.demo.raayti.localhost {`);
         }
     });
 
     it("emits an on-demand-TLS wildcard for ad-hoc tenants, with an ask endpoint", () => {
         const out = renderCaddyfile(makeMeta());
-        expect(out).toContain("*.admin.demo.raayti.localhost {");
+        expect(out).toContain("*.web.demo.raayti.localhost {");
+        expect(out).not.toContain("*.admin.demo.raayti.localhost {");
         expect(out).toContain("on_demand");
         expect(out).toContain("ask http://host.docker.internal:");
         expect(out).toContain("/api/caddy/ask");

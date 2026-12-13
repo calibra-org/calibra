@@ -16,7 +16,7 @@ const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /**
  * Every leading label of a host under the platform apex, as the deploy files spell it:
- * `api.{$RAAYTI_DOMAIN}` (Caddyfile), `errors.${RAAYTI_DOMAIN}` (compose), `*.admin.{…}` → `admin`.
+ * `api.{$RAAYTI_DOMAIN}` (Caddyfile), `errors.${RAAYTI_DOMAIN}` (compose).
  */
 function platformLabels(text: string): string[] {
     const labels = new Set<string>();

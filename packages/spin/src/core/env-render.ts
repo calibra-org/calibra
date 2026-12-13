@@ -62,7 +62,7 @@ function caddyBaseUrl(meta: SpinMeta, host: string): string {
 
 /**
  * The admin host (`NEXT_PUBLIC_ADMIN_ROOT`): `admin.<slug>.raayti.localhost` behind the edge, else
- * `admin.localhost`. The admin recognises `<shop>.<root>` as an old per-shop host and 308s it.
+ * `admin.localhost`.
  */
 function adminRoot(meta: SpinMeta): string {
     const httpsPort = effectivePort(meta, "caddyHttps");
@@ -107,8 +107,7 @@ function consoleUrl(meta: SpinMeta): string {
  * declare wildcard globs (`*.web.*.raayti.localhost`, …); these explicit literals — including
  * every seeded storefront in both the Caddy and direct-port schemes — are belt-and-suspenders for
  * multi-tenant cause #2 (Next blocking `/_next` HMR from a per-tenant host). The admin is one host
- * (`admin.<spin>`); its old per-shop hosts only answer a 308 and load no `/_next` asset, so they
- * are left to the admin's wildcard.
+ * (`admin.<spin>`).
  */
 export function nextDevAllowedOrigins(meta: SpinMeta): string {
     const domain = spinDomain(meta);
@@ -416,11 +415,10 @@ function caddyMcpBlock(host: string, upstream: string, apiUpstream: string): str
 /**
  * Caddy blocks for one service. Host-upstream services route to `host.docker.internal:<port>`
  * (host HMR apps); container services route by compose service name. Tenant-wildcard services
- * (admin, web) emit, in order: the apex (for web the platform "unknown shop" page; for the admin
- * the one admin host, every shop in its path), one **explicit block per seeded tenant** (so
- * `tls internal` mints those leaves reliably — the multi-tenant cert-issuance fix; for the admin
- * these are the old per-shop hosts, which the app 308s to the path form, as in production), then an
- * **on-demand-TLS wildcard** for ad-hoc tenants.
+ * (web) emit, in order: the apex (the platform "unknown shop" page), one **explicit block per seeded
+ * tenant** (so `tls internal` mints those leaves reliably — the multi-tenant cert-issuance fix),
+ * then an **on-demand-TLS wildcard** for ad-hoc tenants. The admin is one host, every shop in its
+ * path.
  */
 function serviceCaddyBlocks(meta: SpinMeta, service: ServiceDef): string[] {
     const route = service.caddy;

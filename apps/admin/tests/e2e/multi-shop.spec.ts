@@ -4,8 +4,8 @@ import { API, inShop, login, PASSWORD, SIGNED_OUT, TEAM_EMAIL, TEAM_STATE } from
 
 /**
  * The single admin host end to end (`docs/multi-workspace.md` §5.2, §7): one sign-in, the shop in
- * the path, switching shops, role-gated navigation, accepting an invitation, creating a shop, the
- * old per-shop hosts redirecting, and console impersonation. It needs the live stack with the demo
+ * the path, switching shops, role-gated navigation, accepting an invitation, creating a shop
+ * and console impersonation. It needs the live stack with the demo
  * shops seeded (a spin), because membership, roles and invitations only exist against the API:
  *
  *   BASE_URL=$(pnpm -s spin url <slug> admin) ADMIN_API_BASE_URL=$(pnpm -s spin url <slug> api) \
@@ -21,10 +21,6 @@ test.use({ storageState: TEAM_STATE });
 
 const MAILPIT = process.env.MAILPIT_URL?.replace(/\/+$/, "");
 const PLATFORM_EMAIL = process.env.PLATFORM_LOGIN_EMAIL ?? "platform@raayti.dev";
-
-function baseUrl(): URL {
-    return new URL(test.info().project.use.baseURL ?? "http://admin.localhost:3001");
-}
 
 async function signInAsTeam(page: Page) {
     await login(page, TEAM_EMAIL);
@@ -184,29 +180,6 @@ test.describe("creating a shop", () => {
         await page.getByLabel(/نشانی فروشگاه|Shop address/i).fill(slug);
         await submit.click();
         await expect(page).toHaveURL(new RegExp(`/${slug}/dashboard`), { timeout: 30_000 });
-    });
-});
-
-test.describe("old per-shop hosts", () => {
-    /**
-     * Through the browser, not `request`: Chromium sends every `*.localhost` name to loopback, but
-     * Node's resolver cannot look up a name like `aurora.admin.<slug>.raayti.localhost`. The 308 is
-     * the answer to the first request of the navigation's redirect chain.
-     */
-    test("redirect permanently to the shop's path on the single host, keeping the path and query", async ({ page }) => {
-        const base = baseUrl();
-        const legacy = new URL(base);
-        legacy.hostname = `aurora.${base.hostname}`;
-        legacy.pathname = "/orders";
-        legacy.search = "?tab=open";
-        const response = await page.goto(legacy.toString());
-        let first = response!.request();
-        while (first.redirectedFrom()) first = first.redirectedFrom()!;
-        const redirect = await first.response();
-        expect(first.url()).toBe(legacy.toString());
-        expect(redirect?.status()).toBe(308);
-        expect(redirect?.headers().location).toBe(`${base.origin}/aurora/orders?tab=open`);
-        await expect(page).toHaveURL((url) => url.origin === base.origin && url.pathname === "/aurora/orders");
     });
 });
 

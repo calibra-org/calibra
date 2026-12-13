@@ -258,8 +258,6 @@ single() {
     expect "api.$d" app=api
     expect "console.$d" app=platform
     expect "dashboard.$d" app=admin
-    expect "admin.$d" "redirect:https://dashboard.$d/probe"
-    expect "aurora.admin.$d" app=admin
     expect "mcp.$d" app=mcp
     expect "aurora.$d" app=web
     expect "demo-shop.$d" app=web
@@ -267,15 +265,12 @@ single() {
     expect "www.$d" "redirect:https://$d/"
     apex_headers "$d"
     referrer_policy "dashboard.$d" no-referrer
-    referrer_policy "admin.$d" no-referrer
-    referrer_policy "aurora.admin.$d" no-referrer
     referrer_policy "api.$d" strict-origin-when-cross-origin
     referrer_policy "aurora.$d" strict-origin-when-cross-origin
     admin_log_redaction "dashboard.$d"
-    admin_log_redaction "aurora.admin.$d"
     mcp_edge "$d"
     mcp_log_redaction "mcp.$d"
-    for label in mail media staging status errors grafana search storage s3 ns1 mx autodiscover postmaster no-reply demo test checkout raayti; do
+    for label in admin mail media staging status errors grafana search storage s3 ns1 mx autodiscover postmaster no-reply demo test checkout raayti; do
         expect "$label.$d" 404
     done
 }
@@ -287,8 +282,6 @@ split() {
     expect "api.$d" app=api
     expect "console.$d" app=platform
     expect "dashboard.$d" app=admin
-    expect "admin.$d" "redirect:https://dashboard.$d/probe"
-    expect "aurora.admin.$d" app=admin
     expect "mcp.$d" app=mcp
     expect "aurora.$s" app=web
     expect "$d" app=marketing
