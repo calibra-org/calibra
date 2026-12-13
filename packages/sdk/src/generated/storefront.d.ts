@@ -258,44 +258,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/storefront/placements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Merchandising placements with their live banners (public)
-         * @description Every merchandising placement of the resolved shop with the banners live right now — active, desktop artwork present, inside their schedule window — in the merchant's order. A placement with nothing live returns an empty `banners` list. Cached per shop and locale, invalidated by every admin banner write; the schedule window is applied on each request.
-         */
-        get: operations["storefrontPlacementsIndex"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
-        head: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Same headers as the matching `GET`. Body is empty. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/storefront/design": {
         parameters: {
             query?: never;
@@ -519,7 +481,7 @@ export interface paths {
         };
         /**
          * Load the private draft
-         * @description The draft design (materialized on first use from the template's default composition and the shop's current branding, so it starts identical to what shoppers see), its revision, the published version, whether they differ, the references resolved for display and the legacy banner placements. Only editors ever see a draft; responses are `no-store`.
+         * @description The draft design (materialized on first use from the template's default composition and the shop's current branding, so it starts identical to what shoppers see), its revision, the published version, whether they differ and the references resolved for display. Only editors ever see a draft; responses are `no-store`.
          */
         get: operations["composerDesignShow"];
         /**
@@ -1176,44 +1138,6 @@ export interface paths {
          * @description A product and a top category with sub-categories the product / listing canvas opens.
          */
         get: operations["composerSamples"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
-        head: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Same headers as the matching `GET`. Body is empty. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/composer/legacy-slides": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Legacy banners as slides
-         * @description The shop's banners from the retired Banners settings, converted to Composer slides so the editor can adopt them into a banner section of the DRAFT as an ordinary, undoable change (nothing is written here; shoppers keep seeing the legacy banners until the draft is published). Texts and links already pass the design validator; a missing Persian alt borrows the next best text, else the shop's name.
-         */
-        get: operations["composerLegacySlides"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4349,52 +4273,6 @@ export interface components {
             recs_active: boolean;
             branding: components["schemas"]["TenantBranding"];
         };
-        /**
-         * PlacementAspect
-         * @description The placement's artwork ratio (width:height, as a recommended pixel size).
-         */
-        PlacementAspect: {
-            width: number;
-            height: number;
-        };
-        /**
-         * SourceImage
-         * @description Full-size stored original of an image with its pixel size, for clients that resize on their own (the storefront renders through an image optimizer). `width` / `height` are `null` for vector or legacy assets whose size was never measured.
-         */
-        SourceImage: {
-            url: string;
-            width: number | null;
-            height: number | null;
-        };
-        /**
-         * StorefrontBanner
-         * @description One live banner, its copy resolved for the request locale.
-         */
-        StorefrontBanner: {
-            id: number;
-            /** @description A shop path (`/category/phones`) or an absolute http(s) URL; null when the banner is not a link. */
-            link_url: string | null;
-            /** @description Image alt text; empty when the merchant left it blank. */
-            alt: string;
-            title: string | null;
-            subtitle: string | null;
-            cta_label: string | null;
-            image: components["schemas"]["SourceImage"];
-            mobile_image: components["schemas"]["SourceImage"] | null;
-        };
-        /**
-         * StorefrontPlacement
-         * @description A merchandising placement and its live banners in the merchant's order. `carousel` rotates the banners, `grid` shows them as tiles. Below the mobile breakpoint a banner shows `mobile_image` (at `mobile_aspect`) when it has one.
-         */
-        StorefrontPlacement: {
-            /** @enum {string} */
-            key: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
-            /** @enum {string} */
-            layout: "carousel" | "grid";
-            desktop_aspect: components["schemas"]["PlacementAspect"];
-            mobile_aspect: components["schemas"]["PlacementAspect"];
-            banners: components["schemas"]["StorefrontBanner"][];
-        };
         /** PublishedVersionSummary */
         PublishedVersionSummary: {
             id: number;
@@ -4680,10 +4558,6 @@ export interface components {
             has_unpublished_changes: boolean;
             warnings: components["schemas"]["ComposerIssue"][];
             refs: components["schemas"]["ComposerResolvedRefs"];
-            /** @description The shop's legacy banner placements, still read by banner sections that were never edited. */
-            legacy: {
-                placements: components["schemas"]["StorefrontPlacement"][];
-            };
         };
         /** ComposerSaveResult */
         ComposerSaveResult: {
@@ -4984,45 +4858,6 @@ export interface components {
             };
             category: null | {
                 slug: string;
-            };
-        };
-        /**
-         * ComposerSlide
-         * @description One banner slide of a banner section (`slides` field): desktop artwork (required), optional phone artwork, a structured link (`LinkValue`; legacy string links are read into one), alt text and optional overlay copy per locale, an optional window (`ends_at` exclusive) and an on/off switch (absent = on).
-         */
-        ComposerSlide: {
-            id: string;
-            image: components["schemas"]["ComposerMediaRef"];
-            mobile_image?: null | components["schemas"]["ComposerMediaRef"];
-            link: null | components["schemas"]["LinkValue"];
-            alt: components["schemas"]["ComposerLocalizedText"];
-            title?: components["schemas"]["ComposerLocalizedText"];
-            subtitle?: components["schemas"]["ComposerLocalizedText"];
-            cta?: components["schemas"]["ComposerLocalizedText"];
-            /** Format: date-time */
-            starts_at?: string | null;
-            /** Format: date-time */
-            ends_at?: string | null;
-            active?: boolean;
-        };
-        /**
-         * ComposerLegacySlides
-         * @description The shop's legacy banner placements as slides, ready to adopt into the draft: every banner with artwork that has not ended (switched-off ones as `active: false`), in display order, plus their artwork resolved for thumbnails.
-         */
-        ComposerLegacySlides: {
-            /** @description Keyed by legacy placement (`home_hero`, `home_promo`, `home_duo_1`, `home_duo_2`). */
-            placements: {
-                [key: string]: components["schemas"]["ComposerSlide"][];
-            };
-            refs: {
-                media: {
-                    [key: string]: {
-                        url: string;
-                        width: number | null;
-                        height: number | null;
-                        mime: string | null;
-                    };
-                };
             };
         };
         /**
@@ -5333,6 +5168,15 @@ export interface components {
             /** @description Units left at the deal price; `null` = uncapped. */
             remaining: number | null;
             per_order_limit: number | null;
+        };
+        /**
+         * SourceImage
+         * @description Full-size stored original of an image with its pixel size, for clients that resize on their own (the storefront renders through an image optimizer). `width` / `height` are `null` for vector or legacy assets whose size was never measured.
+         */
+        SourceImage: {
+            url: string;
+            width: number | null;
+            height: number | null;
         };
         /**
          * Product
@@ -5843,7 +5687,7 @@ export interface components {
             my_vote?: 1 | -1 | null;
             /** Format: date-time */
             created_at?: string | null;
-            /** @description The shop's public reply, or `null` when there is none. */
+            /** @description The shop's public reply, or `null` when there is none (a draft reply an AI app wrote stays hidden until a person publishes it). */
             reply?: components["schemas"]["ReviewReply"] | null;
         };
         /**
@@ -7538,31 +7382,6 @@ export interface operations {
             };
         };
     };
-    storefrontPlacementsIndex: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Every placement. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["StorefrontPlacement"][];
-                    };
-                };
-            };
-        };
-    };
     storefrontDesignShow: {
         parameters: {
             query?: {
@@ -8949,34 +8768,6 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-        };
-    };
-    composerLegacySlides: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["ComposerLegacySlides"];
-                    };
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
         };
     };
     composerMediaIndex: {

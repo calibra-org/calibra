@@ -1491,7 +1491,7 @@ export interface paths {
         };
         /**
          * Get Branding settings (admin)
-         * @description Returns the shop's PUBLISHED branding, read-only: name, tagline, font, logo + favicon (resolved to `{ id, url }`), and the palette the storefront renders. It is written only by publishing the storefront Composer's theme (the old PATCH is retired). The admin chrome itself is not themed by this (RULE C); the order print views read the logo and name from here.
+         * @description Returns the shop's PUBLISHED branding, read-only: name, tagline, font, logo + favicon (resolved to `{ id, url }`), and the palette the storefront renders. It is written only by publishing the storefront Composer's theme. The admin chrome itself is not themed by this (RULE C); the order print views read the logo and name from here.
          */
         get: operations["adminSettingsBrandingShow"];
         put?: never;
@@ -1517,12 +1517,7 @@ export interface paths {
                 };
             };
         };
-        /**
-         * Update Branding settings (admin) — retired
-         * @deprecated
-         * @description Retired. The shop's look (name, tagline, logo, favicon, brand colour, neutrals, corners, fonts) is edited in the storefront Composer's theme panel ("Customize shop"), which saves a private draft and writes the branding on publish, with versions and rollback. This endpoint writes nothing and always answers 410 `E_MOVED_TO_COMPOSER`, so nothing bypasses draft and publish.
-         */
-        patch: operations["adminSettingsBrandingUpdate"];
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/settings/sms": {
@@ -2940,153 +2935,6 @@ export interface paths {
          * @description Patches gateway-level fields: `enabled`, `ordering`, and the free-form `settings` / `supports` objects (merged key-by-key into the stored JSON, so one key can be rotated without resending the rest). A sensitive settings key sent back as the read-side mask (`***`) is ignored, so a client that round-trips the masked GET response never overwrites a stored secret. The adapter `code` is immutable, and enabling a `stub` gateway is refused with 422.
          */
         patch: operations["adminPaymentGatewayPatch"];
-        trace?: never;
-    };
-    "/api/v1/admin/banner-placements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List merchandising placements
-         * @description The shop's merchandising placements (the registry is code: `home_hero` carousel, `home_promo` tile grid, `home_duo_1` / `home_duo_2` banner pairs) with their layout, capacity, recommended artwork sizes and banner counts.
-         */
-        get: operations["adminBannerPlacementsIndex"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
-        head: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Same headers as the matching `GET`. Body is empty. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/banners": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List a placement's banners
-         * @description Every banner of one placement in display order (live or not). A placement holds a small, capped set, so the list is not paginated.
-         */
-        get: operations["adminBannersIndex"];
-        put?: never;
-        /**
-         * Create a banner (retired)
-         * @deprecated
-         * @description Retired with the admin Banners tab: banners are edited on their section in the storefront Composer (`GET /api/v1/composer/legacy-slides` adopts the existing ones into the design). Always `410 E_MOVED_TO_COMPOSER`; nothing is written.
-         */
-        post: operations["adminBannersStore"];
-        delete?: never;
-        options?: never;
-        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
-        head: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Same headers as the matching `GET`. Body is empty. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/banners/reorder": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reorder a placement's banners (retired)
-         * @deprecated
-         * @description Retired with the admin Banners tab: slides are reordered by drag and drop on their section in the storefront Composer. Always `410 E_MOVED_TO_COMPOSER`; nothing is written.
-         */
-        post: operations["adminBannersReorder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/banners/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Fetch a banner */
-        get: operations["adminBannersShow"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete a banner (retired)
-         * @deprecated
-         * @description Retired with the admin Banners tab: slides are removed on their section in the storefront Composer. Always `410 E_MOVED_TO_COMPOSER`; nothing is deleted.
-         */
-        delete: operations["adminBannersDestroy"];
-        options?: never;
-        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
-        head: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Same headers as the matching `GET`. Body is empty. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        /**
-         * Update a banner (retired)
-         * @deprecated
-         * @description Retired with the admin Banners tab: banners are edited on their section in the storefront Composer. Always `410 E_MOVED_TO_COMPOSER`; nothing is written.
-         */
-        patch: operations["adminBannersUpdate"];
         trace?: never;
     };
     "/api/v1/admin/payment-attempts": {
@@ -6254,7 +6102,7 @@ export interface paths {
         };
         /**
          * Where a media item is used
-         * @description Every place in the shop that uses the media item: products (featured or gallery image, a variation's image, a downloadable file, an image inside the description), categories, brands, collections, banners (desktop or mobile artwork), content pages (social image, or the body's draft / live / scheduled version), the storefront design (draft or published, any section or the theme identity), the branding logo or favicon, and order documents. Names are in the request locale, falling back to Persian. The media list's `usage_count` counts the same entries.
+         * @description Every place in the shop that uses the media item: products (featured or gallery image, a variation's image, a downloadable file, an image inside the description), categories, brands, collections, banners (slide artwork of the design's banner sections, draft or published), content pages (social image, or the body's draft / live / scheduled version), the storefront design (draft or published, any other section or the theme identity), the branding logo or favicon, and order documents. Names are in the request locale, falling back to Persian. The media list's `usage_count` counts the same entries.
          */
         get: operations["adminMediaReferences"];
         put?: never;
@@ -10833,82 +10681,6 @@ export interface components {
             ids: number[];
         };
         /**
-         * ArtworkSize
-         * @description Recommended artwork size in pixels; its ratio is the box the storefront renders.
-         */
-        ArtworkSize: {
-            width: number;
-            height: number;
-        };
-        /**
-         * AdminBannerPlacement
-         * @description A named merchandising slot. `carousel` placements rotate their banners; `grid` placements show them side by side as tiles. Desktop artwork is required, mobile artwork optional.
-         */
-        AdminBannerPlacement: {
-            /** @enum {string} */
-            key: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
-            /** @enum {string} */
-            layout: "carousel" | "grid";
-            max_banners: number;
-            desktop: components["schemas"]["ArtworkSize"];
-            mobile: components["schemas"]["ArtworkSize"];
-            banner_count: number;
-            live_count: number;
-        };
-        /**
-         * AdminBannerMedia
-         * @description A banner's artwork in the media library. `url` is the original object; `preview_url` is the ~1024px `large` rendition (or the original when there is none) for the admin's aspect-true previews.
-         */
-        AdminBannerMedia: {
-            id: number;
-            url: string;
-            preview_url: string;
-            width: number | null;
-            height: number | null;
-        };
-        /**
-         * AdminBannerTranslation
-         * @description One locale's alt text and optional overlay copy. Empty copy means an artwork-only banner.
-         */
-        AdminBannerTranslation: {
-            /** @enum {string} */
-            locale: "fa" | "en";
-            alt: string;
-            title: string | null;
-            subtitle: string | null;
-            cta_label: string | null;
-        };
-        /**
-         * AdminBanner
-         * @description A merchandising banner as the admin edits it. `status` is computed at read time: `missing_image` (the desktop artwork was deleted from the library), `inactive` (switched off), `scheduled` (window not open yet), `expired` (window closed) or `live`.
-         */
-        AdminBanner: {
-            id: number;
-            /** @enum {string} */
-            placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
-            /** @description Display rank inside the placement (set by drag and drop). */
-            position: number;
-            is_active: boolean;
-            /** @enum {string} */
-            status: "live" | "scheduled" | "expired" | "inactive" | "missing_image";
-            /** @description A shop path starting with `/`, an absolute http(s) URL, or null for a banner that is not a link. */
-            link_url: string | null;
-            /** Format: date-time */
-            starts_at: string | null;
-            /**
-             * Format: date-time
-             * @description Exclusive end of the schedule window.
-             */
-            ends_at: string | null;
-            desktop_media: components["schemas"]["AdminBannerMedia"] | null;
-            mobile_media: components["schemas"]["AdminBannerMedia"] | null;
-            translations: components["schemas"]["AdminBannerTranslation"][];
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
-        };
-        /**
          * AdminPaymentAttempt
          * @description `payment_attempts` row — matches `PaymentAttemptTransformer.forList()` for list endpoints and `forDetail()` (adds `gateway_payload`) for detail. `idempotency_key` is never picked by the transformer, so it cannot leak. Read-only on the admin surface.
          */
@@ -13067,7 +12839,7 @@ export interface components {
         };
         /**
          * AdminMediaGroupCounts
-         * @description How many library files each smart group holds. Groups are filters over where a file is used (the same sources as `GET media/{id}/references`), not folders: a file used by a product and a banner counts in both. `unused` counts files used nowhere.
+         * @description How many library files each smart group holds. Groups are filters over where a file is used (the same sources as `GET media/{id}/references`), not folders: a file used by a product and a banner counts in both. `banners` is the slide artwork of the storefront design's banner sections, `design` everything else in it. `unused` counts files used nowhere.
          */
         AdminMediaGroupCounts: {
             /** @description Product images, variation images, downloads and description images. */
@@ -13112,20 +12884,20 @@ export interface components {
         };
         /**
          * AdminMediaReference
-         * @description One place a media library item is used. `kind` is the record type the admin opens, `role` how the record uses the file. `id` is the record to open (the product for a variation, download or description image; the order for an order document) and `null` for the design and branding.
+         * @description One place a media library item is used. `kind` is the record type the admin opens, `role` how the record uses the file. `id` is the record to open (the product for a variation, download or description image; the order for an order document) and `null` for the design, its banners (slide artwork of the design's banner sections) and branding.
          */
         AdminMediaReference: {
             /** @enum {string} */
             kind: "product" | "category" | "brand" | "collection" | "banner" | "page" | "design" | "branding" | "order";
             /**
-             * @description `featured` / `gallery` / `variation` / `download` / `description` for products; `image` for categories, brands and collections; `desktop` / `mobile` for banners; `og_image` or `content_*` for pages; `design_draft` / `design_published`; `logo` / `favicon`; `document`.
+             * @description `featured` / `gallery` / `variation` / `download` / `description` for products; `image` for categories, brands and collections; `og_image` or `content_*` for pages; `design_draft` / `design_published` for the design and its banners; `logo` / `favicon`; `document`.
              * @enum {string}
              */
-            role: "featured" | "gallery" | "variation" | "download" | "description" | "image" | "desktop" | "mobile" | "og_image" | "content_draft" | "content_published" | "content_scheduled" | "design_draft" | "design_published" | "logo" | "favicon" | "document";
+            role: "featured" | "gallery" | "variation" | "download" | "description" | "image" | "og_image" | "content_draft" | "content_published" | "content_scheduled" | "design_draft" | "design_published" | "logo" | "favicon" | "document";
             id: number | null;
             /** @description The record's name (the order number for orders); `null` when it has none. */
             label: string | null;
-            /** @description The product's or variation's SKU, the download's label, the banner placement or the page slug. */
+            /** @description The product's or variation's SKU, the download's label or the page slug. */
             detail: string | null;
             /** @description The record (a product or page) is in the trash. */
             trashed: boolean;
@@ -14562,17 +14334,6 @@ export interface components {
             headers: {
                 /** @description Seconds until the limit resets. */
                 "Retry-After"?: number;
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    errors: components["schemas"]["BasicMessage"][];
-                };
-            };
-        };
-        /** @description Retired (`E_MOVED_TO_COMPOSER`): this is now edited on the shop itself in the storefront Composer (draft → publish → versions). Nothing was changed. */
-        MovedToComposer: {
-            headers: {
                 [name: string]: unknown;
             };
             content: {
@@ -17025,33 +16786,6 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
-    adminSettingsBrandingUpdate: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            /** @description Branding moved to the storefront Composer (`E_MOVED_TO_COMPOSER`). */
-            410: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        errors: components["schemas"]["BasicMessage"][];
-                    };
-                };
-            };
-        };
-    };
     adminSettingsSmsShow: {
         parameters: {
             query?: never;
@@ -19269,165 +19003,6 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
-        };
-    };
-    adminBannerPlacementsIndex: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Every placement. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AdminBannerPlacement"][];
-                    };
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    adminBannersIndex: {
-        parameters: {
-            query: {
-                placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
-            };
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The placement's banners. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AdminBanner"][];
-                    };
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
-        };
-    };
-    adminBannersStore: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            410: components["responses"]["MovedToComposer"];
-        };
-    };
-    adminBannersReorder: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            410: components["responses"]["MovedToComposer"];
-        };
-    };
-    adminBannersShow: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The banner. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AdminBanner"];
-                    };
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    adminBannersDestroy: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            410: components["responses"]["MovedToComposer"];
-        };
-    };
-    adminBannersUpdate: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            410: components["responses"]["MovedToComposer"];
         };
     };
     adminPaymentAttemptsIndex: {
