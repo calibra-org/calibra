@@ -83,23 +83,35 @@ export interface DemoPostsResult {
 
 const tenant = () => String(currentTenantId());
 
-/** Ids of the demo posts: by current slug, or by an old slug a rename left behind. */
-async function demoPostIds(): Promise<number[]> {
+/**
+ * The demo posts by the demo slug they were seeded under. `shop_post_slugs` holds every slug a
+ * post has had (the current one included), so a post a merchant renamed is still found.
+ */
+async function demoPostsBySlug(): Promise<Map<string, number>> {
     const rows = (await currentTrx()
-        .from("shop_posts")
+        .from("shop_post_slugs")
         .where("tenant_id", tenant())
-        .where((q) => {
-            q.whereIn("slug", [...DEMO_POST_SLUGS]).orWhereIn(
-                "id",
-                currentTrx()
-                    .from("shop_post_slugs")
-                    .where("tenant_id", tenant())
-                    .whereIn("slug", [...DEMO_POST_SLUGS])
-                    .select("post_id"),
-            );
-        })
-        .select("id")) as Array<{ id: number | string }>;
-    return rows.map((row) => Number(row.id));
+        .whereIn("slug", [...DEMO_POST_SLUGS])
+        .select("slug", "post_id")) as Array<{ slug: string; post_id: number | string }>;
+    return new Map(rows.map((row) => [row.slug, Number(row.post_id)]));
+}
+
+/** Ids of the demo posts (each once). */
+async function demoPostIds(): Promise<number[]> {
+    return [...new Set((await demoPostsBySlug()).values())];
+}
+
+/**
+ * The demo categories by the demo slug they were seeded under, through `shop_post_category_slugs`
+ * (every slug a category has had, the current one included), so a renamed one is still found.
+ */
+async function demoCategoriesBySlug(): Promise<Map<string, number>> {
+    const rows = (await currentTrx()
+        .from("shop_post_category_slugs")
+        .where("tenant_id", tenant())
+        .whereIn("slug", [...DEMO_POST_CATEGORY_SLUGS])
+        .select("slug", "category_id")) as Array<{ slug: string; category_id: number | string }>;
+    return new Map(rows.map((row) => [row.slug, Number(row.category_id)]));
 }
 
 /**
@@ -112,8 +124,8 @@ export async function removeDemoPosts(): Promise<{ posts: number; tags: number; 
     const tags = await ShopPostTag.query()
         .whereIn("slug", [...DEMO_POST_TAG_SLUGS])
         .delete();
-    const categories = await ShopPostCategory.query().whereIn("slug", [...DEMO_POST_CATEGORY_SLUGS]);
-    const ids = new Set(categories.map((row) => Number(row.id)));
+    const ids = new Set((await demoCategoriesBySlug()).values());
+    const categories = ids.size === 0 ? [] : await ShopPostCategory.query().whereIn("id", [...ids]);
     if (ids.size > 0) {
         await ShopPostCategory.query()
             .whereIn("parent_id", [...ids])
@@ -245,10 +257,11 @@ async function loadKit(postIds: Map<string, number>, categoryIds: Map<string, nu
 /** Finds or creates each demo category (parents first); a merchant's later edits to one are kept. */
 async function upsertCategories(specs: DemoCategorySpec[]): Promise<Map<string, number>> {
     const ids = new Map<string, number>();
+    const seeded = await demoCategoriesBySlug();
     for (const spec of specs) {
-        const existing = await ShopPostCategory.query().where("tenant_id", tenant()).where("slug", spec.slug).first();
-        if (existing) {
-            ids.set(spec.slug, Number(existing.id));
+        const existing = seeded.get(spec.slug);
+        if (existing !== undefined) {
+            ids.set(spec.slug, existing);
             continue;
         }
         const parentId = spec.parent ? (ids.get(spec.parent) ?? null) : null;
@@ -435,9 +448,8 @@ export async function seedDemoPosts(
     const authors = await demoAuthors();
 
     const existing = new Map<string, ShopPost>();
-    for (const id of await demoPostIds()) {
-        const post = await ShopPost.query().where("id", id).firstOrFail();
-        existing.set(post.slug, post);
+    for (const [slug, id] of await demoPostsBySlug()) {
+        existing.set(slug, await ShopPost.query().where("id", id).firstOrFail());
     }
 
     const postIds = new Map<string, number>();

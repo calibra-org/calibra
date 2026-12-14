@@ -192,6 +192,42 @@ test.group("dev:demo-posts", (group) => {
         assert.isNull(category.parent_id);
     });
 
+    test("finds a demo post and category a merchant renamed, on a re-run and on --replace", async ({ assert }) => {
+        await createOwner();
+        await seedCatalog();
+        await run();
+        const renamedPost = (await demoPosts()).find((row) => row.slug === "phone-buying-guide-1405")!;
+        await admin().from("shop_posts").where("id", renamedPost.id).update({ slug: "merchant-guide" });
+        await admin()
+            .table("shop_post_slugs")
+            .insert({ tenant_id: TEST_TENANT_ID, post_id: renamedPost.id, slug: "merchant-guide", created_at: new Date() });
+        const category = await admin()
+            .from("shop_post_categories")
+            .where("tenant_id", TEST_TENANT_ID)
+            .where("slug", "buying-guide")
+            .first();
+        await admin().from("shop_post_categories").where("id", category.id).update({ slug: "merchant-category" });
+        await admin().table("shop_post_category_slugs").insert({
+            tenant_id: TEST_TENANT_ID,
+            category_id: category.id,
+            slug: "merchant-category",
+            created_at: new Date(),
+        });
+
+        const again = await run();
+        assert.equal(again.exitCode ?? 0, 0);
+        const postRows = await admin().from("shop_posts").where("tenant_id", TEST_TENANT_ID).select("id");
+        assert.lengthOf(postRows, DEMO_POST_SLUGS.length);
+        const categoryRows = await admin().from("shop_post_categories").where("tenant_id", TEST_TENANT_ID).select("id");
+        assert.lengthOf(categoryRows, DEMO_POST_CATEGORY_SLUGS.length);
+
+        const replaced = await run(["--replace"]);
+        assert.equal(replaced.exitCode ?? 0, 0);
+        assert.isNull(await admin().from("shop_posts").where("id", renamedPost.id).first());
+        assert.isNull(await admin().from("shop_post_categories").where("id", category.id).first());
+        assert.lengthOf(await demoPosts(), DEMO_POST_SLUGS.length);
+    });
+
     test("refuses to run with NODE_ENV=production and writes nothing", async ({ assert }) => {
         await seedCatalog();
         const previous = process.env.NODE_ENV;
