@@ -111,6 +111,26 @@ describe("post body", () => {
         assert.ok(html.includes("&lt;script&gt;"));
     });
 
+    it("frames code left to right with its language label; plain text has none", () => {
+        const html = render(
+            doc(
+                { type: "codeBlock", attrs: { language: "typescript" }, content: [{ type: "text", text: "const a = 1;" }] },
+                { type: "codeBlock", attrs: { language: "plaintext" }, content: [{ type: "text", text: "plain" }] },
+            ),
+            { classes: { codeBlock: "frame", codeLabel: "label", pre: "code" } },
+        );
+        assert.ok(
+            html.includes(
+                '<figure dir="ltr" class="frame"><figcaption class="label">TypeScript</figcaption><pre tabindex="0" class="code"><code data-language="typescript">const a = 1;</code></pre></figure>',
+            ),
+            html,
+        );
+        assert.ok(
+            html.includes('<figure dir="ltr" class="frame"><pre tabindex="0" class="code"><code>plain</code></pre></figure>'),
+            html,
+        );
+    });
+
     it("ignores unknown and reserved nodes", () => {
         const html = render(doc({ type: "details", content: [paragraph("hidden")] }, { type: "mystery" }, paragraph("shown")));
         assert.ok(!html.includes("hidden"));

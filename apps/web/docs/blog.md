@@ -43,7 +43,7 @@ The short version of what differs from pages:
 | MCP meta editing (excerpt, SEO), MCP tag creation | v1.1 | `admin.posts.update` must first refuse `pinned`, `noindex` and slug-on-live for grants. |
 | FAQ/toggle block, footnotes, Telegram embed, find and replace | v1.1 | The validator refuses the reserved node names today. |
 | «در مجله بخوانید» on product pages | v1.1 | Versions already store `product_ids`. |
-| Shiki highlighting of code blocks in the editor | follow-up | Code blocks are plain LTR monospace in the editor and on the storefront. |
+| Syntax highlighting of code blocks (editor and storefront) | later decision | Not built: a highlighter is a new dependency the owner has not approved. Code blocks are a framed, LTR, monospace block with the language as a label on top (`codeLanguageName` from `@raayti/composer/post`), the same in the editor and on both templates. |
 | Storefront blog search, video upload, AI assist, private posts | v2 | |
 
 ---

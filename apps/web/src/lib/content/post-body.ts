@@ -1,4 +1,12 @@
-import { embedPageUrl, embedSrc, POST_DEFAULTS, postCollectionIds, postHeadings, postProductIds } from "@raayti/composer/post";
+import {
+    codeLanguageName,
+    embedPageUrl,
+    embedSrc,
+    POST_DEFAULTS,
+    postCollectionIds,
+    postHeadings,
+    postProductIds,
+} from "@raayti/composer/post";
 import type {
     CalloutTone,
     EmbedProvider,
@@ -79,6 +87,11 @@ export interface PostBodyClasses {
     quote?: string;
     cite?: string;
     hr?: string;
+    /** A code block's frame (`<figure dir="ltr">`) around its label and its `<pre>`. */
+    codeBlock?: string;
+    /** The language label on a code block's top edge (only when the block names a language). */
+    codeLabel?: string;
+    /** The code itself: monospace, left to right, scrolled sideways (focusable, so keyboards can scroll it). */
     pre?: string;
     /** Inline code (a `code` mark). */
     code?: string;
@@ -354,10 +367,16 @@ class Renderer<P> {
             case "codeBlock": {
                 const text = (block.content ?? []).map((node) => (node.type === "text" ? node.text : "")).join("");
                 if (text === "") return null;
+                const language = codeLanguageName(block.attrs?.language);
                 return h(
-                    "pre",
-                    { key, dir: "ltr", className: classes.pre },
-                    h("code", { "data-language": block.attrs?.language }, text),
+                    "figure",
+                    { key, dir: "ltr", className: classes.codeBlock },
+                    language ? h("figcaption", { className: classes.codeLabel }, language) : null,
+                    h(
+                        "pre",
+                        { tabIndex: 0, className: classes.pre },
+                        h("code", { "data-language": language ? block.attrs?.language : undefined }, text),
+                    ),
                 );
             }
             case "table":
