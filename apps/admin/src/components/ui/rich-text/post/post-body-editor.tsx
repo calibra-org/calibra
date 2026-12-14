@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type Ref, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useMediaByIds } from "#/components/media-library/queries";
-import { CONTENT_CLASS, EditorFrame, useEditorChrome } from "#/components/ui/rich-text/core/editor-frame";
+import { CONTENT_CLASS, EditorFrame, type EditorOverlayApi, useEditorChrome } from "#/components/ui/rich-text/core/editor-frame";
 import { pendingUploads } from "#/components/ui/rich-text/core/image-node";
 import { cleanPastedHtml } from "#/components/ui/rich-text/core/paste";
 import type { ToolbarBlock } from "#/components/ui/rich-text/core/toolbar";
@@ -15,10 +15,13 @@ import { AlertTriangle, CodeXml, Info, ListTree, MousePointerClick } from "#/ico
 import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
+import { BlockGutter, type GutterHandlers } from "./block-gutter";
 import { insertButton } from "./button";
 import { insertCallout } from "./callout";
 import { POST_LINK_CODEC } from "./link";
 import { postReadingMinutes, type PostDocument } from "./post-model";
+import { NO_SLASH_VIEW, type SlashHandlers } from "./slash-menu";
+import { SlashMenuView } from "./slash-menu-view";
 import { hasTocMarker, insertTocMarker } from "./toc-marker";
 
 /** What the editor screen reads from the body editor when it needs to (autosave, publish, preview). */
@@ -55,6 +58,9 @@ export interface PostBodyEditorProps {
     minHeightClass?: string;
 }
 
+/** The post body's text box: room at its logical start for the block gutter (`globals.css`). */
+const POST_BODY_CLASS = "post-body";
+
 /** The ids of images that show from the media library (stored with a `media_id`, no local `src`). */
 function libraryImageIds(doc: {
     descendants: (visit: (node: { type: { name: string }; attrs: Record<string, unknown> }) => boolean) => void;
@@ -73,8 +79,10 @@ function libraryImageIds(doc: {
  * The blog post's body editor: the post preset (`presets/post.ts`) in the shared editor frame. It
  * stores a structured `PostDocument` (JSON), never HTML: images are media-library ids (shown
  * through the library's by-ids query), links are `LinkValue`s from the shop link picker or a typed
- * address, and the toolbar's «بلوک» menu adds code blocks, callouts, a call-to-action button and
- * the table of contents. The footer adds the reading time to the word count.
+ * address. Blocks come from the slash menu (`/`), the gutter's «+» beside each block (whose «⋮⋮»
+ * handle drags the block or opens its menu) and the toolbar's «بلوک» menu; `:::` and `[toc]` are
+ * shortcuts, `Alt+Shift+↑/↓` moves a block and `Mod+Shift+F` dims all but the block being
+ * written. The footer adds the reading time to the word count.
  *
  * Loaded lazily through `LazyPostBodyEditor` (`components/ui/lazy-post-editor.tsx`); nothing in the
  * editor screen imports tiptap.
@@ -94,9 +102,12 @@ export function PostBodyEditor({
     const chrome = useEditorChrome();
     const onDirtyRef = useRef(onDirty);
     const focusTitleRef = useRef(onFocusTitle);
-    /** Built once: the post's key map calls through it to the current `onFocusTitle`. */
+    /** Set by the gutter and the slash menu's view once they render; the key maps call through them. */
+    const [gutterKeys] = useState<{ current: GutterHandlers }>(() => ({ current: { openMenu: () => false } }));
+    const [slashKeys] = useState<{ current: SlashHandlers }>(() => ({ current: NO_SLASH_VIEW.current }));
+    /** Built once: the post's key map calls through it to the current `onFocusTitle` and the gutter. */
     const [postKeys] = useState<{ current: PostKeyHandlers }>(() => ({
-        current: { focusTitle: () => focusTitleRef.current?.() },
+        current: { focusTitle: () => focusTitleRef.current?.(), blockMenu: () => gutterKeys.current.openMenu() },
     }));
     useLayoutEffect(() => {
         onDirtyRef.current = onDirty;
@@ -104,12 +115,18 @@ export function PostBodyEditor({
     });
 
     const editor = useEditor({
-        extensions: buildPostExtensions({ placeholder: placeholder ?? t("postPlaceholder"), dir, keys: chrome.keys, postKeys }),
+        extensions: buildPostExtensions({
+            placeholder: placeholder ?? t("postPlaceholder"),
+            dir,
+            keys: chrome.keys,
+            postKeys,
+            slash: slashKeys,
+        }),
         content: value,
         editable: !readOnly,
         editorProps: {
             attributes: {
-                class: cn(CONTENT_CLASS, minHeightClass),
+                class: cn(CONTENT_CLASS, POST_BODY_CLASS, minHeightClass),
                 dir,
                 role: "textbox",
                 "aria-multiline": "true",
@@ -191,6 +208,17 @@ export function PostBodyEditor({
         [t],
     );
 
+    const overlay = useCallback(
+        ({ container, pickImage }: EditorOverlayApi) =>
+            editor === null || readOnly ? null : (
+                <>
+                    <BlockGutter editor={editor} container={container} dir={dir} handlersRef={gutterKeys} />
+                    <SlashMenuView editor={editor} container={container} handlersRef={slashKeys} actions={{ pickImage }} />
+                </>
+            ),
+        [editor, readOnly, dir, gutterKeys, slashKeys],
+    );
+
     const contentLocale = dir === "ltr" ? "en" : "fa";
     const footer = useCallback(
         ({ words }: { words: number }) => (
@@ -212,6 +240,7 @@ export function PostBodyEditor({
             imageSrc={imageSrc}
             footer={footer}
             readOnly={readOnly}
+            overlay={overlay}
         />
     );
 }

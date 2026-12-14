@@ -158,6 +158,19 @@ export interface EditorFrameProps {
     footer?: (counts: { words: number; characters: number }) => ReactNode;
     /** The text can't change (a trashed post): the toolbar stays disabled. */
     readOnly?: boolean;
+    /**
+     * The preset's own chrome over the text (the post's slash menu and block gutter), placed in a
+     * positioned box around the text so it scrolls with it.
+     */
+    overlay?: (api: EditorOverlayApi) => ReactNode;
+}
+
+/** What a preset's overlay gets from the frame. */
+export interface EditorOverlayApi {
+    /** The positioned box around the text: overlay coordinates are relative to it. */
+    container: HTMLElement;
+    /** Opens the media picker to insert an image at the selection. */
+    pickImage: () => void;
 }
 
 /**
@@ -176,6 +189,7 @@ export function EditorFrame({
     imageSrc,
     footer,
     readOnly = false,
+    overlay,
 }: EditorFrameProps) {
     const t = useTranslations("RichTextEditor");
     const { linkOpen, setLinkOpen, fullscreen, setFullscreen, toolbarRef, uploadRef, fullscreenRef } = chrome;
@@ -186,6 +200,7 @@ export function EditorFrame({
     const [picker, setPicker] = useState<PickerTarget | null>(null);
     const [details, setDetails] = useState<DetailsTarget | null>(null);
     const [scrollTarget, setScrollTarget] = useState<HTMLElement | null>(null);
+    const [overlayRoot, setOverlayRoot] = useState<HTMLDivElement | null>(null);
 
     const askAltForUpload = useCallback(
         (fileId: string, preview: string) =>
@@ -385,7 +400,10 @@ export function EditorFrame({
                 >
                     <div className={cn(fullscreen && "mx-auto w-full max-w-3xl py-6")}>
                         {editor ? (
-                            <EditorContent editor={editor} />
+                            <div ref={setOverlayRoot} className="relative">
+                                <EditorContent editor={editor} />
+                                {overlay !== undefined && overlayRoot !== null && overlay({ container: overlayRoot, pickImage })}
+                            </div>
                         ) : (
                             <div className={cn("px-4 py-3", minHeightClass)} aria-hidden="true" />
                         )}

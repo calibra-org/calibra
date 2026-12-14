@@ -1012,6 +1012,16 @@ html:not([lang="fa"]) {
     font-weight: 600;
 }
 
+/*  The blog post body: room at the text's logical start for the block gutter  */
+/*  («+» and the drag handle), and focus mode's dimmed blocks (Mod+Shift+F).    */
+.rich-text-content.post-body {
+    padding-inline-start: 3.5rem;
+}
+.rich-text-content .is-dimmed {
+    opacity: 0.35;
+    transition: opacity 150ms ease;
+}
+
 /*  Cells of a table selection (prosemirror-tables' CellSelection) take the     */
 /*  selection tint; the cell's own text stays readable on top.                 */
 .tiptap .selectedCell::after {

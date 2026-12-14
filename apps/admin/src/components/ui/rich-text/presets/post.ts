@@ -3,12 +3,17 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { type AnyExtension, type Editor, Extension } from "@tiptap/react";
 
 import { buildCoreExtensions, type CoreExtensionsOptions } from "../core/extensions";
+import { BlockHandle } from "../post/block-handle";
+import { moveBlock } from "../post/block-move";
 import { ButtonBlock } from "../post/button";
 import { Callout } from "../post/callout";
 import { postCodeBlock } from "../post/code-block";
+import { FocusDim } from "../post/focus-dim";
 import { PostImage } from "../post/image";
+import { PostInputRules } from "../post/input-rules";
 import { PostLink } from "../post/link";
 import { HEADING_LEVELS, POST_LIST_MAX_DEPTH, type PostDocument } from "../post/post-model";
+import { NO_SLASH_VIEW, type SlashHandlers, slashMenu } from "../post/slash-menu";
 import { stripEditorOnly } from "../post/strip-editor-only";
 import { TocMarker } from "../post/toc-marker";
 
@@ -16,10 +21,14 @@ import { TocMarker } from "../post/toc-marker";
 export interface PostKeyHandlers {
     /** `ArrowUp` at the very start of the text: back to the title field above the body. */
     focusTitle: () => void;
+    /** `Mod+/`: the block menu for the caret's block (the gutter's handle menu). `true` when it opened. */
+    blockMenu?: () => boolean;
 }
 
 export interface PostExtensionsOptions extends Omit<CoreExtensionsOptions, "headings" | "parts"> {
     postKeys: { current: PostKeyHandlers };
+    /** The slash menu's view (`slash-menu-view.tsx`); without one the menu opens but takes no keys. */
+    slash?: { current: SlashHandlers };
 }
 
 /**
@@ -130,6 +139,9 @@ function postKeys(handlers: { current: PostKeyHandlers }) {
                     handlers.current.focusTitle();
                     return true;
                 },
+                "Alt-Shift-ArrowUp": () => moveBlock("up")(this.editor.state, this.editor.view.dispatch),
+                "Alt-Shift-ArrowDown": () => moveBlock("down")(this.editor.state, this.editor.view.dispatch),
+                "Mod-/": () => handlers.current.blockMenu?.() ?? false,
             };
         },
     });
@@ -138,11 +150,17 @@ function postKeys(handlers: { current: PostKeyHandlers }) {
 /**
  * The blog post's schema: the shared core with H2–H4, its own image (`media_id`), link
  * (`LinkValue`) and code block (StarterKit's, with a language), plus the callout, the call-to-action
- * button and the table-of-contents marker, under the post's content rules ({@link reshapePostNode}).
+ * button and the table-of-contents marker, under the post's content rules ({@link reshapePostNode}),
+ * and the authoring aids: the slash menu, the block handle's hover tracking, block moves
+ * (`Alt+Shift+↑/↓`), the block menu key (`Mod+/`), `:::` / `[toc]` shortcuts and focus dimming.
  * The node and mark names, enums and defaults are the composer's (`post/post-model.ts`, checked by
  * its parity test). The document leaves the editor as JSON through {@link postDocument}.
  */
-export function buildPostExtensions({ postKeys: keys, ...options }: PostExtensionsOptions): AnyExtension[] {
+export function buildPostExtensions({
+    postKeys: keys,
+    slash = NO_SLASH_VIEW,
+    ...options
+}: PostExtensionsOptions): AnyExtension[] {
     return [
         ...buildCoreExtensions({
             ...options,
@@ -154,6 +172,10 @@ export function buildPostExtensions({ postKeys: keys, ...options }: PostExtensio
         TocMarker,
         QuoteCite,
         PostLimits,
+        PostInputRules,
+        slashMenu(slash),
+        BlockHandle,
+        FocusDim,
         postKeys(keys),
     ];
 }
