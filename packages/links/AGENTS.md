@@ -28,9 +28,11 @@
 
 Back-compat: every reader goes through `coerceLink`, so stored strings keep working (`/category/253` → category 253, `/deals` → deals, `/about` → a `path` link, `https://…` → `url`). Writes store the structured value.
 
-## Adding a kind (e.g. a blog post)
+**Blog posts and categories** are the `post` and `post_category` kinds (`{ id }`, entity kinds, picker group `posts`, icons `newspaper` / `folder`), plus the page key `blog` (`/blog` on every template). `post`: `url` `/blog/{slug}`, `stable` `/blog/{id}`; `fromPath` refuses the blog's own segments (`RESERVED_POST_SLUGS`) and looks pasted slugs up server-side, old slugs included. `post_category`: `url` `/blog/category/{slug}`, `stable` `/blog/category/{id}`, the archive's first page only. A post that is not live resolves `published: false`; every existing category resolves published (an empty one still has an archive). Ranking: `KIND_WEIGHT` `post: -1` (below products), `post_category: 2`. Reference: [`apps/web/docs/blog.md`](../../apps/web/docs/blog.md).
 
-Two registry entries and copy. Example, a `post` kind:
+## Adding a kind
+
+Two registry entries and copy. The `post` kind is the worked example to copy (`model.ts`, `registry.ts`, the API's `SERVER_LINK_KINDS.post`):
 
 1. **Here** — the model and the registry (TypeScript then insists on the entry):
 
@@ -40,22 +42,26 @@ Two registry entries and copy. Example, a `post` kind:
    export const ENTITY_KINDS = [/* … */, "post"] as const; // only if it is a tenant row checked by id
 
    // registry.ts
-   export const LINK_GROUPS = [/* … */, "posts"] as const; // a new picker filter (or reuse "pages")
+   export const LINK_GROUPS = [/* … */, "posts"] as const; // a new picker filter (or reuse an existing group)
    post: entityDefinition("post", {
        group: "posts",
        icon: "newspaper",
-       url: (slug) => `/blog/${slug}`,
-       stable: (id) => `/blog/${id}`,
+       url: (encodedSlug) => `/${BLOG_SEGMENT}/${encodedSlug}`,
+       stable: (id) => `/${BLOG_SEGMENT}/${id}`,
        fromPath: (path) => {
-           const value = segmentAfter(path, "blog");
-           return value ? idOrLookup("post", value) : null;
+           const value = segmentAfter(path, BLOG_SEGMENT);
+           if (value === null || RESERVED_POST_SLUGS.includes(value)) return null;
+           const slug = normalizePostSlug(value);
+           return slug ? idOrLookup("post", slug) : null;
        },
    }),
    ```
 
-2. **API** — one entry in `apps/api/app/services/links/link_kinds.ts` `SERVER_LINK_KINDS`: `search` (tokens → candidates; fold names with `foldSql`), `suggest`, `resolve` (ids → `ResolvedTarget` with slug / label / published / thumbnail) and `lookup` (slug → id). Tenant checks (`linkStates`), chips (`/links/resolve`), rendering (`refs.links`) and the migration's slug lookups all go through it.
-3. **Copy** — `kinds.post` / `groups.posts` / `sections.posts` in `apps/web/messages/composer/{fa,en}/links.json` and `LinkPicker.*` in `apps/admin/messages/{fa,en}.json`; map the new icon name in each app's `describe` (`newspaper` → `Newspaper`; unknown names fall back to the link glyph).
-4. **Storefront** — the route the kind's `url` points at must exist in every template (`lib/templates/route-parity.test.ts`).
+   Also extend `linkKey()` for the new kind and, if ranking should differ from the default, `KIND_WEIGHT` in `rank.ts`.
+
+2. **API** — one entry in `apps/api/app/services/links/link_kinds.ts` `SERVER_LINK_KINDS`: `search` (tokens → candidates; fold names with `foldSql` from `#services/search/fold_sql`), `suggest`, `resolve` (ids → `ResolvedTarget` with slug / label / published / thumbnail) and `lookup` (slug → id, old slugs included). Tenant checks (`linkStates`), chips (`/links/resolve`), rendering (`refs.links`) and the migration's slug lookups all go through it. If the target can be deleted, refuse the delete while a link points at it (the `post_category` delete scans for `{ kind: "post_category", id }`).
+3. **Copy** — `kinds.<kind>` / `groups.<group>` / `sections.<group>` in `apps/web/messages/composer/{fa,en}/links.json` and `LinkPicker.*` in `apps/admin/messages/{fa,en}.json`; map the new icon name in each app's `describe` (`newspaper` → `Newspaper`; unknown names fall back to the link glyph).
+4. **Storefront** — the route the kind's `url` points at must exist in every template (`lib/templates/route-parity.test.ts`), and it lands in the same change as the kind, so the picker never offers a link that 404s.
 
 Nothing else changes: the picker lists the kind under its filter, ranking weights it with `KIND_WEIGHT` (default 2), validation and rendering follow from the registry.
 
