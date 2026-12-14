@@ -8418,6 +8418,268 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List posts (admin)
+         * @description Paginated blog posts (TableView: `page`, `limit`, `sort[]`, `filter[]` / `filterOr[]` on `id`, `slug`, `visible`, `noindex`, `pinned`, `published_at`, `created_at`, `updated_at`; orderable `id`, `slug`, `title` (Persian draft title), `pin_position`, `published_at`, `created_at`, `updated_at`; default `updated_at:desc`, the pinned tab defaults to the pin order). `status` is the tab (`all` = not trashed); `q` matches draft titles and the slug, folded (Arabic yeh / kaf, digits), every word must match; `category_id`, `tag_id` and `author_id` (a membership id) narrow it.
+         */
+        get: operations["adminPostsIndex"];
+        put?: never;
+        /**
+         * Create a post (admin)
+         * @description A hidden, never-published post with an empty body: its Persian draft title, a slug (the given one, or one from the title made free with `-2`, `-3`, …), the caller as the author, and the given categories (the first is primary) and tags. 422 `E_POSTS_LIMIT` past 2000 posts. Audited `posts.create`.
+         */
+        post: operations["adminPostsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Post status counts (admin)
+         * @description Status tab buckets for the list.
+         */
+        get: operations["adminPostsCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/slug-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check a post slug (admin)
+         * @description Normalizes `slug` (Persian letters kept, Arabic yeh / kaf folded, digits to ASCII, spaces and ZWNJ to dashes) and says whether it can be used: not a reserved blog segment, not another post's current or old slug (`post_id` = the post being renamed: its own old slugs are free for it).
+         */
+        get: operations["adminPostsSlugCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A post (admin)
+         * @description The full record: the draft body and revision, meta, taxonomy, author, old slugs, the live version's summary and the shop's limit.
+         */
+        get: operations["adminPostsShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Move a post to the trash (admin)
+         * @description Trashed posts keep their slugs; a scheduled publish is cancelled and the pin dropped. A live or scheduled post needs `posts.publish`. Audited `posts.trash`.
+         */
+        delete: operations["adminPostsTrash"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update a post's meta (admin)
+         * @description Slug, excerpt, SEO, focus keyword, cover and its alt text, OG image (images of this shop), author (a member of this shop), categories, tags, noindex and the pin. On a live or scheduled post everything but the focus keyword needs `posts.publish`; pinning needs it on any post. Repeating the stored values is a no-op (no audit). A trashed post is 409 `E_POST_TRASHED`. Audited `posts.update` / `posts.rename`.
+         */
+        patch: operations["adminPostsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate a post (admin)
+         * @description The current draft and draft titles with "(کپی)" / "(copy)", the next free slug, excerpt, cover, taxonomy, author and noindex copied, SEO cleared; hidden, never published, not pinned. Audited `posts.duplicate`.
+         */
+        post: operations["adminPostsDuplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a post from the trash (admin)
+         * @description Back to its previous state (visible and published as before, unpinned). A post that comes back live needs `posts.publish`. Audited `posts.restore`.
+         */
+        post: operations["adminPostsRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/permanent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a post permanently (admin)
+         * @description Only from the trash (409 `E_POST_NOT_TRASHED`) and only when nothing links to it (409 `E_POST_REFERENCED` with `references`). Frees every slug it held. Audited `posts.delete`.
+         */
+        delete: operations["adminPostsDestroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What links to a post (admin)
+         * @description The main design (draft and live), pages (draft, live and scheduled) and other posts (draft, live and scheduled) that link to the post.
+         */
+        get: operations["adminPostsReferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/composer/handoff": {
         parameters: {
             query?: never;
@@ -14179,6 +14441,219 @@ export interface components {
         /** AdminPageVisibility */
         AdminPageVisibility: {
             visible: boolean;
+        };
+        /**
+         * AdminPostDisplayStatus
+         * @description A post's status, derived (first match wins): `trashed` (in the trash), `scheduled` (a publish is scheduled), `draft` (never published), `hidden` (published, not visible), `published` (live).
+         * @enum {string}
+         */
+        AdminPostDisplayStatus: "draft" | "published" | "hidden" | "scheduled" | "trashed";
+        /**
+         * AdminPostSummary
+         * @description One row of the admin Posts list. The title is the draft title (draft content: it reaches shoppers only through a publish). No author name: `author_user_id` only.
+         */
+        AdminPostSummary: {
+            id: number;
+            /** @description The current slug, decoded. */
+            slug: string;
+            /** @description The locale-less storefront path, encoded once (`/blog/%D8%AF…`). */
+            url_path: string;
+            title: components["schemas"]["ComposerLocalizedText"];
+            visible: boolean;
+            display_status: components["schemas"]["AdminPostDisplayStatus"];
+            /** @description The draft body or title differs from the live version (always true before the first publish). */
+            has_unpublished_changes: boolean;
+            noindex: boolean;
+            pinned: boolean;
+            /** @description Rank among pinned posts (set by drag-and-drop pin reorder). */
+            pin_position: number | null;
+            /** @description The author's shop membership id. */
+            author_user_id: number | null;
+            primary_category_id: number | null;
+            category_ids: number[];
+            tag_ids: number[];
+            cover_media_id: number | null;
+            cover_url: string | null;
+            /** @description Of the live version. */
+            reading_minutes: number | null;
+            /**
+             * Format: date-time
+             * @description First publish.
+             */
+            published_at: string | null;
+            /**
+             * Format: date-time
+             * @description Last publish that changed the body or title.
+             */
+            content_updated_at: string | null;
+            /** Format: date-time */
+            scheduled_publish_at: string | null;
+            /**
+             * Format: date-time
+             * @description Last draft save.
+             */
+            draft_saved_at: string | null;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            deleted_at: string | null;
+        };
+        /** AdminPostCreate */
+        AdminPostCreate: {
+            title: {
+                fa: string;
+            };
+            /** @description Normalized server-side; omitted = one from the title. */
+            slug?: string | null;
+            /** @description The first becomes the primary category. */
+            category_ids?: number[];
+            tag_ids?: number[];
+        };
+        /**
+         * PostDocument
+         * @description A blog post body: a restricted ProseMirror-shaped tree (`{ type, attrs?, content?, marks?, text? }`) rooted at `doc`. The validator in `@raayti/composer/post` (`checkPostDocument`) is the contract: allowlisted nodes and marks, attribute enums, limits, media as `media_id`, products as ids, links as `LinkValue` refs. Loose here on purpose, like `PageDocument`.
+         */
+        PostDocument: {
+            /** @enum {string} */
+            type: "doc";
+            content: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * AdminPostLocalizedText
+         * @description A per-locale meta value. `en` is `null` while the post has no English draft title (English meta is kept only with one).
+         */
+        AdminPostLocalizedText: {
+            fa: string | null;
+            en: string | null;
+        };
+        /** AdminPostSeo */
+        AdminPostSeo: {
+            fa: {
+                title: string | null;
+                description: string | null;
+            };
+            en: {
+                title: string | null;
+                description: string | null;
+            };
+        };
+        /**
+         * AdminPost
+         * @description A post for the editor: the summary plus the draft body and its revision, the meta (excerpt, SEO, focus keyword, cover alt, OG image), the author, old slugs, the live version's summary and the shop's limit.
+         */
+        AdminPost: components["schemas"]["AdminPostSummary"] & {
+            document: components["schemas"]["PostDocument"];
+            /** @description The draft revision (optimistic concurrency for draft saves). */
+            revision: number;
+            excerpt: components["schemas"]["AdminPostLocalizedText"];
+            seo: components["schemas"]["AdminPostSeo"];
+            focus_keyword: components["schemas"]["AdminPostLocalizedText"];
+            cover_alt: components["schemas"]["AdminPostLocalizedText"];
+            og_image_id: number | null;
+            og_image_url: string | null;
+            author: {
+                id: number;
+                name: string;
+            } | null;
+            /** @description Old slugs, newest first (each redirects to the post; at most 3). */
+            old_slugs: string[];
+            /** @description The live version, when the post was ever published. */
+            live: {
+                version_id: number;
+                number: number;
+                title: components["schemas"]["ComposerLocalizedText"];
+                /** Format: date-time */
+                published_at: string;
+                reading_minutes: number;
+                word_count: number;
+            } | null;
+            limits: {
+                max_posts: number;
+                used: number;
+            };
+        };
+        /**
+         * AdminPostCounts
+         * @description Status tab buckets. `all` excludes the trash; `published`, `scheduled`, `draft` and `hidden` follow the display status; `pinned` is every pinned post not in the trash.
+         */
+        AdminPostCounts: {
+            all: number;
+            published: number;
+            scheduled: number;
+            draft: number;
+            hidden: number;
+            pinned: number;
+            trash: number;
+        };
+        /** AdminPostSlugCheck */
+        AdminPostSlugCheck: {
+            /** @description The normalized slug. */
+            slug: string;
+            available: boolean;
+            /**
+             * @description `reserved` = a segment the blog's own addresses use (`page`, `category`, `tag`, `feed`, …).
+             * @enum {string|null}
+             */
+            reason: "invalid" | "reserved" | "taken" | "history" | null;
+        };
+        /**
+         * AdminPostUpdate
+         * @description Meta only; the body and title are draft content, written by the draft save. On a live or scheduled post, every field but `focus_keyword` needs `posts.publish` (admin and up) to change; `pinned` needs it on any post (403 `E_FORBIDDEN_CAPABILITY`). English values are kept only while the post has an English draft title. A changed slug keeps the old one as a redirect (at most 3). A `primary_category_id` outside the categories joins them; `category_ids` without the current primary clears it.
+         */
+        AdminPostUpdate: {
+            slug?: string;
+            excerpt?: {
+                fa?: string | null;
+                en?: string | null;
+            };
+            seo?: {
+                fa?: {
+                    title?: string | null;
+                    description?: string | null;
+                };
+                en?: {
+                    title?: string | null;
+                    description?: string | null;
+                };
+            };
+            focus_keyword?: {
+                fa?: string | null;
+                en?: string | null;
+            };
+            cover_alt?: {
+                fa?: string | null;
+                en?: string | null;
+            };
+            noindex?: boolean;
+            cover_media_id?: number | null;
+            og_image_id?: number | null;
+            /** @description A live member of this shop. */
+            author_user_id?: number | null;
+            primary_category_id?: number | null;
+            category_ids?: number[];
+            tag_ids?: number[];
+            /** @description A newly pinned post goes last; at most 50 (422 `E_POSTS_PIN_LIMIT`). */
+            pinned?: boolean;
+        };
+        /**
+         * AdminPostReference
+         * @description One place that links to a post (it blocks a permanent delete).
+         */
+        AdminPostReference: {
+            /** @enum {string} */
+            surface: "design_draft" | "design_published" | "page_draft" | "page_published" | "page_scheduled" | "post_draft" | "post_published" | "post_scheduled";
+            /** @description The linking page (page surfaces). */
+            page_id: number | null;
+            /** @description The linking post (post surfaces). */
+            post_id: number | null;
+            /** @description `footer` (site zone), a fixed page key, or `content` (design and page surfaces). */
+            page_key: string | null;
+            section_id: string | null;
+            label: components["schemas"]["ComposerLocalizedText"];
         };
         /**
          * ComposerHandoff
@@ -27393,6 +27868,441 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PageReference"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminPostsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                q?: string;
+                status?: "all" | "published" | "scheduled" | "draft" | "hidden" | "pinned" | "trash";
+                category_id?: number;
+                tag_id?: number;
+                author_id?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated posts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostSummary"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminPostsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostCreate"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPost"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Refused: a field error (`rule` = `E_POST_SLUG_INVALID`, `E_POST_SLUG_RESERVED`, `E_POST_SLUG_TAKEN`, `E_POST_MEDIA_NOT_FOUND`, `E_POST_AUTHOR_NOT_MEMBER`, `E_POST_CATEGORY_NOT_FOUND`, `E_POST_TAG_NOT_FOUND`, `E_POST_TOO_MANY_CATEGORIES`, `E_POST_TITLE_REQUIRED`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a post rule (`code` = `E_POSTS_LIMIT`, `E_POSTS_PIN_LIMIT`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsCounts: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostCounts"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminPostsSlugCheck: {
+        parameters: {
+            query: {
+                slug: string;
+                post_id?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The check. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostSlugCheck"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminPostsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPost"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminPostsTrash: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trashed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Below `content.manage` (`E_ROLE_REQUIRED` with `required`), or the change reaches shoppers of a live or scheduled post and the caller lacks `posts.publish` (`E_FORBIDDEN_CAPABILITY` with `capability`, `required` and `fields`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPost"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Below `content.manage` (`E_ROLE_REQUIRED` with `required`), or the change reaches shoppers of a live or scheduled post and the caller lacks `posts.publish` (`E_FORBIDDEN_CAPABILITY` with `capability`, `required` and `fields`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description Refused: a field error (`rule` = `E_POST_SLUG_INVALID`, `E_POST_SLUG_RESERVED`, `E_POST_SLUG_TAKEN`, `E_POST_MEDIA_NOT_FOUND`, `E_POST_AUTHOR_NOT_MEMBER`, `E_POST_CATEGORY_NOT_FOUND`, `E_POST_TAG_NOT_FOUND`, `E_POST_TOO_MANY_CATEGORIES`, `E_POST_TITLE_REQUIRED`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a post rule (`code` = `E_POSTS_LIMIT`, `E_POSTS_PIN_LIMIT`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsDuplicate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPost"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Refused: a field error (`rule` = `E_POST_SLUG_INVALID`, `E_POST_SLUG_RESERVED`, `E_POST_SLUG_TAKEN`, `E_POST_MEDIA_NOT_FOUND`, `E_POST_AUTHOR_NOT_MEMBER`, `E_POST_CATEGORY_NOT_FOUND`, `E_POST_TAG_NOT_FOUND`, `E_POST_TOO_MANY_CATEGORIES`, `E_POST_TITLE_REQUIRED`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a post rule (`code` = `E_POSTS_LIMIT`, `E_POSTS_PIN_LIMIT`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsRestore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPost"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Below `content.manage` (`E_ROLE_REQUIRED` with `required`), or the change reaches shoppers of a live or scheduled post and the caller lacks `posts.publish` (`E_FORBIDDEN_CAPABILITY` with `capability`, `required` and `fields`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `E_POST_NOT_TRASHED`, or `E_POST_REFERENCED` with `references` (`AdminPostReference` items). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsReferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description References. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostReference"][];
                     };
                 };
             };
