@@ -200,7 +200,14 @@ describe("PostEditor", () => {
         expect(blocked?.disabled).toBe(true);
         expect(byTestId("post-live-locked")).not.toBeNull();
         expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=slug]")?.disabled).toBe(true);
-        expect(byTestId<HTMLButtonElement>("post-visible-switch")?.getAttribute("aria-disabled") ?? "").not.toBe("false");
+        expect(byTestId("post-visible-switch")?.hasAttribute("data-disabled")).toBe(true);
+        expect(byTestId("post-pinned-switch")?.hasAttribute("data-disabled")).toBe(true);
+        const seoTab = [...container.querySelectorAll<HTMLButtonElement>("[role=tab]")].find(
+            (tab) => tab.textContent === fa.PostEditor.inspector.seo,
+        );
+        await act(async () => seoTab?.click());
+        expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=seo-search]")?.disabled).toBe(true);
+        expect(byTestId<HTMLInputElement>("post-focus-keyword")?.closest("fieldset")?.disabled).toBe(false);
         expect(byTestId<HTMLTextAreaElement>("post-title")?.readOnly).toBe(false);
     });
 
@@ -208,6 +215,7 @@ describe("PostEditor", () => {
         await render(staff());
         expect(byTestId("post-live-locked")).toBeNull();
         expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=slug]")?.disabled).toBe(false);
+        expect(byTestId("post-visible-switch")?.hasAttribute("data-disabled")).toBe(true);
     });
 
     it("saves only the editing language: the English title and excerpt stay as stored", async () => {
@@ -232,7 +240,7 @@ describe("PostEditor", () => {
         expect(state.update).toHaveBeenCalledTimes(1);
         const body = state.update.mock.calls[0]![0] as { excerpt?: Record<string, string | null>; seo?: unknown };
         expect(body.excerpt?.fa).toBe("خلاصهٔ تازه");
-        expect([undefined, "English excerpt"]).toContain(body.excerpt?.en);
+        expect(body.excerpt).toEqual({ fa: "خلاصهٔ تازه" });
         expect(body.seo).toBeUndefined();
     });
 

@@ -77,8 +77,12 @@ export interface PostAutosave {
     conflict: DraftConflict | null;
     /** «جایگزینی با نسخهٔ من»: re-sends this editor's draft against the server's revision. */
     overwrite: () => Promise<boolean>;
-    /** The editor now shows the server's draft again (a conflict reload): `revision` is its base. */
-    resetTo: (revision: number, savedAt: string | null) => void;
+    /**
+     * The editor now shows the server's draft again (a conflict reload, a discard): `revision` is its
+     * base. `keepLocal` first stores what the editor still holds in the crash buffer against that
+     * revision, so the dropped edits are offered back on the next load.
+     */
+    resetTo: (revision: number, savedAt: string | null, options?: { keepLocal?: boolean }) => void;
     /** The current base revision (publish sends it). */
     revision: () => number;
     /** A crash buffer newer than the server's draft, offered back once on load. */
@@ -255,14 +259,20 @@ export function usePostAutosave(options: UsePostAutosaveOptions): PostAutosave {
     }, [apply, run]);
 
     const resetTo = useCallback(
-        (revision: number, savedAt: string | null) => {
+        (revision: number, savedAt: string | null, { keepLocal = false }: { keepLocal?: boolean } = {}) => {
             clearSaveTimers();
+            if (bufferTimer.current !== null) clearTimeout(bufferTimer.current);
+            bufferTimer.current = null;
+            if (keepLocal) {
+                const entry: CrashBufferEntry = { ...optionsRef.current.read(), postId, revision, at: Date.now() };
+                void storageRef.current.set(storageKey, entry).catch(() => undefined);
+            }
             revisionRef.current = revision;
             conflictRef.current = null;
             setConflict(null);
             apply({ type: "reset", savedAt });
         },
-        [apply, clearSaveTimers],
+        [apply, clearSaveTimers, postId, storageKey],
     );
 
     const dismissRecovery = useCallback(() => {

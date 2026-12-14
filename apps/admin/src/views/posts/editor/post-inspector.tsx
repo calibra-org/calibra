@@ -410,7 +410,7 @@ export function PostInspector({
             <TabsContent value="seo" className="flex flex-col gap-4">
                 <RecordCard title={t("seo.search")} description={t("seo.searchHint")}>
                     <div className="flex flex-col gap-3">
-                        <fieldset disabled={locked} className="flex min-w-0 flex-col gap-3">
+                        <fieldset disabled={locked} className="flex min-w-0 flex-col gap-3" data-field="seo-search">
                             <Field
                                 label={t("seo.title")}
                                 htmlFor={ids.seoTitle}

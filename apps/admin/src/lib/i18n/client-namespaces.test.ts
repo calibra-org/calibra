@@ -77,7 +77,17 @@ describe("admin client messages", () => {
 
     it("never ships the whole catalog, and keeps page copy out of the shell", () => {
         const shell: readonly string[] = ADMIN_SHELL_MESSAGES;
-        for (const heavy of ["Products", "Orders", "Settings", "Analytics", "ProductsImport", "Pages", "Posts", "Coupons"]) {
+        for (const heavy of [
+            "Products",
+            "Orders",
+            "Settings",
+            "Analytics",
+            "ProductsImport",
+            "Pages",
+            "Posts",
+            "PostEditor",
+            "Coupons",
+        ]) {
             expect(shell, `${heavy} is page copy, not shell copy`).not.toContain(heavy);
         }
     });

@@ -83,9 +83,13 @@ function isInspectorShortcut(event: KeyboardEvent): boolean {
 export function PostEditor({ id }: { id: number }) {
     const t = useTranslations("PostEditor");
     const query = usePost(isPostId(id) ? id : null);
-    /** The first copy loaded: the editor screen keeps its own state after that (autosave, reloads). */
-    const [initial, setInitial] = useState<AdminPost | null>(null);
-    if (initial === null && query.data !== undefined) setInitial(query.data);
+    /**
+     * The first copy loaded: the editor screen keeps its own state after that (autosave, reloads).
+     * Another post's id (a duplicate opened in place) starts over from that post's first copy.
+     */
+    const [loaded, setLoaded] = useState<AdminPost | null>(null);
+    if (query.data !== undefined && (loaded === null || loaded.id !== query.data.id)) setLoaded(query.data);
+    const initial = loaded !== null && loaded.id === id ? loaded : null;
 
     if (initial !== null) return <PostEditorScreen key={initial.id} initial={initial} refetch={query.refetch} />;
     if (query.data !== undefined) return <EditorSkeleton />;
@@ -321,9 +325,10 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
             toast.add({ title: t("conflict.reloadFailed"), timeout: 4000, data: { tone: "error" } });
             return;
         }
+        /** Before the editor takes the server's copy: the dropped edits stay in the crash buffer. */
+        autosave.resetTo(fresh.revision, fresh.draft_saved_at, { keepLocal: true });
         setBodyValue(fresh.document as unknown as PostDocument);
         setTitle(readLocalized(fresh.title, editingLocale));
-        autosave.resetTo(fresh.revision, fresh.draft_saved_at);
     };
 
     const discardDraft = async () => {

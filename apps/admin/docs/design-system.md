@@ -724,10 +724,10 @@ v2 replaces the sidebar with the contract below. It is spec-only for the platfor
 #### 6.11.1 Structure rules
 
 1. **Two levels, no more.** Level-1 rows and sub-items.
-2. **Icons belong to level 1 only.** Every level-1 row has one, and no sub-item does. The whole nav shows 7 icons, none repeated.
-3. **A level-1 row is a link or a group.** Links: داشبورد, تحلیل و گزارش, تنظیمات. Groups: فروش, کاتالوگ, بازاریابی, فروشگاه آنلاین.
-4. **A group never navigates.** It only opens and closes. It has at least 2 children, and every child is a page.
-5. **Groups are the only thing that collapses, and all four behave identically** (§6.11.3).
+2. **Icons belong to level 1 only.** Every level-1 row has one, and no sub-item does. The whole nav shows 9 icons, none repeated.
+3. **A level-1 row is a link or a group.** Links: داشبورد, تحلیل و گزارش, تنظیمات. Groups: فروش, کاتالوگ, بازاریابی, نوشته‌ها, فروشگاه آنلاین.
+4. **A group never navigates.** It only opens and closes. It has at least 2 children, and every child is a page. (نوشته‌ها holds one child until the blog's categories and tags screens land in blog WP13.)
+5. **Groups are the only thing that collapses, and all five behave identically** (§6.11.3).
 6. **No section labels.** The level-1 rows are the categories.
 7. **Counts sit only on sub-items that need action** (§6.11.2).
 8. **Exactly one link is active per route.** It is decided by the longest prefix over every link's `href` plus its `match` list. That replaces v1's hand-written `isActive` special cases and fixes the products import, export and history routes.
@@ -756,6 +756,8 @@ v2 replaces the sidebar with the contract below. It is spec-only for the platfor
 | ↳ | کدهای تخفیف | `coupons` | `/coupons` | — | — |
 | ↳ | پیشنهادهای شگفت‌انگیز | `deals` | `/marketing/deals` | — | — |
 | ↳ | مجموعه‌ها | `collections` | `/marketing/collections` | — | — |
+| **group** `blog` | نوشته‌ها | `blog` | — | `Newspaper` | — |
+| ↳ | همهٔ نوشته‌ها | `posts` | `/posts` (new, `[id]`) | — | — |
 | **group** `onlineStore` | فروشگاه آنلاین | `onlineStore` | — | `Store` | — |
 | ↳ | طراحی فروشگاه | `design` *(new)* | `/design` (`/banners` and `/branding` redirect here) | — | — |
 | ↳ | صفحه‌ها | `pages` | `/pages` | — | — |

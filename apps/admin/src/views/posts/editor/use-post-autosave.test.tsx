@@ -176,6 +176,25 @@ describe("usePostAutosave", () => {
         view.unmount();
     });
 
+    it("keeps the dropped edits in the crash buffer when a conflict reloads the server's copy", async () => {
+        const { save, calls } = controlledSave();
+        const storage = memoryStore();
+        const view = mount({ save, storage });
+        view.type("mine");
+        act(() => vi.advanceTimersByTime(1500));
+        calls[0]!.reject(stale(9));
+        await flushPromises();
+        expect(view.handle.current!.state.status).toBe("conflict");
+        act(() => view.handle.current!.resetTo(9, "2026-12-14T11:00:00Z", { keepLocal: true }));
+        await flushPromises();
+        expect(view.handle.current!.state.status).toBe("idle");
+        expect(view.handle.current!.revision()).toBe(9);
+        expect(storage.map.get(KEY)).toMatchObject({ postId: 7, revision: 9, document: doc("mine") });
+        act(() => vi.advanceTimersByTime(30_000));
+        expect(save).toHaveBeenCalledTimes(1);
+        view.unmount();
+    });
+
     it("goes offline on a network error and retries with backoff", async () => {
         const { save, calls } = controlledSave();
         const view = mount({ save });
