@@ -1,4 +1,4 @@
-import type { CalloutTone, PostDocument, PostImageAlign, PostImageSize } from "@raayti/composer/post";
+import type { CalloutTone, PostDocument, PostImageAlign, PostImageSize, ProductGridColumns } from "@raayti/composer/post";
 import { type LinkEntities, resolveHref } from "@raayti/links";
 import { cn } from "@raayti/shared";
 import { providerName } from "@raayti/shared/provider-logos";
@@ -60,7 +60,7 @@ const CALLOUT: Record<CalloutTone, { icon: LucideIcon; box: string; ink: string 
     danger: { icon: OctagonX, box: "border-danger bg-danger-soft", ink: "text-danger-ink" },
 };
 
-const GRID_COLUMNS: Record<2 | 3 | 4, string> = {
+const GRID_COLUMNS: Record<ProductGridColumns, string> = {
     2: "grid-cols-2",
     3: "grid-cols-2 md:grid-cols-3",
     4: "grid-cols-2 md:grid-cols-4",

@@ -3,8 +3,12 @@ import type {
     ButtonVariant,
     CalloutTone,
     EmbedProvider,
+    GalleryColumns,
+    GalleryLayout,
     PostImageAlign,
     PostImageSize,
+    ProductCardLayout,
+    ProductGridColumns,
 } from "@raayti/composer/post";
 import { logoUrl, providerBrand, providerName } from "@raayti/shared/provider-logos";
 import { Info, Lightbulb, type LucideIcon, OctagonX, TriangleAlert } from "lucide-react";
@@ -129,8 +133,8 @@ export function PostGallery({
     columns,
 }: {
     items: PostBodyGalleryItem[];
-    layout: "grid" | "carousel";
-    columns: 2 | 3;
+    layout: GalleryLayout;
+    columns: GalleryColumns;
 }) {
     const t = useTranslations("bazaar.blog.body");
     const count = items.length;
@@ -184,15 +188,7 @@ export function PostGallery({
     );
 }
 
-export function PostProductCard({
-    product,
-    layout,
-    note,
-}: {
-    product: CardProduct;
-    layout: "horizontal" | "compact";
-    note?: string;
-}) {
+export function PostProductCard({ product, layout, note }: { product: CardProduct; layout: ProductCardLayout; note?: string }) {
     return (
         <div className={cn("my-7 rounded-card border border-divider bg-surface p-3", layout === "compact" && "w-fit max-w-full")}>
             <ProductCard product={product} variant={layout === "compact" ? "compact" : "row"} showCountdown={false} />
@@ -203,7 +199,7 @@ export function PostProductCard({
     );
 }
 
-const GRID_COLUMNS: Record<2 | 3 | 4, string> = {
+const GRID_COLUMNS: Record<ProductGridColumns, string> = {
     2: "grid-cols-2",
     3: "grid-cols-2 md:grid-cols-3",
     4: "grid-cols-2 md:grid-cols-4",
@@ -216,7 +212,7 @@ export function PostProductGrid({
     collection,
 }: {
     products: readonly CardProduct[];
-    columns: 2 | 3 | 4;
+    columns: ProductGridColumns;
     title?: string;
     collection?: { slug: string; title: string };
 }) {

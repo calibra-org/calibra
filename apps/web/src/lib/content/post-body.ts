@@ -1,4 +1,4 @@
-import { embedPageUrl, embedSrc, postCollectionIds, postHeadings, postProductIds } from "@raayti/composer/post";
+import { embedPageUrl, embedSrc, POST_DEFAULTS, postCollectionIds, postHeadings, postProductIds } from "@raayti/composer/post";
 import type {
     CalloutTone,
     EmbedProvider,
@@ -56,7 +56,7 @@ export function postProductNeeds(doc: PostDocument | null | undefined): {
     const limits = new Map<number, number>();
     for (const block of doc?.content ?? []) {
         if (block.type !== "productGrid" || block.attrs.source !== "collection" || !block.attrs.collection_id) continue;
-        const limit = block.attrs.limit ?? 4;
+        const limit = block.attrs.limit ?? POST_DEFAULTS.productGridLimit;
         limits.set(block.attrs.collection_id, Math.max(limits.get(block.attrs.collection_id) ?? 0, limit));
     }
     return {
@@ -423,7 +423,7 @@ class Renderer<P> {
                     key,
                     items,
                     layout: block.attrs.layout,
-                    columns: block.attrs.columns ?? 3,
+                    columns: block.attrs.columns ?? POST_DEFAULTS.galleryColumns,
                 });
             }
             case "productCard": {
@@ -441,7 +441,10 @@ class Renderer<P> {
                 if (block.attrs.source === "collection") {
                     const id = block.attrs.collection_id;
                     const collection = id ? refs.collections[String(id)] : undefined;
-                    const list = (id ? (products.byCollection[id] ?? []) : []).slice(0, block.attrs.limit ?? 4);
+                    const list = (id ? (products.byCollection[id] ?? []) : []).slice(
+                        0,
+                        block.attrs.limit ?? POST_DEFAULTS.productGridLimit,
+                    );
                     if (list.length === 0) return null;
                     return this.props.renderProductGrid({ key, products: list, columns: block.attrs.columns, title, collection });
                 }
