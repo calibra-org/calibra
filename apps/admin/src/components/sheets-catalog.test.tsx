@@ -62,6 +62,7 @@ vi.mock("#/views/store-config/shipping/shipping-method-dialog", () => ({ Shippin
 vi.mock("#/views/media/media-details-modal", () => ({ MediaDetailsSheet: stub() }));
 vi.mock("#/views/settings/recommendations/explain-sheet", () => ({ RecsExplainSheet: stub() }));
 vi.mock("#/views/settings/recommendations/headline-sheet", () => ({ RecsHeadlineSheet: stub() }));
+vi.mock("#/views/posts/editor/versions-sheet", () => ({ PostVersionsSheet: stub() }));
 
 let container: HTMLDivElement | null = null;
 let root: Root | null = null;

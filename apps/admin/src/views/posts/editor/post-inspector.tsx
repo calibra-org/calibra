@@ -3,7 +3,7 @@
 import { postSlugProblem } from "@raayti/links";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { Controller, type FieldPath, useFormContext, useWatch } from "react-hook-form";
 
 import { localizedName, readLocalized, useEditingLocale, useLocalizedControlProps } from "#/components/localized";
@@ -14,6 +14,7 @@ import { RecordCard } from "#/components/record/record-card";
 import { SettingRow } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import type { PostDocument } from "#/components/ui/rich-text/post/post-model";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Switch } from "#/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
@@ -21,15 +22,20 @@ import { Textarea } from "#/components/ui/textarea";
 import { CalendarClock, Info, Lock } from "#/icons";
 import { formatDate, formatDateTime, formatNumber } from "#/lib/format";
 import { runWithToast } from "#/lib/mutation-toast";
-import type { SlugState } from "#/lib/pages/page-helpers";
+import { shopHost, type SlugState } from "#/lib/pages/page-helpers";
 import { postPath } from "#/lib/posts/post-helpers";
+import { autoExcerpt, outlineHeadings } from "#/lib/posts/post-text";
+import { buildSerp, serpFullDescription } from "#/lib/posts/serp";
 import { type AdminPost, usePinPost, usePostSlugCheck, usePostVisibility, useUnschedulePost } from "#/lib/queries/posts";
 import type { TeamMember } from "#/lib/queries/team";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
+import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { SlugField, type SlugCheckHook } from "#/views/pages/shared/slug-field";
 import { PostStatus } from "#/views/posts/shared/post-status";
 
 import { POST_META_MAX, type PostMetaValues } from "./form";
+import { PostOutline } from "./post-outline";
+import { SeoChecklist, SerpPreview, SocialCardPreview } from "./seo-panel";
 
 /** The post slug check, typed as `SlugField`'s check hook (a module-level function, so it is stable). */
 const usePostSlugVerdict: SlugCheckHook = (slug, postId, enabled) => usePostSlugCheck(slug, postId, enabled);
@@ -163,10 +169,12 @@ function LockedNote() {
 }
 
 /**
- * The inspector (blog spec §5.3): «نوشته» (address, featured image, excerpt, author, details) and
- * «سئو» (search title and description, focus keyword, social image, noindex). Its fields belong to
- * the page's meta form; the body and title autosave separately. Staff editing a live or scheduled
- * post see every field but the focus keyword read-only.
+ * The inspector (blog spec §5.3): «نوشته» (address, featured image, excerpt, author, the outline,
+ * details) and «سئو» (search title and description with the search-result preview, focus keyword,
+ * social image with the link-card preview, noindex, the SEO checklist). Its fields belong to the
+ * page's meta form; the body and title autosave separately. Staff editing a live or scheduled post
+ * see every field but the focus keyword read-only. `document` is the body as of the last pause in
+ * typing (the screen refreshes it), so the previews and checks never serialize per keystroke.
  */
 export function PostInspector({
     post,
@@ -176,6 +184,10 @@ export function PostInspector({
     onSlugState,
     tab,
     onTabChange,
+    document,
+    title,
+    onJump,
+    onFixTypography,
 }: {
     post: AdminPost;
     access: InspectorAccess;
@@ -185,13 +197,38 @@ export function PostInspector({
     onSlugState: (state: SlugState) => void;
     tab: "post" | "seo";
     onTabChange: (tab: "post" | "seo") => void;
+    /** The body as of the last pause in typing. */
+    document: PostDocument;
+    /** The post title in the editing language, as typed. */
+    title: string;
+    /** Scroll the body to the top-level block at this index (the outline). */
+    onJump: (block: number) => void;
+    /** Run the Persian typography fixer over the body (the checklist's «اصلاح»). */
+    onFixTypography: () => void;
 }) {
     const t = useTranslations("PostEditor");
     const locale = useLocale() as Locale;
     const form = useFormContext<PostMetaValues>();
-    const { editingLocale } = useEditingLocale();
+    const { editingLocale, mainLocale, direction } = useEditingLocale();
     const textProps = useLocalizedControlProps();
     const values = useWatch({ control: form.control }) as PostMetaValues;
+    const shop = useShopInfo();
+    const headings = useMemo(() => outlineHeadings(document), [document]);
+    const auto = useMemo(() => autoExcerpt(document), [document]);
+    const seoTitle = readLocalized(values.seoTitle, editingLocale);
+    const seoDescription = readLocalized(values.seoDescription, editingLocale);
+    const excerpt = readLocalized(values.excerpt, editingLocale);
+    const serp = buildSerp({
+        seoTitle,
+        title,
+        shopName: shop?.name ?? null,
+        seoDescription,
+        excerpt,
+        autoExcerpt: auto,
+        host: shopHost(shop?.storefrontUrl ?? null),
+        slug: values.slug ?? post.slug,
+        localePrefix: editingLocale === mainLocale ? "" : `/${editingLocale}`,
+    });
     const ids = {
         excerpt: useId(),
         alt: useId(),
@@ -370,6 +407,10 @@ export function PostInspector({
                     )}
                 </RecordCard>
 
+                <RecordCard title={t("outline.title")}>
+                    <PostOutline headings={headings} onJump={onJump} className="-mx-1.5" />
+                </RecordCard>
+
                 <RecordCard title={t("fields.details")}>
                     <KeyValueList>
                         <KeyValue
@@ -458,6 +499,7 @@ export function PostInspector({
                                 />
                             </Field>
                         </fieldset>
+                        <SerpPreview serp={serp} dir={direction} lang={editingLocale} />
                     </div>
                 </RecordCard>
                 <RecordCard title={t("seo.social")} description={t("seo.socialHint")}>
@@ -478,6 +520,14 @@ export function PostInspector({
                             )}
                         />
                     </fieldset>
+                    <SocialCardPreview
+                        imageUrl={values.ogImage?.url || values.cover?.url || null}
+                        siteName={shop?.name ?? shopHost(shop?.storefrontUrl ?? null)}
+                        title={seoTitle.trim() || title.trim()}
+                        description={serpFullDescription({ seoDescription, excerpt, autoExcerpt: auto }).text}
+                        dir={direction}
+                        lang={editingLocale}
+                    />
                 </RecordCard>
                 <RecordCard title={t("seo.indexing")}>
                     <fieldset disabled={locked} className="min-w-0">
@@ -502,6 +552,18 @@ export function PostInspector({
                         />
                     </fieldset>
                     {access.metaLocked && !access.trashed ? <LockedNote /> : null}
+                </RecordCard>
+                <RecordCard title={t("seo.checklist")} description={t("seo.checklistHint")}>
+                    <SeoChecklist
+                        document={document}
+                        title={title}
+                        seoTitle={seoTitle}
+                        slug={values.slug ?? post.slug}
+                        seoDescription={seoDescription}
+                        focusKeyword={readLocalized(values.focusKeyword, editingLocale)}
+                        onFixTypography={onFixTypography}
+                        canFix={!access.trashed}
+                    />
                 </RecordCard>
             </TabsContent>
         </Tabs>

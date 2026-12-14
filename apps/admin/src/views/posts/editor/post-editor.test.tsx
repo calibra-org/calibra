@@ -1,8 +1,10 @@
 import { NextIntlClientProvider } from "next-intl";
+import { NuqsAdapter } from "nuqs/adapters/react";
 import { act, type Ref, useImperativeHandle } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ProxyError } from "#/lib/queries/api-client";
 import type { AdminPost } from "#/lib/queries/posts";
 import { TestShop, testCapabilities, testShopValue } from "#/test/shop-fixture";
 
@@ -19,7 +21,12 @@ const state = vi.hoisted(() => ({
     saveDraft: vi.fn(),
     update: vi.fn(),
     toast: vi.fn(),
+    previewToken: vi.fn(),
+    setFocusMode: vi.fn(),
 }));
+
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
+vi.mock("./versions-sheet", () => ({ PostVersionsSheet: () => <p data-testid="versions-sheet-content">versions</p> }));
 
 vi.mock("idb-keyval", () => ({
     get: async () => undefined,
@@ -43,10 +50,12 @@ vi.mock("#/components/ui/lazy-post-editor", () => ({
         readOnly,
     }: {
         value: unknown;
-        editorRef: Ref<{ getDocument: () => unknown; focus: () => void }>;
+        editorRef: Ref<{ getDocument: () => unknown; focus: () => void; setFocusMode: (on: boolean) => void }>;
         readOnly?: boolean;
     }) => {
-        useImperativeHandle(editorRef, () => ({ getDocument: () => value, focus: () => {} }), [value]);
+        useImperativeHandle(editorRef, () => ({ getDocument: () => value, focus: () => {}, setFocusMode: state.setFocusMode }), [
+            value,
+        ]);
         return <div data-testid="post-body" data-readonly={readOnly ? "true" : "false"} />;
     },
 }));
@@ -73,6 +82,8 @@ vi.mock("#/lib/queries/posts", async (original) => {
         useUnschedulePost: idle,
         usePostVisibility: idle,
         usePinPost: idle,
+        usePostPreviewToken: () => ({ mutateAsync: state.previewToken, isPending: false }),
+        useRestorePostVersion: idle,
     };
 });
 
@@ -147,6 +158,9 @@ beforeEach(() => {
     state.saveDraft = vi.fn().mockImplementation(async () => ({ ...state.post, revision: 4 }));
     state.update = vi.fn().mockImplementation(async () => state.post);
     state.toast.mockClear();
+    state.previewToken = vi.fn().mockResolvedValue({ url: "https://shop.test/blog/_preview/7?t=abc", expires_at: "x" });
+    state.setFocusMode = vi.fn();
+    window.history.replaceState(null, "", "/posts/7");
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -161,9 +175,11 @@ async function render(value = testShopValue()) {
     await act(async () => {
         root.render(
             <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                <TestShop value={value}>
-                    <PostEditor id={7} />
-                </TestShop>
+                <NuqsAdapter>
+                    <TestShop value={value}>
+                        <PostEditor id={7} />
+                    </TestShop>
+                </NuqsAdapter>
             </NextIntlClientProvider>,
         );
     });
@@ -251,5 +267,89 @@ describe("PostEditor", () => {
         expect(byTestId<HTMLTextAreaElement>("post-title")?.readOnly).toBe(true);
         expect(byTestId("post-publish")).toBeNull();
         expect(byTestId("post-restore")).not.toBeNull();
+    });
+
+    it("shows the search preview, the social card and the SEO checklist on the SEO tab", async () => {
+        state.post = post({
+            document: {
+                type: "doc",
+                content: [{ type: "paragraph", content: [{ type: "text", text: "كتاب هاي خوب" }] }],
+            } as unknown as AdminPost["document"],
+        });
+        await render();
+        const seoTab = [...container.querySelectorAll<HTMLButtonElement>("[role=tab]")].find(
+            (tab) => tab.textContent === fa.PostEditor.inspector.seo,
+        );
+        await act(async () => seoTab?.click());
+        expect(byTestId("post-serp")?.textContent).toContain("نوشتهٔ اول");
+        expect(byTestId("post-serp")?.textContent).toContain("first-post");
+        expect(byTestId("post-social-card")).not.toBeNull();
+        const typography = container.querySelector("[data-check=typography]");
+        expect(typography?.getAttribute("data-status")).toBe("warn");
+        expect(byTestId("post-seo-fix-typography")).not.toBeNull();
+    });
+
+    it("lists the headings in the outline card", async () => {
+        state.post = post({
+            document: {
+                type: "doc",
+                content: [
+                    { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "بخش اول" }] },
+                    { type: "heading", attrs: { level: 4 }, content: [{ type: "text", text: "زیربخش" }] },
+                ],
+            } as unknown as AdminPost["document"],
+        });
+        await render();
+        const outline = byTestId("post-outline");
+        expect(outline?.textContent).toContain("بخش اول");
+        expect(outline?.querySelectorAll("button")).toHaveLength(2);
+        expect(outline?.querySelector("[aria-label]")?.getAttribute("aria-label")).toBe(fa.PostEditor.outline.skipped);
+    });
+
+    it("opens the versions sheet through the URL", async () => {
+        await render();
+        await act(async () => byTestId<HTMLButtonElement>("post-versions")?.click());
+        expect(new URLSearchParams(window.location.search).get("sheets")).toBe("posts.versions~all");
+    });
+
+    it("opens the preview in a tab reserved on the click, then points it at a fresh link", async () => {
+        const tab = { opener: {} as unknown, location: { href: "about:blank" }, close: vi.fn() };
+        const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+        await render();
+        await act(async () => {
+            byTestId<HTMLButtonElement>("post-preview")?.click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(open).toHaveBeenCalledWith("about:blank", "_blank");
+        expect(tab.opener).toBeNull();
+        expect(state.previewToken).toHaveBeenCalledTimes(1);
+        expect(tab.location.href).toBe("https://shop.test/blog/_preview/7?t=abc");
+        open.mockRestore();
+    });
+
+    it("closes the reserved tab and explains when previews are not set up", async () => {
+        const tab = { opener: {}, location: { href: "about:blank" }, close: vi.fn() };
+        const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+        state.previewToken = vi
+            .fn()
+            .mockRejectedValue(new ProxyError("unavailable", 409, { errors: [{ code: "E_POST_PREVIEW_UNAVAILABLE" }] }));
+        await render();
+        await act(async () => {
+            byTestId<HTMLButtonElement>("post-preview")?.click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(tab.close).toHaveBeenCalled();
+        expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({ title: fa.PostEditor.preview.unavailable }));
+        open.mockRestore();
+    });
+
+    it("turns focus mode on from the header and opens the shortcuts with ?", async () => {
+        await render();
+        await act(async () => byTestId<HTMLButtonElement>("post-focus-mode")?.click());
+        expect(state.setFocusMode).toHaveBeenCalledWith(true);
+        await act(async () => {
+            document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true }));
+        });
+        expect(document.querySelector("[data-testid=post-shortcuts]")).not.toBeNull();
     });
 });

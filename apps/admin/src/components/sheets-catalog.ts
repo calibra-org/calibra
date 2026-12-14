@@ -4,6 +4,7 @@ import { newCustomerSheet } from "#/views/customers/list/new-customer-sheet-defi
 import { bulkDealSheet, dealSheet } from "#/views/marketing/deals/deal-sheet-definition";
 import { mediaSheet } from "#/views/media/media-sheet-definition";
 import { orderPreviewSheet } from "#/views/orders/list/order-preview-sheet-definition";
+import { postVersionsSheet } from "#/views/posts/editor/versions-sheet-definition";
 import { taxonomyDetailSheet } from "#/views/products/_taxonomy-shared/taxonomy-detail-sheet-definition";
 import { choicesSheet, versionSheet } from "#/views/products/detail/cards/version-sheets-definition";
 import { quickEditSheet } from "#/views/products/list/quick-edit/quick-edit-sheet-definition";
@@ -37,4 +38,5 @@ export const SHEETS: Record<SheetId, AnySheet> = {
     "media.detail": mediaSheet,
     "recommendations.explain": recsExplainSheet,
     "recommendations.headline": recsHeadlineSheet,
+    "posts.versions": postVersionsSheet,
 };

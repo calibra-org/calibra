@@ -1,5 +1,7 @@
 import type { PostDocument } from "#/components/ui/rich-text/post/post-model";
 
+import { type AnyNode, children, outlineHeadings, paragraphText } from "./post-text";
+
 /**
  * The publish dialog's pre-flight list (blog spec §5.3): what a post is missing before it goes
  * live. Every item is a warning, never a block; the API refuses only an empty body or a missing
@@ -34,40 +36,6 @@ export interface PublishWarningInput {
 /** A generated excerpt shorter than this reads as a stub in a listing or a search result. */
 export const AUTO_EXCERPT_MIN_CHARS = 80;
 
-interface AnyNode {
-    type?: unknown;
-    text?: unknown;
-    attrs?: Record<string, unknown>;
-    content?: unknown;
-}
-
-function children(node: AnyNode): AnyNode[] {
-    return Array.isArray(node.content) ? (node.content as AnyNode[]) : [];
-}
-
-function textOf(node: AnyNode): string {
-    if (node.type === "text" && typeof node.text === "string") return node.text;
-    return children(node)
-        .map(textOf)
-        .join(node.type === "paragraph" || node.type === "heading" ? "" : " ");
-}
-
-/** The body's readable text in paragraphs, the source of the generated excerpt. */
-function paragraphText(document: PostDocument): string {
-    const parts: string[] = [];
-    const visit = (node: AnyNode) => {
-        if (node.type === "paragraph") {
-            const text = textOf(node).trim();
-            if (text !== "") parts.push(text);
-            return;
-        }
-        if (node.type === "codeBlock" || node.type === "table") return;
-        for (const child of children(node)) visit(child);
-    };
-    visit(document as AnyNode);
-    return parts.join(" ").replace(/\s+/g, " ").trim();
-}
-
 /** Images and gallery pictures whose alt text is empty. */
 export function imagesWithoutAlt(document: PostDocument): number {
     let count = 0;
@@ -89,15 +57,7 @@ export function imagesWithoutAlt(document: PostDocument): number {
  * The post title is the page's H1, so the body starts at H2.
  */
 export function headingOrderIssues(document: PostDocument): number {
-    let previous = 1;
-    let issues = 0;
-    for (const block of document.content as AnyNode[]) {
-        if (block.type !== "heading") continue;
-        const level = Number(block.attrs?.level ?? 2);
-        if (level > previous + 1) issues += 1;
-        previous = level;
-    }
-    return issues;
+    return outlineHeadings(document).filter((heading) => heading.skipped).length;
 }
 
 export function publishWarnings(input: PublishWarningInput): PublishWarning[] {

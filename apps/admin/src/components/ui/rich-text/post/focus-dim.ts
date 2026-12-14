@@ -26,7 +26,12 @@ export function isFocusDimmed(state: EditorState): boolean {
 
 /** Turns focus mode's dimming on or off. */
 export function toggleFocusDim(view: EditorView): void {
-    view.dispatch(view.state.tr.setMeta(focusDimKey, !isFocusDimmed(view.state)));
+    setFocusDim(view, !isFocusDimmed(view.state));
+}
+
+/** Sets focus mode's dimming; a no-op when it already is. */
+export function setFocusDim(view: EditorView, on: boolean): void {
+    if (isFocusDimmed(view.state) !== on) view.dispatch(view.state.tr.setMeta(focusDimKey, on));
 }
 
 /**

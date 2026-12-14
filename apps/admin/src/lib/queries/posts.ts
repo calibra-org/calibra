@@ -7,9 +7,10 @@ import { useLocale } from "next-intl";
 
 import { patchListForBulk, tabOfListKey } from "#/lib/posts/bulk";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useInfiniteListQuery } from "#/lib/queries/infinite-list-query";
 import { useListQuery } from "#/lib/queries/list-query";
 import { useShopSlug } from "#/lib/shop/shop-context";
-import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
+import { EMPTY_TABLE_VIEW_QUERY, type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { Paginated } from "#/lib/types";
 
 /**
@@ -37,6 +38,10 @@ export type AdminPostDraftWrite = Schemas["AdminPostDraftWrite"];
 export type AdminPostDraftResult = Schemas["AdminPostDraftResult"];
 export type AdminPostPublish = Schemas["AdminPostPublish"];
 export type AdminPostPublishResult = Schemas["AdminPostPublishResult"];
+export type AdminPostVersionSummary = Schemas["AdminPostVersionSummary"];
+export type AdminPostVersion = Schemas["AdminPostVersion"];
+export type AdminPostBlockDiff = Schemas["AdminPostBlockDiff"];
+export type AdminPostPreviewToken = Schemas["AdminPostPreviewToken"];
 
 /** The list's status tabs, in strip order (`all` leaves the trash out; `pinned` is any pinned post). */
 export const POST_TABS = ["all", "published", "scheduled", "draft", "hidden", "pinned", "trash"] as const;
@@ -412,5 +417,100 @@ export function useBulkPosts() {
             for (const [key, value] of context?.snapshot ?? []) qc.setQueryData(key, value);
         },
         onSettled: () => invalidatePosts(qc),
+    });
+}
+
+/** Versions a page of the versions sheet's timeline holds. */
+const VERSIONS_PAGE = 20;
+
+/** A post's published versions, newest first, a page at a time («بیشتر» loads the next). */
+export function usePostVersions(id: number | null) {
+    const locale = useLocale() as Locale;
+    return useInfiniteListQuery<AdminPostVersionSummary>({
+        queryKey: [...ROOT, "versions", { locale, id }],
+        pageSize: VERSIONS_PAGE,
+        scope: id,
+        enabled: isPostId(id),
+        getId: (version) => version.id,
+        fetchPage: ({ page, limit, signal }) =>
+            apiGet<Paginated<AdminPostVersionSummary>>(`posts/${id}/versions`, {
+                locale,
+                signal,
+                query: tableViewQueryToSdkQuery({ ...EMPTY_TABLE_VIEW_QUERY, page, limit }),
+            }),
+    });
+}
+
+/** The version published just before version number `number` (`null`: it is the first). */
+export function usePreviousPostVersion(id: number | null, number: number | null) {
+    const locale = useLocale() as Locale;
+    return useQuery({
+        queryKey: [...ROOT, "versions", "previous", { locale, id, number }],
+        queryFn: ({ signal }) =>
+            apiGet<Paginated<AdminPostVersionSummary>>(`posts/${id}/versions`, {
+                locale,
+                signal,
+                query: tableViewQueryToSdkQuery({
+                    ...EMPTY_TABLE_VIEW_QUERY,
+                    page: 1,
+                    limit: 1,
+                    filter: [{ field: "number", op: "lt", value: number ?? 0 }],
+                    sort: [{ field: "number", dir: "desc" }],
+                }),
+            }),
+        select: (payload) => payload.data[0] ?? null,
+        enabled: isPostId(id) && number !== null && number > 1,
+    });
+}
+
+/**
+ * One version with its body and the block diff from it to `compare`: the current draft (the
+ * default), the live version, or another version's id. A diff against the draft goes stale with
+ * every autosave, so it is always refetched when shown.
+ */
+export function usePostVersion(id: number | null, versionId: number | null, compare: "draft" | "live" | number = "draft") {
+    const locale = useLocale() as Locale;
+    return useQuery({
+        queryKey: [...ROOT, "versions", "detail", { locale, id, versionId, compare }],
+        queryFn: ({ signal }) =>
+            apiGet<{ data: AdminPostVersion }>(`posts/${id}/versions/${versionId}`, {
+                locale,
+                signal,
+                query: { compare: String(compare) },
+            }),
+        select: (payload) => payload.data,
+        enabled: isPostId(id) && isPostId(versionId),
+        staleTime: compare === "draft" ? 0 : undefined,
+    });
+}
+
+/**
+ * Restores a version (`posts.publish`): its body and titles become the draft and go live as a new
+ * `restore` version. The detail entry takes the fresh post; the versions refetch.
+ */
+export function useRestorePostVersion(id: number) {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const qc = useQueryClient();
+    return useMutation<AdminPostPublishResult, Error, { versionId: number; baseRevision: number }>({
+        mutationFn: async ({ versionId, baseRevision }) =>
+            (
+                await apiMutate<{ data: AdminPostPublishResult }>("POST", `posts/${id}/versions/${versionId}/restore`, {
+                    shop,
+                    locale,
+                    body: { base_revision: baseRevision },
+                })
+            ).data,
+        onSuccess: (result) => primeDetail(qc, locale, result.post),
+    });
+}
+
+/** A fresh 30-minute storefront link to the post's draft (each click mints a new one). */
+export function usePostPreviewToken(id: number) {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    return useMutation<AdminPostPreviewToken, Error, void>({
+        mutationFn: async () =>
+            (await apiMutate<{ data: AdminPostPreviewToken }>("POST", `posts/${id}/preview-token`, { shop, locale })).data,
     });
 }

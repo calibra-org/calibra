@@ -19,7 +19,20 @@ import type { PostBodyEditorHandle } from "#/components/ui/rich-text/post/post-b
 import type { PostDocument } from "#/components/ui/rich-text/post/post-model";
 import { toast } from "#/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
-import { AlertTriangle, ArchiveRestore, CopyPlus, PanelLeft, PanelRight, Trash2, Undo2 } from "#/icons";
+import {
+    AlertTriangle,
+    ArchiveRestore,
+    CopyPlus,
+    Eye,
+    History,
+    Keyboard,
+    PanelLeft,
+    PanelRight,
+    Target,
+    Trash2,
+    Undo2,
+} from "#/icons";
+import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
 import { slugBlocksSave, type SlugState } from "#/lib/pages/page-helpers";
@@ -32,6 +45,7 @@ import {
     postTitle,
     restoresLive,
 } from "#/lib/posts/post-helpers";
+import { outlineHeadings } from "#/lib/posts/post-text";
 import { type PublishWarning, publishWarnings } from "#/lib/posts/publish-warnings";
 import { crashBufferKey, type DraftSnapshot, hasUnsavedWork } from "#/lib/posts/save-state";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
@@ -42,6 +56,7 @@ import {
     useDiscardDraft,
     usePost,
     usePublishPost,
+    useRestorePostVersion,
     useSaveDraft,
     useUpdatePost,
 } from "#/lib/queries/posts";
@@ -54,15 +69,33 @@ import { usePostActions } from "#/views/posts/shared/use-post-actions";
 import { EditorSkeleton } from "./editor-skeleton";
 import { hasChanges, metaFieldOf, postMetaValues, type PostMetaValues, postUpdateBody } from "./form";
 import { type InspectorAccess, PostInspector, PostStatusCard } from "./post-inspector";
+import { PostOutline } from "./post-outline";
 import { type PublishMode, PublishDialog, type PublishRequest } from "./publish-dialog";
 import { SaveStatePill } from "./save-state-pill";
+import { isHelpKey, ShortcutsDialog } from "./shortcuts-dialog";
 import { TitleField, type TitleFieldHandle } from "./title-field";
 import { usePostAutosave } from "./use-post-autosave";
+import { usePostPreview } from "./use-post-preview";
+import { postVersionsSheet } from "./versions-sheet-definition";
 
 /** True for ⌘⏎ / Ctrl+Enter. */
 function isPublishShortcut(event: KeyboardEvent): boolean {
     return (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key === "Enter";
 }
+
+/** True for ⌘⇧F / Ctrl+Shift+F (focus mode), when the post body did not already take it. */
+function isFocusShortcut(event: KeyboardEvent): boolean {
+    return (
+        !event.defaultPrevented &&
+        (event.metaKey || event.ctrlKey) &&
+        event.shiftKey &&
+        !event.altKey &&
+        (event.code === "KeyF" || event.key.toLowerCase() === "f")
+    );
+}
+
+/** The body the side panels read waits this long after the last change (the checks walk the whole post). */
+const SNAPSHOT_DELAY_MS = 800;
 
 /** True for ⌘⇧\ / Ctrl+Shift+\ (the inspector toggle). */
 function isInspectorShortcut(event: KeyboardEvent): boolean {
@@ -150,6 +183,31 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     const titleFieldRef = useRef<TitleFieldHandle>(null);
     const [placeholderTitle] = useState(() => readLocalized(initial.title, editingLocale));
 
+    /**
+     * The body the inspector's outline, previews and checks read: refreshed a moment after the last
+     * change, never per keystroke (reading it serializes the whole post).
+     */
+    const [snapshot, setSnapshot] = useState<PostDocument>(() => initial.document as unknown as PostDocument);
+    const snapshotTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    useEffect(
+        () => () => {
+            if (snapshotTimer.current !== null) clearTimeout(snapshotTimer.current);
+        },
+        [],
+    );
+    const scheduleSnapshot = useCallback(() => {
+        if (snapshotTimer.current !== null) clearTimeout(snapshotTimer.current);
+        snapshotTimer.current = setTimeout(() => {
+            snapshotTimer.current = null;
+            setSnapshot(editorRef.current?.getDocument() ?? bodyValueRef.current);
+        }, SNAPSHOT_DELAY_MS);
+    }, []);
+    /** A body from outside (a reload, a discard, a recovery, a restored version) replaces the editor's and the panels'. */
+    const replaceBody = useCallback((document: PostDocument) => {
+        setBodyValue(document);
+        setSnapshot(document);
+    }, []);
+
     const read = useCallback(
         (): DraftSnapshot => ({
             document: editorRef.current?.getDocument() ?? bodyValueRef.current,
@@ -173,6 +231,10 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
             }),
     });
     const markDirty = autosave.markDirty;
+    const onBodyDirty = useCallback(() => {
+        markDirty();
+        scheduleSnapshot();
+    }, [markDirty, scheduleSnapshot]);
 
     /** The meta form; a fresh server copy re-seeds it unless the operator is mid-edit. */
     const saved = useMemo(() => postMetaValues(post), [post]);
@@ -237,6 +299,10 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     });
 
     const [inspectorOpen, setInspectorOpen] = useState(true);
+    /** Focus mode: the body dims all but the block being written, the inspector steps aside, the outline floats. */
+    const [focusMode, setFocusMode] = useState(false);
+    const [shortcutsOpen, setShortcutsOpen] = useState(false);
+    const versions = postVersionsSheet.useSheet();
     const [inspectorTab, setInspectorTab] = useState<"post" | "seo">("post");
     /** What the publish dialog opened with: the pre-flight warnings and the address, frozen at the click. */
     const [publishTarget, setPublishTarget] = useState<{ warnings: PublishWarning[]; path: string } | null>(null);
@@ -265,9 +331,11 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
 
     /** ⌘⏎ opens the publish dialog; ⌘⇧\ shows or hides the inspector. */
     const canOpenRef = useRef(canOpenPublish);
+    const focusModeRef = useRef(focusMode);
     useLayoutEffect(() => {
         canOpenRef.current = canOpenPublish;
-    }, [canOpenPublish]);
+        focusModeRef.current = focusMode;
+    }, [canOpenPublish, focusMode]);
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
             if (isPublishShortcut(event) && canOpenRef.current) {
@@ -276,6 +344,12 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
             } else if (isInspectorShortcut(event)) {
                 event.preventDefault();
                 setInspectorOpen((open) => !open);
+            } else if (isFocusShortcut(event)) {
+                event.preventDefault();
+                editorRef.current?.setFocusMode(!focusModeRef.current);
+            } else if (isHelpKey(event)) {
+                event.preventDefault();
+                setShortcutsOpen(true);
             }
         };
         window.addEventListener("keydown", onKeyDown);
@@ -327,7 +401,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
         }
         /** Before the editor takes the server's copy: the dropped edits stay in the crash buffer. */
         autosave.resetTo(fresh.revision, fresh.draft_saved_at, { keepLocal: true });
-        setBodyValue(fresh.document as unknown as PostDocument);
+        replaceBody(fresh.document as unknown as PostDocument);
         setTitle(readLocalized(fresh.title, editingLocale));
     };
 
@@ -338,7 +412,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
             error: t("discardFailed"),
         });
         if (result === undefined) throw new Error("discard failed");
-        setBodyValue(result.document as unknown as PostDocument);
+        replaceBody(result.document as unknown as PostDocument);
         setTitle(readLocalized(result.title, editingLocale));
         autosave.resetTo(result.revision, result.draft_saved_at);
     };
@@ -347,10 +421,46 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
         const entry = autosave.recovery;
         if (entry === null) return;
         autosave.dismissRecovery();
-        setBodyValue(entry.document as PostDocument);
+        replaceBody(entry.document as PostDocument);
         setTitle(readLocalized(entry.title, editingLocale));
         markDirty();
     };
+
+    const restoreVersion = useRestorePostVersion(post.id);
+    /** The versions sheet's «بازگردانی»: saves the draft, restores (and publishes) the version, reloads the body. */
+    const onRestoreVersion = async (versionId: number): Promise<boolean> => {
+        if (!(await autosave.flush())) {
+            toast.add({ title: t("versions.flushFailed"), timeout: 5000, data: { tone: "error" } });
+            return false;
+        }
+        try {
+            const result = await restoreVersion.mutateAsync({ versionId, baseRevision: autosave.revision() });
+            replaceBody(result.post.document as unknown as PostDocument);
+            setTitle(readLocalized(result.post.title, editingLocale));
+            autosave.resetTo(result.post.revision, result.post.draft_saved_at);
+            toast.add({
+                title: t("versions.restored", { number: formatNumber(result.version?.number ?? 0, locale) }),
+                timeout: 4000,
+                data: { tone: "success" },
+            });
+            return true;
+        } catch (error) {
+            toast.add({
+                title: postErrorCode(error) === "E_POST_STALE" ? t("conflict.title") : t("versions.restoreFailed"),
+                description: postErrorMessage(error),
+                timeout: 6000,
+                data: { tone: "error" },
+            });
+            return false;
+        }
+    };
+
+    const preview = usePostPreview(post.id, autosave.flush);
+    const jumpTo = useCallback((block: number) => editorRef.current?.scrollToBlock(block), []);
+    const fixTypography = useCallback(() => {
+        editorRef.current?.fixTypography();
+    }, []);
+    const headings = useMemo(() => (focusMode ? outlineHeadings(snapshot) : []), [focusMode, snapshot]);
 
     const duplicate = async () => {
         await autosave.flush();
@@ -360,9 +470,16 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
 
     const canTrash = canPublish || !live;
     const canRestore = canPublish || !restoresLive(post);
+    const shortcutsItem: RecordMenuItem = {
+        id: "shortcuts",
+        label: t("shortcuts.title"),
+        icon: <Keyboard aria-hidden="true" />,
+        onSelect: () => setShortcutsOpen(true),
+    };
     const overflow: RecordMenuItem[] = trashed
-        ? []
+        ? [shortcutsItem]
         : [
+              shortcutsItem,
               {
                   id: "duplicate",
                   label: tp("actions.duplicate"),
@@ -520,7 +637,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                 archetype="split"
                 form={record}
                 className={
-                    inspectorOpen
+                    inspectorOpen && !focusMode
                         ? undefined
                         : "xl:[&_[data-slot=record-aside]]:hidden xl:[&_[data-slot=record-main]]:col-span-full"
                 }
@@ -556,11 +673,49 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                                     {t("saveMeta")}
                                 </Button>
                             ) : null}
+                            {trashed ? null : (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    isLoading={preview.busy}
+                                    onClick={() => void preview.open()}
+                                    data-testid="post-preview"
+                                >
+                                    <Eye aria-hidden="true" />
+                                    {t("preview.open")}
+                                </Button>
+                            )}
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => versions.open({ versionId: null })}
+                                data-testid="post-versions"
+                            >
+                                <History aria-hidden="true" />
+                                {t("versions.open")}
+                            </Button>
+                            {trashed ? null : (
+                                <IconButton
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label={t("focusMode")}
+                                    aria-pressed={focusMode}
+                                    title={t("focusModeHint")}
+                                    onClick={() => editorRef.current?.setFocusMode(!focusMode)}
+                                    data-testid="post-focus-mode"
+                                >
+                                    <Target className="size-4" aria-hidden="true" />
+                                </IconButton>
+                            )}
                             <IconButton
                                 type="button"
                                 variant="ghost"
                                 size="sm"
                                 className="hidden xl:inline-flex"
+                                disabled={focusMode}
                                 aria-label={inspectorOpen ? t("inspector.hide") : t("inspector.show")}
                                 aria-pressed={inspectorOpen}
                                 title={t("inspector.toggle")}
@@ -575,29 +730,46 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                 banner={banner}
                 lead={<PostStatusCard post={post} access={access} />}
                 main={
-                    <div className="mx-auto flex w-full max-w-[42rem] flex-col gap-4 py-2">
-                        <TitleField
-                            ref={titleFieldRef}
-                            value={title}
-                            dir={dir}
-                            readOnly={trashed}
-                            placeholderTitle={placeholderTitle === tp("untitled") ? placeholderTitle : undefined}
-                            onChange={(next) => {
-                                setTitle(next);
-                                markDirty();
-                            }}
-                            onEnter={() => editorRef.current?.focus("start")}
-                        />
-                        <LazyPostBodyEditor
-                            value={bodyValue}
-                            onDirty={markDirty}
-                            onFocusTitle={() => titleFieldRef.current?.focus("end")}
-                            dir={dir}
-                            placeholder={t("bodyPlaceholder")}
-                            readOnly={trashed}
-                            editorRef={editorRef}
-                            minHeightClass="min-h-[28rem]"
-                        />
+                    <div
+                        className={
+                            focusMode ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,42rem)_minmax(0,1fr)] xl:gap-6" : undefined
+                        }
+                    >
+                        {focusMode ? (
+                            <aside className="hidden xl:block" aria-label={t("outline.title")}>
+                                <div className="sticky top-[calc(var(--record-header-height,4rem)+1rem)] flex max-h-[70vh] flex-col gap-2 overflow-y-auto">
+                                    <span className="px-1.5 font-medium text-muted-foreground text-meta">
+                                        {t("outline.title")}
+                                    </span>
+                                    <PostOutline headings={headings} onJump={jumpTo} />
+                                </div>
+                            </aside>
+                        ) : null}
+                        <div className="mx-auto flex w-full max-w-[42rem] flex-col gap-4 py-2">
+                            <TitleField
+                                ref={titleFieldRef}
+                                value={title}
+                                dir={dir}
+                                readOnly={trashed}
+                                placeholderTitle={placeholderTitle === tp("untitled") ? placeholderTitle : undefined}
+                                onChange={(next) => {
+                                    setTitle(next);
+                                    markDirty();
+                                }}
+                                onEnter={() => editorRef.current?.focus("start")}
+                            />
+                            <LazyPostBodyEditor
+                                value={bodyValue}
+                                onDirty={onBodyDirty}
+                                onFocusModeChange={setFocusMode}
+                                onFocusTitle={() => titleFieldRef.current?.focus("end")}
+                                dir={dir}
+                                placeholder={t("bodyPlaceholder")}
+                                readOnly={trashed}
+                                editorRef={editorRef}
+                                minHeightClass="min-h-[28rem]"
+                            />
+                        </div>
                     </div>
                 }
                 aside={
@@ -609,6 +781,10 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                         onSlugState={setSlugCheck}
                         tab={inspectorTab}
                         onTabChange={setInspectorTab}
+                        document={snapshot}
+                        title={title}
+                        onJump={jumpTo}
+                        onFixTypography={fixTypography}
                     />
                 }
             >
@@ -626,6 +802,8 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                         />
                     )}
                 </OverlayTarget>
+                <postVersionsSheet.Host postId={post.id} canRestore={canPublish && !trashed} onRestore={onRestoreVersion} />
+                <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
                 <ConfirmDialog
                     open={confirm === "trash"}
                     onOpenChange={(next) => !next && setConfirm(null)}

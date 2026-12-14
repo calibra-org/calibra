@@ -36,6 +36,7 @@ import { embedToLink, insertEmbed, replaceEmbed } from "./embed";
 import { EmbedDialog } from "./embed-dialog";
 import { NO_EMBED_PASTE_HANDLERS, type EmbedPasteHandlers } from "./embed-paste";
 import { embedPageUrl, type EmbedTarget } from "./embed-url";
+import { isFocusDimmed, setFocusDim } from "./focus-dim";
 import { addGalleryImages, insertGallery } from "./gallery";
 import { readGalleryItems } from "./gallery-model";
 import { POST_LINK_CODEC } from "./link";
@@ -58,6 +59,10 @@ export interface PostBodyEditorHandle {
     pendingUploads: () => number;
     /** Runs the Persian typography fixer over the post, with the undo toast; returns how many fixes it made. */
     fixTypography: () => number;
+    /** Puts the caret at the start of the top-level block at `index` and scrolls it into view (the outline). */
+    scrollToBlock: (index: number) => void;
+    /** Turns focus mode's dimming on or off (`Mod+Shift+F` in the text does the same). */
+    setFocusMode: (on: boolean) => void;
 }
 
 export interface PostBodyEditorProps {
@@ -82,6 +87,8 @@ export interface PostBodyEditorProps {
     editorRef?: Ref<PostBodyEditorHandle>;
     /** Height of the empty body. */
     minHeightClass?: string;
+    /** Focus mode's dimming turned on or off (by `Mod+Shift+F` or {@link PostBodyEditorHandle.setFocusMode}). */
+    onFocusModeChange?: (on: boolean) => void;
 }
 
 /** The post body's text box: room at its logical start for the block gutter (`globals.css`). */
@@ -147,6 +154,7 @@ export function PostBodyEditor({
     readOnly = false,
     editorRef,
     minHeightClass = "min-h-96",
+    onFocusModeChange,
 }: PostBodyEditorProps) {
     const t = useTranslations("RichTextEditor");
     const locale = useLocale() as "fa" | "en";
@@ -291,9 +299,42 @@ export function PostBodyEditor({
             focus: (position = "start") => editor?.commands.focus(position),
             pendingUploads: () => (editor === null ? 0 : pendingUploads(editor.state.doc)),
             fixTypography,
+            scrollToBlock: (index) => {
+                if (editor === null || editor.isDestroyed) return;
+                const { doc } = editor.state;
+                if (index < 0 || index >= doc.childCount) return;
+                let pos = 0;
+                for (let child = 0; child < index; child += 1) pos += doc.child(child).nodeSize;
+                const block = doc.child(index);
+                editor
+                    .chain()
+                    .focus()
+                    .setTextSelection(block.isTextblock ? pos + 1 : pos)
+                    .run();
+                const dom = editor.view.nodeDOM(pos);
+                if (dom instanceof HTMLElement) dom.scrollIntoView({ block: "center", behavior: "smooth" });
+            },
+            setFocusMode: (on) => {
+                if (editor !== null && !editor.isDestroyed) setFocusDim(editor.view, on);
+            },
         }),
         [editor, fixTypography],
     );
+
+    /** Reports focus mode's dimming, whichever way it was turned. */
+    const focusMode =
+        useEditorState({ editor, selector: ({ editor: instance }) => instance !== null && isFocusDimmed(instance.state) }) ??
+        false;
+    const focusModeRef = useRef(onFocusModeChange);
+    useLayoutEffect(() => {
+        focusModeRef.current = onFocusModeChange;
+    });
+    const reportedFocus = useRef(false);
+    useEffect(() => {
+        if (reportedFocus.current === focusMode) return;
+        reportedFocus.current = focusMode;
+        focusModeRef.current?.(focusMode);
+    }, [focusMode]);
 
     const idKey =
         useEditorState({

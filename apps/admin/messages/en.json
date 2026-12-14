@@ -8987,7 +8987,83 @@
             "socialHint": "Shown in link previews on Telegram and social apps; leave empty to use the featured image.",
             "indexing": "Search engines",
             "noindex": "Hide from search engines",
-            "noindexHint": "The post stays on the store, but Google won't list it."
+            "noindexHint": "The post stays on the store, but Google won't list it.",
+            "snippet": "Search result preview",
+            "snippetNoTitle": "Write the post's title",
+            "snippetNoDescription": "Write a meta description or an excerpt to show here.",
+            "snippetCut": "Search results cut part of this text.",
+            "socialPreview": "Link preview on Telegram",
+            "socialNoImage": "No image",
+            "checklist": "SEO check",
+            "checklistHint": "Guidance, not a condition for publishing.",
+            "score": "{passed} of {total} checks pass",
+            "fix": "Fix",
+            "status": {
+                "pass": "Passes:",
+                "warn": "Needs attention:",
+                "info": "Tip:"
+            },
+            "checks": {
+                "keywordSet": "Write a focus keyword to check where it appears.",
+                "keywordInTitle": {
+                    "pass": "The keyword is in the title.",
+                    "fail": "The keyword isn't in the title."
+                },
+                "keywordInSlug": {
+                    "pass": "The keyword is in the address.",
+                    "fail": "The keyword isn't in the address."
+                },
+                "keywordInIntro": {
+                    "pass": "The keyword is in the first paragraph.",
+                    "fail": "The keyword isn't in the first paragraph."
+                },
+                "keywordInHeading": {
+                    "pass": "The keyword is in an H2 heading.",
+                    "fail": "The keyword isn't in any H2 heading."
+                },
+                "length": {
+                    "pass": "{shown} words; a good length.",
+                    "fail": "{shown} words; posts under 300 words rarely show in search."
+                },
+                "metaDescription": {
+                    "ok": "The meta description is a good length ({shown} characters).",
+                    "missing": "No meta description; search engines will pick a snippet themselves.",
+                    "short": "The meta description is short ({shown} characters; 70–160 works best).",
+                    "long": "The meta description is long ({shown} characters; 70–160 works best)."
+                },
+                "imageAlt": {
+                    "pass": "Every image has alt text.",
+                    "fail": "{count, plural, one {# image has no alt text.} other {{shown} images have no alt text.}}"
+                },
+                "internalLink": {
+                    "pass": "It links to other pages of the shop.",
+                    "fail": "It has no link to the shop's pages, products or categories."
+                },
+                "productRef": {
+                    "pass": "It features a product.",
+                    "fail": "No product in the post; a product card or a product link takes readers to buy."
+                },
+                "headingH2First": {
+                    "pass": "Headings start at H2.",
+                    "fail": "{count, plural, one {# heading comes before the first H2.} other {{shown} headings come before the first H2.}}"
+                },
+                "headingSkipped": {
+                    "pass": "No heading skips a level.",
+                    "fail": "{count, plural, one {# heading skips a level.} other {{shown} headings skip a level.}}"
+                },
+                "longParagraphs": {
+                    "pass": "No very long paragraphs.",
+                    "fail": "{count, plural, one {# paragraph has more than 150 words; split it.} other {{shown} paragraphs have more than 150 words; split them.}}"
+                },
+                "longSentences": {
+                    "pass": "No very long sentences.",
+                    "fail": "{count, plural, one {# sentence has more than 40 words.} other {{shown} sentences have more than 40 words.}}"
+                },
+                "typography": {
+                    "pass": "The Persian typography is tidy.",
+                    "fail": "{count, plural, one {# typography issue (half-spaces, punctuation, Arabic letters) can be fixed.} other {{shown} typography issues (half-spaces, punctuation, Arabic letters) can be fixed.}}"
+                }
+            }
         },
         "publish": {
             "title": "Publish post",
@@ -9041,6 +9117,110 @@
         },
         "trashed": {
             "banner": "This post is in the trash and can't be edited."
+        },
+        "focusMode": "Focus mode",
+        "focusModeHint": "Focus mode: dims the rest of the text and hides the settings",
+        "preview": {
+            "open": "Preview",
+            "flushFailed": "The draft wasn't saved; the preview didn't open.",
+            "unavailable": "Preview unavailable",
+            "unavailableHint": "Post previews aren't set up for this shop yet.",
+            "failed": "The preview didn't open"
+        },
+        "versions": {
+            "open": "Versions",
+            "title": "Published versions",
+            "description": "Every publish makes a version. Open one to see what it changed.",
+            "loadError": "The versions didn't load.",
+            "retry": "Try again",
+            "empty": "This post isn't published yet; versions appear here after the first publish.",
+            "more": "Older versions",
+            "number": "Version {number}",
+            "current": "Current",
+            "source": {
+                "publish": "Published",
+                "restore": "Restored",
+                "schedule": "Scheduled"
+            },
+            "unknownPublisher": "Removed member",
+            "words": "{count} words",
+            "all": "All versions",
+            "isCurrent": "This is the version shoppers see now.",
+            "compareLabel": "Compare",
+            "comparePrevious": "What this version changed",
+            "compareDraft": "Against the current draft",
+            "comparePreviousHint": "What this version changed from the one before it.",
+            "compareDraftHint": "How the current draft differs from this version.",
+            "firstVersionHint": "The post's first version; every block is new.",
+            "restore": "Restore this version",
+            "restoreTitle": "Restore version {number}?",
+            "restoreBody": "This version's text and title replace the current draft and go live right away. The current draft is not kept as a version.",
+            "restoreConfirm": "Restore and publish",
+            "cancel": "Cancel",
+            "flushFailed": "The draft wasn't saved; the version wasn't restored.",
+            "restored": "Version {number} is live",
+            "restoreFailed": "The version wasn't restored",
+            "diff": {
+                "identical": "The text is the same.",
+                "tally": "{added} added, {removed} removed, {changed} changed blocks",
+                "unchanged": "{count, plural, one {# unchanged block} other {{shown} unchanged blocks}}",
+                "before": "Before",
+                "after": "After",
+                "added": "Added",
+                "removed": "Removed",
+                "items": "{count, plural, one {# item} other {{shown} items}}",
+                "kinds": {
+                    "paragraph": "Paragraph",
+                    "heading": "Heading {level}",
+                    "list": "List",
+                    "blockquote": "Quote",
+                    "horizontalRule": "Divider",
+                    "codeBlock": "Code",
+                    "table": "Table",
+                    "image": "Image",
+                    "callout": "Callout",
+                    "embed": "Video",
+                    "gallery": "Gallery",
+                    "productCard": "Product card",
+                    "productGrid": "Product grid",
+                    "button": "Button",
+                    "tocMarker": "Table of contents",
+                    "other": "Block"
+                }
+            }
+        },
+        "outline": {
+            "title": "Outline",
+            "empty": "No headings. Split the post with H2 and H3 headings.",
+            "skipped": "This heading skips a level",
+            "emptyHeading": "Empty heading {level}"
+        },
+        "shortcuts": {
+            "title": "Keyboard shortcuts",
+            "subtitle": "Write faster without the mouse.",
+            "sections": {
+                "writing": "Writing",
+                "blocks": "Blocks",
+                "post": "Post"
+            },
+            "items": {
+                "slash": "Block menu (on an empty line)",
+                "bold": "Bold",
+                "italic": "Italic",
+                "underline": "Underline",
+                "link": "Link",
+                "code": "Inline code",
+                "codeBlock": "Code block",
+                "clear": "Clear formatting",
+                "blockMenu": "Block actions",
+                "moveBlock": "Move a block up or down",
+                "focusMode": "Focus mode",
+                "toolbar": "Go to the toolbar",
+                "save": "Save settings",
+                "publish": "Publish",
+                "inspector": "Show or hide settings",
+                "help": "This help"
+            }
         }
     },
     "OrdersMap": {
