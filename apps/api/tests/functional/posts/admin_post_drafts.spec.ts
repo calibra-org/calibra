@@ -390,6 +390,22 @@ test.group("Admin post drafts", (group) => {
         const dropped = await db.from("shop_posts").where("id", other.id).firstOrFail();
         assert.isNull(dropped.scheduled_publish_at, "an unpublishable post loses its schedule");
         assert.isNull(dropped.published_version_id);
+
+        const failing = await createWrittenPost(client, owner, "خرابی");
+        (
+            await publishPostApi(client, owner, failing.id, { base_revision: failing.revision, publish_at: when.toISO()! })
+        ).assertStatus(200);
+        await db
+            .from("shop_posts")
+            .where("id", failing.id)
+            .update({ scheduled_document: JSON.stringify({ type: "doc", content: [{ type: "productCard" }] }) });
+        assert.equal(await publishDuePosts(when.plus({ minutes: 1 }).toJSDate()), 0);
+        const retried = await db.from("shop_posts").where("id", failing.id).firstOrFail();
+        assert.isNotNull(retried.scheduled_publish_at, "a failing post keeps its schedule within the hour");
+        assert.equal(await publishDuePosts(when.plus({ hours: 2 }).toJSDate()), 0);
+        const givenUp = await db.from("shop_posts").where("id", failing.id).firstOrFail();
+        assert.isNull(givenUp.scheduled_publish_at, "a post still failing an hour late loses its schedule");
+        assert.isNull(givenUp.published_version_id);
     });
 
     test("versions: list, block diff against the draft, restore publishes a copy and resets the draft", async ({
@@ -429,6 +445,15 @@ test.group("Admin post drafts", (group) => {
         );
         const vsLive = await client.get(`/api/v1/admin/posts/${id}/versions/${first.id}?compare=live`).loginAs(owner);
         assert.equal((vsLive.body() as { data: { compare: { against: unknown } } }).data.compare.against, "live");
+        const vsSelf = await client.get(`/api/v1/admin/posts/${id}/versions/${first.id}?compare=${first.id}`).loginAs(owner);
+        const self = (vsSelf.body() as { data: { compare: { against: unknown; diff: Array<{ kind: string }> } } }).data;
+        assert.equal(self.compare.against, first.id);
+        assert.deepEqual(
+            self.compare.diff.map((step) => step.kind),
+            ["same"],
+        );
+        const foreign = await client.get(`/api/v1/admin/posts/${id}/versions/${first.id}?compare=999999`).loginAs(owner);
+        foreign.assertStatus(404);
         (await client.get(`/api/v1/admin/posts/${id}/versions/999999`).loginAs(owner)).assertStatus(404);
 
         const restored = await client
@@ -510,7 +535,8 @@ test.group("Admin post drafts", (group) => {
         assert.equal(verifyPostPreviewToken(token, TEST_TENANT_ID), id);
         assert.isNull(verifyPostPreviewToken(token, OTHER_TENANT_ID), "bound to the shop");
         assert.isNull(verifyPostPreviewToken(token.replace(`v1.${id}.`, `v1.${id + 1}.`), TEST_TENANT_ID), "tampered id");
-        assert.isNull(verifyPostPreviewToken(`${token.slice(0, -1)}0`, TEST_TENANT_ID), "tampered signature");
+        const flipped = token.endsWith("0") ? "1" : "0";
+        assert.isNull(verifyPostPreviewToken(`${token.slice(0, -1)}${flipped}`, TEST_TENANT_ID), "tampered signature");
         const old = mintPostPreviewToken(null, TEST_TENANT_ID, id, Math.floor(Date.now() / 1000) - 3600);
         assert.isNull(verifyPostPreviewToken(old.token, TEST_TENANT_ID), "expired");
         assert.isNull(verifyPostPreviewToken("v1.garbage", TEST_TENANT_ID));
