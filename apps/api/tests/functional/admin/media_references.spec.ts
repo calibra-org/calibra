@@ -329,6 +329,139 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
         }
     });
 
+    test("blog post cover, social image, body draft / live / scheduled (incl. gallery) and category cover", async ({
+        client,
+        assert,
+    }) => {
+        const user = await createAdmin();
+        const cover = await image("post-cover");
+        const og = await image("post-og");
+        const body = await image("post-body");
+        const gallery = await image("post-gallery");
+        const categoryCover = await image("post-category");
+        const unrelated = await image("post-unrelated");
+        const paragraph = { type: "paragraph", content: [{ type: "text", text: "متن" }] };
+        const imageBlock = (mediaId: number) => ({
+            type: "image",
+            attrs: { media_id: mediaId, alt: "عکس", size: "full", align: "center" },
+        });
+        const galleryBlock = {
+            type: "gallery",
+            attrs: {
+                layout: "grid",
+                columns: 2,
+                items: [
+                    { media_id: Number(gallery.id), alt: "یک" },
+                    { media_id: Number(body.id), alt: "دو" },
+                ],
+            },
+        };
+        const post = await insert("shop_posts", {
+            slug: "first-look",
+            cover_media_id: cover.id,
+            og_image_id: og.id,
+            draft: JSON.stringify({ type: "doc", content: [paragraph, imageBlock(Number(body.id))] }),
+            draft_hash: "5".repeat(64),
+            scheduled_document: JSON.stringify({ type: "doc", content: [galleryBlock] }),
+            scheduled_publish_at: now(),
+            deleted_at: now(),
+            created_at: now(),
+            updated_at: now(),
+        });
+        await insertRow("shop_post_translations", { post_id: post, locale: "fa", title: "نگاه اول" });
+        await insertRow("shop_post_translations", { post_id: post, locale: "en", title: "First look" });
+        const version = await insert("shop_post_versions", {
+            post_id: post,
+            number: 1,
+            document: JSON.stringify({ type: "doc", content: [imageBlock(Number(body.id)), imageBlock(Number(cover.id))] }),
+            document_hash: "6".repeat(64),
+            source: "publish",
+            created_at: now(),
+        });
+        await admin().from("shop_posts").where("id", post).update({ published_version_id: version });
+        /** An older version that is no longer live never counts. */
+        await insert("shop_post_versions", {
+            post_id: post,
+            number: 2,
+            document: JSON.stringify({ type: "doc", content: [imageBlock(Number(unrelated.id))] }),
+            document_hash: "7".repeat(64),
+            source: "publish",
+            created_at: now(),
+        });
+        const category = await insert("shop_post_categories", {
+            slug: "reviews",
+            cover_media_id: categoryCover.id,
+            created_at: now(),
+            updated_at: now(),
+        });
+        await insertRow("shop_post_category_translations", { category_id: category, locale: "fa", name: "نقد و بررسی" });
+
+        const rowsOf = async (file: Media, locale = "fa") => {
+            const response = await client
+                .get(`/api/v1/admin/media/${file.id}/references`)
+                .header("Accept-Language", locale)
+                .loginAs(user);
+            response.assertStatus(200);
+            response.assertAgainstApiSpec();
+            return response.body().data as ReferenceBody[];
+        };
+
+        assert.deepEqual(await rowsOf(cover), [
+            { kind: "post", role: "content_published", id: post, label: "نگاه اول", detail: "first-look", trashed: true },
+            { kind: "post", role: "cover", id: post, label: "نگاه اول", detail: "first-look", trashed: true },
+        ]);
+        assert.deepEqual(
+            (await rowsOf(og, "en")).map((row) => [row.kind, row.role, row.id, row.label]),
+            [["post", "og_image", post, "First look"]],
+        );
+        assert.deepEqual(
+            (await rowsOf(body)).map((row) => [row.kind, row.role, row.id]),
+            [
+                ["post", "content_draft", post],
+                ["post", "content_published", post],
+                ["post", "content_scheduled", post],
+            ],
+        );
+        assert.deepEqual(
+            (await rowsOf(gallery)).map((row) => [row.kind, row.role, row.id]),
+            [["post", "content_scheduled", post]],
+        );
+        assert.deepEqual(await rowsOf(categoryCover), [
+            { kind: "post_category", role: "cover", id: category, label: "نقد و بررسی", detail: null, trashed: false },
+        ]);
+        assert.deepEqual(await rowsOf(unrelated), []);
+
+        const list = await client.get("/api/v1/admin/media").loginAs(user);
+        list.assertStatus(200);
+        list.assertAgainstApiSpec();
+        const counts = Object.fromEntries(
+            list.body().data.map((row: { id: number; usage_count: number }) => [row.id, row.usage_count]),
+        );
+        assert.deepEqual(counts, {
+            [Number(cover.id)]: 2,
+            [Number(og.id)]: 1,
+            [Number(body.id)]: 3,
+            [Number(gallery.id)]: 1,
+            [Number(categoryCover.id)]: 1,
+            [Number(unrelated.id)]: 0,
+        });
+
+        const overview = await client.get("/api/v1/admin/media/overview").loginAs(user);
+        overview.assertStatus(200);
+        overview.assertAgainstApiSpec();
+        assert.equal(overview.body().data.groups.posts, 5);
+        assert.equal(overview.body().data.groups.pages, 0);
+        assert.equal(overview.body().data.groups.unused, 1);
+
+        const grouped = await client.get("/api/v1/admin/media").qs({ group: "posts" }).loginAs(user);
+        grouped.assertStatus(200);
+        grouped.assertAgainstApiSpec();
+        assert.sameMembers(
+            grouped.body().data.map((row: { id: number }) => row.id),
+            [cover, og, body, gallery, categoryCover].map((file) => Number(file.id)),
+        );
+    });
+
     test("another shop's rows never show up, and another shop's file is a 404", async ({ client, assert }) => {
         const user = await createAdmin();
         const file = await image("mine");

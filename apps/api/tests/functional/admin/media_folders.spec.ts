@@ -217,6 +217,7 @@ test.group("/api/v1/admin/media folders", (group) => {
             categories: 0,
             brands: 0,
             collections: 0,
+            posts: 0,
             unused: 1,
         });
     });

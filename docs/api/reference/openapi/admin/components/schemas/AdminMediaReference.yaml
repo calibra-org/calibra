@@ -9,7 +9,7 @@ required: [kind, role, id, label, detail, trashed]
 properties:
     kind:
         type: string
-        enum: [product, category, brand, collection, banner, page, design, branding, order]
+        enum: [product, category, brand, collection, banner, page, post, post_category, design, branding, order]
     role:
         type: string
         enum:
@@ -19,6 +19,7 @@ properties:
             - download
             - description
             - image
+            - cover
             - og_image
             - content_draft
             - content_published
@@ -30,7 +31,8 @@ properties:
             - document
         description: >
             `featured` / `gallery` / `variation` / `download` / `description` for products; `image` for
-            categories, brands and collections; `og_image` or `content_*` for pages; `design_draft` /
+            categories, brands and collections; `og_image` or `content_*` for pages; `cover`, `og_image` or `content_*` for blog posts;
+            `cover` for blog categories; `design_draft` /
             `design_published` for the design and its banners; `logo` / `favicon`; `document`.
     id: { type: [integer, "null"] }
     label:
@@ -38,7 +40,7 @@ properties:
         description: The record's name (the order number for orders); `null` when it has none.
     detail:
         type: [string, "null"]
-        description: The product's or variation's SKU, the download's label or the page slug.
+        description: The product's or variation's SKU, the download's label or the page or post slug.
     trashed:
         type: boolean
-        description: The record (a product or page) is in the trash.
+        description: The record (a product, page or post) is in the trash.

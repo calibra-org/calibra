@@ -5,7 +5,7 @@ description: >
     banner counts in both. `banners` is the slide artwork of the storefront design's banner
     sections, `design` everything else in it. `unused` counts files used nowhere.
 type: object
-required: [products, banners, design, pages, categories, brands, collections, unused]
+required: [products, banners, design, pages, categories, brands, collections, posts, unused]
 properties:
     products: { type: integer, minimum: 0, description: "Product images, variation images, downloads and description images." }
     banners: { type: integer, minimum: 0 }
@@ -14,4 +14,5 @@ properties:
     categories: { type: integer, minimum: 0, description: "Category images." }
     brands: { type: integer, minimum: 0, description: "Brand logos and images." }
     collections: { type: integer, minimum: 0, description: "Collection images." }
+    posts: { type: integer, minimum: 0, description: "Blog posts (cover, social image or the body) and blog category covers." }
     unused: { type: integer, minimum: 0 }

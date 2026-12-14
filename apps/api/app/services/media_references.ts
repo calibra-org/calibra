@@ -8,10 +8,12 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  *
  * - foreign keys: product gallery images (the first by position is the featured image), variation
  *   images, downloadable files, category / brand / collection images, a content page's social (OG)
- *   image, and the PDF of an order document;
+ *   image, the PDF of an order document, a blog post's cover and social (OG) image, and a blog
+ *   category's cover;
  * - settings: the branding logo and favicon (`settings.branding.{logo,favicon}_media_id`);
  * - documents: `{ media_id }` objects anywhere in the storefront design (draft and published) and in
- *   content pages (draft, live version and pending scheduled publish), found with `jsonb_path_query`.
+ *   content pages and blog posts (draft, live version and pending scheduled publish), found with
+ *   `jsonb_path_query` (a post gallery's items carry `media_id` too).
  *   In the storefront design, slide artwork (the banner sections' desktop and mobile images) is kind
  *   `banner`, everything else (theme identity, section images) kind `design`;
  * - HTML: an `<img src>` in a product's description or short description that is the file's URL or
@@ -32,7 +34,9 @@ export type MediaReferenceKind =
     | "page"
     | "design"
     | "branding"
-    | "order";
+    | "order"
+    | "post"
+    | "post_category";
 
 export type MediaReferenceRole =
     | "featured"
@@ -41,6 +45,7 @@ export type MediaReferenceRole =
     | "download"
     | "description"
     | "image"
+    | "cover"
     | "og_image"
     | "content_draft"
     | "content_published"
@@ -55,13 +60,13 @@ export type MediaReferenceRole =
 export interface MediaReference {
     kind: MediaReferenceKind;
     role: MediaReferenceRole;
-    /** The record to open (product, category, page, order…); `null` for the design, its banners and branding. */
+    /** The record to open (product, category, page, post, order…); `null` for the design, its banners and branding. */
     id: number | null;
     /** The record's name in the request locale (falling back to Persian); `null` when it has none. */
     label: string | null;
-    /** A second fact: the variation's SKU, the download's label, the page's slug. */
+    /** A second fact: the variation's SKU, the download's label, the page's or post's slug. */
     detail: string | null;
-    /** The record is in the trash (products, pages). */
+    /** The record is in the trash (products, pages, posts). */
     trashed: boolean;
 }
 
@@ -87,6 +92,8 @@ const KIND_ORDER: MediaReferenceKind[] = [
     "brand",
     "collection",
     "page",
+    "post",
+    "post_category",
     "banner",
     "design",
     "branding",
@@ -174,6 +181,9 @@ export function usageSql(mediaIds: readonly number[] | null): Branch {
         ["product_brands", "image_media_id", "brand", "image"],
         ["collections", "image_media_id", "collection", "image"],
         ["shop_pages", "og_image_id", "page", "og_image"],
+        ["shop_posts", "cover_media_id", "post", "cover"],
+        ["shop_posts", "og_image_id", "post", "og_image"],
+        ["shop_post_categories", "cover_media_id", "post_category", "cover"],
     ] as const) {
         add(
             `SELECT t.${column}, '${kind}', '${role}', t.id, NULL::bigint FROM ${table} t
@@ -244,6 +254,27 @@ export function usageSql(mediaIds: readonly number[] | null): Branch {
         "content_scheduled",
         "docs.id",
     );
+    documentBranch(
+        "post",
+        `(SELECT p.id, p.draft AS doc FROM shop_posts p WHERE p.tenant_id = ${placeholder(tenant)}) docs`,
+        "content_draft",
+        "docs.id",
+    );
+    documentBranch(
+        "post",
+        `(SELECT p.id, v.document AS doc FROM shop_posts p
+          JOIN shop_post_versions v ON v.tenant_id = p.tenant_id AND v.post_id = p.id AND v.id = p.published_version_id
+          WHERE p.tenant_id = ${placeholder(tenant)}) docs`,
+        "content_published",
+        "docs.id",
+    );
+    documentBranch(
+        "post",
+        `(SELECT p.id, p.scheduled_document AS doc FROM shop_posts p
+          WHERE p.tenant_id = ${placeholder(tenant)} AND p.scheduled_document IS NOT NULL) docs`,
+        "content_scheduled",
+        "docs.id",
+    );
 
     return {
         sql: branches.map((branch) => `(${branch.sql})`).join("\nUNION ALL\n"),
@@ -299,6 +330,7 @@ export const MEDIA_GROUPS = {
     categories: ["category"],
     brands: ["brand"],
     collections: ["collection"],
+    posts: ["post", "post_category"],
 } as const satisfies Record<string, readonly MediaReferenceKind[]>;
 
 export type MediaGroup = keyof typeof MEDIA_GROUPS | "unused";
@@ -351,6 +383,7 @@ export async function mediaGroupCounts(): Promise<Record<MediaGroup, number>> {
         categories: totals.get("categories") ?? 0,
         brands: totals.get("brands") ?? 0,
         collections: totals.get("collections") ?? 0,
+        posts: totals.get("posts") ?? 0,
         unused: (totals.get("__all") ?? 0) - (totals.get("__used") ?? 0),
     };
 }
@@ -381,6 +414,8 @@ export async function mediaReferences(mediaId: number, locale: string): Promise<
             brand: idsOf("brand"),
             collection: idsOf("collection"),
             page: idsOf("page"),
+            post: idsOf("post"),
+            post_category: idsOf("post_category"),
             order: idsOf("order"),
             variation: subIdsOf("variation"),
             download: subIdsOf("download"),
@@ -440,7 +475,10 @@ function pickName(
 
 /** Names and secondary facts for the referenced records, one query per kind that has any. */
 async function loadNames(
-    ids: Record<"product" | "category" | "brand" | "collection" | "page" | "order" | "variation" | "download", number[]>,
+    ids: Record<
+        "product" | "category" | "brand" | "collection" | "page" | "post" | "post_category" | "order" | "variation" | "download",
+        number[]
+    >,
     locale: string,
 ): Promise<{ records: Map<string, RecordName>; subs: Map<string, string | null> }> {
     const trx = currentTrx();
@@ -510,6 +548,36 @@ async function loadNames(
                 trashed: row.deleted_at !== null,
             });
         }
+    }
+    if (ids.post.length > 0) {
+        const posts = await trx
+            .from("shop_posts")
+            .where("tenant_id", tenant)
+            .whereIn("id", ids.post)
+            .select("id", "slug", "deleted_at");
+        const translations = await trx
+            .from("shop_post_translations")
+            .where("tenant_id", tenant)
+            .whereIn("post_id", ids.post)
+            .select("post_id as id", "locale", "title as name");
+        const named = pickName(translations, locale);
+        for (const row of posts as Array<{ id: string | number; slug: string; deleted_at: unknown }>) {
+            set("post", Number(row.id), {
+                label: named.get(Number(row.id)) ?? null,
+                detail: row.slug,
+                trashed: row.deleted_at !== null,
+            });
+        }
+    }
+    if (ids.post_category.length > 0) {
+        const rows = await trx
+            .from("shop_post_category_translations")
+            .where("tenant_id", tenant)
+            .whereIn("category_id", ids.post_category)
+            .select("category_id as id", "locale", "name");
+        const named = pickName(rows, locale);
+        for (const id of ids.post_category)
+            set("post_category", id, { label: named.get(id) ?? null, detail: null, trashed: false });
     }
     if (ids.order.length > 0) {
         const rows = (await trx

@@ -54,7 +54,10 @@ const adminMediaListValidator = adminMediaView.compileStrict({
             .trim()
             .regex(/^(unfiled|[1-9][0-9]{0,17})$/)
             .optional(),
-        /** A smart group (where the files are used): products, banners, design, pages, categories, brands, collections, unused. */
+        /**
+         * A smart group (where the files are used): products, banners, design, pages, categories, brands,
+         * collections, posts (blog posts and their categories), unused.
+         */
         group: vine.enum(MEDIA_GROUP_KEYS).optional(),
     },
     defaultLimit: 60,
