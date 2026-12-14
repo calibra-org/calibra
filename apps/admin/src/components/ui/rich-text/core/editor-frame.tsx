@@ -244,9 +244,15 @@ export function EditorFrame({
         () => (selected.ready === ready ? selected : { ...selected, ready, canFormat: ready && !selected.imageSelected }),
         [selected, ready],
     );
+    /**
+     * The counts read the live `editor` prop, not the snapshot's: the snapshot keeps the instance it
+     * was first taken with (none, before the editor mounts) until a transaction, so a post that opens
+     * read «۰ واژه» until the first click.
+     */
     const stats = useEditorState({
         editor,
-        selector: ({ editor: instance }) => {
+        selector: () => {
+            const instance = editor !== null && !editor.isDestroyed ? editor : null;
             if (instance === null) return { words: 0, characters: 0, uploads: 0 };
             const { doc } = instance.state;
             return { ...countText(doc.textBetween(0, doc.content.size, "\n", " ")), uploads: pendingUploads(doc) };
