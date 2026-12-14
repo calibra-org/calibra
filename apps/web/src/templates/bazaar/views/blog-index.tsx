@@ -2,6 +2,7 @@ import { Rss } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { JsonLd } from "#/components/seo/json-ld";
+import { blogIndexHref } from "#/lib/blog/paths";
 import { BLOG_FEED_PATH, blogStructuredData } from "#/lib/blog/seo";
 import type { StorefrontPostCard, StorefrontPostList } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
@@ -15,11 +16,6 @@ import { cn } from "../lib/cn";
 import { Breadcrumbs, Container } from "../ui/layout";
 import { Pager } from "../ui/pager";
 import { FOCUS_RING } from "../ui/styles";
-
-/** The blog index page `page` (`/blog`, `/blog/page/{n}`): 1 is the index itself. */
-export function blogPageHref(page: number): string {
-    return page > 1 ? routes.blogPage.generate({ page }) : routes.blog.generate();
-}
 
 /**
  * The blog (`/blog` and its pages): the heading, the top-level categories as chips, the pinned post as
@@ -95,7 +91,7 @@ export function BlogIndexView({
                 <>
                     {hero ? <BlogHero post={hero} /> : null}
                     {posts.length > 0 ? <PostGrid posts={posts} eager={hero ? 0 : EAGER_POST_CARDS} /> : null}
-                    <Pager page={list.meta.page} lastPage={list.meta.last_page} hrefFor={blogPageHref} />
+                    <Pager page={list.meta.page} lastPage={list.meta.last_page} hrefFor={blogIndexHref} />
                 </>
             )}
         </Container>

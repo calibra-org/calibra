@@ -3,7 +3,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { archiveIdParam, blogPageParam } from "#/lib/blog/params";
-import { type ArchiveKind, archiveMetadata } from "#/lib/blog/seo";
+import { type ArchiveKind } from "#/lib/blog/paths";
+import { archiveMetadata } from "#/lib/blog/seo";
 import { getPostCategory, getPostList, getPostTag, getShopOrigin, type StorefrontPostCategory } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 

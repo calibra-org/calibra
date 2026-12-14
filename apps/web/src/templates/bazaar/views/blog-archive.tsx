@@ -1,7 +1,9 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { JsonLd } from "#/components/seo/json-ld";
-import { type ArchiveKind, archiveStructuredData, postContentLocale } from "#/lib/blog/seo";
+import { archiveHref, type ArchiveKind } from "#/lib/blog/paths";
+import { archiveStructuredData } from "#/lib/blog/seo";
+import { contentLocale } from "#/lib/content-page/seo";
 import type { StorefrontPostCategory, StorefrontPostList, StorefrontPostTag } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { routes } from "#/lib/routes";
@@ -11,14 +13,6 @@ import { EmptyBlog } from "../blog/empty-blog";
 import { EAGER_POST_CARDS, PostGrid } from "../blog/post-card";
 import { type Crumb, Breadcrumbs, Container } from "../ui/layout";
 import { Pager } from "../ui/pager";
-
-/** An archive's page `page` (`/blog/category/{slug}`, `/blog/tag/{slug}/page/{n}`): 1 is the archive itself. */
-export function archivePageHref(kind: ArchiveKind, slug: string, page: number): string {
-    if (kind === "category") {
-        return page > 1 ? routes.blogCategoryPage.generate({ id: slug, page }) : routes.blogCategory.generate({ id: slug });
-    }
-    return page > 1 ? routes.blogTagPage.generate({ id: slug, page }) : routes.blogTag.generate({ id: slug });
-}
 
 /** The heading an archive shows: a category's name, a tag's name after «برچسب:». */
 export function useArchiveTitle(kind: ArchiveKind, name: string): string {
@@ -57,7 +51,7 @@ export function BlogArchiveView(
     const tc = useTranslations("bazaar.common");
     const locale = useLocale();
     const title = useArchiveTitle(kind, archive.name);
-    const fallback = postContentLocale(archive, locale) !== locale;
+    const fallback = contentLocale(archive, locale) !== locale;
     const pageLabel = page > 1 ? t("pageOf", { page: formatNumber(page, locale) }) : null;
     const category = props.kind === "category" ? props.archive : null;
     const jsonLd = archiveStructuredData({
@@ -76,7 +70,7 @@ export function BlogArchiveView(
             label: parent.name,
             href: routes.blogCategory.generate({ id: parent.slug }),
         })),
-        pageLabel ? { label: title, href: archivePageHref(kind, archive.slug, 1) } : { label: title },
+        pageLabel ? { label: title, href: archiveHref(kind, archive.slug, 1) } : { label: title },
         ...(pageLabel ? [{ label: pageLabel }] : []),
     ];
     return (
@@ -111,7 +105,7 @@ export function BlogArchiveView(
                     <Pager
                         page={list.meta.page}
                         lastPage={list.meta.last_page}
-                        hrefFor={(target) => archivePageHref(kind, archive.slug, target)}
+                        hrefFor={(target) => archiveHref(kind, archive.slug, target)}
                     />
                 </>
             )}

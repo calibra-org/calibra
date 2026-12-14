@@ -26,14 +26,22 @@ export interface PageMetadata {
 
 const DEFAULT_LOCALE = "fa";
 
-/** The visitor path of a page in a locale (`/pages/x`, `/en/pages/x`). */
-export function pagePath(slug: string, locale: string): string {
-    return `${locale === DEFAULT_LOCALE ? "" : `/${locale}`}${pageSlugPath(slug)}`;
+/** A locale-less `path` in `locale`: the default locale has no prefix (`/blog`, `/en/blog`). */
+export function localizedPath(path: string, locale: string, defaultLocale: string = DEFAULT_LOCALE): string {
+    return `${locale === defaultLocale ? "" : `/${locale}`}${path}`;
 }
 
-/** The locale a page's CONTENT is shown in: English only when the page has English (else Persian). */
-export function contentLocale(page: Pick<SeoPage, "has_en">, locale: string): "fa" | "en" {
-    return locale === "en" && page.has_en ? "en" : "fa";
+/** The visitor path of a page in a locale (`/pages/x`, `/en/pages/x`). */
+export function pagePath(slug: string, locale: string): string {
+    return localizedPath(pageSlugPath(slug), locale);
+}
+
+/**
+ * The locale a page's or a post's CONTENT (or an archive's text) is shown in: English only when it
+ * has English (else Persian).
+ */
+export function contentLocale(item: { has_en: boolean }, locale: string): "fa" | "en" {
+    return locale === "en" && item.has_en ? "en" : "fa";
 }
 
 const text = (value: string | null | undefined) => (value?.trim() ? value.trim() : null);

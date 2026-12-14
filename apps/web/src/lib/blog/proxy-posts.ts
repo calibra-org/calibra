@@ -2,6 +2,10 @@ import { BLOG_SEGMENT, POST_ID_PATTERN, postSlugPath } from "@raayti/links";
 
 import { createIndexCache, jsonBytes, signedIndexHeader } from "#/lib/content-page/proxy-index";
 import { canonicalSegment } from "#/lib/content-page/proxy-pages";
+import { localizedPath } from "#/lib/content-page/seo";
+import { encodedHref } from "#/lib/routes";
+
+import { archiveHref, blogIndexHref } from "./paths";
 
 /**
  * Blog URL resolution in the proxy (blog spec §7.2), the content pages' rules applied to `/blog`:
@@ -103,26 +107,6 @@ export function blogSegments(
     return { locale: locale ?? defaultLocale, parts: rest.slice(1) };
 }
 
-/** Whether a path is a blog request at all (the proxy only reads the index for those). */
-export function isBlogRequest(pathname: string, locales: readonly string[], defaultLocale: string): boolean {
-    return blogSegments(pathname, locales, defaultLocale) !== null;
-}
-
-function localized(path: string, locale: string, defaultLocale: string): string {
-    return `${locale === defaultLocale ? "" : `/${locale}`}${path}`;
-}
-
-/** The locale-less path of a blog archive (`/blog/category/{slug}`), encoded once, with its page when past 1. */
-export function archivePath(kind: "category" | "tag", slug: string, page = 1): string {
-    const base = `/${BLOG_SEGMENT}/${kind === "category" ? BLOG_CATEGORY_SEGMENT : BLOG_TAG_SEGMENT}/${encodeURIComponent(slug)}`;
-    return page > 1 ? `${base}/${BLOG_PAGE_SEGMENT}/${page}` : base;
-}
-
-/** The locale-less path of the blog index page `page` (`/blog`, `/blog/page/2`). */
-export function blogIndexPath(page = 1): string {
-    return page > 1 ? `/${BLOG_SEGMENT}/${BLOG_PAGE_SEGMENT}/${page}` : `/${BLOG_SEGMENT}`;
-}
-
 /** Id → current slug per index map, built once per index object. */
 const reverseMaps = new WeakMap<object, Map<number, string>>();
 
@@ -166,7 +150,10 @@ function resolveArchive(kind: "category" | "tag", raw: string, tail: string[], l
     if (current) {
         if (page > current.pages) return { kind: "not-found", locale };
         if (tail.length > 0 && page === 1) {
-            return { kind: "redirect", location: localized(archivePath(kind, value), locale, input.defaultLocale) };
+            return {
+                kind: "redirect",
+                location: localizedPath(encodedHref(archiveHref(kind, value)), locale, input.defaultLocale),
+            };
         }
         const path = `/${BLOG_SEGMENT}/${kind === "category" ? BLOG_CATEGORY_SEGMENT : BLOG_TAG_SEGMENT}/${current.id}`;
         return {
@@ -181,7 +168,7 @@ function resolveArchive(kind: "category" | "tag", raw: string, tail: string[], l
     const slug = target === null ? null : slugOf(archives, target);
     if (slug === null) return { kind: "not-found", locale };
     if (page > own(archives, slug)!.pages) return { kind: "not-found", locale };
-    return { kind: "redirect", location: localized(archivePath(kind, slug, page), locale, input.defaultLocale) };
+    return { kind: "redirect", location: localizedPath(encodedHref(archiveHref(kind, slug, page)), locale, input.defaultLocale) };
 }
 
 function resolvePost(raw: string, locale: string, input: Input): PostDecision {
@@ -193,7 +180,7 @@ function resolvePost(raw: string, locale: string, input: Input): PostDecision {
     const target = own(input.index.redirects, value) ?? (POST_ID_PATTERN.test(value) ? Number(value) : null);
     const slug = target === null ? null : slugOf(input.index.posts, target);
     if (slug === null) return { kind: "not-found", locale };
-    return { kind: "redirect", location: localized(postSlugPath(slug), locale, input.defaultLocale) };
+    return { kind: "redirect", location: localizedPath(postSlugPath(slug), locale, input.defaultLocale) };
 }
 
 /** Resolve a blog request (see the module comment for the rules). */
@@ -212,7 +199,8 @@ export function resolvePostRequest(input: Input): PostDecision {
         if (page === null) return { kind: "not-found", locale };
         if (input.index === null) return { kind: "unavailable" };
         if (page > input.index.blog_pages) return { kind: "not-found", locale };
-        if (page === 1) return { kind: "redirect", location: localized(blogIndexPath(), locale, input.defaultLocale) };
+        if (page === 1)
+            return { kind: "redirect", location: localizedPath(encodedHref(blogIndexHref()), locale, input.defaultLocale) };
         return { kind: "pass" };
     }
     if (first === BLOG_CATEGORY_SEGMENT || first === BLOG_TAG_SEGMENT) {

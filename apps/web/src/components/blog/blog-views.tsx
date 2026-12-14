@@ -8,17 +8,16 @@ import { JsonLd } from "#/components/seo/json-ld";
 import { Breadcrumbs } from "#/components/ui/breadcrumbs";
 import { buttonClass } from "#/components/ui/button";
 import { EmptyState, Notice } from "#/components/ui/misc";
+import { archiveHref, blogIndexHref } from "#/lib/blog/paths";
 import {
-    type ArchiveKind,
     archiveStructuredData,
     BLOG_FEED_PATH,
     blogStructuredData,
-    postContentLocale,
     postImages,
     postPath,
     postStructuredData,
 } from "#/lib/blog/seo";
-import { absolute } from "#/lib/content-page/seo";
+import { absolute, contentLocale } from "#/lib/content-page/seo";
 import { type PostProducts, postToc } from "#/lib/content/post-body";
 import type {
     Product,
@@ -41,19 +40,6 @@ import { DefaultPostBody } from "./post-body";
  */
 
 const TOC_MIN_HEADINGS = 3;
-
-/** The blog index page `page` (`/blog`, `/blog/page/{n}`). */
-function pageHref(page: number): string {
-    return page > 1 ? routes.blogPage.generate({ page }) : routes.blog.generate();
-}
-
-/** An archive's page `page` (`/blog/category/{slug}`, `/blog/tag/{slug}/page/{n}`). */
-export function defaultArchiveHref(kind: ArchiveKind, slug: string, page = 1): string {
-    if (kind === "category") {
-        return page > 1 ? routes.blogCategoryPage.generate({ id: slug, page }) : routes.blogCategory.generate({ id: slug });
-    }
-    return page > 1 ? routes.blogTagPage.generate({ id: slug, page }) : routes.blogTag.generate({ id: slug });
-}
 
 /** Covers loaded with priority at the top of a list: the first row from `lg` holds the likely LCP. */
 const EAGER_CARDS = 3;
@@ -81,7 +67,7 @@ async function PostCard({ post, priority = false }: { post: StorefrontPostCard; 
             <div className="flex flex-1 flex-col gap-2 p-4">
                 {post.primary_category ? (
                     <Link
-                        href={defaultArchiveHref("category", post.primary_category.slug)}
+                        href={archiveHref("category", post.primary_category.slug)}
                         className="relative z-10 self-start text-xs font-semibold text-accent-ink hover:underline"
                     >
                         {post.primary_category.name}
@@ -142,7 +128,7 @@ export async function DefaultBlogArchive(
     const { kind, archive, page, list, baseUrl } = props;
     const [t, tc, locale] = await Promise.all([getTranslations("Blog"), getTranslations("common"), getLocale()]);
     const title = kind === "tag" ? t("archive.tagHeading", { name: archive.name }) : archive.name;
-    const fallback = postContentLocale(archive, locale) !== locale;
+    const fallback = contentLocale(archive, locale) !== locale;
     const pageLabel = page > 1 ? t("pageOf", { page: formatNumber(page, locale) }) : null;
     const category = props.kind === "category" ? props.archive : null;
     const jsonLd = archiveStructuredData({
@@ -165,9 +151,9 @@ export async function DefaultBlogArchive(
                     { label: t("heading"), href: routes.blog.generate() },
                     ...(category?.parents ?? []).map((parent) => ({
                         label: parent.name,
-                        href: defaultArchiveHref("category", parent.slug),
+                        href: archiveHref("category", parent.slug),
                     })),
-                    pageLabel ? { label: title, href: defaultArchiveHref(kind, archive.slug) } : { label: title },
+                    pageLabel ? { label: title, href: archiveHref(kind, archive.slug) } : { label: title },
                     ...(pageLabel ? [{ label: pageLabel }] : []),
                 ]}
             />
@@ -206,11 +192,7 @@ export async function DefaultBlogArchive(
                     ))}
                 </ul>
             )}
-            <ListPager
-                page={page}
-                last={list.meta.last_page}
-                hrefFor={(target) => defaultArchiveHref(kind, archive.slug, target)}
-            />
+            <ListPager page={page} last={list.meta.last_page} hrefFor={(target) => archiveHref(kind, archive.slug, target)} />
         </div>
     );
 }
@@ -285,7 +267,7 @@ export async function DefaultBlogIndex({
                     ))}
                 </ul>
             )}
-            <ListPager page={page} last={list.meta.last_page} hrefFor={pageHref} />
+            <ListPager page={page} last={list.meta.last_page} hrefFor={blogIndexHref} />
         </div>
     );
 }
@@ -308,7 +290,7 @@ export async function DefaultPostView({
     preview?: boolean;
 }) {
     const [t, tc, locale] = await Promise.all([getTranslations("Blog"), getTranslations("common"), getLocale()]);
-    const shown = postContentLocale(post, locale);
+    const shown = contentLocale(post, locale);
     const fallback = shown !== locale;
     const doc = post.document as unknown as PostDocument;
     const toc = postToc(doc, "");
@@ -356,7 +338,7 @@ export async function DefaultPostView({
                         ? [
                               {
                                   label: post.primary_category.name,
-                                  href: defaultArchiveHref("category", post.primary_category.slug),
+                                  href: archiveHref("category", post.primary_category.slug),
                               },
                           ]
                         : []),
@@ -367,7 +349,7 @@ export async function DefaultPostView({
                 <header className="mx-auto flex w-full max-w-[68ch] flex-col gap-3">
                     {post.primary_category ? (
                         <Link
-                            href={defaultArchiveHref("category", post.primary_category.slug)}
+                            href={archiveHref("category", post.primary_category.slug)}
                             className="self-start text-sm font-semibold text-accent-ink hover:underline"
                         >
                             {post.primary_category.name}
@@ -415,7 +397,7 @@ export async function DefaultPostView({
                             {post.tags.map((tag) => (
                                 <li key={tag.id}>
                                     <Link
-                                        href={defaultArchiveHref("tag", tag.slug)}
+                                        href={archiveHref("tag", tag.slug)}
                                         className="inline-flex rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent-ink"
                                     >
                                         {tag.name}

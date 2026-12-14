@@ -1,9 +1,10 @@
 import { postSlugPath } from "@raayti/links";
 import type { StorefrontSchemas } from "@raayti/sdk";
 
-import { absolute, day, type SitemapRow } from "#/lib/content-page/seo";
+import { absolute, contentLocale, day, localizedPath, type SitemapRow } from "#/lib/content-page/seo";
+import { encodedHref } from "#/lib/routes";
 
-import { archivePath, blogIndexPath } from "./proxy-posts";
+import { archiveHref, type ArchiveKind, blogIndexHref } from "./paths";
 
 type Schemas = StorefrontSchemas["schemas"];
 
@@ -57,15 +58,8 @@ export interface BlogMetadata {
     twitter?: { card: "summary_large_image" };
 }
 
-const DEFAULT_LOCALE = "fa";
-
 /** The blog's RSS feed (Persian only in v1). */
 export const BLOG_FEED_PATH = "/blog/feed.xml";
-
-/** `path` in `locale` (`/blog`, `/en/blog`). */
-export function localizedPath(path: string, locale: string): string {
-    return `${locale === DEFAULT_LOCALE ? "" : `/${locale}`}${path}`;
-}
 
 /** The visitor path of a post in a locale (`/blog/x`, `/en/blog/x`), its slug encoded once. */
 export function postPath(slug: string, locale: string): string {
@@ -74,23 +68,12 @@ export function postPath(slug: string, locale: string): string {
 
 /** The visitor path of the blog index page `page` in a locale (`/blog`, `/en/blog/page/2`). */
 export function blogPath(page: number, locale: string): string {
-    return localizedPath(blogIndexPath(page), locale);
+    return localizedPath(encodedHref(blogIndexHref(page)), locale);
 }
-
-/** The kinds of blog archive: a category's or a tag's posts. */
-export type ArchiveKind = "category" | "tag";
 
 /** The visitor path of an archive's page `page` in a locale (`/blog/category/x`, `/en/blog/tag/y/page/2`). */
 export function archiveLocalizedPath(kind: ArchiveKind, slug: string, page: number, locale: string): string {
-    return localizedPath(archivePath(kind, slug, page), locale);
-}
-
-/**
- * The locale a post's (or an archive's) TEXT is shown in: English only when it has an English
- * title or name (else Persian).
- */
-export function postContentLocale(post: Pick<SeoPost, "has_en">, locale: string): "fa" | "en" {
-    return locale === "en" && post.has_en ? "en" : "fa";
+    return localizedPath(encodedHref(archiveHref(kind, slug, page)), locale);
 }
 
 const text = (value: string | null | undefined) => (value?.trim() ? value.trim() : null);
@@ -176,7 +159,7 @@ export function archiveMetadata(input: {
     pageLabel?: string | null;
 }): BlogMetadata {
     const { kind, archive, page, locale } = input;
-    const shown = postContentLocale(archive, locale);
+    const shown = contentLocale(archive, locale);
     const override = page === 1 ? text(archive.seo?.title) : null;
     const plain = page > 1 && input.pageLabel ? `${input.title} – ${input.pageLabel}` : input.title;
     const description =
@@ -222,7 +205,7 @@ export function postMetadata(input: {
     image?: string | null;
 }): BlogMetadata {
     const { post, locale } = input;
-    const shown = postContentLocale(post, locale);
+    const shown = contentLocale(post, locale);
     const override = text(post.seo.title);
     const description = text(post.seo.description) ?? text(post.excerpt) ?? undefined;
     const tags = post.tags.map((tag) => tag.name).filter(Boolean);
@@ -295,7 +278,7 @@ export function postStructuredData(input: {
     images: string[];
 }): Record<string, unknown>[] {
     const { post, locale, labels } = input;
-    const shown = postContentLocale(post, locale);
+    const shown = contentLocale(post, locale);
     const url = (path: string) => (input.baseUrl ? absolute(input.baseUrl, path) : path);
     const postUrl = url(postPath(post.slug, shown));
     const description = text(post.seo.description) ?? text(post.excerpt);
@@ -370,7 +353,7 @@ export function blogStructuredData(input: {
                 itemListElement: input.posts.map((post, index) => ({
                     "@type": "ListItem",
                     position: index + 1,
-                    url: url(postPath(post.slug, postContentLocale(post, locale))),
+                    url: url(postPath(post.slug, contentLocale(post, locale))),
                     name: post.title,
                 })),
             },
@@ -402,7 +385,7 @@ export function archiveStructuredData(input: {
     posts: Pick<Schemas["StorefrontPostCard"], "slug" | "title" | "has_en">[];
 }): Record<string, unknown>[] {
     const { kind, archive, locale, labels } = input;
-    const shown = postContentLocale(archive, locale);
+    const shown = contentLocale(archive, locale);
     const url = (path: string) => (input.baseUrl ? absolute(input.baseUrl, path) : path);
     const archiveUrl = (slug: string, page = 1) => url(archiveLocalizedPath(kind, slug, page, shown));
     const description = text(archive.seo?.description) ?? text(archive.description);
@@ -419,7 +402,7 @@ export function archiveStructuredData(input: {
                 itemListElement: input.posts.map((post, index) => ({
                     "@type": "ListItem",
                     position: index + 1,
-                    url: url(postPath(post.slug, postContentLocale(post, locale))),
+                    url: url(postPath(post.slug, contentLocale(post, locale))),
                     name: post.title,
                 })),
             },

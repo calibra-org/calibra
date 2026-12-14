@@ -2,7 +2,8 @@ import type { PostDocument } from "@raayti/composer/post";
 import { useLocale, useTranslations } from "next-intl";
 
 import { JsonLd } from "#/components/seo/json-ld";
-import { postContentLocale, postImages, postPath, postStructuredData } from "#/lib/blog/seo";
+import { postImages, postPath, postStructuredData } from "#/lib/blog/seo";
+import { contentLocale } from "#/lib/content-page/seo";
 import { absolute } from "#/lib/content-page/seo";
 import { type PostProducts, postToc } from "#/lib/content/post-body";
 import type { Product, StorefrontPost } from "#/lib/data";
@@ -44,7 +45,7 @@ export function PostView({
     const t = useTranslations("bazaar.blog");
     const tc = useTranslations("bazaar.common");
     const locale = useLocale();
-    const shown = postContentLocale(post, locale);
+    const shown = contentLocale(post, locale);
     const fallback = shown !== locale;
     const doc = post.document as unknown as PostDocument;
     const toc = postToc(doc, "");

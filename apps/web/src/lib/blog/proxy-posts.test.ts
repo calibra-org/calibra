@@ -5,7 +5,6 @@ import { beforeEach, describe, test } from "node:test";
 import { seoRoute } from "#/lib/content-page/seo-paths";
 
 import {
-    archivePath,
     blogSegments,
     clearPostIndex,
     forgetPostIndex,
@@ -120,11 +119,11 @@ describe("post resolution", () => {
         });
         assert.deepEqual(resolve(`/blog/category/${enc(CATEGORY)}/page/1`), {
             kind: "redirect",
-            location: archivePath("category", CATEGORY),
+            location: `/blog/category/${enc(CATEGORY)}`,
         });
         assert.deepEqual(resolve("/blog/category/phones/page/2"), {
             kind: "redirect",
-            location: archivePath("category", CATEGORY, 2),
+            location: `/blog/category/${enc(CATEGORY)}/page/2`,
         });
         assert.deepEqual(resolve("/en/blog/category/4"), { kind: "redirect", location: "/en/blog/category/laptops" });
         for (const path of [
@@ -162,7 +161,7 @@ describe("post resolution", () => {
         });
         assert.deepEqual(resolve("/en/blog/category/phones/page/2"), {
             kind: "redirect",
-            location: `/en${archivePath("category", CATEGORY, 2)}`,
+            location: `/en/blog/category/${enc(CATEGORY)}/page/2`,
         });
         assert.deepEqual(resolve("/blog/tag/5/page/3"), { kind: "redirect", location: "/blog/tag/iphone/page/3" });
         for (const path of [
