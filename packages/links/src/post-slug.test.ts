@@ -4,6 +4,7 @@ import { linkKey, refKey } from "./model";
 import { PAGE_SLUG_MAX } from "./page-slug";
 import { parseLinkInput } from "./parse";
 import {
+    BLOG_CATEGORY_SEGMENT,
     BLOG_SEGMENT,
     isValidPostSlug,
     nextFreePostSlug,
@@ -116,7 +117,7 @@ describe("the post link kind", () => {
     });
 
     it("is listed under its own picker group", () => {
-        expect(kindsOfGroup("posts")).toEqual(["post"]);
+        expect(kindsOfGroup("posts")).toEqual(["post", "post_category"]);
     });
 
     it("resolves a Persian slug under /blog, encoded exactly once, on every template", () => {
@@ -170,5 +171,70 @@ describe("the post link kind", () => {
             published: true,
         });
         expect(rankTargets("هدفون", [target("post", 1), target("product", 2)]).map((t) => t.kind)).toEqual(["product", "post"]);
+    });
+});
+
+describe("the post_category link kind", () => {
+    const entities = {
+        "post_category:3": { slug: "موبایل", label: "موبایل", published: true },
+        "post_category:4": { slug: "gone", label: "Gone", published: false },
+    };
+
+    it("reads, keys and references by id", () => {
+        const link = readLink({ kind: "post_category", id: "3" });
+        expect(link).toEqual({ v: 1, kind: "post_category", id: 3 });
+        expect(linkKey(link!)).toBe(refKey("post_category", 3));
+        expect(readLink({ kind: "post_category", id: -1 })).toBeNull();
+    });
+
+    it("resolves a Persian slug under /blog/category, encoded exactly once, on every template", () => {
+        for (const template of ["bazaar", "default"]) {
+            const href = resolveHref({ kind: "post_category", id: 3 }, { template, entities });
+            expect(href).toBe(`/${BLOG_SEGMENT}/${BLOG_CATEGORY_SEGMENT}/${encodeURIComponent("موبایل")}`);
+            expect(href).not.toContain("%25");
+        }
+    });
+
+    it("hides a category that is unpublished or missing, and has a stable id route", () => {
+        expect(resolveHref({ kind: "post_category", id: 4 }, { template: "bazaar", entities })).toBeNull();
+        expect(resolveHref({ kind: "post_category", id: 9 }, { template: "bazaar", entities })).toBeNull();
+        expect(stableHref({ kind: "post_category", id: 3 })).toBe("/blog/category/3");
+    });
+
+    it("round-trips a resolved href through the paste parser", () => {
+        const href = resolveHref({ kind: "post_category", id: 3 }, { template: "bazaar", entities })!;
+        expect(parseLinkInput(href)).toMatchObject({ type: "lookup", lookup: "post_category", slug: "موبایل" });
+        expect(parseLinkInput(`/en${href}`)).toMatchObject({ type: "lookup", lookup: "post_category", slug: "موبایل" });
+        expect(parseLinkInput("/blog/category/7")).toMatchObject({ type: "link", link: { kind: "post_category", id: 7 } });
+        expect(parseLinkInput("/blog/category/Phones")).toMatchObject({
+            type: "lookup",
+            lookup: "post_category",
+            slug: "phones",
+        });
+    });
+
+    it.each(["/blog/category", "/blog/category/x/page/2", "/blog/tag/x", "/category/x"])(
+        "never reads %s as a blog category",
+        (path) => {
+            const parsed = parseLinkInput(path);
+            expect(parsed).not.toMatchObject({ lookup: "post_category" });
+            expect(parsed).not.toMatchObject({ link: { kind: "post_category" } });
+        },
+    );
+
+    it("ranks a blog category after a shop category and a tag of the same name", () => {
+        const target = (kind: "post_category" | "category" | "tag", id: number) => ({
+            key: refKey(kind, id),
+            kind,
+            link: { kind, id },
+            label: "موبایل",
+            secondary: null,
+            path: null,
+            thumbnail: null,
+            published: true,
+        });
+        expect(
+            rankTargets("موبایل", [target("post_category", 1), target("tag", 2), target("category", 3)]).map((t) => t.kind),
+        ).toEqual(["category", "tag", "post_category"]);
     });
 });

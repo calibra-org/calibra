@@ -14,6 +14,9 @@ import { nextFreeSlug, normalizePageSlug, PAGE_ID_PATTERN, PAGE_SLUG_MAX, pageSl
 /** The path segment every post lives under. */
 export const BLOG_SEGMENT = "blog";
 
+/** The segment a blog category's archive lives under (`/blog/category/{slug}`). */
+export const BLOG_CATEGORY_SEGMENT = "category";
+
 /** The longest post slug, in characters (the page-slug cap). */
 export const POST_SLUG_MAX = PAGE_SLUG_MAX;
 

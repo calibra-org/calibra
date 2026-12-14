@@ -12,7 +12,7 @@ import {
     type SearchFilters,
 } from "./model";
 import { normalizePageSlug, PAGES_SEGMENT } from "./page-slug";
-import { BLOG_SEGMENT, normalizePostSlug, RESERVED_POST_SLUGS } from "./post-slug";
+import { BLOG_CATEGORY_SEGMENT, BLOG_SEGMENT, normalizePostSlug, RESERVED_POST_SLUGS } from "./post-slug";
 
 /**
  * The link kind registry. Every kind declares, as plain data + pure functions:
@@ -385,6 +385,24 @@ export const LINK_KINDS: { [K in LinkKind]: LinkKindDefinition<K> } = {
             if (/^\d{1,15}$/.test(value)) return idOrLookup("post", value);
             const slug = normalizePostSlug(value);
             return slug && !RESERVED_POST_SLUGS.includes(slug) ? idOrLookup("post", slug) : null;
+        },
+    }),
+    /**
+     * A blog category's archive: `/blog/category/{slug}`, `stable` `/blog/category/{id}` (the
+     * storefront 301s it). A pasted archive path (its first page only) is looked up by its
+     * normalized slug, old slugs included, server-side.
+     */
+    post_category: entityDefinition("post_category", {
+        group: "posts",
+        icon: "folder",
+        url: (encodedSlug) => `/${BLOG_SEGMENT}/${BLOG_CATEGORY_SEGMENT}/${encodedSlug}`,
+        stable: (id) => `/${BLOG_SEGMENT}/${BLOG_CATEGORY_SEGMENT}/${id}`,
+        fromPath: (path) => {
+            const [blog, category, value] = path.segments;
+            if (path.segments.length !== 3 || blog !== BLOG_SEGMENT || category !== BLOG_CATEGORY_SEGMENT) return null;
+            if (/^\d{1,15}$/.test(value!)) return idOrLookup("post_category", value!);
+            const slug = normalizePageSlug(value!);
+            return slug ? idOrLookup("post_category", slug) : null;
         },
     }),
 };
