@@ -19,7 +19,7 @@ export default async function PostsPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
     return (
-        <ClientMessages namespaces={["Posts"]}>
+        <ClientMessages namespaces={["Posts", "PostEditor.preview"]}>
             <PostsList />
         </ClientMessages>
     );
