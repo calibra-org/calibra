@@ -33,6 +33,13 @@ const SHELL_TENANT_PROFILE = {
     },
 };
 
+/** The placeholder shop's blog: no posts, no categories, an empty feed and sitemap. */
+const SHELL_POST_LIST = { data: [], meta: { page: 1, per_page: 12, total: 0, last_page: 1 } };
+const SHELL_POST_FEED = {
+    data: { base_url: "https://shell.invalid", shop: { name: "Shop", description: null, logo_url: null }, items: [] },
+};
+const SHELL_POST_SITEMAP = { data: { base_url: "https://shell.invalid", entries: [] } };
+
 /**
  * The fixture body for an API URL (`…/api/v1/...`), or `null` for "not found" (a detail read by slug
  * or id: the placeholder has no rows).
@@ -56,10 +63,17 @@ export function shellFixture(url: URL): unknown {
             return { data: { fallback_enabled: true, rails: [] } };
         case "/storefront/design":
             return null;
+        case "/storefront/posts":
+            return SHELL_POST_LIST;
+        case "/storefront/posts/feed":
+            return SHELL_POST_FEED;
+        case "/storefront/posts/sitemap":
+            return SHELL_POST_SITEMAP;
         case "/categories":
         case "/brands":
         case "/attributes":
         case "/storefront/regions":
+        case "/storefront/posts/categories":
             return { data: [] };
         default:
             return /\/(?:reviews|variations|cities)$/.test(path) ? { data: [] } : null;

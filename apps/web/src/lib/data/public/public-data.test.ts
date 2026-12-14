@@ -15,6 +15,8 @@ describe("tags", () => {
         assert.equal(tenantTag("electro", "catalog"), "t:electro:catalog");
         assert.equal(tenantTag("electro", "product", 812), "t:electro:product:812");
         assert.equal(tenantTag("electro", "reviews", 9), "t:electro:reviews:9");
+        assert.equal(tenantTag("electro", "post", 7), "t:electro:post:7");
+        assert.equal(tenantTag("electro", "postindex"), "t:electro:postindex");
     });
 
     it("puts the root tag first and drops duplicates", () => {
@@ -46,6 +48,15 @@ describe("tags", () => {
         ["t:electro:pages", true],
         ["t:electro:pagerefs", true],
         ["t:electro:sitemap", true],
+        ["t:electro:posts", true],
+        ["t:electro:postindex", true],
+        ["t:electro:postrefs", true],
+        ["t:electro:posttax", true],
+        ["t:electro:post:42", true],
+        ["t:electro:post", false],
+        ["t:electro:post:0", false],
+        ["t:electro:post:my-slug", false],
+        ["t:electro:posts:1", false],
         ["t:electro:recs", true],
         ["t:electro:recs:812", true],
         ["t:electro:recs:abc", false],
@@ -178,5 +189,23 @@ describe("shellFixture", () => {
             data: unknown[];
         };
         assert.equal(body.data.length, 3);
+    });
+
+    it("answers the blog reads with an empty blog and its details with not-found", () => {
+        assert.deepEqual(shellFixture(url("/storefront/posts?page=1")), {
+            data: [],
+            meta: { page: 1, per_page: 12, total: 0, last_page: 1 },
+        });
+        assert.deepEqual(shellFixture(url("/storefront/posts/categories")), { data: [] });
+        assert.deepEqual((shellFixture(url("/storefront/posts/feed")) as { data: { items: unknown[] } }).data.items, []);
+        assert.deepEqual((shellFixture(url("/storefront/posts/sitemap")) as { data: { entries: unknown[] } }).data.entries, []);
+        for (const path of [
+            "/storefront/posts/12",
+            "/storefront/posts/categories/3",
+            "/storefront/posts/tags/4",
+            "/storefront/posts/preview?token=x",
+        ]) {
+            assert.equal(shellFixture(url(path)), null, path);
+        }
     });
 });

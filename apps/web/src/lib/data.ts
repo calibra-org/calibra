@@ -6,6 +6,7 @@ import { locale as rootLocale, tenant as rootTenant } from "next/root-params";
 import { cache } from "react";
 
 import { apiEditor, apiServer, hostTenantRef } from "#/lib/api";
+import { type PostProducts, postProductNeeds } from "#/lib/content/post-body";
 import {
     productFacets,
     productFacetsLive,
@@ -16,9 +17,22 @@ import {
     sharedListAllowed,
     popularSearchTerms,
 } from "#/lib/data/public/catalog";
-import { type TenantKey, tenantKeyOf } from "#/lib/data/public/client";
+import { publicApi, type TenantKey, tenantKeyOf } from "#/lib/data/public/client";
 import { canonicalKey } from "#/lib/data/public/keys";
 import { publishedPage, shopOrigin, type StorefrontPage as StorefrontPagePayload } from "#/lib/data/public/pages";
+import {
+    postCategory,
+    postList,
+    type PostListQuery,
+    postTag,
+    postTaxonomy,
+    publishedPost,
+    type StorefrontPost,
+    type StorefrontPostCategory,
+    type StorefrontPostCategoryNode,
+    type StorefrontPostList,
+    type StorefrontPostTag,
+} from "#/lib/data/public/posts";
 import { productBySlug, productReviews, variationImages } from "#/lib/data/public/product";
 import {
     cities as cachedCities,
@@ -39,6 +53,7 @@ import {
 } from "#/lib/data/public/taxonomy";
 import { isNotFound, isUnauthorized } from "#/lib/errors";
 import { fallbackMoneyConfig, type MoneyFormatConfig, toMoneyConfig } from "#/lib/format";
+import { orderByIds } from "#/lib/recs/lists";
 import { cartToken, editorToken, sessionToken } from "#/lib/session";
 import { currentTenant } from "#/lib/tenant/current-tenant";
 import { tenantSlugForRef } from "#/lib/tenant/tenant-by-ref";
@@ -684,3 +699,106 @@ export const getShopOrigin = cache(async (): Promise<string | null> => {
         return null;
     }
 });
+
+export type {
+    PostListQuery,
+    StorefrontPost,
+    StorefrontPostCategory,
+    StorefrontPostCategoryNode,
+    StorefrontPostList,
+    StorefrontPostTag,
+};
+
+/**
+ * One list page of the blog (the index, an archive, the pinned posts), or `null` when the API has no
+ * such page (a race with the index the proxy checked). An outage throws (never cached).
+ */
+export const getPostList = cache(
+    async (
+        page: number,
+        filter: { category?: number; tag?: number; pinned?: boolean } = {},
+    ): Promise<StorefrontPostList | null> => {
+        const { tenant, locale } = await requireScope();
+        return postList(tenant, locale, { page, ...filter });
+    },
+);
+
+/** A LIVE post (published body + meta), or `null` (not live: a race with a hide or a trash). An outage throws. */
+export const getPublishedPost = cache(async (id: number): Promise<StorefrontPost | null> => {
+    const { tenant, locale } = await requireScope();
+    return publishedPost(tenant, locale, id);
+});
+
+/** The blog's category tree with live post counts; `[]` on an outage (the chips hide). */
+export const getPostTaxonomy = cache(async (): Promise<StorefrontPostCategoryNode[]> => {
+    try {
+        const { tenant, locale } = await requireScope();
+        return await postTaxonomy(tenant, locale);
+    } catch {
+        return [];
+    }
+});
+
+/** One category's archive header, or `null`. An outage throws. */
+export const getPostCategory = cache(async (id: number): Promise<StorefrontPostCategory | null> => {
+    const { tenant, locale } = await requireScope();
+    return postCategory(tenant, locale, id);
+});
+
+/** One tag's archive header, or `null`. An outage throws. */
+export const getPostTag = cache(async (id: number): Promise<StorefrontPostTag | null> => {
+    const { tenant, locale } = await requireScope();
+    return postTag(tenant, locale, id);
+});
+
+/**
+ * A post's DRAFT for the preview route (`GET /storefront/posts/preview?token=`), never cached: the
+ * token was minted by the admin for this post, so the answer must be that post. `null` for a
+ * missing, expired or foreign token, or a token for another post than the URL names.
+ */
+export async function getPostPreview(id: number, token: string | null): Promise<StorefrontPost | null> {
+    if (!token || token.length > 512) return null;
+    const { tenant, locale } = await requireScope();
+    try {
+        const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/posts/preview", {
+            params: { query: { token } },
+            cache: "no-store",
+        });
+        return data?.data && data.data.id === id ? data.data : null;
+    } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+    }
+}
+
+/** Products by id in the given order, from the cached catalog (`GET /products?include=…`); unpublished ones are left out. */
+export async function getPostsProducts(ids: readonly number[]): Promise<Product[]> {
+    if (ids.length === 0) return [];
+    return orderByIds(await productRail({ include: ids.join(","), limit: ids.length }), ids);
+}
+
+/**
+ * Everything a post body's product blocks show, read when the page renders (product data is never
+ * stored in a post, blog spec D10): the cards' and hand-picked grids' products in one catalog read,
+ * and each collection grid's products through the collection rail loader. A failure shows nothing
+ * (`productRail` answers `[]`), never a broken page.
+ */
+export async function getPostProducts(
+    doc: StorefrontPost["document"],
+    refs: StorefrontPost["refs"],
+): Promise<PostProducts<Product>> {
+    const needs = postProductNeeds(doc as unknown as Parameters<typeof postProductNeeds>[0]);
+    const [products, collections] = await Promise.all([
+        getPostsProducts(needs.productIds),
+        Promise.all(
+            needs.collections.map(async ({ id, limit }) => {
+                const slug = refs.collections[String(id)]?.slug;
+                return [id, slug ? await productRail({ collection: slug, limit }) : []] as const;
+            }),
+        ),
+    ]);
+    return {
+        byId: Object.fromEntries(products.map((product) => [product.id, product])),
+        byCollection: Object.fromEntries(collections),
+    };
+}
