@@ -39,6 +39,7 @@ import {
     type LucideIcon,
     Maximize2,
     Package,
+    Newspaper,
     Palette,
     Receipt,
     Sparkles,
@@ -482,6 +483,8 @@ const KIND_ICONS: Record<MediaReferenceKind, LucideIcon> = {
     design: Palette,
     branding: Sparkles,
     order: Receipt,
+    post: Newspaper,
+    post_category: FolderTree,
 };
 
 /** «کاربردها»: one row per record that uses the file, linking to where it is edited. */

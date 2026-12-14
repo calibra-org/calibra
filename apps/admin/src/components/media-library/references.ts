@@ -15,7 +15,9 @@ export type MediaReferenceKind =
     | "page"
     | "design"
     | "branding"
-    | "order";
+    | "order"
+    | "post"
+    | "post_category";
 
 export type MediaReferenceRole =
     | "featured"
@@ -24,6 +26,7 @@ export type MediaReferenceRole =
     | "download"
     | "description"
     | "image"
+    | "cover"
     | "og_image"
     | "content_draft"
     | "content_published"
@@ -77,6 +80,12 @@ export function referenceHref(kind: MediaReferenceKind, id: number | null): stri
             return id === null ? routes.pages.list.generate() : routes.pages.detail.generate({ id });
         case "order":
             return id === null ? routes.orders.list.generate() : routes.orders.detail.generate({ id });
+        case "post":
+            return id === null ? routes.posts.list.generate() : routes.posts.detail.generate({ id });
+        case "post_category":
+            return id === null
+                ? routes.posts.categories.generate()
+                : routes.posts.categories.generate(undefined, { sheets: [{ sheet: "posts.category", entity: String(id) }] });
         case "branding":
         case "banner":
         case "design":

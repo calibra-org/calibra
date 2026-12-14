@@ -72,7 +72,7 @@ const OVERVIEW = {
     files: 0,
     unfiled: 9,
     folders: [],
-    groups: { products: 3, categories: 0, brands: 0, collections: 0, banners: 0, design: 0, pages: 0, unused: 0 },
+    groups: { products: 3, categories: 0, brands: 0, collections: 0, banners: 0, design: 0, pages: 0, posts: 0, unused: 0 },
 };
 
 let container: HTMLDivElement;

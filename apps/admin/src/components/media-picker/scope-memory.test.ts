@@ -18,7 +18,7 @@ const overview = (folderIds: number[]): MediaOverview => ({
     files: 0,
     unfiled: 0,
     folders: folderIds.map((id) => ({ id, parentId: null, name: `f${id}`, position: id, mediaCount: 0 })),
-    groups: { products: 0, categories: 0, brands: 0, collections: 0, banners: 0, design: 0, pages: 0, unused: 0 },
+    groups: { products: 0, categories: 0, brands: 0, collections: 0, banners: 0, design: 0, pages: 0, posts: 0, unused: 0 },
 });
 
 describe("where the picker opens", () => {

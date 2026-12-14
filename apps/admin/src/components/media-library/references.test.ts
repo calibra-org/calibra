@@ -23,6 +23,22 @@ describe("referenceHref", () => {
         expect(referenceHref("banner", 5)).toBe("/design");
         expect(referenceHref("design", null)).toBe("/design");
         expect(referenceHref("branding", null)).toBe("/design");
+        expect(referenceHref("post", 11)).toBe("/posts/11");
+        expect(referenceHref("post", null)).toBe("/posts");
+        expect(referenceHref("post_category", 6)).toBe("/posts/categories?sheets=posts.category~6");
+        expect(referenceHref("post_category", null)).toBe("/posts/categories");
+    });
+
+    it("folds a post's cover and body uses into one row with its slug", () => {
+        const rows = groupReferences([
+            ref({ kind: "post", role: "cover", id: 11, label: "راهنمای خرید", detail: "rahnama" }),
+            ref({ kind: "post", role: "content_published", id: 11, label: "راهنمای خرید", detail: "rahnama" }),
+            ref({ kind: "post_category", role: "cover", id: 6, label: "آموزش", detail: null }),
+        ]);
+        expect(rows.map((row) => [row.key, row.roles, row.detail, row.href])).toEqual([
+            ["post:11", ["cover", "content_published"], "rahnama", "/posts/11"],
+            ["post_category:6", ["cover"], null, "/posts/categories?sheets=posts.category~6"],
+        ]);
     });
 });
 
