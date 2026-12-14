@@ -109,7 +109,7 @@ export const postTaxonomyList: ToolDefinition<typeof input, typeof output> = {
             items: [...kept],
             total,
             next_cursor: next,
-            admin_url: ctx.adminUrl(adminPath("posts")),
+            admin_url: ctx.adminUrl(adminPath(args.kind === "tags" ? "postTags" : "postCategories")),
         });
         const fitted = fitItems(items, build);
         const structured = fitted.truncated ? { ...build(fitted.kept), truncated: true, hint: NARROW_HINT } : build(fitted.kept);

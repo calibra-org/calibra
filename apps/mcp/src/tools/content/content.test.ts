@@ -202,6 +202,7 @@ describe("post_taxonomy_list", () => {
         const paged = await runOk(postTaxonomyList, { kind: "categories", limit: 2 }, makeCtx(api));
         expect(paged.items.map((item: { id: number }) => item.id)).toEqual([1, 2]);
         expect(paged.next_cursor).not.toBeNull();
+        expect(all.admin_url).toBe("https://dashboard.raayti.test/volta/posts/categories");
     });
 
     it("searches tags through the API", async () => {
@@ -217,6 +218,7 @@ describe("post_taxonomy_list", () => {
         const out = await runOk(postTaxonomyList, { kind: "tags", query: "بی‌سیم" }, makeCtx(api));
         expect(out).toMatchObject({ kind: "tags", total: 1, items: [{ id: 5, name: "بی‌سیم", slug: "wireless", post_count: 4 }] });
         expect(out.items[0]).not.toHaveProperty("depth");
+        expect(out.admin_url).toBe("https://dashboard.raayti.test/volta/posts/tags");
     });
 });
 

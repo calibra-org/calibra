@@ -41,6 +41,8 @@ export const ADMIN_PATHS = {
     page: "/pages/:id",
     posts: "/posts",
     post: "/posts/:id",
+    postCategories: "/posts/categories",
+    postTags: "/posts/tags",
     design: "/design",
     settings: "/settings",
     settingsGroup: "/settings/:group",
