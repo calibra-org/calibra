@@ -171,7 +171,7 @@ Staging is the same stack with `RAAYTI_ENV=staging`:
 - The test shop **Volta** (`electro`, `dashboard.<domain>/electro`, `electro.<shop domain>`) is
   always there: the `volta` step runs on every bootstrap and seeds it whenever it is missing (first
   run, or a database reset). It is the local `dev:demo-shop --slug=electro` shop (~500 Digikala
-  electronics products with photos, reviews, orders, banners, deals), allowed on staging only by
+  electronics products with photos, reviews, orders, banners, deals, blog posts), allowed on staging only by
   the owner's call (2026-12-07): the photos and texts belong to Digikala and the brands, so
   production never carries it, and the `dev:demo-*` commands refuse a deployment without
   `RAAYTI_ENV=staging` + `DEMO_CONTENT_ON_STAGING=true` (the step passes the opt-in per run; `.env`

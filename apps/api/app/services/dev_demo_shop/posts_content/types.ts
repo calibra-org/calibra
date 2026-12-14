@@ -1,0 +1,82 @@
+import type { PostBlock } from "@raayti/composer/post";
+import type { LinkValue } from "@raayti/links";
+
+import type { DemoPicture } from "#services/dev_demo_shop/posts_content/blocks";
+
+/**
+ * **LOCAL DEVELOPMENT ONLY.** The shape of the demo blog content (`dev:demo-posts`): categories,
+ * tags and posts identified by fixed slugs, with bodies built from the shop's own catalog through
+ * {@link DemoPostKit}.
+ */
+
+/** What a demo post draws products and pictures from (matched against product and category names). */
+export const DEMO_TOPICS = [
+    "phone",
+    "budgetPhone",
+    "iphone",
+    "samsung",
+    "charger",
+    "powerbank",
+    "headphone",
+    "laptop",
+    "gaming",
+    "watch",
+] as const;
+export type DemoTopic = (typeof DEMO_TOPICS)[number];
+
+/** A demo blog category (a parent is listed before its children). */
+export interface DemoCategorySpec {
+    slug: string;
+    name: string;
+    parent?: string;
+    description: string;
+}
+
+/** A demo tag. */
+export interface DemoTagSpec {
+    slug: string;
+    name: string;
+}
+
+/** The shop's own catalog, read once, as the content needs it. Every lookup may come back short or empty. */
+export interface DemoPostKit {
+    /** Up to `count` product ids of a topic, skipping the first `skip`. */
+    products(topic: DemoTopic, count: number, skip?: number): number[];
+    /** The main photo of the topic's `index`-th product. */
+    picture(topic: DemoTopic, index?: number): DemoPicture | null;
+    /** Main photos of the topic's first `count` products. */
+    pictures(topic: DemoTopic, count: number): DemoPicture[];
+    /** A link to the product category that matches the topic (a search for `fallbackQuery` without one). */
+    categoryLink(topic: DemoTopic, fallbackQuery: string): LinkValue;
+    /** A link to a product. */
+    product(id: number | undefined): LinkValue | null;
+    /** A link to another demo post (`null` until it exists). */
+    post(slug: string): LinkValue | null;
+    /** A link to a demo blog category's archive. */
+    postCategory(slug: string): LinkValue | null;
+    /** A public collection for the collection-sourced grid (the demo merchandising ones first). */
+    collectionId: number | null;
+}
+
+/** One demo post. */
+export interface DemoPostSpec {
+    slug: string;
+    title: string;
+    excerpt: string;
+    seoTitle?: string;
+    seoDescription: string;
+    focusKeyword?: string;
+    /** Blog category slugs; the first is the primary one. */
+    categories: string[];
+    tags: string[];
+    author: "owner" | "staff";
+    /** `published` posts are backdated `days` days; a `scheduled` one goes live `days` days ahead; a `draft` is never published. */
+    state: "published" | "scheduled" | "draft";
+    days: number;
+    pinned?: boolean;
+    /** Where the cover photo comes from. */
+    cover: DemoTopic;
+    body(kit: DemoPostKit): PostBlock[];
+    /** The first published version of a post that shows a history (published, then updated). */
+    earlier?(kit: DemoPostKit): PostBlock[];
+}

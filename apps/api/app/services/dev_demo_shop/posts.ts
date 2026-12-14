@@ -1,0 +1,488 @@
+import type { PostDocument } from "@raayti/composer/post";
+import type { LinkValue } from "@raayti/links";
+import { DateTime } from "luxon";
+
+import { MEMBER_ROLES } from "#authz/roles";
+import ShopPost from "#models/shop_post";
+import ShopPostCategory from "#models/shop_post_category";
+import ShopPostTag from "#models/shop_post_tag";
+import ShopPostTranslation from "#models/shop_post_translation";
+import ShopPostVersion from "#models/shop_post_version";
+import { CacheInvalidation } from "#services/cache_invalidation";
+import { DEMO_COLLECTION_SLUGS } from "#services/dev_demo_shop/merchandising";
+import type { DemoPicture } from "#services/dev_demo_shop/posts_content/blocks";
+import {
+    DEMO_TOPICS,
+    type DemoCategorySpec,
+    type DemoPostKit,
+    type DemoPostSpec,
+    type DemoTopic,
+} from "#services/dev_demo_shop/posts_content/types";
+import { VOLTA_POST_CATEGORIES, VOLTA_POST_TAGS, VOLTA_POSTS } from "#services/dev_demo_shop/posts_content/volta";
+import {
+    assertPostPublishable,
+    publishPostDocument,
+    validateSubmittedPost,
+    writePostDraft,
+} from "#services/posts/post_document_service";
+import { createPost, loadPostDetail, translationOf } from "#services/posts/post_service";
+import { createCategory, createTag } from "#services/posts/post_taxonomy_service";
+import { currentTenantId, currentTrx } from "#services/tenant_context";
+
+/**
+ * **LOCAL DEVELOPMENT ONLY** (plus staging's Volta). Demo blog posts for a demo shop
+ * (`dev:demo-posts`): the categories, tags and posts of `posts_content/volta.ts`, written through
+ * the post services (validated bodies, real versions, the publish busts) inside a tenant context
+ * (`forEachTenant`). Products, photos and links come from the shop's own catalog.
+ *
+ * Demo rows are known by their fixed slugs ({@link DEMO_POST_SLUGS}, {@link DEMO_POST_CATEGORY_SLUGS},
+ * {@link DEMO_POST_TAG_SLUGS}), the `DEMO_COLLECTION_SLUGS` precedent: a run upserts by slug (a
+ * second run changes nothing), and `replace` first deletes exactly those rows (posts, then tags,
+ * then categories; versions, slugs and taxonomy links go with them by cascade).
+ */
+
+export const DEMO_POST_SLUGS: readonly string[] = VOLTA_POSTS.map((post) => post.slug);
+export const DEMO_POST_CATEGORY_SLUGS: readonly string[] = VOLTA_POST_CATEGORIES.map((category) => category.slug);
+export const DEMO_POST_TAG_SLUGS: readonly string[] = VOLTA_POST_TAGS.map((tag) => tag.slug);
+
+/** Product and category names each topic matches (POSIX regex, case-insensitive), and an optional price ceiling in Rial. */
+const TOPICS: Record<DemoTopic, { pattern: string; maxPrice?: number }> = {
+    phone: { pattern: "گوشی|موبایل|smartphone|iphone|galaxy" },
+    budgetPhone: { pattern: "گوشی|موبایل|smartphone|galaxy", maxPrice: 300_000_000 },
+    iphone: { pattern: "iphone|آیفون|اپل|apple" },
+    samsung: { pattern: "samsung|سامسونگ|galaxy|گلکسی" },
+    charger: { pattern: "شارژر|charger|کابل" },
+    powerbank: { pattern: "پاوربانک|power ?bank|شارژر همراه" },
+    headphone: { pattern: "هدفون|هندزفری|ایرفون|ایرباد|earbud|headphone|airpods" },
+    laptop: { pattern: "لپ[ ‌]?تاپ|laptop|notebook|نوت[ ‌]?بوک" },
+    gaming: { pattern: "گیم|gaming|دسته بازی|کنسول|joystick|gamepad" },
+    watch: { pattern: "ساعت هوشمند|مچ[ ‌]?بند|smart ?watch|smartwatch" },
+};
+
+/** Products read per topic. */
+const TOPIC_DEPTH = 12;
+
+interface TopicProduct {
+    id: number;
+    name: string;
+    mediaId: number | null;
+}
+
+export interface DemoPostsResult {
+    /** Demo posts that exist after the run. */
+    posts: number;
+    /** Of those, created by this run. */
+    created: number;
+    categories: number;
+    tags: number;
+    /** Posts the replace step deleted first. */
+    removed: number;
+    /** The demo post ids (for the cache busts). */
+    postIds: number[];
+}
+
+const tenant = () => String(currentTenantId());
+
+/** Ids of the demo posts: by current slug, or by an old slug a rename left behind. */
+async function demoPostIds(): Promise<number[]> {
+    const rows = (await currentTrx()
+        .from("shop_posts")
+        .where("tenant_id", tenant())
+        .where((q) => {
+            q.whereIn("slug", [...DEMO_POST_SLUGS]).orWhereIn(
+                "id",
+                currentTrx()
+                    .from("shop_post_slugs")
+                    .where("tenant_id", tenant())
+                    .whereIn("slug", [...DEMO_POST_SLUGS])
+                    .select("post_id"),
+            );
+        })
+        .select("id")) as Array<{ id: number | string }>;
+    return rows.map((row) => Number(row.id));
+}
+
+/**
+ * Deletes the demo posts, tags and categories (only those slugs). A merchant's own category nested
+ * under a demo category moves to the top level first, so nothing of theirs is deleted.
+ */
+export async function removeDemoPosts(): Promise<{ posts: number; tags: number; categories: number }> {
+    const postIds = await demoPostIds();
+    if (postIds.length > 0) await ShopPost.query().whereIn("id", postIds).delete();
+    const tags = await ShopPostTag.query()
+        .whereIn("slug", [...DEMO_POST_TAG_SLUGS])
+        .delete();
+    const categories = await ShopPostCategory.query().whereIn("slug", [...DEMO_POST_CATEGORY_SLUGS]);
+    const ids = new Set(categories.map((row) => Number(row.id)));
+    if (ids.size > 0) {
+        await ShopPostCategory.query()
+            .whereIn("parent_id", [...ids])
+            .whereNotIn("id", [...ids])
+            .update({ parent_id: null });
+    }
+    let left = categories;
+    while (left.length > 0) {
+        const parents = new Set(left.map((row) => (row.parentId === null ? null : Number(row.parentId))));
+        const leaves = left.filter((row) => !parents.has(Number(row.id)));
+        await ShopPostCategory.query()
+            .whereIn(
+                "id",
+                leaves.map((row) => Number(row.id)),
+            )
+            .delete();
+        left = left.filter((row) => parents.has(Number(row.id)));
+    }
+    return { posts: postIds.length, tags: Array.isArray(tags) ? tags.length : Number(tags), categories: ids.size };
+}
+
+async function topicProducts(topic: DemoTopic): Promise<TopicProduct[]> {
+    const { pattern, maxPrice } = TOPICS[topic];
+    const rows = (await currentTrx().rawQuery(
+        `SELECT p.id, t.name,
+                (SELECT pi.media_id FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.position LIMIT 1) AS media_id,
+                (SELECT COUNT(*) FROM product_reviews r WHERE r.product_id = p.id) AS reviews
+           FROM products p
+           JOIN product_translations t ON t.product_id = p.id AND t.locale = 'fa'
+          WHERE p.tenant_id = ? AND p.status = 'publish' AND p.deleted_at IS NULL
+            ${maxPrice === undefined ? "" : "AND COALESCE(p.sale_price, p.regular_price) <= ?"}
+            AND (t.name ~* ? OR EXISTS (
+                  SELECT 1 FROM product_category_links l
+                    JOIN product_category_translations ct ON ct.category_id = l.category_id AND ct.locale = 'fa'
+                   WHERE l.product_id = p.id AND ct.name ~* ?))
+          ORDER BY (p.stock_status = 'instock') DESC, reviews DESC, p.id
+          LIMIT ?`,
+        [tenant(), ...(maxPrice === undefined ? [] : [maxPrice]), pattern, pattern, TOPIC_DEPTH],
+    )) as { rows: Array<{ id: string; name: string; media_id: string | null }> };
+    return rows.rows.map((row) => ({
+        id: Number(row.id),
+        name: row.name,
+        mediaId: row.media_id === null ? null : Number(row.media_id),
+    }));
+}
+
+/** Any published products (a topic the shop has nothing for is filled from these). */
+async function anyProducts(): Promise<TopicProduct[]> {
+    const rows = (await currentTrx().rawQuery(
+        `SELECT p.id, t.name,
+                (SELECT pi.media_id FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.position LIMIT 1) AS media_id
+           FROM products p
+           JOIN product_translations t ON t.product_id = p.id AND t.locale = 'fa'
+          WHERE p.tenant_id = ? AND p.status = 'publish' AND p.deleted_at IS NULL
+          ORDER BY (p.stock_status = 'instock') DESC, p.id
+          LIMIT ?`,
+        [tenant(), TOPIC_DEPTH],
+    )) as { rows: Array<{ id: string; name: string; media_id: string | null }> };
+    return rows.rows.map((row) => ({
+        id: Number(row.id),
+        name: row.name,
+        mediaId: row.media_id === null ? null : Number(row.media_id),
+    }));
+}
+
+async function categoryIdFor(topic: DemoTopic): Promise<number | null> {
+    const row = (await currentTrx()
+        .from("product_categories as c")
+        .join("product_category_translations as t", (join) => {
+            join.on("t.category_id", "c.id").andOnVal("t.locale", "fa");
+        })
+        .where("c.tenant_id", tenant())
+        .whereRaw("t.name ~* ?", [TOPICS[topic].pattern])
+        .orderBy("c.id")
+        .select("c.id")
+        .first()) as { id: number | string } | undefined;
+    return row ? Number(row.id) : null;
+}
+
+async function demoCollectionId(): Promise<number | null> {
+    const rows = (await currentTrx()
+        .from("collections")
+        .where("tenant_id", tenant())
+        .where("is_public", true)
+        .select("id", "slug")
+        .orderBy("id")) as Array<{ id: number | string; slug: string }>;
+    const preferred = DEMO_COLLECTION_SLUGS.map((slug) => rows.find((row) => row.slug === slug)).find(Boolean);
+    const row = preferred ?? rows[0];
+    return row ? Number(row.id) : null;
+}
+
+/** Reads the catalog once and answers the content's lookups from memory. */
+async function loadKit(postIds: Map<string, number>, categoryIds: Map<string, number>): Promise<DemoPostKit> {
+    const fallback = await anyProducts();
+    const topics = new Map<DemoTopic, TopicProduct[]>();
+    for (const topic of DEMO_TOPICS) {
+        const found = await topicProducts(topic);
+        topics.set(topic, found.length > 0 ? found : fallback);
+    }
+    const categories = new Map<DemoTopic, number | null>([["charger", await categoryIdFor("charger")]]);
+    const collectionId = await demoCollectionId();
+    const pictureOf = (product: TopicProduct | undefined): DemoPicture | null =>
+        product?.mediaId ? { media_id: product.mediaId, alt: product.name.slice(0, 200) } : null;
+    return {
+        products: (topic, count, skip = 0) => (topics.get(topic) ?? []).slice(skip, skip + count).map((row) => row.id),
+        picture: (topic, index = 0) => pictureOf((topics.get(topic) ?? [])[index]),
+        pictures: (topic, count) =>
+            (topics.get(topic) ?? [])
+                .map(pictureOf)
+                .filter((picture): picture is DemoPicture => picture !== null)
+                .slice(0, count),
+        categoryLink: (topic, fallbackQuery): LinkValue => {
+            const id = categories.get(topic) ?? null;
+            return id === null ? { v: 1, kind: "search", query: fallbackQuery } : { v: 1, kind: "category", id };
+        },
+        product: (id) => (id === undefined ? null : { v: 1, kind: "product", id }),
+        post: (slug) => {
+            const id = postIds.get(slug);
+            return id === undefined ? null : { v: 1, kind: "post", id };
+        },
+        postCategory: (slug) => {
+            const id = categoryIds.get(slug);
+            return id === undefined ? null : { v: 1, kind: "post_category", id };
+        },
+        collectionId,
+    };
+}
+
+/** Finds or creates each demo category (parents first); a merchant's later edits to one are kept. */
+async function upsertCategories(specs: DemoCategorySpec[]): Promise<Map<string, number>> {
+    const ids = new Map<string, number>();
+    for (const spec of specs) {
+        const existing = await ShopPostCategory.query().where("tenant_id", tenant()).where("slug", spec.slug).first();
+        if (existing) {
+            ids.set(spec.slug, Number(existing.id));
+            continue;
+        }
+        const parentId = spec.parent ? (ids.get(spec.parent) ?? null) : null;
+        const category = await createCategory(null, {
+            name: { fa: spec.name },
+            slug: spec.slug,
+            parent_id: parentId,
+            description: { fa: spec.description },
+        });
+        ids.set(spec.slug, Number(category.id));
+    }
+    return ids;
+}
+
+/** Finds or creates each demo tag; a merchant tag with the same folded name is reused (and never deleted by `replace`). */
+async function upsertTags(): Promise<Map<string, number>> {
+    const ids = new Map<string, number>();
+    for (const spec of VOLTA_POST_TAGS) {
+        const existing = await ShopPostTag.query().where("tenant_id", tenant()).where("slug", spec.slug).first();
+        if (existing) {
+            ids.set(spec.slug, Number(existing.id));
+            continue;
+        }
+        const { tag } = await createTag(null, { name: { fa: spec.name }, slug: spec.slug });
+        ids.set(spec.slug, Number(tag.id));
+    }
+    return ids;
+}
+
+/** The shop owner (lowest id) and, when there is one, a staff or admin member: the posts' authors. */
+async function demoAuthors(): Promise<{ owner: number | null; staff: number | null }> {
+    const rows = (await currentTrx()
+        .from("users")
+        .where("tenant_id", tenant())
+        .whereIn("role", [...MEMBER_ROLES])
+        .whereNull("deleted_at")
+        .orderBy("id")
+        .select("id", "role")) as Array<{ id: number | string; role: string }>;
+    const owner = rows.find((row) => row.role === "owner");
+    const staff = rows.find((row) => row.role === "staff") ?? rows.find((row) => row.role === "admin");
+    return { owner: owner ? Number(owner.id) : null, staff: staff ? Number(staff.id) : null };
+}
+
+/** Writes a post's meta as the spec says: excerpt, SEO, cover, author, taxonomy, pin. */
+async function applyMeta(
+    post: ShopPost,
+    spec: DemoPostSpec,
+    kit: DemoPostKit,
+    taxonomy: { categoryIds: number[]; tagIds: number[] },
+    authorId: number | null,
+): Promise<void> {
+    const cover = kit.picture(spec.cover);
+    const fa =
+        translationOf(post, "fa") ?? (await ShopPostTranslation.create({ postId: post.id, locale: "fa", title: spec.title }));
+    fa.merge({
+        excerpt: spec.excerpt,
+        seoTitle: spec.seoTitle ?? null,
+        seoDescription: spec.seoDescription,
+        focusKeyword: spec.focusKeyword ?? null,
+        coverAlt: cover?.alt ?? null,
+    });
+    if (fa.$isDirty) await fa.save();
+
+    const trx = currentTrx();
+    const postId = Number(post.id);
+    await trx.from("shop_post_category_links").where("tenant_id", tenant()).where("post_id", postId).delete();
+    await trx.from("shop_post_tag_links").where("tenant_id", tenant()).where("post_id", postId).delete();
+    if (taxonomy.categoryIds.length > 0) {
+        await trx
+            .table("shop_post_category_links")
+            .insert(
+                taxonomy.categoryIds.map((categoryId) => ({ tenant_id: tenant(), post_id: postId, category_id: categoryId })),
+            );
+    }
+    if (taxonomy.tagIds.length > 0) {
+        await trx
+            .table("shop_post_tag_links")
+            .insert(taxonomy.tagIds.map((tagId) => ({ tenant_id: tenant(), post_id: postId, tag_id: tagId })));
+    }
+
+    post.coverMediaId = cover ? cover.media_id : null;
+    post.authorUserId = authorId === null ? null : authorId;
+    post.primaryCategoryId = taxonomy.categoryIds[0] === undefined ? null : taxonomy.categoryIds[0];
+    post.deletedAt = null;
+    if (spec.pinned && !post.pinned) {
+        const row = (await trx
+            .from("shop_posts")
+            .where("tenant_id", tenant())
+            .where("pinned", true)
+            .max("pin_position as top")
+            .first()) as { top: number | string | null } | undefined;
+        post.pinned = true;
+        post.pinPosition = row?.top === null || row?.top === undefined ? 0 : Number(row.top) + 1;
+    } else if (!spec.pinned && post.pinned) {
+        post.pinned = false;
+        post.pinPosition = null;
+    }
+    if (post.$isDirty) await post.save();
+}
+
+/** Moves a just-published post's dates `days` back, so the blog reads like it was written over weeks. */
+async function backdate(post: ShopPost, version: ShopPostVersion | null, days: number, now: DateTime): Promise<void> {
+    const when = now.minus({ days });
+    if (version) {
+        version.createdAt = when;
+        await version.save();
+    }
+    post.publishedAt = when;
+    post.createdAt = when.minus({ hours: 20 });
+    await post.save();
+}
+
+/**
+ * Writes the body and puts the post in its state. A post that exists already is only re-published
+ * when its body or title changed (an identical publish writes no version), so a re-run is a no-op.
+ */
+async function writeBody(
+    post: ShopPost,
+    spec: DemoPostSpec,
+    kit: DemoPostKit,
+    actorId: number | null,
+    created: boolean,
+    now: DateTime,
+): Promise<void> {
+    const titles = { fa: spec.title, en: null };
+    const build = async (blocks: ReturnType<DemoPostSpec["body"]>): Promise<PostDocument> =>
+        (await validateSubmittedPost(null, { type: "doc", content: blocks }, post.draft)).document;
+    const document = await build(spec.body(kit));
+
+    if (spec.state === "draft") {
+        await writePostDraft(post, document, titles, actorId);
+        return;
+    }
+
+    if (spec.state === "scheduled") {
+        await writePostDraft(post, document, titles, actorId);
+        if (post.publishedVersionId !== null) return;
+        assertPostPublishable(null, post, document);
+        const pending = post.scheduledPublishAt !== null && post.scheduledPublishAt > now;
+        post.scheduledPublishAt = pending ? post.scheduledPublishAt : now.plus({ days: spec.days }).startOf("hour");
+        post.scheduledDocument = document;
+        post.scheduledBy = actorId;
+        if (post.$isDirty) await post.save();
+        return;
+    }
+
+    if (created && spec.earlier) {
+        const first = await build(spec.earlier(kit));
+        await writePostDraft(post, first, titles, actorId);
+        assertPostPublishable(null, post, first);
+        const version = await publishPostDocument(post, first, actorId, { source: "publish" });
+        await backdate(post, version, spec.days, now);
+        await writePostDraft(post, document, titles, actorId);
+        const update = await publishPostDocument(post, document, actorId, { source: "publish", note: "به‌روزرسانی" });
+        if (update) {
+            update.createdAt = now.minus({ days: 2 });
+            await update.save();
+            post.contentUpdatedAt = update.createdAt;
+            await post.save();
+        }
+        return;
+    }
+
+    await writePostDraft(post, document, titles, actorId);
+    assertPostPublishable(null, post, document);
+    const version = await publishPostDocument(post, document, actorId, { source: "publish" });
+    if (created) await backdate(post, version, spec.days, now);
+}
+
+/**
+ * Seeds the demo blog in the current tenant: categories, tags, then the posts (rows and meta first,
+ * so bodies can link to each other, then the bodies, publishes and schedule). Busts the blog's
+ * public reads at the end.
+ */
+export async function seedDemoPosts(
+    options: { replace?: boolean; now?: DateTime; log?: (message: string) => void } = {},
+): Promise<DemoPostsResult> {
+    const now = options.now ?? DateTime.utc();
+    const removed = options.replace ? (await removeDemoPosts()).posts : 0;
+    if (removed > 0) options.log?.(`removed ${removed} demo posts`);
+
+    const categoryIds = await upsertCategories(VOLTA_POST_CATEGORIES);
+    const tagIds = await upsertTags();
+    const authors = await demoAuthors();
+
+    const existing = new Map<string, ShopPost>();
+    for (const id of await demoPostIds()) {
+        const post = await ShopPost.query().where("id", id).firstOrFail();
+        existing.set(post.slug, post);
+    }
+
+    const postIds = new Map<string, number>();
+    const rows: Array<{
+        spec: DemoPostSpec;
+        post: ShopPost;
+        created: boolean;
+        authorId: number | null;
+        taxonomy: { categoryIds: number[]; tagIds: number[] };
+    }> = [];
+    for (const spec of VOLTA_POSTS) {
+        const authorId = spec.author === "staff" ? (authors.staff ?? authors.owner) : authors.owner;
+        const taxonomy = {
+            categoryIds: spec.categories.map((slug) => categoryIds.get(slug)).filter((id): id is number => id !== undefined),
+            tagIds: [...new Set(spec.tags.map((slug) => tagIds.get(slug)).filter((id): id is number => id !== undefined))],
+        };
+        let post = existing.get(spec.slug) ?? null;
+        const created = post === null;
+        if (post === null) {
+            post = await createPost(null, { title: { fa: spec.title }, slug: spec.slug }, authorId);
+        } else {
+            await loadPostDetail(post);
+        }
+        rows.push({ spec, post, created, authorId, taxonomy });
+        postIds.set(spec.slug, Number(post.id));
+    }
+
+    const kit = await loadKit(postIds, categoryIds);
+    for (const { spec, post, authorId, taxonomy } of rows) {
+        await applyMeta(post, spec, kit, taxonomy, authorId);
+    }
+    for (const { spec, post, created, authorId } of rows) {
+        await writeBody(post, spec, kit, authorId, created, now);
+        options.log?.(`${created ? "created" : "kept"} ${spec.slug} (${spec.state})`);
+    }
+
+    const ids = [...postIds.values()];
+    await CacheInvalidation.postsChanged(currentTenantId(), ids, { linkAffecting: true, taxonomyAffecting: true });
+    await CacheInvalidation.postTaxonomyChanged(currentTenantId());
+    return {
+        posts: ids.length,
+        created: rows.filter((row) => row.created).length,
+        categories: categoryIds.size,
+        tags: tagIds.size,
+        removed,
+        postIds: ids,
+    };
+}
