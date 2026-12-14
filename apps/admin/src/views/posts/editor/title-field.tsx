@@ -12,7 +12,7 @@ export interface TitleFieldHandle {
 
 /**
  * The post title over the canvas (blog spec §5.3): an auto-growing `textarea` at 28px that never
- * holds a line break. Enter moves the caret into the body; a pasted line break becomes a space. The
+ * holds a line break. Enter moves the caret into the body (⌘⏎ is left to the publish shortcut); a pasted line break becomes a space. The
  * placeholder title of a fresh post is selected on first focus, so typing replaces it.
  */
 export function TitleField({
@@ -76,7 +76,8 @@ export function TitleField({
             }}
             onChange={(event) => onChange(event.target.value.replace(/[\r\n]+/g, " "))}
             onKeyDown={(event) => {
-                if (event.nativeEvent.isComposing) return;
+                /** ⌘⏎ is the screen's publish shortcut, not a way into the body. */
+                if (event.nativeEvent.isComposing || event.metaKey || event.ctrlKey) return;
                 const node = event.currentTarget;
                 const atEnd = node.selectionStart === node.value.length && node.selectionEnd === node.value.length;
                 if (event.key === "Enter" || (event.key === "ArrowDown" && atEnd)) {

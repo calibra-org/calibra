@@ -416,6 +416,27 @@ describe("PostEditor", () => {
         field.remove();
     });
 
+    it("⌘⏎ opens the publish dialog from the title, but not when the body already took the key", async () => {
+        await render();
+        const dialogOpen = () => document.querySelector("[data-testid=post-publish-confirm]") !== null;
+        const press = async (target: EventTarget, taken: boolean) => {
+            const event = new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true });
+            if (taken) event.preventDefault();
+            await act(async () => {
+                target.dispatchEvent(event);
+            });
+            for (let tick = 0; tick < 20 && !dialogOpen(); tick += 1) {
+                await act(async () => {
+                    await new Promise((resolve) => setTimeout(resolve, 10));
+                });
+            }
+        };
+        await press(byTestId("post-body")!, true);
+        expect(dialogOpen()).toBe(false);
+        await press(byTestId("post-title")!, false);
+        expect(dialogOpen()).toBe(true);
+    });
+
     it("offers «مشاهده در فروشگاه» on the publish toast once the post is live", async () => {
         const open = vi.spyOn(window, "open").mockReturnValue(null);
         await render();

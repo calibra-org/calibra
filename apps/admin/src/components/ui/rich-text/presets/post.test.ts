@@ -299,6 +299,20 @@ describe("post preset document", () => {
         ]);
     });
 
+    it("leaves ⌘⏎ to the publish shortcut and breaks a line on Shift+Enter", () => {
+        const instance = editor({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "متن" }] }] });
+        instance.commands.setTextSelection(3);
+        const mac = /Mac|iP(hone|[oa]d)/.test(navigator.platform);
+        const press = (init: KeyboardEventInit) =>
+            instance.view.someProp("handleKeyDown", (handle) =>
+                handle(instance.view, new KeyboardEvent("keydown", { key: "Enter", ...init })),
+            ) ?? false;
+        expect(press(mac ? { metaKey: true } : { ctrlKey: true })).toBe(false);
+        expect(JSON.stringify(instance.getJSON())).not.toContain("hardBreak");
+        expect(press({ shiftKey: true })).toBe(true);
+        expect(JSON.stringify(instance.getJSON())).toContain("hardBreak");
+    });
+
     it("refuses to nest lists deeper than the server allows", () => {
         const nested = (depth: number): object => ({
             type: "bulletList",

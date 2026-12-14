@@ -61,6 +61,13 @@ function reshapePostNode(extension: AnyExtension): AnyExtension {
             return postBlockquote(extension);
         case "codeBlock":
             return postCodeBlock(extension);
+        case "hardBreak":
+            /** `Mod-Enter` is the editor screen's publish shortcut, so only `Shift-Enter` breaks a line. */
+            return extension.extend({
+                addKeyboardShortcuts() {
+                    return { "Shift-Enter": () => this.editor.commands.setHardBreak() };
+                },
+            });
         default:
             return extension;
     }

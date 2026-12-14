@@ -83,9 +83,11 @@ import { usePostAutosave } from "./use-post-autosave";
 import { usePostPreview } from "./use-post-preview";
 import { postVersionsSheet } from "./versions-sheet-definition";
 
-/** True for ⌘⏎ / Ctrl+Enter. */
+/** True for ⌘⏎ / Ctrl+Enter, when the post body did not already take it (leaving a code block). */
 function isPublishShortcut(event: KeyboardEvent): boolean {
-    return (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key === "Enter";
+    return (
+        !event.defaultPrevented && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key === "Enter"
+    );
 }
 
 /** True for ⌘⇧F / Ctrl+Shift+F (focus mode), when the post body did not already take it. */
