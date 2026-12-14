@@ -1,4 +1,4 @@
-import type { PostDocument } from "@raayti/composer/post";
+import { MAX_PINNED_POSTS, type PostDocument } from "@raayti/composer/post";
 import type { LinkValue } from "@raayti/links";
 import { DateTime } from "luxon";
 
@@ -25,7 +25,6 @@ import {
     validateSubmittedPost,
     writePostDraft,
 } from "#services/posts/post_document_service";
-import { MAX_PINNED_POSTS } from "#services/posts/post_rules";
 import { createPost, loadPostDetail, pinnedPostCount, translationOf } from "#services/posts/post_service";
 import { createCategory, createTag } from "#services/posts/post_taxonomy_service";
 import { currentTenantId, currentTrx } from "#services/tenant_context";

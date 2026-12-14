@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_PINNED_POSTS } from "@raayti/composer/post";
 import type { AdminSchemas } from "@raayti/sdk";
 import type { Locale } from "@raayti/shared/i18n";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -46,9 +47,6 @@ export type AdminPostPreviewToken = Schemas["AdminPostPreviewToken"];
 /** The list's status tabs, in strip order (`all` leaves the trash out; `pinned` is any pinned post). */
 export const POST_TABS = ["all", "published", "scheduled", "draft", "hidden", "pinned", "trash"] as const;
 export type PostTab = (typeof POST_TABS)[number];
-
-/** The most posts that can be pinned at once (the API's `MAX_PINNED_POSTS`): the pinned tab shows them all. */
-export const MAX_PINNED_POSTS = 50;
 
 /**
  * Top-level extras `GET /admin/posts` accepts besides the TableView grammar. Keys are the wire keys

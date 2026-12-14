@@ -1,4 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
+import { MAX_CATEGORIES_PER_POST, MAX_PINNED_POSTS, MAX_TAGS_PER_POST } from "@raayti/composer/post";
 
 import { can } from "#authz/capabilities";
 import { PageFieldException, PageRuleException, StaffRuleException } from "#exceptions/domain_exceptions";
@@ -8,8 +9,9 @@ import { PageFieldException, PageRuleException, StaffRuleException } from "#exce
  * Messages live in `resources/lang/{fa,en}/messages.json` under `posts.*`. The exception classes are
  * the Pages ones (rule errors in the `{ errors: [{ code }] }` envelope, field errors in the VineJS
  * shape with `rule` + `field`); the codes are `E_POST*`. The text caps of a post's fields and its
- * taxonomy (`POST_FIELD_MAX`, `POST_TAXONOMY_FIELD_MAX`, `POST_BULK_MAX`) are in
- * `@raayti/composer/post`, shared with the admin's inputs.
+ * taxonomy and the request count caps (`POST_FIELD_MAX`, `POST_TAXONOMY_FIELD_MAX`, `POST_BULK_MAX`,
+ * `MAX_CATEGORIES_PER_POST`, `MAX_TAGS_PER_POST`, `MAX_PINNED_POSTS`) are in `@raayti/composer/post`,
+ * shared with the admin.
  */
 
 /** Posts per shop, trashed ones included. */
@@ -17,15 +19,6 @@ export const MAX_SHOP_POSTS = 2000;
 
 /** Old slugs a post keeps (each redirects to it); renaming past the cap frees the oldest. */
 export const POST_SLUG_HISTORY_MAX = 3;
-
-/** Categories one post may be filed under. */
-export const MAX_CATEGORIES_PER_POST = 5;
-
-/** Tags one post may carry. */
-export const MAX_TAGS_PER_POST = 20;
-
-/** Pinned posts per shop (the `pins/reorder` cap too). */
-export const MAX_PINNED_POSTS = 50;
 
 /** Categories per shop. */
 export const MAX_POST_CATEGORIES = 200;

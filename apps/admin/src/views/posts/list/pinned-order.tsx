@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_PINNED_POSTS } from "@raayti/composer/post";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -9,7 +10,7 @@ import { DataGridCellDate, DataGridCellEntity, DataGridCellImage } from "#/compo
 import { FileText, Info } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { postPath, postTitle } from "#/lib/posts/post-helpers";
-import { type AdminPostSummary, MAX_PINNED_POSTS, usePinnedPosts, useReorderPins } from "#/lib/queries/posts";
+import { type AdminPostSummary, usePinnedPosts, useReorderPins } from "#/lib/queries/posts";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import { useCan } from "#/lib/shop/shop-context";
 import { PostStatus } from "#/views/posts/shared/post-status";

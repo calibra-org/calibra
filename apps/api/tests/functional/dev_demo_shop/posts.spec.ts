@@ -2,13 +2,12 @@ import ace from "@adonisjs/core/services/ace";
 import testUtils from "@adonisjs/core/services/test_utils";
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
-import { checkPostDocument, postWordCount, type PostDocument } from "@raayti/composer/post";
+import { checkPostDocument, MAX_PINNED_POSTS, postWordCount, type PostDocument } from "@raayti/composer/post";
 import { DateTime } from "luxon";
 
 import DevDemoPosts from "#commands/dev_demo_posts";
 import ProductImage from "#models/product_image";
 import { DEMO_POST_CATEGORY_SLUGS, DEMO_POST_SLUGS, DEMO_POST_TAG_SLUGS } from "#services/dev_demo_shop/posts";
-import { MAX_PINNED_POSTS } from "#services/posts/post_rules";
 import { createImage, createOwner } from "#tests/helpers/composer";
 import { createMember } from "#tests/helpers/members";
 import { insertBarePosts, insertPostCategory, insertPostTag } from "#tests/helpers/posts";

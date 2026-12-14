@@ -173,13 +173,12 @@ describe("post_create", () => {
         expect(postCreate.input.safeParse({ title: "x".repeat(POST_TITLE_MAX + 1) }).success).toBe(false);
     });
 
-    it("mirrors the API's per-post caps and the composer's title cap", () => {
+    it("mirrors the composer's per-post caps and title cap", () => {
         const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-        const rules = read("../../../../api/app/services/posts/post_rules.ts");
-        const constant = (name: string) => Number(new RegExp(`export const ${name} = (\\d+);`).exec(rules)?.[1]);
+        const fields = read("../../../../../packages/composer/src/post/fields.ts");
+        const constant = (name: string) => Number(new RegExp(`export const ${name} = (\\d+);`).exec(fields)?.[1]);
         expect(constant("MAX_CATEGORIES_PER_POST")).toBe(MAX_CATEGORIES_PER_POST);
         expect(constant("MAX_TAGS_PER_POST")).toBe(MAX_TAGS_PER_POST);
-        const fields = read("../../../../../packages/composer/src/post/fields.ts");
         const fieldMax = /export const POST_FIELD_MAX = \{[^}]*?\btitle: (\d+),/.exec(fields);
         expect(Number(fieldMax?.[1])).toBe(POST_TITLE_MAX);
     });

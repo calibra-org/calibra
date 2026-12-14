@@ -1,9 +1,9 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { POST_ID_PATTERN } from "@raayti/composer/post";
+import { MAX_PINNED_POSTS, POST_ID_PATTERN } from "@raayti/composer/post";
 
 import { storefrontConfig } from "#config/storefront";
 import { verifyPostPreviewToken } from "#services/posts/post_preview";
-import { MAX_PINNED_POSTS, postNotFound } from "#services/posts/post_rules";
+import { postNotFound } from "#services/posts/post_rules";
 import {
     loadPostCategory,
     loadPostFeed,

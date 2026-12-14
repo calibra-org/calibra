@@ -1,7 +1,14 @@
-import { POST_BULK_MAX, POST_FIELD_MAX, POST_SLUG_INPUT_MAX } from "@raayti/composer/post";
+import {
+    MAX_CATEGORIES_PER_POST,
+    MAX_PINNED_POSTS,
+    MAX_TAGS_PER_POST,
+    POST_BULK_MAX,
+    POST_FIELD_MAX,
+    POST_SLUG_INPUT_MAX,
+} from "@raayti/composer/post";
 import vine from "@vinejs/vine";
 
-import { MAX_CATEGORIES_PER_POST, MAX_PINNED_POSTS, MAX_TAGS_PER_POST, POST_BULK_ACTIONS } from "#services/posts/post_rules";
+import { POST_BULK_ACTIONS } from "#services/posts/post_rules";
 import { adminPostVersionsView } from "#table_views/admin/post_versions";
 import { adminPostsView } from "#table_views/admin/posts";
 
