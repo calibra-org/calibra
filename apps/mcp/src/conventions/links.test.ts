@@ -37,6 +37,6 @@ describe("dashboard links", () => {
             .filter(([, path]) => !knownShapes.has(normalise(path)))
             .map(([page, path]) => `${page} ${path}`);
         expect(missing).toEqual([]);
-        expect(Object.keys(PENDING_ADMIN_PATHS)).toEqual(["ai", "aiApprovals", "aiApproval", "post"]);
+        expect(Object.keys(PENDING_ADMIN_PATHS)).toEqual(["ai", "aiApprovals", "aiApproval"]);
     });
 });
