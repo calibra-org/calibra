@@ -23,6 +23,15 @@ export interface LeaveGuardApi {
     leave: (navigate: () => void) => Promise<void>;
 }
 
+/** How a page lets the guard try to settle before asking. */
+export interface LeaveGuardOptions {
+    /**
+     * Runs before the question on an in-app link or Back: resolves `true` once the unsaved work is
+     * safe (the post editor's draft saved), and the page then leaves without asking. `false` asks.
+     */
+    settle?: () => Promise<boolean>;
+}
+
 /** The guard's whole state: its API plus the dialog it drives. */
 export interface LeaveGuardController extends LeaveGuardApi {
     /** Armed: the form has unsaved changes. */
@@ -82,12 +91,14 @@ function onSentinel(id: string): boolean {
  * When the form is clean again (saved or discarded) the sentinel is popped, so Back never has a dead
  * step. `window.confirm` is never used: the question is `ConfirmLeaveDialog`.
  */
-export function useLeaveGuardController(when: boolean): LeaveGuardController {
+export function useLeaveGuardController(when: boolean, options: LeaveGuardOptions = {}): LeaveGuardController {
     const id = useId();
     const whenRef = useRef(when);
+    const settleRef = useRef(options.settle);
     useEffect(() => {
         whenRef.current = when;
-    }, [when]);
+        settleRef.current = options.settle;
+    }, [when, options.settle]);
     /** A sentinel of ours sits on the history stack. */
     const pushed = useRef(false);
     /** `leave` is running: every listener stands aside. */
@@ -105,6 +116,13 @@ export function useLeaveGuardController(when: boolean): LeaveGuardController {
             pending.current = resolve;
         });
     }, []);
+
+    /** Settles first when the page can (its unsaved work saved, the leave goes ahead unasked), else asks. */
+    const resolveLeave = useCallback(async (): Promise<boolean> => {
+        const settle = settleRef.current;
+        if (settle !== undefined && (await settle().catch(() => false))) return true;
+        return ask();
+    }, [ask]);
 
     const answer = useCallback((leave: boolean) => {
         const resolve = pending.current;
@@ -141,7 +159,7 @@ export function useLeaveGuardController(when: boolean): LeaveGuardController {
         [popSentinel],
     );
 
-    const confirm = useCallback(() => (whenRef.current ? ask() : Promise.resolve(true)), [ask]);
+    const confirm = useCallback(() => (whenRef.current ? resolveLeave() : Promise.resolve(true)), [resolveLeave]);
 
     /** Arm: push the sentinel. Disarm: pop it again (unless `leave` is already doing so). */
     useEffect(() => {
@@ -167,7 +185,7 @@ export function useLeaveGuardController(when: boolean): LeaveGuardController {
             /** The reader pressed Back off the sentinel: put it back and ask. */
             const state = (window.history.state as Record<string, unknown> | null) ?? {};
             window.history.pushState({ ...state, [GUARD_STATE_KEY]: id }, "", window.location.href);
-            void ask().then((ok) => {
+            void resolveLeave().then((ok) => {
                 if (!ok) return;
                 bypass.current = true;
                 pushed.current = false;
@@ -183,7 +201,7 @@ export function useLeaveGuardController(when: boolean): LeaveGuardController {
             if (anchor === null) return;
             event.preventDefault();
             event.stopPropagation();
-            void ask().then((ok) => {
+            void resolveLeave().then((ok) => {
                 if (ok) void leave(() => anchor.click());
             });
         };
@@ -200,7 +218,7 @@ export function useLeaveGuardController(when: boolean): LeaveGuardController {
             document.removeEventListener("click", onClick, true);
             window.removeEventListener("beforeunload", onBeforeUnload);
         };
-    }, [id, ask, leave]);
+    }, [id, resolveLeave, leave]);
 
     return useMemo(() => ({ when, confirm, leave, dialogOpen, answer }), [when, confirm, leave, dialogOpen, answer]);
 }
@@ -239,7 +257,15 @@ export function LeaveGuardBoundary({ guard, children }: { guard: LeaveGuardContr
  * A standalone guard for forms that are not a `RecordPage` (`<LeaveGuard when={isDirty} />`).
  * Children can reach it with {@link useLeaveGuard}.
  */
-export function LeaveGuard({ when, children }: { when: boolean; children?: ReactNode }) {
-    const guard = useLeaveGuardController(when);
+export function LeaveGuard({
+    when,
+    settle,
+    children,
+}: {
+    when: boolean;
+    settle?: LeaveGuardOptions["settle"];
+    children?: ReactNode;
+}) {
+    const guard = useLeaveGuardController(when, { settle });
     return <LeaveGuardBoundary guard={guard}>{children}</LeaveGuardBoundary>;
 }

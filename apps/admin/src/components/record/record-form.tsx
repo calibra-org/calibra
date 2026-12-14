@@ -212,6 +212,11 @@ export interface UseRecordFormOptions<TValues extends FieldValues> {
     savePristine?: boolean;
     /** Also arm the leave guard while true: unsaved work outside the form (the post editor's autosave queue). */
     holdLeave?: boolean;
+    /**
+     * Saves the {@link holdLeave} work when the operator heads off; `true` once it is safe. While the
+     * form itself is clean, a leave that settles goes ahead without the «تغییرات ذخیره نشده‌اند» question.
+     */
+    settleLeave?: () => Promise<boolean>;
 }
 
 /** {@link RecordFormState} plus what the page needs to wire its `<form>` and leave on its own terms. */
@@ -248,6 +253,7 @@ export function useRecordForm<TValues extends FieldValues>({
     canSave: canSaveOption = true,
     savePristine = false,
     holdLeave = false,
+    settleLeave,
 }: UseRecordFormOptions<TValues>): RecordFormController {
     const t = useTranslations("RecordPage");
     const formId = `record-form-${useId().replace(/:/g, "")}`;
@@ -299,7 +305,7 @@ export function useRecordForm<TValues extends FieldValues>({
     );
 
     const discard = useCallback(() => form.reset(), [form]);
-    const guard = useLeaveGuardController(dirty || holdLeave);
+    const guard = useLeaveGuardController(dirty || holdLeave, { settle: dirty ? undefined : settleLeave });
     const leave = guard.leave;
 
     const submit = useCallback(

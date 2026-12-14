@@ -160,6 +160,8 @@ export function usePostAutosave(options: UsePostAutosaveOptions): PostAutosave {
     const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const bufferTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const inFlight = useRef<Promise<void> | null>(null);
+    /** The editor is gone: a failed final save is not retried (the crash buffer holds it). */
+    const unmounted = useRef(false);
     const runRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
     const clearSaveTimers = useCallback(() => {
@@ -208,7 +210,7 @@ export function usePostAutosave(options: UsePostAutosaveOptions): PostAutosave {
                 if (kind === "conflict") {
                     conflictRef.current = staleInfo(error);
                     setConflict(conflictRef.current);
-                } else if (kind === "offline" || retriable(error)) {
+                } else if (!unmounted.current && (kind === "offline" || retriable(error))) {
                     retryTimer.current = setTimeout(() => void runRef.current(), retryDelay(stateRef.current.attempt));
                 }
             }
@@ -339,13 +341,23 @@ export function usePostAutosave(options: UsePostAutosaveOptions): PostAutosave {
         };
     }, [enabled]);
 
-    useEffect(
-        () => () => {
+    /**
+     * Unmounting with unsaved work (a leave the guard let through, a navigation in code): the last
+     * edits go to the crash buffer at once and one final save starts. A layout cleanup, so it runs
+     * before the editor below unmounts and `read` still sees its text.
+     */
+    useLayoutEffect(() => {
+        unmounted.current = false;
+        return () => {
+            unmounted.current = true;
             clearSaveTimers();
             if (bufferTimer.current !== null) clearTimeout(bufferTimer.current);
-        },
-        [clearSaveTimers],
-    );
+            bufferTimer.current = null;
+            if (optionsRef.current.enabled === false || !hasUnsavedWork(stateRef.current)) return;
+            writeBuffer();
+            if (stateRef.current.status !== "conflict") void runRef.current();
+        };
+    }, [clearSaveTimers, writeBuffer]);
 
     const revision = useCallback(() => revisionRef.current, []);
 

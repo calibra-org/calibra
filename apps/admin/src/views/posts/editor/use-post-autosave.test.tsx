@@ -301,6 +301,33 @@ describe("usePostAutosave", () => {
         view.unmount();
     });
 
+    it("saves the last edits on unmount (a route leave) and keeps them in the crash buffer until the server has them", async () => {
+        const storage = memoryStore();
+        const { save, calls } = controlledSave();
+        const view = mount({ save, storage });
+        view.type("left behind");
+        view.unmount();
+        expect(storage.map.get(KEY)).toMatchObject({ revision: 3, document: doc("left behind") });
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(calls[0]!.body).toMatchObject({ base_revision: 3, document: doc("left behind") });
+        calls[0]!.resolve({ revision: 4, saved_at: null });
+        await flushPromises();
+        expect(storage.map.has(KEY)).toBe(false);
+    });
+
+    it("does not retry a failed save after unmount (the crash buffer holds the edits)", async () => {
+        const storage = memoryStore();
+        const { save, calls } = controlledSave();
+        const view = mount({ save, storage });
+        view.type("offline");
+        view.unmount();
+        calls[0]!.reject(new TypeError("Failed to fetch"));
+        await flushPromises();
+        act(() => vi.advanceTimersByTime(60_000));
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(storage.map.get(KEY)).toMatchObject({ document: doc("offline") });
+    });
+
     it("writes the crash buffer at most once a second and clears it after a save", async () => {
         const storage = memoryStore();
         const { save, calls } = controlledSave();

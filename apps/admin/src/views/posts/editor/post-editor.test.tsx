@@ -27,6 +27,7 @@ const state = vi.hoisted(() => ({
     publish: vi.fn(),
     focusModeChange: null as ((on: boolean) => void) | null,
     uploads: 0,
+    bodyDoc: null as unknown,
     uploadsChange: null as ((count: number) => void) | null,
 }));
 
@@ -72,7 +73,7 @@ vi.mock("#/components/ui/lazy-post-editor", () => ({
         useImperativeHandle(
             editorRef,
             () => ({
-                getDocument: () => value,
+                getDocument: () => state.bodyDoc ?? value,
                 focus: () => {},
                 setFocusMode: state.setFocusMode,
                 pendingUploads: () => state.uploads,
@@ -192,6 +193,7 @@ beforeEach(() => {
     state.previewToken = vi.fn().mockResolvedValue({ url: "https://shop.test/blog/_preview/7?t=abc", expires_at: "x" });
     state.setFocusMode = vi.fn();
     state.uploads = 0;
+    state.bodyDoc = null;
     state.publish = vi.fn().mockImplementation(async () => ({
         post: { ...state.post, ...LIVE, visible: true, has_unpublished_changes: false },
         version: null,
@@ -475,6 +477,44 @@ describe("PostEditor", () => {
         expect(document.body.textContent).toContain(fa.RecordPage.leave.title);
         link.remove();
         open.mockRestore();
+    });
+
+    it("saves the draft and leaves without asking when the operator heads off mid-edit", async () => {
+        await render();
+        const title = byTestId<HTMLTextAreaElement>("post-title")!;
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+        await act(async () => {
+            setter.call(title, "عنوان تازه");
+            title.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        const link = document.createElement("a");
+        link.href = "/posts";
+        const followed = vi.fn((event: MouseEvent) => event.preventDefault());
+        link.addEventListener("click", followed);
+        document.body.append(link);
+        await act(async () => link.click());
+        for (let tick = 0; tick < 50 && followed.mock.calls.length === 0; tick += 1) {
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+            });
+        }
+        expect(state.saveDraft).toHaveBeenCalledWith(expect.objectContaining({ title: { fa: "عنوان تازه" } }));
+        expect(document.body.textContent).not.toContain(fa.RecordPage.leave.title);
+        expect(followed).toHaveBeenCalled();
+        link.remove();
+    });
+
+    it("a navigation that unmounts the editor mid-edit still saves what the body holds", async () => {
+        await render();
+        state.bodyDoc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "تازه" }] }] };
+        const title = byTestId<HTMLTextAreaElement>("post-title")!;
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+        await act(async () => {
+            setter.call(title, "عنوان تازه");
+            title.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        await act(async () => root.render(<p>elsewhere</p>));
+        expect(state.saveDraft).toHaveBeenCalledWith(expect.objectContaining({ document: state.bodyDoc }));
     });
 
     it("offers «مشاهده در فروشگاه» on the publish toast once the post is live", async () => {

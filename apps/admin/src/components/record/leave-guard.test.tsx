@@ -13,10 +13,10 @@ let container: HTMLDivElement;
 let root: Root;
 const onNavigate = vi.fn();
 
-function Harness({ when }: { when: boolean }) {
+function Harness({ when, settle }: { when: boolean; settle?: () => Promise<boolean> }) {
     return (
         <NextIntlClientProvider locale="fa" messages={fa}>
-            <LeaveGuard when={when}>
+            <LeaveGuard when={when} settle={settle}>
                 {/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- the guard listens for raw anchor clicks; a plain <a> is exactly what it must catch */}
                 <a
                     href="/coupons"
@@ -54,8 +54,8 @@ function Harness({ when }: { when: boolean }) {
     );
 }
 
-function render(when: boolean) {
-    act(() => root.render(<Harness when={when} />));
+function render(when: boolean, settle?: () => Promise<boolean>) {
+    act(() => root.render(<Harness when={when} settle={settle} />));
 }
 
 function click(testId: string, init: MouseEventInit = {}) {
@@ -148,6 +148,25 @@ describe("LeaveGuard", () => {
         act(() => leave.click());
         await flush(500);
         expect(onNavigate).toHaveBeenCalledWith("/coupons");
+    });
+
+    it("follows the link without asking once the page settles its unsaved work", async () => {
+        const settle = vi.fn().mockResolvedValue(true);
+        render(true, settle);
+        const event = click("internal");
+        expect(event.defaultPrevented).toBe(true);
+        await flush(500);
+        expect(settle).toHaveBeenCalledTimes(1);
+        expect(dialog()).toBeNull();
+        expect(onNavigate).toHaveBeenCalledWith("/coupons");
+    });
+
+    it("asks when settling fails", async () => {
+        render(true, () => Promise.reject(new Error("offline")));
+        click("internal");
+        await flush();
+        expect(dialog()?.textContent).toContain("تغییرات ذخیره نشده‌اند");
+        expect(onNavigate).not.toHaveBeenCalled();
     });
 
     it("lets external and new-tab links through to their own handlers", () => {

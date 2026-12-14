@@ -322,11 +322,18 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
         toast.add({ title: t("uploadsPending", { count }), timeout: 4000, data: { tone: "warning" } });
         return false;
     }, [t]);
+    /** Heading off with the draft unsaved: save it first, and leave without asking once it lands. */
+    const flushDraft = autosave.flush;
+    const settleLeave = useCallback(
+        async (): Promise<boolean> => (editorRef.current?.pendingUploads() ?? 0) === 0 && (await flushDraft()),
+        [flushDraft],
+    );
     const record = useRecordForm({
         form,
         canSave: !trashed,
         disabledReason: slugReason,
         holdLeave: unsavedBody || uploads > 0,
+        settleLeave,
         fieldOrder: ["slug", `excerpt.${editingLocale}`, `seoTitle.${editingLocale}`, `seoDescription.${editingLocale}`],
         onSubmit: async (next) => {
             await saveMeta(next);
