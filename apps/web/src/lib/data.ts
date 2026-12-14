@@ -3,6 +3,7 @@ import type { StorefrontSchemas } from "@raayti/sdk";
 import { isLocale, type Locale } from "@raayti/shared/i18n";
 import { getLocale } from "next-intl/server";
 import { locale as rootLocale, tenant as rootTenant } from "next/root-params";
+import { connection } from "next/server";
 import { cache } from "react";
 
 import { apiEditor, apiServer, hostTenantRef } from "#/lib/api";
@@ -760,6 +761,11 @@ export const getPostTag = cache(async (id: number): Promise<StorefrontPostTag | 
  */
 export async function getPostPreview(id: number, token: string | null): Promise<StorefrontPost | null> {
     if (!token || token.length > 512) return null;
+    /**
+     * A per-request, uncached read: say so before the SDK call, or Cache Components meets
+     * openapi-fetch's `Math.random()` request id while prerendering and fails the route.
+     */
+    await connection();
     const { tenant, locale } = await requireScope();
     try {
         const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/posts/preview", {
