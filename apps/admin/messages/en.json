@@ -6581,6 +6581,16 @@
             "moveUp": "Move up",
             "moveDown": "Move down",
             "delete": "Delete"
+        },
+        "typography": {
+            "fix": "Fix Persian typography",
+            "fixed": "{count, plural, one {# fix made} other {# fixes made}}",
+            "undo": "Undo",
+            "none": "Nothing to fix"
+        },
+        "paste": {
+            "imported": "{count, plural, one {Image added to the media library} other {# images added to the media library}}",
+            "imageImportFailed": "{count, plural, one {The image could not be loaded from its address; add it from the media library} other {# images could not be loaded from their address; add them from the media library}}"
         }
     },
     "LinkPicker": {

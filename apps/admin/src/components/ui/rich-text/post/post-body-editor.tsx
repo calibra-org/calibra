@@ -4,14 +4,13 @@ import { useEditor, useEditorState } from "@tiptap/react";
 import { useLocale, useTranslations } from "next-intl";
 import { type Ref, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { useMediaByIds } from "#/components/media-library/queries";
+import { useImportMedia, useMediaByIds } from "#/components/media-library/queries";
 import { CONTENT_CLASS, EditorFrame, type EditorOverlayApi, useEditorChrome } from "#/components/ui/rich-text/core/editor-frame";
 import { pendingUploads } from "#/components/ui/rich-text/core/image-node";
-import { cleanPastedHtml } from "#/components/ui/rich-text/core/paste";
 import type { ToolbarBlock } from "#/components/ui/rich-text/core/toolbar";
 import { buildPostExtensions, type PostKeyHandlers, postDocument } from "#/components/ui/rich-text/presets/post";
 import { toast } from "#/components/ui/toast";
-import { AlertTriangle, CodeXml, Info, ListTree, MousePointerClick } from "#/icons";
+import { AlertTriangle, CodeXml, Info, ListTree, MousePointerClick, Wand2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
@@ -19,10 +18,12 @@ import { BlockGutter, type GutterHandlers } from "./block-gutter";
 import { insertButton } from "./button";
 import { insertCallout } from "./callout";
 import { POST_LINK_CODEC } from "./link";
+import { NO_PASTE_HANDLERS, type PasteHandlers } from "./paste";
 import { postReadingMinutes, type PostDocument } from "./post-model";
 import { NO_SLASH_VIEW, type SlashHandlers } from "./slash-menu";
 import { SlashMenuView } from "./slash-menu-view";
 import { hasTocMarker, insertTocMarker } from "./toc-marker";
+import { fixPostTypography } from "./typography-fix";
 
 /** What the editor screen reads from the body editor when it needs to (autosave, publish, preview). */
 export interface PostBodyEditorHandle {
@@ -30,8 +31,10 @@ export interface PostBodyEditorHandle {
     getDocument: () => PostDocument;
     /** Puts the caret in the body (`start`: when Enter leaves the title). */
     focus: (position?: "start" | "end") => void;
-    /** Images still uploading (they are not in {@link getDocument} until they land). */
+    /** Images still uploading or importing (they are not in {@link getDocument} until they land). */
     pendingUploads: () => number;
+    /** Runs the Persian typography fixer over the post, with the undo toast; returns how many fixes it made. */
+    fixTypography: () => number;
 }
 
 export interface PostBodyEditorProps {
@@ -82,7 +85,9 @@ function libraryImageIds(doc: {
  * address. Blocks come from the slash menu (`/`), the gutter's «+» beside each block (whose «⋮⋮»
  * handle drags the block or opens its menu) and the toolbar's «بلوک» menu; `:::` and `[toc]` are
  * shortcuts, `Alt+Shift+↑/↓` moves a block and `Mod+Shift+F` dims all but the block being
- * written. The footer adds the reading time to the word count.
+ * written. A paste from Google Docs, Word or a web page is cleaned, its remote images imported into
+ * the media library and its Arabic letters and digits fixed (`paste.ts`); «اصلاح نگارش فارسی» in the
+ * toolbar's «بیشتر» runs the whole typography fixer. The footer adds the reading time to the word count.
  *
  * Loaded lazily through `LazyPostBodyEditor` (`components/ui/lazy-post-editor.tsx`); nothing in the
  * editor screen imports tiptap.
@@ -105,6 +110,16 @@ export function PostBodyEditor({
     /** Set by the gutter and the slash menu's view once they render; the key maps call through them. */
     const [gutterKeys] = useState<{ current: GutterHandlers }>(() => ({ current: { openMenu: () => false } }));
     const [slashKeys] = useState<{ current: SlashHandlers }>(() => ({ current: NO_SLASH_VIEW.current }));
+    /** Pasted remote images import through the media library; the outcome is one toast per paste. */
+    const importMedia = useImportMedia();
+    const pasteHostRef = useRef<PasteHandlers>(NO_PASTE_HANDLERS.current);
+    /** Built once: the paste calls through it to the current import mutation and translations. */
+    const [pasteHandlers] = useState<{ current: PasteHandlers }>(() => ({
+        current: {
+            importImage: (url, alt) => pasteHostRef.current.importImage(url, alt),
+            onImportsSettled: (result) => pasteHostRef.current.onImportsSettled(result),
+        },
+    }));
     /** Built once: the post's key map calls through it to the current `onFocusTitle` and the gutter. */
     const [postKeys] = useState<{ current: PostKeyHandlers }>(() => ({
         current: { focusTitle: () => focusTitleRef.current?.(), blockMenu: () => gutterKeys.current.openMenu() },
@@ -112,6 +127,23 @@ export function PostBodyEditor({
     useLayoutEffect(() => {
         onDirtyRef.current = onDirty;
         focusTitleRef.current = onFocusTitle;
+        pasteHostRef.current = {
+            importImage: async (url, alt) => {
+                const media = await importMedia.mutateAsync({ url, alt });
+                return { url: media.url, width: media.width, height: media.height, id: media.id };
+            },
+            onImportsSettled: ({ imported, failed }) => {
+                if (failed > 0) {
+                    toast.add({
+                        title: t("paste.imageImportFailed", { count: failed }),
+                        timeout: 6000,
+                        data: { tone: "warning" },
+                    });
+                } else if (imported > 0) {
+                    toast.add({ title: t("paste.imported", { count: imported }), timeout: 3000, data: { tone: "success" } });
+                }
+            },
+        };
     });
 
     const editor = useEditor({
@@ -121,6 +153,7 @@ export function PostBodyEditor({
             keys: chrome.keys,
             postKeys,
             slash: slashKeys,
+            paste: pasteHandlers,
         }),
         content: value,
         editable: !readOnly,
@@ -132,7 +165,6 @@ export function PostBodyEditor({
                 "aria-multiline": "true",
                 "aria-label": t("postContentLabel"),
             },
-            transformPastedHTML: cleanPastedHtml,
             ...chrome.editorProps,
         },
         onUpdate: () => onDirtyRef.current(),
@@ -151,14 +183,40 @@ export function PostBodyEditor({
         if (editor !== null && editor.isEditable === readOnly) editor.setEditable(!readOnly, false);
     }, [editor, readOnly]);
 
+    /** The typography fixer with its toast: how many fixes, and «بازگرداندن» while nothing else changed. */
+    const fixTypography = useCallback((): number => {
+        if (editor === null || !editor.isEditable) return 0;
+        const count = fixPostTypography(editor);
+        if (count === 0) {
+            toast.add({ title: t("typography.none"), timeout: 3000, data: { tone: "info" } });
+            return 0;
+        }
+        const fixed = editor.state.doc;
+        toast.add({
+            title: t("typography.fixed", { count }),
+            timeout: 6000,
+            data: {
+                tone: "success",
+                action: {
+                    label: t("typography.undo"),
+                    onAction: () => {
+                        if (!editor.isDestroyed && editor.state.doc === fixed) editor.commands.undo();
+                    },
+                },
+            },
+        });
+        return count;
+    }, [editor, t]);
+
     useImperativeHandle(
         editorRef,
         () => ({
             getDocument: () => (editor === null ? shownValue.current : postDocument(editor)),
             focus: (position = "start") => editor?.commands.focus(position),
             pendingUploads: () => (editor === null ? 0 : pendingUploads(editor.state.doc)),
+            fixTypography,
         }),
-        [editor],
+        [editor, fixTypography],
     );
 
     const idKey =
@@ -208,6 +266,11 @@ export function PostBodyEditor({
         [t],
     );
 
+    const tools = useMemo<ToolbarBlock[]>(
+        () => [{ id: "typography", label: t("typography.fix"), Icon: Wand2, run: () => fixTypography() }],
+        [t, fixTypography],
+    );
+
     const overlay = useCallback(
         ({ container, pickImage }: EditorOverlayApi) =>
             editor === null || readOnly ? null : (
@@ -237,6 +300,7 @@ export function PostBodyEditor({
             minHeightClass={minHeightClass}
             linkCodec={POST_LINK_CODEC}
             blocks={blocks}
+            tools={tools}
             imageSrc={imageSrc}
             footer={footer}
             readOnly={readOnly}

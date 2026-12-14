@@ -152,6 +152,8 @@ export interface EditorFrameProps {
     linkCodec?: LinkCodec;
     /** The preset's own blocks in the toolbar's «بلوک» menu. */
     blocks?: readonly ToolbarBlock[];
+    /** The preset's commands on the whole text, at the end of the toolbar's «بیشتر». */
+    tools?: readonly ToolbarBlock[];
     /** The address of an image that stores only a media id (see `RichTextUi.imageSrc`). */
     imageSrc?: (attrs: Record<string, unknown>) => string | null;
     /** Extra facts in the footer after the word count (the post's reading time). */
@@ -186,6 +188,7 @@ export function EditorFrame({
     maxHeightClass,
     linkCodec,
     blocks,
+    tools,
     imageSrc,
     footer,
     readOnly = false,
@@ -387,6 +390,7 @@ export function EditorFrame({
                     toolbarRef={toolbarRef}
                     linkCodec={linkCodec}
                     blocks={blocks}
+                    tools={tools}
                     className={cn(
                         "z-10 border-border border-b bg-card dark:bg-field",
                         fullscreen ? "shrink-0 px-3" : cn(STICKY_TOOLBAR, "rounded-t-md"),

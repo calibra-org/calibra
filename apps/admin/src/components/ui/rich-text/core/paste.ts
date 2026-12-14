@@ -19,26 +19,52 @@ import { textAlignOf } from "./model";
  *   another site. Image *files* in the clipboard are uploaded to the media library instead.
  * - Links survive only with an address the sanitizer would keep.
  * - Empty paragraphs (Word's `<p>&nbsp;</p>` spacers) are removed.
+ *
+ * A preset that needs more passes options through {@link cleanPastedHtmlWith}.
  */
 export function cleanPastedHtml(html: string): string {
-    if (html.includes("data-pm-slice")) return html;
+    return cleanPastedHtmlWith(html, {});
+}
+
+/**
+ * {@link cleanPastedHtml} with options. `images: "remote"` (the blog post) keeps `<img>` with an
+ * `http(s)` source and its alt text, where it stands, for the post's paste to import into the
+ * media library; `data:` and every other source still go.
+ */
+export function cleanPastedHtmlWith(html: string, options: CleanPasteOptions): string {
+    if (isEditorCopy(html)) return html;
+    const remoteImages = options.images === "remote";
     const doc = new DOMParser().parseFromString(html, "text/html");
     const body = doc.body;
 
-    removeAll(
-        body,
-        "script, style, meta, link, title, template, noscript, iframe, object, embed, video, audio, svg, picture, img, canvas, form, input, button, select, textarea, colgroup, col",
-    );
+    removeAll(body, remoteImages ? `${DROPPED}, source` : `${DROPPED}, picture, img`);
     removeComments(body);
     convertWordLists(body);
     convertStyledInline(body);
 
     for (const element of Array.from(body.querySelectorAll("*"))) {
-        cleanElement(element);
+        cleanElement(element, remoteImages);
     }
     removeEmptyBlocks(body);
     return body.innerHTML;
 }
+
+export interface CleanPasteOptions {
+    /** `drop` (default): no image survives. `remote`: `http(s)` images stay for an import. */
+    images?: "drop" | "remote";
+}
+
+/** Whether `html` is the editor's own copy (ProseMirror marks it with `data-pm-slice`). */
+export function isEditorCopy(html: string): boolean {
+    return html.includes("data-pm-slice");
+}
+
+/** Elements removed with their content whatever the options. */
+const DROPPED =
+    "script, style, meta, link, title, template, noscript, iframe, object, embed, video, audio, svg, canvas, form, input, button, select, textarea, colgroup, col";
+
+/** An image source the post may import: an absolute `http(s)` address. */
+const REMOTE_IMAGE_SRC = /^https?:\/\/[^\s]+$/i;
 
 /** Plain text → paragraphs (blank-line or line separated), for paste-as-plain-text. */
 export function plainTextToHtml(text: string): string {
@@ -169,9 +195,10 @@ function convertWordLists(root: Element): void {
     }
 }
 
-function cleanElement(source: Element): void {
+function cleanElement(source: Element, remoteImages: boolean): void {
     let element = source;
     if (!element.isConnected) return;
+    if (element.tagName === "IMG") return cleanImage(element, remoteImages);
     const renamed = RENAME[element.tagName];
     if (renamed) element = rename(element, renamed);
     if (element.tagName === "DIV") {
@@ -198,6 +225,16 @@ function cleanElement(source: Element): void {
     if (spans[1]) element.setAttribute("rowspan", spans[1]);
 }
 
+/** An image the post keeps: its `http(s)` source and alt text, nothing else. */
+function cleanImage(element: Element, remoteImages: boolean): void {
+    const src = (element.getAttribute("src") ?? "").trim();
+    if (!remoteImages || !REMOTE_IMAGE_SRC.test(src)) return element.remove();
+    const alt = (element.getAttribute("alt") ?? "").trim();
+    for (const attribute of Array.from(element.attributes)) element.removeAttribute(attribute.name);
+    element.setAttribute("src", src);
+    if (alt !== "") element.setAttribute("alt", alt);
+}
+
 /**
  * A paragraph or heading with nothing but whitespace, `&nbsp;` or a `<br>` in it is spacing, not
  * content (Word's `<p>&nbsp;</p>`, Google Docs' `<br>` between paragraphs); so is a `<br>` sitting
@@ -205,7 +242,7 @@ function cleanElement(source: Element): void {
  */
 function removeEmptyBlocks(root: Element): void {
     for (const element of Array.from(root.querySelectorAll("p, h2, h3, h4"))) {
-        if (element.closest("td, th, li") !== null) continue;
+        if (element.closest("td, th, li") !== null || element.querySelector("img") !== null) continue;
         if ((element.textContent ?? "").replace(/[\s ​]/g, "") === "") element.remove();
     }
     for (const br of Array.from(root.children)) {

@@ -12,6 +12,7 @@ import { FocusDim } from "../post/focus-dim";
 import { PostImage } from "../post/image";
 import { PostInputRules } from "../post/input-rules";
 import { PostLink } from "../post/link";
+import { NO_PASTE_HANDLERS, type PasteHandlers, postPaste } from "../post/paste";
 import { HEADING_LEVELS, POST_LIST_MAX_DEPTH, type PostDocument } from "../post/post-model";
 import { NO_SLASH_VIEW, type SlashHandlers, slashMenu } from "../post/slash-menu";
 import { stripEditorOnly } from "../post/strip-editor-only";
@@ -29,6 +30,8 @@ export interface PostExtensionsOptions extends Omit<CoreExtensionsOptions, "head
     postKeys: { current: PostKeyHandlers };
     /** The slash menu's view (`slash-menu-view.tsx`); without one the menu opens but takes no keys. */
     slash?: { current: SlashHandlers };
+    /** Where a pasted remote image is imported and its outcome reported; without one, every import fails. */
+    paste?: { current: PasteHandlers };
 }
 
 /**
@@ -95,7 +98,8 @@ export function maxListDepth(node: PmNode): number {
 /**
  * The two document limits the schema cannot express. A change that nests lists deeper than
  * {@link POST_LIST_MAX_DEPTH} (Tab, a drop) is refused unless the document already was that deep;
- * a paste is let through (WP8c's paste transform owns pasted structure) and the server reports it.
+ * a paste is let through: the paste transform flattens pasted lists to the limit (`post/paste.ts`),
+ * and a list pasted inside an already nested one is left for the server to report.
  * A second table of contents (pasted, dropped as a copy) is removed, keeping the first, because the
  * server refuses a post with two.
  */
@@ -152,13 +156,15 @@ function postKeys(handlers: { current: PostKeyHandlers }) {
  * (`LinkValue`) and code block (StarterKit's, with a language), plus the callout, the call-to-action
  * button and the table-of-contents marker, under the post's content rules ({@link reshapePostNode}),
  * and the authoring aids: the slash menu, the block handle's hover tracking, block moves
- * (`Alt+Shift+↑/↓`), the block menu key (`Mod+/`), `:::` / `[toc]` shortcuts and focus dimming.
+ * (`Alt+Shift+↑/↓`), the block menu key (`Mod+/`), `:::` / `[toc]` shortcuts, focus dimming and
+ * the paste transform (cleaned HTML, imported remote images, Persian letters and digits fixed).
  * The node and mark names, enums and defaults are the composer's (`post/post-model.ts`, checked by
  * its parity test). The document leaves the editor as JSON through {@link postDocument}.
  */
 export function buildPostExtensions({
     postKeys: keys,
     slash = NO_SLASH_VIEW,
+    paste = NO_PASTE_HANDLERS,
     ...options
 }: PostExtensionsOptions): AnyExtension[] {
     return [
@@ -173,6 +179,7 @@ export function buildPostExtensions({
         QuoteCite,
         PostLimits,
         PostInputRules,
+        postPaste(paste),
         slashMenu(slash),
         BlockHandle,
         FocusDim,

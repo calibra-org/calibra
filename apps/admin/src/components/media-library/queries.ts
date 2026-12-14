@@ -430,6 +430,34 @@ export function useUploadMedia() {
     });
 }
 
+export interface ImportMediaInput {
+    /** The image's address (the API accepts public `https:` only and refuses the rest). */
+    url: string;
+    alt?: string | null;
+}
+
+/**
+ * Import an image from an address into the library (`POST media/import`: the API downloads it and
+ * stores it like an upload). The blog post's paste uses it for images pasted from another site.
+ */
+export function useImportMedia() {
+    const queryClient = useQueryClient();
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    return useMutation<AdminMedia, Error, ImportMediaInput>({
+        mutationFn: async ({ url, alt }) => {
+            const body = alt ? { url, alt } : { url };
+            const payload = await apiMutate<MediaResourceEnvelope>("POST", "media/import", { shop, locale, body });
+            return toAdminMedia(payload.data);
+        },
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+            void queryClient.invalidateQueries({ queryKey: MONTHS_KEY });
+            void queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
+        },
+    });
+}
+
 interface OverviewWire {
     total: number;
     images: number;

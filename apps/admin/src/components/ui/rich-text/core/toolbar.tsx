@@ -170,6 +170,8 @@ export interface ToolbarProps {
     linkCodec?: LinkCodec;
     /** The preset's own blocks, offered from a «بلوک» menu in the insert group (and «بیشتر»). */
     blocks?: readonly ToolbarBlock[];
+    /** The preset's own commands on the whole text (the post's typography fixer), always in «بیشتر». */
+    tools?: readonly ToolbarBlock[];
 }
 
 /**
@@ -195,6 +197,7 @@ export const Toolbar = memo(function Toolbar({
     className,
     linkCodec,
     blocks = NO_BLOCKS,
+    tools = NO_BLOCKS,
 }: ToolbarProps) {
     const t = useTranslations("RichTextEditor");
     const [visible, setVisible] = useState<Set<GroupId>>(() => new Set(GROUPS));
@@ -494,6 +497,7 @@ export const Toolbar = memo(function Toolbar({
                     onUploadImage={onUploadImage}
                     onPastePlain={onPastePlain}
                     blocks={blocks}
+                    tools={tools}
                 />
                 <ToolButton
                     label={fullscreen ? t("exitFullscreen") : t("fullscreen")}
@@ -575,9 +579,10 @@ interface OverflowMenuProps {
     onUploadImage: () => void;
     onPastePlain: () => void;
     blocks: readonly ToolbarBlock[];
+    tools: readonly ToolbarBlock[];
 }
 
-/** «بیشتر»: the groups that did not fit, then paste-as-plain-text (always here). */
+/** «بیشتر»: the groups that did not fit, then paste-as-plain-text and the preset's tools (always here). */
 function OverflowMenu({
     editor,
     state,
@@ -588,6 +593,7 @@ function OverflowMenu({
     onUploadImage,
     onPastePlain,
     blocks,
+    tools,
 }: OverflowMenuProps) {
     const t = useTranslations("RichTextEditor");
     const has = (id: GroupId) => folded.includes(id);
@@ -800,6 +806,13 @@ function OverflowMenu({
             </DropdownMenuItem>
         </DropdownMenuGroup>,
     );
+    if (tools.length > 0) {
+        sections.push(
+            <DropdownMenuGroup key="tools">
+                <BlockItems editor={editor} blocks={tools} disabled={disabled} />
+            </DropdownMenuGroup>,
+        );
+    }
 
     return (
         <DropdownMenu>

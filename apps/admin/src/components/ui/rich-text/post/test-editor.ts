@@ -3,6 +3,7 @@ import { Editor } from "@tiptap/react";
 import type { EditorKeyHandlers } from "../core/extensions";
 import { buildPostExtensions, type PostKeyHandlers } from "../presets/post";
 
+import type { PasteHandlers } from "./paste";
 import type { PostDocument } from "./post-model";
 import type { SlashHandlers } from "./slash-menu";
 
@@ -16,6 +17,7 @@ const KEYS: { current: EditorKeyHandlers } = {
 export interface TestEditorOptions {
     postKeys?: Partial<PostKeyHandlers>;
     slash?: { current: SlashHandlers };
+    paste?: { current: PasteHandlers };
 }
 
 /**
@@ -42,6 +44,7 @@ export function testEditor(content: PostDocument, options: TestEditorOptions = {
             keys: KEYS,
             postKeys: { current: { focusTitle: () => undefined, ...options.postKeys } },
             slash: options.slash,
+            paste: options.paste,
         }),
         content,
     });
