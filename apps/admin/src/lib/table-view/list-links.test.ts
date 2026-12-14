@@ -11,7 +11,17 @@ import { describe, expect, it } from "vitest";
 const SRC = join(process.cwd(), "src");
 
 /** Every list route `ListRoute` names. A string literal that starts with one of them and a `?` is a hand-built list link. */
-const LIST_ROUTES = ["/orders", "/products", "/products/reviews", "/customers", "/coupons", "/returns", "/pages", "/tax/rates"];
+const LIST_ROUTES = [
+    "/orders",
+    "/products",
+    "/products/reviews",
+    "/customers",
+    "/coupons",
+    "/returns",
+    "/pages",
+    "/posts",
+    "/tax/rates",
+];
 
 /** Record params lists never read: the legacy spellings each list now translates on load. */
 const LEGACY_PARAMS = ["product", "customer_id", "coupon", "class"];

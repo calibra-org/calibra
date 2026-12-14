@@ -8695,6 +8695,177 @@
             "expand": "Expand"
         }
     },
+    "Posts": {
+        "title": "Posts",
+        "subtitle": "Your shop's blog: buying guides, product stories, news and how-tos.",
+        "untitled": "Untitled post",
+        "search": "Search titles or addresses…",
+        "refresh": "Refresh view",
+        "tabsLabel": "Post status",
+        "tabs": {
+            "all": "All",
+            "published": "Published",
+            "scheduled": "Scheduled",
+            "draft": "Drafts",
+            "hidden": "Hidden",
+            "pinned": "Pinned",
+            "trash": "Trash"
+        },
+        "status": {
+            "published": "Published",
+            "hidden": "Hidden",
+            "draft": "Draft",
+            "scheduled": "Scheduled",
+            "trashed": "In trash"
+        },
+        "scheduledFor": "Publishes {date}",
+        "unpublishedChanges": "Unpublished changes",
+        "pinnedBadge": "Pinned",
+        "table": {
+            "title": "Post",
+            "status": "Status",
+            "categories": "Categories",
+            "moreCategories": "+{count}",
+            "author": "Author",
+            "published": "Published",
+            "updated": "Updated",
+            "actions": "Actions",
+            "actionsFor": "Actions for “{title}”"
+        },
+        "filters": {
+            "category": "Category",
+            "tag": "Tag",
+            "author": "Author"
+        },
+        "actions": {
+            "duplicate": "Duplicate",
+            "pin": "Pin",
+            "unpin": "Unpin",
+            "trash": "Move to trash",
+            "restore": "Restore",
+            "deletePermanently": "Delete permanently"
+        },
+        "sort": {
+            "asc": "Ascending",
+            "desc": "Descending",
+            "hide": "Hide column"
+        },
+        "toolbar": {
+            "clearAll": "Clear all",
+            "clearFilter": "Remove",
+            "viewOptions": "View",
+            "columns": "Columns",
+            "density": "Density",
+            "densityComfortable": "Comfortable",
+            "densityCozy": "Cozy",
+            "densityCompact": "Compact"
+        },
+        "bulk": {
+            "selectedCount": "{count} selected",
+            "selectAll": "Select every post on this page",
+            "selectRow": "Select “{title}”",
+            "clear": "Clear selection",
+            "actions": {
+                "publish": "Publish",
+                "unpublish": "Hide from the store",
+                "add_category": "Add category",
+                "add_tag": "Add tag",
+                "trash": "Move to trash",
+                "restore": "Restore",
+                "delete": "Delete permanently"
+            },
+            "publishTitle": "{count, plural, one {Publish # post?} other {Publish # posts?}}",
+            "publishBody": "Each post's latest draft goes live now. Hidden posts are shown again.",
+            "trashTitle": "{count, plural, one {Move # post to the trash?} other {Move # posts to the trash?}}",
+            "trashBody": "Shoppers can no longer open them, their schedules and pins are cleared, and links to them stop showing on the store. You can restore them from the trash.",
+            "deleteTitle": "{count, plural, one {Delete # post permanently?} other {Delete # posts permanently?}}",
+            "deleteBody": "This can't be undone. The posts, their versions and their addresses are deleted. A post something still links to is not deleted.",
+            "categoryTitle": "Add a category to posts",
+            "categoryBody": "{count, plural, one {The category is added to # selected post. Its current categories stay.} other {The category is added to # selected posts. Their current categories stay.}}",
+            "categoryPlaceholder": "Choose a category",
+            "categorySearch": "Search categories…",
+            "categoryEmpty": "No categories found",
+            "tagTitle": "Add a tag to posts",
+            "tagBody": "{count, plural, one {The tag is added to # selected post. Its current tags stay.} other {The tag is added to # selected posts. Their current tags stay.}}",
+            "tagPlaceholder": "Choose a tag",
+            "tagSearch": "Search tags…",
+            "tagEmpty": "No tags found",
+            "apply": "Add",
+            "done": {
+                "publish": "{count, plural, one {# post published} other {# posts published}}",
+                "unpublish": "{count, plural, one {# post hidden from the store} other {# posts hidden from the store}}",
+                "add_category": "{count, plural, one {Category added to # post} other {Category added to # posts}}",
+                "add_tag": "{count, plural, one {Tag added to # post} other {Tag added to # posts}}",
+                "trash": "{count, plural, one {# post moved to the trash} other {# posts moved to the trash}}",
+                "restore": "{count, plural, one {# post restored} other {# posts restored}}",
+                "delete": "{count, plural, one {# post deleted permanently} other {# posts deleted permanently}}"
+            },
+            "nothingDone": "No posts changed",
+            "skipped": "{count, plural, one {# skipped: {reason}} other {# skipped: {reason}}}",
+            "reasons": {
+                "needsAdmin": "only a shop admin can change a published or scheduled post",
+                "linked": "still linked from other places",
+                "neverPublished": "never published",
+                "notPublishable": "not ready to publish yet (complete its title or body)",
+                "trashed": "in the trash",
+                "notTrashed": "not in the trash",
+                "notFound": "no longer exists",
+                "tooManyCategories": "has the most categories a post can have",
+                "tooManyTags": "has the most tags a post can have",
+                "other": "unchanged"
+            },
+            "failed": "The bulk action failed. Nothing changed."
+        },
+        "pinned": {
+            "hint": "Pinned posts show at the top of the shop's blog, in this order. Drag rows to change it.",
+            "readOnly": "A shop admin sets the order of pinned posts.",
+            "limit": "{count} of {max} pins",
+            "emptyTitle": "No pinned posts",
+            "emptyBody": "Choose “Pin” from a post's menu to keep it at the top of the blog."
+        },
+        "pagination": {
+            "rowsPerPage": "Rows per page",
+            "showing": "Showing {from}–{to} of {total}",
+            "selectedOf": "{selected} of {total} selected",
+            "first": "First",
+            "previous": "Previous",
+            "next": "Next",
+            "last": "Last",
+            "pageOf": "Page {page} of {lastPage}"
+        },
+        "empty": {
+            "title": "Write your first post",
+            "body": "Buying guides, product stories and shop news bring shoppers from search to your store.",
+            "filteredTitle": "No posts found.",
+            "filteredBody": "Try another search, filter or tab.",
+            "trashTitle": "The trash is empty",
+            "trashBody": "Posts you move to the trash stay here until you restore or delete them permanently."
+        },
+        "dialogs": {
+            "trashTitle": "Move “{title}” to the trash?",
+            "trashBody": "Shoppers can no longer open it, and its schedule and pin are cleared. You can restore it from the trash.",
+            "trashConfirm": "Move to trash",
+            "deleteTitle": "Delete “{title}” permanently?",
+            "deleteBody": "This can't be undone. The post, its versions and its addresses are deleted.",
+            "deleteConfirm": "Delete permanently",
+            "deleteLinked": "{places} still links to this post. Remove those links first."
+        },
+        "feedback": {
+            "duplicated": "Copy created as a hidden draft",
+            "duplicateFailed": "Couldn't duplicate the post",
+            "trashed": "Post moved to the trash",
+            "trashFailed": "Couldn't move the post to the trash",
+            "restored": "Post restored",
+            "restoreFailed": "Couldn't restore the post",
+            "deleted": "Post deleted permanently",
+            "deleteFailed": "Couldn't delete the post",
+            "pinned": "Post pinned",
+            "unpinned": "Post unpinned",
+            "pinFailed": "The pin didn't change"
+        },
+        "errorTitle": "Couldn't load posts.",
+        "errorRetry": "Try again"
+    },
     "OrdersMap": {
         "title": "Regional orders",
         "topProductsLabel": "Top products",

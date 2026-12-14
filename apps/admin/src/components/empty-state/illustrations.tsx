@@ -28,6 +28,7 @@ export const EMPTY_ILLUSTRATION_NAMES = [
     "shipping",
     "location",
     "pages",
+    "posts",
     "reviews",
     "messages",
     "payments",
@@ -207,6 +208,23 @@ export const EMPTY_ILLUSTRATIONS: Record<EmptyIllustrationName, IllustrationDef>
                 <rect x="62" y="54" width="36" height="4" rx="2" className={S} stroke="none" />
                 <rect x="62" y="62" width="28" height="4" rx="2" className={S} stroke="none" />
                 <rect x="62" y="72" width="24" height="14" rx="2" className={a} />
+            </>
+        ),
+    },
+    /** An open magazine: a picture and a headline on the right page, text lines on the left. */
+    posts: {
+        draw: ({ a }) => (
+            <>
+                <path d="M80 36c-9-5-22-6-34-4v58c12-2 25-1 34 4Z" className={P} strokeLinejoin="round" />
+                <path d="M80 36c9-5 22-6 34-4v58c-12-2-25-1-34 4Z" className={P} strokeLinejoin="round" />
+                <path d="M80 36v58" className={S} />
+                <rect x="86" y="40" width="22" height="16" rx="2" className={a} />
+                <rect x="86" y="62" width="22" height="4" rx="2" className={S} stroke="none" />
+                <rect x="86" y="70" width="16" height="4" rx="2" className={S} stroke="none" />
+                <rect x="52" y="44" width="22" height="4" rx="2" className={S} stroke="none" />
+                <rect x="52" y="54" width="18" height="4" rx="2" className={S} stroke="none" />
+                <rect x="52" y="64" width="22" height="4" rx="2" className={S} stroke="none" />
+                <rect x="52" y="74" width="14" height="4" rx="2" className={S} stroke="none" />
             </>
         ),
     },

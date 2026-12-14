@@ -22,12 +22,14 @@ export type TeamInvitation = AdminSchemas["schemas"]["TeamInvitation"];
 const MEMBERS = ["admin", "team", "members"] as const;
 const INVITATIONS = ["admin", "team", "invitations"] as const;
 
-export function useTeamMembers() {
+/** `enabled: false` for a member without `team.manage` (the list is admin-only, and a 403 would reload the page). */
+export function useTeamMembers(enabled = true) {
     const locale = useLocale() as Locale;
     return useQuery<{ data: TeamMember[] }, Error, TeamMember[]>({
         queryKey: [...MEMBERS, { locale }],
         queryFn: () => apiGet("team/members", { locale }),
         select: (payload) => payload.data,
+        enabled,
     });
 }
 
