@@ -4637,6 +4637,275 @@ export class ShopPageSchema extends BaseModel {
   declare visible: boolean
 }
 
+export class ShopPostCategorySchema extends BaseModel {
+  static $columns = ['coverMediaId', 'createdAt', 'id', 'noindex', 'parentId', 'position', 'slug', 'tenantId', 'updatedAt'] as const
+  $columns = ShopPostCategorySchema.$columns
+  @column()
+  declare coverMediaId: bigint | number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare noindex: boolean
+  @column()
+  declare parentId: bigint | number | null
+  @column()
+  declare position: number
+  @column()
+  declare slug: string
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class ShopPostCategoryLinkSchema extends BaseModel {
+  static $columns = ['categoryId', 'postId', 'tenantId'] as const
+  $columns = ShopPostCategoryLinkSchema.$columns
+  @column()
+  declare categoryId: bigint | number
+  @column({ isPrimary: true })
+  declare postId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class ShopPostCategorySlugSchema extends BaseModel {
+  static $columns = ['categoryId', 'createdAt', 'id', 'slug', 'tenantId'] as const
+  $columns = ShopPostCategorySlugSchema.$columns
+  @column()
+  declare categoryId: bigint | number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare slug: string
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class ShopPostCategoryTranslationSchema extends BaseModel {
+  static $columns = ['categoryId', 'createdAt', 'description', 'id', 'locale', 'name', 'seoDescription', 'seoTitle', 'tenantId', 'updatedAt'] as const
+  $columns = ShopPostCategoryTranslationSchema.$columns
+  @column()
+  declare categoryId: bigint | number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare name: string
+  @column()
+  declare seoDescription: string | null
+  @column()
+  declare seoTitle: string | null
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class ShopPostSlugSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'postId', 'slug', 'tenantId'] as const
+  $columns = ShopPostSlugSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare postId: bigint | number
+  @column()
+  declare slug: string
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class ShopPostTagLinkSchema extends BaseModel {
+  static $columns = ['postId', 'tagId', 'tenantId'] as const
+  $columns = ShopPostTagLinkSchema.$columns
+  @column({ isPrimary: true })
+  declare postId: bigint | number
+  @column()
+  declare tagId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class ShopPostTagTranslationSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'locale', 'name', 'tagId', 'tenantId', 'updatedAt'] as const
+  $columns = ShopPostTagTranslationSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare name: string
+  @column()
+  declare tagId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class ShopPostTagSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'slug', 'tenantId', 'updatedAt'] as const
+  $columns = ShopPostTagSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare slug: string
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class ShopPostTranslationSchema extends BaseModel {
+  static $columns = ['coverAlt', 'createdAt', 'excerpt', 'focusKeyword', 'id', 'locale', 'postId', 'seoDescription', 'seoTitle', 'tenantId', 'title', 'updatedAt'] as const
+  $columns = ShopPostTranslationSchema.$columns
+  @column()
+  declare coverAlt: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare excerpt: string | null
+  @column()
+  declare focusKeyword: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare postId: bigint | number
+  @column()
+  declare seoDescription: string | null
+  @column()
+  declare seoTitle: string | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class ShopPostVersionSchema extends BaseModel {
+  static $columns = ['authorName', 'createdAt', 'document', 'documentHash', 'excerptAutoEn', 'excerptAutoFa', 'hasEn', 'id', 'note', 'number', 'postId', 'productIds', 'publishedBy', 'readingMinutes', 'restoredFromId', 'source', 'tenantId', 'titleEn', 'titleFa', 'wordCount'] as const
+  $columns = ShopPostVersionSchema.$columns
+  @column()
+  declare authorName: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare document: any
+  @column()
+  declare documentHash: string
+  @column()
+  declare excerptAutoEn: string | null
+  @column()
+  declare excerptAutoFa: string | null
+  @column()
+  declare hasEn: boolean
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare note: string | null
+  @column()
+  declare number: number
+  @column()
+  declare postId: bigint | number
+  @column()
+  declare productIds: any
+  @column()
+  declare publishedBy: bigint | number | null
+  @column()
+  declare readingMinutes: number
+  @column()
+  declare restoredFromId: bigint | number | null
+  @column()
+  declare source: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare titleEn: string | null
+  @column()
+  declare titleFa: string | null
+  @column()
+  declare wordCount: number
+}
+
+export class ShopPostSchema extends BaseModel {
+  static $columns = ['authorUserId', 'contentUpdatedAt', 'coverMediaId', 'createdAt', 'createdBy', 'deletedAt', 'draft', 'draftHash', 'draftRevision', 'draftSavedAt', 'id', 'noindex', 'ogImageId', 'pinPosition', 'pinned', 'primaryCategoryId', 'publishedAt', 'publishedVersionId', 'readingMinutes', 'scheduledBy', 'scheduledDocument', 'scheduledPublishAt', 'slug', 'tenantId', 'updatedAt', 'updatedBy', 'visible', 'wordCount'] as const
+  $columns = ShopPostSchema.$columns
+  @column()
+  declare authorUserId: bigint | number | null
+  @column.dateTime()
+  declare contentUpdatedAt: DateTime | null
+  @column()
+  declare coverMediaId: bigint | number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdBy: bigint | number | null
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column()
+  declare draft: any
+  @column()
+  declare draftHash: string
+  @column()
+  declare draftRevision: number
+  @column.dateTime()
+  declare draftSavedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare noindex: boolean
+  @column()
+  declare ogImageId: bigint | number | null
+  @column()
+  declare pinPosition: number | null
+  @column()
+  declare pinned: boolean
+  @column()
+  declare primaryCategoryId: bigint | number | null
+  @column.dateTime()
+  declare publishedAt: DateTime | null
+  @column()
+  declare publishedVersionId: bigint | number | null
+  @column()
+  declare readingMinutes: number | null
+  @column()
+  declare scheduledBy: bigint | number | null
+  @column()
+  declare scheduledDocument: any | null
+  @column.dateTime()
+  declare scheduledPublishAt: DateTime | null
+  @column()
+  declare slug: string
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedBy: bigint | number | null
+  @column()
+  declare visible: boolean
+  @column()
+  declare wordCount: number | null
+}
+
 export class SignupHandoffTokenSchema extends BaseModel {
   static $columns = ['consumedAt', 'consumedIp', 'createdAt', 'expiresAt', 'id', 'tenantId', 'tokenHash', 'userId'] as const
   $columns = SignupHandoffTokenSchema.$columns

@@ -21,8 +21,14 @@ export const CAPABILITY_MIN_ROLE = {
     "customers.impersonate": "admin",
     /** Coupons, segments, the message delivery log. */
     "marketing.manage": "staff",
-    /** Pages and media. */
+    /** Pages, posts, post taxonomy and media. */
     "content.manage": "staff",
+    /**
+     * Anything that changes what shoppers see of the blog: publish, schedule, unschedule, visibility,
+     * version restore, pin order, trash of a live or scheduled post, and live-affecting meta on one.
+     * Staff write drafts; an admin publishes.
+     */
+    "posts.publish": "admin",
     /** The storefront Composer (theme and banners included) and templates. */
     "design.manage": "admin",
     /** Settings reads without secrets that day-to-day screens need. */
