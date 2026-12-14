@@ -68,7 +68,7 @@ function link(kind: LinkKind, fields: Record<string, unknown>): LinkValue {
 /** Builds a target for an entity row, with its storefront path on the shop's template. */
 function entityTarget(
     context: KindContext,
-    kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page" | "post",
+    kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page" | "post" | "post_category",
     row: { id: number; label: string; slug: string; published: boolean; secondary?: string | null; thumbnail?: string | null },
     extra: Partial<LinkTarget> = {},
 ): ResolvedTarget {
@@ -614,6 +614,94 @@ const postKind: ServerLinkKind = {
     },
 };
 
+/* -------------------------------------------------------------------------------------------------
+ * Blog categories (`shop_post_categories`)
+ * -----------------------------------------------------------------------------------------------*/
+
+interface PostCategoryRow {
+    id: number | string;
+    slug: string;
+    name: string | null;
+    fa_name: string | null;
+    parent_name: string | null;
+    parent_fa_name: string | null;
+}
+
+/** Categories with their name in the request locale, the Persian name and their parent's names (the chip's secondary). */
+function postCategoryQuery(context: KindContext) {
+    return context.trx
+        .from("shop_post_categories as c")
+        .leftJoin("shop_post_category_translations as t", (join) =>
+            join.on("t.category_id", "c.id").andOnVal("t.locale", context.locale),
+        )
+        .leftJoin("shop_post_category_translations as f", (join) => join.on("f.category_id", "c.id").andOnVal("f.locale", "fa"))
+        .leftJoin("shop_post_categories as p", (join) => join.on("p.id", "c.parent_id").andOn("p.tenant_id", "c.tenant_id"))
+        .leftJoin("shop_post_category_translations as pt", (join) =>
+            join.on("pt.category_id", "p.id").andOnVal("pt.locale", context.locale),
+        )
+        .leftJoin("shop_post_category_translations as pf", (join) =>
+            join.on("pf.category_id", "p.id").andOnVal("pf.locale", "fa"),
+        )
+        .where("c.tenant_id", context.tenantId)
+        .select("c.id", "c.slug", "t.name", "f.name as fa_name", "pt.name as parent_name", "pf.name as parent_fa_name");
+}
+
+/**
+ * A blog category target. Every category has an archive page (an empty one shows the blog's empty
+ * state), so a category that still exists is always `published`; a deleted one is simply not found.
+ */
+function postCategoryTarget(context: KindContext, row: PostCategoryRow): ResolvedTarget {
+    return entityTarget(context, "post_category", {
+        id: Number(row.id),
+        label: row.name || row.fa_name || row.slug,
+        slug: row.slug,
+        published: true,
+        secondary: row.parent_name || row.parent_fa_name || null,
+    });
+}
+
+const postCategoryKind: ServerLinkKind = {
+    kind: "post_category",
+    async search(context, tokens, limit) {
+        const match = tokenClauses("s.name || ' ' || c.slug", tokens);
+        const rows = (await postCategoryQuery(context)
+            .whereExists((sub) =>
+                sub
+                    .from("shop_post_category_translations as s")
+                    .whereColumn("s.category_id", "c.id")
+                    .whereRaw(match.sql, match.bindings),
+            )
+            .orderByRaw("c.parent_id is not null")
+            .orderBy("c.position", "asc")
+            .orderBy("c.id", "asc")
+            .limit(limit)) as PostCategoryRow[];
+        return rows.map((row) => postCategoryTarget(context, row));
+    },
+    /** Top-level categories first, in the merchant's order. */
+    async suggest(context, limit) {
+        const rows = (await postCategoryQuery(context)
+            .orderByRaw("c.parent_id is not null")
+            .orderBy("c.position", "asc")
+            .orderBy("c.id", "asc")
+            .limit(limit)) as PostCategoryRow[];
+        return rows.map((row) => postCategoryTarget(context, row));
+    },
+    async resolve(context, ids) {
+        const rows = (await postCategoryQuery(context).whereIn("c.id", ids)) as PostCategoryRow[];
+        return new Map(rows.map((row) => [Number(row.id), postCategoryTarget(context, row)]));
+    },
+    /** A current or old slug → the category id. */
+    async lookup(context, slug) {
+        const row = (await context.trx
+            .from("shop_post_category_slugs")
+            .where("tenant_id", context.tenantId)
+            .where("slug", slug)
+            .select("category_id")
+            .first()) as { category_id: number | string } | null;
+        return row ? Number(row.category_id) : null;
+    },
+};
+
 /** The shop pages worth linking to, in the order the picker suggests them. */
 const SUGGESTED_PAGES: PageKey[] = [
     "home",
@@ -703,6 +791,7 @@ export const SERVER_LINK_KINDS: Partial<Record<LinkKind, ServerLinkKind>> = {
     page: pageKind,
     shop_page: shopPageKind,
     post: postKind,
+    post_category: postCategoryKind,
 };
 
 /** Suggestion budget per kind when nothing is typed and no filter is set. */
@@ -714,4 +803,5 @@ export const SUGGEST_LIMITS: Partial<Record<LinkKind, number>> = {
     brand: 6,
     shop_page: 8,
     post: 6,
+    post_category: 4,
 };
