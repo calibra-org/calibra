@@ -1,4 +1,40 @@
 {
+    "heading": "Blog",
+    "subtitle": "Buying guides, tips and news from the shop",
+    "allPosts": "All posts",
+    "pinned": "Featured",
+    "readMore": "Read more",
+    "readingTime": "{minutes} min read",
+    "by": "By {name}",
+    "published": "Published {date}",
+    "updated": "Updated {date}",
+    "toc": "In this post",
+    "tags": "Tags",
+    "related": "Related posts",
+    "postNav": "More posts",
+    "prev": "Previous post",
+    "next": "Next post",
+    "pageOf": "Page {page}",
+    "rss": "RSS feed",
+    "share": {
+        "title": "Share",
+        "telegram": "Share on Telegram",
+        "whatsapp": "Share on WhatsApp",
+        "x": "Share on X",
+        "copyLink": "Copy link",
+        "copied": "Link copied",
+        "copyFailed": "Could not copy; take the link from the address bar."
+    },
+    "empty": {
+        "title": "No posts yet",
+        "body": "Guides and news from the shop will appear here soon.",
+        "action": "Go to the shop"
+    },
+    "preview": {
+        "title": "Post preview",
+        "notice": "This is a preview of the draft; shoppers do not see it.",
+        "expired": "This preview link is invalid or has expired. Open a new preview from the dashboard."
+    },
     "body": {
         "table": "Table",
         "anchor": "Link to “{heading}”",

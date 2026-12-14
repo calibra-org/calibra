@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+
+import { postIdParam } from "#/lib/blog/params";
+import { postMetadata } from "#/lib/blog/seo";
+import { getPostProducts, getPublishedPost, getShopOrigin } from "#/lib/data";
+import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
+import { PostView, postImages } from "#/templates/bazaar/views/post";
+
+type Params = Promise<{ locale: string; id: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+    const { locale, id } = await params;
+    const postId = postIdParam(id);
+    const post = postId === null ? null : await getPublishedPost(postId);
+    if (!post) return {};
+    const [baseUrl, shell] = await Promise.all([getShopOrigin(), getBazaarShell()]);
+    return postMetadata({ post, locale, baseUrl, image: postImages(post, shell.brand.logoUrl)[0] ?? null });
+}
+
+/**
+ * `/blog/{slug}` (bazaar), reached through the proxy's rewrite to the post id: a live post from the
+ * cached loader, its product blocks read from the catalog (never stored in the post). A post that is
+ * no longer live (a race with a hide or a trash) renders the 404 after its data was awaited.
+ */
+export default async function PostPage({ params }: { params: Params }) {
+    const { locale, id } = await params;
+    setRequestLocale(locale);
+    const postId = postIdParam(id);
+    if (postId === null) notFound();
+    const [post, shell, baseUrl] = await Promise.all([getPublishedPost(postId), getBazaarShell(), getShopOrigin()]);
+    if (!post) notFound();
+    const products = await getPostProducts(post.document, post.refs);
+    return <PostView post={post} products={products} shell={shell} baseUrl={baseUrl} />;
+}

@@ -78,6 +78,13 @@ export const BLOG_PAGE_SEGMENT = "page";
 export const BLOG_CATEGORY_SEGMENT = "category";
 export const BLOG_TAG_SEGMENT = "tag";
 export const BLOG_PREVIEW_SEGMENT = "_preview";
+/**
+ * The folder a draft preview renders from (`/blog/preview/[id]`). Not `%5Fpreview`: Next 16 cannot
+ * match a URL-encoded folder to its route when it holds a dynamic segment, so the build would ignore
+ * `generateStaticParams` there and fail the fallback shell. The public `/blog/preview/{id}` never
+ * reaches it: the proxy decides every `/blog/…` path, and that one is a 404.
+ */
+export const BLOG_PREVIEW_FOLDER = "preview";
 
 /** A list page number as it may appear in a URL: a positive integer without leading zeros, Latin digits. */
 const PAGE_NUMBER = /^[1-9]\d{0,5}$/;
@@ -198,7 +205,7 @@ export function resolvePostRequest(input: Input): PostDecision {
     if (first === undefined) return { kind: "pass" };
     if (first === BLOG_PREVIEW_SEGMENT) {
         if (rest.length !== 1 || !POST_ID_PATTERN.test(rest[0]!)) return { kind: "not-found", locale };
-        return { kind: "rewrite", locale, path: `/${BLOG_SEGMENT}/${BLOG_PREVIEW_SEGMENT}/${rest[0]}`, preview: true };
+        return { kind: "rewrite", locale, path: `/${BLOG_SEGMENT}/${BLOG_PREVIEW_FOLDER}/${rest[0]}`, preview: true };
     }
     if (first === BLOG_PAGE_SEGMENT) {
         const page = pageOf(parts);

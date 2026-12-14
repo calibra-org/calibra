@@ -90,7 +90,7 @@ export function pageMetadata(input: {
 }
 
 /** Absolute URL of a path on the shop's origin. */
-function absolute(baseUrl: string, path: string): string {
+export function absolute(baseUrl: string, path: string): string {
     return new URL(path, baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`).toString();
 }
 
@@ -171,23 +171,30 @@ export function pageSchemaType(preset: string | null): "ContactPage" | "AboutPag
 }
 
 /** XML text escaping (the five predefined entities). */
-function xml(value: string): string {
+export function xml(value: string): string {
     return value.replace(/[<>&'"]/g, (char) => `&${{ "<": "lt", ">": "gt", "&": "amp", "'": "apos", '"': "quot" }[char]};`);
 }
 
 /** The date part of an ISO instant (`lastmod`), or `null` when it is not a date. */
-function day(iso: string): string | null {
+export function day(iso: string): string | null {
     const date = new Date(iso);
     return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
 }
 
+/** One `<url>` of the sitemap: an absolute location and its last change (a date), if known. */
+export interface SitemapRow {
+    loc: string;
+    lastmod: string | null;
+}
+
 /**
  * The shop's `/sitemap.xml`: the home page in Persian and English, then every live, indexable page
- * (its Persian URL, plus the English one when it has English), absolute on the shop's origin.
- * Catalog URLs are not listed yet (docs/pages.md, Later).
+ * (its Persian URL, plus the English one when it has English), absolute on the shop's origin, then
+ * the blog's rows (`blogSitemapRows`, read beside the pages). Catalog URLs are not listed yet
+ * (docs/pages.md, Later).
  */
-export function sitemapXml(sitemap: Schemas["StorefrontPageSitemap"]): string {
-    const rows: { loc: string; lastmod: string | null }[] = [
+export function sitemapXml(sitemap: Schemas["StorefrontPageSitemap"], extra: readonly SitemapRow[] = []): string {
+    const rows: SitemapRow[] = [
         { loc: absolute(sitemap.base_url, "/"), lastmod: null },
         { loc: absolute(sitemap.base_url, "/en"), lastmod: null },
     ];
@@ -196,6 +203,7 @@ export function sitemapXml(sitemap: Schemas["StorefrontPageSitemap"]): string {
         rows.push({ loc: absolute(sitemap.base_url, pagePath(entry.slug, "fa")), lastmod });
         if (entry.has_en) rows.push({ loc: absolute(sitemap.base_url, pagePath(entry.slug, "en")), lastmod });
     }
+    rows.push(...extra);
     const body = rows
         .map((row) => `<url><loc>${xml(row.loc)}</loc>${row.lastmod ? `<lastmod>${row.lastmod}</lastmod>` : ""}</url>`)
         .join("\n");

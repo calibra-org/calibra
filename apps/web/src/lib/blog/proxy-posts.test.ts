@@ -154,13 +154,13 @@ describe("post resolution", () => {
         assert.deepEqual(resolve("/blog/_preview/12", null), {
             kind: "rewrite",
             locale: "fa",
-            path: "/blog/_preview/12",
+            path: "/blog/preview/12",
             preview: true,
         });
         assert.deepEqual(resolve("/en/blog/_preview/12", null), {
             kind: "rewrite",
             locale: "en",
-            path: "/blog/_preview/12",
+            path: "/blog/preview/12",
             preview: true,
         });
         for (const path of ["/blog/_preview/012", "/blog/_preview/x", "/blog/_preview", "/blog/_preview/1/2"]) {

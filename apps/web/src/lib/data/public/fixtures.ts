@@ -39,6 +39,8 @@ const SHELL_POST_FEED = {
     data: { base_url: "https://shell.invalid", shop: { name: "Shop", description: null, logo_url: null }, items: [] },
 };
 const SHELL_POST_SITEMAP = { data: { base_url: "https://shell.invalid", entries: [] } };
+/** The shop origin read (`shopOrigin()`) of a page the placeholder renders in full (the blog index). */
+const SHELL_PAGE_SITEMAP = { data: { base_url: "https://shell.invalid", entries: [] } };
 
 /**
  * The fixture body for an API URL (`…/api/v1/...`), or `null` for "not found" (a detail read by slug
@@ -69,6 +71,8 @@ export function shellFixture(url: URL): unknown {
             return SHELL_POST_FEED;
         case "/storefront/posts/sitemap":
             return SHELL_POST_SITEMAP;
+        case "/storefront/pages/sitemap":
+            return SHELL_PAGE_SITEMAP;
         case "/categories":
         case "/brands":
         case "/attributes":

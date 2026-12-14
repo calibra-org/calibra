@@ -21,6 +21,10 @@
         "/[locale]/account/returns/[id]": 200.6,
         "/[locale]/account/reviews": 201.8,
         "/[locale]/alerts/unsubscribe": 192.1,
+        "/[locale]/blog": 193,
+        "/[locale]/blog/[id]": 193,
+        "/[locale]/blog/page/[page]": 193,
+        "/[locale]/blog/preview/[id]": 193,
         "/[locale]/cart": 210.3,
         "/[locale]/categories": 191.2,
         "/[locale]/category/[slug]": 201.2,
@@ -52,6 +56,10 @@
         "/bazaar/[tenant]/[locale]/account/returns/[id]": 313.5,
         "/bazaar/[tenant]/[locale]/account/reviews": 285.7,
         "/bazaar/[tenant]/[locale]/alerts/unsubscribe": 245.7,
+        "/bazaar/[tenant]/[locale]/blog": 237.5,
+        "/bazaar/[tenant]/[locale]/blog/[id]": 276.9,
+        "/bazaar/[tenant]/[locale]/blog/page/[page]": 237.5,
+        "/bazaar/[tenant]/[locale]/blog/preview/[id]": 276.9,
         "/bazaar/[tenant]/[locale]/brands": 236.1,
         "/bazaar/[tenant]/[locale]/cart": 257.2,
         "/bazaar/[tenant]/[locale]/categories": 280.7,
@@ -72,6 +80,6 @@
         "/platform/not-found": 137.9,
         "/platform/unavailable": 137.9
     },
-    "css": 412.3,
+    "css": 431.1,
     "forbiddenInFirstLoad": []
 }

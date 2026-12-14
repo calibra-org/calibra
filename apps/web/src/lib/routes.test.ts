@@ -10,10 +10,23 @@ import { TEMPLATES, templateTreeDir } from "#/lib/templates/registry";
 
 const APP = fileURLToPath(new URL("../app/", import.meta.url));
 
-/** A tree's pages, as public URL templates: route groups dropped, catch-alls (`[...rest]`, the 404s) skipped. */
+/**
+ * Folders the proxy serves under another public path: the post preview's public `/blog/_preview/{id}`
+ * renders from `/blog/preview/[id]` (`BLOG_PREVIEW_FOLDER`; a `%5Fpreview/[id]` folder breaks the build).
+ */
+const PROXY_ALIASES: Record<string, string> = { "/blog/preview/[id]": "/blog/_preview/[id]" };
+
+/**
+ * A tree's pages, as public URL templates: route groups dropped, catch-alls (`[...rest]`, the 404s)
+ * skipped, proxy aliases mapped to their public path.
+ */
 function pages(dir: string, segments: string[] = []): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        if (entry.isFile()) return entry.name === "page.tsx" ? [`/${segments.join("/")}`] : [];
+        if (entry.isFile()) {
+            if (entry.name !== "page.tsx") return [];
+            const path = `/${segments.join("/")}`;
+            return [PROXY_ALIASES[path] ?? path];
+        }
         if (!entry.isDirectory() || entry.name.startsWith("[...")) return [];
         const group = entry.name.startsWith("(") && entry.name.endsWith(")");
         return pages(join(dir, entry.name), group ? segments : [...segments, entry.name]);
@@ -49,6 +62,14 @@ describe("the storefront route table", () => {
     it("declares the editor at its own folder", () => {
         assert.ok(readdirSync(APP).includes("%5F%5Feditor"));
         assert.equal(editor.generate(), "/__editor");
+    });
+
+    it("serves the blog's draft preview at its public path through the proxy's folder", () => {
+        for (const tree of trees) {
+            assert.ok(tree.served.has("/blog/_preview/[id]"), tree.key);
+            assert.ok(tree.served.has("/blog/[id]"), tree.key);
+        }
+        assert.equal(routes.postPreview.generate({ id: 4 }, { t: "v1.x" }), "/blog/_preview/4?t=v1.x");
     });
 
     it("keeps Persian slugs readable and percent-encodes them for a Location", () => {

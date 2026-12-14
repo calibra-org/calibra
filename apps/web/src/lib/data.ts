@@ -29,6 +29,7 @@ import {
     publishedPost,
     type StorefrontPost,
     type StorefrontPostCategory,
+    type StorefrontPostCard,
     type StorefrontPostCategoryNode,
     type StorefrontPostList,
     type StorefrontPostTag,
@@ -703,6 +704,7 @@ export const getShopOrigin = cache(async (): Promise<string | null> => {
 export type {
     PostListQuery,
     StorefrontPost,
+    StorefrontPostCard,
     StorefrontPostCategory,
     StorefrontPostCategoryNode,
     StorefrontPostList,
