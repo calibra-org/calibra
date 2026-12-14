@@ -6496,7 +6496,53 @@
         "tableColumnAfter": "Add column after",
         "tableDeleteColumn": "Delete column",
         "tableHeaderRow": "Header row",
-        "tableDelete": "Delete table"
+        "tableDelete": "Delete table",
+        "blocksMenu": "Block",
+        "linkInvalidWeb": "Enter a full web address (⁨https://…⁩) or a shop path starting with ⁨/⁩.",
+        "postPlaceholder": "Write your post here…",
+        "postContentLabel": "Post text",
+        "readingTime": "{minutes} min read",
+        "blocks": {
+            "codeBlock": {
+                "label": "Code",
+                "language": "Code language",
+                "plain": "Plain text"
+            },
+            "callout": {
+                "label": "Note",
+                "warning": "Warning",
+                "tone": "Box type",
+                "tones": {
+                    "info": "Note",
+                    "tip": "Tip",
+                    "warning": "Warning",
+                    "danger": "Danger"
+                },
+                "title": "Box title",
+                "titlePlaceholder": "Title (optional)"
+            },
+            "button": {
+                "label": "Button",
+                "text": "Button text",
+                "textPlaceholder": "e.g. “Buy now”",
+                "link": "Button link",
+                "variant": "Button style",
+                "primary": "Bold",
+                "secondary": "Plain",
+                "align": "Button position",
+                "alignStart": "Line start",
+                "alignCenter": "Center",
+                "alignEnd": "Line end"
+            },
+            "toc": {
+                "label": "Table of contents",
+                "title": "Table of contents title",
+                "titlePlaceholder": "Table of contents",
+                "empty": "The post’s level 2 and 3 headings are listed here.",
+                "preview": "Table of contents preview",
+                "exists": "This post already has a table of contents; a post has only one."
+            }
+        }
     },
     "LinkPicker": {
         "choose": "Choose a link…",

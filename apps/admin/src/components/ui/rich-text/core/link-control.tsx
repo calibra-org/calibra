@@ -5,15 +5,14 @@ import type { Editor } from "@tiptap/react";
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
-import { richTextHref } from "#/components/link-picker/href";
 import { LazyLinkPickerPanel } from "#/components/link-picker/lazy-panel";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
-import { linkDisplayText, normalizeLinkHref } from "#/components/ui/rich-text-link";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Link2 } from "#/icons";
 
+import { HREF_LINK_CODEC, type LinkCodec, type LinkWrite } from "./link-codec";
 import { ToolButton } from "./tool-button";
 
 interface LinkControlProps {
@@ -23,6 +22,8 @@ interface LinkControlProps {
     open?: boolean;
     onOpenChange?: (next: boolean) => void;
     disabled?: boolean;
+    /** How the preset stores the link (default: the description's plain `href`). */
+    codec?: LinkCodec;
 }
 
 /** How the link popover sets a link: pick a page of the shop, or type an address. */
@@ -30,18 +31,24 @@ type LinkMode = "shop" | "address";
 
 /**
  * Link button + popover (toolbar and the selection bubble). Its primary way is the shop link picker
- * ("A page of your shop"): the picked target becomes an id-based href (`/category/12`, which the
- * storefront redirects to the localized slug) because rich text stores a plain href that nothing
- * resolves later. The "Address" mode is the raw field, prefilled with the link under the cursor and
- * validated against the same scheme allowlist the sanitizer enforces (a bare `example.com` gets
- * `https://`, `mailto:` / `tel:` work); an empty value removes the link. The picker's "another
- * website" option hands off to it. With nothing selected and the cursor outside a link, the
+ * ("A page of your shop"); the "Address" mode is the raw field, prefilled with the link under the
+ * cursor; an empty value removes the link. The picker's "another website" option hands off to it.
+ * What a pick or an address becomes is the preset's {@link LinkCodec}: the description stores a
+ * plain href (an id-based `/category/12` for a pick, which the storefront redirects to the slug;
+ * `mailto:` / `tel:` allowed), the post a structured `LinkValue`. With nothing selected and the cursor outside a link, the
  * target's name (or the address) is inserted as the link text.
  *
  * Deliberately not a `<form>`: the popover portals out of the DOM, but React still bubbles its
  * `submit` into the surrounding product form, which would save the whole product on Enter.
  */
-export function LinkControl({ editor, active, open: controlledOpen, onOpenChange, disabled = false }: LinkControlProps) {
+export function LinkControl({
+    editor,
+    active,
+    open: controlledOpen,
+    onOpenChange,
+    disabled = false,
+    codec = HREF_LINK_CODEC,
+}: LinkControlProps) {
     const t = useTranslations("RichTextEditor");
     const inputId = useId();
     const errorId = useId();
@@ -49,6 +56,7 @@ export function LinkControl({ editor, active, open: controlledOpen, onOpenChange
     const open = controlledOpen ?? localOpen;
     const [mode, setMode] = useState<LinkMode>("shop");
     const [draft, setDraft] = useState("");
+    const [current, setCurrent] = useState<LinkValue | null>(null);
     const [invalid, setInvalid] = useState(false);
     const addressRef = useRef<HTMLInputElement>(null);
     const seededFor = useRef(false);
@@ -66,11 +74,12 @@ export function LinkControl({ editor, active, open: controlledOpen, onOpenChange
         }
         if (seededFor.current || editor === null) return;
         seededFor.current = true;
-        const current = (editor.getAttributes("link").href as string | undefined) ?? "";
-        setDraft(current);
-        setMode(current ? "address" : "shop");
+        const seed = codec.seed(editor);
+        setDraft(seed.address);
+        setCurrent(seed.value);
+        setMode(seed.address ? "address" : "shop");
         setInvalid(false);
-    }, [open, editor]);
+    }, [open, editor, codec]);
 
     /** The address field takes focus when it shows (opening on an existing link, or the picker's hand-off). */
     useEffect(() => {
@@ -84,46 +93,45 @@ export function LinkControl({ editor, active, open: controlledOpen, onOpenChange
         setOpen(false);
     };
 
-    /** Writes `href` on the selection, or inserts `text` carrying it at a bare cursor. */
-    const setHref = (href: string, text: string) => {
+    /** Writes the link on the selection, or inserts `text` carrying it at a bare cursor. */
+    const write = ({ attrs, text }: LinkWrite) => {
         if (!editor) return;
         if (editor.state.selection.empty && !editor.isActive("link")) {
-            /** A bare cursor has no text to wrap — `setLink` would only arm a stored mark and nothing visible happens. */
+            /** A bare cursor has no text to wrap — setting the mark would only arm a stored mark and nothing visible happens. */
             editor
                 .chain()
                 .focus()
-                .insertContent({ type: "text", text, marks: [{ type: "link", attrs: { href } }] })
+                .insertContent({ type: "text", text, marks: [{ type: "link", attrs }] })
                 .run();
         } else {
-            editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+            editor.chain().focus().extendMarkRange("link").setMark("link", attrs).setMeta("preventAutolink", true).run();
         }
         setOpen(false);
     };
 
     const apply = () => {
         if (!editor) return;
-        const result = normalizeLinkHref(draft);
-        if (result.kind === "invalid") {
+        const result = codec.fromAddress(draft);
+        if (result === "invalid") {
             setInvalid(true);
             return;
         }
-        if (result.kind === "remove") {
+        if (result === "remove") {
             removeLink();
             return;
         }
-        setHref(result.href, linkDisplayText(result.href));
+        write(result);
     };
 
     const pick = (link: LinkValue, target: LinkTarget | null) => {
-        const href = richTextHref(link, target);
-        const result = href === null ? null : normalizeLinkHref(href);
-        if (result?.kind !== "set") {
+        const result = codec.fromPick(link, target);
+        if ("address" in result) {
             /** Nothing storable (should not happen for a picked target): let the merchant type it instead. */
-            setDraft(href ?? "");
+            setDraft(result.address);
             setMode("address");
             return;
         }
-        setHref(result.href, target?.label || linkDisplayText(result.href));
+        write(result);
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -155,7 +163,7 @@ export function LinkControl({ editor, active, open: controlledOpen, onOpenChange
                 </div>
                 {mode === "shop" ? (
                     <LazyLinkPickerPanel
-                        value={null}
+                        value={current}
                         onPick={pick}
                         onClose={() => setOpen(false)}
                         onExternal={(initial) => {
@@ -187,7 +195,7 @@ export function LinkControl({ editor, active, open: controlledOpen, onOpenChange
                         />
                         {invalid ? (
                             <p id={errorId} role="alert" className="text-danger text-meta">
-                                {t("linkInvalid")}
+                                {t(codec.invalidMessage)}
                             </p>
                         ) : null}
                         <div className="flex items-center justify-end gap-2 pt-1">

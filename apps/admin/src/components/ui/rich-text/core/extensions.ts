@@ -2,8 +2,8 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import TextAlign, { type TextAlignOptions } from "@tiptap/extension-text-align";
-import { type AnyExtension, Extension, ReactNodeViewRenderer } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import { type AnyExtension, Extension, getExtensionField, ReactNodeViewRenderer } from "@tiptap/react";
+import StarterKit, { type StarterKitOptions } from "@tiptap/starter-kit";
 
 import { FigureImage } from "./image-node";
 import { ImageView } from "./image-view";
@@ -63,6 +63,38 @@ export interface CoreExtensionsOptions {
     keys: { current: EditorKeyHandlers };
     /** Heading levels the preset offers; the page's own `<h1>` stays outside the editor. */
     headings: readonly HeadingLevel[];
+    /** What a preset swaps in for the core's own parts; anything left out is the description's. */
+    parts?: CoreParts;
+}
+
+/** The parts of the core a preset may replace. */
+export interface CoreParts {
+    /** The block image node, with its node view (default: {@link FigureImage} + `ImageView`). */
+    image?: AnyExtension;
+    /** The link mark (default: `@tiptap/extension-link` with the description's `rel` / `target`). */
+    link?: AnyExtension;
+    /** Turns StarterKit's code block on with these options (off by default); `reshape` can extend it. */
+    codeBlock?: StarterKitOptions["codeBlock"];
+    /**
+     * Reshapes each node StarterKit and the table extension register (its group or content
+     * expression) before the editor sees it. The post preset uses it to keep headings, quotes,
+     * rules, code blocks and tables out of lists, callouts and table cells.
+     */
+    reshape?: (extension: AnyExtension) => AnyExtension;
+}
+
+/**
+ * The extensions StarterKit registers with `options`, one by one, so a preset can reshape a node
+ * StarterKit owns: the kit only adds them (`addExtensions`), it has no behaviour of its own.
+ */
+function starterKitExtensions(options: Partial<StarterKitOptions>): AnyExtension[] {
+    const kit = StarterKit.configure(options);
+    const add = getExtensionField<() => AnyExtension[]>(kit, "addExtensions", {
+        name: kit.name,
+        options: kit.options,
+        storage: kit.storage,
+    });
+    return add();
 }
 
 /**
@@ -70,29 +102,31 @@ export interface CoreExtensionsOptions {
  * underline / strike / inline code, lists, quote, rule, hard break, undo) minus code blocks, our
  * link, the figure image with its React node view, tables (no column resizing: widths would be
  * inline styles the storefront drops), logical text alignment on paragraphs and headings, and the
- * editor's key map. A preset adds its own nodes on top and decides how the document leaves the
- * editor (`presets/description.ts`: sanitized HTML).
+ * editor's key map. A preset swaps parts through `parts` (the post preset: its own image, link and
+ * code block, and top-level-only blocks), adds its own nodes on top and decides how the document
+ * leaves the editor (`presets/description.ts`: sanitized HTML; `presets/post.ts`: JSON).
  */
-export function buildCoreExtensions({ placeholder, dir, keys, headings }: CoreExtensionsOptions): AnyExtension[] {
+export function buildCoreExtensions({ placeholder, dir, keys, headings, parts = {} }: CoreExtensionsOptions): AnyExtension[] {
+    const reshape = parts.reshape ?? ((extension: AnyExtension) => extension);
+    const starter = starterKitExtensions({
+        heading: { levels: [...headings] },
+        codeBlock: parts.codeBlock ?? false,
+        /** Registered below with our rel / target; StarterKit v3 would add a second copy. */
+        link: false,
+        dropcursor: { color: "hsl(var(--drag-indicator))", width: 2 },
+    });
+    const tables = [Table.configure({ resizable: false, allowTableNodeSelection: false }), TableRow, TableHeader, TableCell];
     return [
-        StarterKit.configure({
-            heading: { levels: [...headings] },
-            codeBlock: false,
-            /** Registered below with our rel / target; StarterKit v3 would add a second copy. */
-            link: false,
-            dropcursor: { color: "hsl(var(--drag-indicator))", width: 2 },
-        }),
-        Link.configure({ openOnClick: false, HTMLAttributes: { rel: "noopener nofollow", target: "_blank" } }),
+        ...starter.map(reshape),
+        parts.link ?? Link.configure({ openOnClick: false, HTMLAttributes: { rel: "noopener nofollow", target: "_blank" } }),
         Placeholder.configure({ placeholder }),
-        FigureImage.extend({
-            addNodeView() {
-                return ReactNodeViewRenderer(ImageView);
-            },
-        }),
-        Table.configure({ resizable: false, allowTableNodeSelection: false }),
-        TableRow,
-        TableHeader,
-        TableCell,
+        parts.image ??
+            FigureImage.extend({
+                addNodeView() {
+                    return ReactNodeViewRenderer(ImageView);
+                },
+            }),
+        ...tables.map(reshape),
         LogicalTextAlign.configure({
             types: ["heading", "paragraph"],
             alignments: [...TEXT_ALIGNS],

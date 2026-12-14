@@ -2,7 +2,16 @@
 
 import type { Editor } from "@tiptap/react";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, memo, type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import {
+    type ComponentType,
+    type KeyboardEvent,
+    memo,
+    type ReactNode,
+    type RefObject,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 
 import {
     DropdownMenu,
@@ -34,6 +43,7 @@ import {
     Redo2,
     RemoveFormatting,
     SeparatorHorizontal,
+    SquarePlus,
     Strikethrough,
     Table,
     TextAlignCenter,
@@ -44,6 +54,7 @@ import {
 } from "#/icons";
 import { cn } from "#/lib/utils";
 
+import type { LinkCodec } from "./link-codec";
 import { LinkControl } from "./link-control";
 import type { TextAlign } from "./model";
 import type { BlockType, EditorUiState } from "./state";
@@ -58,7 +69,7 @@ const GROUPS: readonly GroupId[] = ["history", "block", "marks", "align", "lists
 /** Width of `n` 28px buttons 2px apart. */
 const buttons = (n: number) => n * 28 + (n - 1) * 2;
 
-/** Each group's own width in px (the block select is `w-28`). */
+/** Each group's own width in px (the block select is `w-28`); the insert group gains a button with preset blocks. */
 const GROUP_WIDTH: Record<GroupId, number> = {
     history: buttons(2),
     block: 112,
@@ -80,16 +91,20 @@ const FOLD_ORDER: readonly GroupId[] = ["clear", "align", "blocks", "history", "
 const RESERVED = buttons(2) + 4 + 2 + 8;
 
 /** Width of a set of visible groups, dividers included. */
-function groupsWidth(visible: ReadonlySet<GroupId>): number {
+function groupsWidth(visible: ReadonlySet<GroupId>, blocks: boolean): number {
     const shown = GROUPS.filter((id) => visible.has(id));
-    return shown.reduce((sum, id) => sum + GROUP_WIDTH[id], 0) + Math.max(0, shown.length - 1) * DIVIDER;
+    const extra = blocks && visible.has("insert") ? 30 : 0;
+    return shown.reduce((sum, id) => sum + GROUP_WIDTH[id], extra) + Math.max(0, shown.length - 1) * DIVIDER;
 }
 
-/** The groups that fit `width`, folding in {@link FOLD_ORDER}. Pure, for the measuring effect. */
-export function visibleGroups(width: number): Set<GroupId> {
+/**
+ * The groups that fit `width`, folding in {@link FOLD_ORDER}. `blocks`: the preset adds the
+ * «بلوک» insert button. Pure, for the measuring effect.
+ */
+export function visibleGroups(width: number, blocks = false): Set<GroupId> {
     const visible = new Set(GROUPS);
     for (const id of FOLD_ORDER) {
-        if (RESERVED + groupsWidth(visible) <= width) break;
+        if (RESERVED + groupsWidth(visible, blocks) <= width) break;
         visible.delete(id);
     }
     return visible;
@@ -129,6 +144,15 @@ export function alignFaces(dir: "ltr" | "rtl") {
     } as const;
 }
 
+/** A block a preset offers in the toolbar's «بلوک» menu (the post's callout, button, code, …). */
+export interface ToolbarBlock {
+    id: string;
+    label: string;
+    Icon: ComponentType<{ "aria-hidden"?: boolean | "true" }>;
+    keys?: string;
+    run: (editor: Editor) => void;
+}
+
 export interface ToolbarProps {
     editor: Editor | null;
     state: EditorUiState;
@@ -142,6 +166,10 @@ export interface ToolbarProps {
     onToggleFullscreen: () => void;
     toolbarRef: RefObject<HTMLDivElement | null>;
     className?: string;
+    /** How the link control stores a link (the preset's; default the description's plain href). */
+    linkCodec?: LinkCodec;
+    /** The preset's own blocks, offered from a «بلوک» menu in the insert group (and «بیشتر»). */
+    blocks?: readonly ToolbarBlock[];
 }
 
 /**
@@ -165,6 +193,8 @@ export const Toolbar = memo(function Toolbar({
     onToggleFullscreen,
     toolbarRef,
     className,
+    linkCodec,
+    blocks = NO_BLOCKS,
 }: ToolbarProps) {
     const t = useTranslations("RichTextEditor");
     const [visible, setVisible] = useState<Set<GroupId>>(() => new Set(GROUPS));
@@ -174,20 +204,21 @@ export const Toolbar = memo(function Toolbar({
         if (editor !== null) command(editor);
     };
     const faces = alignFaces(dir);
+    const hasBlocks = blocks.length > 0;
 
     /** Fold groups into «بیشتر» as the toolbar's width changes. */
     useLayoutEffect(() => {
         const node = toolbarRef.current;
         if (node === null || typeof ResizeObserver === "undefined") return;
         const measure = () => {
-            const next = visibleGroups(node.clientWidth);
+            const next = visibleGroups(node.clientWidth, hasBlocks);
             setVisible((current) => (current.size === next.size && [...next].every((id) => current.has(id)) ? current : next));
         };
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(node);
         return () => observer.disconnect();
-    }, [toolbarRef]);
+    }, [toolbarRef, hasBlocks]);
 
     /** Roving tab stop: exactly one control is tabbable; the one last focused (the first at start). */
     const lastFocused = useRef(0);
@@ -404,6 +435,7 @@ export const Toolbar = memo(function Toolbar({
                         open={linkOpen}
                         onOpenChange={onLinkOpenChange}
                         disabled={format}
+                        codec={linkCodec}
                     />
                     <DropdownMenu>
                         <DropdownMenuTrigger
@@ -426,6 +458,21 @@ export const Toolbar = memo(function Toolbar({
                         </DropdownMenuContent>
                     </DropdownMenu>
                     <TablePicker editor={editor} dir={dir} disabled={disabled || state.inTable} />
+                    {hasBlocks && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                disabled={disabled}
+                                render={(props) => (
+                                    <ToolButton {...props} label={t("blocksMenu")}>
+                                        <SquarePlus aria-hidden="true" />
+                                    </ToolButton>
+                                )}
+                            />
+                            <DropdownMenuContent align="start" className="w-56">
+                                <BlockItems editor={editor} blocks={blocks} disabled={disabled} />
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
                 </Group>
             )}
             {show("clear") && (
@@ -446,6 +493,7 @@ export const Toolbar = memo(function Toolbar({
                     onPickImage={onPickImage}
                     onUploadImage={onUploadImage}
                     onPastePlain={onPastePlain}
+                    blocks={blocks}
                 />
                 <ToolButton
                     label={fullscreen ? t("exitFullscreen") : t("fullscreen")}
@@ -460,6 +508,25 @@ export const Toolbar = memo(function Toolbar({
         </div>
     );
 });
+
+const NO_BLOCKS: readonly ToolbarBlock[] = [];
+
+/** The preset's blocks as menu items (the «بلوک» menu, and «بیشتر» when the insert group folds). */
+function BlockItems({ editor, blocks, disabled }: { editor: Editor | null; blocks: readonly ToolbarBlock[]; disabled: boolean }) {
+    return blocks.map((block) => (
+        <DropdownMenuItem
+            key={block.id}
+            disabled={disabled}
+            onClick={() => {
+                if (editor !== null) block.run(editor);
+            }}
+        >
+            <block.Icon aria-hidden="true" />
+            {block.label}
+            {block.keys !== undefined && <DropdownMenuShortcut keys={block.keys} />}
+        </DropdownMenuItem>
+    ));
+}
 
 /** How each block type reads in the select's list. */
 const BLOCK_PREVIEW: Record<BlockType, string> = {
@@ -507,10 +574,21 @@ interface OverflowMenuProps {
     onPickImage: () => void;
     onUploadImage: () => void;
     onPastePlain: () => void;
+    blocks: readonly ToolbarBlock[];
 }
 
 /** «بیشتر»: the groups that did not fit, then paste-as-plain-text (always here). */
-function OverflowMenu({ editor, state, folded, dir, disabled, onPickImage, onUploadImage, onPastePlain }: OverflowMenuProps) {
+function OverflowMenu({
+    editor,
+    state,
+    folded,
+    dir,
+    disabled,
+    onPickImage,
+    onUploadImage,
+    onPastePlain,
+    blocks,
+}: OverflowMenuProps) {
     const t = useTranslations("RichTextEditor");
     const has = (id: GroupId) => folded.includes(id);
     const format = disabled || !state.canFormat;
@@ -698,6 +776,7 @@ function OverflowMenu({ editor, state, folded, dir, disabled, onPickImage, onUpl
                     <Table aria-hidden="true" />
                     {t("insertTable")}
                 </DropdownMenuItem>
+                <BlockItems editor={editor} blocks={blocks} disabled={disabled} />
             </DropdownMenuGroup>,
         );
     }

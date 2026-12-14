@@ -107,6 +107,16 @@ export interface ImageSource {
     url: string;
     width: number | null;
     height: number | null;
+    /**
+     * The library row's id. A preset whose image stores it (the post's `media_id`) keeps it; the
+     * description's image has no such attribute, and ProseMirror drops attributes a node lacks.
+     */
+    id?: number;
+}
+
+/** The `media_id` a source sets on an image node that has the attribute. */
+function mediaIdAttr(source: ImageSource): { media_id?: number } {
+    return source.id === undefined ? {} : { media_id: source.id };
 }
 
 /** Inserts a finished image (picked from the library) at the selection, and selects it. */
@@ -117,7 +127,14 @@ export function insertImage(editor: Editor, source: ImageSource, attrs: Partial<
         .focus()
         .insertContent({
             type: "image",
-            attrs: { ...attrs, src: source.url, width: source.width, height: source.height, uploadId: null },
+            attrs: {
+                ...attrs,
+                ...mediaIdAttr(source),
+                src: source.url,
+                width: source.width,
+                height: source.height,
+                uploadId: null,
+            },
         })
         .run();
 }
@@ -167,6 +184,7 @@ export function resolveUpload(editor: Editor, uploadId: string, source: ImageSou
     if (found === null || !isAllowedImageSrc(source.url)) return false;
     const tr = editor.state.tr.setNodeMarkup(found.pos, undefined, {
         ...found.node.attrs,
+        ...mediaIdAttr(source),
         src: source.url,
         width: source.width,
         height: source.height,

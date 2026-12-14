@@ -1,3 +1,4 @@
+import { NodeSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 
 import type { HeadingLevel, ImageAlign, ImageSize, TextAlign } from "./model";
@@ -21,6 +22,8 @@ export interface EditorUiState {
     bulletList: boolean;
     orderedList: boolean;
     blockquote: boolean;
+    /** The cursor is in a code block (presets that have one: the post). */
+    codeBlock: boolean;
     block: BlockType;
     align: TextAlign;
     inTable: boolean;
@@ -30,7 +33,7 @@ export interface EditorUiState {
     imageAlign: ImageAlign | null;
     canUndo: boolean;
     canRedo: boolean;
-    /** Text marks and headings are meaningless in a code block / on a selected image. */
+    /** Text marks and headings are meaningless in a code block / on a selected image or other block atom. */
     canFormat: boolean;
 }
 
@@ -45,6 +48,7 @@ export const EMPTY_UI_STATE: EditorUiState = {
     bulletList: false,
     orderedList: false,
     blockquote: false,
+    codeBlock: false,
     block: "paragraph",
     align: "start",
     inTable: false,
@@ -69,9 +73,22 @@ function alignOf(editor: Editor): TextAlign {
     return "start";
 }
 
+/**
+ * A block atom (an image; in a post also the button or the TOC marker) is selected
+ * as a whole. A horizontal rule is left out: formatting stays available around it as before.
+ */
+function blockAtomSelected(editor: Editor): boolean {
+    const { selection } = editor.state;
+    if (!(selection instanceof NodeSelection)) return false;
+    const { node } = selection;
+    return node.isBlock && node.isAtom && node.type.name !== "horizontalRule";
+}
+
 export function readUiState(editor: Editor | null): EditorUiState {
     if (editor === null || editor.isDestroyed) return EMPTY_UI_STATE;
     const imageSelected = editor.isActive("image");
+    /** `isActive` throws for a node type the schema lacks (the description has no code block). */
+    const codeBlock = editor.schema.nodes.codeBlock !== undefined && editor.isActive("codeBlock");
     return {
         ready: true,
         bold: editor.isActive("bold"),
@@ -83,6 +100,7 @@ export function readUiState(editor: Editor | null): EditorUiState {
         bulletList: editor.isActive("bulletList"),
         orderedList: editor.isActive("orderedList"),
         blockquote: editor.isActive("blockquote"),
+        codeBlock,
         block: blockOf(editor),
         align: alignOf(editor),
         inTable: editor.isActive("table"),
@@ -91,7 +109,7 @@ export function readUiState(editor: Editor | null): EditorUiState {
         imageAlign: imageSelected ? (editor.getAttributes("image").align as ImageAlign) : null,
         canUndo: editor.can().undo(),
         canRedo: editor.can().redo(),
-        canFormat: !imageSelected,
+        canFormat: !imageSelected && !codeBlock && !blockAtomSelected(editor),
     };
 }
 

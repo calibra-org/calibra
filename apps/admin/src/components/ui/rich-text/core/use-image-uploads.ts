@@ -57,7 +57,12 @@ export function useImageUploads(editor: Editor | null, onSingle?: (fileId: strin
                     .mutateAsync({ file })
                     .then((media) => {
                         if (editor.isDestroyed) return;
-                        resolveUpload(editor, id, { url: media.url, width: media.width, height: media.height }, media.alt);
+                        resolveUpload(
+                            editor,
+                            id,
+                            { url: media.url, width: media.width, height: media.height, id: media.id },
+                            media.alt,
+                        );
                     })
                     .catch((error: unknown) => {
                         if (!editor.isDestroyed) failUpload(editor, id);

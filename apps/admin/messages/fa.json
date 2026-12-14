@@ -6496,7 +6496,53 @@
         "tableColumnAfter": "افزودن ستون پس از این",
         "tableDeleteColumn": "حذف ستون",
         "tableHeaderRow": "ردیف سرستون",
-        "tableDelete": "حذف جدول"
+        "tableDelete": "حذف جدول",
+        "blocksMenu": "بلوک",
+        "linkInvalidWeb": "یک نشانی کامل وب (⁨https://…⁩) یا مسیری از فروشگاه که با ⁨/⁩ شروع می‌شود وارد کنید.",
+        "postPlaceholder": "متن نوشته را اینجا بنویسید…",
+        "postContentLabel": "متن نوشته",
+        "readingTime": "{minutes} دقیقه مطالعه",
+        "blocks": {
+            "codeBlock": {
+                "label": "کد",
+                "language": "زبان کد",
+                "plain": "متن ساده"
+            },
+            "callout": {
+                "label": "نکته",
+                "warning": "هشدار",
+                "tone": "نوع کادر",
+                "tones": {
+                    "info": "نکته",
+                    "tip": "پیشنهاد",
+                    "warning": "هشدار",
+                    "danger": "خطر"
+                },
+                "title": "عنوان کادر",
+                "titlePlaceholder": "عنوان (اختیاری)"
+            },
+            "button": {
+                "label": "دکمه",
+                "text": "متن دکمه",
+                "textPlaceholder": "مثلاً «خرید»",
+                "link": "پیوند دکمه",
+                "variant": "نمای دکمه",
+                "primary": "پررنگ",
+                "secondary": "ساده",
+                "align": "جای دکمه",
+                "alignStart": "اول سطر",
+                "alignCenter": "وسط",
+                "alignEnd": "آخر سطر"
+            },
+            "toc": {
+                "label": "فهرست مطالب",
+                "title": "عنوان فهرست مطالب",
+                "titlePlaceholder": "فهرست مطالب",
+                "empty": "تیترهای ۲ و ۳ نوشته اینجا فهرست می‌شوند.",
+                "preview": "پیش‌نمایش فهرست مطالب",
+                "exists": "این نوشته فهرست مطالب دارد؛ هر نوشته فقط یکی دارد."
+            }
+        }
     },
     "LinkPicker": {
         "choose": "انتخاب پیوند…",

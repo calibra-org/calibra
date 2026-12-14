@@ -34,6 +34,7 @@ export function ImageView({ node, selected, getPos }: ReactNodeViewProps) {
     const t = useTranslations("RichTextEditor");
     const ui = useRichTextUi();
     const attrs = node.attrs as ImageAttrs;
+    const src = attrs.src ?? ui?.imageSrc?.(node.attrs) ?? null;
     const uploading = attrs.uploadId !== null;
     const missingAlt = !uploading && (attrs.alt ?? "").trim() === "";
 
@@ -56,10 +57,11 @@ export function ImageView({ node, selected, getPos }: ReactNodeViewProps) {
                     selected && "outline-2 outline-selected-edge outline-offset-2",
                 )}
             >
-                {attrs.src !== null && (
+                {src === null && !uploading && <div className="aspect-video w-full" aria-hidden="true" />}
+                {src !== null && (
                     // oxlint-disable-next-line nextjs/no-img-element -- media-bucket or local blob: preview inside a contenteditable; next/image cannot render in a ProseMirror node view
                     <img
-                        src={attrs.src}
+                        src={src}
                         alt={attrs.alt ?? ""}
                         width={attrs.width ?? undefined}
                         height={attrs.height ?? undefined}

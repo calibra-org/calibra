@@ -1,0 +1,254 @@
+import { Editor, getSchema } from "@tiptap/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import type { EditorKeyHandlers } from "../core/extensions";
+import { insertCallout } from "../post/callout";
+import { POST_DEFAULTS, POST_MARKS, POST_NODES, type PostDocument } from "../post/post-model";
+import { hasTocMarker, insertTocMarker, tocEntries } from "../post/toc-marker";
+
+import { buildPostExtensions, postDocument } from "./post";
+
+const KEYS: { current: EditorKeyHandlers } = {
+    current: { link: () => undefined, focusToolbar: () => undefined, escape: () => false },
+};
+const POST_KEYS = { current: { focusTitle: () => undefined } };
+
+const extensions = () => buildPostExtensions({ placeholder: "متن", dir: "rtl", keys: KEYS, postKeys: POST_KEYS });
+const schema = getSchema(extensions());
+
+/** Blocks that arrive with their node views and pickers in WP9. */
+const PENDING_NODES = ["embed", "gallery", "productCard", "productGrid"];
+
+const editors: Editor[] = [];
+function editor(content: PostDocument): Editor {
+    const instance = new Editor({ extensions: extensions(), content });
+    editors.push(instance);
+    return instance;
+}
+
+afterEach(() => {
+    while (editors.length > 0) editors.pop()?.destroy();
+});
+
+/** One of every node and mark the editor has, in the stored shape (`checkPostDocument`'s canonical form). */
+const SAMPLE: PostDocument = {
+    type: "doc",
+    content: [
+        {
+            type: "heading",
+            attrs: { level: 2, textAlign: "center" },
+            content: [{ type: "text", text: "راهنمای خرید" }],
+        },
+        {
+            type: "paragraph",
+            attrs: { textAlign: "end" },
+            content: [
+                { type: "text", text: "متن ", marks: [{ type: "bold" }, { type: "italic" }] },
+                { type: "text", text: "زیرخط", marks: [{ type: "underline" }, { type: "strike" }] },
+                { type: "text", text: "code", marks: [{ type: "code" }] },
+                { type: "hardBreak" },
+                { type: "text", text: "گوشی", marks: [{ type: "link", attrs: { link: { v: 1, kind: "product", id: 7 } } }] },
+                { type: "text", text: " و " },
+                {
+                    type: "text",
+                    text: "سایت",
+                    marks: [{ type: "link", attrs: { link: { v: 1, kind: "url", href: "https://example.com/a" } } }],
+                },
+            ],
+        },
+        {
+            type: "bulletList",
+            content: [
+                {
+                    type: "listItem",
+                    content: [
+                        { type: "paragraph", content: [{ type: "text", text: "یک" }] },
+                        {
+                            type: "orderedList",
+                            attrs: { start: 3 },
+                            content: [
+                                { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "سه" }] }] },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            type: "blockquote",
+            attrs: { cite: "سعدی" },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "نقل" }] }],
+        },
+        { type: "horizontalRule" },
+        { type: "codeBlock", attrs: { language: "css" }, content: [{ type: "text", text: "a { color: red; }\n<b>" }] },
+        { type: "codeBlock", content: [{ type: "text", text: "plain" }] },
+        {
+            type: "table",
+            content: [
+                {
+                    type: "tableRow",
+                    content: [
+                        {
+                            type: "tableHeader",
+                            attrs: { colspan: 2 },
+                            content: [{ type: "paragraph", content: [{ type: "text", text: "سر" }] }],
+                        },
+                    ],
+                },
+                {
+                    type: "tableRow",
+                    content: [
+                        { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "الف" }] }] },
+                        { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "ب" }] }] },
+                    ],
+                },
+            ],
+        },
+        { type: "image", attrs: { media_id: 12, alt: "لامپ", caption: "زیرنویس", size: "medium", align: "start" } },
+        { type: "image", attrs: { media_id: 13, alt: "", size: "full", align: "center" } },
+        {
+            type: "callout",
+            attrs: { tone: "warning", title: "توجه" },
+            content: [
+                { type: "paragraph", content: [{ type: "text", text: "هشدار" }] },
+                { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph" }] }] },
+            ],
+        },
+        { type: "callout", attrs: { tone: "info" }, content: [{ type: "paragraph" }] },
+        {
+            type: "button",
+            attrs: { label: "خرید", link: { v: 1, kind: "category", id: 3 }, variant: "secondary", align: "center" },
+        },
+        { type: "button", attrs: { label: "", variant: "primary", align: "start" } },
+        { type: "tocMarker", attrs: { title: "فهرست" } },
+        { type: "paragraph" },
+    ],
+};
+
+describe("post preset schema", () => {
+    it("has the composer's nodes (WP9's still pending) and marks", () => {
+        const nodes = Object.keys(schema.nodes).sort();
+        const expected = POST_NODES.filter((name) => !PENDING_NODES.includes(name)).sort();
+        expect(nodes).toEqual(expected);
+        expect(Object.keys(schema.marks).sort()).toEqual([...POST_MARKS].sort());
+    });
+
+    it("fills the composer's defaults on a bare node", () => {
+        expect(schema.nodes.image!.create().attrs).toMatchObject({
+            media_id: null,
+            size: POST_DEFAULTS.imageSize,
+            align: POST_DEFAULTS.imageAlign,
+            caption: "",
+        });
+        expect(schema.nodes.callout!.createAndFill()!.attrs).toEqual({ tone: POST_DEFAULTS.calloutTone, title: "" });
+        expect(schema.nodes.button!.create().attrs).toEqual({
+            label: "",
+            link: null,
+            variant: POST_DEFAULTS.buttonVariant,
+            align: POST_DEFAULTS.buttonAlign,
+        });
+        expect(schema.nodes.tocMarker!.create().attrs).toEqual({ title: "" });
+        expect(schema.nodes.codeBlock!.create().attrs).toEqual({ language: null });
+        expect(schema.nodes.blockquote!.createAndFill()!.attrs).toEqual({ cite: null });
+        expect(schema.marks.link!.create().attrs).toMatchObject({ link: null, href: null });
+    });
+
+    it("keeps top-level blocks out of lists, callouts, quotes and table cells", () => {
+        const heading = { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "h" }] };
+        const image = { type: "image", attrs: { media_id: 1, alt: "" } };
+        const paragraph = { type: "paragraph", content: [{ type: "text", text: "p" }] };
+        const invalid = [
+            { type: "bulletList", content: [{ type: "listItem", content: [paragraph, heading] }] },
+            { type: "callout", content: [image] },
+            { type: "callout", content: [{ type: "codeBlock" }] },
+            { type: "blockquote", content: [{ type: "bulletList", content: [{ type: "listItem", content: [paragraph] }] }] },
+            { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [heading] }] }] },
+        ];
+        for (const json of invalid) {
+            expect(() => schema.nodeFromJSON({ type: "doc", content: [json] }).check(), JSON.stringify(json)).toThrow();
+        }
+        expect(() => schema.nodeFromJSON(SAMPLE).check()).not.toThrow();
+    });
+
+    it("caps a callout at 20 children", () => {
+        const paragraphs = (count: number) => Array.from({ length: count }, () => ({ type: "paragraph" }));
+        expect(() =>
+            schema.nodeFromJSON({ type: "doc", content: [{ type: "callout", content: paragraphs(20) }] }).check(),
+        ).not.toThrow();
+        expect(() =>
+            schema.nodeFromJSON({ type: "doc", content: [{ type: "callout", content: paragraphs(21) }] }).check(),
+        ).toThrow();
+    });
+});
+
+describe("post preset document", () => {
+    it("loads a stored document and gives back the same document", () => {
+        expect(postDocument(editor(SAMPLE))).toEqual(SAMPLE);
+    });
+
+    it("keeps every stored attribute through its HTML form (a copy and paste inside the editor)", () => {
+        const html = editor(SAMPLE).getHTML();
+        const pasted = new Editor({ extensions: extensions(), content: html });
+        editors.push(pasted);
+        expect(postDocument(pasted)).toEqual(SAMPLE);
+    });
+
+    it("stores an empty editor as one empty paragraph", () => {
+        expect(postDocument(editor({ type: "doc", content: [{ type: "paragraph" }] }))).toEqual({
+            type: "doc",
+            content: [{ type: "paragraph" }],
+        });
+    });
+
+    it("wraps the current paragraph in a callout, or inserts one where it cannot wrap", () => {
+        const instance = editor({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "نکته" }] }] });
+        instance.commands.setTextSelection(2);
+        expect(insertCallout(instance, "tip")).toBe(true);
+        expect(postDocument(instance).content[0]).toEqual({
+            type: "callout",
+            attrs: { tone: "tip" },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "نکته" }] }],
+        });
+    });
+
+    it("allows one table of contents", () => {
+        const instance = editor({ type: "doc", content: [{ type: "paragraph" }] });
+        expect(insertTocMarker(instance)).toBe(true);
+        expect(hasTocMarker(instance.state.doc)).toBe(true);
+        expect(insertTocMarker(instance)).toBe(false);
+    });
+
+    it("previews the H2 / H3 outline for the table of contents", () => {
+        const instance = editor(SAMPLE);
+        instance.commands.insertContentAt(0, [
+            { type: "heading", attrs: { level: 3 }, content: [{ type: "text", text: "زیر" }] },
+            { type: "heading", attrs: { level: 4 }, content: [{ type: "text", text: "ریز" }] },
+        ]);
+        expect(tocEntries(instance.state.doc)).toEqual([
+            { level: 3, text: "زیر" },
+            { level: 2, text: "راهنمای خرید" },
+        ]);
+    });
+
+    it("reads a pasted link's address into a structured link and drops one a post cannot store", () => {
+        const instance = new Editor({
+            extensions: extensions(),
+            content:
+                '<p><a href="/category/12">دسته</a> <a href="https://shop.test/x">بیرون</a> <a href="mailto:a@b.c">نامه</a></p>',
+        });
+        editors.push(instance);
+        expect(postDocument(instance).content[0]).toEqual({
+            type: "paragraph",
+            content: [
+                { type: "text", text: "دسته", marks: [{ type: "link", attrs: { link: { v: 1, kind: "category", id: 12 } } }] },
+                { type: "text", text: " " },
+                {
+                    type: "text",
+                    text: "بیرون",
+                    marks: [{ type: "link", attrs: { link: { v: 1, kind: "url", href: "https://shop.test/x" } } }],
+                },
+                { type: "text", text: " نامه" },
+            ],
+        });
+    });
+});
