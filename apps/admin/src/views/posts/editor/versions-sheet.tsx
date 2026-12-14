@@ -12,9 +12,15 @@ import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmente
 import { Skeleton } from "#/components/ui/skeleton";
 import { ArrowStart, History, RotateCcw } from "#/icons";
 import { formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
-import { type BlockDiffStep, wordDelta } from "#/lib/posts/version-diff";
+import { wordDelta } from "#/lib/posts/version-diff";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
-import { type AdminPostVersionSummary, usePostVersion, usePostVersions, usePreviousPostVersion } from "#/lib/queries/posts";
+import {
+    type AdminPostBlockDiff,
+    type AdminPostVersionSummary,
+    usePostVersion,
+    usePostVersions,
+    usePreviousPostVersion,
+} from "#/lib/queries/posts";
 import { SheetFrame, SheetLoading, SheetNotFound, useSheetLayer, useSheetNavigation, useSheetViewState } from "#/lib/sheets";
 import { cn } from "#/lib/utils";
 
@@ -192,12 +198,16 @@ function VersionDetail({ postId, versionId, canRestore, onRestore }: PostVersion
         return <SheetLoading />;
     }
     /** The steps to draw: the first version's blocks are all new; otherwise the API's diff. */
-    const steps: BlockDiffStep[] | undefined = (() => {
-        if (mode === "draft") return version.compare.diff as BlockDiffStep[];
+    const steps: AdminPostBlockDiff[] | undefined = (() => {
+        if (mode === "draft") return version.compare.diff;
         if (version.number === 1) {
-            return (version.document.content as Record<string, unknown>[]).map((block) => ({ kind: "added", after: block }));
+            return version.document.content.map((block, afterIndex): AdminPostBlockDiff => ({
+                kind: "added",
+                after: block,
+                afterIndex,
+            }));
         }
-        return previousDiff.data?.compare.diff as BlockDiffStep[] | undefined;
+        return previousDiff.data?.compare.diff;
     })();
     const loadingDiff = steps === undefined && !previous.isError && !previousDiff.isError;
 

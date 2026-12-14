@@ -1,3 +1,5 @@
+import type { AdminPostBlockDiff } from "#/lib/queries/posts";
+
 import { type AnyNode, children, textOf } from "./post-text";
 
 /**
@@ -5,13 +7,6 @@ import { type AnyNode, children, textOf } from "./post-text";
  * into what the sheet draws. Unchanged blocks collapse into one «n بلوک بدون تغییر» line; added,
  * removed and changed blocks are summarized as a kind and a line of text (no word-level diff in v1).
  */
-
-/** One step of the API's block diff (`AdminPostBlockDiff`). */
-export interface BlockDiffStep {
-    kind: "same" | "changed" | "removed" | "added";
-    before?: Record<string, unknown>;
-    after?: Record<string, unknown>;
-}
 
 export type BlockKind =
     | "paragraph"
@@ -126,7 +121,7 @@ export function summarizeBlock(raw: Record<string, unknown> | undefined): BlockS
 }
 
 /** The diff as rows to draw: runs of unchanged blocks become one `same` row with their count. */
-export function diffRows(steps: readonly BlockDiffStep[]): DiffRow[] {
+export function diffRows(steps: readonly AdminPostBlockDiff[]): DiffRow[] {
     const rows: DiffRow[] = [];
     for (const step of steps) {
         if (step.kind === "same") {
@@ -145,7 +140,7 @@ export function diffRows(steps: readonly BlockDiffStep[]): DiffRow[] {
 }
 
 /** How many blocks were added, removed and changed (the sheet's summary line). */
-export function diffTally(steps: readonly BlockDiffStep[]): { added: number; removed: number; changed: number } {
+export function diffTally(steps: readonly AdminPostBlockDiff[]): { added: number; removed: number; changed: number } {
     const tally = { added: 0, removed: 0, changed: 0 };
     for (const step of steps) if (step.kind !== "same") tally[step.kind] += 1;
     return tally;

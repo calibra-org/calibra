@@ -5,7 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
 import { formatNumber } from "#/lib/format";
-import { type BlockDiffStep, type BlockSummary, diffRows, diffTally } from "#/lib/posts/version-diff";
+import { type BlockSummary, diffRows, diffTally } from "#/lib/posts/version-diff";
+import type { AdminPostBlockDiff } from "#/lib/queries/posts";
 import { cn } from "#/lib/utils";
 
 /**
@@ -13,7 +14,7 @@ import { cn } from "#/lib/utils";
  * blocks a red one with struck-through text, a changed block shows the old above the new, and runs of
  * unchanged blocks fold into one quiet line. No word-level diff in v1.
  */
-export function VersionDiff({ steps }: { steps: readonly BlockDiffStep[] }) {
+export function VersionDiff({ steps }: { steps: readonly AdminPostBlockDiff[] }) {
     const t = useTranslations("PostEditor.versions.diff");
     const locale = useLocale() as Locale;
     const rows = useMemo(() => diffRows(steps), [steps]);
