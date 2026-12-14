@@ -91,6 +91,16 @@ export const POST_CHILDREN = {
     codeBlock: ["text"],
 } as const satisfies Partial<Record<PostNodeType, readonly PostNodeType[]>>;
 
+/** Whether `value` is one of `values` (an attr enum): the one membership test the validator and the editor share. */
+export function isOneOf<T extends string | number>(values: readonly T[], value: unknown): value is T {
+    return (values as readonly unknown[]).includes(value);
+}
+
+/** `value` when it is one of `values`, else `fallback` (the lenient read of a copied or missing enum attr). */
+export function oneOf<T extends string | number>(values: readonly T[], value: unknown, fallback: T): T {
+    return isOneOf(values, value) ? value : fallback;
+}
+
 /** Block alignment besides the default `start` (logical, so it follows the text direction). */
 export const TEXT_ALIGNS = ["center", "end"] as const;
 export type PostTextAlign = (typeof TEXT_ALIGNS)[number];

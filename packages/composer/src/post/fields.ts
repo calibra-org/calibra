@@ -1,0 +1,26 @@
+/**
+ * The text caps of a post's own fields and of its taxonomy, in characters (code points): what the
+ * API's validators enforce and the admin's inputs stop at. The body's caps are in `model.ts`.
+ */
+
+/** A post's title, excerpt, SEO texts, focus keyword and cover alt text. */
+export const POST_FIELD_MAX = {
+    title: 160,
+    excerpt: 320,
+    seoTitle: 120,
+    seoDescription: 320,
+    focusKeyword: 80,
+    coverAlt: 200,
+} as const;
+
+/** A category's name, description and SEO texts, and a tag's name. */
+export const POST_TAXONOMY_FIELD_MAX = {
+    categoryName: 80,
+    categoryDescription: 500,
+    seoTitle: 120,
+    seoDescription: 320,
+    tagName: 60,
+} as const;
+
+/** Most posts one bulk request may name. */
+export const POST_BULK_MAX = 100;

@@ -3,13 +3,12 @@ import { type LinkValue, readLink } from "@raayti/links";
 import { canonicalJson, utf8Length } from "../core/ids";
 import { checkPlainText, checkRichRun } from "../core/text";
 
-import { EMBED_START_MAX, isEmbedId } from "./embed";
+import { embedStart, isEmbedId, isEmbedProvider } from "./embed";
 import {
     BUTTON_ALIGNS,
     BUTTON_VARIANTS,
     CALLOUT_TONES,
     CODE_LANGUAGES,
-    EMBED_PROVIDERS,
     emptyPostDocument,
     FLOW_BLOCKS,
     GALLERY_COLUMNS,
@@ -17,6 +16,7 @@ import {
     HEADING_LEVELS,
     IMAGE_ALIGNS,
     IMAGE_SIZES,
+    isOneOf,
     POST_CALLOUT_MAX_CHILDREN,
     POST_CELL_MAX_SPAN,
     POST_CODE_MAX_CHARS,
@@ -169,7 +169,7 @@ export function checkPostDocument(raw: unknown, context: PostCheckContext = {}):
     const enumAttr = <T extends string | number>(attrs: Raw, key: string, values: readonly T[], fallback: T, path: string): T => {
         const value = attrs[key];
         if (value === undefined || value === null) return fallback;
-        if ((values as readonly unknown[]).includes(value)) return value as T;
+        if (isOneOf(values, value)) return value;
         report("E_POST_ATTR_INVALID", join(path, "attrs", key));
         return fallback;
     };
@@ -182,7 +182,7 @@ export function checkPostDocument(raw: unknown, context: PostCheckContext = {}):
     ): T | undefined => {
         const value = attrs[key];
         if (value === undefined || value === null) return undefined;
-        if ((values as readonly unknown[]).includes(value)) return value as T;
+        if (isOneOf(values, value)) return value;
         report("E_POST_ATTR_INVALID", join(path, "attrs", key));
         return undefined;
     };
@@ -235,7 +235,7 @@ export function checkPostDocument(raw: unknown, context: PostCheckContext = {}):
                 ok = false;
                 return;
             }
-            if (!(POST_MARKS as readonly string[]).includes(mark.type)) {
+            if (!isOneOf(POST_MARKS, mark.type)) {
                 report("E_POST_MARK_UNKNOWN", at, { type: mark.type });
                 ok = false;
                 return;
@@ -342,7 +342,7 @@ export function checkPostDocument(raw: unknown, context: PostCheckContext = {}):
     };
 
     function reportUnplaced(type: string, path: string) {
-        if ((POST_NODES as readonly string[]).includes(type)) report("E_POST_NODE_MISPLACED", path, { type });
+        if (isOneOf(POST_NODES, type)) report("E_POST_NODE_MISPLACED", path, { type });
         else report("E_POST_NODE_UNKNOWN", path, { type });
     }
 
@@ -485,7 +485,7 @@ export function checkPostDocument(raw: unknown, context: PostCheckContext = {}):
                 return checkParagraph(node, path);
             case "heading": {
                 const level = attrs.level;
-                if (!(HEADING_LEVELS as readonly unknown[]).includes(level)) {
+                if (!isOneOf(HEADING_LEVELS, level)) {
                     report("E_POST_ATTR_INVALID", join(path, "attrs", "level"));
                     return null;
                 }
@@ -553,12 +553,11 @@ export function checkPostDocument(raw: unknown, context: PostCheckContext = {}):
                 };
             }
             case "embed": {
-                const provider = attrs.provider;
-                if (!(EMBED_PROVIDERS as readonly unknown[]).includes(provider)) {
+                const embedProvider = attrs.provider;
+                if (!isEmbedProvider(embedProvider)) {
                     report("E_POST_EMBED_INVALID", join(path, "attrs", "provider"));
                     return null;
                 }
-                const embedProvider = provider as (typeof EMBED_PROVIDERS)[number];
                 if (typeof attrs.id !== "string" || !isEmbedId(embedProvider, attrs.id)) {
                     report("E_POST_EMBED_INVALID", join(path, "attrs", "id"));
                     return null;
@@ -568,8 +567,8 @@ export function checkPostDocument(raw: unknown, context: PostCheckContext = {}):
                 const caption = textAttr(attrs.caption, POST_TEXT_CAPS.caption, join(path, "attrs", "caption"));
                 let start: number | undefined;
                 if (embedProvider === "youtube" && attrs.start !== undefined && attrs.start !== null && attrs.start !== 0) {
-                    if (isWholeNumber(attrs.start, 0, EMBED_START_MAX)) start = attrs.start;
-                    else report("E_POST_ATTR_INVALID", join(path, "attrs", "start"));
+                    start = embedStart(embedProvider, attrs.start) ?? undefined;
+                    if (start === undefined) report("E_POST_ATTR_INVALID", join(path, "attrs", "start"));
                 }
                 return {
                     type: "embed",

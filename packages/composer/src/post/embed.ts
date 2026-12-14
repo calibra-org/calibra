@@ -1,4 +1,4 @@
-import type { EmbedProvider } from "./model";
+import { EMBED_PROVIDERS, type EmbedProvider, isOneOf } from "./model";
 
 /**
  * Video embeds (Aparat, YouTube). A post stores only `{provider, id}`: the player URL is built here
@@ -15,6 +15,10 @@ export const EMBED_ID_PATTERNS: Readonly<Record<EmbedProvider, RegExp>> = {
 /** Whether `id` is a well-formed video id of `provider`. */
 export function isEmbedId(provider: EmbedProvider, id: string): boolean {
     return EMBED_ID_PATTERNS[provider].test(id);
+}
+
+export function isEmbedProvider(value: unknown): value is EmbedProvider {
+    return isOneOf(EMBED_PROVIDERS, value);
 }
 
 export interface EmbedTarget {
@@ -36,6 +40,15 @@ const APARAT_HOSTS = new Set(["aparat.com", "www.aparat.com"]);
 
 /** The longest YouTube start offset a post stores, in seconds (99:59:59). */
 export const EMBED_START_MAX = 359_999;
+
+/**
+ * The stored start offset: a whole number of seconds in `1..EMBED_START_MAX`, YouTube only; `null`
+ * for anything else (no start, or one the validator refuses).
+ */
+export function embedStart(provider: EmbedProvider, value: unknown): number | null {
+    if (provider !== "youtube" || typeof value !== "number" || !Number.isInteger(value)) return null;
+    return value > 0 && value <= EMBED_START_MAX ? value : null;
+}
 
 /**
  * `90`, `90s`, `1m30s`, `1h2m3s` → seconds; anything else, or past {@link EMBED_START_MAX}, →

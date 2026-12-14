@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { checkPostDocument } from "./check";
-import { EMBED_START_MAX, embedPageUrl, embedSrc, embedThumb, isEmbedId, parseEmbedUrl } from "./embed";
+import {
+    EMBED_START_MAX,
+    embedPageUrl,
+    embedSrc,
+    embedStart,
+    embedThumb,
+    isEmbedId,
+    isEmbedProvider,
+    parseEmbedUrl,
+} from "./embed";
 
 describe("parseEmbedUrl", () => {
     it.each([
@@ -16,12 +25,20 @@ describe("parseEmbedUrl", () => {
         ["https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", { provider: "youtube", id: "dQw4w9WgXcQ" }],
         ["https://www.youtube.com/live/dQw4w9WgXcQ", { provider: "youtube", id: "dQw4w9WgXcQ" }],
         ["  https://youtu.be/dQw4w9WgXcQ  ", { provider: "youtube", id: "dQw4w9WgXcQ" }],
+        ["https://youtu.be/dQw4w9WgXcQ?t=1h2m3s", { provider: "youtube", id: "dQw4w9WgXcQ", start: 3723 }],
+        ["https://youtu.be/dQw4w9WgXcQ?t=0", { provider: "youtube", id: "dQw4w9WgXcQ" }],
+        ["https://youtu.be/dQw4w9WgXcQ?t=junk", { provider: "youtube", id: "dQw4w9WgXcQ" }],
     ])("%s", (url, expected) => {
         expect(parseEmbedUrl(url)).toEqual(expected);
     });
 
     it.each([
         "",
+        "   ",
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ extra",
+        "ftp://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "https://user:pass@www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "https://www.aparat.com/AbC12",
         "https://www.youtube.com/watch?v=short",
         'https://www.youtube.com/watch?v=dQw4w9WgXcQ"onload=',
         "https://www.youtube.com/channel/UC123",
@@ -70,5 +87,28 @@ describe("embed URLs", () => {
         expect(isEmbedId("aparat", "x_y")).toBe(false);
         expect(isEmbedId("aparat", "a".repeat(32))).toBe(true);
         expect(isEmbedId("aparat", "a".repeat(33))).toBe(false);
+    });
+
+    it("knows the providers", () => {
+        expect(isEmbedProvider("aparat")).toBe(true);
+        expect(isEmbedProvider("youtube")).toBe(true);
+        expect(isEmbedProvider("vimeo")).toBe(false);
+        expect(isEmbedProvider(undefined)).toBe(false);
+    });
+
+    it("keeps a start offset only on YouTube, whole and within range, the way the validator stores it", () => {
+        expect(embedStart("youtube", 90)).toBe(90);
+        expect(embedStart("youtube", EMBED_START_MAX)).toBe(EMBED_START_MAX);
+        expect(embedStart("aparat", 90)).toBeNull();
+        expect(embedStart("youtube", 0)).toBeNull();
+        expect(embedStart("youtube", -5)).toBeNull();
+        expect(embedStart("youtube", 1.5)).toBeNull();
+        expect(embedStart("youtube", EMBED_START_MAX + 1)).toBeNull();
+        expect(embedStart("youtube", "90")).toBeNull();
+        for (const start of [90, EMBED_START_MAX + 1, 1.5, -5]) {
+            const attrs = { provider: "youtube", id: "dQw4w9WgXcQ", start };
+            const { issues } = checkPostDocument({ type: "doc", content: [{ type: "embed", attrs }] });
+            expect(issues.length === 0, String(start)).toBe(embedStart("youtube", start) !== null);
+        }
     });
 });
