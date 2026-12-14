@@ -2,7 +2,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { NuqsAdapter } from "nuqs/adapters/react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminPostVersion, AdminPostVersionSummary } from "#/lib/queries/posts";
 import { TestShop } from "#/test/shop-fixture";
@@ -97,6 +97,16 @@ const { postVersionsSheet } = await import("./versions-sheet-definition");
 
 let container: HTMLDivElement;
 let root: Root;
+
+/**
+ * The sheet definition loads its content once per module (`loadOnce`), so the first test used to pay
+ * the cold import of the sheet and its diff view, plus the 300 ms cold-load spinner, inside its own
+ * 5 s budget. In a batched run that import alone can pass 5 s; the timed-out test's render loop then
+ * kept calling `act` into the next tests, which failed with it. Load it once, up front, with room.
+ */
+beforeAll(async () => {
+    await postVersionsSheet.load();
+}, 60_000);
 
 beforeEach(() => {
     calls.version = [];
