@@ -14,12 +14,10 @@ import {
     profileFor,
     refKey,
     resolveHref,
-    SEARCH_DROP,
-    SEARCH_FOLD,
-    searchAlternates,
 } from "@raayti/links";
 
 import { pickVariantUrl } from "#services/media_variants";
+import { foldSql, tokenClauses } from "#services/search/fold_sql";
 
 /**
  * The API side of the link kind registry (`@raayti/links` holds the model + URL rules). Each kind
@@ -56,24 +54,6 @@ export interface ServerLinkKind {
     resolve?(context: KindContext, ids: number[]): Promise<Map<number, ResolvedTarget>>;
     /** The id behind a slug from a pasted path. */
     lookup?(context: KindContext, slug: string): Promise<number | null>;
-}
-
-const FOLD_FROM = SEARCH_FOLD.from + SEARCH_DROP;
-const FOLD_TO = SEARCH_FOLD.to;
-
-/** `translate(lower(<expr>), from, to)`: the SQL twin of `foldSearchText`. */
-function foldSql(expression: string): string {
-    return `translate(lower(coalesce(${expression}, '')), '${FOLD_FROM}', '${FOLD_TO}')`;
-}
-
-/** Every token must appear in `expression` (folded), in any of its spellings (`searchAlternates`). */
-function tokenClauses(expression: string, tokens: string[]): { sql: string; bindings: string[] } {
-    const folded = foldSql(expression);
-    const groups = tokens.map((token) => searchAlternates(token));
-    return {
-        sql: groups.map((group) => `(${group.map(() => `${folded} like ?`).join(" or ")})`).join(" and "),
-        bindings: groups.flat().map((spelling) => `%${escapeLike(spelling)}%`),
-    };
 }
 
 /** A prefix match sorts first (cheap SQL pre-rank so the per-kind limit keeps the best rows). */
