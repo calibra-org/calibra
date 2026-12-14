@@ -22,6 +22,7 @@ import { routes } from "#/lib/routes";
 import { cn } from "../../lib/cn";
 import { ProductCard } from "../../product/product-card";
 import { Carousel } from "../../ui/carousel";
+import { slideLabels } from "../../ui/carousel-labels";
 import { ShopLink } from "../../ui/link";
 import { buttonClasses, FOCUS_RING } from "../../ui/styles";
 
@@ -137,15 +138,15 @@ export function PostGallery({
     columns: GalleryColumns;
 }) {
     const t = useTranslations("bazaar.blog.body");
-    const count = items.length;
-    const imageOf = (index: number) => t("imageOf", { index: index + 1, count });
+    const locale = useLocale();
+    const titles = slideLabels(items.length, (index, count) => t("imageOf", { index, count }), locale);
     if (layout === "carousel") {
         return (
             <div className="my-7">
                 <Carousel
                     label={t("gallery")}
                     labels={{
-                        slide: (index, total) => t("imageOf", { index, count: total }),
+                        slide: titles,
                         pause: t("pause"),
                         play: t("play"),
                     }}
@@ -181,8 +182,8 @@ export function PostGallery({
             <GalleryGrid
                 items={items}
                 columns={columns}
-                zoomLabels={items.map((_, index) => t("zoomImage", { index: index + 1, count }))}
-                titles={items.map((_, index) => imageOf(index))}
+                zoomLabels={slideLabels(items.length, (index, count) => t("zoomImage", { index, count }), locale)}
+                titles={titles}
             />
         </figure>
     );

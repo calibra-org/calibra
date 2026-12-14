@@ -2,12 +2,12 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
-import { formatNumber } from "#/lib/format";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { type Aspect, type BannerLike, bannerLabel } from "../lib/banners";
 import type { BannerSizes } from "../lib/section-width";
 import { Carousel } from "../ui/carousel";
+import { slideLabels } from "../ui/carousel-labels";
 
 import { BANNER_BOX_CLASS, BannerLink, BannerOverlay, BannerPicture, bannerAspectStyle } from "./banner-art";
 
@@ -43,8 +43,7 @@ export function BannerCarousel({
             <Carousel
                 label={t("label", { shop })}
                 labels={{
-                    slide: (index, count) =>
-                        t("slide", { index: formatNumber(index, locale), count: formatNumber(count, locale) }),
+                    slide: slideLabels(banners.length, (index, count) => t("slide", { index, count }), locale),
                     pause: t("pause"),
                     play: t("play"),
                 }}

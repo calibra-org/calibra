@@ -13,6 +13,7 @@ import { productHref, saleDiscount } from "../lib/product";
 import { DiscountBadge, PriceBlock } from "../product/price-block";
 import type { ShopBrand } from "../shell/brand";
 import { Carousel } from "../ui/carousel";
+import { slideLabels } from "../ui/carousel-labels";
 import { ChevronForward } from "../ui/layout";
 import { buttonClasses } from "../ui/styles";
 
@@ -42,7 +43,7 @@ export function HeroCarousel({
         <Carousel
             label={t("label", { shop: brand.name })}
             labels={{
-                slide: (index, count) => t("slide", { index: formatNumber(index, locale), count: formatNumber(count, locale) }),
+                slide: slideLabels(products.length + 1, (index, count) => t("slide", { index, count }), locale),
                 pause: t("pause"),
                 play: t("play"),
             }}

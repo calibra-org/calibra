@@ -26,8 +26,11 @@ function dotTone(controls: "overlay" | "below", active: boolean): string {
 
 /** Copy the carousel needs that is specific to its caller (slide names differ per use). */
 export interface CarouselLabels {
-    /** "Slide {index} of {count}" — receives the 1-based index and the count. */
-    slide: (index: number, count: number) => string;
+    /**
+     * One "Slide {index} of {count}" name per slide, in slide order. A list rather than a formatter so
+     * a server component can pass it across the client boundary.
+     */
+    slide: readonly string[];
     pause: string;
     play: string;
 }
@@ -194,7 +197,7 @@ export function Carousel({
                             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the APG carousel pattern names each slide a group with aria-roledescription="slide"; no native element carries that role
                             role="group"
                             aria-roledescription="slide"
-                            aria-label={labels.slide(index + 1, count)}
+                            aria-label={labels.slide[index]}
                             aria-hidden={api ? index !== selected : index !== 0}
                             inert={api ? index !== selected : index !== 0}
                             className={cn("min-w-0 shrink-0 grow-0 basis-full", slideClassName)}
@@ -263,7 +266,7 @@ export function Carousel({
                                 <Toggle
                                     key={index}
                                     value={String(index)}
-                                    aria-label={labels.slide(index + 1, count)}
+                                    aria-label={labels.slide[index]}
                                     className={cn(
                                         "pressable -my-4.5 grid h-11 min-w-6 place-items-center rounded-pill",
                                         FOCUS_RING,
