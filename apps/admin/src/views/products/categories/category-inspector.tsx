@@ -11,6 +11,7 @@ import { Button, IconButton } from "#/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { collectSubtreeIds } from "#/components/ui/sortable-tree";
 import { Textarea } from "#/components/ui/textarea";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
@@ -22,7 +23,6 @@ import { SlugInput } from "../_taxonomy-shared/slug-input";
 import { slugify } from "../_taxonomy-shared/slugify";
 import { WorkbenchInspectorIdle } from "../_taxonomy-shared/workbench-list-parts";
 
-import { collectSubtreeIds } from "./build-tree";
 import { CategoryIconField } from "./category-icon-field";
 import { ParentPicker } from "./parent-picker";
 

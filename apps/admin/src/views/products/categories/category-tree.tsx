@@ -1,36 +1,32 @@
 "use client";
 
-import {
-    closestCenter,
-    DndContext,
-    type DragEndEvent,
-    type DragMoveEvent,
-    DragOverlay,
-    type DragStartEvent,
-    KeyboardSensor,
-    PointerSensor,
-    useSensor,
-    useSensors,
-} from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { Locale } from "@raayti/shared/i18n";
-import { ArrowDownToLine, ArrowUpToLine, CornerDownRight, FolderTree } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo } from "react";
 
 import { useEditingLocale } from "#/components/localized";
 import { Badge } from "#/components/ui/badge";
-import { cn } from "#/lib/utils";
+import { SortableTree, type SortableTreeApi } from "#/components/ui/sortable-tree";
+import type { AdminCategory } from "#/lib/types";
 
 import { CategoryTreeRowView } from "./category-tree-row";
-import type { CategoryTreeRow, DropProjection } from "./types";
+import type { CategoryTreeRow } from "./types";
 
 interface CategoryTreeProps {
-    flatRowsForDrag: CategoryTreeRow[];
-    activeId: number | null;
-    activeRow: CategoryTreeRow | null;
-    projection: DropProjection | null;
-    activeProjectedDepth: number | null;
+    /** The tree's drag state, with the rows to show (the whole tree, or a search's matches). */
+    tree: Pick<
+        SortableTreeApi<AdminCategory>,
+        | "activeId"
+        | "activeRow"
+        | "projection"
+        | "activeProjectedDepth"
+        | "onDragStart"
+        | "onDragMove"
+        | "onDragEnd"
+        | "onDragCancel"
+        | "moveByKeyboard"
+    > & { flatRowsForDrag: CategoryTreeRow[] };
+    /** Rolled-up product counts per category (own + descendants). */
+    subtreeProducts: ReadonlyMap<number, number>;
     selectedId: number | null;
     checkedIds: Set<number>;
     locale: Locale;
@@ -40,181 +36,37 @@ interface CategoryTreeProps {
     onEdit: (id: number) => void;
     onDelete: (id: number) => void;
     onToggleChecked: (id: number) => void;
-    onDragStart: (event: DragStartEvent) => void;
-    onDragMove: (event: DragMoveEvent) => void;
-    onDragEnd: (event: DragEndEvent) => void;
-    onDragCancel: () => void;
 }
 
-/**
- * Sortable category tree.
- *
- * Render model during a drag:
- *
- *   - The in-list row at the active position is rendered as a dashed "destination outline" —
- *     it animates indent to match the projected depth, telling the user where the row will
- *     land if released.
- *   - A solid {@link DragOverlay} clone of the row follows the cursor, with the live drop
- *     caption ("Nest under X" / "Reorder" / "Move to top level") pinned to its underside.
- *   - The projected parent row (if any) gains a strong primary tint, an accent bar on the
- *     start side, and a soft glow — the connection between active row and new parent reads
- *     at a glance, instead of being scattered across the page.
- */
-export function CategoryTree({
-    flatRowsForDrag,
-    activeId,
-    activeRow,
-    projection,
-    activeProjectedDepth,
-    selectedId,
-    checkedIds,
-    locale,
-    onSelect,
-    onToggleExpand,
-    onAddChild,
-    onEdit,
-    onDelete,
-    onToggleChecked,
-    onDragStart,
-    onDragMove,
-    onDragEnd,
-    onDragCancel,
-}: CategoryTreeProps) {
+/** The product category tree: the shared `SortableTree` with the product rows (thumbnail, counts, actions). */
+export function CategoryTree({ tree, subtreeProducts, selectedId, checkedIds, locale, ...handlers }: CategoryTreeProps) {
     const mainLocale = useEditingLocale().mainLocale as Locale;
     const t = useTranslations("Categories");
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-    );
-
-    const items = useMemo(() => flatRowsForDrag.map((row) => row.category.id), [flatRowsForDrag]);
-
-    const dropParentName = useMemo(() => {
-        if (projection === null || projection.parentId === null) return null;
-        const parentRow = flatRowsForDrag.find((row) => row.category.id === projection.parentId);
-        return parentRow?.category.name[mainLocale] ?? null;
-    }, [mainLocale, projection, flatRowsForDrag]);
-
-    const dropTargetName = useMemo(() => {
-        if (projection === null) return null;
-        const targetRow = flatRowsForDrag.find((row) => row.category.id === projection.targetId);
-        return targetRow?.category.name[mainLocale] ?? null;
-    }, [mainLocale, projection, flatRowsForDrag]);
+    const nameOf = (category: AdminCategory) => category.name[mainLocale] || t("untitled");
 
     return (
-        <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragStart={onDragStart}
-            onDragMove={onDragMove}
-            onDragEnd={onDragEnd}
-            onDragCancel={onDragCancel}
-        >
-            <SortableContext items={items} strategy={verticalListSortingStrategy}>
-                <div role="tree" aria-label={t("tree.label")} className="flex flex-col gap-0.5">
-                    {flatRowsForDrag.map((row, index) => {
-                        const isActive = activeId === row.category.id;
-                        const overrideDepth = isActive ? activeProjectedDepth : null;
-                        return (
-                            <CategoryTreeRowView
-                                key={row.category.id}
-                                row={row}
-                                locale={locale}
-                                isSelected={selectedId === row.category.id}
-                                isChecked={checkedIds.has(row.category.id)}
-                                isActive={isActive}
-                                isFirst={index === 0}
-                                overrideDepth={overrideDepth}
-                                onSelect={onSelect}
-                                onToggleExpand={onToggleExpand}
-                                onAddChild={onAddChild}
-                                onEdit={onEdit}
-                                onDelete={onDelete}
-                                onToggleChecked={onToggleChecked}
-                            />
-                        );
-                    })}
-                </div>
-            </SortableContext>
-
-            <DragOverlay dropAnimation={null}>
-                {activeRow !== null ? (
-                    <DragGhost
-                        row={activeRow}
-                        projection={projection}
-                        dropParentName={dropParentName}
-                        dropTargetName={dropTargetName}
-                        t={t}
-                    />
-                ) : null}
-            </DragOverlay>
-        </DndContext>
-    );
-}
-
-interface DragGhostProps {
-    row: CategoryTreeRow;
-    projection: DropProjection | null;
-    dropParentName: string | null;
-    dropTargetName: string | null;
-    t: ReturnType<typeof useTranslations<"Categories">>;
-}
-
-/**
- * Floating card that follows the cursor while a drag is in flight. The badge beneath the card
- * spells out the next action ("Place above X" / "Place below X" / "Nest under X") so the
- * operator never has to scan the page to learn what release will do.
- */
-function DragGhost({ row, projection, dropParentName, dropTargetName, t }: DragGhostProps) {
-    const mainLocale = useEditingLocale().mainLocale as Locale;
-    const kind = projection?.kind ?? null;
-    const captionLabel =
-        kind === "inside"
-            ? dropParentName !== null
-                ? t("dropCaption.inside", { name: dropParentName })
-                : t("dropCaption.dragHint")
-            : kind === "above" && dropTargetName !== null
-              ? t("dropCaption.above", { name: dropTargetName })
-              : kind === "below" && dropTargetName !== null
-                ? t("dropCaption.below", { name: dropTargetName })
-                : t("dropCaption.dragHint");
-
-    return (
-        <div className="pointer-events-none flex w-fit max-w-md flex-col items-start gap-2">
-            <div
-                className={cn(
-                    "flex h-11 min-w-72 items-center gap-2 rounded-md border border-drag-indicator bg-card px-3 shadow-popover",
-                    kind === null && "border-border",
-                    (kind === "above" || kind === "below") && "border-input",
-                )}
-            >
-                <FolderTree className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="truncate font-medium text-foreground text-ui">
-                    {row.category.name[mainLocale] || t("untitled")}
-                </span>
-                <Badge variant="secondary" className="ms-auto tabular-nums">
-                    {row.category.productCount}
+        <SortableTree<AdminCategory>
+            tree={tree}
+            label={t("tree.label")}
+            nameOf={nameOf}
+            ghostTrailing={(category) => (
+                <Badge variant="secondary" className="tabular-nums">
+                    {category.productCount}
                 </Badge>
-            </div>
-            <div
-                className={cn(
-                    "flex items-center gap-2 rounded-full px-3 py-1 font-medium text-meta shadow-md",
-                    kind === "inside" && "bg-drag-indicator text-drag-indicator-foreground",
-                    (kind === "above" || kind === "below") && "bg-foreground text-background",
-                    kind === null && "bg-muted-foreground text-background",
-                )}
-            >
-                {kind === "inside" ? (
-                    <CornerDownRight className="size-3.5" data-rtl-flip aria-hidden="true" />
-                ) : kind === "above" ? (
-                    <ArrowUpToLine className="size-3.5" aria-hidden="true" />
-                ) : kind === "below" ? (
-                    <ArrowDownToLine className="size-3.5" aria-hidden="true" />
-                ) : (
-                    <FolderTree className="size-3.5" aria-hidden="true" />
-                )}
-                <span>{captionLabel}</span>
-            </div>
-        </div>
+            )}
+            renderRow={(row, state) => (
+                <CategoryTreeRowView
+                    key={row.item.id}
+                    row={row}
+                    state={state}
+                    locale={locale}
+                    subtreeProductCount={subtreeProducts.get(row.item.id) ?? row.item.productCount}
+                    isSelected={selectedId === row.item.id}
+                    isChecked={checkedIds.has(row.item.id)}
+                    onMove={tree.moveByKeyboard}
+                    {...handlers}
+                />
+            )}
+        />
     );
 }

@@ -7,13 +7,12 @@ import { useLocale } from "next-intl";
 
 import { useEditingLocale } from "#/components/localized";
 import { localizedRowText } from "#/components/localized/translation-rows";
+import type { TreeReorderRequest } from "#/components/ui/sortable-tree";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import { useShopSlug } from "#/lib/shop/shop-context";
 import type { AdminCategory, Paginated } from "#/lib/types";
 
 import { deleteEach } from "../_shared/taxonomy-mutations";
-
-import type { CategoryReorderRequest } from "./build-tree";
 
 type Schemas = AdminSchemas["schemas"];
 type SdkAdminTaxonomy = Schemas["AdminTaxonomy"];
@@ -192,7 +191,7 @@ export function usePersistCategoryMove() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
     const shop = useShopSlug();
-    return useMutation<void, Error, CategoryReorderRequest>({
+    return useMutation<void, Error, TreeReorderRequest>({
         mutationFn: async (body) => {
             await apiMutate<unknown>("POST", "categories/reorder", { shop, locale, body });
         },

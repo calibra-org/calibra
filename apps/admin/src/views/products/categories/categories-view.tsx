@@ -22,6 +22,7 @@ import { Button, IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { EmptyState } from "#/components/ui/empty-state";
 import { HelperTooltip } from "#/components/ui/helper-tooltip";
+import { flattenTree, useSortableTree } from "#/components/ui/sortable-tree";
 import { toast } from "#/components/ui/toast";
 import { formatNumber } from "#/lib/format";
 import type { AdminCategory } from "#/lib/types";
@@ -32,7 +33,7 @@ import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxono
 import { WorkbenchAside, workbenchGridClass, workbenchListClass } from "../_shared/workbench-layout";
 import { WorkbenchListHeader } from "../_taxonomy-shared/workbench-list-parts";
 
-import { flattenCategoryTree } from "./build-tree";
+import { sumSubtreeProducts } from "./build-tree";
 import { type AdminCategoryLike, CategoryInspector } from "./category-inspector";
 import { CategoryTree } from "./category-tree";
 import {
@@ -43,12 +44,12 @@ import {
     usePersistCategoryMove,
     useUpdateCategory,
 } from "./queries";
-import { useCategoriesTree } from "./use-categories-tree";
+import { MAX_TREE_DEPTH } from "./types";
 
 /**
  * Page entry point. Fetches the category list client-side via React Query, renders a workbench
  * skeleton while the request is in flight and a retry-able error state on failure, then mounts
- * the tree workbench seeded from the loaded rows. The `key` forces a fresh `useCategoriesTree`
+ * the tree workbench seeded from the loaded rows. The `key` forces a fresh `useSortableTree`
  * seed whenever the row set identity changes (initial load, locale flip refetch).
  */
 export function CategoriesView() {
@@ -73,12 +74,12 @@ type FilterMode = "all" | "topLevel" | "withProducts" | "empty";
  *
  * Persistence model:
  *
- *   - Tree edits go through `useCategoriesTree` for immediate UI feedback, then fire the
+ *   - Tree edits go through `useSortableTree` for immediate UI feedback, then fire the
  *     matching mutation hook in `./queries.ts`. The mutations invalidate the React Query
  *     cache used by `useCategoriesList`; the tree's local state remains the source of truth
  *     for the rendered list (the SSR seed bypasses the query cache on first render).
- *   - Drag moves still stay client-only — the API does not yet expose a parent / order
- *     mutation, so the existing local-only `tree.onDragEnd` behaviour is preserved.
+ *   - Drag and keyboard moves persist one `POST categories/reorder` (the moved row's new
+ *     sibling list); a failed write rolls the tree back.
  *   - The parent {@link CategoriesView} hands us the React Query-loaded rows as the tree's
  *     initial state; mutations invalidate the list cache so a later refetch re-seeds the tree.
  */
@@ -90,9 +91,10 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
     const locale = useLocale() as Locale;
 
     const persistMove = usePersistCategoryMove();
-    const tree = useCategoriesTree({
+    const tree = useSortableTree<AdminCategory>({
         initialRows,
         direction: directionFor(locale),
+        maxDepth: MAX_TREE_DEPTH,
         onMove: (request) =>
             persistMove.mutateAsync(request).catch((error: unknown) => {
                 toast.add({ title: t("moveFailed"), timeout: 5000, data: { tone: "error" } });
@@ -136,6 +138,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
     }, [deleting, selected]);
 
     const stats = useMemo(() => computeStats(tree.rows), [tree.rows]);
+    const subtreeProducts = useMemo(() => sumSubtreeProducts(tree.rows), [tree.rows]);
 
     const filteredFlatRows = useMemo(() => {
         if (search.length === 0 && filter === "all") {
@@ -148,10 +151,10 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
          * they were.
          */
         const term = search.trim().toLowerCase();
-        const allFlat = flattenCategoryTree(tree.rows, null);
+        const allFlat = flattenTree(tree.rows, null);
         const matches = new Set<number>();
         const parents = new Map<number, number | null>();
-        for (const row of allFlat) parents.set(row.category.id, row.category.parentId);
+        for (const row of allFlat) parents.set(row.item.id, row.item.parentId);
         for (const row of allFlat) {
             const matchesFilter =
                 filter === "all"
@@ -159,26 +162,25 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                     : filter === "topLevel"
                       ? row.depth === 0
                       : filter === "withProducts"
-                        ? row.category.productCount > 0
-                        : row.category.productCount === 0 && !row.hasChildren;
+                        ? row.item.productCount > 0
+                        : row.item.productCount === 0 && !row.hasChildren;
             if (!matchesFilter) continue;
             if (term.length > 0) {
-                const haystack =
-                    `${row.category.name[editingLocale] ?? ""} ${row.category.slug[editingLocale] ?? ""}`.toLowerCase();
+                const haystack = `${row.item.name[editingLocale] ?? ""} ${row.item.slug[editingLocale] ?? ""}`.toLowerCase();
                 if (!haystack.includes(term)) continue;
             }
-            matches.add(row.category.id);
+            matches.add(row.item.id);
             /** Walk up so the match remains visible inside its breadcrumb. */
-            let parentId = parents.get(row.category.id);
+            let parentId = parents.get(row.item.id);
             while (parentId !== undefined && parentId !== null) {
                 matches.add(parentId);
                 parentId = parents.get(parentId);
             }
         }
-        return allFlat.filter((row) => matches.has(row.category.id));
+        return allFlat.filter((row) => matches.has(row.item.id));
     }, [tree.rows, tree.flatRowsForDrag, search, filter, editingLocale]);
 
-    const visibleIds = useMemo(() => filteredFlatRows.map((row) => row.category.id), [filteredFlatRows]);
+    const visibleIds = useMemo(() => filteredFlatRows.map((row) => row.item.id), [filteredFlatRows]);
 
     const handleSelect = useCallback((id: number) => setSelectedId(id), []);
 
@@ -462,11 +464,8 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                             <EmptyTreeState hasSearch={search.length > 0} onClear={() => setSearch("")} />
                         ) : (
                             <CategoryTree
-                                flatRowsForDrag={filteredFlatRows}
-                                activeId={tree.activeId}
-                                activeRow={tree.activeRow}
-                                projection={tree.projection}
-                                activeProjectedDepth={tree.activeProjectedDepth}
+                                tree={{ ...tree, flatRowsForDrag: filteredFlatRows, onDragStart: handleDragStart }}
+                                subtreeProducts={subtreeProducts}
                                 selectedId={selectedId}
                                 checkedIds={checkedIds}
                                 locale={locale}
@@ -476,10 +475,6 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                                 onEdit={handleSelect}
                                 onDelete={handleDelete}
                                 onToggleChecked={handleToggleChecked}
-                                onDragStart={handleDragStart}
-                                onDragMove={tree.onDragMove}
-                                onDragEnd={tree.onDragEnd}
-                                onDragCancel={tree.onDragCancel}
                             />
                         )}
                     </div>
