@@ -6629,6 +6629,10 @@
                 "collectionMissing": "Collection {id} (not found)",
                 "noCollections": "You have no collections yet.",
                 "limit": "Products shown"
+            },
+            "quote": {
+                "cite": "Quote source",
+                "citePlaceholder": "Source (optional)"
             }
         },
         "slash": {

@@ -19,6 +19,7 @@ import { PostLink } from "../post/link";
 import { NO_PASTE_HANDLERS, type PasteHandlers, postPaste } from "../post/paste";
 import { ProductCard } from "../post/product-card";
 import { ProductGrid } from "../post/product-grid";
+import { postBlockquote } from "../post/quote";
 import { NO_SLASH_VIEW, type SlashHandlers, slashMenu } from "../post/slash-menu";
 import { stripEditorOnly } from "../post/strip-editor-only";
 import { TocMarker } from "../post/toc-marker";
@@ -57,7 +58,7 @@ function reshapePostNode(extension: AnyExtension): AnyExtension {
         case "table":
             return extension.extend({ group: "topBlock" });
         case "blockquote":
-            return extension.extend({ group: "topBlock", content: "paragraph+" });
+            return postBlockquote(extension);
         case "codeBlock":
             return postCodeBlock(extension);
         default:
@@ -70,26 +71,6 @@ function atDocumentStart(editor: Editor): boolean {
     const { selection } = editor.state;
     return selection.empty && selection.$from.pos <= 1;
 }
-
-/** A quote's optional source (`cite`), kept through a load, a copy and paste, and a save; no editing UI yet. */
-const QuoteCite = Extension.create({
-    name: "raaytiQuoteCite",
-    addGlobalAttributes() {
-        return [
-            {
-                types: ["blockquote"],
-                attributes: {
-                    cite: {
-                        default: null,
-                        parseHTML: (element: HTMLElement) => element.getAttribute("data-cite"),
-                        renderHTML: (attributes: Record<string, unknown>) =>
-                            typeof attributes.cite === "string" ? { "data-cite": attributes.cite } : {},
-                    },
-                },
-            },
-        ];
-    },
-});
 
 /** How deeply lists nest anywhere in `node` (a top-level list is depth 1). */
 export function maxListDepth(node: PmNode): number {
@@ -191,7 +172,6 @@ export function buildPostExtensions({
         Gallery,
         ProductCard,
         ProductGrid,
-        QuoteCite,
         PostLimits,
         PostInputRules,
         embedPaste(embedPasteHandlers),

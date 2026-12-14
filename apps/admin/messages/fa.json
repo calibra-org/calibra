@@ -6629,6 +6629,10 @@
                 "collectionMissing": "مجموعهٔ {id} (پیدا نشد)",
                 "noCollections": "هنوز مجموعه‌ای نساخته‌اید.",
                 "limit": "تعداد محصولات"
+            },
+            "quote": {
+                "cite": "منبع نقل‌قول",
+                "citePlaceholder": "منبع (اختیاری)"
             }
         },
         "slash": {
