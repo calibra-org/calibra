@@ -54,7 +54,7 @@ export function EmbedFacade({
             )}
         >
             <span className="grid size-16 place-items-center rounded-pill bg-accent text-accent-foreground shadow-float transition-transform group-hover:scale-105">
-                <Play aria-hidden="true" className="size-7 translate-x-px fill-current rtl:-scale-x-100" />
+                <Play aria-hidden="true" className="size-7 translate-x-px fill-current" />
             </span>
             <span className="text-body font-bold">{playLabel}</span>
             {caption ? <span className="line-clamp-2 max-w-md text-body-sm text-muted-foreground">{caption}</span> : null}

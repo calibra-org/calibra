@@ -152,7 +152,7 @@ export function DefaultPostBody({
                         className="my-7 flex items-center gap-4 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-border-strong"
                     >
                         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
-                            <Play aria-hidden="true" className="size-5 fill-current rtl:-scale-x-100" />
+                            <Play aria-hidden="true" className="size-5 fill-current" />
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col">
                             <span className="font-bold text-foreground">{caption ?? t("videoOn", { provider: name })}</span>
