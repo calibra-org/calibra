@@ -27,6 +27,7 @@ A new integration adds its file here, a row below, and an entry in `../index.ts`
 | `whatsapp.logo.svg` | WhatsApp | https://cdn.jsdelivr.net/npm/simple-icons@16.39.0/icons/whatsapp.svg | 2026-12-01 | Simple Icons (CC0), as above. |
 | `aparat.logo.svg` | Aparat (آپارات) | https://cdn.jsdelivr.net/npm/simple-icons@16.39.0/icons/aparat.svg | 2026-12-01 | Simple Icons (CC0; its source is aparat.com/logo), as above. |
 | `x.logo.svg` | X | https://cdn.jsdelivr.net/npm/simple-icons@16.39.0/icons/x.svg | 2026-12-01 | Simple Icons (CC0), as above. |
+| `youtube.logo.svg` | YouTube | https://cdn.jsdelivr.net/npm/simple-icons@16.39.0/icons/youtube.svg | 2026-12-14 | Simple Icons (CC0), as above. The blog editor's video block badge. |
 | `linkedin.logo.svg` | LinkedIn | https://upload.wikimedia.org/wikipedia/commons/8/81/LinkedIn_icon.svg | 2026-12-01 | Commons, public domain (author LinkedIn); Simple Icons dropped LinkedIn. The square and the "in" were joined into one even-odd path, so "in" is cut out. |
 | `bale.logo.svg` | Bale (بله) | https://bale.ai/logo/bale_logo.svg | 2026-12-01 | The round check mark cut out of the wordmark lockup; fill set to black for the mask. |
 | `eitaa.logo.svg` | Eitaa (ایتا) | https://eitaa.com/favicon.svg | 2026-12-01 | The squircle with the glyph cut out (even-odd); the white overlay copy of the glyph dropped. |

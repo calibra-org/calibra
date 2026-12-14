@@ -30,6 +30,7 @@ import tipax from "./logos/tipax.logo.svg";
 import vscode from "./logos/vscode.logo.svg";
 import whatsapp from "./logos/whatsapp.logo.svg";
 import x from "./logos/x.logo.svg";
+import youtube from "./logos/youtube.logo.svg";
 import zarinpal from "./logos/zarinpal.logo.svg";
 import zibal from "./logos/zibal.logo.svg";
 
@@ -120,6 +121,7 @@ export const providerBrands: Readonly<Record<string, ProviderBrand>> = {
     telegram: mono("social", "تلگرام", "Telegram", telegram),
     whatsapp: mono("social", "واتس‌اپ", "WhatsApp", whatsapp),
     aparat: mono("social", "آپارات", "Aparat", aparat),
+    youtube: mono("social", "یوتیوب", "YouTube", youtube),
     linkedin: mono("social", "لینکدین", "LinkedIn", linkedin),
     x: mono("social", "ایکس", "X", x),
     bale: mono("social", "بله", "Bale", bale),
