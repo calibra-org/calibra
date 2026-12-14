@@ -6606,7 +6606,8 @@
                 "notePlaceholder": "چرا این محصول را پیشنهاد می‌کنید؟ (اختیاری)",
                 "layout": "نمای کارت",
                 "horizontal": "افقی",
-                "compact": "فشرده"
+                "compact": "فشرده",
+                "replace": "تعویض"
             },
             "productGrid": {
                 "label": "شبکهٔ محصولات",
@@ -6629,7 +6630,8 @@
                 "collectionMissing": "مجموعهٔ {id} (پیدا نشد)",
                 "noCollections": "هنوز مجموعه‌ای نساخته‌اید.",
                 "limit": "تعداد محصولات",
-                "collectionPreview": "{count} محصول از مجموعهٔ «{name}»"
+                "collectionPreview": "{count} محصول از مجموعهٔ «{name}»",
+                "manage": "مدیریت محصولات"
             },
             "quote": {
                 "cite": "منبع نقل‌قول",

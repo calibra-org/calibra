@@ -56,7 +56,8 @@ export interface InspectorAccess {
 }
 
 /**
- * «وضعیت و نمایش» (blog spec §5.3), the inspector's lead card: the status, "Visible on store" and
+ * «وضعیت و نمایش» (blog spec §5.3), the sidebar's first section (on phones, the first thing under
+ * the document), with a hairline under it: the status, "Visible on store" and
  * the pin (both settle-then-persist, `posts.publish`), and a scheduled post's time with «لغو
  * زمان‌بندی». Staff see the state without the switches and a line saying an admin publishes.
  */
@@ -82,7 +83,10 @@ export function PostStatusCard({ post, access }: { post: AdminPost; access: Insp
     const locked = !access.canPublish || access.trashed;
 
     return (
-        <div className={INSPECTOR_PANEL}>
+        <div
+            className={cn(INSPECTOR_PANEL, "border-border-subtle border-t border-b xl:border-t-0")}
+            data-testid="post-status-section"
+        >
             <InspectorSection title={t("status")}>
                 <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">

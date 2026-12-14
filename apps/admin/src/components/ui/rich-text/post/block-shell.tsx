@@ -1,8 +1,12 @@
 "use client";
 
 import { NodeViewWrapper } from "@tiptap/react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { type ComponentPropsWithRef, type ReactNode, useEffect, useRef, useState } from "react";
 
+import { Button, IconButton } from "#/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
+import { Trash2 } from "#/icons";
 import { cn } from "#/lib/utils";
 
 /**
@@ -36,6 +40,31 @@ export function useFocusWithin(): { focused: boolean; onFocus: () => void; onBlu
     };
 }
 
+type ShellTag = "div" | "aside" | "figure" | "section";
+
+/**
+ * The wrapper's element without tiptap's `as` prop: `NodeViewWrapper` spreads every prop onto the
+ * element it renders, so a string `as` would land in the DOM (`<aside as="aside">`). Given one of
+ * these components as `as`, the element is rendered here and the prop dropped.
+ */
+function shellElement(tag: ShellTag) {
+    function ShellElement(props: ComponentPropsWithRef<"div"> & { as?: unknown }) {
+        const rest = { ...props };
+        delete rest.as;
+        const Tag = tag;
+        return <Tag {...rest} />;
+    }
+    ShellElement.displayName = `BlockShell(${tag})`;
+    return ShellElement;
+}
+
+const SHELL_ELEMENTS: Record<ShellTag, ReturnType<typeof shellElement>> = {
+    div: shellElement("div"),
+    aside: shellElement("aside"),
+    figure: shellElement("figure"),
+    section: shellElement("section"),
+};
+
 export interface BlockShellProps {
     /** ProseMirror selected the block (a click on it, or the arrow keys onto it). */
     selected: boolean;
@@ -55,7 +84,7 @@ export interface BlockShellProps {
     trayAlways?: boolean;
     /** The block counts as active for another reason (the caret is in a callout's text). */
     active?: boolean;
-    as?: "div" | "aside" | "figure" | "section";
+    as?: ShellTag;
     className?: string;
     /** Extra attributes for the wrapper (`data-tone`). */
     data?: Record<`data-${string}`, string | undefined>;
@@ -87,7 +116,7 @@ export function BlockShell({
     const active = editable && (selected || focus.focused || activeElse);
     return (
         <NodeViewWrapper
-            as={as}
+            as={SHELL_ELEMENTS[as]}
             {...data}
             data-post-block=""
             data-active={active || undefined}
@@ -133,3 +162,50 @@ export function ToolbarDivider() {
  */
 export const INLINE_FIELD =
     "w-full min-w-0 rounded-sm bg-transparent outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring read-only:cursor-default";
+
+/**
+ * A block toolbar button that opens its form in a popover (a product card's «تعویض», a grid's
+ * products), so the block's settings never stack under it as a form. `open` / `onOpenChange` let
+ * the block close it once a pick is made.
+ */
+export function BlockPopoverButton({
+    label,
+    icon,
+    open,
+    onOpenChange,
+    className,
+    children,
+}: {
+    label: string;
+    icon?: ReactNode;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    className?: string;
+    children: ReactNode;
+}) {
+    return (
+        <Popover open={open} onOpenChange={onOpenChange}>
+            <PopoverTrigger
+                render={(props) => (
+                    <Button {...props} type="button" variant="ghost" size="sm">
+                        {icon}
+                        {label}
+                    </Button>
+                )}
+            />
+            <PopoverContent align="end" className={cn("flex w-[24rem] max-w-[calc(100vw-2rem)] flex-col gap-3 p-3", className)}>
+                {children}
+            </PopoverContent>
+        </Popover>
+    );
+}
+
+/** «حذف»: removes the whole block (the same action as the block menu's). */
+export function RemoveBlockButton({ onRemove }: { onRemove: () => void }) {
+    const t = useTranslations("RichTextEditor.gutter");
+    return (
+        <IconButton type="button" variant="ghost" size="sm" aria-label={t("delete")} title={t("delete")} onClick={onRemove}>
+            <Trash2 aria-hidden="true" className="size-4" />
+        </IconButton>
+    );
+}

@@ -16,6 +16,8 @@ import {
     DropdownMenuSubTrigger,
 } from "#/components/ui/dropdown-menu";
 import { ArrowDown, ArrowUp, Copy, GripVertical, Plus, RefreshCw, Trash2 } from "#/icons";
+import { MD_UP_QUERY } from "#/lib/use-media-query";
+import { cn } from "#/lib/utils";
 
 import { blockHandleKey, endBlockDrag, setHoveredBlock, startBlockDrag } from "./block-handle";
 import { deleteBlock, duplicateBlock, moveBlock, topBlockAt, turnInto, turnIntoTargets, type TurnIntoTarget } from "./block-move";
@@ -41,8 +43,13 @@ const TARGET_ITEM: Record<TurnIntoTarget, SlashItemId> = {
     callout: "callout",
 };
 
-/** The gutter's width (two 24px buttons and the gap); the post body's start padding leaves room for it. */
+/**
+ * The gutter's width (two 24px buttons and the gap); the post body's start padding (3.5rem) leaves
+ * room for it. Below `md` the padding is 2rem, so the two buttons stack in one 24px column.
+ */
 const GUTTER_WIDTH = 50;
+const GUTTER_WIDTH_NARROW = 24;
+const WIDE_QUERY = MD_UP_QUERY;
 const GUTTER_GAP = 2;
 const BUTTON_CLASS =
     "flex size-6 items-center justify-center rounded-md text-faint hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4";
@@ -134,7 +141,10 @@ export function BlockGutter({ editor, container, dir, handlersRef }: BlockGutter
 
     const rect = dom.getBoundingClientRect();
     const box = container.getBoundingClientRect();
-    const left = dir === "rtl" ? rect.right - box.left + GUTTER_GAP : rect.left - box.left - GUTTER_GAP - GUTTER_WIDTH;
+    /** Re-read on every render: the resize tick re-renders the gutter when the window crosses `md`. */
+    const wide = typeof window.matchMedia !== "function" || window.matchMedia(WIDE_QUERY).matches;
+    const width = wide ? GUTTER_WIDTH : GUTTER_WIDTH_NARROW;
+    const left = dir === "rtl" ? rect.right - box.left + GUTTER_GAP : rect.left - box.left - GUTTER_GAP - width;
     const top = rect.top - box.top + Math.max(0, (Math.min(rect.height, 28) - 24) / 2);
     const pos = block.pos;
     const targets = turnIntoTargets(block.node);
@@ -146,7 +156,11 @@ export function BlockGutter({ editor, container, dir, handlersRef }: BlockGutter
     };
 
     return (
-        <div className="absolute z-10 flex items-center gap-0.5" style={{ top, left, width: GUTTER_WIDTH }} data-block-gutter="">
+        <div
+            className={cn("absolute z-10 flex items-center gap-0.5", !wide && "flex-col")}
+            style={{ top, left, width }}
+            data-block-gutter=""
+        >
             <button
                 type="button"
                 className={BUTTON_CLASS}

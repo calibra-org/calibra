@@ -3,11 +3,11 @@ import { type ReactNode, useId } from "react";
 import { cn } from "#/lib/utils";
 
 /**
- * The post editor's sidebar frame: one `bg-card` panel with a hairline edge, no shadow. Its
- * sections ({@link InspectorSection}) stack inside it, divided by hairlines, so the sidebar reads as
- * the editor's own panel rather than a pile of cards.
+ * The post editor's sidebar frame: no box of its own (no border, no rounding, no card fill) — the
+ * sidebar sits on the page beside the document, parted from it by one hairline the editor screen
+ * draws, and its sections ({@link InspectorSection}) are divided by hairlines.
  */
-export const INSPECTOR_PANEL = "rounded-lg border border-border bg-card text-card-foreground";
+export const INSPECTOR_PANEL = "text-foreground";
 
 /**
  * One section of the post editor's sidebar: a quiet 13px title, an optional muted line, and its

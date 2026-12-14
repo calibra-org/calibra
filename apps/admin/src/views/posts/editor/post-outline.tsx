@@ -17,10 +17,13 @@ const INDENT = { 2: "", 3: "ps-3", 4: "ps-6" } as const;
 export function PostOutline({
     headings,
     onJump,
+    wrap = false,
     className,
 }: {
     headings: readonly OutlineHeading[];
     onJump: (block: number) => void;
+    /** Let a long heading run to two lines instead of one truncated line (focus mode's margin outline). */
+    wrap?: boolean;
     className?: string;
 }) {
     const t = useTranslations("PostEditor.outline");
@@ -35,15 +38,15 @@ export function PostOutline({
                             type="button"
                             onClick={() => onJump(heading.block)}
                             className={cn(
-                                "flex w-full min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-start hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                "flex w-full min-w-0 items-start gap-1.5 rounded-sm px-1.5 py-1 text-start hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                 heading.level === 2 ? "text-ui" : "text-meta text-muted-foreground",
                             )}
                             title={heading.skipped ? t("skipped") : undefined}
                         >
                             {heading.skipped ? (
-                                <AlertTriangle className="size-3 shrink-0 text-warning" aria-label={t("skipped")} />
+                                <AlertTriangle className="mt-1 size-3 shrink-0 text-warning" aria-label={t("skipped")} />
                             ) : null}
-                            <span className="truncate">
+                            <span className={wrap ? "line-clamp-2" : "truncate"}>
                                 {heading.text === "" ? (
                                     t("emptyHeading", { level: formatNumber(heading.level, locale) })
                                 ) : (

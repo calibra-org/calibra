@@ -4,22 +4,23 @@ import { POST_DEFAULTS, POST_TEXT_CAPS, type ProductCardLayout } from "@raayti/c
 import { mergeAttributes, Node, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { useTranslations } from "next-intl";
-import { useId, useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { ProductPicker } from "#/components/business/product-picker";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
-import { AlertTriangle, ShoppingBag } from "#/icons";
+import { AlertTriangle, RefreshCw, ShoppingBag } from "#/icons";
 import { type PickerRowState, useProductPickerRows } from "#/lib/queries/product-picker";
 import { cn } from "#/lib/utils";
 
-import { BlockShell, INLINE_FIELD } from "./block-shell";
+import { BlockPopoverButton, BlockShell, INLINE_FIELD, RemoveBlockButton, ToolbarDivider } from "./block-shell";
 import { readCardLayout, readId } from "./product-grid-model";
 import { ProductCardPreview } from "./product-preview";
 
 /**
  * One product, shown with its live price and stock on the storefront («کارت محصول»): an atom that
  * stores the product id, a layout (wide or compact) and an optional note under the card. The
- * product is picked with the admin's `ProductPicker` in the node view; a card without one stays
+ * product is picked with the admin's `ProductPicker` in the node view (an empty card shows it in
+ * place; a filled one swaps through «تعویض» in its toolbar); a card without one stays
  * in the editor but is left out of the saved post (`stripEditorOnly`). A top-level block.
  */
 export const ProductCard = Node.create({
@@ -74,7 +75,7 @@ export function productWarning(row: PickerRowState | undefined): "missing" | "un
     return row.row.status === "publish" ? null : "unpublished";
 }
 
-function ProductCardView({ node, updateAttributes, editor, selected }: ReactNodeViewProps) {
+function ProductCardView({ node, updateAttributes, deleteNode, editor, selected }: ReactNodeViewProps) {
     const t = useTranslations("RichTextEditor.blocks.productCard");
     const ids = { picker: useId() };
     const productId = readId(node.attrs.product_id);
@@ -85,6 +86,7 @@ function ProductCardView({ node, updateAttributes, editor, selected }: ReactNode
     const rows = useProductPickerRows(value);
     const row = rows[0];
     const warning = productWarning(row);
+    const [replacing, setReplacing] = useState(false);
 
     const picker = (
         <ProductPicker
@@ -94,7 +96,9 @@ function ProductCardView({ node, updateAttributes, editor, selected }: ReactNode
             display="none"
             placeholder={productId === null ? t("pick") : t("change")}
             onChange={(next) => {
-                if (next[0] !== undefined) updateAttributes({ product_id: next[0] });
+                if (next[0] === undefined) return;
+                updateAttributes({ product_id: next[0] });
+                setReplacing(false);
             }}
         />
     );
@@ -105,16 +109,29 @@ function ProductCardView({ node, updateAttributes, editor, selected }: ReactNode
             editable={editable}
             label={t("label")}
             toolbar={
-                <SegmentedControl
-                    aria-label={t("layout")}
-                    value={layout}
-                    onValueChange={(next: ProductCardLayout) => updateAttributes({ layout: next })}
-                >
-                    <SegmentedControlItem value="horizontal">{t("horizontal")}</SegmentedControlItem>
-                    <SegmentedControlItem value="compact">{t("compact")}</SegmentedControlItem>
-                </SegmentedControl>
+                <>
+                    <SegmentedControl
+                        aria-label={t("layout")}
+                        value={layout}
+                        onValueChange={(next: ProductCardLayout) => updateAttributes({ layout: next })}
+                    >
+                        <SegmentedControlItem value="horizontal">{t("horizontal")}</SegmentedControlItem>
+                        <SegmentedControlItem value="compact">{t("compact")}</SegmentedControlItem>
+                    </SegmentedControl>
+                    <ToolbarDivider />
+                    {productId !== null && (
+                        <BlockPopoverButton
+                            label={t("replace")}
+                            icon={<RefreshCw aria-hidden="true" />}
+                            open={replacing}
+                            onOpenChange={setReplacing}
+                        >
+                            {picker}
+                        </BlockPopoverButton>
+                    )}
+                    <RemoveBlockButton onRemove={deleteNode} />
+                </>
             }
-            tray={productId === null ? undefined : picker}
         >
             {row === undefined ? (
                 <div

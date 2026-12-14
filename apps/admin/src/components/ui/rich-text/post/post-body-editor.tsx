@@ -482,12 +482,14 @@ export function PostBodyEditor({
     );
 
     const contentLocale = dir === "ltr" ? "en" : "fa";
+    /** The reading time, once there is something to read (an empty post never reads «۱ دقیقه مطالعه»). */
     const footer = useCallback(
-        ({ words }: { words: number }) => (
-            <span className="tabular-nums">
-                {t("readingTime", { minutes: formatNumber(postReadingMinutes(words, contentLocale), locale) })}
-            </span>
-        ),
+        ({ words }: { words: number }) =>
+            words === 0 ? null : (
+                <span className="tabular-nums">
+                    {t("readingTime", { minutes: formatNumber(postReadingMinutes(words, contentLocale), locale) })}
+                </span>
+            ),
         [t, contentLocale, locale],
     );
 

@@ -218,6 +218,24 @@ describe("PostBodyEditor as the page's document", () => {
         meta.remove();
     });
 
+    it("an empty post's meta line counts its words but claims no reading time", async () => {
+        const { bar, meta } = await mountInHosts({ type: "doc", content: [{ type: "paragraph" }] } as PostDocument);
+        expect(meta.textContent).toContain("۰ واژه");
+        expect(meta.textContent).not.toContain(fa.RichTextEditor.readingTime.replace("{minutes}", "۱"));
+        bar.remove();
+        meta.remove();
+    });
+
+    it("renders a callout as a real aside, with no stray `as` attribute leaking into the markup", async () => {
+        const callout = { type: "callout", attrs: { tone: "tip", title: "" }, content: [paragraph("نکته")] };
+        const { bar, meta } = await mountInHosts({ type: "doc", content: [callout] } as PostDocument);
+        const block = container.querySelector("[data-post-block]")!;
+        expect(block.tagName).toBe("ASIDE");
+        expect(block.hasAttribute("as")).toBe(false);
+        bar.remove();
+        meta.remove();
+    });
+
     it("a press under the text keeps writing in a new paragraph after a block, or in the empty last line", async () => {
         const card = { type: "productCard", attrs: { product_id: 5, layout: "horizontal", note: "" } };
         const { handle, bar, meta } = await mountInHosts({ type: "doc", content: [paragraph("متن"), card] } as PostDocument);

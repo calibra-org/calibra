@@ -1019,17 +1019,22 @@ html:not([lang="fa"]) {
 /*  sits beside it, still inside the editable box that tracks the pointer.    */
 .rich-text-content.post-body {
     padding: 0;
-    padding-inline-start: 3.5rem;
+    padding-inline-start: 2rem;
     font-size: 1rem;
     line-height: 1.85;
 }
 @media (min-width: 48rem) {
     .rich-text-content.post-body {
+        padding-inline-start: 3.5rem;
         margin-inline-start: -3.5rem;
     }
 }
 .rich-text-content.post-body p {
     margin-block: 0.875rem;
+}
+/*  The first block sits right under the title (the page sets that gap).      */
+.rich-text-content.post-body > :first-child {
+    margin-top: 0;
 }
 .rich-text-content.post-body h2 {
     margin: 2.25rem 0 0.75rem;
@@ -1045,6 +1050,20 @@ html:not([lang="fa"]) {
 }
 .rich-text-content.post-body :is(ul, ol) {
     margin-block: 0.875rem;
+}
+/*  Persian text numbers its lists in Persian («۱.»), as the storefront does.  */
+.rich-text-content.post-body[dir="rtl"] ol {
+    list-style-type: persian;
+}
+/*  A block's own lists (a grid's tiles, a gallery's images) are layout, not  */
+/*  prose: none of the text's list indent, spacing or markers.                */
+.rich-text-content.post-body [data-post-block] [contenteditable="false"] :is(ul, ol) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.rich-text-content.post-body [data-post-block] [contenteditable="false"] li {
+    margin: 0;
 }
 .rich-text-content.post-body blockquote {
     margin-block: 1.5rem;

@@ -6606,7 +6606,8 @@
                 "notePlaceholder": "Why do you recommend it? (optional)",
                 "layout": "Card view",
                 "horizontal": "Wide",
-                "compact": "Compact"
+                "compact": "Compact",
+                "replace": "Replace"
             },
             "productGrid": {
                 "label": "Product grid",
@@ -6629,7 +6630,8 @@
                 "collectionMissing": "Collection {id} (not found)",
                 "noCollections": "You have no collections yet.",
                 "limit": "Products shown",
-                "collectionPreview": "{count} products from “{name}”"
+                "collectionPreview": "{count} products from “{name}”",
+                "manage": "Manage products"
             },
             "quote": {
                 "cite": "Quote source",

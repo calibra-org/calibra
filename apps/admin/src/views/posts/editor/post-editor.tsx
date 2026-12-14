@@ -127,19 +127,33 @@ const TOOLBAR_BAR = cn(
 const READING_COLUMN =
     "mx-auto flex w-full max-w-[calc(var(--doc-measure)+5rem)] flex-1 flex-col pt-10 md:ps-14 md:pe-6 md:pt-14";
 
-/** Focus mode from `xl`: the outline in the margin, the reading column in the middle. */
-const FOCUS_GRID = "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,calc(var(--doc-measure)+5rem))_minmax(0,1fr)] xl:gap-6";
+/**
+ * Focus mode from `xl`: the outline in the margin (at least 13rem, its entries wrap to two lines),
+ * the reading column in the middle. The reading column's own start padding already holds the gutter,
+ * so the tracks need only a small gap.
+ */
+const FOCUS_GRID = "xl:grid xl:grid-cols-[minmax(13rem,1fr)_minmax(0,calc(var(--doc-measure)+5rem))_minmax(0,1fr)] xl:gap-2";
 
 /**
  * Hides the inspector column: in focus mode at every width (below `xl` it would otherwise stack
  * under the text), and from `xl` when the operator closed it with the header toggle (which only
  * shows there).
  */
-function asideClass(inspectorOpen: boolean, focusMode: boolean): string | undefined {
+function asideClass(inspectorOpen: boolean, focusMode: boolean): string {
     if (focusMode) return "[&_[data-slot=record-aside]]:hidden xl:[&_[data-slot=record-main]]:col-span-full";
     if (!inspectorOpen) return "xl:[&_[data-slot=record-aside]]:hidden xl:[&_[data-slot=record-main]]:col-span-full";
-    return undefined;
+    return INSPECTOR_EDGE;
 }
+
+/**
+ * The open inspector is the editor's sidebar, not a stack of cards: one hairline down the canvas's
+ * inline end (the full height of the document, not just the sidebar's) parts the two, and the
+ * sidebar's sections sit flush against each other.
+ */
+const INSPECTOR_EDGE = cn(
+    "xl:[&_[data-slot=record-main]]:border-border-subtle xl:[&_[data-slot=record-main]]:border-e",
+    "xl:[&_[data-slot=record-aside]]:gap-0",
+);
 
 /** The body the side panels read waits this long after the last change (the checks walk the whole post). */
 const SNAPSHOT_DELAY_MS = 800;
@@ -765,7 +779,17 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                 form={record}
                 className={asideClass(inspectorOpen, focusMode)}
                 header={{
-                    title: <bdi>{headerTitle}</bdi>,
+                    /**
+                     * The document right below already shows the title, so the full header carries a
+                     * neutral label; the compact header (stuck, once the title has scrolled away)
+                     * shows the post's title.
+                     */
+                    title: (
+                        <>
+                            <span className="[[data-stuck]_&]:hidden">{t("metaTitle")}</span>
+                            <bdi className="sr-only [[data-stuck]_&]:not-sr-only">{headerTitle}</bdi>
+                        </>
+                    ),
                     back: { href: routes.posts.list.generate(), label: t("backToList") },
                     badges: (
                         <PostStatus
@@ -775,12 +799,18 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                         />
                     ),
                     subtitle: (
-                        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <bdi dir="ltr">{postPath(post.slug)}</bdi>
-                            {trashed ? null : <SaveStatePill state={autosave.state} onRetry={autosave.retry} />}
+                        <span className="flex min-w-0 items-center gap-x-3 whitespace-nowrap">
+                            <bdi dir="ltr" className="min-w-0 shrink truncate">
+                                {postPath(post.slug)}
+                            </bdi>
+                            {trashed ? null : (
+                                <span className="inline-flex shrink-0">
+                                    <SaveStatePill state={autosave.state} onRetry={autosave.retry} />
+                                </span>
+                            )}
                             <span
                                 ref={setCountsHost}
-                                className="inline-flex flex-wrap items-center gap-x-3 text-faint empty:hidden [&>*]:whitespace-nowrap"
+                                className="hidden min-w-0 items-center gap-x-3 overflow-hidden text-faint empty:hidden sm:inline-flex [&>*]:whitespace-nowrap"
                                 data-testid="post-counts"
                             />
                         </span>
@@ -856,7 +886,6 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                     primaryAction: primary,
                 }}
                 banner={banner}
-                lead={<PostStatusCard post={post} access={access} />}
                 main={
                     <div data-slot="post-canvas" className={CANVAS}>
                         <div ref={setToolbarHost} className={TOOLBAR_BAR} data-testid="post-toolbar-bar" />
@@ -867,12 +896,12 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                                         <span className="px-1.5 font-medium text-muted-foreground text-meta">
                                             {t("outline.title")}
                                         </span>
-                                        <PostOutline headings={headings} onJump={jumpTo} />
+                                        <PostOutline headings={headings} onJump={jumpTo} wrap />
                                     </div>
                                 </aside>
                             ) : null}
                             <div className={READING_COLUMN}>
-                                <div className="ps-14 md:ps-0">
+                                <div className="ps-8 md:ps-0">
                                     <TitleField
                                         ref={titleFieldRef}
                                         value={title}
@@ -886,7 +915,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                                         onEnter={() => editorRef.current?.focus("start")}
                                     />
                                 </div>
-                                <div className="mt-6">
+                                <div className="mt-4">
                                     <LazyPostBodyEditor
                                         value={bodyValue}
                                         onDirty={onBodyDirty}
@@ -913,19 +942,22 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                     </div>
                 }
                 aside={
-                    <PostInspector
-                        post={post}
-                        access={access}
-                        members={canSeeTeam ? members.data : undefined}
-                        errors={errors}
-                        onSlugState={setSlugCheck}
-                        tab={inspectorTab}
-                        onTabChange={setInspectorTab}
-                        document={snapshot}
-                        title={title}
-                        onJump={jumpTo}
-                        onFixTypography={fixTypography}
-                    />
+                    <>
+                        <PostStatusCard post={post} access={access} />
+                        <PostInspector
+                            post={post}
+                            access={access}
+                            members={canSeeTeam ? members.data : undefined}
+                            errors={errors}
+                            onSlugState={setSlugCheck}
+                            tab={inspectorTab}
+                            onTabChange={setInspectorTab}
+                            document={snapshot}
+                            title={title}
+                            onJump={jumpTo}
+                            onFixTypography={fixTypography}
+                        />
+                    </>
                 }
             >
                 <OverlayTarget target={publishTarget}>
