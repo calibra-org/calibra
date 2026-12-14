@@ -476,6 +476,7 @@ export function PostBodyEditor({
                 imageSrc={imageSrc}
                 footer={footer}
                 readOnly={readOnly}
+                toolbarCollapsed={focusMode}
                 overlay={overlay}
             />
             <OverlayTarget target={embedJob} identity={(job) => job.key}>

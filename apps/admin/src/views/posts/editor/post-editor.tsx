@@ -99,6 +99,17 @@ function isFocusShortcut(event: KeyboardEvent): boolean {
     );
 }
 
+/**
+ * Hides the inspector column: in focus mode at every width (below `xl` it would otherwise stack
+ * under the text), and from `xl` when the operator closed it with the header toggle (which only
+ * shows there).
+ */
+function asideClass(inspectorOpen: boolean, focusMode: boolean): string | undefined {
+    if (focusMode) return "[&_[data-slot=record-aside]]:hidden xl:[&_[data-slot=record-main]]:col-span-full";
+    if (!inspectorOpen) return "xl:[&_[data-slot=record-aside]]:hidden xl:[&_[data-slot=record-main]]:col-span-full";
+    return undefined;
+}
+
 /** The body the side panels read waits this long after the last change (the checks walk the whole post). */
 const SNAPSHOT_DELAY_MS = 800;
 
@@ -684,11 +695,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
             <RecordPage
                 archetype="split"
                 form={record}
-                className={
-                    inspectorOpen && !focusMode
-                        ? undefined
-                        : "xl:[&_[data-slot=record-aside]]:hidden xl:[&_[data-slot=record-main]]:col-span-full"
-                }
+                className={asideClass(inspectorOpen, focusMode)}
                 header={{
                     title: <bdi>{headerTitle}</bdi>,
                     back: { href: routes.posts.list.generate(), label: t("backToList") },

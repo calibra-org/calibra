@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({
     previewToken: vi.fn(),
     setFocusMode: vi.fn(),
     publish: vi.fn(),
+    focusModeChange: null as ((on: boolean) => void) | null,
 }));
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
@@ -50,11 +51,14 @@ vi.mock("#/components/ui/lazy-post-editor", () => ({
         value,
         editorRef,
         readOnly,
+        onFocusModeChange,
     }: {
         value: unknown;
         editorRef: Ref<{ getDocument: () => unknown; focus: () => void; setFocusMode: (on: boolean) => void }>;
         readOnly?: boolean;
+        onFocusModeChange?: (on: boolean) => void;
     }) => {
+        state.focusModeChange = onFocusModeChange ?? null;
         useImperativeHandle(editorRef, () => ({ getDocument: () => value, focus: () => {}, setFocusMode: state.setFocusMode }), [
             value,
         ]);
@@ -466,5 +470,16 @@ describe("PostEditor", () => {
         await openOverflow();
         expect(document.querySelector("a[href^='https://volta.shop.test']")).toBeNull();
         expect(document.body.textContent).not.toContain(fa.Posts.actions.copyLink);
+    });
+
+    it("focus mode hides the inspector at every width; the header toggle only from xl", async () => {
+        await render();
+        const page = () => container.querySelector<HTMLElement>("[data-slot=record-page]")!;
+        const hidesEverywhere = (className: string) => className.split(" ").includes("[&_[data-slot=record-aside]]:hidden");
+        expect(page().className).not.toContain("record-aside]]:hidden");
+        await act(async () => state.focusModeChange?.(true));
+        expect(hidesEverywhere(page().className)).toBe(true);
+        await act(async () => state.focusModeChange?.(false));
+        expect(page().className).not.toContain("record-aside]]:hidden");
     });
 });

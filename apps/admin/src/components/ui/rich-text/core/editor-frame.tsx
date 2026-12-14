@@ -163,6 +163,12 @@ export interface EditorFrameProps {
     /** The text can't change (a trashed post): the toolbar stays disabled. */
     readOnly?: boolean;
     /**
+     * The sticky toolbar steps aside (a post's focus mode): formatting goes through the bubble menu
+     * and blocks through the slash menu. The toolbar comes back while the link popover is open,
+     * because the popover hangs off its link button.
+     */
+    toolbarCollapsed?: boolean;
+    /**
      * The preset's own chrome over the text (the post's slash menu and block gutter), placed in a
      * positioned box around the text so it scrolls with it.
      */
@@ -194,6 +200,7 @@ export function EditorFrame({
     imageSrc,
     footer,
     readOnly = false,
+    toolbarCollapsed = false,
     overlay,
 }: EditorFrameProps) {
     const t = useTranslations("RichTextEditor");
@@ -396,6 +403,7 @@ export function EditorFrame({
                     className={cn(
                         "z-10 border-border border-b bg-card dark:bg-field",
                         fullscreen ? "shrink-0 px-3" : cn(STICKY_TOOLBAR, "rounded-t-md"),
+                        toolbarCollapsed && !linkOpen && "hidden",
                     )}
                 />
                 <div
