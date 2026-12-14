@@ -176,6 +176,43 @@ describe("usePostAutosave", () => {
         view.unmount();
     });
 
+    it("a stale publish or restore puts a saved draft in conflict; other errors are the caller's", async () => {
+        const { save, calls } = controlledSave();
+        const view = mount({ save });
+        view.type("mine");
+        act(() => vi.advanceTimersByTime(1500));
+        calls[0]!.resolve({ revision: 4, saved_at: null });
+        await flushPromises();
+        expect(view.handle.current!.state.status).toBe("saved");
+
+        let handled = true;
+        act(() => {
+            handled = view.handle.current!.reportConflict(new ProxyError("nope", 422, { errors: [{ code: "E_POST_INVALID" }] }));
+        });
+        expect(handled).toBe(false);
+        expect(view.handle.current!.state.status).toBe("saved");
+
+        act(() => {
+            handled = view.handle.current!.reportConflict(stale(6));
+        });
+        expect(handled).toBe(true);
+        expect(view.handle.current!.state.status).toBe("conflict");
+        expect(view.handle.current!.conflict).toEqual({ revision: 6, name: "سارا" });
+        view.type("mine 2");
+        act(() => vi.advanceTimersByTime(20_000));
+        expect(save).toHaveBeenCalledTimes(1);
+
+        let result: Promise<boolean> | undefined;
+        act(() => {
+            result = view.handle.current!.overwrite();
+        });
+        expect(calls[1]!.body).toMatchObject({ base_revision: 6, document: doc("mine 2") });
+        calls[1]!.resolve({ revision: 7, saved_at: null });
+        await flushPromises();
+        await expect(result).resolves.toBe(true);
+        view.unmount();
+    });
+
     it("keeps the dropped edits in the crash buffer when a conflict reloads the server's copy", async () => {
         const { save, calls } = controlledSave();
         const storage = memoryStore();

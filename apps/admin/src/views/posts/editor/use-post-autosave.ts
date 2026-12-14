@@ -78,6 +78,12 @@ export interface PostAutosave {
     /** «جایگزینی با نسخهٔ من»: re-sends this editor's draft against the server's revision. */
     overwrite: () => Promise<boolean>;
     /**
+     * Another request against the draft's revision (publish, version restore) failed: a 409
+     * `E_POST_STALE` puts autosave in its conflict state, exactly as a stale save would, and answers
+     * `true`; any other error is left to the caller (`false`).
+     */
+    reportConflict: (error: unknown) => boolean;
+    /**
      * The editor now shows the server's draft again (a conflict reload, a discard): `revision` is its
      * base. `keepLocal` first stores what the editor still holds in the crash buffer against that
      * revision, so the dropped edits are offered back on the next load.
@@ -258,6 +264,19 @@ export function usePostAutosave(options: UsePostAutosaveOptions): PostAutosave {
         return stateRef.current.status === "saved" || stateRef.current.status === "dirty";
     }, [apply, run]);
 
+    const reportConflict = useCallback(
+        (error: unknown): boolean => {
+            const info = staleInfo(error);
+            if (info === null) return false;
+            clearSaveTimers();
+            apply({ type: "failure", kind: "conflict" });
+            conflictRef.current = info;
+            setConflict(info);
+            return true;
+        },
+        [apply, clearSaveTimers],
+    );
+
     const resetTo = useCallback(
         (revision: number, savedAt: string | null, { keepLocal = false }: { keepLocal?: boolean } = {}) => {
             clearSaveTimers();
@@ -330,5 +349,17 @@ export function usePostAutosave(options: UsePostAutosaveOptions): PostAutosave {
 
     const revision = useCallback(() => revisionRef.current, []);
 
-    return { state, markDirty, flush, retry, conflict, overwrite, resetTo, revision, recovery, dismissRecovery };
+    return {
+        state,
+        markDirty,
+        flush,
+        retry,
+        conflict,
+        overwrite,
+        reportConflict,
+        resetTo,
+        revision,
+        recovery,
+        dismissRecovery,
+    };
 }
