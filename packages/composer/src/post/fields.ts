@@ -24,3 +24,9 @@ export const POST_TAXONOMY_FIELD_MAX = {
 
 /** Most posts one bulk request may name. */
 export const POST_BULK_MAX = 100;
+
+/**
+ * The longest slug a request may send for a post, a category or a tag. It is then normalized and
+ * cut to the stored `POST_SLUG_MAX` (`@raayti/links`), so this only bounds the raw input.
+ */
+export const POST_SLUG_INPUT_MAX = 200;
