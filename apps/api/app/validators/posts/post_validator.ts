@@ -1,4 +1,4 @@
-import { POST_BULK_MAX, POST_FIELD_MAX } from "@raayti/composer/post";
+import { POST_BULK_MAX, POST_FIELD_MAX, POST_SLUG_INPUT_MAX } from "@raayti/composer/post";
 import vine from "@vinejs/vine";
 
 import { MAX_CATEGORIES_PER_POST, MAX_PINNED_POSTS, MAX_TAGS_PER_POST, POST_BULK_ACTIONS } from "#services/posts/post_rules";
@@ -35,7 +35,7 @@ const tagIds = vine.array(id()).maxLength(MAX_TAGS_PER_POST).distinct();
 export const createPostValidator = vine.compile(
     vine.object({
         title: vine.object({ fa: vine.string().trim().minLength(1).maxLength(POST_FIELD_MAX.title) }),
-        slug: vine.string().trim().maxLength(200).optional().nullable(),
+        slug: vine.string().trim().maxLength(POST_SLUG_INPUT_MAX).optional().nullable(),
         category_ids: categoryIds.clone().optional(),
         tag_ids: tagIds.clone().optional(),
     }),
@@ -59,7 +59,7 @@ const seoLocale = vine
 /** `PATCH /admin/posts/{id}` (`AdminPostUpdate`): meta only, every field optional, no title. */
 export const updatePostValidator = vine.compile(
     vine.object({
-        slug: vine.string().trim().minLength(1).maxLength(200).optional(),
+        slug: vine.string().trim().minLength(1).maxLength(POST_SLUG_INPUT_MAX).optional(),
         excerpt: localeText(POST_FIELD_MAX.excerpt),
         seo: vine.object({ fa: seoLocale, en: seoLocale }).optional(),
         focus_keyword: localeText(POST_FIELD_MAX.focusKeyword),
@@ -78,7 +78,7 @@ export const updatePostValidator = vine.compile(
 /** `GET /admin/posts/slug-check`. */
 export const postSlugCheckValidator = vine.compile(
     vine.object({
-        slug: vine.string().maxLength(200),
+        slug: vine.string().maxLength(POST_SLUG_INPUT_MAX),
         post_id: id().optional(),
     }),
 );

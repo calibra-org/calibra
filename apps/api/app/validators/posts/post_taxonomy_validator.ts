@@ -1,4 +1,4 @@
-import { POST_TAXONOMY_FIELD_MAX } from "@raayti/composer/post";
+import { POST_TAXONOMY_FIELD_MAX, POST_SLUG_INPUT_MAX } from "@raayti/composer/post";
 import vine from "@vinejs/vine";
 
 import { MAX_POST_CATEGORIES } from "#services/posts/post_rules";
@@ -32,7 +32,7 @@ const categoryName = vine.object({
 export const createPostCategoryValidator = vine.compile(
     vine.object({
         name: categoryName.clone(),
-        slug: vine.string().trim().maxLength(200).optional().nullable(),
+        slug: vine.string().trim().maxLength(POST_SLUG_INPUT_MAX).optional().nullable(),
         parent_id: id().optional().nullable(),
         description: localeText(POST_TAXONOMY_FIELD_MAX.categoryDescription),
         seo: vine.object({ fa: seoLocale, en: seoLocale }).optional(),
@@ -50,7 +50,7 @@ export const updatePostCategoryValidator = vine.compile(
                 en: optionalText(POST_TAXONOMY_FIELD_MAX.categoryName),
             })
             .optional(),
-        slug: vine.string().trim().minLength(1).maxLength(200).optional(),
+        slug: vine.string().trim().minLength(1).maxLength(POST_SLUG_INPUT_MAX).optional(),
         description: localeText(POST_TAXONOMY_FIELD_MAX.categoryDescription),
         seo: vine.object({ fa: seoLocale, en: seoLocale }).optional(),
         cover_media_id: id().optional().nullable(),
@@ -85,7 +85,7 @@ export const adminPostTagsListValidator = adminPostTagsView.compileStrict({
 export const createPostTagValidator = vine.compile(
     vine.object({
         name: tagName.clone(),
-        slug: vine.string().trim().maxLength(200).optional().nullable(),
+        slug: vine.string().trim().maxLength(POST_SLUG_INPUT_MAX).optional().nullable(),
     }),
 );
 
@@ -98,7 +98,7 @@ export const updatePostTagValidator = vine.compile(
                 en: optionalText(POST_TAXONOMY_FIELD_MAX.tagName),
             })
             .optional(),
-        slug: vine.string().trim().minLength(1).maxLength(200).optional(),
+        slug: vine.string().trim().minLength(1).maxLength(POST_SLUG_INPUT_MAX).optional(),
     }),
 );
 
