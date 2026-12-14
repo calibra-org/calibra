@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { linkKey, refKey } from "./model";
 import { PAGE_SLUG_MAX } from "./page-slug";
+import { parseLinkInput } from "./parse";
 import {
     BLOG_SEGMENT,
     isValidPostSlug,
@@ -12,6 +14,9 @@ import {
     postSlugProblem,
     RESERVED_POST_SLUGS,
 } from "./post-slug";
+import { rankTargets } from "./rank";
+import { readLink, resolveHref, stableHref } from "./read";
+import { kindsOfGroup } from "./registry";
 
 describe("normalizePostSlug", () => {
     it.each([
@@ -93,5 +98,77 @@ describe("postSlugPath + POST_ID_PATTERN", () => {
         ["1234567890123456789", false],
     ])("%s → %s", (raw, ok) => {
         expect(POST_ID_PATTERN.test(raw)).toBe(ok);
+    });
+});
+
+describe("the post link kind", () => {
+    const entities = {
+        "post:5": { slug: "راهنمای-خرید", label: "راهنمای خرید", published: true },
+        "post:6": { slug: "draft", label: "Draft", published: false },
+    };
+
+    it("reads, keys and references by id", () => {
+        const link = readLink({ kind: "post", id: "5" });
+        expect(link).toEqual({ v: 1, kind: "post", id: 5 });
+        expect(linkKey(link!)).toBe(refKey("post", 5));
+        expect(readLink({ kind: "post", id: 0 })).toBeNull();
+        expect(readLink({ kind: "post", slug: "x" })).toBeNull();
+    });
+
+    it("is listed under its own picker group", () => {
+        expect(kindsOfGroup("posts")).toEqual(["post"]);
+    });
+
+    it("resolves a Persian slug under /blog, encoded exactly once, on every template", () => {
+        for (const template of ["bazaar", "default"]) {
+            const href = resolveHref({ kind: "post", id: 5 }, { template, entities });
+            expect(href).toBe(`/${BLOG_SEGMENT}/${encodeURIComponent("راهنمای-خرید")}`);
+            expect(href).not.toContain("%25");
+        }
+    });
+
+    it("hides a post that is not live, or missing", () => {
+        expect(resolveHref({ kind: "post", id: 6 }, { template: "bazaar", entities })).toBeNull();
+        expect(resolveHref({ kind: "post", id: 7 }, { template: "bazaar", entities })).toBeNull();
+    });
+
+    it("has a stable id route", () => {
+        expect(stableHref({ kind: "post", id: 5 })).toBe("/blog/5");
+    });
+
+    it("round-trips a resolved href through the paste parser", () => {
+        const href = resolveHref({ kind: "post", id: 5 }, { template: "bazaar", entities })!;
+        expect(parseLinkInput(href)).toMatchObject({ type: "lookup", lookup: "post", slug: "راهنمای-خرید" });
+        expect(parseLinkInput(`/en${href}`)).toMatchObject({ type: "lookup", lookup: "post", slug: "راهنمای-خرید" });
+        expect(parseLinkInput("/blog/12")).toMatchObject({ type: "link", link: { kind: "post", id: 12 } });
+        expect(parseLinkInput("/blog/Hello-World")).toMatchObject({ type: "lookup", lookup: "post", slug: "hello-world" });
+    });
+
+    it.each(["/blog/page", "/blog/category", "/blog/tag", "/blog/feed.xml", "/blog/_preview", "/blog/Page"])(
+        "never reads the blog's own segment %s as a post",
+        (path) => {
+            const parsed = parseLinkInput(path);
+            expect(parsed).not.toMatchObject({ lookup: "post" });
+            expect(parsed).not.toMatchObject({ link: { kind: "post" } });
+        },
+    );
+
+    it("reads /blog as the blog page", () => {
+        expect(parseLinkInput("/blog")).toMatchObject({ type: "link", link: { kind: "page", key: "blog" } });
+        expect(resolveHref({ kind: "page", key: "blog" }, { template: "default", entities: {} })).toBe("/blog");
+    });
+
+    it("ranks a post after a product of the same name", () => {
+        const target = (kind: "post" | "product", id: number) => ({
+            key: refKey(kind, id),
+            kind,
+            link: { kind, id },
+            label: "هدفون بی‌سیم",
+            secondary: null,
+            path: null,
+            thumbnail: null,
+            published: true,
+        });
+        expect(rankTargets("هدفون", [target("post", 1), target("product", 2)]).map((t) => t.kind)).toEqual(["product", "post"]);
     });
 });

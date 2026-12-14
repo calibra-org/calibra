@@ -12,6 +12,7 @@ import {
     type SearchFilters,
 } from "./model";
 import { normalizePageSlug, PAGES_SEGMENT } from "./page-slug";
+import { BLOG_SEGMENT, normalizePostSlug, RESERVED_POST_SLUGS } from "./post-slug";
 
 /**
  * The link kind registry. Every kind declares, as plain data + pure functions:
@@ -27,7 +28,7 @@ import { normalizePageSlug, PAGES_SEGMENT } from "./page-slug";
  */
 
 /** Picker filters (the chips above the results). */
-export const LINK_GROUPS = ["products", "categories", "brands", "tags", "collections", "pages", "external"] as const;
+export const LINK_GROUPS = ["products", "categories", "brands", "tags", "collections", "pages", "posts", "external"] as const;
 export type LinkGroup = (typeof LINK_GROUPS)[number];
 
 /** What the API resolved about one referenced row, for building its URL. */
@@ -61,6 +62,7 @@ const COMMON_PAGES: Record<PageKey, string> = {
     orders: "/account/orders",
     wishlist: "/account/lists",
     login: "/login",
+    blog: "/blog",
 };
 
 /** Path profiles per template key. An unknown template uses `default`'s. */
@@ -364,6 +366,25 @@ export const LINK_KINDS: { [K in LinkKind]: LinkKindDefinition<K> } = {
             const value = segmentAfter(path, PAGES_SEGMENT);
             const slug = value ? normalizePageSlug(value) : "";
             return slug ? idOrLookup("shop_page", slug) : null;
+        },
+    }),
+    /**
+     * A blog post: `/blog/{slug}`, `stable` `/blog/{id}` (the storefront 301s it). A pasted
+     * `/blog/{slug}` is looked up by its normalized slug (old slugs included, server-side); the
+     * blog's own segments (`/blog/page`, `/blog/category`, the feed, the preview route) are never a
+     * post.
+     */
+    post: entityDefinition("post", {
+        group: "posts",
+        icon: "newspaper",
+        url: (encodedSlug) => `/${BLOG_SEGMENT}/${encodedSlug}`,
+        stable: (id) => `/${BLOG_SEGMENT}/${id}`,
+        fromPath: (path) => {
+            const value = segmentAfter(path, BLOG_SEGMENT);
+            if (value === null || RESERVED_POST_SLUGS.includes(value)) return null;
+            if (/^\d{1,15}$/.test(value)) return idOrLookup("post", value);
+            const slug = normalizePostSlug(value);
+            return slug && !RESERVED_POST_SLUGS.includes(slug) ? idOrLookup("post", slug) : null;
         },
     }),
 };

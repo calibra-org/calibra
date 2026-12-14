@@ -67,6 +67,7 @@ export const KIND_WEIGHT: Partial<Record<LinkKind, number>> = {
     page: 5,
     deals: 5,
     tag: 3,
+    post: -1,
     product: 0,
 };
 
