@@ -1,7 +1,10 @@
 import { postSlugPath } from "@raayti/composer/post";
 
 import type ShopPost from "#models/shop_post";
+import type ShopPostCategory from "#models/shop_post_category";
+import type ShopPostTag from "#models/shop_post_tag";
 import { liveVersionOf, titleOf, translationOf } from "#services/posts/post_service";
+import { categoryPath, categorySnapshot, tagPath, tagSnapshot } from "#services/posts/post_taxonomy_service";
 
 /**
  * Response shapes of the admin Posts routes (`AdminPostSummary`, `AdminPost`). Picked field by
@@ -97,5 +100,50 @@ export function toAdminPost(
               }
             : null,
         limits: { max_posts: extra.maxPosts, used: extra.used },
+    };
+}
+
+/** `{ fa, en? }` with `en` only when it has text (the post title shape). */
+function nameOf(name: { fa: string; en: string | null }): { fa: string; en?: string } {
+    return name.en ? { fa: name.fa, en: name.en } : { fa: name.fa };
+}
+
+/** `AdminPostCategory`: one node of the tree. Needs `translations` loaded. */
+export function toAdminPostCategory(
+    category: ShopPostCategory,
+    extra: { depth: number; postCount: number; oldSlugs: string[]; coverUrl: string | null },
+) {
+    const snapshot = categorySnapshot(category);
+    return {
+        id: Number(category.id),
+        parent_id: id(category.parentId),
+        position: category.position,
+        depth: extra.depth,
+        slug: category.slug,
+        url_path: categoryPath(category.slug),
+        old_slugs: extra.oldSlugs,
+        name: nameOf(snapshot.name),
+        description: snapshot.description,
+        seo: snapshot.seo,
+        cover_media_id: snapshot.cover_media_id,
+        cover_url: extra.coverUrl,
+        noindex: category.noindex,
+        post_count: extra.postCount,
+        created_at: iso(category.createdAt)!,
+        updated_at: iso(category.updatedAt)!,
+    };
+}
+
+/** `AdminPostTag`. Needs `translations` loaded. */
+export function toAdminPostTag(tag: ShopPostTag, extra: { postCount: number }) {
+    const snapshot = tagSnapshot(tag);
+    return {
+        id: Number(tag.id),
+        slug: tag.slug,
+        url_path: tagPath(tag.slug),
+        name: nameOf(snapshot.name),
+        post_count: extra.postCount,
+        created_at: iso(tag.createdAt)!,
+        updated_at: iso(tag.updatedAt)!,
     };
 }

@@ -1,0 +1,50 @@
+operationId: adminPostTagsStore
+summary: Create a post tag (admin)
+description: >
+    Idempotent on the folded Persian name: a tag of the same name answers 200 and nothing is
+    written. Otherwise 201 (at most 1000 tags). Audited `post_tags.create`.
+tags: [Admin / Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPostTagWrite.yaml" }
+
+responses:
+    "200":
+        description: The existing tag of the same name.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPostTag.yaml" }
+    "201":
+        description: Created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPostTag.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422":
+        description: >
+            Refused: a field error (`rule` = `E_POST_TAG_SLUG_INVALID`, `E_POST_TAG_SLUG_TAKEN`, `E_POST_TAG_NAME_TAKEN` with the other tag's `tag_id`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a rule (`code` = `E_POST_TAG_LIMIT`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

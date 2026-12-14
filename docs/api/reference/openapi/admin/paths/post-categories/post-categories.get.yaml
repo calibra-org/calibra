@@ -1,0 +1,25 @@
+operationId: adminPostCategoriesIndex
+summary: The post category tree (admin)
+description: >
+    Every blog category of the shop (at most 200), depth-first with siblings by position, each with
+    its post count (outside the trash), old slugs and cover; `meta` carries the limits.
+tags: [Admin / Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The tree.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminPostCategory.yaml" }
+                        meta: { $ref: "../../components/schemas/AdminPostCategoriesMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

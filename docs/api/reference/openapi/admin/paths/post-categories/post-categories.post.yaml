@@ -1,0 +1,41 @@
+operationId: adminPostCategoriesStore
+summary: Create a post category (admin)
+description: >
+    Added last among its parent's children (at most 3 levels, 200 categories). Audited
+    `post_categories.create`.
+tags: [Admin / Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPostCategoryWrite.yaml" }
+
+responses:
+    "201":
+        description: Created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPostCategory.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422":
+        description: >
+            Refused: a field error (`rule` = `E_POST_CATEGORY_SLUG_INVALID`, `E_POST_CATEGORY_SLUG_TAKEN`, `E_POST_CATEGORY_NOT_FOUND` (parent), `E_POST_CATEGORY_DEPTH`, `E_POST_MEDIA_NOT_FOUND`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a rule (`code` = `E_POST_CATEGORY_LIMIT`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

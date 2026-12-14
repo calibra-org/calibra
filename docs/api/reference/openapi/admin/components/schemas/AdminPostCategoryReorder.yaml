@@ -1,0 +1,15 @@
+title: AdminPostCategoryReorder
+type: object
+description: >
+    One drop in the category tree (the product category payload): the full child list of
+    `parent_id` (`null` = the roots) in its new order, including a category dragged in from another
+    parent. Depth (at most 3 levels) and cycles are checked.
+required: [parent_id, ids]
+properties:
+    parent_id: { type: [integer, "null"], minimum: 1 }
+    ids:
+        type: array
+        minItems: 1
+        maxItems: 200
+        uniqueItems: true
+        items: { type: integer, minimum: 1 }

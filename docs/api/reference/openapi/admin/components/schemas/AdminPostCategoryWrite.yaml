@@ -1,0 +1,19 @@
+title: AdminPostCategoryWrite
+type: object
+description: >
+    A new category. The slug is normalized server-side; omitted, one is made from the Persian name
+    (free with `-2`, `-3`, …). English description and SEO are kept only with an English name.
+required: [name]
+properties:
+    name:
+        type: object
+        required: [fa]
+        properties:
+            fa: { type: string, minLength: 1, maxLength: 80 }
+            en: { type: [string, "null"], maxLength: 80 }
+    slug: { type: [string, "null"], maxLength: 200 }
+    parent_id: { type: [integer, "null"], minimum: 1, description: "Omitted or null: a root. The new category goes last among its siblings." }
+    description: { $ref: "./AdminPostTaxonomyText.yaml" }
+    seo: { $ref: "./AdminPostTaxonomySeo.yaml" }
+    cover_media_id: { type: [integer, "null"], minimum: 1, description: "An image of this shop's media library." }
+    noindex: { type: boolean }

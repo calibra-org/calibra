@@ -1,0 +1,16 @@
+title: AdminPostCategoryUpdate
+type: object
+description: >
+    Every field optional. The place in the tree changes only through the reorder. An empty English
+    name removes the English name, description and SEO.
+properties:
+    name:
+        type: object
+        properties:
+            fa: { type: string, minLength: 1, maxLength: 80 }
+            en: { type: [string, "null"], maxLength: 80 }
+    slug: { type: string, minLength: 1, maxLength: 200 }
+    description: { $ref: "./AdminPostTaxonomyText.yaml" }
+    seo: { $ref: "./AdminPostTaxonomySeo.yaml" }
+    cover_media_id: { type: [integer, "null"], minimum: 1 }
+    noindex: { type: boolean }

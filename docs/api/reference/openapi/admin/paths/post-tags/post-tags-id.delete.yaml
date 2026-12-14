@@ -1,0 +1,19 @@
+operationId: adminPostTagsDestroy
+summary: Delete a post tag (admin)
+description: The tag leaves every post. Audited `post_tags.delete`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "204":
+        description: Deleted.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

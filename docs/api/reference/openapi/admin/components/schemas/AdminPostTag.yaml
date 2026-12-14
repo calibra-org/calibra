@@ -1,0 +1,12 @@
+title: AdminPostTag
+type: object
+description: A blog tag. `post_count` counts the posts outside the trash. Tags keep no slug history.
+required: [id, slug, url_path, name, post_count, created_at, updated_at]
+properties:
+    id: { type: integer }
+    slug: { type: string }
+    url_path: { type: string, description: "The storefront path, `/blog/tag/{slug}` (encoded)." }
+    name: { $ref: "../../../storefront/components/schemas/ComposerLocalizedText.yaml" }
+    post_count: { type: integer, minimum: 0 }
+    created_at: { type: string, format: date-time }
+    updated_at: { type: string, format: date-time }

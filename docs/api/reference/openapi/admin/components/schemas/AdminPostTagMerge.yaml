@@ -1,0 +1,5 @@
+title: AdminPostTagMerge
+type: object
+required: [into_id]
+properties:
+    into_id: { type: integer, minimum: 1, description: "The tag that takes this one's posts." }

@@ -47,7 +47,7 @@ tags:
     - name: Admin / Pages
       description: Merchant content pages (About, Contact, FAQ, policies, landing pages); bodies are designed in the Composer.
     - name: Admin / Posts
-      description: Blog posts «نوشته‌ها» — list, create, meta, trash and references; bodies and titles are written by the draft save.
+      description: Blog posts «نوشته‌ها» — list, create, meta, trash and references, plus the category tree and tags; bodies and titles are written by the draft save.
     - name: Admin / Marketing
       description: Curated deals (deal price, window, cap, per-order limit) and collections (manual or rule product sets).
     - name: Admin / Customers
@@ -1499,6 +1499,36 @@ paths:
             $ref: "./admin/paths/posts/posts-id-references.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/post-categories:
+        get:
+            $ref: "./admin/paths/post-categories/post-categories.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/post-categories/post-categories.post.yaml"
+    /api/v1/admin/post-categories/reorder:
+        post:
+            $ref: "./admin/paths/post-categories/post-categories-reorder.post.yaml"
+    /api/v1/admin/post-categories/{id}:
+        patch:
+            $ref: "./admin/paths/post-categories/post-categories-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/post-categories/post-categories-id.delete.yaml"
+    /api/v1/admin/post-tags:
+        get:
+            $ref: "./admin/paths/post-tags/post-tags.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/post-tags/post-tags.post.yaml"
+    /api/v1/admin/post-tags/{id}:
+        patch:
+            $ref: "./admin/paths/post-tags/post-tags-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/post-tags/post-tags-id.delete.yaml"
+    /api/v1/admin/post-tags/{id}/merge:
+        post:
+            $ref: "./admin/paths/post-tags/post-tags-id-merge.post.yaml"
     /api/v1/admin/composer/handoff:
         post:
             $ref: "./admin/paths/composer/handoff.post.yaml"

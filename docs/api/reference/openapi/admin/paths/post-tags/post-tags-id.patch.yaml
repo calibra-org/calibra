@@ -1,0 +1,46 @@
+operationId: adminPostTagsUpdate
+summary: Update a post tag (admin)
+description: >
+    Names and slug (tags keep no slug history). A Persian name another tag has is refused: merge the
+    two instead. Repeating the stored values is a no-op (no audit). Audited `post_tags.update`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPostTagUpdate.yaml" }
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPostTag.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422":
+        description: >
+            Refused: a field error (`rule` = `E_POST_TAG_SLUG_INVALID`, `E_POST_TAG_SLUG_TAKEN`, `E_POST_TAG_NAME_TAKEN` with the other tag's `tag_id`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a rule (`code` = `E_POST_TAG_LIMIT`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

@@ -426,6 +426,7 @@ function routeMap<V>(groups: ReadonlyArray<readonly [V, readonly string[]]>): Re
 export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap<string>([
     ["posts_list", ["admin.posts.index", "admin.posts.counts"]],
     ["post_create", ["admin.posts.store"]],
+    ["post_taxonomy_list", ["admin.post_categories.index", "admin.post_tags.index"]],
 ]);
 
 /** The PUT twin of a PATCH route; MCP writes only through the PATCH one. */
@@ -680,6 +681,19 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
             "admin.posts.permanent",
             "admin.posts.duplicate",
             "admin.posts.references",
+        ],
+    ],
+    [
+        "post taxonomy is edited in the dashboard",
+        [
+            "admin.post_categories.store",
+            "admin.post_categories.update",
+            "admin.post_categories.destroy",
+            "admin.post_categories.reorder",
+            "admin.post_tags.store",
+            "admin.post_tags.update",
+            "admin.post_tags.destroy",
+            "admin.post_tags.merge",
         ],
     ],
     [

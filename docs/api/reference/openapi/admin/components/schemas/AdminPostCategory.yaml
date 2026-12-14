@@ -1,0 +1,42 @@
+title: AdminPostCategory
+type: object
+description: >
+    One node of the blog category tree. `position` is the rank among its siblings (written only by
+    the drag-and-drop reorder); `depth` is its level (a root is 1, at most 3). `post_count` counts the
+    posts outside the trash. Old slugs keep redirecting to the category.
+required:
+    [
+        id,
+        parent_id,
+        position,
+        depth,
+        slug,
+        url_path,
+        old_slugs,
+        name,
+        description,
+        seo,
+        cover_media_id,
+        cover_url,
+        noindex,
+        post_count,
+        created_at,
+        updated_at,
+    ]
+properties:
+    id: { type: integer }
+    parent_id: { type: [integer, "null"] }
+    position: { type: integer, minimum: 0 }
+    depth: { type: integer, minimum: 1, maximum: 3 }
+    slug: { type: string }
+    url_path: { type: string, description: "The storefront path, `/blog/category/{slug}` (encoded)." }
+    old_slugs: { type: array, items: { type: string }, description: "Newest first." }
+    name: { $ref: "../../../storefront/components/schemas/ComposerLocalizedText.yaml" }
+    description: { $ref: "./AdminPostLocalizedText.yaml" }
+    seo: { $ref: "./AdminPostSeo.yaml" }
+    cover_media_id: { type: [integer, "null"] }
+    cover_url: { type: [string, "null"] }
+    noindex: { type: boolean }
+    post_count: { type: integer, minimum: 0 }
+    created_at: { type: string, format: date-time }
+    updated_at: { type: string, format: date-time }

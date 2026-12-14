@@ -1,0 +1,10 @@
+title: AdminPostTagUpdate
+type: object
+description: Every field optional. An empty English name removes it.
+properties:
+    name:
+        type: object
+        properties:
+            fa: { type: string, minLength: 1, maxLength: 60 }
+            en: { type: [string, "null"], maxLength: 60 }
+    slug: { type: string, minLength: 1, maxLength: 200 }

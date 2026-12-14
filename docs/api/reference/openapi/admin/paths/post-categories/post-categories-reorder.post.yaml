@@ -1,0 +1,45 @@
+operationId: adminPostCategoriesReorder
+summary: Reorder the post category tree (admin)
+description: >
+    One drag-and-drop drop: the full child list of `parent_id` in its new order (a category dragged in
+    from another parent included), written in one transaction. An unchanged tree writes nothing and
+    records no audit row. Answers the whole tree. Audited `post_categories.reorder`.
+tags: [Admin / Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPostCategoryReorder.yaml" }
+
+responses:
+    "200":
+        description: The tree after the move.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminPostCategory.yaml" }
+                        meta: { $ref: "../../components/schemas/AdminPostCategoriesMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422":
+        description: >
+            `ids` is not the parent's child set (`rule` = `reorder.mismatch`), or a field error (`E_POST_CATEGORY_CYCLE`, `E_POST_CATEGORY_DEPTH` with `max`, `E_POST_CATEGORY_NOT_FOUND` on `parent_id`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

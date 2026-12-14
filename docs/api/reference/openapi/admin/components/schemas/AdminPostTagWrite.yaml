@@ -1,0 +1,15 @@
+title: AdminPostTagWrite
+type: object
+description: >
+    A new tag. A tag whose Persian name folds to the same text (Arabic yeh / kaf, digits, ZWNJ,
+    diacritics) is answered instead of a duplicate. The slug is normalized; omitted, one is made from
+    the name.
+required: [name]
+properties:
+    name:
+        type: object
+        required: [fa]
+        properties:
+            fa: { type: string, minLength: 1, maxLength: 60 }
+            en: { type: [string, "null"], maxLength: 60 }
+    slug: { type: [string, "null"], maxLength: 200 }

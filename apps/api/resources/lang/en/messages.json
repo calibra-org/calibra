@@ -5,7 +5,8 @@
         "reorder": {
             "mismatch": "Send every item of this list exactly once, and nothing else.",
             "cycle": "A category cannot be moved under itself or one of its descendants.",
-            "parent_not_found": "Parent category not found."
+            "parent_not_found": "Parent category not found.",
+            "depth": "This move would make the tree deeper than allowed."
         },
         "auth": {
             "unauthenticated": "Authentication is required.",
@@ -581,8 +582,13 @@
         "category_depth": "Categories can be at most {max} levels deep.",
         "category_cycle": "A category can't go under itself or one of its subcategories.",
         "category_limit": "A shop can have at most {max} post categories.",
+        "category_referenced": "Other parts of your store still link to this category. Remove those links first.",
+        "category_slug_taken": "Another category uses this address (now or before). Choose another one.",
         "tag_not_found": "Choose a tag of this shop's blog.",
         "tag_limit": "A shop can have at most {max} post tags.",
+        "tag_slug_taken": "Another tag uses this address. Choose another one.",
+        "tag_name_taken": "Another tag has this name. Merge the two tags instead.",
+        "tag_merge_self": "Choose another tag to merge this one into.",
         "too_many_tags": "A post can have at most {max} tags.",
         "too_many_categories": "A post can be in at most {max} categories.",
         "author_not_member": "Choose an author from your shop's team.",

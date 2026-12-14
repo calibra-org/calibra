@@ -1,0 +1,6 @@
+title: AdminPostTaxonomyText
+type: object
+description: A category description per locale; `null` or an empty string clears it, an absent key keeps it.
+properties:
+    fa: { type: [string, "null"], maxLength: 500 }
+    en: { type: [string, "null"], maxLength: 500 }

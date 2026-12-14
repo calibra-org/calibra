@@ -34,6 +34,15 @@ export const MAX_CATEGORY_DEPTH = 3;
 /** Tags per shop. */
 export const MAX_POST_TAGS_PER_SHOP = 1000;
 
+/** Longest category name, description and SEO texts, in characters (`shop_post_category_translations`). */
+export const POST_CATEGORY_NAME_MAX = 80;
+export const POST_CATEGORY_DESCRIPTION_MAX = 500;
+export const POST_CATEGORY_SEO_TITLE_MAX = 120;
+export const POST_CATEGORY_SEO_DESCRIPTION_MAX = 320;
+
+/** Longest tag name, in characters (`shop_post_tag_translations.name`). */
+export const POST_TAG_NAME_MAX = 60;
+
 /** Most posts one bulk request may name. */
 export const POST_BULK_MAX = 100;
 
@@ -293,5 +302,111 @@ export function tooManyCategories(ctx: HttpContext | null): PageFieldException {
         "category_ids",
         message(ctx, "too_many_categories", "A post can be in at most {max} categories.", { max: MAX_CATEGORIES_PER_POST }),
         { max: MAX_CATEGORIES_PER_POST },
+    );
+}
+
+/** 404 `E_POST_CATEGORY_NOT_FOUND`: the category of the path is not one of this shop's. */
+export function postCategoryMissing(ctx: HttpContext | null): PageRuleException {
+    return new PageRuleException(
+        "E_POST_CATEGORY_NOT_FOUND",
+        message(ctx, "category_not_found", "Choose a category of this shop's blog."),
+        404,
+    );
+}
+
+/** 404 `E_POST_TAG_NOT_FOUND`: the tag of the path is not one of this shop's. */
+export function postTagMissing(ctx: HttpContext | null): PageRuleException {
+    return new PageRuleException("E_POST_TAG_NOT_FOUND", message(ctx, "tag_not_found", "Choose a tag of this shop's blog."), 404);
+}
+
+/** 422 `E_POST_CATEGORY_LIMIT`: creating past {@link MAX_POST_CATEGORIES}. */
+export function categoryLimit(ctx: HttpContext | null): PageRuleException {
+    return new PageRuleException(
+        "E_POST_CATEGORY_LIMIT",
+        message(ctx, "category_limit", "A shop can have at most {max} post categories.", { max: MAX_POST_CATEGORIES }),
+        422,
+        { max: MAX_POST_CATEGORIES },
+    );
+}
+
+/** 422 `E_POST_TAG_LIMIT`: creating past {@link MAX_POST_TAGS_PER_SHOP}. */
+export function tagLimit(ctx: HttpContext | null): PageRuleException {
+    return new PageRuleException(
+        "E_POST_TAG_LIMIT",
+        message(ctx, "tag_limit", "A shop can have at most {max} post tags.", { max: MAX_POST_TAGS_PER_SHOP }),
+        422,
+        { max: MAX_POST_TAGS_PER_SHOP },
+    );
+}
+
+/** 422 field error: the category would sit deeper than {@link MAX_CATEGORY_DEPTH}. */
+export function categoryDepth(ctx: HttpContext | null, field = "parent_id"): PageFieldException {
+    return new PageFieldException(
+        "E_POST_CATEGORY_DEPTH",
+        field,
+        message(ctx, "category_depth", "Categories can be at most {max} levels deep.", { max: MAX_CATEGORY_DEPTH }),
+        { max: MAX_CATEGORY_DEPTH },
+    );
+}
+
+/** 422 field error on `ids`: a category moved under itself or one of its subcategories. */
+export function categoryCycle(ctx: HttpContext | null): PageFieldException {
+    return new PageFieldException(
+        "E_POST_CATEGORY_CYCLE",
+        "ids",
+        message(ctx, "category_cycle", "A category can't go under itself or one of its subcategories."),
+    );
+}
+
+/** 409 `E_POST_CATEGORY_REFERENCED` with the places that still link to the category. */
+export function categoryReferenced(ctx: HttpContext | null, references: unknown[]): PageRuleException {
+    return new PageRuleException(
+        "E_POST_CATEGORY_REFERENCED",
+        message(ctx, "category_referenced", "Other parts of your store still link to this category. Remove those links first."),
+        409,
+        { references },
+    );
+}
+
+/** 422 field error on `slug`: a category or tag slug that breaks the slug shape. */
+export function taxonomySlugInvalid(ctx: HttpContext | null, kind: "category" | "tag"): PageFieldException {
+    return new PageFieldException(
+        kind === "category" ? "E_POST_CATEGORY_SLUG_INVALID" : "E_POST_TAG_SLUG_INVALID",
+        "slug",
+        message(ctx, "slug_invalid", "Use letters, digits and dashes for the address, with at least one letter."),
+    );
+}
+
+/** 422 field error on `slug`: another category (now or before) or another tag uses it. */
+export function taxonomySlugTaken(ctx: HttpContext | null, kind: "category" | "tag"): PageFieldException {
+    return kind === "category"
+        ? new PageFieldException(
+              "E_POST_CATEGORY_SLUG_TAKEN",
+              "slug",
+              message(ctx, "category_slug_taken", "Another category uses this address (now or before). Choose another one."),
+          )
+        : new PageFieldException(
+              "E_POST_TAG_SLUG_TAKEN",
+              "slug",
+              message(ctx, "tag_slug_taken", "Another tag uses this address. Choose another one."),
+          );
+}
+
+/** 422 field error on `name.fa`: another tag has the same name (spelling variants folded). */
+export function tagNameTaken(ctx: HttpContext | null, existingId: number): PageFieldException {
+    return new PageFieldException(
+        "E_POST_TAG_NAME_TAKEN",
+        "name.fa",
+        message(ctx, "tag_name_taken", "Another tag has this name. Merge the two tags instead."),
+        { tag_id: existingId },
+    );
+}
+
+/** 422 field error on `into_id`: a tag cannot be merged into itself. */
+export function tagMergeSelf(ctx: HttpContext | null): PageFieldException {
+    return new PageFieldException(
+        "E_POST_TAG_MERGE_SELF",
+        "into_id",
+        message(ctx, "tag_merge_self", "Choose another tag to merge this one into."),
     );
 }

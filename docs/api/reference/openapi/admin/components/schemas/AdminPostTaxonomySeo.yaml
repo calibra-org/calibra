@@ -1,0 +1,14 @@
+title: AdminPostTaxonomySeo
+type: object
+description: A category's SEO title and description per locale; `null` or an empty string clears, an absent key keeps.
+properties:
+    fa:
+        type: object
+        properties:
+            title: { type: [string, "null"], maxLength: 120 }
+            description: { type: [string, "null"], maxLength: 320 }
+    en:
+        type: object
+        properties:
+            title: { type: [string, "null"], maxLength: 120 }
+            description: { type: [string, "null"], maxLength: 320 }

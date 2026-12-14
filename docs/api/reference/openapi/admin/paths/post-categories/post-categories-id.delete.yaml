@@ -1,0 +1,34 @@
+operationId: adminPostCategoriesDestroy
+summary: Delete a post category (admin)
+description: >
+    Its children take its place one level up, its posts lose it (a post that had it as primary falls
+    back to its lowest-id remaining category). Refused while a link points at it. Audited
+    `post_categories.delete`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "204":
+        description: Deleted.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409":
+        description: >
+            `E_POST_CATEGORY_REFERENCED` with `references` (`AdminPostReference` items).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

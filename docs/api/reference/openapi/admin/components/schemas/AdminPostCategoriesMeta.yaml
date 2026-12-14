@@ -1,0 +1,8 @@
+title: AdminPostCategoriesMeta
+type: object
+description: The tree's size and the shop's limits.
+required: [total, max_categories, max_depth]
+properties:
+    total: { type: integer, minimum: 0 }
+    max_categories: { type: integer }
+    max_depth: { type: integer }

@@ -24,9 +24,12 @@ export class ReorderMismatchError extends Error {
     }
 }
 
-/** A tree move that would put a node under itself or one of its descendants, or under a missing parent. */
+/**
+ * A tree move that would put a node under itself or one of its descendants, under a missing parent,
+ * or deeper than the tree allows.
+ */
 export class ReorderInvalidParentError extends Error {
-    constructor(readonly reason: "cycle" | "parent_not_found") {
+    constructor(readonly reason: "cycle" | "parent_not_found" | "depth") {
         super(`reorder_${reason}`);
         this.name = "ReorderInvalidParentError";
     }
@@ -102,52 +105,91 @@ export interface CategoryReorderResult {
     ids: number[];
 }
 
+/** A tree of rows ranked among their siblings: a `parentId` attribute and a rank attribute. */
+export interface TreeReorderOptions<M extends LucidModel> {
+    model: M;
+    /** Model attribute holding the sibling rank (`menuOrder`, `position`). */
+    rankAttribute: string;
+    /**
+     * Deepest level a node may sit at (a root is level 1). A move that would put any node of a moved
+     * subtree deeper is rejected ({@link ReorderInvalidParentError} `depth`). Omitted = unbounded.
+     */
+    maxDepth?: number;
+}
+
+type TreeRow = LucidRow & { id: bigint | number; parentId: bigint | number | null };
+
 /**
- * Orders the children of one category (or the roots when `parentId` is null). `ids` must contain
- * every current child of `parentId`; it may also contain other categories of the tenant, which are
- * moved under `parentId` (a drag that re-parents a node). Moving a node under itself or one of its
- * descendants is rejected. The target children get contiguous `menu_order` values; the siblings a
- * moved node left keep their relative order. A submission that changes neither a parent nor the
- * effective order writes nothing.
+ * Orders the children of one tree node (or the roots when `parentId` is null). `ids` must contain
+ * every current child of `parentId`; it may also contain other rows of the tenant, which are moved
+ * under `parentId` (a drag that re-parents a node). Moving a node under itself or one of its
+ * descendants is rejected, and so is a move past `maxDepth`. The target children get contiguous
+ * ranks; the siblings a moved node left keep their relative order. A submission that changes
+ * neither a parent nor the effective order writes nothing.
  */
-export async function reorderCategoryChildren(parentId: number | null, ids: readonly number[]): Promise<CategoryReorderResult> {
-    const query = ProductCategory.query().select("id", "parent_id", "menu_order");
-    scopeToTenant(ProductCategory, query);
-    const all = await query;
+export async function reorderTreeChildren<M extends LucidModel>(
+    options: TreeReorderOptions<M>,
+    parentId: number | null,
+    ids: readonly number[],
+): Promise<CategoryReorderResult> {
+    const { model, rankAttribute, maxDepth } = options;
+    const rankColumn = model.$getColumn(rankAttribute)?.columnName ?? rankAttribute;
+    const query = model.query().select("id", "parent_id", rankColumn);
+    scopeToTenant(model, query);
+    const all = (await query) as unknown as TreeRow[];
     const byId = new Map(all.map((row) => [Number(row.id), row]));
-    const parentOf = (row: ProductCategory): number | null => (row.parentId === null ? null : Number(row.parentId));
+    const parentOf = (row: TreeRow): number | null => (row.parentId === null ? null : Number(row.parentId));
 
     if (new Set(ids).size !== ids.length || ids.some((id) => !byId.has(id))) throw new ReorderMismatchError();
     if (parentId !== null && !byId.has(parentId)) throw new ReorderInvalidParentError("parent_not_found");
 
     const children = all
         .filter((row) => parentOf(row) === parentId)
-        .sort((a, b) => a.menuOrder - b.menuOrder || Number(a.id) - Number(b.id));
+        .sort((a, b) => rankOf(a, rankAttribute) - rankOf(b, rankAttribute) || Number(a.id) - Number(b.id));
     const submitted = new Set(ids);
     if (children.some((row) => !submitted.has(Number(row.id)))) throw new ReorderMismatchError();
 
     /** Walk up from the target parent: none of the submitted nodes may be on that path. */
+    let parentDepth = 0;
     for (let cursor = parentId; cursor !== null;) {
         if (submitted.has(cursor)) throw new ReorderInvalidParentError("cycle");
+        parentDepth += 1;
         const node = byId.get(cursor);
         cursor = node === undefined ? null : parentOf(node);
     }
 
-    const movesIn = ids.some((id) => parentOf(byId.get(id)!) !== parentId);
+    const movers = ids.filter((id) => parentOf(byId.get(id)!) !== parentId);
+    if (maxDepth !== undefined && movers.length > 0) {
+        const kids = new Map<number, number[]>();
+        for (const row of all) {
+            const parent = parentOf(row);
+            if (parent !== null) kids.set(parent, [...(kids.get(parent) ?? []), Number(row.id)]);
+        }
+        const height = (id: number): number => 1 + Math.max(0, ...(kids.get(id) ?? []).map(height));
+        if (movers.some((id) => parentDepth + height(id) > maxDepth)) throw new ReorderInvalidParentError("depth");
+    }
+
     const sameOrder = children.every((row, index) => Number(row.id) === ids[index]);
-    if (!movesIn && sameOrder) return { changed: false, ids: [...ids] };
+    if (movers.length === 0 && sameOrder) return { changed: false, ids: [...ids] };
 
     for (const [index, id] of ids.entries()) {
         const row = byId.get(id)!;
-        if (parentOf(row) === parentId && row.menuOrder === index) continue;
-        await ProductCategory.query().where("id", id).update({ parent_id: parentId, menu_order: index });
+        if (parentOf(row) === parentId && rankOf(row, rankAttribute) === index) continue;
+        const update = model.query().where("id", id);
+        scopeToTenant(model, update);
+        await update.update({ parent_id: parentId, [rankColumn]: index });
     }
     return { changed: true, ids: [...ids] };
 }
 
+/** {@link reorderTreeChildren} for the product category tree (`menu_order`, no depth limit). */
+export async function reorderCategoryChildren(parentId: number | null, ids: readonly number[]): Promise<CategoryReorderResult> {
+    return reorderTreeChildren({ model: ProductCategory, rankAttribute: "menuOrder" }, parentId, ids);
+}
+
 /**
  * Runs a reorder and turns its domain errors into the localized 422 envelope (`rule` =
- * `reorder.mismatch` / `reorder.cycle` / `reorder.parent_not_found`, `field` = `ids` / `parent_id`).
+ * `reorder.mismatch` / `reorder.cycle` / `reorder.depth` / `reorder.parent_not_found`, `field` = `ids` / `parent_id`).
  */
 export async function withReorderErrors<T>(ctx: HttpContext, run: () => Promise<T>): Promise<T> {
     try {
@@ -164,7 +206,7 @@ export async function withReorderErrors<T>(ctx: HttpContext, run: () => Promise<
             throw new BusinessRuleException(
                 ctx.i18n.t(`messages.errors.reorder.${error.reason}`, {}, error.message),
                 `reorder.${error.reason}`,
-                { field: error.reason === "cycle" ? "ids" : "parent_id" },
+                { field: error.reason === "parent_not_found" ? "parent_id" : "ids" },
             );
         }
         throw error;

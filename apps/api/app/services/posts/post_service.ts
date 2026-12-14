@@ -212,7 +212,7 @@ async function insertSlug(ctx: HttpContext | null, postId: number, slug: string)
 }
 
 /** 422 unless `id` is an image in this shop's media library. */
-async function assertImage(ctx: HttpContext | null, id: number, field: string): Promise<void> {
+export async function assertImage(ctx: HttpContext | null, id: number, field: string): Promise<void> {
     const media = await Media.query().where("id", id).where("tenant_id", tenant()).where("mime", "like", "image/%").first();
     if (!media) throw postMediaNotFound(ctx, field);
 }
@@ -733,26 +733,29 @@ export interface PostReference {
     label: { fa: string; en?: string };
 }
 
-const REFERENCE_PATH = '$.** ? (@.kind == "post" && @.id == $id)';
+const REFERENCE_PATH = "$.** ? (@.kind == $kind && @.id == $id)";
 
-/** Whether any object inside `value` is a link value `{ kind: "post", id }`. */
-function holdsPostLink(value: unknown, id: number): boolean {
-    if (Array.isArray(value)) return value.some((item) => holdsPostLink(item, id));
+/** The link kinds whose targets the blog owns: a post and a post category. */
+export type BlogLinkKind = "post" | "post_category";
+
+/** Whether any object inside `value` is a link value `{ kind, id }`. */
+function holdsLink(value: unknown, kind: BlogLinkKind, id: number): boolean {
+    if (Array.isArray(value)) return value.some((item) => holdsLink(item, kind, id));
     if (value === null || typeof value !== "object") return false;
     const record = value as Record<string, unknown>;
-    if (record.kind === "post" && Number(record.id) === id) return true;
-    return Object.values(record).some((item) => holdsPostLink(item, id));
+    if (record.kind === kind && Number(record.id) === id) return true;
+    return Object.values(record).some((item) => holdsLink(item, kind, id));
 }
 
-/** The Composer sections of a design or page document that link to the post, with their scope. */
-function linkingSections(document: unknown, id: number): { pageKey: string; sectionId: string }[] {
+/** The Composer sections of a design or page document that link to the target, with their scope. */
+function linkingSections(document: unknown, kind: BlogLinkKind, id: number): { pageKey: string; sectionId: string }[] {
     const out: { pageKey: string; sectionId: string }[] = [];
     const scan = (pageKey: string, zones: unknown, zoneAsKey: boolean) => {
         if (!zones || typeof zones !== "object") return;
         for (const [zone, list] of Object.entries(zones as Record<string, unknown>)) {
             if (!Array.isArray(list)) continue;
             for (const section of list as Array<{ id?: unknown }>) {
-                if (holdsPostLink(section, id))
+                if (holdsLink(section, kind, id))
                     out.push({ pageKey: zoneAsKey ? zone : pageKey, sectionId: String(section.id ?? "") });
             }
         }
@@ -798,12 +801,22 @@ async function titlesBy(table: string, column: string, ids: number[]): Promise<M
  * Everything that links to the post: the main design's draft and live version, every (not trashed)
  * page's draft, live version and pending scheduled publish, and every other (not trashed) post's
  * draft, live version and scheduled snapshot. A permanent delete is refused while this is not
- * empty. One `jsonb_path_exists` per source finds the documents; Composer sections are named in
- * memory, a post body is one reference per post.
+ * empty.
  */
 export async function postReferences(postId: number): Promise<PostReference[]> {
+    return blogLinkReferences("post", postId);
+}
+
+/**
+ * Everything that links to a blog target (`{ kind, id }` link values): the main design's draft and
+ * live version, every (not trashed) page's draft, live version and pending scheduled publish, and
+ * every (not trashed) post's draft, live version and scheduled snapshot (a post never counts as
+ * linking to itself). One `jsonb_path_exists` per source finds the documents; Composer sections are
+ * named in memory, a post body is one reference per post.
+ */
+export async function blogLinkReferences(kind: BlogLinkKind, targetId: number): Promise<PostReference[]> {
     const trx = currentTrx();
-    const vars = JSON.stringify({ id: postId });
+    const vars = JSON.stringify({ kind, id: targetId });
     const where = (column: string) => [`jsonb_path_exists(${column}, ?::jsonpath, ?::jsonb)`, [REFERENCE_PATH, vars]] as const;
     const refs: PostReference[] = [];
 
@@ -827,7 +840,7 @@ export async function postReferences(postId: number): Promise<PostReference[]> {
         const [sql, bindings] = where(column);
         const rows = (await query.whereRaw(sql, [...bindings])) as Array<{ document: unknown }>;
         for (const row of rows) {
-            for (const hit of linkingSections(row.document, postId)) {
+            for (const hit of linkingSections(row.document, kind, targetId)) {
                 refs.push({
                     surface,
                     page_id: null,
@@ -857,7 +870,7 @@ export async function postReferences(postId: number): Promise<PostReference[]> {
     ]);
     for (const [surface, rows] of pageRows) {
         for (const row of rows) {
-            for (const hit of linkingSections(row.document, postId)) {
+            for (const hit of linkingSections(row.document, kind, targetId)) {
                 refs.push({
                     surface,
                     page_id: Number(row.id),
@@ -877,11 +890,8 @@ export async function postReferences(postId: number): Promise<PostReference[]> {
         ["post_scheduled", "p.scheduled_document", false],
     ] as const) {
         const [sql, bindings] = where(column);
-        const query = trx
-            .from("shop_posts as p")
-            .where("p.tenant_id", tenant())
-            .whereNull("p.deleted_at")
-            .whereNot("p.id", postId);
+        const query = trx.from("shop_posts as p").where("p.tenant_id", tenant()).whereNull("p.deleted_at");
+        if (kind === "post") query.whereNot("p.id", targetId);
         if (live) query.join("shop_post_versions as v", "v.id", "p.published_version_id");
         if (surface === "post_scheduled") query.whereNotNull("p.scheduled_document");
         postRows.push([surface, (await query.whereRaw(sql, [...bindings]).select("p.id")) as never]);

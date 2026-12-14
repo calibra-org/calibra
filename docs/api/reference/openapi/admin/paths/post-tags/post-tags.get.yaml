@@ -1,0 +1,34 @@
+operationId: adminPostTagsIndex
+summary: List post tags (admin)
+description: >
+    Paginated blog tags (TableView: `page`, `limit` up to 500, `sort[]`, `filter[]` / `filterOr[]` on
+    `id`, `slug`, `created_at`, `updated_at`; orderable `id`, `slug`, `name` (Persian), `post_count`,
+    `created_at`, `updated_at`; default `name:asc`). `q` matches the names and the slug, folded (Arabic
+    yeh / kaf, digits), every word must match.
+tags: [Admin / Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Paginated tags.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminPostTag.yaml" }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
