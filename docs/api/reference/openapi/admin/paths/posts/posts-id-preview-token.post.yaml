@@ -1,0 +1,28 @@
+operationId: adminPostsPreviewToken
+summary: Mint a post preview link (admin)
+description: >
+    A 30-minute signed link that opens the post's draft on the storefront in a new tab. 409 `E_POST_PREVIEW_UNAVAILABLE` when the API shares no secret with the storefront. A trashed post is 409 `E_POST_TRASHED`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPostPreviewToken.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

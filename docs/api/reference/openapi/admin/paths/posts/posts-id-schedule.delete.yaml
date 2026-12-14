@@ -1,0 +1,39 @@
+operationId: adminPostsUnschedule
+summary: Cancel a scheduled publish (admin)
+description: >
+    Clears the pending scheduled publish (a no-op when there is none). Needs `posts.publish`; AI connections are refused. Audited `posts.unschedule`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPost.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403":
+        description: >
+            Below `posts.publish` (`E_ROLE_REQUIRED` with `required`: staff write drafts, an admin publishes), or an AI connection (refused by the route gate: AI apps never publish).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

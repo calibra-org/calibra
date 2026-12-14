@@ -1,0 +1,67 @@
+operationId: adminPostsPublish
+summary: Publish or schedule a post (admin)
+description: >
+    The draft goes live as a new version (an identical republish writes nothing); the first publish shows the post. With `publish_at` the current body is scheduled instead (the job publishes it with the titles of that moment). Needs `posts.publish`; AI connections are refused. Audited `posts.publish` / `posts.schedule`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPostPublish.yaml" }
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPostPublishResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403":
+        description: >
+            Below `posts.publish` (`E_ROLE_REQUIRED` with `required`: staff write drafts, an admin publishes), or an AI connection (refused by the route gate: AI apps never publish).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409":
+        description: >
+            `E_POST_STALE` (the draft changed since `base_revision`; `revision`, `updated_by`, `updated_by_name`) or `E_POST_TRASHED`.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "422":
+        description: >
+            `E_POST_TITLE_REQUIRED` (`field` `title.fa`), `E_POST_NOT_PUBLISHABLE` (`issues`: `E_POST_BODY_REQUIRED`), `E_POST_SCHEDULE_INVALID`, `E_POST_INVALID`, or a VineJS rule.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

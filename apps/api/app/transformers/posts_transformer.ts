@@ -1,8 +1,9 @@
-import { postSlugPath } from "@raayti/composer/post";
+import { type BlockDiff, postSlugPath } from "@raayti/composer/post";
 
 import type ShopPost from "#models/shop_post";
 import type ShopPostCategory from "#models/shop_post_category";
 import type ShopPostTag from "#models/shop_post_tag";
+import type ShopPostVersion from "#models/shop_post_version";
 import { liveVersionOf, titleOf, translationOf } from "#services/posts/post_service";
 import { categoryPath, categorySnapshot, tagPath, tagSnapshot } from "#services/posts/post_taxonomy_service";
 
@@ -145,5 +146,42 @@ export function toAdminPostTag(tag: ShopPostTag, extra: { postCount: number }) {
         post_count: extra.postCount,
         created_at: iso(tag.createdAt)!,
         updated_at: iso(tag.updatedAt)!,
+    };
+}
+
+/** `AdminPostVersionSummary`: one row of the versions list (no document). */
+export function toAdminPostVersionSummary(version: ShopPostVersion, publishers: Map<number, string>, currentId: number | null) {
+    const publisher = version.publishedBy === null ? null : Number(version.publishedBy);
+    return {
+        id: Number(version.id),
+        post_id: Number(version.postId),
+        number: version.number,
+        source: version.source as "publish" | "restore" | "schedule",
+        restored_from_id: id(version.restoredFromId),
+        note: version.note,
+        title: version.titleEn ? { fa: version.titleFa ?? "", en: version.titleEn } : { fa: version.titleFa ?? "" },
+        published_by: publisher === null ? null : { id: publisher, name: publishers.get(publisher) ?? "" },
+        published_at: iso(version.createdAt)!,
+        reading_minutes: version.readingMinutes,
+        word_count: version.wordCount,
+        is_current: currentId !== null && Number(version.id) === currentId,
+    };
+}
+
+/** `AdminPostVersion`: the summary plus the body and its block diff against `compare`. */
+export function toAdminPostVersion(
+    version: ShopPostVersion,
+    publishers: Map<number, string>,
+    currentId: number | null,
+    compare: { against: "draft" | "live" | number; diff: BlockDiff[] },
+) {
+    return {
+        ...toAdminPostVersionSummary(version, publishers, currentId),
+        document: version.document,
+        author_name: version.authorName,
+        has_en: version.hasEn,
+        excerpt_auto: { fa: version.excerptAutoFa, en: version.excerptAutoEn },
+        product_ids: version.productIds ?? [],
+        compare: { against: compare.against, diff: compare.diff },
     };
 }

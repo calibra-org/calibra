@@ -1,0 +1,10 @@
+title: AdminPostPublish
+type: object
+required: [base_revision]
+properties:
+    base_revision: { type: integer, minimum: 1 }
+    note: { type: [string, "null"], maxLength: 200 }
+    publish_at:
+        type: [string, "null"]
+        format: date-time
+        description: An ISO 8601 instant with an offset, in the future and at most 365 days ahead; schedules instead of publishing now.

@@ -1,0 +1,39 @@
+operationId: adminPostsBulk
+summary: Bulk action on posts (admin)
+description: >
+    Runs one action on up to 100 posts. Each post goes through its single-post rules and audit row inside its own savepoint; a refused post is reported (`ok: false` + the code) and the others stay applied. Without `posts.publish`, `publish` / `unpublish` items and `trash` / `add_category` / `add_tag` items of live or scheduled posts are refused per item with `E_FORBIDDEN_CAPABILITY`.
+tags: [Admin / Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPostBulk.yaml" }
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPostBulkResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422":
+        description: >
+            A VineJS rule, or `add_category` / `add_tag` without a category / tag of this shop (`rule` `E_POST_CATEGORY_NOT_FOUND` / `E_POST_TAG_NOT_FOUND`, `field` `category_id` / `tag_id`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

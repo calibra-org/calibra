@@ -1,0 +1,23 @@
+operationId: adminMcpDraftsPostsShow
+summary: Read a blog post draft (AI connections only)
+description: >
+    The post's draft body, its draft titles, its revision and whether it differs from the live
+    version. A trashed post is 409 `E_POST_TRASHED`. Needs `content.manage`.
+tags: [Admin / MCP]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+responses:
+    "200":
+        description: The post draft.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/McpPostDraft.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }

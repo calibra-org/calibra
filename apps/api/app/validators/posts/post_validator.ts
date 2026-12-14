@@ -2,7 +2,10 @@ import vine from "@vinejs/vine";
 
 import {
     MAX_CATEGORIES_PER_POST,
+    MAX_PINNED_POSTS,
     MAX_TAGS_PER_POST,
+    POST_BULK_ACTIONS,
+    POST_BULK_MAX,
     POST_COVER_ALT_MAX,
     POST_EXCERPT_MAX,
     POST_FOCUS_KEYWORD_MAX,
@@ -10,6 +13,7 @@ import {
     POST_SEO_TITLE_MAX,
     POST_TITLE_MAX,
 } from "#services/posts/post_rules";
+import { adminPostVersionsView } from "#table_views/admin/post_versions";
 import { adminPostsView } from "#table_views/admin/posts";
 
 /**
@@ -87,5 +91,77 @@ export const postSlugCheckValidator = vine.compile(
     vine.object({
         slug: vine.string().maxLength(200),
         post_id: id().optional(),
+    }),
+);
+
+const revision = vine.number().withoutDecimals().min(1);
+
+/**
+ * `PUT /admin/posts/{id}/draft` (`AdminPostDraftWrite`): the whole body plus, optionally, the draft
+ * titles (the only title writer, D6). The body's rules live in `@raayti/composer/post`; the titles'
+ * text rules in the service. Read from the untrimmed body (rich text keeps its edge spaces).
+ */
+export const postDraftValidator = vine.compile(
+    vine.object({
+        base_revision: revision,
+        document: vine.any(),
+        title: vine
+            .object({
+                fa: vine
+                    .string()
+                    .maxLength(POST_TITLE_MAX + 40)
+                    .optional()
+                    .nullable(),
+                en: vine
+                    .string()
+                    .maxLength(POST_TITLE_MAX + 40)
+                    .optional()
+                    .nullable(),
+            })
+            .optional(),
+    }),
+);
+
+/** `POST /admin/posts/{id}/draft/discard`, `…/versions/{versionId}/restore`. */
+export const postBaseRevisionValidator = vine.compile(vine.object({ base_revision: revision }));
+
+/** `POST /admin/posts/{id}/publish` (`AdminPostPublish`); `publish_at` is read in the service. */
+export const postPublishValidator = vine.compile(
+    vine.object({
+        base_revision: revision,
+        note: vine.string().trim().maxLength(200).optional().nullable(),
+        publish_at: vine.string().trim().maxLength(40).optional().nullable(),
+    }),
+);
+
+/** `POST /admin/posts/{id}/visibility`. */
+export const postVisibilityValidator = vine.compile(vine.object({ visible: vine.boolean() }));
+
+/** `POST /admin/posts/bulk` (`AdminPostBulk`); `category_id` / `tag_id` are checked per action. */
+export const postBulkValidator = vine.compile(
+    vine.object({
+        action: vine.enum(POST_BULK_ACTIONS),
+        ids: vine.array(id()).minLength(1).maxLength(POST_BULK_MAX).distinct(),
+        category_id: id().optional(),
+        tag_id: id().optional(),
+    }),
+);
+
+/** `POST /admin/posts/pins/reorder` (`AdminPostPinsReorder`): every pinned post, in the new order. */
+export const postPinsReorderValidator = vine.compile(
+    vine.object({ ids: vine.array(id()).maxLength(MAX_PINNED_POSTS).distinct() }),
+);
+
+/** `GET /admin/posts/{id}/versions`: TableView grammar, newest first. */
+export const adminPostVersionsListValidator = adminPostVersionsView.compileStrict({ defaultLimit: 20, maxLimit: 100 });
+
+/** `GET /admin/posts/{id}/versions/{versionId}?compare=draft|live|<versionId>`. */
+export const postVersionCompareValidator = vine.compile(
+    vine.object({
+        compare: vine
+            .string()
+            .trim()
+            .regex(/^(draft|live|[1-9]\d{0,17})$/)
+            .optional(),
     }),
 );

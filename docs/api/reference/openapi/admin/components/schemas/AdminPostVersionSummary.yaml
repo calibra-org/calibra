@@ -1,0 +1,24 @@
+title: AdminPostVersionSummary
+type: object
+description: One published version of a post (append-only; a rollback is a `restore` version).
+required: [id, post_id, number, source, restored_from_id, note, title, published_by, published_at, reading_minutes, word_count, is_current]
+properties:
+    id: { type: integer }
+    post_id: { type: integer }
+    number: { type: integer, minimum: 1 }
+    source: { type: string, enum: [publish, restore, schedule] }
+    restored_from_id: { type: [integer, "null"] }
+    note: { type: [string, "null"] }
+    title: { $ref: "./AdminPostTitle.yaml" }
+    published_by:
+        oneOf:
+            - type: object
+              required: [id, name]
+              properties:
+                  id: { type: integer }
+                  name: { type: string }
+            - type: "null"
+    published_at: { type: string, format: date-time }
+    reading_minutes: { type: integer, minimum: 1 }
+    word_count: { type: integer, minimum: 0 }
+    is_current: { type: boolean, description: "The live version." }

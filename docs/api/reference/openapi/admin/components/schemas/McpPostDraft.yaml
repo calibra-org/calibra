@@ -1,0 +1,10 @@
+title: McpPostDraft
+description: A blog post's draft for `draft_get`.
+type: object
+required: [post_id, revision, document, title, has_unpublished_changes]
+properties:
+    post_id: { type: integer }
+    revision: { type: integer, minimum: 1 }
+    document: { $ref: "../../../storefront/components/schemas/PostDocument.yaml" }
+    title: { $ref: "./AdminPostTitle.yaml" }
+    has_unpublished_changes: { type: boolean }

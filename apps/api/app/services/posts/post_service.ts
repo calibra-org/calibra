@@ -29,6 +29,7 @@ import {
     MAX_CATEGORIES_PER_POST,
     MAX_PINNED_POSTS,
     MAX_SHOP_POSTS,
+    MAX_TAGS_PER_POST,
     pinLimit,
     POST_COVER_ALT_MAX,
     POST_EXCERPT_MAX,
@@ -39,6 +40,7 @@ import {
     POST_TITLE_MAX,
     postMediaNotFound,
     type PostMetaField,
+    postNeverPublished,
     postNotFound,
     postNotTrashed,
     postReferenced,
@@ -51,6 +53,7 @@ import {
     postTrashed,
     tagNotFound,
     tooManyCategories,
+    tooManyTags,
 } from "#services/posts/post_rules";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
@@ -680,6 +683,69 @@ async function nextPinPosition(): Promise<number> {
         .max("pin_position as top")
         .first()) as { top: number | string | null } | null;
     return row?.top === null || row?.top === undefined ? 0 : Number(row.top) + 1;
+}
+
+/**
+ * Shows or hides a published post on the storefront (the caller checked `posts.publish`). 409
+ * `E_POST_TRASHED` in the trash, 409 `E_POST_NEVER_PUBLISHED` to show a post never published.
+ * Returns whether anything changed (the same value is a no-op).
+ */
+export async function setPostVisible(
+    ctx: HttpContext | null,
+    post: ShopPost,
+    visible: boolean,
+    actorId: number | null,
+): Promise<boolean> {
+    if (post.deletedAt !== null) throw postTrashed(ctx);
+    if (post.visible === visible) return false;
+    if (visible && post.publishedVersionId === null) throw postNeverPublished(ctx);
+    post.visible = visible;
+    post.updatedBy = actorId;
+    post.updatedAt = DateTime.utc();
+    await post.save();
+    return true;
+}
+
+/**
+ * Files a post under one more category or tag (bulk `add_category` / `add_tag`): a live or
+ * scheduled post needs `posts.publish` (§3.2.1), the per-post caps hold, and a post without a
+ * primary category takes the new one as primary. Returns whether anything changed.
+ */
+export async function addPostTaxonomy(
+    ctx: HttpContext,
+    post: ShopPost,
+    kind: "category" | "tag",
+    targetId: number,
+    actorId: number | null,
+): Promise<boolean> {
+    if (post.deletedAt !== null) throw postTrashed(ctx);
+    const postId = Number(post.id);
+    const taxonomy = (await taxonomyOf([postId])).get(postId)!;
+    const current = kind === "category" ? taxonomy.categoryIds : taxonomy.tagIds;
+    if (current.includes(targetId)) return false;
+    assertCanAffectLive(ctx, post, [kind === "category" ? "category_ids" : "tag_ids"]);
+    if (kind === "category" && current.length >= MAX_CATEGORIES_PER_POST) throw tooManyCategories(ctx);
+    if (kind === "tag" && current.length >= MAX_TAGS_PER_POST) throw tooManyTags(ctx);
+    if (kind === "category") {
+        await linkTaxonomy(postId, [targetId], []);
+        if (post.primaryCategoryId === null) post.primaryCategoryId = targetId;
+    } else {
+        await linkTaxonomy(postId, [], [targetId]);
+    }
+    post.updatedBy = actorId;
+    post.updatedAt = DateTime.utc();
+    await post.save();
+    return true;
+}
+
+/** Whether `id` is a category (or tag) row of this shop. */
+export async function taxonomyRowExists(kind: "category" | "tag", id: number): Promise<boolean> {
+    const row = await currentTrx()
+        .from(kind === "category" ? "shop_post_categories" : "shop_post_tags")
+        .where("tenant_id", tenant())
+        .where("id", id)
+        .first();
+    return Boolean(row);
 }
 
 /**

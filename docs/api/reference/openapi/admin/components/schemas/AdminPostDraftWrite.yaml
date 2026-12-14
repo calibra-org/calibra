@@ -1,0 +1,15 @@
+title: AdminPostDraftWrite
+type: object
+description: >
+    A draft autosave: the revision it was based on, the whole body and, optionally, the draft titles
+    (the only place a post title is written; a missing locale keeps its title, `null` / `""` clears the
+    English one).
+required: [base_revision, document]
+properties:
+    base_revision: { type: integer, minimum: 1 }
+    document: { $ref: "../../../storefront/components/schemas/PostDocument.yaml" }
+    title:
+        type: object
+        properties:
+            fa: { type: [string, "null"], maxLength: 200 }
+            en: { type: [string, "null"], maxLength: 200 }

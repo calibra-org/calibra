@@ -1,0 +1,10 @@
+title: AdminPostPublishResult
+type: object
+required: [post, version]
+properties:
+    post: { $ref: "./AdminPost.yaml" }
+    version:
+        description: The live version after the action; `null` for a schedule (or a post still never published).
+        oneOf:
+            - $ref: "./AdminPostVersionSummary.yaml"
+            - type: "null"

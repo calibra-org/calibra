@@ -1,0 +1,34 @@
+operationId: adminPostsVersionsShow
+summary: A post version with its block diff (admin)
+description: >
+    The version's body and the block diff from it to `compare` (`draft`, the default; `live`; or another version's id).
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - name: versionId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - name: compare
+      in: query
+      schema: { type: string, pattern: "^(draft|live|[1-9][0-9]{0,17})$" }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPostVersion.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

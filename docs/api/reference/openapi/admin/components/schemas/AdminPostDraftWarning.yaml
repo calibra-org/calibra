@@ -1,0 +1,10 @@
+title: AdminPostDraftWarning
+type: object
+description: >
+    A kept reference shoppers cannot use: a link target that is hidden, a draft or trashed
+    (`E_POST_LINK_UNPUBLISHED`), or a row the stored draft already referenced that is gone since
+    (`E_POST_REF_MISSING`).
+required: [code, path]
+properties:
+    code: { type: string, enum: [E_POST_LINK_UNPUBLISHED, E_POST_REF_MISSING] }
+    path: { type: string }

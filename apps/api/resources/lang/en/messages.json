@@ -594,7 +594,8 @@
         "author_not_member": "Choose an author from your shop's team.",
         "pin_limit": "At most {max} posts can be pinned.",
         "capability_publish": "Only a shop admin can change this on a published post.",
-        "preview_unavailable": "Post preview isn't available for this shop."
+        "preview_unavailable": "Post preview isn't available for this shop.",
+        "version_not_found": "This version of the post wasn't found."
     },
     "templates": {
         "bazaar": {

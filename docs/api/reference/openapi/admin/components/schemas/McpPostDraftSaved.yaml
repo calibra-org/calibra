@@ -1,0 +1,12 @@
+title: McpPostDraftSaved
+description: The result of an AI connection's post draft save. Nothing is published.
+type: object
+required: [revision, changed, title, has_unpublished_changes, warnings]
+properties:
+    revision: { type: integer, minimum: 1 }
+    changed: { type: boolean, description: "`false` when the body and titles equal the stored draft (revision kept)." }
+    title: { $ref: "./AdminPostTitle.yaml" }
+    has_unpublished_changes: { type: boolean }
+    warnings:
+        type: array
+        items: { $ref: "./AdminPostDraftWarning.yaml" }

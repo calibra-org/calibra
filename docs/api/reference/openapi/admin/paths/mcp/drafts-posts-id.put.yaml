@@ -1,0 +1,64 @@
+operationId: adminMcpDraftsPostsUpdate
+summary: Save a blog post draft (AI connections only)
+description: >
+    Validated like the dashboard's draft autosave (422 `E_POST_INVALID` with issues, 413
+    `E_POST_TOO_LARGE`, 409 `E_POST_STALE` when `base_revision` is not current). An AI connection may
+    add no external link (422 `E_MCP_FIELD_FORBIDDEN`, reason `external_link`) and no contact details
+    or outside addresses in text or titles it adds (DLP, 422 `E_MCP_FIELD_FORBIDDEN`). Never
+    publishes: a person publishes in the dashboard. Needs `content.manage` and a read-write
+    connection.
+tags: [Admin / MCP]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/McpPostDraftWrite.yaml" }
+responses:
+    "200":
+        description: Saved (or unchanged).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/McpPostDraftSaved.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409":
+        description: The draft changed since `base_revision` (`E_POST_STALE`) or the post is trashed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "413":
+        description: The body is too large (`E_POST_TOO_LARGE`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "422":
+        description: The body is refused (`E_POST_INVALID` with issues), or a grant rule refused it (`E_MCP_FIELD_FORBIDDEN`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }

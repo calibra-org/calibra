@@ -1,0 +1,14 @@
+title: AdminPostDraftResult
+type: object
+required: [revision, hash, saved_at, changed, document, title, has_unpublished_changes, warnings]
+properties:
+    revision: { type: integer, minimum: 1 }
+    hash: { type: string, description: "sha256 of the canonical draft body." }
+    saved_at: { type: [string, "null"], format: date-time, description: "When the draft was last saved (unchanged by a no-op)." }
+    changed: { type: boolean, description: "`false` when the body and titles equal the stored draft (revision kept)." }
+    document: { $ref: "../../../storefront/components/schemas/PostDocument.yaml" }
+    title: { $ref: "./AdminPostTitle.yaml" }
+    has_unpublished_changes: { type: boolean }
+    warnings:
+        type: array
+        items: { $ref: "./AdminPostDraftWarning.yaml" }

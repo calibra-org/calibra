@@ -1,0 +1,12 @@
+title: AdminPostBlockDiff
+type: object
+description: >
+    One step of the block-level diff between two post bodies: top-level blocks matched by content;
+    `changed` pairs a removed and an added block of the same type. There is no word-level diff.
+required: [kind]
+properties:
+    kind: { type: string, enum: [same, changed, removed, added] }
+    before: { type: object, additionalProperties: true }
+    after: { type: object, additionalProperties: true }
+    beforeIndex: { type: integer, minimum: 0 }
+    afterIndex: { type: integer, minimum: 0 }

@@ -1,0 +1,12 @@
+title: AdminPostIssue
+type: object
+description: >
+    One problem with a submitted post body: a `@raayti/composer/post` issue (`E_POST_NODE_UNKNOWN`,
+    `E_POST_LIMIT_BLOCKS`, `E_POST_EMBED_INVALID`, …) or a tenant check (`E_POST_MEDIA_NOT_FOUND`,
+    `E_POST_PRODUCT_NOT_FOUND`, `E_POST_COLLECTION_NOT_FOUND`, `E_POST_LINK_NOT_FOUND`), or a publish
+    rule (`E_POST_BODY_REQUIRED`).
+required: [code, path]
+properties:
+    code: { type: string }
+    path: { type: string, description: "Dotted JSON path into the document (`content.3.attrs.media_id`); `\"\"` is the root." }
+    params: { type: object, additionalProperties: { type: [string, number] } }

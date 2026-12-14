@@ -1,0 +1,12 @@
+title: McpPostDraftWrite
+description: "An AI connection's post draft save: the revision it read, the whole body and optionally the draft titles."
+type: object
+required: [base_revision, document]
+properties:
+    base_revision: { type: integer, minimum: 0 }
+    document: { type: object, additionalProperties: true }
+    title:
+        type: object
+        properties:
+            fa: { type: [string, "null"], maxLength: 200 }
+            en: { type: [string, "null"], maxLength: 200 }

@@ -1,0 +1,10 @@
+title: AdminPostPinsReorder
+type: object
+description: Every pinned post exactly once, in the new order (drag-and-drop in the pinned tab).
+required: [ids]
+properties:
+    ids:
+        type: array
+        maxItems: 50
+        uniqueItems: true
+        items: { type: integer, minimum: 1 }

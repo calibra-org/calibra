@@ -1,0 +1,20 @@
+title: AdminPostBulk
+type: object
+required: [action, ids]
+properties:
+    action:
+        type: string
+        enum: [trash, restore, delete, publish, unpublish, add_category, add_tag]
+        description: >
+            `trash` / `restore` / `delete` (permanently, from the trash) / `publish` (the current draft
+            goes live and the post is shown) / `unpublish` (hidden) / `add_category` / `add_tag`.
+            `publish` and `unpublish` need `posts.publish`; so do `trash`, `add_category` and `add_tag`
+            on a live or scheduled post. Refusals are per post.
+    ids:
+        type: array
+        minItems: 1
+        maxItems: 100
+        uniqueItems: true
+        items: { type: integer, minimum: 1 }
+    category_id: { type: integer, minimum: 1, description: "Required with `add_category`." }
+    tag_id: { type: integer, minimum: 1, description: "Required with `add_tag`." }

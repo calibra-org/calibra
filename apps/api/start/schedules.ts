@@ -24,6 +24,7 @@ import logger from "@adonisjs/core/services/logger";
  *   listing-prices   every minute  ListingPricesJob (re-stamp prices a sale / deal window moved)
  *   storefront-boundaries every minute StorefrontBoundariesJob (revalidate storefront tags of sale / deal / slide windows)
  *   pages-publish    every minute  PagesPublishJob (publish content pages whose scheduled time has come)
+ *   posts-publish    every minute  PostsPublishJob (publish blog posts whose scheduled time has come)
  *   recs-dispatch    30 3 * * *    RecsDispatchJob (one delayed RecsStatsJob per shop, spread over 03:30–06:30:
  *                                  product stats + popularity ranks, then the neighbour lists)
  *   recs-prune       45 5 * * *    RecsPruneJob (rec_events > 90 days, price history > 180 days)
@@ -74,6 +75,8 @@ if (isWorker && !app.inTest) {
         await StorefrontBoundariesJob.schedule({}).id("storefront-boundaries").cron("* * * * *").timezone("Asia/Tehran").run();
         const { default: PagesPublishJob } = await import("#jobs/pages_publish_job");
         await PagesPublishJob.schedule({}).id("pages-publish").cron("* * * * *").timezone("Asia/Tehran").run();
+        const { default: PostsPublishJob } = await import("#jobs/posts_publish_job");
+        await PostsPublishJob.schedule({}).id("posts-publish").cron("* * * * *").timezone("Asia/Tehran").run();
         const { default: RecsDispatchJob } = await import("#jobs/recs_dispatch_job");
         const { default: RecsPruneJob } = await import("#jobs/recs_prune_job");
         await RecsDispatchJob.schedule({}).id("recs-dispatch").cron("30 3 * * *").timezone("Asia/Tehran").run();

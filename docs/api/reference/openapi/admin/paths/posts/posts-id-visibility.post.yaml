@@ -1,0 +1,45 @@
+operationId: adminPostsVisibility
+summary: Show or hide a post (admin)
+description: >
+    Shows or hides a published post on the storefront. Showing a post never published is 409 `E_POST_NEVER_PUBLISHED`; a trashed post is 409 `E_POST_TRASHED`; the same value is a no-op. Needs `posts.publish`; AI connections are refused. Audited `posts.visibility`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPostVisibility.yaml" }
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPost.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403":
+        description: >
+            Below `posts.publish` (`E_ROLE_REQUIRED` with `required`: staff write drafts, an admin publishes), or an AI connection (refused by the route gate: AI apps never publish).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

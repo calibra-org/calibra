@@ -1,0 +1,29 @@
+title: AdminPostVersion
+description: A version with its body and the block diff from it to the compared body.
+allOf:
+    - $ref: "./AdminPostVersionSummary.yaml"
+    - type: object
+      required: [document, author_name, has_en, excerpt_auto, product_ids, compare]
+      properties:
+          document: { $ref: "../../../storefront/components/schemas/PostDocument.yaml" }
+          author_name: { type: [string, "null"], description: "The author's public name as published." }
+          has_en: { type: boolean }
+          excerpt_auto:
+              type: object
+              required: [fa, en]
+              properties:
+                  fa: { type: [string, "null"] }
+                  en: { type: [string, "null"] }
+          product_ids: { type: array, items: { type: integer } }
+          compare:
+              type: object
+              required: [against, diff]
+              properties:
+                  against:
+                      description: "`draft`, `live`, or the compared version's id."
+                      oneOf:
+                          - { type: string, enum: [draft, live] }
+                          - { type: integer }
+                  diff:
+                      type: array
+                      items: { $ref: "./AdminPostBlockDiff.yaml" }

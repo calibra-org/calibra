@@ -54,4 +54,12 @@ export const storefrontConfig = {
     pagesIndex: {
         secret: env.get("STOREFRONT_REVALIDATE_SECRET")?.trim() || null,
     },
+    /**
+     * Post preview links (`POST /admin/posts/:id/preview-token`, blog spec §3.8) are HMAC-signed with
+     * the shared secret; `null` (a bare local setup) turns preview off (409
+     * `E_POST_PREVIEW_UNAVAILABLE`, the admin disables the button). Mutable: specs set a test secret.
+     */
+    postPreview: {
+        secret: env.get("STOREFRONT_REVALIDATE_SECRET")?.trim() || null,
+    },
 };

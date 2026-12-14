@@ -1,0 +1,68 @@
+operationId: adminPostsDraft
+summary: Save a post draft (admin autosave)
+description: >
+    Writes the draft body and, optionally, the draft titles (the only title writer). The same body and titles are a no-op (revision kept). Never audited per save and never live: publishing is separate. A reference the stored draft already had is kept with a warning when its row went away.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPostDraftWrite.yaml" }
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPostDraftResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409":
+        description: >
+            `E_POST_STALE` (the draft changed since `base_revision`; `revision`, `updated_by`, `updated_by_name`) or `E_POST_TRASHED`.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "413":
+        description: >
+            The body is over 400 KB of canonical JSON (`E_POST_TOO_LARGE`, `max`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "422":
+        description: >
+            The body is refused: `E_POST_INVALID` with `issues` (`AdminPostIssue`: shape, limits, text, or a media / product / collection / link target that is not this shop's), a title text error (`rule` + `field` `title.fa` / `title.en`), or a VineJS rule.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

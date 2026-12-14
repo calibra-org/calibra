@@ -4,6 +4,7 @@ import vine from "@vinejs/vine";
 
 import { ComposerRuleException } from "#exceptions/domain_exceptions";
 import { assertDraftTextsSafe, assertNoNewExternalLinks } from "#services/ai/draft_guard";
+import { assertPostDraftSafe } from "#services/ai/draft_guard_post";
 import {
     assertRevision,
     changeSummary,
@@ -30,10 +31,37 @@ import {
     hasUnpublishedChanges as pageHasUnpublishedChanges,
     liveHashes,
 } from "#services/pages/page_service";
+import {
+    assertPostRevision,
+    draftTitles,
+    nextDraftTitles,
+    validateSubmittedPost,
+    writePostDraft,
+} from "#services/posts/post_document_service";
+import { findEditablePost } from "#services/posts/post_service";
 
 const draftWriteValidator = vine.compile(
     vine.object({ base_revision: vine.number().withoutDecimals().min(0), document: vine.any() }),
 );
+
+/** A post draft write: the body, and optionally the draft titles (draft content, blog spec D6). */
+const postDraftWriteValidator = vine.compile(
+    vine.object({
+        base_revision: vine.number().withoutDecimals().min(0),
+        document: vine.any(),
+        title: vine
+            .object({
+                fa: vine.string().maxLength(200).optional().nullable(),
+                en: vine.string().maxLength(200).optional().nullable(),
+            })
+            .optional(),
+    }),
+);
+
+/** `{ fa, en? }` (the English title only when it has text). */
+function titlePayload(titles: { fa: string; en: string | null }): { fa: string; en?: string } {
+    return titles.en ? { fa: titles.fa, en: titles.en } : { fa: titles.fa };
+}
 
 /** 423 `E_COMPOSER_LOCKED` with the editor's name: a person is editing, so the AI app waits. */
 function locked(ctx: HttpContext, holder: LockHolder): never {
@@ -46,8 +74,8 @@ function locked(ctx: HttpContext, holder: LockHolder): never {
 }
 
 /**
- * The storefront design and content-page **drafts** for `draft_get` / `draft_update` (`docs/mcp.md`
- * §4.7, §5.7). Grant requests only (`mcp: "only"`). A write goes through the same validation as the
+ * The storefront design, content-page and blog-post **drafts** for `draft_get` / `draft_update`
+ * (`docs/mcp.md` §4.7, §5.7; blog spec §3.2). Grant requests only (`mcp: "only"`). A write goes through the same validation as the
  * editor's autosave (`@raayti/composer`, `base_revision`), plus the grant checks: no new external
  * link, DLP on added text, and never while a person holds the live editor lock (423
  * `E_COMPOSER_LOCKED`). Nothing here publishes: a person publishes in the editor.
@@ -144,6 +172,50 @@ export default class AdminMcpDraftsController {
                 revision: page.draftRevision,
                 changed,
                 has_unpublished_changes: pageHasUnpublishedChanges(page, liveHash),
+                warnings,
+            },
+        };
+    }
+
+    /**
+     * `GET /api/v1/admin/mcp/drafts/posts/:id` — a blog post's draft body, titles and revision. A
+     * trashed post is 409 `E_POST_TRASHED`.
+     */
+    async showPost(ctx: HttpContext) {
+        const post = await findEditablePost(ctx, ctx.params.id);
+        return {
+            data: {
+                post_id: Number(post.id),
+                revision: post.draftRevision,
+                document: post.draft,
+                title: titlePayload(draftTitles(post)),
+                has_unpublished_changes: post.hasUnpublishedChanges,
+            },
+        };
+    }
+
+    /**
+     * `PUT /api/v1/admin/mcp/drafts/posts/:id` — `{ base_revision, document, title? }`: the same
+     * pipeline as the dashboard's draft autosave (`E_POST_STALE` on 409, `E_POST_INVALID`, 413), plus
+     * the grant checks: no new external link and DLP on added text and changed titles. Never
+     * publishes: a person publishes in the dashboard.
+     */
+    async updatePost(ctx: HttpContext) {
+        const actorId = Number(ctx.auth.getUserOrFail().id);
+        const payload = await ctx.request.validateUsing(postDraftWriteValidator, { data: untrimmedBody(ctx) });
+        const post = await findEditablePost(ctx, ctx.params.id, { lock: true });
+        await assertPostRevision(ctx, post, payload.base_revision);
+        const { document, warnings } = await validateSubmittedPost(ctx, payload.document, post.draft);
+        const before = draftTitles(post);
+        const titles = nextDraftTitles(ctx, post, payload.title);
+        await assertPostDraftSafe({ document, title: titles }, { document: post.draft, title: before }, ctx.mcp);
+        const changed = await writePostDraft(post, document, titles, actorId);
+        return {
+            data: {
+                revision: post.draftRevision,
+                changed,
+                title: titlePayload(titles),
+                has_unpublished_changes: post.hasUnpublishedChanges,
                 warnings,
             },
         };

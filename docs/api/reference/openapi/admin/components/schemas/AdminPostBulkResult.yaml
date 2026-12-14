@@ -1,0 +1,11 @@
+title: AdminPostBulkResult
+type: object
+required: [action, results, succeeded, failed]
+properties:
+    action: { type: string, enum: [trash, restore, delete, publish, unpublish, add_category, add_tag] }
+    results:
+        type: array
+        description: One item per requested id, in request order.
+        items: { $ref: "./AdminPostBulkItem.yaml" }
+    succeeded: { type: integer }
+    failed: { type: integer }

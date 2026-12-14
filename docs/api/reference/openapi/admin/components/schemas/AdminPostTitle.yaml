@@ -1,0 +1,7 @@
+title: AdminPostTitle
+type: object
+description: A post title per language (`en` only when it has text).
+required: [fa]
+properties:
+    fa: { type: string }
+    en: { type: string }

@@ -88,6 +88,8 @@ export default class ShopPost extends ShopPostSchema {
         if (!live) return true;
         const titles = (this.translations as ShopPostTranslation[] | undefined) ?? [];
         const draftTitle = (locale: "fa" | "en") => titles.find((row) => row.locale === locale)?.title ?? null;
-        return live.documentHash !== this.draftHash || live.titleFa !== draftTitle("fa") || live.titleEn !== draftTitle("en");
+        /** A cleared English title is `""` on the draft row and `null` on the version. */
+        const draftEn = draftTitle("en")?.trim() || null;
+        return live.documentHash !== this.draftHash || live.titleFa !== draftTitle("fa") || (live.titleEn ?? null) !== draftEn;
     }
 }

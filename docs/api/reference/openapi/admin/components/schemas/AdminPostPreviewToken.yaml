@@ -1,0 +1,7 @@
+title: AdminPostPreviewToken
+type: object
+description: A link that opens the post's draft on the storefront, in a new tab.
+required: [url, expires_at]
+properties:
+    url: { type: string, description: "`<storefront>/blog/_preview/<id>?t=<token>`." }
+    expires_at: { type: string, format: date-time, description: "30 minutes after minting." }

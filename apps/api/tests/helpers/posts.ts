@@ -187,3 +187,59 @@ export async function postAuditCount(action: string): Promise<number> {
     const rows = await db.from("admin_audit_log").where("action", action).where("entity_kind", "shop_post").count("* as total");
     return Number(rows[0]!.total);
 }
+
+/** The draft route's answer (`AdminPostDraftResult`). */
+export interface PostDraftResult {
+    revision: number;
+    hash: string;
+    saved_at: string | null;
+    changed: boolean;
+    document: { type: "doc"; content: Array<Record<string, unknown>> };
+    title: { fa: string; en?: string };
+    has_unpublished_changes: boolean;
+    warnings: Array<{ code: string; path: string }>;
+}
+
+/** A one-paragraph body. */
+export function textDocument(text: string): { type: "doc"; content: Array<Record<string, unknown>> } {
+    return { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] };
+}
+
+/** Saves a draft through the admin API (`PUT /admin/posts/:id/draft`); returns the raw response. */
+export function savePostDraft(
+    client: ApiClient,
+    user: User,
+    postId: number,
+    body: { base_revision: number; document: unknown; title?: { fa?: string | null; en?: string | null } },
+) {
+    return client
+        .put(`/api/v1/admin/posts/${postId}/draft`)
+        .loginAs(user)
+        .json(body as never);
+}
+
+/** Publishes a post's current draft through the admin API (an admin or owner); returns the raw response. */
+export function publishPostApi(
+    client: ApiClient,
+    user: User,
+    postId: number,
+    body: { base_revision: number; note?: string; publish_at?: string },
+) {
+    return client
+        .post(`/api/v1/admin/posts/${postId}/publish`)
+        .loginAs(user)
+        .json(body as never);
+}
+
+/** Creates a post with `text` as its body (draft saved), returning its id and revision. */
+export async function createWrittenPost(
+    client: ApiClient,
+    user: User,
+    title: string,
+    text = "متن نوشته",
+): Promise<{ id: number; revision: number }> {
+    const created = await createPostApi(client, user, { title: { fa: title } });
+    const saved = await savePostDraft(client, user, created.id, { base_revision: 1, document: textDocument(text) });
+    saved.assertStatus(200);
+    return { id: created.id, revision: (saved.body() as { data: PostDraftResult }).data.revision };
+}

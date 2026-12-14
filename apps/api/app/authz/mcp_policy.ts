@@ -178,6 +178,8 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.mcp.drafts.design.update": { access: "write", pii: { mode: "none", reason: "the storefront design draft" } },
     "admin.mcp.drafts.pages.show": { access: "read", pii: { mode: "none", reason: "a content page draft" } },
     "admin.mcp.drafts.pages.update": { access: "write", pii: { mode: "none", reason: "a content page draft" } },
+    "admin.mcp.drafts.posts.show": { access: "read", pii: { mode: "none", reason: "pages, posts and media only" } },
+    "admin.mcp.drafts.posts.update": { access: "write", pii: { mode: "none", reason: "pages, posts and media only" } },
     "admin.media.import": { access: "write", pii: { mode: "none", reason: "stores an image; answers the media row" } },
 
     "admin.orders.counts": {
@@ -421,12 +423,16 @@ function routeMap<V>(groups: ReadonlyArray<readonly [V, readonly string[]]>): Re
  * they are removed. Each route names the first tool that calls it.
  *
  * Every §5 v1 tool exists since WP-8c. The blog's posts tools (blog spec §3.12, §4.2) are planned here
- * until they ship.
+ * until they ship. The post drafts extend the existing `draft_get` / `draft_update` with a `{ post_id }`
+ * target, so they are listed under `<tool>:post` (the bare tool names exist already); they are in
+ * {@link MCP_ROUTE_POLICY} too, and move out of here once the tools' `apiRoutes` name them (blog WP6).
  */
 export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap<string>([
     ["posts_list", ["admin.posts.index", "admin.posts.counts"]],
     ["post_create", ["admin.posts.store"]],
     ["post_taxonomy_list", ["admin.post_categories.index", "admin.post_tags.index"]],
+    ["draft_get:post", ["admin.mcp.drafts.posts.show"]],
+    ["draft_update:post", ["admin.mcp.drafts.posts.update"]],
 ]);
 
 /** The PUT twin of a PATCH route; MCP writes only through the PATCH one. */
@@ -681,6 +687,12 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
             "admin.posts.permanent",
             "admin.posts.duplicate",
             "admin.posts.references",
+            "admin.posts.bulk",
+            "admin.posts.draft",
+            "admin.posts.draft.discard",
+            "admin.posts.versions.index",
+            "admin.posts.versions.show",
+            "admin.posts.preview_token",
         ],
     ],
     [

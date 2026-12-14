@@ -3,34 +3,35 @@ import { searchTokens } from "@raayti/links";
 
 import ShopPost from "#models/shop_post";
 import { assertShopperTextSafe, assertShopperTextsSafe } from "#services/ai/dlp";
-import { MAX_SHOP_POSTS } from "#services/posts/post_rules";
+import { runPostBulk, type PostBulkTarget } from "#services/posts/post_bulk";
+import { adminPostDetail, adminPostSummaries } from "#services/posts/post_payloads";
+import { bulkTargetRequired } from "#services/posts/post_rules";
 import {
     auditPost,
-    authorNames,
     checkSlug,
     createPost,
     destroyPost,
     duplicatePost,
     findEditablePost,
     findPost,
+    loadPostDetail,
     LIVE_VERSION_COLUMNS,
-    mediaUrls,
-    oldSlugsOf,
-    postCount,
     postReferences,
     restorePost,
-    taxonomyOf,
+    taxonomyRowExists,
     trashPost,
     updatePostMeta,
 } from "#services/posts/post_service";
+import { reorderSiblings, withReorderErrors } from "#services/reorder_service";
 import { tokenClauses } from "#services/search/fold_sql";
 import { currentTenantId } from "#services/tenant_context";
 import { adminPostsView } from "#table_views/admin/posts";
-import { toAdminPost, toAdminPostSummary } from "#transformers/posts_transformer";
 import {
     adminPostsListValidator,
     createPostValidator,
     POST_STATUS_TABS,
+    postBulkValidator,
+    postPinsReorderValidator,
     type PostStatusTab,
     postSlugCheckValidator,
     updatePostValidator,
@@ -70,41 +71,6 @@ const tenant = () => String(currentTenantId());
  * by the draft routes.
  */
 export default class AdminPostsController {
-    private async summaries(posts: ShopPost[]) {
-        const [taxonomy, covers] = await Promise.all([
-            taxonomyOf(posts.map((post) => Number(post.id))),
-            mediaUrls(posts.map((post) => (post.coverMediaId === null ? null : Number(post.coverMediaId)))),
-        ]);
-        return posts.map((post) => {
-            const entry = taxonomy.get(Number(post.id)) ?? { categoryIds: [], tagIds: [] };
-            const cover = post.coverMediaId === null ? null : (covers.get(Number(post.coverMediaId)) ?? null);
-            return toAdminPostSummary(post, { ...entry, coverUrl: cover });
-        });
-    }
-
-    private async detail(post: ShopPost) {
-        const postId = Number(post.id);
-        const coverId = post.coverMediaId === null ? null : Number(post.coverMediaId);
-        const ogId = post.ogImageId === null ? null : Number(post.ogImageId);
-        const authorId = post.authorUserId === null ? null : Number(post.authorUserId);
-        const [taxonomy, urls, names, oldSlugs, used] = await Promise.all([
-            taxonomyOf([postId]),
-            mediaUrls([coverId, ogId]),
-            authorNames([authorId]),
-            oldSlugsOf(post),
-            postCount(),
-        ]);
-        return toAdminPost(post, {
-            ...(taxonomy.get(postId) ?? { categoryIds: [], tagIds: [] }),
-            coverUrl: coverId === null ? null : (urls.get(coverId) ?? null),
-            ogImageUrl: ogId === null ? null : (urls.get(ogId) ?? null),
-            authorName: authorId === null ? null : (names.get(authorId) ?? null),
-            oldSlugs,
-            used,
-            maxPosts: MAX_SHOP_POSTS,
-        });
-    }
-
     /**
      * `GET /api/v1/admin/posts` — TableView list; `status` tab, `q` (draft titles + slug, folded,
      * every word must match), `category_id`, `tag_id`, `author_id`. The pinned tab follows the pin
@@ -153,7 +119,7 @@ export default class AdminPostsController {
             parsed,
             pinOrder ? { sort: { pin_position: { dir: "asc" } } } : undefined,
         );
-        return { data: await this.summaries(rows), meta };
+        return { data: await adminPostSummaries(rows), meta };
     }
 
     /** `GET /api/v1/admin/posts/counts` — the status tab buckets. */
@@ -182,12 +148,56 @@ export default class AdminPostsController {
         const post = await createPost(ctx, payload, actor);
         await auditPost(ctx, "posts.create", post.id, { slug: post.slug }, actor);
         ctx.response.status(201);
-        return { data: await this.detail(post) };
+        return { data: await adminPostDetail(post) };
+    }
+
+    /**
+     * `POST /api/v1/admin/posts/bulk` — `{ action, ids, category_id?, tag_id? }`. Each post runs
+     * under its single-post rules; refusals are reported per post (`ok: false` + the code), never
+     * all-or-nothing. `add_category` / `add_tag` need a category / tag of this shop (422 otherwise).
+     */
+    async bulk(ctx: HttpContext) {
+        const payload = await ctx.request.validateUsing(postBulkValidator);
+        const target: PostBulkTarget = {};
+        if (payload.action === "add_category") {
+            if (payload.category_id === undefined || !(await taxonomyRowExists("category", payload.category_id)))
+                throw bulkTargetRequired(ctx, "category_id");
+            target.categoryId = payload.category_id;
+        }
+        if (payload.action === "add_tag") {
+            if (payload.tag_id === undefined || !(await taxonomyRowExists("tag", payload.tag_id)))
+                throw bulkTargetRequired(ctx, "tag_id");
+            target.tagId = payload.tag_id;
+        }
+        const { items } = await runPostBulk(ctx, payload.action, payload.ids, actorOf(ctx), target);
+        const succeeded = items.filter((item) => item.ok).length;
+        return { data: { action: payload.action, results: items, succeeded, failed: items.length - succeeded } };
+    }
+
+    /**
+     * `POST /api/v1/admin/posts/pins/reorder` — `{ ids }`: every pinned post once, in the new order
+     * (drag-and-drop in the pinned tab). `posts.publish` only (the route gate). The same order is a
+     * no-op (no write, no audit). Answers the pinned posts in order.
+     */
+    async reorderPins(ctx: HttpContext) {
+        const { ids } = await ctx.request.validateUsing(postPinsReorderValidator);
+        const { changed, rows } = await withReorderErrors(ctx, () =>
+            reorderSiblings({
+                model: ShopPost,
+                attribute: "pinPosition",
+                ids,
+                scope: (query) => query.where("pinned", true).whereNull("deleted_at"),
+            }),
+        );
+        const actor = actorOf(ctx);
+        if (changed) await auditPost(ctx, "posts.pin_reorder", null, { ids }, actor);
+        for (const row of rows) await loadPostDetail(row);
+        return { data: await adminPostSummaries(rows) };
     }
 
     /** `GET /api/v1/admin/posts/{id}` — the full record: draft, revision, meta, taxonomy, author, live summary. */
     async show(ctx: HttpContext) {
-        return { data: await this.detail(await findPost(ctx, ctx.params.id)) };
+        return { data: await adminPostDetail(await findPost(ctx, ctx.params.id)) };
     }
 
     /**
@@ -221,7 +231,7 @@ export default class AdminPostsController {
                 actor,
             );
         }
-        return { data: await this.detail(post) };
+        return { data: await adminPostDetail(post) };
     }
 
     /** `POST /api/v1/admin/posts/{id}/duplicate` — the current draft as a new hidden post. */
@@ -231,7 +241,7 @@ export default class AdminPostsController {
         const post = await duplicatePost(ctx, source, actor);
         await auditPost(ctx, "posts.duplicate", post.id, { from: Number(source.id), slug: post.slug }, actor);
         ctx.response.status(201);
-        return { data: await this.detail(post) };
+        return { data: await adminPostDetail(post) };
     }
 
     /** `DELETE /api/v1/admin/posts/{id}` — move to the trash (a live or scheduled post needs `posts.publish`). */
@@ -247,7 +257,7 @@ export default class AdminPostsController {
         const post = await findPost(ctx, ctx.params.id, { lock: true });
         const actor = actorOf(ctx);
         if (await restorePost(ctx, post, actor)) await auditPost(ctx, "posts.restore", post.id, { slug: post.slug }, actor);
-        return { data: await this.detail(post) };
+        return { data: await adminPostDetail(post) };
     }
 
     /** `DELETE /api/v1/admin/posts/{id}/permanent` — only from the trash, only when nothing links to it. */

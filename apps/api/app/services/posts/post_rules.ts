@@ -161,6 +161,14 @@ export function assertCanAffectLive(
     if (refused.length > 0) throw publishCapabilityRequired(ctx, refused);
 }
 
+/**
+ * Refuses (403 {@link publishCapabilityRequired}) a caller without `posts.publish`: the per-item
+ * check of the bulk `publish` / `unpublish` actions, whose route itself is `content.manage`.
+ */
+export function assertCanPublish(ctx: HttpContext, fields: readonly string[]): void {
+    if (!can(ctx.auth.getUserOrFail().role, "posts.publish")) throw publishCapabilityRequired(ctx, fields);
+}
+
 /** 404 `E_POST_NOT_FOUND`. */
 export function postNotFound(ctx: HttpContext | null): PageRuleException {
     return new PageRuleException("E_POST_NOT_FOUND", message(ctx, "not_found", "Post not found."), 404);
@@ -409,4 +417,93 @@ export function tagMergeSelf(ctx: HttpContext | null): PageFieldException {
         "into_id",
         message(ctx, "tag_merge_self", "Choose another tag to merge this one into."),
     );
+}
+
+/** How long a preview link stays valid, in seconds (blog spec §3.8). */
+export const POST_PREVIEW_TTL_SECONDS = 30 * 60;
+
+/** 409 `E_POST_STALE`: the draft moved on since `base_revision`; carries the current revision and its writer. */
+export function postStale(
+    ctx: HttpContext | null,
+    current: { revision: number; updatedBy: number | null; updatedByName: string | null },
+): PageRuleException {
+    return new PageRuleException(
+        "E_POST_STALE",
+        message(ctx, "stale", "This post was changed somewhere else. Reload the page."),
+        409,
+        { revision: current.revision, updated_by: current.updatedBy, updated_by_name: current.updatedByName },
+    );
+}
+
+/** 413 `E_POST_TOO_LARGE`: the body is over the byte cap. */
+export function postTooLarge(ctx: HttpContext | null, max: number): PageRuleException {
+    return new PageRuleException(
+        "E_POST_TOO_LARGE",
+        message(ctx, "too_large", "This post is too large. Shorten part of it."),
+        413,
+        { max },
+    );
+}
+
+/** One problem with a submitted body: a `@raayti/composer/post` issue or a tenant check (`E_POST_*_NOT_FOUND`). */
+export interface PostDocumentIssue {
+    code: string;
+    path: string;
+    params?: Record<string, string | number>;
+}
+
+/** 422 `E_POST_INVALID` with the issues (at most 50), each carrying its JSON path. */
+export function postInvalid(ctx: HttpContext | null, issues: readonly PostDocumentIssue[]): PageRuleException {
+    return new PageRuleException("E_POST_INVALID", message(ctx, "invalid", "This post's content isn't valid."), 422, {
+        issues: issues.slice(0, 50),
+    });
+}
+
+/** 422 `E_POST_NOT_PUBLISHABLE` with the issues (an empty body: `E_POST_BODY_REQUIRED`). */
+export function postNotPublishable(ctx: HttpContext | null, issues: readonly PostDocumentIssue[]): PageRuleException {
+    const body = issues.some((issue) => issue.code === "E_POST_BODY_REQUIRED");
+    return new PageRuleException(
+        "E_POST_NOT_PUBLISHABLE",
+        body
+            ? message(ctx, "body_required", "Write the post's text before publishing it.")
+            : message(ctx, "not_publishable", "This post isn't ready to publish yet."),
+        422,
+        { issues },
+    );
+}
+
+/** 422 `E_POST_SCHEDULE_INVALID`: not a future instant with an offset, or past {@link MAX_SCHEDULE_DAYS}. */
+export function postScheduleInvalid(ctx: HttpContext | null, tooFar = false): PageRuleException {
+    return new PageRuleException(
+        "E_POST_SCHEDULE_INVALID",
+        tooFar
+            ? message(ctx, "schedule_too_far", "Choose a time within the next year.")
+            : message(ctx, "schedule_invalid", "Choose a time in the future."),
+        422,
+        { max_days: MAX_SCHEDULE_DAYS },
+    );
+}
+
+/** 404 `E_POST_VERSION_NOT_FOUND`: no such version of this post. */
+export function postVersionNotFound(ctx: HttpContext | null): PageRuleException {
+    return new PageRuleException(
+        "E_POST_VERSION_NOT_FOUND",
+        message(ctx, "version_not_found", "This version of the post wasn't found."),
+        404,
+    );
+}
+
+/** 422 `E_POST_TOO_MANY_TAGS`: more than {@link MAX_TAGS_PER_POST}. */
+export function tooManyTags(ctx: HttpContext | null): PageFieldException {
+    return new PageFieldException(
+        "E_POST_TOO_MANY_TAGS",
+        "tag_ids",
+        message(ctx, "too_many_tags", "A post can have at most {max} tags.", { max: MAX_TAGS_PER_POST }),
+        { max: MAX_TAGS_PER_POST },
+    );
+}
+
+/** 422 field error on a bulk action that needs a target (`category_id` / `tag_id`). */
+export function bulkTargetRequired(ctx: HttpContext | null, field: "category_id" | "tag_id"): PageFieldException {
+    return field === "category_id" ? categoryNotFound(ctx, field) : tagNotFound(ctx, field);
 }
