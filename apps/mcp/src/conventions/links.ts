@@ -39,6 +39,7 @@ export const ADMIN_PATHS = {
     collection: "/marketing/collections/:id",
     pages: "/pages",
     page: "/pages/:id",
+    posts: "/posts",
     design: "/design",
     settings: "/settings",
     settingsGroup: "/settings/:group",
@@ -47,14 +48,13 @@ export const ADMIN_PATHS = {
 } as const;
 
 /**
- * Pages the dashboard adds in a later package (WP-4 / WP-9; the blog's posts list and editor in blog
- * WP10). The drift test allows these to be missing from `routes.ts` until they land.
+ * Pages the dashboard adds in a later package (WP-4 / WP-9; the blog's post editor in blog WP11). The
+ * drift test allows these to be missing from `routes.ts` until they land.
  */
 export const PENDING_ADMIN_PATHS = {
     ai: "/ai",
     aiApprovals: "/ai/approvals",
     aiApproval: "/ai/approvals/:id",
-    posts: "/posts",
     post: "/posts/:id",
 } as const;
 
