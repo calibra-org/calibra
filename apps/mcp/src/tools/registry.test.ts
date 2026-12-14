@@ -60,6 +60,9 @@ describe("tool registry", () => {
             "reorder",
             "pages_list",
             "page_create",
+            "posts_list",
+            "post_create",
+            "post_taxonomy_list",
             "draft_get",
             "draft_update",
             "media_list",
@@ -107,13 +110,13 @@ describe("tool registry", () => {
         }
     });
 
-    it("counts the v1 catalog (47 tools) and shows media_import_url only when the owner allows imports", () => {
-        expect(ALL_TOOLS).toHaveLength(47);
+    it("counts the v1 catalog (50 tools) and shows media_import_url only when the owner allows imports", () => {
+        expect(ALL_TOOLS).toHaveLength(50);
         const owner = makeGrant("owner");
         expect(toolsFor(owner).map((tool) => tool.name)).not.toContain("media_import_url");
         const importing = { ...owner, policy: { ...owner.policy, mediaImport: true } };
         expect(toolsFor(importing).map((tool) => tool.name)).toContain("media_import_url");
-        expect(toolsFor(makeGrant("staff", "read")).length).toBeLessThanOrEqual(23);
+        expect(toolsFor(makeGrant("staff", "read")).length).toBeLessThanOrEqual(25);
     });
 
     it("hides write tools on a read connection and tools whose capability the role lacks", () => {

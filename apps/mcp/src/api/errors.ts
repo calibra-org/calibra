@@ -121,6 +121,27 @@ function str(value: unknown): string | undefined {
     return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
+/**
+ * The first document issues of a 422 (a post body's `E_POST_INVALID` carries `[{ code, path }]`), as
+ * `content.3.attrs.media_id (E_POST_MEDIA_NOT_FOUND)`, so the model can find what to fix.
+ */
+function issueList(value: unknown): string | undefined {
+    if (!Array.isArray(value)) return undefined;
+    const issues = value
+        .slice(0, 5)
+        .map((issue) => {
+            const row = typeof issue === "object" && issue !== null ? (issue as ApiErrorEntry) : {};
+            const code = str(row.code);
+            if (code === undefined) return null;
+            const path = typeof row.path === "string" ? row.path : "";
+            return `${path === "" ? "the root" : path} (${code})`;
+        })
+        .filter((issue): issue is string => issue !== null);
+    if (issues.length === 0) return undefined;
+    const more = value.length - Math.min(value.length, 5);
+    return more > 0 ? `${issues.join(", ")} and ${more} more` : issues.join(", ");
+}
+
 function role(value: unknown): MemberRole | undefined {
     return value === "owner" || value === "admin" || value === "staff" ? value : undefined;
 }
@@ -205,9 +226,15 @@ function mapFailure(failure: ApiFailure, context: MapContext): ToolError {
             });
         }
         const field = str(entry?.field);
+        const issues = issueList(entry?.issues);
         return toolError("INVALID_INPUT", message, {
             field,
-            fix: field === undefined ? undefined : `Fix \`${field}\` and call the tool again.`,
+            fix:
+                issues !== undefined
+                    ? `Fix the document at ${issues} and call the tool again.`
+                    : field === undefined
+                      ? undefined
+                      : `Fix \`${field}\` and call the tool again.`,
         });
     }
 
@@ -263,7 +290,7 @@ function mapConflict(code: string | undefined, message: string, entry: ApiErrorE
         return toolError("INVALID_INPUT", message, { fix: "Use a new request_id for a different change." });
     }
     if (code === "product_concurrent_edit" || code === "E_PRODUCT_CONCURRENT_EDIT") return toolError("STALE", message);
-    if (code === "E_COMPOSER_STALE") {
+    if (code === "E_COMPOSER_STALE" || code === "E_POST_STALE") {
         return toolError("STALE", message, {
             fix: "The draft changed; read it again with draft_get and pass its revision as base_revision.",
         });

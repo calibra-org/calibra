@@ -100,7 +100,7 @@
         "access": "read",
         "tier": 0,
         "capability": ["content.manage", "design.manage"],
-        "apiRoutes": ["admin.mcp.drafts.design.show", "admin.mcp.drafts.pages.show"]
+        "apiRoutes": ["admin.mcp.drafts.design.show", "admin.mcp.drafts.pages.show", "admin.mcp.drafts.posts.show"]
     },
     {
         "name": "draft_update",
@@ -108,7 +108,7 @@
         "access": "write",
         "tier": 1,
         "capability": ["content.manage", "design.manage"],
-        "apiRoutes": ["admin.mcp.drafts.design.update", "admin.mcp.drafts.pages.update"]
+        "apiRoutes": ["admin.mcp.drafts.design.update", "admin.mcp.drafts.pages.update", "admin.mcp.drafts.posts.update"]
     },
     {
         "name": "inventory_adjust",
@@ -257,6 +257,30 @@
             "admin.taxRates.destroy",
             "admin.variations.batch"
         ]
+    },
+    {
+        "name": "post_create",
+        "toolset": "content",
+        "access": "write",
+        "tier": 1,
+        "capability": "content.manage",
+        "apiRoutes": ["admin.posts.store"]
+    },
+    {
+        "name": "post_taxonomy_list",
+        "toolset": "content",
+        "access": "read",
+        "tier": 0,
+        "capability": "content.manage",
+        "apiRoutes": ["admin.post_categories.index", "admin.post_tags.index"]
+    },
+    {
+        "name": "posts_list",
+        "toolset": "content",
+        "access": "read",
+        "tier": 0,
+        "capability": "content.manage",
+        "apiRoutes": ["admin.posts.counts", "admin.posts.index"]
     },
     {
         "name": "product_create",

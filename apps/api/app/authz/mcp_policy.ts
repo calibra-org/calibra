@@ -92,7 +92,7 @@ const TAXONOMY_ROWS = none("taxonomy terms only");
 const SHOP_CONFIG = none("shop configuration only");
 const NO_BODY = none("answers 204 with no body");
 const MERCHANDISING_ROWS = none("deals and collections reference products, never customers");
-const CONTENT_ROWS = none("pages and media only");
+const CONTENT_ROWS = none("pages, posts and media only");
 const REORDERED = none("answers the new order of the rows");
 
 /** A product review as the admin sees it: the reviewer's email is identity the AI never reads. */
@@ -178,8 +178,8 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.mcp.drafts.design.update": { access: "write", pii: { mode: "none", reason: "the storefront design draft" } },
     "admin.mcp.drafts.pages.show": { access: "read", pii: { mode: "none", reason: "a content page draft" } },
     "admin.mcp.drafts.pages.update": { access: "write", pii: { mode: "none", reason: "a content page draft" } },
-    "admin.mcp.drafts.posts.show": { access: "read", pii: { mode: "none", reason: "pages, posts and media only" } },
-    "admin.mcp.drafts.posts.update": { access: "write", pii: { mode: "none", reason: "pages, posts and media only" } },
+    "admin.mcp.drafts.posts.show": { access: "read", pii: CONTENT_ROWS },
+    "admin.mcp.drafts.posts.update": { access: "write", pii: CONTENT_ROWS },
     "admin.media.import": { access: "write", pii: { mode: "none", reason: "stores an image; answers the media row" } },
 
     "admin.orders.counts": {
@@ -351,6 +351,12 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.pages.presets": { access: "read", pii: CONTENT_ROWS },
     "admin.pages.slugCheck": { access: "read", pii: none("whether a slug is free") },
     "admin.pages.store": { access: "write", pii: CONTENT_ROWS },
+    /** content: posts_list, post_create, post_taxonomy_list (blog spec §3.12; rows carry no author name) */
+    "admin.posts.index": { access: "read", pii: CONTENT_ROWS },
+    "admin.posts.counts": { access: "read", pii: none("counts by status only") },
+    "admin.posts.store": { access: "write", pii: CONTENT_ROWS },
+    "admin.post_categories.index": { access: "read", pii: TAXONOMY_ROWS },
+    "admin.post_tags.index": { access: "read", pii: TAXONOMY_ROWS },
     "admin.media.index": { access: "read", pii: CONTENT_ROWS },
     "admin.media.months": { access: "read", pii: none("upload months only") },
 
@@ -422,18 +428,9 @@ function routeMap<V>(groups: ReadonlyArray<readonly [V, readonly string[]]>): Re
  * `apps/mcp/tools.manifest.json`), its entries here are stale and `mcp_coverage.spec.ts` fails until
  * they are removed. Each route names the first tool that calls it.
  *
- * Every §5 v1 tool exists since WP-8c. The blog's posts tools (blog spec §3.12, §4.2) are planned here
- * until they ship. The post drafts extend the existing `draft_get` / `draft_update` with a `{ post_id }`
- * target, so they are listed under `<tool>:post` (the bare tool names exist already); they are in
- * {@link MCP_ROUTE_POLICY} too, and move out of here once the tools' `apiRoutes` name them (blog WP6).
+ * Empty since the blog's posts tools shipped (blog WP6): every §5 tool exists.
  */
-export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap<string>([
-    ["posts_list", ["admin.posts.index", "admin.posts.counts"]],
-    ["post_create", ["admin.posts.store"]],
-    ["post_taxonomy_list", ["admin.post_categories.index", "admin.post_tags.index"]],
-    ["draft_get:post", ["admin.mcp.drafts.posts.show"]],
-    ["draft_update:post", ["admin.mcp.drafts.posts.update"]],
-]);
+export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap<string>([]);
 
 /** The PUT twin of a PATCH route; MCP writes only through the PATCH one. */
 const PUT_TWIN = "PUT twin of the PATCH route MCP uses";
