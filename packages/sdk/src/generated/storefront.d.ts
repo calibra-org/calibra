@@ -410,6 +410,348 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Blog post list (public)
+         * @description One page of live post cards, 12 a page: the blog index (newest first), one category's archive (its subcategories' posts included), one tag's archive, or the pinned posts in their pin order. At most one of `category`, `tag` and `pinned`. An unknown archive, a malformed value or a page past the end is a 404 and nothing is cached; other query parameters are ignored and never part of the cache key.
+         */
+        get: operations["storefrontPostsList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/posts/index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Blog index (public)
+         * @description Live posts' slugs and old-slug redirects, every category and the tags with live posts, each archive with its page count; the storefront proxy resolves `/blog/...` exactly against it. Cached, busted on slug, liveness or taxonomy changes. With the shared `STOREFRONT_REVALIDATE_SECRET` configured only the proxy's signed request is served (`x-raayti-posts-index: t=<unix s>,v1=<hex HMAC-SHA256 of t + "." + "posts-index|" + tenant header>`, within 300 s); any other request is a 404.
+         */
+        get: operations["storefrontPostsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/posts/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Blog sitemap data (public)
+         * @description Live, indexable posts and archives with `lastmod`, and the shop's primary origin. Cached.
+         */
+        get: operations["storefrontPostsSitemap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/posts/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Blog feed data (public)
+         * @description The RSS feed data: the shop and its latest 30 live posts, in Persian (v1). Cached.
+         */
+        get: operations["storefrontPostsFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/posts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A blog post draft preview
+         * @description The post's DRAFT as shoppers would see it once published, for the preview link the admin mints (`POST /admin/posts/{id}/preview-token`, 30 minutes). Never cached (`Cache-Control: private, no-store`, `X-Robots-Tag: noindex`). 404 for a missing, altered, expired or foreign token, or a post in the trash.
+         */
+        get: operations["storefrontPostsPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/posts/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Blog category tree (public)
+         * @description The blog category tree with live post counts (a category counts its subcategories' posts); categories without live posts are left out. Cached.
+         */
+        get: operations["storefrontPostsCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/posts/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A blog category (public)
+         * @description One category's archive header: name, description, SEO, cover, ancestors and its page count. 404 for an unknown category (never cached).
+         */
+        get: operations["storefrontPostsCategoriesShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/posts/tags/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A blog tag (public)
+         * @description One tag's archive header. 404 for an unknown tag or one without live posts (never cached).
+         */
+        get: operations["storefrontPostsTagsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A blog post (public)
+         * @description A live post's published body (never a draft) with its refs resolved for the request locale, its meta, taxonomy and the prev / next / related cards. 404 for a draft, hidden, trashed or unknown post (never cached: the id is checked against the cached index first).
+         */
+        get: operations["storefrontPostsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/composer/sessions": {
         parameters: {
             query?: never;
@@ -4503,6 +4845,242 @@ export interface components {
             refs: components["schemas"]["ComposerResolvedRefs"];
         };
         /**
+         * StorefrontPostImage
+         * @description A resolved image of the blog (a post's cover, a category's cover).
+         */
+        StorefrontPostImage: {
+            media_id: number;
+            url: string;
+            width: number | null;
+            height: number | null;
+            mime: string | null;
+            /** @description The cover's alt text in the request locale (Persian fallback). */
+            alt: string | null;
+        };
+        /**
+         * StorefrontPostTermRef
+         * @description A blog category or tag as a post or card names it (name in the request locale, Persian fallback).
+         */
+        StorefrontPostTermRef: {
+            id: number;
+            slug: string;
+            name: string;
+        };
+        /**
+         * StorefrontPostCard
+         * @description One live post in a list. Text is in the request locale where the post has an English version (`has_en`), else Persian. The title is the live version's; the excerpt is the manual one, else the automatic one.
+         */
+        StorefrontPostCard: {
+            id: number;
+            slug: string;
+            title: string;
+            excerpt: string;
+            has_en: boolean;
+            cover: null | components["schemas"]["StorefrontPostImage"];
+            primary_category: null | components["schemas"]["StorefrontPostTermRef"];
+            /** @description The author's public name, snapshotted at publish. */
+            author_name: string | null;
+            reading_minutes: number;
+            pinned: boolean;
+            /**
+             * Format: date-time
+             * @description The first publish.
+             */
+            published_at: string;
+            /**
+             * Format: date-time
+             * @description The last publish that changed the body or a title.
+             */
+            content_updated_at: string | null;
+        };
+        /**
+         * StorefrontPostList
+         * @description One page of live post cards (12 a page).
+         */
+        StorefrontPostList: {
+            data: components["schemas"]["StorefrontPostCard"][];
+            meta: {
+                page: number;
+                per_page: number;
+                total: number;
+                last_page: number;
+            };
+        };
+        /**
+         * StorefrontPostArchive
+         * @description A blog archive in the posts index and how many list pages it has (12 cards a page, at least 1).
+         */
+        StorefrontPostArchive: {
+            id: number;
+            pages: number;
+        };
+        /**
+         * StorefrontPostIndex
+         * @description What the storefront proxy resolves `/blog/...` against: live posts' current slugs, their old slugs, every category (with its old slugs) and the tags that have live posts, each archive with its page count, so a past-the-end page is a 404 before anything is cached.
+         */
+        StorefrontPostIndex: {
+            /** @description Current slug → post id. */
+            posts: {
+                [key: string]: number;
+            };
+            /** @description Old slug → post id. */
+            redirects: {
+                [key: string]: number;
+            };
+            /** @description Current slug → the category archive (a category counts its subcategories' posts too). */
+            categories: {
+                [key: string]: components["schemas"]["StorefrontPostArchive"];
+            };
+            /** @description Old category slug → category id. */
+            category_redirects: {
+                [key: string]: number;
+            };
+            /** @description Slug → the tag archive (tags with at least one live post). */
+            tags: {
+                [key: string]: components["schemas"]["StorefrontPostArchive"];
+            };
+            /** @description Pages of the blog index. */
+            blog_pages: number;
+        };
+        /**
+         * StorefrontPostSitemap
+         * @description The blog's sitemap entries: the blog index (`slug: ""`), live indexable posts, categories with live posts and tags with at least two, each with `lastmod`. Empty when the shop has no live indexable post.
+         */
+        StorefrontPostSitemap: {
+            /** @description The shop's primary origin (no trailing slash). */
+            base_url: string;
+            entries: {
+                /** @enum {string} */
+                kind: "index" | "post" | "category" | "tag";
+                slug: string;
+                has_en: boolean;
+                /** Format: date-time */
+                lastmod: string;
+            }[];
+        };
+        /**
+         * StorefrontPostFeed
+         * @description The RSS feed data (Persian only in v1): the shop and its latest 30 live posts.
+         */
+        StorefrontPostFeed: {
+            base_url: string;
+            shop: {
+                name: string;
+                description: string | null;
+                logo_url: string | null;
+            };
+            items: {
+                id: number;
+                slug: string;
+                title: string;
+                excerpt: string;
+                cover_url: string | null;
+                cover_mime: string | null;
+                /** Format: date-time */
+                published_at: string;
+                /** Format: date-time */
+                content_updated_at: string | null;
+                author_name: string | null;
+                categories: string[];
+            }[];
+        };
+        /**
+         * PostDocument
+         * @description A blog post body: a restricted ProseMirror-shaped tree (`{ type, attrs?, content?, marks?, text? }`) rooted at `doc`. The validator in `@raayti/composer/post` (`checkPostDocument`) is the contract: allowlisted nodes and marks, attribute enums, limits, media as `media_id`, products as ids, links as `LinkValue` refs. Loose here on purpose, like `PageDocument`.
+         */
+        PostDocument: {
+            /** @enum {string} */
+            type: "doc";
+            content: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * StorefrontPost
+         * @description A live post's published body and meta (or, from the preview read, its draft). Never a draft on the public read. `refs` resolves the body's media, collections and link targets (links shoppers cannot open are left out); product data is not in it (product blocks read the catalog). `prev` is the post published just before, `next` the one just after; `related` holds up to three cards (same primary category, then shared tags, then the latest).
+         */
+        StorefrontPost: {
+            id: number;
+            slug: string;
+            title: string;
+            excerpt: string;
+            has_en: boolean;
+            cover: null | components["schemas"]["StorefrontPostImage"];
+            primary_category: null | components["schemas"]["StorefrontPostTermRef"];
+            author_name: string | null;
+            reading_minutes: number;
+            /** Format: date-time */
+            published_at: string;
+            /** Format: date-time */
+            content_updated_at: string | null;
+            seo: {
+                title: string | null;
+                description: string | null;
+            };
+            noindex: boolean;
+            og_image: null | components["schemas"]["ComposerMediaRef"];
+            word_count: number;
+            /** @description The post's categories, the primary first. */
+            categories: components["schemas"]["StorefrontPostTermRef"][];
+            tags: components["schemas"]["StorefrontPostTermRef"][];
+            document: components["schemas"]["PostDocument"];
+            refs: components["schemas"]["ComposerResolvedRefs"];
+            prev: null | components["schemas"]["StorefrontPostCard"];
+            next: null | components["schemas"]["StorefrontPostCard"];
+            related: components["schemas"]["StorefrontPostCard"][];
+        };
+        /**
+         * StorefrontPostCategoryNode
+         * @description A node of the public blog category tree. Categories without live posts are left out.
+         */
+        StorefrontPostCategoryNode: {
+            id: number;
+            slug: string;
+            name: string;
+            description: string | null;
+            /** @description Live posts, its subcategories' included. */
+            post_count: number;
+            /** @description Its subcategories, each a node of this same shape (not a recursive reference, which the spec tooling cannot dereference). */
+            children: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * StorefrontPostCategory
+         * @description One blog category's archive header (text in the request locale when it has an English name).
+         */
+        StorefrontPostCategory: {
+            id: number;
+            slug: string;
+            name: string;
+            description: string | null;
+            has_en: boolean;
+            seo: {
+                title: string | null;
+                description: string | null;
+            };
+            noindex: boolean;
+            cover: null | components["schemas"]["StorefrontPostImage"];
+            /** @description Its ancestors, the root first (breadcrumbs). */
+            parents: components["schemas"]["StorefrontPostTermRef"][];
+            post_count: number;
+            pages: number;
+        };
+        /**
+         * StorefrontPostTag
+         * @description One blog tag's archive header (a tag with live posts).
+         */
+        StorefrontPostTag: {
+            id: number;
+            slug: string;
+            name: string;
+            has_en: boolean;
+            post_count: number;
+            pages: number;
+        };
+        /**
          * ComposerUser
          * @description The editor's identity — always an owner of the shop (the name other editors see on the lock).
          */
@@ -7485,6 +8063,252 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["StorefrontPage"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    storefrontPostsList: {
+        parameters: {
+            query?: {
+                page?: number;
+                /** @description A category id (from the posts index). */
+                category?: number;
+                /** @description A tag id (from the posts index). */
+                tag?: number;
+                pinned?: boolean;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontPostList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    storefrontPostsIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+                /** @description The proxy's signature (required when the shared secret is configured). */
+                "x-raayti-posts-index"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPostIndex"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    storefrontPostsSitemap: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPostSitemap"];
+                    };
+                };
+            };
+        };
+    };
+    storefrontPostsFeed: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPostFeed"];
+                    };
+                };
+            };
+        };
+    };
+    storefrontPostsPreview: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPost"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    storefrontPostsCategories: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPostCategoryNode"][];
+                    };
+                };
+            };
+        };
+    };
+    storefrontPostsCategoriesShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPostCategory"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    storefrontPostsTagsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPostTag"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    storefrontPostsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPost"];
                     };
                 };
             };
