@@ -117,15 +117,17 @@ export async function markPostPublished(postId: number, visible = true): Promise
     return Number(version!.id);
 }
 
-/** Schedules a never-published post for tomorrow, past the publish route. */
+/** Schedules a never-published post for tomorrow with its draft titles, past the publish route. */
 export async function markPostScheduled(postId: number): Promise<void> {
-    await db
-        .connection("postgres_admin")
+    const admin = db.connection("postgres_admin");
+    const title = await admin.from("shop_post_translations").where("post_id", postId).where("locale", "fa").first();
+    await admin
         .from("shop_posts")
         .where("id", postId)
         .update({
             scheduled_publish_at: DateTime.utc().plus({ days: 1 }).toSQL()!,
             scheduled_document: EMPTY_DOC,
+            scheduled_titles: JSON.stringify({ fa: title?.title ?? "", en: null }),
         });
 }
 

@@ -20,10 +20,11 @@ async function dropSchedule(post: ShopPost): Promise<void> {
  * Scheduled post publishes (blog spec §3.4), a copy of `publishDuePages`. Due rows are found across
  * every shop on `postgres_admin` (at most 200 a run); each post is then published inside its own
  * tenant context (`withJobTenantContext`: RLS-scoped, after-commit busts) from the body snapshot
- * taken when the publish was scheduled (`scheduled_document`, version `source: 'schedule'`) with the
- * draft titles of the moment it runs, and audited as `posts.publish` with `source: schedule`. A post
- * that no longer passes the publish rules (its Persian title was removed) keeps its draft, loses the
- * schedule and is logged. One post failing never blocks the others; a post still failing
+ * and titles taken when the publish was scheduled (`scheduled_document`, `scheduled_titles`; version
+ * `source: 'schedule'`), never the draft titles of the moment it runs: a draft edit after scheduling
+ * (by staff or an AI grant, neither of which may publish) waits for an admin. Audited as
+ * `posts.publish` with `source: schedule`. A post whose snapshot no longer passes the publish rules
+ * keeps its draft, loses the schedule and is logged. One post failing never blocks the others; a post still failing
  * {@link POST_SCHEDULE_GIVE_UP_MS} past its time loses its schedule. Returns how many posts went live.
  */
 export async function publishDuePosts(now: Date = new Date()): Promise<number> {
@@ -50,8 +51,9 @@ export async function publishDuePosts(now: Date = new Date()): Promise<number> {
                 if (post.scheduledPublishAt > DateTime.fromJSDate(now)) return;
                 await loadPostDetail(post);
                 const document = post.scheduledDocument;
+                const titles = post.scheduledTitles ?? { fa: "", en: null };
                 try {
-                    assertPostPublishable(null, post, document);
+                    assertPostPublishable(null, post, document, titles);
                 } catch (error) {
                     logger.warn(
                         { err: error, post_id: id },
@@ -61,7 +63,7 @@ export async function publishDuePosts(now: Date = new Date()): Promise<number> {
                     return;
                 }
                 const actor = post.scheduledBy === null ? null : Number(post.scheduledBy);
-                const version = await publishPostDocument(post, document, actor, { source: "schedule" });
+                const version = await publishPostDocument(post, document, actor, { source: "schedule", titles });
                 await recordAudit({
                     actorUserId: actor,
                     action: "posts.publish",

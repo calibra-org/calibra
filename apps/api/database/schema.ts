@@ -4846,7 +4846,7 @@ export class ShopPostVersionSchema extends BaseModel {
 }
 
 export class ShopPostSchema extends BaseModel {
-  static $columns = ['authorUserId', 'contentUpdatedAt', 'coverMediaId', 'createdAt', 'createdBy', 'deletedAt', 'draft', 'draftHash', 'draftRevision', 'draftSavedAt', 'id', 'noindex', 'ogImageId', 'pinPosition', 'pinned', 'primaryCategoryId', 'publishedAt', 'publishedVersionId', 'readingMinutes', 'scheduledBy', 'scheduledDocument', 'scheduledPublishAt', 'slug', 'tenantId', 'updatedAt', 'updatedBy', 'visible', 'wordCount'] as const
+  static $columns = ['authorUserId', 'contentUpdatedAt', 'coverMediaId', 'createdAt', 'createdBy', 'deletedAt', 'draft', 'draftHash', 'draftRevision', 'draftSavedAt', 'id', 'noindex', 'ogImageId', 'pinPosition', 'pinned', 'primaryCategoryId', 'publishedAt', 'publishedVersionId', 'readingMinutes', 'scheduledBy', 'scheduledDocument', 'scheduledPublishAt', 'scheduledTitles', 'slug', 'tenantId', 'updatedAt', 'updatedBy', 'visible', 'wordCount'] as const
   $columns = ShopPostSchema.$columns
   @column()
   declare authorUserId: bigint | number | null
@@ -4892,6 +4892,8 @@ export class ShopPostSchema extends BaseModel {
   declare scheduledDocument: any | null
   @column.dateTime()
   declare scheduledPublishAt: DateTime | null
+  @column()
+  declare scheduledTitles: any | null
   @column()
   declare slug: string
   @column()

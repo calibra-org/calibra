@@ -16,6 +16,7 @@ import { DateTime } from "luxon";
 
 import Product from "#models/product";
 import type ShopPost from "#models/shop_post";
+import type { PostTitles } from "#models/shop_post";
 import ShopPostTranslation from "#models/shop_post_translation";
 import ShopPostVersion from "#models/shop_post_version";
 import { CacheInvalidation } from "#services/cache_invalidation";
@@ -32,7 +33,14 @@ import {
     postTitleRequired,
     postTooLarge,
 } from "#services/posts/post_rules";
-import { authorNames, liveVersionOf, loadPostDetail, postDocumentHash, translationOf } from "#services/posts/post_service";
+import {
+    authorNames,
+    liveVersionOf,
+    loadPostDetail,
+    postDocumentHash,
+    publicAuthorNames,
+    translationOf,
+} from "#services/posts/post_service";
 import { currentTenantId } from "#services/tenant_context";
 
 /**
@@ -54,7 +62,7 @@ type Locale = "fa" | "en";
 export type DraftTitleInput = { fa?: string | null; en?: string | null };
 
 /** The draft `{ fa, en }` titles (`en` is `null` when empty or absent). */
-export function draftTitles(post: ShopPost): { fa: string; en: string | null } {
+export function draftTitles(post: ShopPost): PostTitles {
     return {
         fa: translationOf(post, "fa")?.title ?? "",
         en: translationOf(post, "en")?.title?.trim() || null,
@@ -288,10 +296,15 @@ export function postHasContent(document: PostDocument): boolean {
  * The publish rules: a Persian draft title (422 `E_POST_TITLE_REQUIRED` on `title.fa`) and a body
  * with something in it (422 `E_POST_NOT_PUBLISHABLE`, issue `E_POST_BODY_REQUIRED`). Missing alt
  * text, a missing meta description or category are warnings the publish dialog shows, never a
- * refusal.
+ * refusal. `titles` defaults to the draft titles (a scheduled publish passes its snapshot).
  */
-export function assertPostPublishable(ctx: HttpContext | null, post: ShopPost, document: PostDocument): void {
-    if (!draftTitles(post).fa.trim()) throw postTitleRequired(ctx);
+export function assertPostPublishable(
+    ctx: HttpContext | null,
+    post: ShopPost,
+    document: PostDocument,
+    titles: PostTitles = draftTitles(post),
+): void {
+    if (!titles.fa.trim()) throw postTitleRequired(ctx);
     if (!postHasContent(document)) throw postNotPublishable(ctx, [{ code: "E_POST_BODY_REQUIRED", path: "content" }]);
 }
 
@@ -337,6 +350,7 @@ export function clearPostSchedule(post: ShopPost): boolean {
     if (post.scheduledPublishAt === null && post.scheduledDocument === null) return false;
     post.scheduledPublishAt = null;
     post.scheduledDocument = null;
+    post.scheduledTitles = null;
     post.scheduledBy = null;
     return true;
 }
@@ -345,13 +359,15 @@ export interface PostPublishOptions {
     source: "publish" | "restore" | "schedule";
     note?: string | null;
     restoredFromId?: number | null;
+    /** The titles to publish; the draft titles when absent (a scheduled publish passes its snapshot). */
+    titles?: PostTitles;
 }
 
 /**
- * Publishes `document` with the current draft titles as the post's new live version: the version
- * stores the titles, the author's public name (the member's display name now; only the name is ever
- * public), the word count and reading time, the automatic Persian excerpt and the product ids of the
- * body. A `publish` identical to the live version (body and titles) writes no version and returns
+ * Publishes `document` with `options.titles` (else the current draft titles) as the post's new live
+ * version: the version stores the titles, the author's public name (the member's display name now,
+ * `null` without one; never any part of an email), the word count and reading time, the automatic
+ * Persian excerpt and the product ids of the body. A `publish` identical to the live version (body and titles) writes no version and returns
  * `null` (a pending schedule is still cleared). The first publish shows the post and sets
  * `published_at`; a later one that changed the body or a title moves `content_updated_at`.
  */
@@ -362,7 +378,7 @@ export async function publishPostDocument(
     options: PostPublishOptions,
 ): Promise<ShopPostVersion | null> {
     const hash = postDocumentHash(document);
-    const titles = draftTitles(post);
+    const titles = options.titles ?? draftTitles(post);
     const live = liveVersionOf(post) ?? (await livePostVersion(post));
     const same =
         live !== null && live.documentHash === hash && live.titleFa === titles.fa && (live.titleEn ?? null) === titles.en;
@@ -374,7 +390,7 @@ export async function publishPostDocument(
         return null;
     }
     const authorId = post.authorUserId === null ? null : Number(post.authorUserId);
-    const authorName = authorId === null ? null : ((await authorNames([authorId])).get(authorId) ?? null);
+    const authorName = authorId === null ? null : ((await publicAuthorNames([authorId])).get(authorId) ?? null);
     const words = postWordCount(document);
     const now = DateTime.utc();
     const version = await ShopPostVersion.create({

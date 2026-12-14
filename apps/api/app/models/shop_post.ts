@@ -9,6 +9,9 @@ import ShopPostTag from "#models/shop_post_tag";
 import ShopPostTranslation from "#models/shop_post_translation";
 import ShopPostVersion from "#models/shop_post_version";
 
+/** A post's `{ fa, en }` titles (`en` is `null` when empty). */
+export type PostTitles = { fa: string; en: string | null };
+
 /** The display status of a post (first match wins: trashed, scheduled, draft, hidden, published). */
 export type PostDisplayStatus = "draft" | "published" | "hidden" | "scheduled" | "trashed";
 
@@ -26,6 +29,10 @@ export default class ShopPost extends ShopPostSchema {
 
     @column({ prepare: (value: unknown) => (value === null || value === undefined ? null : JSON.stringify(value)) })
     declare scheduledDocument: PostDocument | null;
+
+    /** The titles snapshotted with `scheduledDocument`: a scheduled publish uses these, never the draft's. */
+    @column({ prepare: (value: unknown) => (value === null || value === undefined ? null : JSON.stringify(value)) })
+    declare scheduledTitles: PostTitles | null;
 
     @hasMany(() => ShopPostTranslation, { foreignKey: "postId" })
     declare translations: HasMany<typeof ShopPostTranslation>;

@@ -15,6 +15,8 @@ type ActorRow = Pick<User, "id" | "tenantId" | "role" | "$extras">;
 export interface ActorLabel {
     label: string | null;
     email: string | null;
+    /** The display name alone (member, then account), never derived from an email; `null` without one. */
+    name: string | null;
 }
 
 /** `$extras` keys {@link ActorDirectory.attach} stamps on a preloaded member actor. */
@@ -49,8 +51,9 @@ export const ActorDirectory = {
                     "coalesce(nullif(trim(u.display_name), ''), nullif(trim(a.display_name), ''), a.email, u.email) as label",
                 ),
                 conn.raw("coalesce(a.email, u.email) as email"),
-            )) as Array<{ id: number | string; label: string | null; email: string | null }>;
-        for (const row of live) out.set(Number(row.id), { label: row.label, email: row.email });
+                conn.raw("coalesce(nullif(trim(u.display_name), ''), nullif(trim(a.display_name), '')) as name"),
+            )) as Array<{ id: number | string; label: string | null; email: string | null; name: string | null }>;
+        for (const row of live) out.set(Number(row.id), { label: row.label, email: row.email, name: row.name });
         const missing = wanted.filter((id) => !out.has(id));
         if (missing.length > 0) {
             const gone = (await conn
@@ -63,7 +66,8 @@ export const ActorDirectory = {
                 email: string | null;
             }>;
             for (const row of gone) {
-                out.set(Number(row.user_id), { label: row.display_name?.trim() || row.email, email: row.email });
+                const name = row.display_name?.trim() || null;
+                out.set(Number(row.user_id), { label: name ?? row.email, email: row.email, name });
             }
         }
         return out;

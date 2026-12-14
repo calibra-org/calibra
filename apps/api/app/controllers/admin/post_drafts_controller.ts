@@ -121,6 +121,7 @@ export default class AdminPostDraftsController {
             const when = parsePublishAt(ctx, payload.publish_at);
             post.scheduledPublishAt = when;
             post.scheduledDocument = document;
+            post.scheduledTitles = draftTitles(post);
             post.scheduledBy = actor;
             post.updatedBy = actor;
             await post.save();

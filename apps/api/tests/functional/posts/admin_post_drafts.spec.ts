@@ -422,7 +422,10 @@ test.group("Admin post drafts", (group) => {
         (
             await publishPostApi(client, owner, other.id, { base_revision: other.revision, publish_at: when.toISO()! })
         ).assertStatus(200);
-        await db.from("shop_post_translations").where("post_id", other.id).where("locale", "fa").update({ title: "" });
+        await db
+            .from("shop_posts")
+            .where("id", other.id)
+            .update({ scheduled_titles: JSON.stringify({ fa: "", en: null }) });
         assert.equal(await publishDuePosts(when.plus({ minutes: 1 }).toJSDate()), 0);
         const dropped = await db.from("shop_posts").where("id", other.id).firstOrFail();
         assert.isNull(dropped.scheduled_publish_at, "an unpublishable post loses its schedule");
@@ -443,6 +446,82 @@ test.group("Admin post drafts", (group) => {
         const givenUp = await db.from("shop_posts").where("id", failing.id).firstOrFail();
         assert.isNull(givenUp.scheduled_publish_at, "a post still failing an hour late loses its schedule");
         assert.isNull(givenUp.published_version_id);
+    });
+
+    test("a scheduled publish uses the titles of the moment it was scheduled, not later draft edits by staff or AI", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await adminMember();
+        const staff = await staffMember();
+        const grant = await createGrant(owner);
+        const { id, revision } = await createWrittenPost(client, owner, "عنوان تأییدشده");
+        const when = DateTime.utc().plus({ hours: 2 });
+        (await publishPostApi(client, owner, id, { base_revision: revision, publish_at: when.toISO()! })).assertStatus(200);
+        const snapshot = await db.from("shop_posts").where("id", id).firstOrFail();
+        assert.deepEqual(snapshot.scheduled_titles, { fa: "عنوان تأییدشده", en: null });
+
+        const byStaff = await savePostDraft(client, staff, id, {
+            base_revision: revision,
+            document: textDocument("متن نوشته"),
+            title: { fa: "عنوان کارمند" },
+        });
+        byStaff.assertStatus(200);
+        const byGrant = await grantRequest(client, "put", `/api/v1/admin/mcp/drafts/posts/${id}`, grant).json({
+            base_revision: draftOf(byStaff.body()).revision,
+            document: textDocument("متن نوشته"),
+            title: { fa: "عنوان دستیار", en: "Assistant title" },
+        });
+        byGrant.assertStatus(200);
+
+        assert.equal(await publishDuePosts(when.plus({ minutes: 1 }).toJSDate()), 1);
+        const version = await db.from("shop_post_versions").where("post_id", id).firstOrFail();
+        assert.equal(version.title_fa, "عنوان تأییدشده");
+        assert.isNull(version.title_en);
+        const after = await db.from("shop_posts").where("id", id).firstOrFail();
+        assert.isNull(after.scheduled_titles, "the snapshot is cleared with the schedule");
+        const detail = postOf((await client.get(`/api/v1/admin/posts/${id}`).loginAs(owner)).body());
+        assert.equal(detail.display_status, "published");
+        assert.isTrue(detail.has_unpublished_changes, "the later draft title still waits for an admin");
+    });
+
+    test("an author without a display name is published with no name, never a part of their email", async ({
+        client,
+        assert,
+    }) => {
+        const local = `ali.rezaei.${Date.now()}`;
+        const nameless = await createMember({ role: "admin", email: `${local}@example.com` });
+        const { id, revision } = await createWrittenPost(client, nameless, "بی‌نام");
+        const detail = postOf((await client.get(`/api/v1/admin/posts/${id}`).loginAs(nameless)).body()) as AdminPostBody & {
+            author: { id: number; name: string } | null;
+        };
+        assert.equal(detail.author?.name, local, "the dashboard still tells members apart");
+
+        (await publishPostApi(client, nameless, id, { base_revision: revision })).assertStatus(200);
+        const version = await db.from("shop_post_versions").where("post_id", id).firstOrFail();
+        assert.isNull(version.author_name);
+
+        const named = await adminMember();
+        const other = await createWrittenPost(client, named, "بانام");
+        (await publishPostApi(client, named, other.id, { base_revision: other.revision })).assertStatus(200);
+        const namedVersion = await db.from("shop_post_versions").where("post_id", other.id).firstOrFail();
+        assert.equal(namedVersion.author_name, "مدیر");
+
+        const grant = await createGrant(named);
+        const listed = await grantRequest(client, "get", "/api/v1/admin/posts", grant);
+        listed.assertStatus(200);
+        const rows = (listed.body() as { data: Array<{ id: number; author_user_id: number | null; author_name: string | null }> })
+            .data;
+        assert.lengthOf(rows, 2);
+        for (const row of rows) assert.isNull(row.author_name, "an AI connection reads no member names");
+        const created = await grantRequest(client, "post", "/api/v1/admin/posts", grant).json({ title: { fa: "از دستیار" } });
+        created.assertStatus(201);
+        created.assertAgainstApiSpec();
+        const body = (created.body() as { data: { author_name: string | null; author: { name: string } | null } }).data;
+        assert.isNull(body.author_name);
+        assert.equal(body.author?.name ?? "", "");
+        const forMember = (await client.get("/api/v1/admin/posts").loginAs(named)).body() as { data: AdminPostBody[] };
+        assert.equal(forMember.data.find((row) => row.id === other.id)!.author_name, "مدیر", "the dashboard keeps names");
     });
 
     test("versions: list, block diff against the draft, restore publishes a copy and resets the draft", async ({

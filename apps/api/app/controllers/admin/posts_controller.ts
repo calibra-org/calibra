@@ -5,7 +5,7 @@ import ShopPost from "#models/shop_post";
 import { assertShopperTextSafe, assertShopperTextsSafe } from "#services/ai/dlp";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { runPostBulk, type PostBulkTarget } from "#services/posts/post_bulk";
-import { adminPostDetail, adminPostSummaries } from "#services/posts/post_payloads";
+import { adminPostDetail, adminPostSummaries, postAudience } from "#services/posts/post_payloads";
 import { bulkTargetRequired, type PostMetaField } from "#services/posts/post_rules";
 import {
     auditPost,
@@ -126,7 +126,7 @@ export default class AdminPostsController {
             parsed,
             pinOrder ? { sort: { pin_position: { dir: "asc" } } } : undefined,
         );
-        return { data: await adminPostSummaries(rows), meta };
+        return { data: await adminPostSummaries(rows, postAudience(ctx)), meta };
     }
 
     /** `GET /api/v1/admin/posts/counts` — the status tab buckets. */
@@ -155,7 +155,7 @@ export default class AdminPostsController {
         const post = await createPost(ctx, payload, actor);
         await auditPost(ctx, "posts.create", post.id, { slug: post.slug }, actor);
         ctx.response.status(201);
-        return { data: await adminPostDetail(post) };
+        return { data: await adminPostDetail(post, postAudience(ctx)) };
     }
 
     /**

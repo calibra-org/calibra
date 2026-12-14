@@ -407,6 +407,7 @@ async function writeBody(
         const pending = post.scheduledPublishAt !== null && post.scheduledPublishAt > now;
         post.scheduledPublishAt = pending ? post.scheduledPublishAt : now.plus({ days: spec.days }).startOf("hour");
         post.scheduledDocument = document;
+        post.scheduledTitles = titles;
         post.scheduledBy = actorId;
         if (post.$isDirty) await post.save();
         return;

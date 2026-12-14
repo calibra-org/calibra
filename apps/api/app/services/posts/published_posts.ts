@@ -21,7 +21,7 @@ import ShopPostVersion from "#models/shop_post_version";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
 import { type ResolvedRefs, resolveRefs } from "#services/composer/ref_resolver";
 import { shopIdentity, storefrontUrlFor } from "#services/messaging/shop_urls";
-import { authorNames } from "#services/posts/post_service";
+import { publicAuthorNames } from "#services/posts/post_service";
 import { categoryTranslation, loadCategories, tagTranslation } from "#services/posts/post_taxonomy_service";
 import { loadTenantBranding } from "#services/storefront_branding_service";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
@@ -787,7 +787,7 @@ export async function loadPostPreview(id: number, locale: string): Promise<Store
     const titleFa = translationOf(post, "fa")?.title ?? "";
     const titleEn = text(translationOf(post, "en")?.title);
     const authorId = post.authorUserId === null ? null : Number(post.authorUserId);
-    const authorName = authorId === null ? null : ((await authorNames([authorId])).get(authorId) ?? null);
+    const authorName = authorId === null ? null : ((await publicAuthorNames([authorId])).get(authorId) ?? null);
     return buildPostPayload(
         post,
         document,

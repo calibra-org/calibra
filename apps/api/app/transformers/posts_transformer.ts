@@ -10,8 +10,9 @@ import { categoryPath, categorySnapshot, tagPath, tagSnapshot } from "#services/
 /**
  * Response shapes of the admin Posts routes (`AdminPostSummary`, `AdminPost`). Picked field by
  * field: the draft hash, the scheduled document and actor ids other than the author never leave
- * through these. The summary carries no author name (`posts_list` over MCP stays free of personal
- * data); the detail names the author.
+ * through these. Both name the author for the dashboard; an AI connection gets `author_name: null`
+ * and an empty `author.name` (`postAudience`), so `posts_list` and `post_create` stay free of
+ * personal data.
  */
 
 const iso = (value: { toISO(): string | null } | null | undefined) => (value ? value.toISO()! : null);
@@ -22,7 +23,7 @@ export interface PostSummaryExtra {
     categoryIds: number[];
     tagIds: number[];
     coverUrl: string | null;
-    /** The author's display name (the email's local part when the member has no name). */
+    /** The author's display name (the email's local part when the member has no name); `null` for an AI connection. */
     authorName: string | null;
 }
 

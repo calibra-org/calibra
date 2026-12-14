@@ -285,7 +285,10 @@ export async function mediaUrls(ids: ReadonlyArray<number | null>): Promise<Map<
     return new Map(rows.map((row) => [Number(row.id), row.url]));
 }
 
-/** What to call each author: the member's display name, else the account email's local part. */
+/**
+ * What the dashboard calls each member: the display name, else the account email's local part.
+ * Admin-only: anything shoppers or an AI connection read uses {@link publicAuthorNames}.
+ */
 export async function authorNames(ids: ReadonlyArray<number | null>): Promise<Map<number, string>> {
     const labels = await ActorDirectory.labels(currentTenantId(), [...ids], currentTrx());
     const out = new Map<number, string>();
@@ -293,6 +296,18 @@ export async function authorNames(ids: ReadonlyArray<number | null>): Promise<Ma
         const name = label ?? "";
         out.set(id, name.includes("@") ? (name.split("@")[0] ?? "") : name);
     }
+    return out;
+}
+
+/**
+ * The public name of each author (the version's `author_name`, the storefront byline, RSS and
+ * JSON-LD): the member's or account's display name only. A member without one is absent, so the post
+ * shows no author; no part of an email is ever published.
+ */
+export async function publicAuthorNames(ids: ReadonlyArray<number | null>): Promise<Map<number, string>> {
+    const labels = await ActorDirectory.labels(currentTenantId(), [...ids], currentTrx());
+    const out = new Map<number, string>();
+    for (const [id, { name }] of labels) if (name) out.set(id, name);
     return out;
 }
 
@@ -357,6 +372,7 @@ export async function createPost(ctx: HttpContext | null, input: CreatePostInput
             contentUpdatedAt: null,
             scheduledPublishAt: null,
             scheduledDocument: null,
+            scheduledTitles: null,
             scheduledBy: null,
             readingMinutes: null,
             wordCount: null,
@@ -751,6 +767,7 @@ export async function trashPost(ctx: HttpContext, post: ShopPost, actorId: numbe
     post.deletedAt = DateTime.utc();
     post.scheduledPublishAt = null;
     post.scheduledDocument = null;
+    post.scheduledTitles = null;
     post.scheduledBy = null;
     post.pinned = false;
     post.pinPosition = null;
@@ -1017,6 +1034,7 @@ export async function duplicatePost(ctx: HttpContext | null, source: ShopPost, a
             contentUpdatedAt: null,
             scheduledPublishAt: null,
             scheduledDocument: null,
+            scheduledTitles: null,
             scheduledBy: null,
             readingMinutes: null,
             wordCount: null,

@@ -1,3 +1,5 @@
+import type { HttpContext } from "@adonisjs/core/http";
+
 import type ShopPost from "#models/shop_post";
 import { MAX_SHOP_POSTS } from "#services/posts/post_rules";
 import { authorNames, mediaUrls, oldSlugsOf, postCount, taxonomyOf } from "#services/posts/post_service";
@@ -9,11 +11,31 @@ import { toAdminPost, toAdminPostSummary } from "#transformers/posts_transformer
  * lookups run one after another: they share the request transaction's single connection.
  */
 
+/**
+ * Who reads the payload. An AI connection (`viaGrant`) gets no member names: `admin.posts.index` and
+ * `admin.posts.store` are declared to MCP as content rows with no personal data.
+ */
+export interface PostPayloadAudience {
+    viaGrant?: boolean;
+}
+
+/** The audience of a request: an AI connection when the grant context is set. */
+export function postAudience(ctx: HttpContext): PostPayloadAudience {
+    return { viaGrant: ctx.mcp !== undefined && ctx.mcp !== null };
+}
+
+async function namesFor(ids: Array<number | null>, audience: PostPayloadAudience): Promise<Map<number, string>> {
+    return audience.viaGrant ? new Map() : authorNames(ids);
+}
+
 /** `AdminPostSummary` rows (needs `loadPostDetail` / the list preloads). */
-export async function adminPostSummaries(posts: ShopPost[]) {
+export async function adminPostSummaries(posts: ShopPost[], audience: PostPayloadAudience = {}) {
     const taxonomy = await taxonomyOf(posts.map((post) => Number(post.id)));
     const covers = await mediaUrls(posts.map((post) => (post.coverMediaId === null ? null : Number(post.coverMediaId))));
-    const names = await authorNames(posts.map((post) => (post.authorUserId === null ? null : Number(post.authorUserId))));
+    const names = await namesFor(
+        posts.map((post) => (post.authorUserId === null ? null : Number(post.authorUserId))),
+        audience,
+    );
     return posts.map((post) => {
         const entry = taxonomy.get(Number(post.id)) ?? { categoryIds: [], tagIds: [] };
         const cover = post.coverMediaId === null ? null : (covers.get(Number(post.coverMediaId)) ?? null);
@@ -23,14 +45,14 @@ export async function adminPostSummaries(posts: ShopPost[]) {
 }
 
 /** `AdminPost` (needs `loadPostDetail`). */
-export async function adminPostDetail(post: ShopPost) {
+export async function adminPostDetail(post: ShopPost, audience: PostPayloadAudience = {}) {
     const postId = Number(post.id);
     const coverId = post.coverMediaId === null ? null : Number(post.coverMediaId);
     const ogId = post.ogImageId === null ? null : Number(post.ogImageId);
     const authorId = post.authorUserId === null ? null : Number(post.authorUserId);
     const taxonomy = await taxonomyOf([postId]);
     const urls = await mediaUrls([coverId, ogId]);
-    const names = await authorNames([authorId]);
+    const names = await namesFor([authorId], audience);
     const oldSlugs = await oldSlugsOf(post);
     const used = await postCount();
     return toAdminPost(post, {
