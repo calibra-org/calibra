@@ -61,12 +61,23 @@ export interface LinkSearchOutput {
     trail: LinkTarget[];
 }
 
+/**
+ * Runs `fetch` for each kind one after another, in order: every kind queries through the request
+ * transaction's single connection, which must not get a second query while one runs.
+ */
+async function eachKind<K, T>(kinds: readonly K[], fetch: (kind: K) => Promise<T>): Promise<T[]> {
+    const out: T[] = [];
+    for (const kind of kinds) out.push(await fetch(kind));
+    return out;
+}
+
 /** Per-kind candidates fetched before ranking (more than shown, so ranking can pick the best). */
 const CANDIDATES_PER_KIND = 25;
 
 /**
- * One search across every requested kind, merged and ranked with the shared ranking
- * (`rankTargets`), so a category named like the query beats a hundred products that mention it.
+ * One search across every requested kind (fetched one kind at a time), merged and ranked with the
+ * shared ranking (`rankTargets`), so a category named like the query beats a hundred products that
+ * mention it.
  * An empty query suggests (main pages, top categories, collections, brands); an empty query with a
  * `parent`, or with only categories requested, browses the category tree.
  */
@@ -76,19 +87,17 @@ export async function searchLinks(context: KindContext, input: LinkSearchInput):
     if (tokens.length === 0) {
         const browse = input.parent !== null || (kinds.length === 1 && kinds[0] === "category");
         if (browse) {
-            const [children, trail] = await Promise.all([
-                categoryChildren(context, input.parent, Math.max(input.limit, 60)),
-                input.parent === null ? Promise.resolve([]) : categoryTrail(context, input.parent),
-            ]);
+            const children = await categoryChildren(context, input.parent, Math.max(input.limit, 60));
+            const trail = input.parent === null ? [] : await categoryTrail(context, input.parent);
             return { mode: "browse", results: children.map((entry) => entry.target), trail: trail.map((entry) => entry.target) };
         }
         const single = kinds.length === 1;
         const order = Object.keys(SUGGEST_LIMITS);
         kinds.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
-        const lists = await Promise.all(
-            kinds.map(
-                (kind) => SERVER_LINK_KINDS[kind]!.suggest?.(context, single ? input.limit : (SUGGEST_LIMITS[kind] ?? 0)) ?? [],
-            ),
+        const lists = await eachKind(
+            kinds,
+            async (kind) =>
+                (await SERVER_LINK_KINDS[kind]!.suggest?.(context, single ? input.limit : (SUGGEST_LIMITS[kind] ?? 0))) ?? [],
         );
         return {
             mode: "suggest",
@@ -99,8 +108,9 @@ export async function searchLinks(context: KindContext, input: LinkSearchInput):
             trail: [],
         };
     }
-    const lists = await Promise.all(
-        kinds.map((kind) => SERVER_LINK_KINDS[kind]!.search?.(context, tokens, CANDIDATES_PER_KIND) ?? Promise.resolve([])),
+    const lists = await eachKind(
+        kinds,
+        async (kind) => (await SERVER_LINK_KINDS[kind]!.search?.(context, tokens, CANDIDATES_PER_KIND)) ?? [],
     );
     /** Every candidate already matched in SQL, in some language; keep the ones whose label is in another. */
     const ranked = rankTargets(
