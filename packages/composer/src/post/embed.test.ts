@@ -75,6 +75,15 @@ describe("embed URLs", () => {
         expect(embedSrc("aparat", "AbC12")).toBe("https://www.aparat.com/video/video/embed/videohash/AbC12/vt/frame");
         expect(embedSrc("youtube", "dQw4w9WgXcQ")).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
         expect(embedSrc("youtube", "dQw4w9WgXcQ", 90)).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=90");
+        expect(embedSrc("youtube", "dQw4w9WgXcQ", 90, true)).toBe(
+            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&start=90",
+        );
+        expect(embedSrc("youtube", "dQw4w9WgXcQ", undefined, true)).toBe(
+            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1",
+        );
+        expect(embedSrc("aparat", "AbC12", undefined, true)).toBe(
+            "https://www.aparat.com/video/video/embed/videohash/AbC12/vt/frame?autoplay=true",
+        );
         expect(embedPageUrl("aparat", "AbC12")).toBe("https://www.aparat.com/v/AbC12");
         expect(embedPageUrl("youtube", "dQw4w9WgXcQ")).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
         expect(embedThumb("youtube", "dQw4w9WgXcQ")).toBe("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");

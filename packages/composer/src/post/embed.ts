@@ -113,12 +113,22 @@ function aparat(id: string | undefined): EmbedTarget | null {
     return id && isEmbedId("aparat", id) ? { provider: "aparat", id } : null;
 }
 
-/** The player URL of a stored embed (the only `iframe` source a post ever renders). */
-export function embedSrc(provider: EmbedProvider, id: string, start?: number): string {
+/**
+ * The player URL of a stored embed (the only `iframe` source a post ever renders). `autoplay` asks
+ * the provider to start playing on load: set it when the frame replaces a play button the shopper
+ * just pressed, so one press plays the video.
+ */
+export function embedSrc(provider: EmbedProvider, id: string, start?: number, autoplay = false): string {
     const safeId = encodeURIComponent(id);
-    if (provider === "aparat") return `https://www.aparat.com/video/video/embed/videohash/${safeId}/vt/frame`;
-    const query = start && start > 0 ? `?start=${Math.floor(start)}` : "";
-    return `https://www.youtube-nocookie.com/embed/${safeId}${query}`;
+    if (provider === "aparat") {
+        const frame = `https://www.aparat.com/video/video/embed/videohash/${safeId}/vt/frame`;
+        return autoplay ? `${frame}?autoplay=true` : frame;
+    }
+    const query = new URLSearchParams();
+    if (autoplay) query.set("autoplay", "1");
+    if (start && start > 0) query.set("start", String(Math.floor(start)));
+    const search = query.toString();
+    return `https://www.youtube-nocookie.com/embed/${safeId}${search ? `?${search}` : ""}`;
 }
 
 /** The public page of a stored embed (the storefront's link card, the editor's «open» action). */
