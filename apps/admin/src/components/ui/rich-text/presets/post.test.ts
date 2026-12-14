@@ -1,4 +1,11 @@
-import { POST_DEFAULTS, POST_MARKS, POST_NODES, type PostDocument } from "@raayti/composer/post";
+import {
+    checkPostDocument,
+    POST_CALLOUT_MAX_CHILDREN,
+    POST_DEFAULTS,
+    POST_MARKS,
+    POST_NODES,
+    type PostDocument,
+} from "@raayti/composer/post";
 import { Editor, getSchema } from "@tiptap/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -27,7 +34,10 @@ afterEach(() => {
     while (editors.length > 0) editors.pop()?.destroy();
 });
 
-/** One of every node and mark the editor has, in the stored shape (`checkPostDocument`'s canonical form). */
+/**
+ * One of every node and mark the editor has, in the stored shape (`checkPostDocument`'s canonical
+ * form, plus the trailing empty paragraph the editor keeps and the validator trims).
+ */
 const SAMPLE: PostDocument = {
     type: "doc",
     content: [
@@ -180,20 +190,23 @@ describe("post preset schema", () => {
         expect(() => schema.nodeFromJSON(SAMPLE).check()).not.toThrow();
     });
 
-    it("caps a callout at 20 children", () => {
+    it("caps a callout at the composer's child limit", () => {
         const paragraphs = (count: number) => Array.from({ length: count }, () => ({ type: "paragraph" }));
-        expect(() =>
-            schema.nodeFromJSON({ type: "doc", content: [{ type: "callout", content: paragraphs(20) }] }).check(),
-        ).not.toThrow();
-        expect(() =>
-            schema.nodeFromJSON({ type: "doc", content: [{ type: "callout", content: paragraphs(21) }] }).check(),
-        ).toThrow();
+        const callout = (count: number) => ({ type: "doc", content: [{ type: "callout", content: paragraphs(count) }] });
+        expect(() => schema.nodeFromJSON(callout(POST_CALLOUT_MAX_CHILDREN)).check()).not.toThrow();
+        expect(() => schema.nodeFromJSON(callout(POST_CALLOUT_MAX_CHILDREN + 1)).check()).toThrow();
     });
 });
 
 describe("post preset document", () => {
     it("loads a stored document and gives back the same document", () => {
         expect(postDocument(editor(SAMPLE))).toEqual(SAMPLE);
+    });
+
+    it("gives back what the API's validator accepts, changed only by its trailing-paragraph trim", () => {
+        const { doc, issues } = checkPostDocument(postDocument(editor(SAMPLE)));
+        expect(issues).toEqual([]);
+        expect(doc).toEqual({ ...SAMPLE, content: SAMPLE.content.slice(0, -1) });
     });
 
     it("keeps every stored attribute through its HTML form (a copy and paste inside the editor)", () => {

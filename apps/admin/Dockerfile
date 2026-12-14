@@ -28,7 +28,7 @@ RUN apk add --no-cache libc6-compat \
     && npm cache clean --force
 WORKDIR /repo
 
-# Prune to the admin's workspace closure (admin + sdk + shared + panel-kit + tsconfig presets).
+# Prune to the admin's workspace closure (admin + sdk + shared + panel-kit + links + composer + tsconfig presets).
 FROM base AS pruner
 COPY . .
 RUN pnpm dlx turbo@2.10.12 prune @raayti/admin --docker

@@ -1,5 +1,6 @@
 "use client";
 
+import { POST_FIELD_MAX } from "@raayti/composer/post";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
@@ -12,9 +13,6 @@ import { AlertTriangle, CalendarClock, Check, Globe } from "#/icons";
 import type { PublishWarning } from "#/lib/posts/publish-warnings";
 import { isoToSchedule, type ScheduleValue, scheduleToIso } from "#/views/marketing/shared/schedule";
 import { ScheduleField } from "#/views/marketing/shared/schedule-field";
-
-/** The note a publish may carry into the version history (the API's cap). */
-const NOTE_MAX = 200;
 
 export type PublishMode = "publish" | "update" | "schedule";
 
@@ -171,7 +169,7 @@ export function PublishDialog({
                     <Textarea
                         id={noteId}
                         rows={2}
-                        maxLength={NOTE_MAX}
+                        maxLength={POST_FIELD_MAX.versionNote}
                         value={note}
                         onChange={(event) => setNote(event.target.value)}
                     />
