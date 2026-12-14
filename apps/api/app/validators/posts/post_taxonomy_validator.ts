@@ -1,13 +1,7 @@
+import { POST_TAXONOMY_FIELD_MAX } from "@raayti/composer/post";
 import vine from "@vinejs/vine";
 
-import {
-    MAX_POST_CATEGORIES,
-    POST_CATEGORY_DESCRIPTION_MAX,
-    POST_CATEGORY_NAME_MAX,
-    POST_CATEGORY_SEO_DESCRIPTION_MAX,
-    POST_CATEGORY_SEO_TITLE_MAX,
-    POST_TAG_NAME_MAX,
-} from "#services/posts/post_rules";
+import { MAX_POST_CATEGORIES } from "#services/posts/post_rules";
 import { adminPostTagsView } from "#table_views/admin/post_tags";
 
 /**
@@ -24,14 +18,14 @@ const localeText = (max: number) => vine.object({ fa: optionalText(max), en: opt
 
 const seoLocale = vine
     .object({
-        title: optionalText(POST_CATEGORY_SEO_TITLE_MAX),
-        description: optionalText(POST_CATEGORY_SEO_DESCRIPTION_MAX),
+        title: optionalText(POST_TAXONOMY_FIELD_MAX.seoTitle),
+        description: optionalText(POST_TAXONOMY_FIELD_MAX.seoDescription),
     })
     .optional();
 
 const categoryName = vine.object({
-    fa: vine.string().trim().minLength(1).maxLength(POST_CATEGORY_NAME_MAX),
-    en: optionalText(POST_CATEGORY_NAME_MAX),
+    fa: vine.string().trim().minLength(1).maxLength(POST_TAXONOMY_FIELD_MAX.categoryName),
+    en: optionalText(POST_TAXONOMY_FIELD_MAX.categoryName),
 });
 
 /** `POST /admin/post-categories` (`AdminPostCategoryWrite`, `name.fa` required). */
@@ -40,7 +34,7 @@ export const createPostCategoryValidator = vine.compile(
         name: categoryName.clone(),
         slug: vine.string().trim().maxLength(200).optional().nullable(),
         parent_id: id().optional().nullable(),
-        description: localeText(POST_CATEGORY_DESCRIPTION_MAX),
+        description: localeText(POST_TAXONOMY_FIELD_MAX.categoryDescription),
         seo: vine.object({ fa: seoLocale, en: seoLocale }).optional(),
         cover_media_id: id().optional().nullable(),
         noindex: vine.boolean().optional(),
@@ -52,12 +46,12 @@ export const updatePostCategoryValidator = vine.compile(
     vine.object({
         name: vine
             .object({
-                fa: vine.string().trim().minLength(1).maxLength(POST_CATEGORY_NAME_MAX).optional(),
-                en: optionalText(POST_CATEGORY_NAME_MAX),
+                fa: vine.string().trim().minLength(1).maxLength(POST_TAXONOMY_FIELD_MAX.categoryName).optional(),
+                en: optionalText(POST_TAXONOMY_FIELD_MAX.categoryName),
             })
             .optional(),
         slug: vine.string().trim().minLength(1).maxLength(200).optional(),
-        description: localeText(POST_CATEGORY_DESCRIPTION_MAX),
+        description: localeText(POST_TAXONOMY_FIELD_MAX.categoryDescription),
         seo: vine.object({ fa: seoLocale, en: seoLocale }).optional(),
         cover_media_id: id().optional().nullable(),
         noindex: vine.boolean().optional(),
@@ -77,8 +71,8 @@ export const postCategoryReorderValidator = vine.compile(
 );
 
 const tagName = vine.object({
-    fa: vine.string().trim().minLength(1).maxLength(POST_TAG_NAME_MAX),
-    en: optionalText(POST_TAG_NAME_MAX),
+    fa: vine.string().trim().minLength(1).maxLength(POST_TAXONOMY_FIELD_MAX.tagName),
+    en: optionalText(POST_TAXONOMY_FIELD_MAX.tagName),
 });
 
 /** `GET /admin/post-tags`: TableView grammar plus the folded search `q`. */
@@ -100,8 +94,8 @@ export const updatePostTagValidator = vine.compile(
     vine.object({
         name: vine
             .object({
-                fa: vine.string().trim().minLength(1).maxLength(POST_TAG_NAME_MAX).optional(),
-                en: optionalText(POST_TAG_NAME_MAX),
+                fa: vine.string().trim().minLength(1).maxLength(POST_TAXONOMY_FIELD_MAX.tagName).optional(),
+                en: optionalText(POST_TAXONOMY_FIELD_MAX.tagName),
             })
             .optional(),
         slug: vine.string().trim().minLength(1).maxLength(200).optional(),

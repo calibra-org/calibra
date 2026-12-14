@@ -1,5 +1,6 @@
 import type { HttpContext } from "@adonisjs/core/http";
 import { checkPlainText } from "@raayti/composer";
+import { POST_TAXONOMY_FIELD_MAX } from "@raayti/composer/post";
 import { escapeLike, nextFreeSlug, normalizePageSlug, pageSlugProblem } from "@raayti/links";
 import { DateTime } from "luxon";
 
@@ -19,12 +20,7 @@ import {
     MAX_CATEGORY_DEPTH,
     MAX_POST_CATEGORIES,
     MAX_POST_TAGS_PER_SHOP,
-    POST_CATEGORY_DESCRIPTION_MAX,
-    POST_CATEGORY_NAME_MAX,
-    POST_CATEGORY_SEO_DESCRIPTION_MAX,
-    POST_CATEGORY_SEO_TITLE_MAX,
     POST_SLUG_HISTORY_MAX,
-    POST_TAG_NAME_MAX,
     postCategoryMissing,
     postTagMissing,
     postTextInvalid,
@@ -252,7 +248,7 @@ function nextTexts(
         const was = current[locale];
         let name = was?.name ?? null;
         if (input.name && input.name[locale] !== undefined) {
-            name = plain(ctx, input.name[locale], POST_CATEGORY_NAME_MAX, `name.${locale}`);
+            name = plain(ctx, input.name[locale], POST_TAXONOMY_FIELD_MAX.categoryName, `name.${locale}`);
         }
         if (name === null) continue;
         const pick = <T>(value: T | undefined, fallback: T): T => (value === undefined ? fallback : value);
@@ -260,12 +256,17 @@ function nextTexts(
         const seo = input.seo?.[locale];
         out[locale] = {
             name,
-            description: plain(ctx, description, POST_CATEGORY_DESCRIPTION_MAX, `description.${locale}`),
-            seo_title: plain(ctx, pick(seo?.title, was?.seo_title ?? null), POST_CATEGORY_SEO_TITLE_MAX, `seo.${locale}.title`),
+            description: plain(ctx, description, POST_TAXONOMY_FIELD_MAX.categoryDescription, `description.${locale}`),
+            seo_title: plain(
+                ctx,
+                pick(seo?.title, was?.seo_title ?? null),
+                POST_TAXONOMY_FIELD_MAX.seoTitle,
+                `seo.${locale}.title`,
+            ),
             seo_description: plain(
                 ctx,
                 pick(seo?.description, was?.seo_description ?? null),
-                POST_CATEGORY_SEO_DESCRIPTION_MAX,
+                POST_TAXONOMY_FIELD_MAX.seoDescription,
                 `seo.${locale}.description`,
             ),
         };
@@ -610,9 +611,9 @@ async function writeTagName(tag: ShopPostTag, locale: Locale, name: string | nul
  * false`, nothing written). 422 `E_POST_TAG_LIMIT` past {@link MAX_POST_TAGS_PER_SHOP}.
  */
 export async function createTag(ctx: HttpContext | null, input: TagInput): Promise<{ tag: ShopPostTag; created: boolean }> {
-    const fa = plain(ctx, input.name?.fa, POST_TAG_NAME_MAX, "name.fa");
+    const fa = plain(ctx, input.name?.fa, POST_TAXONOMY_FIELD_MAX.tagName, "name.fa");
     if (fa === null) throw postTextInvalid(ctx, "required", "name.fa");
-    const en = plain(ctx, input.name?.en, POST_TAG_NAME_MAX, "name.en");
+    const en = plain(ctx, input.name?.en, POST_TAXONOMY_FIELD_MAX.tagName, "name.en");
     await lockCreation("shop_post_tags");
     const twin = await foldedTwin(fa, null);
     if (twin !== null) return { tag: await findTag(ctx, twin), created: false };
@@ -662,11 +663,12 @@ export async function updateTag(
     const before = tagSnapshot(tag);
     let fa = before.name.fa;
     if (input.name?.fa !== undefined) {
-        const next = plain(ctx, input.name.fa, POST_TAG_NAME_MAX, "name.fa");
+        const next = plain(ctx, input.name.fa, POST_TAXONOMY_FIELD_MAX.tagName, "name.fa");
         if (next === null) throw postTextInvalid(ctx, "required", "name.fa");
         fa = next;
     }
-    const en = input.name?.en === undefined ? before.name.en : plain(ctx, input.name.en, POST_TAG_NAME_MAX, "name.en");
+    const en =
+        input.name?.en === undefined ? before.name.en : plain(ctx, input.name.en, POST_TAXONOMY_FIELD_MAX.tagName, "name.en");
     if (fa !== before.name.fa) {
         const twin = await foldedTwin(fa, Number(tag.id));
         if (twin !== null) throw tagNameTaken(ctx, twin);

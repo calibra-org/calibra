@@ -8,6 +8,7 @@ import {
     normalizePostSlug,
     type PostDocument,
     postSlugProblem,
+    POST_FIELD_MAX,
 } from "@raayti/composer/post";
 import { escapeLike } from "@raayti/links";
 import { DateTime } from "luxon";
@@ -31,13 +32,7 @@ import {
     MAX_SHOP_POSTS,
     MAX_TAGS_PER_POST,
     pinLimit,
-    POST_COVER_ALT_MAX,
-    POST_EXCERPT_MAX,
-    POST_FOCUS_KEYWORD_MAX,
-    POST_SEO_DESCRIPTION_MAX,
-    POST_SEO_TITLE_MAX,
     POST_SLUG_HISTORY_MAX,
-    POST_TITLE_MAX,
     postMediaNotFound,
     type PostMetaField,
     postNeverPublished,
@@ -325,7 +320,7 @@ export interface CreatePostInput {
 export async function createPost(ctx: HttpContext | null, input: CreatePostInput, actorId: number | null): Promise<ShopPost> {
     await lockPostCreation();
     if ((await postCount()) >= MAX_SHOP_POSTS) throw postsLimit(ctx);
-    const titleFa = plain(ctx, input.title.fa, POST_TITLE_MAX, "title.fa");
+    const titleFa = plain(ctx, input.title.fa, POST_FIELD_MAX.title, "title.fa");
     if (!titleFa) throw postTitleRequired(ctx);
     const categoryIds = input.category_ids ?? [];
     const tagIds = input.tag_ids ?? [];
@@ -526,21 +521,21 @@ export async function updatePostMeta(
         if (!row) continue;
         const current = translationMeta(row);
         const next: TranslationMeta = {
-            excerpt: text(input.excerpt?.[locale], current.excerpt, POST_EXCERPT_MAX, `excerpt.${locale}`),
-            seoTitle: text(input.seo?.[locale]?.title, current.seoTitle, POST_SEO_TITLE_MAX, `seo.${locale}.title`),
+            excerpt: text(input.excerpt?.[locale], current.excerpt, POST_FIELD_MAX.excerpt, `excerpt.${locale}`),
+            seoTitle: text(input.seo?.[locale]?.title, current.seoTitle, POST_FIELD_MAX.seoTitle, `seo.${locale}.title`),
             seoDescription: text(
                 input.seo?.[locale]?.description,
                 current.seoDescription,
-                POST_SEO_DESCRIPTION_MAX,
+                POST_FIELD_MAX.seoDescription,
                 `seo.${locale}.description`,
             ),
             focusKeyword: text(
                 input.focus_keyword?.[locale],
                 current.focusKeyword,
-                POST_FOCUS_KEYWORD_MAX,
+                POST_FIELD_MAX.focusKeyword,
                 `focus_keyword.${locale}`,
             ),
-            coverAlt: text(input.cover_alt?.[locale], current.coverAlt, POST_COVER_ALT_MAX, `cover_alt.${locale}`),
+            coverAlt: text(input.cover_alt?.[locale], current.coverAlt, POST_FIELD_MAX.coverAlt, `cover_alt.${locale}`),
         };
         if (next.excerpt !== current.excerpt) changes.add("excerpt");
         if (next.seoTitle !== current.seoTitle || next.seoDescription !== current.seoDescription) changes.add("seo");
@@ -1045,7 +1040,7 @@ export async function duplicatePost(ctx: HttpContext | null, source: ShopPost, a
         await ShopPostTranslation.create({
             postId: post.id,
             locale,
-            title: `${text} ${locale === "fa" ? "(کپی)" : "(copy)"}`.slice(0, POST_TITLE_MAX),
+            title: `${text} ${locale === "fa" ? "(کپی)" : "(copy)"}`.slice(0, POST_FIELD_MAX.title),
             excerpt: row.excerpt,
             coverAlt: row.coverAlt,
         });

@@ -7,7 +7,9 @@ import { PageFieldException, PageRuleException, StaffRuleException } from "#exce
  * The fixed numbers and the error vocabulary of the blog «نوشته‌ها» (blog spec §2.3, §3.2.1, §3.4).
  * Messages live in `resources/lang/{fa,en}/messages.json` under `posts.*`. The exception classes are
  * the Pages ones (rule errors in the `{ errors: [{ code }] }` envelope, field errors in the VineJS
- * shape with `rule` + `field`); the codes are `E_POST*`.
+ * shape with `rule` + `field`); the codes are `E_POST*`. The text caps of a post's fields and its
+ * taxonomy (`POST_FIELD_MAX`, `POST_TAXONOMY_FIELD_MAX`, `POST_BULK_MAX`) are in
+ * `@raayti/composer/post`, shared with the admin's inputs.
  */
 
 /** Posts per shop, trashed ones included. */
@@ -34,40 +36,12 @@ export const MAX_CATEGORY_DEPTH = 3;
 /** Tags per shop. */
 export const MAX_POST_TAGS_PER_SHOP = 1000;
 
-/** Longest category name, description and SEO texts, in characters (`shop_post_category_translations`). */
-export const POST_CATEGORY_NAME_MAX = 80;
-export const POST_CATEGORY_DESCRIPTION_MAX = 500;
-export const POST_CATEGORY_SEO_TITLE_MAX = 120;
-export const POST_CATEGORY_SEO_DESCRIPTION_MAX = 320;
-
-/** Longest tag name, in characters (`shop_post_tag_translations.name`). */
-export const POST_TAG_NAME_MAX = 60;
-
-/** Most posts one bulk request may name. */
-export const POST_BULK_MAX = 100;
-
 /** How far ahead a publish may be scheduled, in days. */
 export const MAX_SCHEDULE_DAYS = 365;
 
 /** The actions `POST /admin/posts/bulk` runs. */
 export const POST_BULK_ACTIONS = ["trash", "restore", "delete", "publish", "unpublish", "add_category", "add_tag"] as const;
 export type PostBulkAction = (typeof POST_BULK_ACTIONS)[number];
-
-/** Longest draft title, in characters (`shop_post_translations.title`). */
-export const POST_TITLE_MAX = 160;
-
-/** Longest manual excerpt, in characters. */
-export const POST_EXCERPT_MAX = 320;
-
-/** Longest SEO title / description, in characters. */
-export const POST_SEO_TITLE_MAX = 120;
-export const POST_SEO_DESCRIPTION_MAX = 320;
-
-/** Longest focus keyword, in characters. */
-export const POST_FOCUS_KEYWORD_MAX = 80;
-
-/** Longest cover alt text, in characters. */
-export const POST_COVER_ALT_MAX = 200;
 
 /**
  * The meta a PATCH can change, by wire field name. `focus_keyword` is admin-only data; every other

@@ -9,6 +9,7 @@ import {
     postWordCount,
     type PostDocument,
     type PostNode,
+    POST_FIELD_MAX,
 } from "@raayti/composer/post";
 import { type LinkRef, linkRef, type LinkValue, refKey } from "@raayti/links";
 import { DateTime } from "luxon";
@@ -22,7 +23,6 @@ import { apiRefResolver } from "#services/composer/ref_resolver";
 import { linkStates } from "#services/links/link_service";
 import {
     MAX_SCHEDULE_DAYS,
-    POST_TITLE_MAX,
     postInvalid,
     type PostDocumentIssue,
     postNotPublishable,
@@ -216,7 +216,7 @@ export async function validateSubmittedPost(
 /** A draft title as stored: plain one-line text (422 on markup or control characters), `""` when cleared. */
 function cleanTitle(ctx: HttpContext | null, raw: string | null | undefined, locale: Locale): string {
     if (raw === null || raw === undefined) return "";
-    const result = checkPlainText(raw, { maxLength: POST_TITLE_MAX });
+    const result = checkPlainText(raw, { maxLength: POST_FIELD_MAX.title });
     if (!result.ok) throw postTextInvalid(ctx, result.code, `title.${locale}`);
     return result.value;
 }

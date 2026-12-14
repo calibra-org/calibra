@@ -1,18 +1,7 @@
+import { POST_BULK_MAX, POST_FIELD_MAX } from "@raayti/composer/post";
 import vine from "@vinejs/vine";
 
-import {
-    MAX_CATEGORIES_PER_POST,
-    MAX_PINNED_POSTS,
-    MAX_TAGS_PER_POST,
-    POST_BULK_ACTIONS,
-    POST_BULK_MAX,
-    POST_COVER_ALT_MAX,
-    POST_EXCERPT_MAX,
-    POST_FOCUS_KEYWORD_MAX,
-    POST_SEO_DESCRIPTION_MAX,
-    POST_SEO_TITLE_MAX,
-    POST_TITLE_MAX,
-} from "#services/posts/post_rules";
+import { MAX_CATEGORIES_PER_POST, MAX_PINNED_POSTS, MAX_TAGS_PER_POST, POST_BULK_ACTIONS } from "#services/posts/post_rules";
 import { adminPostVersionsView } from "#table_views/admin/post_versions";
 import { adminPostsView } from "#table_views/admin/posts";
 
@@ -45,7 +34,7 @@ const tagIds = vine.array(id()).maxLength(MAX_TAGS_PER_POST).distinct();
 /** `POST /admin/posts` (`AdminPostCreate`). */
 export const createPostValidator = vine.compile(
     vine.object({
-        title: vine.object({ fa: vine.string().trim().minLength(1).maxLength(POST_TITLE_MAX) }),
+        title: vine.object({ fa: vine.string().trim().minLength(1).maxLength(POST_FIELD_MAX.title) }),
         slug: vine.string().trim().maxLength(200).optional().nullable(),
         category_ids: categoryIds.clone().optional(),
         tag_ids: tagIds.clone().optional(),
@@ -62,8 +51,8 @@ const localeText = (max: number) =>
 
 const seoLocale = vine
     .object({
-        title: vine.string().trim().maxLength(POST_SEO_TITLE_MAX).optional().nullable(),
-        description: vine.string().trim().maxLength(POST_SEO_DESCRIPTION_MAX).optional().nullable(),
+        title: vine.string().trim().maxLength(POST_FIELD_MAX.seoTitle).optional().nullable(),
+        description: vine.string().trim().maxLength(POST_FIELD_MAX.seoDescription).optional().nullable(),
     })
     .optional();
 
@@ -71,10 +60,10 @@ const seoLocale = vine
 export const updatePostValidator = vine.compile(
     vine.object({
         slug: vine.string().trim().minLength(1).maxLength(200).optional(),
-        excerpt: localeText(POST_EXCERPT_MAX),
+        excerpt: localeText(POST_FIELD_MAX.excerpt),
         seo: vine.object({ fa: seoLocale, en: seoLocale }).optional(),
-        focus_keyword: localeText(POST_FOCUS_KEYWORD_MAX),
-        cover_alt: localeText(POST_COVER_ALT_MAX),
+        focus_keyword: localeText(POST_FIELD_MAX.focusKeyword),
+        cover_alt: localeText(POST_FIELD_MAX.coverAlt),
         noindex: vine.boolean().optional(),
         cover_media_id: id().optional().nullable(),
         og_image_id: id().optional().nullable(),
@@ -109,12 +98,12 @@ export const postDraftValidator = vine.compile(
             .object({
                 fa: vine
                     .string()
-                    .maxLength(POST_TITLE_MAX + 40)
+                    .maxLength(POST_FIELD_MAX.title + 40)
                     .optional()
                     .nullable(),
                 en: vine
                     .string()
-                    .maxLength(POST_TITLE_MAX + 40)
+                    .maxLength(POST_FIELD_MAX.title + 40)
                     .optional()
                     .nullable(),
             })
