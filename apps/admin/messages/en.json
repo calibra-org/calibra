@@ -8940,7 +8940,8 @@
             "offline": "Offline; changes are kept on this device",
             "conflict": "This post was edited somewhere else",
             "error": "Not saved",
-            "retry": "Try again"
+            "retry": "Try again",
+            "rejected": "The draft wasn't saved"
         },
         "primary": {
             "publish": "Publish…",

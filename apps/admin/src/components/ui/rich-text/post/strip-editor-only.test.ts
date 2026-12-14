@@ -1,3 +1,4 @@
+import { checkPostDocument, POST_TEXT_CAPS } from "@raayti/composer/post";
 import { describe, expect, it } from "vitest";
 
 import { stripEditorOnly } from "./strip-editor-only";
@@ -24,6 +25,18 @@ describe("stripEditorOnly", () => {
         expect(stripEditorOnly(doc(image))).toEqual(
             doc({ type: "image", attrs: { media_id: 9, alt: "لامپ", size: "small", align: "end" } }),
         );
+    });
+
+    it("cuts an image's alt text and caption to the server's caps (a library alt text runs to 512)", () => {
+        const image = {
+            type: "image",
+            attrs: { media_id: 9, alt: "آ".repeat(512), caption: "ز".repeat(400), size: "full", align: "center" },
+        };
+        const out = stripEditorOnly(doc(image));
+        const attrs = (out.content[0] as { attrs: { alt: string; caption: string } }).attrs;
+        expect(attrs.alt).toBe("آ".repeat(POST_TEXT_CAPS.alt));
+        expect(attrs.caption).toBe("ز".repeat(POST_TEXT_CAPS.caption));
+        expect(checkPostDocument(out).issues).toEqual([]);
     });
 
     it("never lets an uploading image (a blob: preview without a media id) out", () => {

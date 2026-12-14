@@ -1,9 +1,23 @@
-import { CODE_LANGUAGES, emptyPostDocument, POST_MARKS, POST_NODES, type PostDocument } from "@raayti/composer/post";
+import {
+    CODE_LANGUAGES,
+    emptyPostDocument,
+    POST_MARKS,
+    POST_NODES,
+    POST_TEXT_CAPS,
+    type PostDocument,
+} from "@raayti/composer/post";
 import { readLink } from "@raayti/links";
 import type { JSONContent } from "@tiptap/react";
 
 import { readEmbedAttrs } from "./embed-attrs";
-import { galleryProblem, readGalleryColumns, readGalleryItems, readGalleryLayout, storedGalleryItems } from "./gallery-model";
+import {
+    capText,
+    galleryProblem,
+    readGalleryColumns,
+    readGalleryItems,
+    readGalleryLayout,
+    storedGalleryItems,
+} from "./gallery-model";
 import { linkFromAddress } from "./link";
 import {
     productGridProblem,
@@ -80,14 +94,17 @@ function attrsOf(type: string, attrs: Raw): Raw | undefined {
             return compact({
                 language: (CODE_LANGUAGES as readonly unknown[]).includes(attrs.language) ? attrs.language : null,
             });
-        case "image":
+        case "image": {
+            /** Cut to the server's caps: a library alt text may be longer (512) than a post's (200). */
+            const caption = text(attrs.caption);
             return compact({
                 media_id: attrs.media_id,
-                alt: typeof attrs.alt === "string" ? attrs.alt : "",
-                caption: text(attrs.caption),
+                alt: capText(attrs.alt, POST_TEXT_CAPS.alt),
+                caption: caption === undefined ? undefined : capText(caption, POST_TEXT_CAPS.caption),
                 size: attrs.size,
                 align: attrs.align,
             });
+        }
         case "callout":
             return compact({ tone: attrs.tone, title: text(attrs.title) });
         case "button":

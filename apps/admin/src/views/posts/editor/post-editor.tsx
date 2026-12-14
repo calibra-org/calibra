@@ -249,6 +249,13 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
         server: { document: initial.document, title: { [editingLocale]: readLocalized(initial.title, editingLocale) } },
         enabled: !trashed,
         read,
+        onRejected: (error) =>
+            toast.add({
+                title: t("save.rejected"),
+                description: postErrorMessage(error),
+                timeout: 8000,
+                data: { tone: "error" },
+            }),
         save: (body) =>
             saveDraft.mutateAsync({
                 base_revision: body.base_revision,

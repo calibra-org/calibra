@@ -40,7 +40,7 @@ function isPositiveId(value: unknown): value is number {
  * (a line break is refused), but a library caption or the caption textarea can hold several, so
  * each break becomes a space.
  */
-function cut(value: unknown, max: number): string {
+export function capText(value: unknown, max: number): string {
     if (typeof value !== "string") return "";
     return Array.from(value.replace(/\s*[\r\n\u2028\u2029]+\s*/g, " "))
         .slice(0, max)
@@ -64,8 +64,8 @@ export function readGalleryItems(raw: unknown): GalleryItem[] {
         seen.add(record.media_id);
         items.push({
             media_id: record.media_id,
-            alt: cut(record.alt, POST_TEXT_CAPS.alt),
-            caption: cut(record.caption, POST_TEXT_CAPS.caption),
+            alt: capText(record.alt, POST_TEXT_CAPS.alt),
+            caption: capText(record.caption, POST_TEXT_CAPS.caption),
         });
     }
     return items;
@@ -119,8 +119,8 @@ export function galleryReducer(items: readonly GalleryItem[], action: GalleryAct
                 seen.add(media.id);
                 next.push({
                     media_id: media.id,
-                    alt: cut(media.alt ?? "", POST_TEXT_CAPS.alt),
-                    caption: cut(media.caption ?? "", POST_TEXT_CAPS.caption),
+                    alt: capText(media.alt ?? "", POST_TEXT_CAPS.alt),
+                    caption: capText(media.caption ?? "", POST_TEXT_CAPS.caption),
                 });
             }
             return next.length === items.length ? items : next;
@@ -147,8 +147,10 @@ export function galleryReducer(items: readonly GalleryItem[], action: GalleryAct
                 if (item.media_id !== action.mediaId) return item;
                 const updated = {
                     ...item,
-                    ...(action.patch.alt === undefined ? {} : { alt: cut(action.patch.alt, POST_TEXT_CAPS.alt) }),
-                    ...(action.patch.caption === undefined ? {} : { caption: cut(action.patch.caption, POST_TEXT_CAPS.caption) }),
+                    ...(action.patch.alt === undefined ? {} : { alt: capText(action.patch.alt, POST_TEXT_CAPS.alt) }),
+                    ...(action.patch.caption === undefined
+                        ? {}
+                        : { caption: capText(action.patch.caption, POST_TEXT_CAPS.caption) }),
                 };
                 if (updated.alt === item.alt && updated.caption === item.caption) return item;
                 changed = true;

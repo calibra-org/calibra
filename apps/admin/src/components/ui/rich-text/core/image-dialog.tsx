@@ -29,6 +29,19 @@ export interface ImageDetailsDialogProps {
     onClose: () => void;
     /** The text direction: names the logical places (start = right in Persian). */
     dir: "ltr" | "rtl";
+    /** The longest alt text and caption the preset stores (the post's server caps); a longer seed is cut. */
+    caps?: ImageTextCaps;
+}
+
+/** Character caps on an image's alt text and caption. */
+export interface ImageTextCaps {
+    alt: number;
+    caption: number;
+}
+
+/** `value` cut to `max` characters (whole code points), or as is without a cap. */
+function capped(value: string, max: number | undefined): string {
+    return max === undefined ? value : Array.from(value).slice(0, max).join("");
 }
 
 /**
@@ -37,13 +50,17 @@ export interface ImageDetailsDialogProps {
  * optional. Opened when a picked image is inserted, from the image's bubble menu, and from the
  * «متن جایگزین ندارد» chip an uploaded image carries until it has one.
  */
-export function ImageDetailsDialog({ open, mode, initial, onSubmit, onClose, dir }: ImageDetailsDialogProps) {
+export function ImageDetailsDialog({ open, mode, initial, onSubmit, onClose, dir, caps }: ImageDetailsDialogProps) {
     const t = useTranslations("RichTextEditor");
     const altId = useId();
     const altHelpId = useId();
     const altErrorId = useId();
     const captionId = useId();
-    const [details, setDetails] = useState(initial);
+    const [details, setDetails] = useState(() => ({
+        ...initial,
+        alt: capped(initial.alt, caps?.alt),
+        caption: capped(initial.caption, caps?.caption),
+    }));
     const [missingAlt, setMissingAlt] = useState(false);
     const formId = useId();
 
@@ -94,6 +111,7 @@ export function ImageDetailsDialog({ open, mode, initial, onSubmit, onClose, dir
                             dir="auto"
                             autoComplete="off"
                             value={details.alt}
+                            maxLength={caps?.alt}
                             aria-required="true"
                             aria-invalid={missingAlt || undefined}
                             aria-describedby={missingAlt ? altErrorId : altHelpId}
@@ -121,6 +139,7 @@ export function ImageDetailsDialog({ open, mode, initial, onSubmit, onClose, dir
                             dir="auto"
                             rows={2}
                             value={details.caption}
+                            maxLength={caps?.caption}
                             onChange={(event) => setDetails((current) => ({ ...current, caption: event.target.value }))}
                         />
                     </div>

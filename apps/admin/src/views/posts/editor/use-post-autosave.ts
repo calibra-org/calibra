@@ -63,6 +63,11 @@ export interface UsePostAutosaveOptions {
     read: () => DraftSnapshot;
     save: (body: DraftSaveBody) => Promise<DraftSaveResult>;
     onSaved?: (result: DraftSaveResult) => void;
+    /**
+     * A save the server refused for good (a 4xx other than a stale revision, such as a 422 over a
+     * cap): autosave waits for «تلاش دوباره», and the screen says why.
+     */
+    onRejected?: (error: unknown) => void;
     storage?: CrashBufferStore;
 }
 
@@ -210,8 +215,12 @@ export function usePostAutosave(options: UsePostAutosaveOptions): PostAutosave {
                 if (kind === "conflict") {
                     conflictRef.current = staleInfo(error);
                     setConflict(conflictRef.current);
-                } else if (!unmounted.current && (kind === "offline" || retriable(error))) {
-                    retryTimer.current = setTimeout(() => void runRef.current(), retryDelay(stateRef.current.attempt));
+                } else if (kind === "offline" || retriable(error)) {
+                    if (!unmounted.current) {
+                        retryTimer.current = setTimeout(() => void runRef.current(), retryDelay(stateRef.current.attempt));
+                    }
+                } else {
+                    optionsRef.current.onRejected?.(error);
                 }
             }
         })();

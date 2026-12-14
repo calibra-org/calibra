@@ -1,6 +1,6 @@
 "use client";
 
-import { embedPageUrl, type EmbedTarget, postReadingMinutes, type PostDocument } from "@raayti/composer/post";
+import { embedPageUrl, type EmbedTarget, POST_TEXT_CAPS, postReadingMinutes, type PostDocument } from "@raayti/composer/post";
 import { OverlayTarget } from "@raayti/panel-kit/motion";
 import { type Editor, useEditor, useEditorState } from "@tiptap/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -91,6 +91,9 @@ export interface PostBodyEditorProps {
     /** How many images are still uploading or importing changed (the screen holds publish, preview and leave on it). */
     onUploadsChange?: (count: number) => void;
 }
+
+/** The server's caps on an image's alt text and caption (a library alt text may run to 512). */
+const IMAGE_TEXT_CAPS = { alt: POST_TEXT_CAPS.alt, caption: POST_TEXT_CAPS.caption } as const;
 
 /** The post body's text box: room at its logical start for the block gutter (`globals.css`). */
 const POST_BODY_CLASS = "post-body";
@@ -509,6 +512,7 @@ export function PostBodyEditor({
                 blocks={blocks}
                 tools={tools}
                 imageSrc={imageSrc}
+                imageTextCaps={IMAGE_TEXT_CAPS}
                 footer={footer}
                 readOnly={readOnly}
                 toolbarCollapsed={focusMode}

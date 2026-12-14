@@ -234,7 +234,8 @@ describe("usePostAutosave", () => {
 
     it("goes offline on a network error and retries with backoff", async () => {
         const { save, calls } = controlledSave();
-        const view = mount({ save });
+        const onRejected = vi.fn();
+        const view = mount({ save, onRejected });
         view.type("a");
         act(() => vi.advanceTimersByTime(1500));
         calls[0]!.reject(new TypeError("Failed to fetch"));
@@ -253,6 +254,7 @@ describe("usePostAutosave", () => {
         calls[2]!.resolve({ revision: 4, saved_at: null });
         await flushPromises();
         expect(view.handle.current!.state).toMatchObject({ status: "saved", attempt: 0 });
+        expect(onRejected).not.toHaveBeenCalled();
         view.unmount();
     });
 
@@ -270,14 +272,17 @@ describe("usePostAutosave", () => {
         view.unmount();
     });
 
-    it("waits for the operator after a refused (4xx) save", async () => {
+    it("waits for the operator after a refused (4xx) save, and reports why", async () => {
         const { save, calls } = controlledSave();
-        const view = mount({ save });
+        const onRejected = vi.fn();
+        const view = mount({ save, onRejected });
         view.type("a");
         act(() => vi.advanceTimersByTime(1500));
         calls[0]!.reject(new ProxyError("invalid", 422, { errors: [{ code: "E_POST_INVALID", message: "x" }] }));
         await flushPromises();
         expect(view.handle.current!.state.status).toBe("error");
+        expect(onRejected).toHaveBeenCalledTimes(1);
+        expect(onRejected.mock.calls[0]![0]).toBeInstanceOf(ProxyError);
         act(() => vi.advanceTimersByTime(60_000));
         expect(save).toHaveBeenCalledTimes(1);
         act(() => view.handle.current!.retry());

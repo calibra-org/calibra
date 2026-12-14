@@ -25,7 +25,7 @@ import { cn } from "#/lib/utils";
 import { BubbleMenus } from "./bubble-menus";
 import { RichTextUiContext } from "./context";
 import type { EditorKeyHandlers } from "./extensions";
-import { type ImageDetails, ImageDetailsDialog } from "./image-dialog";
+import { type ImageDetails, ImageDetailsDialog, type ImageTextCaps } from "./image-dialog";
 import { findUploadedImage, type ImageAttrs, imageFilesOf, insertImage, pendingUploads } from "./image-node";
 import type { LinkCodec } from "./link-codec";
 import { DEFAULT_IMAGE_ALIGN, DEFAULT_IMAGE_SIZE } from "./model";
@@ -158,6 +158,8 @@ export interface EditorFrameProps {
     tools?: readonly ToolbarBlock[];
     /** The address of an image that stores only a media id (see `RichTextUi.imageSrc`). */
     imageSrc?: (attrs: Record<string, unknown>) => string | null;
+    /** Caps on an image's alt text and caption (the post's server caps); none for the description. */
+    imageTextCaps?: ImageTextCaps;
     /** Extra facts in the footer after the word count (the post's reading time). */
     footer?: (counts: { words: number; characters: number }) => ReactNode;
     /** The text can't change (a trashed post): the toolbar stays disabled. */
@@ -198,6 +200,7 @@ export function EditorFrame({
     blocks,
     tools,
     imageSrc,
+    imageTextCaps,
     footer,
     readOnly = false,
     toolbarCollapsed = false,
@@ -487,6 +490,7 @@ export function EditorFrame({
                         open={open}
                         mode={target.mode === "insert" ? "insert" : "edit"}
                         initial={target.initial}
+                        caps={imageTextCaps}
                         dir={dir}
                         onClose={() => setDetails(null)}
                         onSubmit={(next) => submitDetails(target, next)}
