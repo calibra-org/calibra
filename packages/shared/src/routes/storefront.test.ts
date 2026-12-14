@@ -26,4 +26,21 @@ describe("the storefront route table", () => {
         expect(findRoute(all, "/blog/my-post")?.route.template).toBe("/blog/:id");
         expect(findRoute(all, "/blog")?.route.template).toBe("/blog");
     });
+
+    it("declares the category and tag archives with their later pages", () => {
+        expect(routes.blogCategory.generate({ id: "موبایل" })).toBe(`/blog/category/${encodeURIComponent("موبایل")}`);
+        expect(routes.blogCategoryPage.generate({ id: "phones", page: 2 })).toBe("/blog/category/phones/page/2");
+        expect(routes.blogTag.generate({ id: "iphone" })).toBe("/blog/tag/iphone");
+        expect(routes.blogTagPage.generate({ id: "iphone", page: 3 })).toBe("/blog/tag/iphone/page/3");
+        expect(routes.blogCategory.directory).toBe("/blog/category/[id]");
+        expect(routes.blogTagPage.directory).toBe("/blog/tag/[id]/page/[page]");
+    });
+
+    it("matches an archive path to its archive, never a post", () => {
+        const all = flattenRoutes(routes);
+        expect(findRoute(all, "/blog/category/phones")?.route.template).toBe("/blog/category/:id");
+        expect(findRoute(all, "/blog/category/phones/page/2")?.route.template).toBe("/blog/category/:id/page/:page");
+        expect(findRoute(all, "/blog/tag/iphone")?.route.template).toBe("/blog/tag/:id");
+        expect(findRoute(all, "/blog/tag/iphone/page/3")?.route.template).toBe("/blog/tag/:id/page/:page");
+    });
 });

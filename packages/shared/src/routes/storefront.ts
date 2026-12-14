@@ -33,6 +33,12 @@ export function createShopRoutes(options?: RouteOptions) {
         post: route("/blog/:id"),
         /** A post's draft preview (`?t=` token); the proxy renders it from the `blog/preview/[id]` folder. */
         postPreview: route("/blog/_preview/:id"),
+        /** A blog category's archive by its slug (the folder takes the id the proxy rewrites the slug to). */
+        blogCategory: route("/blog/category/:id"),
+        blogCategoryPage: route("/blog/category/:id/page/:page"),
+        /** A blog tag's archive by its slug (the folder takes the id, like `blogCategory`). */
+        blogTag: route("/blog/tag/:id"),
+        blogTagPage: route("/blog/tag/:id/page/:page"),
         cart: route("/cart"),
         checkout: {
             start: route("/checkout"),
