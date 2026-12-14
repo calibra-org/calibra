@@ -352,4 +352,19 @@ describe("PostEditor", () => {
         });
         expect(document.querySelector("[data-testid=post-shortcuts]")).not.toBeNull();
     });
+
+    it("opens the shortcuts with the Persian layout's ؟ too, but not from a text field", async () => {
+        await render();
+        const field = document.createElement("input");
+        document.body.append(field);
+        await act(async () => {
+            field.dispatchEvent(new KeyboardEvent("keydown", { key: "؟", bubbles: true }));
+        });
+        expect(document.querySelector("[data-testid=post-shortcuts]")).toBeNull();
+        await act(async () => {
+            document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "؟", bubbles: true }));
+        });
+        expect(document.querySelector("[data-testid=post-shortcuts]")).not.toBeNull();
+        field.remove();
+    });
 });

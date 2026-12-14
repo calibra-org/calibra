@@ -66,9 +66,12 @@ export function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenC
     );
 }
 
-/** True when `?` should open the sheet: not typed into a field, the title or the post body. */
+/**
+ * True when `?` should open the sheet: not typed into a field, the title or the post body. The
+ * Persian layout puts «؟» on the same key, so it counts too.
+ */
 export function isHelpKey(event: KeyboardEvent): boolean {
-    if (event.key !== "?" || event.metaKey || event.ctrlKey || event.altKey) return false;
+    if ((event.key !== "?" && event.key !== "؟") || event.metaKey || event.ctrlKey || event.altKey) return false;
     const target = event.target;
     if (!(target instanceof HTMLElement)) return true;
     if (target.isContentEditable) return false;
