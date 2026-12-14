@@ -240,6 +240,17 @@ async function assertRows(table: string, ids: readonly number[], fail: () => Err
     if (new Set(rows.map((row) => Number(row.id))).size !== new Set(ids).size) throw fail();
 }
 
+/** Pinned posts of the shop, the trash left out (the {@link MAX_PINNED_POSTS} cap counts these). */
+export async function pinnedPostCount(): Promise<number> {
+    const row = await ShopPost.query()
+        .where("tenant_id", tenant())
+        .where("pinned", true)
+        .whereNull("deleted_at")
+        .count("* as total")
+        .first();
+    return Number(row?.$extras.total ?? 0);
+}
+
 /** Category and tag ids per post (sorted). */
 export async function taxonomyOf(postIds: readonly number[]): Promise<Map<number, { categoryIds: number[]; tagIds: number[] }>> {
     const out = new Map<number, { categoryIds: number[]; tagIds: number[] }>(
@@ -584,15 +595,7 @@ export async function updatePostMeta(
 
     if (input.pinned !== undefined && input.pinned !== post.pinned) {
         changes.add("pinned");
-        if (input.pinned) {
-            const row = await ShopPost.query()
-                .where("tenant_id", tenant())
-                .where("pinned", true)
-                .whereNull("deleted_at")
-                .count("* as total")
-                .first();
-            if (Number(row?.$extras.total ?? 0) >= MAX_PINNED_POSTS) throw pinLimit(ctx);
-        }
+        if (input.pinned && (await pinnedPostCount()) >= MAX_PINNED_POSTS) throw pinLimit(ctx);
     }
 
     assertCanAffectLive(ctx, post, changes);

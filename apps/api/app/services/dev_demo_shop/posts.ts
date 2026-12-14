@@ -25,7 +25,8 @@ import {
     validateSubmittedPost,
     writePostDraft,
 } from "#services/posts/post_document_service";
-import { createPost, loadPostDetail, translationOf } from "#services/posts/post_service";
+import { MAX_PINNED_POSTS } from "#services/posts/post_rules";
+import { createPost, loadPostDetail, pinnedPostCount, translationOf } from "#services/posts/post_service";
 import { createCategory, createTag } from "#services/posts/post_taxonomy_service";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
@@ -305,7 +306,10 @@ async function demoAuthors(): Promise<{ owner: number | null; staff: number | nu
     return { owner: owner ? Number(owner.id) : null, staff: staff ? Number(staff.id) : null };
 }
 
-/** Writes a post's meta as the spec says: excerpt, SEO, cover, author, taxonomy, pin. */
+/**
+ * Writes a post's meta as the spec says: excerpt, SEO, cover, author, taxonomy, pin. A shop that
+ * already has {@link MAX_PINNED_POSTS} pinned posts keeps them, and the demo post stays unpinned.
+ */
 async function applyMeta(
     post: ShopPost,
     spec: DemoPostSpec,
@@ -346,7 +350,7 @@ async function applyMeta(
     post.authorUserId = authorId === null ? null : authorId;
     post.primaryCategoryId = taxonomy.categoryIds[0] === undefined ? null : taxonomy.categoryIds[0];
     post.deletedAt = null;
-    if (spec.pinned && !post.pinned) {
+    if (spec.pinned && !post.pinned && (await pinnedPostCount()) < MAX_PINNED_POSTS) {
         const row = (await trx
             .from("shop_posts")
             .where("tenant_id", tenant())

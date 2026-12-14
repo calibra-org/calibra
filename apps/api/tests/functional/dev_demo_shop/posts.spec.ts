@@ -8,6 +8,7 @@ import { DateTime } from "luxon";
 import DevDemoPosts from "#commands/dev_demo_posts";
 import ProductImage from "#models/product_image";
 import { DEMO_POST_CATEGORY_SLUGS, DEMO_POST_SLUGS, DEMO_POST_TAG_SLUGS } from "#services/dev_demo_shop/posts";
+import { MAX_PINNED_POSTS } from "#services/posts/post_rules";
 import { createImage, createOwner } from "#tests/helpers/composer";
 import { createMember } from "#tests/helpers/members";
 import { insertBarePosts, insertPostCategory, insertPostTag } from "#tests/helpers/posts";
@@ -157,6 +158,21 @@ test.group("dev:demo-posts", (group) => {
         const second = await run();
         assert.equal(second.exitCode ?? 0, 0);
         assert.deepEqual(await snapshot(), before);
+    });
+
+    test("leaves the demo post unpinned when the shop already pins the most posts it may", async ({ assert }) => {
+        await createOwner();
+        await seedCatalog();
+        await insertBarePosts(MAX_PINNED_POSTS, { pinned: true, prefix: "merchant-pin" });
+
+        const command = await run();
+        assert.equal(command.exitCode ?? 0, 0);
+
+        const guide = (await demoPosts()).find((row) => row.slug === "phone-buying-guide-1405")!;
+        assert.isFalse(guide.pinned);
+        assert.isNull(guide.pin_position);
+        const pinned = await admin().from("shop_posts").where("tenant_id", TEST_TENANT_ID).where("pinned", true).count("* as n");
+        assert.equal(Number(pinned[0]!.n), MAX_PINNED_POSTS);
     });
 
     test("--replace deletes exactly the demo rows and seeds them again", async ({ assert }) => {
