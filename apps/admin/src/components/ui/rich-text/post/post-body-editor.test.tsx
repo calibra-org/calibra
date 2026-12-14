@@ -29,6 +29,9 @@ let root: Root;
 
 beforeEach(() => {
     Element.prototype.scrollIntoView ??= () => undefined;
+    /** jsdom lays nothing out; ProseMirror measures ranges when it scrolls the selection into view. */
+    Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect ??= () => new DOMRect();
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -106,5 +109,25 @@ describe("PostBodyEditor focus mode", () => {
 
         type(cite()!, "");
         expect(handle.current!.getDocument().content?.[0]).not.toHaveProperty("attrs");
+    });
+
+    it("pastes plain text through the post's paste rules (Arabic letters and digits fixed)", async () => {
+        const readText = vi.fn().mockResolvedValue("قيمت 120 هزار");
+        Object.defineProperty(navigator, "clipboard", { value: { readText }, configurable: true });
+        const handle = await mount({ type: "doc", content: [paragraph()] } as PostDocument);
+        const more = container.querySelector<HTMLButtonElement>(`button[aria-label="${fa.RichTextEditor.more}"]`)!;
+        await act(async () => {
+            more.click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        const item = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find((row) =>
+            row.textContent?.startsWith(fa.RichTextEditor.pastePlain),
+        )!;
+        await act(async () => {
+            item.click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(readText).toHaveBeenCalled();
+        expect(JSON.stringify(handle.current!.getDocument())).toContain("قیمت ۱۲۰ هزار");
     });
 });

@@ -90,6 +90,26 @@ describe("post paste: remote images", () => {
         expect(settled).toEqual([{ imported: 1, failed: 2 }]);
     });
 
+    it("makes a web page figure's caption the image's caption", async () => {
+        let land: (source: { url: string; width: number; height: number; id: number }) => void = () => undefined;
+        const importImage = vi.fn(() => new Promise<never>((resolve) => (land = resolve as never)));
+        const { ref } = handlers({ importImage });
+        const editor = testEditor({ type: "doc", content: [paragraph()] } as never, { paste: ref });
+
+        paste(
+            editor,
+            '<p>الف</p><figure class="wp-block-image"><img src="https://a.test/p.jpg" alt="گوشی"><figcaption class="c">نمای  پشت</figcaption></figure>',
+        );
+        expect(editor.state.doc.textContent).not.toContain("نمای");
+        land({ url: "https://media.test/p.webp", width: 10, height: 10, id: 5 });
+        await flush();
+
+        expect(postDocument(editor).content).toContainEqual({
+            type: "image",
+            attrs: { media_id: 5, alt: "گوشی", caption: "نمای پشت", size: "full", align: "center" },
+        });
+    });
+
     it("keeps a library image copied inside the editor without importing it", () => {
         const { ref } = handlers();
         const editor = testEditor({ type: "doc", content: [paragraph()] } as never, { paste: ref });

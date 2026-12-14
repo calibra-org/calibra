@@ -1,4 +1,4 @@
-import { POST_LIST_MAX_DEPTH } from "@raayti/composer/post";
+import { POST_LIST_MAX_DEPTH, POST_TEXT_CAPS } from "@raayti/composer/post";
 
 import { cleanPastedHtmlWith, isEditorCopy } from "#/components/ui/rich-text/core/paste";
 
@@ -15,6 +15,8 @@ const NARROW_CONTAINERS = "li, td, th, blockquote";
  * - Remote images stay (`http(s)` only, with their alt text) and move out to the top level, right
  *   after the block they sat in, because a post image is a top-level block; the editor's paste
  *   then imports each through the media library and drops the ones that fail.
+ * - A `<figure>`'s `<figcaption>` becomes its image's caption (`<figure><img><figcaption>`, which
+ *   the image node reads), instead of a loose paragraph after the image.
  * - A heading inside a list item, table cell or quote becomes a bold paragraph: those hold only
  *   paragraphs and lists in a post.
  * - Lists nested deeper than `POST_LIST_MAX_DEPTH` are flattened into the deepest allowed
@@ -26,14 +28,48 @@ const NARROW_CONTAINERS = "li, td, th, blockquote";
  */
 export function cleanPostPastedHtml(html: string): string {
     if (isEditorCopy(html)) return html;
-    const cleaned = cleanPastedHtmlWith(html, { images: "remote" });
+    const { html: uncaptioned, captions } = takeFigureCaptions(html);
+    const cleaned = cleanPastedHtmlWith(uncaptioned, { images: "remote" });
     const body = new DOMParser().parseFromString(cleaned, "text/html").body;
     hoistImages(body);
+    captionImages(body, captions);
     demoteNestedHeadings(body);
     flattenDeepLists(body);
     unwrapLinkUnderline(body);
     wrapLooseText(body);
     return body.innerHTML;
+}
+
+/**
+ * Lifts every `<figure>`'s caption off the pasted HTML, keyed by its image's address (the shared
+ * cleaning unwraps figures, which would leave the caption as loose text after the image). HTML
+ * without a `<figcaption>` passes through as it came, so Word's conditional comments stay intact.
+ */
+function takeFigureCaptions(html: string): { html: string; captions: Map<string, string> } {
+    const captions = new Map<string, string>();
+    if (!/<figcaption[\s>]/i.test(html)) return { html, captions };
+    const body = new DOMParser().parseFromString(html, "text/html").body;
+    for (const caption of Array.from(body.querySelectorAll("figure figcaption"))) {
+        const src = caption.closest("figure")?.querySelector("img")?.getAttribute("src")?.trim();
+        const text = (caption.textContent ?? "").replace(/\s+/g, " ").trim();
+        if (src && text !== "" && !captions.has(src)) captions.set(src, text.slice(0, POST_TEXT_CAPS.caption));
+        caption.remove();
+    }
+    return { html: body.innerHTML, captions };
+}
+
+/** Wraps each top-level image that had a caption in `<figure><img><figcaption>…</figcaption></figure>`. */
+function captionImages(root: Element, captions: ReadonlyMap<string, string>): void {
+    if (captions.size === 0) return;
+    for (const image of Array.from(root.querySelectorAll(":scope > img"))) {
+        const caption = captions.get(image.getAttribute("src") ?? "");
+        if (caption === undefined) continue;
+        const figure = root.ownerDocument.createElement("figure");
+        const figcaption = root.ownerDocument.createElement("figcaption");
+        figcaption.textContent = caption;
+        image.replaceWith(figure);
+        figure.append(image, figcaption);
+    }
 }
 
 /** Google Docs underlines every link with a span (now `<u>`); a link is underlined already. */

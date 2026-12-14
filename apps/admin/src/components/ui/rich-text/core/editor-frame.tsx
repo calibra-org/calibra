@@ -347,12 +347,19 @@ export function EditorFrame({
             .run();
     };
 
+    /**
+     * «چسباندن بدون قالب»: the clipboard's text as paragraphs, through the editor's own paste
+     * pipeline, so a preset's paste rules run on it too (the post's typography fixes). The event
+     * carries no clipboard data, so a lone video address stays text.
+     */
     const pastePlain = useCallback(async () => {
         if (editor === null) return;
         try {
             const text = await navigator.clipboard.readText();
             const html = plainTextToHtml(text);
-            if (html !== "") editor.chain().focus().insertContent(html).run();
+            if (html === "") return;
+            editor.commands.focus();
+            editor.view.pasteHTML(html, new Event("paste") as ClipboardEvent);
         } catch {
             toast.add({ title: t("pastePlainBlocked"), timeout: 5000, data: { tone: "info" } });
         }

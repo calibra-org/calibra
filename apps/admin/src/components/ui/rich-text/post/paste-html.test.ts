@@ -39,8 +39,7 @@ describe("cleanPostPastedHtml", () => {
             [
                 "<h2>چرا این گوشی؟</h2>",
                 '<p>در این <a href="https://shop.example/blog/x">نوشته</a> و <a href="mailto:hi@example.com">ایمیل</a> و اسکریپت می‌خوانید.</p>',
-                '<img src="https://cdn.example.com/uploads/phone.jpg" alt="نمای پشت گوشی">',
-                "<p>نمای پشت</p>",
+                '<figure><img src="https://cdn.example.com/uploads/phone.jpg" alt="نمای پشت گوشی"><figcaption>نمای پشت</figcaption></figure>',
                 "<ul><li>یک<ul><li>دو<ul><li>سه<ul><li>چهار</li><li>پنج</li><li>شش</li></ul></li></ul></li></ul></li></ul>",
                 "<blockquote><p><strong>نقل مهم</strong></p><p>متن نقل</p></blockquote>",
                 "<pre><code>const a = 1;</code></pre>",
