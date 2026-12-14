@@ -14,6 +14,7 @@ import type { Locale } from "@raayti/shared/i18n";
 
 import enBazaarAccount from "../../../messages/bazaar/en/account.json";
 import enBazaarAuth from "../../../messages/bazaar/en/auth.json";
+import enBazaarBlog from "../../../messages/bazaar/en/blog.json";
 import enBazaarCart from "../../../messages/bazaar/en/cart.json";
 import enBazaarCatalog from "../../../messages/bazaar/en/catalog.json";
 import enBazaarCheckout from "../../../messages/bazaar/en/checkout.json";
@@ -24,6 +25,7 @@ import enBazaarPdp from "../../../messages/bazaar/en/pdp.json";
 import enBazaarShell from "../../../messages/bazaar/en/shell.json";
 import faBazaarAccount from "../../../messages/bazaar/fa/account.json";
 import faBazaarAuth from "../../../messages/bazaar/fa/auth.json";
+import faBazaarBlog from "../../../messages/bazaar/fa/blog.json";
 import faBazaarCart from "../../../messages/bazaar/fa/cart.json";
 import faBazaarCatalog from "../../../messages/bazaar/fa/catalog.json";
 import faBazaarCheckout from "../../../messages/bazaar/fa/checkout.json";
@@ -92,6 +94,7 @@ const BAZAAR: Record<Locale, Record<BazaarMessageArea, Catalog>> = {
         account: enBazaarAccount,
         auth: enBazaarAuth,
         pages: enBazaarPages,
+        blog: enBazaarBlog,
     },
     fa: {
         common: faBazaarCommon,
@@ -104,6 +107,7 @@ const BAZAAR: Record<Locale, Record<BazaarMessageArea, Catalog>> = {
         account: faBazaarAccount,
         auth: faBazaarAuth,
         pages: faBazaarPages,
+        blog: faBazaarBlog,
     },
 };
 

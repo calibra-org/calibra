@@ -1100,5 +1100,21 @@
     "ContentPage": {
         "updated": "Last updated {date}",
         "toc": "On this page"
+    },
+    "Blog": {
+        "body": {
+            "table": "Table",
+            "anchor": "Link to “{heading}”",
+            "toc": "In this post",
+            "videoOn": "Video on {provider}",
+            "watchOn": "Watch the video on {provider}",
+            "seeAll": "See all",
+            "callout": {
+                "info": "Note",
+                "tip": "Tip",
+                "warning": "Warning",
+                "danger": "Important"
+            }
+        }
     }
 }

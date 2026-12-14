@@ -1,0 +1,22 @@
+{
+    "body": {
+        "table": "جدول",
+        "anchor": "پیوند به «{heading}»",
+        "toc": "در این نوشته",
+        "playVideo": "پخش ویدیو",
+        "videoOn": "ویدیو در {provider}",
+        "openOn": "دیدن در {provider}",
+        "zoomImage": "بزرگ‌نمایی تصویر {index} از {count}",
+        "imageOf": "تصویر {index} از {count}",
+        "gallery": "گالری تصاویر",
+        "pause": "توقف نمایش خودکار",
+        "play": "پخش نمایش خودکار",
+        "seeAll": "مشاهدهٔ همه",
+        "callout": {
+            "info": "نکته",
+            "tip": "ترفند",
+            "warning": "هشدار",
+            "danger": "مهم"
+        }
+    }
+}

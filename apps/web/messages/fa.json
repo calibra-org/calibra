@@ -1100,5 +1100,21 @@
     "ContentPage": {
         "updated": "آخرین به‌روزرسانی: {date}",
         "toc": "در این صفحه"
+    },
+    "Blog": {
+        "body": {
+            "table": "جدول",
+            "anchor": "پیوند به «{heading}»",
+            "toc": "در این نوشته",
+            "videoOn": "ویدیو در {provider}",
+            "watchOn": "دیدن ویدیو در {provider}",
+            "seeAll": "مشاهدهٔ همه",
+            "callout": {
+                "info": "نکته",
+                "tip": "ترفند",
+                "warning": "هشدار",
+                "danger": "مهم"
+            }
+        }
     }
 }

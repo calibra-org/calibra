@@ -14,6 +14,7 @@ export const BAZAAR_MESSAGE_AREAS = [
     "account",
     "auth",
     "pages",
+    "blog",
 ] as const;
 
 export type BazaarMessageArea = (typeof BAZAAR_MESSAGE_AREAS)[number];

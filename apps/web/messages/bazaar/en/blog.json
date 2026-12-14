@@ -1,0 +1,22 @@
+{
+    "body": {
+        "table": "Table",
+        "anchor": "Link to “{heading}”",
+        "toc": "In this post",
+        "playVideo": "Play video",
+        "videoOn": "Video on {provider}",
+        "openOn": "Watch on {provider}",
+        "zoomImage": "Enlarge image {index} of {count}",
+        "imageOf": "Image {index} of {count}",
+        "gallery": "Image gallery",
+        "pause": "Pause autoplay",
+        "play": "Play autoplay",
+        "seeAll": "See all",
+        "callout": {
+            "info": "Note",
+            "tip": "Tip",
+            "warning": "Warning",
+            "danger": "Important"
+        }
+    }
+}
