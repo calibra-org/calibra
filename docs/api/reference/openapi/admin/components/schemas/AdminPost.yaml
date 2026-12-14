@@ -1,0 +1,46 @@
+title: AdminPost
+description: >
+    A post for the editor: the summary plus the draft body and its revision, the meta (excerpt, SEO,
+    focus keyword, cover alt, OG image), the author, old slugs, the live version's summary and the
+    shop's limit.
+allOf:
+    - $ref: "./AdminPostSummary.yaml"
+    - type: object
+      required:
+          [document, revision, excerpt, seo, focus_keyword, cover_alt, og_image_id, og_image_url, author, old_slugs, live, limits]
+      properties:
+          document: { $ref: "../../../storefront/components/schemas/PostDocument.yaml" }
+          revision: { type: integer, description: "The draft revision (optimistic concurrency for draft saves)." }
+          excerpt: { $ref: "./AdminPostLocalizedText.yaml" }
+          seo: { $ref: "./AdminPostSeo.yaml" }
+          focus_keyword: { $ref: "./AdminPostLocalizedText.yaml" }
+          cover_alt: { $ref: "./AdminPostLocalizedText.yaml" }
+          og_image_id: { type: [integer, "null"] }
+          og_image_url: { type: [string, "null"] }
+          author:
+              type: [object, "null"]
+              required: [id, name]
+              properties:
+                  id: { type: integer }
+                  name: { type: string }
+          old_slugs:
+              type: array
+              description: Old slugs, newest first (each redirects to the post; at most 3).
+              items: { type: string }
+          live:
+              type: [object, "null"]
+              description: The live version, when the post was ever published.
+              required: [version_id, number, title, published_at, reading_minutes, word_count]
+              properties:
+                  version_id: { type: integer }
+                  number: { type: integer }
+                  title: { $ref: "../../../storefront/components/schemas/ComposerLocalizedText.yaml" }
+                  published_at: { type: string, format: date-time }
+                  reading_minutes: { type: integer }
+                  word_count: { type: integer }
+          limits:
+              type: object
+              required: [max_posts, used]
+              properties:
+                  max_posts: { type: integer }
+                  used: { type: integer }

@@ -1,0 +1,47 @@
+title: AdminPostUpdate
+type: object
+description: >
+    Meta only; the body and title are draft content, written by the draft save. On a live or
+    scheduled post, every field but `focus_keyword` needs `posts.publish` (admin and up) to change;
+    `pinned` needs it on any post (403 `E_FORBIDDEN_CAPABILITY`). English values are kept only while
+    the post has an English draft title. A changed slug keeps the old one as a redirect (at most 3).
+    A `primary_category_id` outside the categories joins them; `category_ids` without the current
+    primary clears it.
+properties:
+    slug: { type: string, minLength: 1, maxLength: 200 }
+    excerpt:
+        type: object
+        properties:
+            fa: { type: [string, "null"], maxLength: 320 }
+            en: { type: [string, "null"], maxLength: 320 }
+    seo:
+        type: object
+        properties:
+            fa:
+                type: object
+                properties:
+                    title: { type: [string, "null"], maxLength: 120 }
+                    description: { type: [string, "null"], maxLength: 320 }
+            en:
+                type: object
+                properties:
+                    title: { type: [string, "null"], maxLength: 120 }
+                    description: { type: [string, "null"], maxLength: 320 }
+    focus_keyword:
+        type: object
+        properties:
+            fa: { type: [string, "null"], maxLength: 80 }
+            en: { type: [string, "null"], maxLength: 80 }
+    cover_alt:
+        type: object
+        properties:
+            fa: { type: [string, "null"], maxLength: 200 }
+            en: { type: [string, "null"], maxLength: 200 }
+    noindex: { type: boolean }
+    cover_media_id: { type: [integer, "null"] }
+    og_image_id: { type: [integer, "null"] }
+    author_user_id: { type: [integer, "null"], description: "A live member of this shop." }
+    primary_category_id: { type: [integer, "null"] }
+    category_ids: { type: array, maxItems: 5, uniqueItems: true, items: { type: integer } }
+    tag_ids: { type: array, maxItems: 20, uniqueItems: true, items: { type: integer } }
+    pinned: { type: boolean, description: "A newly pinned post goes last; at most 50 (422 `E_POSTS_PIN_LIMIT`)." }

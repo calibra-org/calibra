@@ -1,0 +1,24 @@
+title: AdminPostCreate
+type: object
+required: [title]
+properties:
+    title:
+        type: object
+        required: [fa]
+        properties:
+            fa: { type: string, minLength: 1, maxLength: 160 }
+    slug:
+        type: [string, "null"]
+        maxLength: 200
+        description: Normalized server-side; omitted = one from the title.
+    category_ids:
+        type: array
+        maxItems: 5
+        uniqueItems: true
+        items: { type: integer }
+        description: The first becomes the primary category.
+    tag_ids:
+        type: array
+        maxItems: 20
+        uniqueItems: true
+        items: { type: integer }

@@ -1,0 +1,297 @@
+import type { HttpContext } from "@adonisjs/core/http";
+
+import { can } from "#authz/capabilities";
+import { PageFieldException, PageRuleException, StaffRuleException } from "#exceptions/domain_exceptions";
+
+/**
+ * The fixed numbers and the error vocabulary of the blog «نوشته‌ها» (blog spec §2.3, §3.2.1, §3.4).
+ * Messages live in `resources/lang/{fa,en}/messages.json` under `posts.*`. The exception classes are
+ * the Pages ones (rule errors in the `{ errors: [{ code }] }` envelope, field errors in the VineJS
+ * shape with `rule` + `field`); the codes are `E_POST*`.
+ */
+
+/** Posts per shop, trashed ones included. */
+export const MAX_SHOP_POSTS = 2000;
+
+/** Old slugs a post keeps (each redirects to it); renaming past the cap frees the oldest. */
+export const POST_SLUG_HISTORY_MAX = 3;
+
+/** Categories one post may be filed under. */
+export const MAX_CATEGORIES_PER_POST = 5;
+
+/** Tags one post may carry. */
+export const MAX_TAGS_PER_POST = 20;
+
+/** Pinned posts per shop (the `pins/reorder` cap too). */
+export const MAX_PINNED_POSTS = 50;
+
+/** Categories per shop. */
+export const MAX_POST_CATEGORIES = 200;
+
+/** Depth of the category tree (a root is depth 1). */
+export const MAX_CATEGORY_DEPTH = 3;
+
+/** Tags per shop. */
+export const MAX_POST_TAGS_PER_SHOP = 1000;
+
+/** Most posts one bulk request may name. */
+export const POST_BULK_MAX = 100;
+
+/** How far ahead a publish may be scheduled, in days. */
+export const MAX_SCHEDULE_DAYS = 365;
+
+/** The actions `POST /admin/posts/bulk` runs. */
+export const POST_BULK_ACTIONS = ["trash", "restore", "delete", "publish", "unpublish", "add_category", "add_tag"] as const;
+export type PostBulkAction = (typeof POST_BULK_ACTIONS)[number];
+
+/** Longest draft title, in characters (`shop_post_translations.title`). */
+export const POST_TITLE_MAX = 160;
+
+/** Longest manual excerpt, in characters. */
+export const POST_EXCERPT_MAX = 320;
+
+/** Longest SEO title / description, in characters. */
+export const POST_SEO_TITLE_MAX = 120;
+export const POST_SEO_DESCRIPTION_MAX = 320;
+
+/** Longest focus keyword, in characters. */
+export const POST_FOCUS_KEYWORD_MAX = 80;
+
+/** Longest cover alt text, in characters. */
+export const POST_COVER_ALT_MAX = 200;
+
+/**
+ * The meta a PATCH can change, by wire field name. `focus_keyword` is admin-only data; every other
+ * field is what shoppers see of a live post, so changing it on a live or scheduled post needs
+ * `posts.publish` (§3.2.1). `pinned` needs it on any post; `trash` is the trash action.
+ */
+export type PostMetaField =
+    | "slug"
+    | "excerpt"
+    | "seo"
+    | "focus_keyword"
+    | "noindex"
+    | "cover_media_id"
+    | "cover_alt"
+    | "og_image_id"
+    | "author_user_id"
+    | "primary_category_id"
+    | "category_ids"
+    | "tag_ids"
+    | "pinned";
+
+/** What {@link assertCanAffectLive} checks: the changed meta fields and the trash action. */
+export type PostLiveChange = PostMetaField | "trash";
+
+/** Changes that reach shoppers of a live or scheduled post (§3.2.1). */
+export const LIVE_AFFECTING_CHANGES: ReadonlySet<PostLiveChange> = new Set<PostLiveChange>([
+    "slug",
+    "excerpt",
+    "seo",
+    "noindex",
+    "cover_media_id",
+    "cover_alt",
+    "og_image_id",
+    "author_user_id",
+    "primary_category_id",
+    "category_ids",
+    "tag_ids",
+    "trash",
+]);
+
+/** Changes that need `posts.publish` on any post, live or not (pins matter only once live). */
+export const ALWAYS_PUBLISH_CHANGES: ReadonlySet<PostLiveChange> = new Set<PostLiveChange>(["pinned"]);
+
+/**
+ * The changes in `changes` a member of `role` may not make on a post in this state, in the order
+ * given (empty when nothing is refused). Pure, so the field × role × state matrix is unit tested.
+ */
+export function refusedLiveChanges(
+    role: string | null | undefined,
+    post: { isLiveAffecting: boolean },
+    changes: Iterable<PostLiveChange>,
+): PostLiveChange[] {
+    if (can(role, "posts.publish")) return [];
+    const refused: PostLiveChange[] = [];
+    for (const change of changes) {
+        if (ALWAYS_PUBLISH_CHANGES.has(change) || (post.isLiveAffecting && LIVE_AFFECTING_CHANGES.has(change))) {
+            refused.push(change);
+        }
+    }
+    return refused;
+}
+
+function message(ctx: HttpContext | null, key: string, fallback: string, data: Record<string, unknown> = {}): string {
+    return ctx ? ctx.i18n.t(`messages.posts.${key}`, data, fallback) : fallback;
+}
+
+/**
+ * 403 `E_FORBIDDEN_CAPABILITY`: a `content.manage` route whose request changes what shoppers see
+ * (§3.2.1). A distinct code, not `E_ROLE_REQUIRED`: the admin reloads on that one (the role was
+ * lowered), while this only refuses the action.
+ */
+export function publishCapabilityRequired(ctx: HttpContext | null, fields: readonly string[] = []): StaffRuleException {
+    return new StaffRuleException(
+        "E_FORBIDDEN_CAPABILITY",
+        message(ctx, "capability_publish", "Only a shop admin can change this on a published post."),
+        403,
+        { capability: "posts.publish", required: "admin", fields },
+    );
+}
+
+/**
+ * Refuses (403 {@link publishCapabilityRequired}) when the caller lacks `posts.publish` and
+ * `changes` hold a live-affecting change of a live or scheduled post, or a pin change (§3.2.1).
+ */
+export function assertCanAffectLive(
+    ctx: HttpContext,
+    post: { isLiveAffecting: boolean },
+    changes: Iterable<PostLiveChange>,
+): void {
+    const refused = refusedLiveChanges(ctx.auth.getUserOrFail().role, post, changes);
+    if (refused.length > 0) throw publishCapabilityRequired(ctx, refused);
+}
+
+/** 404 `E_POST_NOT_FOUND`. */
+export function postNotFound(ctx: HttpContext | null): PageRuleException {
+    return new PageRuleException("E_POST_NOT_FOUND", message(ctx, "not_found", "Post not found."), 404);
+}
+
+/** 409 `E_POST_TRASHED`: an edit of a post in the trash. */
+export function postTrashed(ctx: HttpContext | null): PageRuleException {
+    return new PageRuleException("E_POST_TRASHED", message(ctx, "trashed", "This post is in the trash."), 409);
+}
+
+/** 409 `E_POST_NEVER_PUBLISHED`: a post can be shown only after its first publish. */
+export function postNeverPublished(ctx: HttpContext | null): PageRuleException {
+    return new PageRuleException(
+        "E_POST_NEVER_PUBLISHED",
+        message(ctx, "never_published", "Publish this post before showing it on your store."),
+        409,
+    );
+}
+
+/** 409 `E_POST_NOT_TRASHED`: delete permanently only from the trash. */
+export function postNotTrashed(ctx: HttpContext | null): PageRuleException {
+    return new PageRuleException(
+        "E_POST_NOT_TRASHED",
+        message(ctx, "not_trashed", "Move this post to the trash before deleting it."),
+        409,
+    );
+}
+
+/** 409 `E_POST_REFERENCED` with the places that still link to it. */
+export function postReferenced(ctx: HttpContext | null, references: unknown[]): PageRuleException {
+    return new PageRuleException(
+        "E_POST_REFERENCED",
+        message(ctx, "referenced", "Other parts of your store still link to this post. Remove those links first."),
+        409,
+        { references },
+    );
+}
+
+/** 422 `E_POSTS_LIMIT`. */
+export function postsLimit(ctx: HttpContext | null): PageRuleException {
+    return new PageRuleException(
+        "E_POSTS_LIMIT",
+        message(ctx, "limit", "A shop can have at most {max} posts.", { max: MAX_SHOP_POSTS }),
+        422,
+        { max: MAX_SHOP_POSTS },
+    );
+}
+
+/** 422 `E_POSTS_PIN_LIMIT`: pinning past {@link MAX_PINNED_POSTS}. */
+export function pinLimit(ctx: HttpContext | null): PageRuleException {
+    return new PageRuleException(
+        "E_POSTS_PIN_LIMIT",
+        message(ctx, "pin_limit", "At most {max} posts can be pinned.", { max: MAX_PINNED_POSTS }),
+        422,
+        { max: MAX_PINNED_POSTS },
+    );
+}
+
+/** 422 field error on `title.fa`: a post needs a Persian title. */
+export function postTitleRequired(ctx: HttpContext | null, field = "title.fa"): PageFieldException {
+    return new PageFieldException(
+        "E_POST_TITLE_REQUIRED",
+        field,
+        message(ctx, "title_required", "Give this post a Persian title."),
+    );
+}
+
+/** 422 field error on a text field (markup, bidi overrides or control characters). */
+export function postTextInvalid(ctx: HttpContext | null, code: string, field: string): PageFieldException {
+    return new PageFieldException(code, field, message(ctx, "text_invalid", "This text can't be used."));
+}
+
+/** 422 field errors on `slug`. */
+export function postSlugInvalid(ctx: HttpContext | null, field = "slug"): PageFieldException {
+    return new PageFieldException(
+        "E_POST_SLUG_INVALID",
+        field,
+        message(ctx, "slug_invalid", "Use letters, digits and dashes for the address, with at least one letter."),
+    );
+}
+
+/** 422 field error on `slug`: a word the blog's own addresses use. */
+export function postSlugReserved(ctx: HttpContext | null, field = "slug"): PageFieldException {
+    return new PageFieldException(
+        "E_POST_SLUG_RESERVED",
+        field,
+        message(ctx, "slug_reserved", "This address is used by the blog itself. Choose another one."),
+    );
+}
+
+export function postSlugTaken(ctx: HttpContext | null, field = "slug"): PageFieldException {
+    return new PageFieldException(
+        "E_POST_SLUG_TAKEN",
+        field,
+        message(ctx, "slug_taken", "Another post uses this address (now or before). Choose another one."),
+    );
+}
+
+/** 422 on a media field: not an image of this shop. */
+export function postMediaNotFound(ctx: HttpContext | null, field: string): PageFieldException {
+    return new PageFieldException(
+        "E_POST_MEDIA_NOT_FOUND",
+        field,
+        message(ctx, "media_not_found", "Choose an image from your media library."),
+    );
+}
+
+/** 422 on `author_user_id`: not a live member of this shop. */
+export function authorNotMember(ctx: HttpContext | null): PageFieldException {
+    return new PageFieldException(
+        "E_POST_AUTHOR_NOT_MEMBER",
+        "author_user_id",
+        message(ctx, "author_not_member", "Choose an author from your shop's team."),
+    );
+}
+
+/** 422 on a category field: not a category of this shop. */
+export function categoryNotFound(ctx: HttpContext | null, field = "category_ids"): PageFieldException {
+    return new PageFieldException(
+        "E_POST_CATEGORY_NOT_FOUND",
+        field,
+        message(ctx, "category_not_found", "Choose a category of this shop's blog."),
+    );
+}
+
+/** 422 on `tag_ids`: not a tag of this shop. */
+export function tagNotFound(ctx: HttpContext | null, field = "tag_ids"): PageFieldException {
+    return new PageFieldException(
+        "E_POST_TAG_NOT_FOUND",
+        field,
+        message(ctx, "tag_not_found", "Choose a tag of this shop's blog."),
+    );
+}
+
+/** 422 on `category_ids`: more than {@link MAX_CATEGORIES_PER_POST}. */
+export function tooManyCategories(ctx: HttpContext | null): PageFieldException {
+    return new PageFieldException(
+        "E_POST_TOO_MANY_CATEGORIES",
+        "category_ids",
+        message(ctx, "too_many_categories", "A post can be in at most {max} categories.", { max: MAX_CATEGORIES_PER_POST }),
+        { max: MAX_CATEGORIES_PER_POST },
+    );
+}

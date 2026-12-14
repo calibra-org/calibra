@@ -46,6 +46,8 @@ tags:
       description: Coupon CRUD.
     - name: Admin / Pages
       description: Merchant content pages (About, Contact, FAQ, policies, landing pages); bodies are designed in the Composer.
+    - name: Admin / Posts
+      description: Blog posts «نوشته‌ها» — list, create, meta, trash and references; bodies and titles are written by the draft save.
     - name: Admin / Marketing
       description: Curated deals (deal price, window, cap, per-order limit) and collections (manual or rule product sets).
     - name: Admin / Customers
@@ -1455,6 +1457,46 @@ paths:
     /api/v1/admin/pages/{id}/references:
         get:
             $ref: "./admin/paths/pages/pages-id-references.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/posts:
+        get:
+            $ref: "./admin/paths/posts/posts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/posts/posts.post.yaml"
+    /api/v1/admin/posts/counts:
+        get:
+            $ref: "./admin/paths/posts/posts-counts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/posts/slug-check:
+        get:
+            $ref: "./admin/paths/posts/posts-slug-check.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/posts/{id}:
+        get:
+            $ref: "./admin/paths/posts/posts-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/posts/posts-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/posts/posts-id.delete.yaml"
+    /api/v1/admin/posts/{id}/duplicate:
+        post:
+            $ref: "./admin/paths/posts/posts-id-duplicate.post.yaml"
+    /api/v1/admin/posts/{id}/restore:
+        post:
+            $ref: "./admin/paths/posts/posts-id-restore.post.yaml"
+    /api/v1/admin/posts/{id}/permanent:
+        delete:
+            $ref: "./admin/paths/posts/posts-id-permanent.delete.yaml"
+    /api/v1/admin/posts/{id}/references:
+        get:
+            $ref: "./admin/paths/posts/posts-id-references.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/composer/handoff:

@@ -1,0 +1,41 @@
+operationId: adminPostsDuplicate
+summary: Duplicate a post (admin)
+description: >
+    The current draft and draft titles with "(کپی)" / "(copy)", the next free slug, excerpt, cover,
+    taxonomy, author and noindex copied, SEO cleared; hidden, never published, not pinned. Audited
+    `posts.duplicate`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "201":
+        description: Created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPost.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422":
+        description: >
+            Refused: a field error (`rule` = `E_POST_SLUG_INVALID`, `E_POST_SLUG_RESERVED`, `E_POST_SLUG_TAKEN`, `E_POST_MEDIA_NOT_FOUND`, `E_POST_AUTHOR_NOT_MEMBER`, `E_POST_CATEGORY_NOT_FOUND`, `E_POST_TAG_NOT_FOUND`, `E_POST_TOO_MANY_CATEGORIES`, `E_POST_TITLE_REQUIRED`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a post rule (`code` = `E_POSTS_LIMIT`, `E_POSTS_PIN_LIMIT`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

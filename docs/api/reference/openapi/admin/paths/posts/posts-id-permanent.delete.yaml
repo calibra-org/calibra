@@ -1,0 +1,33 @@
+operationId: adminPostsDestroy
+summary: Delete a post permanently (admin)
+description: >
+    Only from the trash (409 `E_POST_NOT_TRASHED`) and only when nothing links to it (409
+    `E_POST_REFERENCED` with `references`). Frees every slug it held. Audited `posts.delete`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "204":
+        description: Deleted.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409":
+        description: >
+            `E_POST_NOT_TRASHED`, or `E_POST_REFERENCED` with `references` (`AdminPostReference` items).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

@@ -1,0 +1,91 @@
+import vine from "@vinejs/vine";
+
+import {
+    MAX_CATEGORIES_PER_POST,
+    MAX_TAGS_PER_POST,
+    POST_COVER_ALT_MAX,
+    POST_EXCERPT_MAX,
+    POST_FOCUS_KEYWORD_MAX,
+    POST_SEO_DESCRIPTION_MAX,
+    POST_SEO_TITLE_MAX,
+    POST_TITLE_MAX,
+} from "#services/posts/post_rules";
+import { adminPostsView } from "#table_views/admin/posts";
+
+/**
+ * Request shapes of the admin Posts routes (blog spec §3.3). Text rules beyond lengths (no markup,
+ * no bidi overrides) and the slug rules run in the service, so they answer with the field-level
+ * `E_POST_*` codes. The title is not here past create: it is draft content (D6).
+ */
+
+/** The status tabs of the list. */
+export const POST_STATUS_TABS = ["all", "published", "scheduled", "draft", "hidden", "pinned", "trash"] as const;
+export type PostStatusTab = (typeof POST_STATUS_TABS)[number];
+
+const id = () => vine.number().withoutDecimals().min(1);
+
+/** `GET /admin/posts`: TableView grammar plus the tab, the search and the taxonomy / author filters. */
+export const adminPostsListValidator = adminPostsView.compileStrict({
+    extras: {
+        q: vine.string().trim().maxLength(120).optional(),
+        status: vine.enum(POST_STATUS_TABS).optional(),
+        category_id: id().optional(),
+        tag_id: id().optional(),
+        author_id: id().optional(),
+    },
+});
+
+const categoryIds = vine.array(id()).maxLength(MAX_CATEGORIES_PER_POST).distinct();
+const tagIds = vine.array(id()).maxLength(MAX_TAGS_PER_POST).distinct();
+
+/** `POST /admin/posts` (`AdminPostCreate`). */
+export const createPostValidator = vine.compile(
+    vine.object({
+        title: vine.object({ fa: vine.string().trim().minLength(1).maxLength(POST_TITLE_MAX) }),
+        slug: vine.string().trim().maxLength(200).optional().nullable(),
+        category_ids: categoryIds.clone().optional(),
+        tag_ids: tagIds.clone().optional(),
+    }),
+);
+
+const localeText = (max: number) =>
+    vine
+        .object({
+            fa: vine.string().trim().maxLength(max).optional().nullable(),
+            en: vine.string().trim().maxLength(max).optional().nullable(),
+        })
+        .optional();
+
+const seoLocale = vine
+    .object({
+        title: vine.string().trim().maxLength(POST_SEO_TITLE_MAX).optional().nullable(),
+        description: vine.string().trim().maxLength(POST_SEO_DESCRIPTION_MAX).optional().nullable(),
+    })
+    .optional();
+
+/** `PATCH /admin/posts/{id}` (`AdminPostUpdate`): meta only, every field optional, no title. */
+export const updatePostValidator = vine.compile(
+    vine.object({
+        slug: vine.string().trim().minLength(1).maxLength(200).optional(),
+        excerpt: localeText(POST_EXCERPT_MAX),
+        seo: vine.object({ fa: seoLocale, en: seoLocale }).optional(),
+        focus_keyword: localeText(POST_FOCUS_KEYWORD_MAX),
+        cover_alt: localeText(POST_COVER_ALT_MAX),
+        noindex: vine.boolean().optional(),
+        cover_media_id: id().optional().nullable(),
+        og_image_id: id().optional().nullable(),
+        author_user_id: id().optional().nullable(),
+        primary_category_id: id().optional().nullable(),
+        category_ids: categoryIds.clone().optional(),
+        tag_ids: tagIds.clone().optional(),
+        pinned: vine.boolean().optional(),
+    }),
+);
+
+/** `GET /admin/posts/slug-check`. */
+export const postSlugCheckValidator = vine.compile(
+    vine.object({
+        slug: vine.string().maxLength(200),
+        post_id: id().optional(),
+    }),
+);

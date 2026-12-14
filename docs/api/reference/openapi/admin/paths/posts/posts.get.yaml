@@ -1,0 +1,40 @@
+operationId: adminPostsIndex
+summary: List posts (admin)
+description: >
+    Paginated blog posts (TableView: `page`, `limit`, `sort[]`, `filter[]` / `filterOr[]` on `id`,
+    `slug`, `visible`, `noindex`, `pinned`, `published_at`, `created_at`, `updated_at`; orderable `id`,
+    `slug`, `title` (Persian draft title), `pin_position`, `published_at`, `created_at`, `updated_at`;
+    default `updated_at:desc`, the pinned tab defaults to the pin order). `status` is the tab (`all` =
+    not trashed); `q` matches draft titles and the slug, folded (Arabic yeh / kaf, digits), every
+    word must match; `category_id`, `tag_id` and `author_id` (a membership id) narrow it.
+tags: [Admin / Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+    - { name: status, in: query, schema: { type: string, enum: [all, published, scheduled, draft, hidden, pinned, trash] } }
+    - { name: category_id, in: query, schema: { type: integer, minimum: 1 } }
+    - { name: tag_id, in: query, schema: { type: integer, minimum: 1 } }
+    - { name: author_id, in: query, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Paginated posts.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminPostSummary.yaml" }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

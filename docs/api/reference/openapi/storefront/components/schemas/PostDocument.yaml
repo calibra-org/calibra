@@ -1,0 +1,14 @@
+title: PostDocument
+type: object
+description: >
+    A blog post body: a restricted ProseMirror-shaped tree (`{ type, attrs?, content?, marks?, text? }`)
+    rooted at `doc`. The validator in `@raayti/composer/post` (`checkPostDocument`) is the contract:
+    allowlisted nodes and marks, attribute enums, limits, media as `media_id`, products as ids, links as
+    `LinkValue` refs. Loose here on purpose, like `PageDocument`.
+required: [type, content]
+properties:
+    type: { type: string, enum: [doc] }
+    content:
+        type: array
+        items: { type: object, additionalProperties: true }
+additionalProperties: true

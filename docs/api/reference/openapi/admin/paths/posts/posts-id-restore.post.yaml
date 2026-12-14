@@ -1,0 +1,39 @@
+operationId: adminPostsRestore
+summary: Restore a post from the trash (admin)
+description: >
+    Back to its previous state (visible and published as before, unpinned). A post that comes back
+    live needs `posts.publish`. Audited `posts.restore`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPost.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403":
+        description: >
+            Below `content.manage` (`E_ROLE_REQUIRED` with `required`), or the change reaches shoppers of a live or scheduled post and the caller lacks `posts.publish` (`E_FORBIDDEN_CAPABILITY` with `capability`, `required` and `fields`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

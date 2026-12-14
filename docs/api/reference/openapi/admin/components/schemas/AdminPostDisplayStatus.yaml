@@ -1,0 +1,6 @@
+title: AdminPostDisplayStatus
+type: string
+description: >
+    A post's status, derived (first match wins): `trashed` (in the trash), `scheduled` (a publish is
+    scheduled), `draft` (never published), `hidden` (published, not visible), `published` (live).
+enum: [draft, published, hidden, scheduled, trashed]

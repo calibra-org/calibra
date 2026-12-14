@@ -1,0 +1,10 @@
+title: AdminPostSlugCheck
+type: object
+required: [slug, available, reason]
+properties:
+    slug: { type: string, description: "The normalized slug." }
+    available: { type: boolean }
+    reason:
+        type: [string, "null"]
+        description: "`reserved` = a segment the blog's own addresses use (`page`, `category`, `tag`, `feed`, …)."
+        enum: [invalid, reserved, taken, history, null]

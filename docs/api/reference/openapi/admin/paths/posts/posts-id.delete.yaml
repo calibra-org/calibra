@@ -1,0 +1,32 @@
+operationId: adminPostsTrash
+summary: Move a post to the trash (admin)
+description: >
+    Trashed posts keep their slugs; a scheduled publish is cancelled and the pin dropped. A live or
+    scheduled post needs `posts.publish`. Audited `posts.trash`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "204":
+        description: Trashed.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403":
+        description: >
+            Below `content.manage` (`E_ROLE_REQUIRED` with `required`), or the change reaches shoppers of a live or scheduled post and the caller lacks `posts.publish` (`E_FORBIDDEN_CAPABILITY` with `capability`, `required` and `fields`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

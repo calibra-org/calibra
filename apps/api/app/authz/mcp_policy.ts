@@ -420,9 +420,13 @@ function routeMap<V>(groups: ReadonlyArray<readonly [V, readonly string[]]>): Re
  * `apps/mcp/tools.manifest.json`), its entries here are stale and `mcp_coverage.spec.ts` fails until
  * they are removed. Each route names the first tool that calls it.
  *
- * Empty since WP-8c: every §5 v1 tool exists. A route added for a later tool goes here until it ships.
+ * Every §5 v1 tool exists since WP-8c. The blog's posts tools (blog spec §3.12, §4.2) are planned here
+ * until they ship.
  */
-export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap<string>([]);
+export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap<string>([
+    ["posts_list", ["admin.posts.index", "admin.posts.counts"]],
+    ["post_create", ["admin.posts.store"]],
+]);
 
 /** The PUT twin of a PATCH route; MCP writes only through the PATCH one. */
 const PUT_TWIN = "PUT twin of the PATCH route MCP uses";
@@ -663,6 +667,19 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
             "admin.pages.references",
             "admin.pages.bulk",
             "admin.pages.recommended",
+        ],
+    ],
+    [
+        "posts: grants edit through /mcp/drafts/posts; the rest stays in the dashboard in v1",
+        [
+            "admin.posts.show",
+            "admin.posts.slug_check",
+            "admin.posts.update",
+            "admin.posts.destroy",
+            "admin.posts.restore",
+            "admin.posts.permanent",
+            "admin.posts.duplicate",
+            "admin.posts.references",
         ],
     ],
     [

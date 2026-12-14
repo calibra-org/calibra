@@ -1,0 +1,16 @@
+title: AdminPostSeo
+type: object
+required: [fa, en]
+properties:
+    fa:
+        type: object
+        required: [title, description]
+        properties:
+            title: { type: [string, "null"] }
+            description: { type: [string, "null"] }
+    en:
+        type: object
+        required: [title, description]
+        properties:
+            title: { type: [string, "null"] }
+            description: { type: [string, "null"] }

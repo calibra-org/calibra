@@ -1,0 +1,14 @@
+title: AdminPostCounts
+type: object
+description: >
+    Status tab buckets. `all` excludes the trash; `published`, `scheduled`, `draft` and `hidden`
+    follow the display status; `pinned` is every pinned post not in the trash.
+required: [all, published, scheduled, draft, hidden, pinned, trash]
+properties:
+    all: { type: integer }
+    published: { type: integer }
+    scheduled: { type: integer }
+    draft: { type: integer }
+    hidden: { type: integer }
+    pinned: { type: integer }
+    trash: { type: integer }

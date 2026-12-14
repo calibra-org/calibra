@@ -1,0 +1,55 @@
+title: AdminPostSummary
+type: object
+description: >
+    One row of the admin Posts list. The title is the draft title (draft content: it reaches
+    shoppers only through a publish). No author name: `author_user_id` only.
+required:
+    [
+        id,
+        slug,
+        url_path,
+        title,
+        visible,
+        display_status,
+        has_unpublished_changes,
+        noindex,
+        pinned,
+        pin_position,
+        author_user_id,
+        primary_category_id,
+        category_ids,
+        tag_ids,
+        cover_media_id,
+        cover_url,
+        reading_minutes,
+        published_at,
+        content_updated_at,
+        scheduled_publish_at,
+        draft_saved_at,
+        updated_at,
+        deleted_at,
+    ]
+properties:
+    id: { type: integer }
+    slug: { type: string, description: "The current slug, decoded." }
+    url_path: { type: string, description: "The locale-less storefront path, encoded once (`/blog/%D8%AF…`)." }
+    title: { $ref: "../../../storefront/components/schemas/ComposerLocalizedText.yaml" }
+    visible: { type: boolean }
+    display_status: { $ref: "./AdminPostDisplayStatus.yaml" }
+    has_unpublished_changes: { type: boolean, description: "The draft body or title differs from the live version (always true before the first publish)." }
+    noindex: { type: boolean }
+    pinned: { type: boolean }
+    pin_position: { type: [integer, "null"], description: "Rank among pinned posts (set by drag-and-drop pin reorder)." }
+    author_user_id: { type: [integer, "null"], description: "The author's shop membership id." }
+    primary_category_id: { type: [integer, "null"] }
+    category_ids: { type: array, items: { type: integer } }
+    tag_ids: { type: array, items: { type: integer } }
+    cover_media_id: { type: [integer, "null"] }
+    cover_url: { type: [string, "null"] }
+    reading_minutes: { type: [integer, "null"], description: "Of the live version." }
+    published_at: { type: [string, "null"], format: date-time, description: "First publish." }
+    content_updated_at: { type: [string, "null"], format: date-time, description: "Last publish that changed the body or title." }
+    scheduled_publish_at: { type: [string, "null"], format: date-time }
+    draft_saved_at: { type: [string, "null"], format: date-time, description: "Last draft save." }
+    updated_at: { type: string, format: date-time }
+    deleted_at: { type: [string, "null"], format: date-time }

@@ -1,0 +1,9 @@
+title: AdminPostLocalizedText
+type: object
+description: >
+    A per-locale meta value. `en` is `null` while the post has no English draft title (English meta
+    is kept only with one).
+required: [fa, en]
+properties:
+    fa: { type: [string, "null"] }
+    en: { type: [string, "null"] }

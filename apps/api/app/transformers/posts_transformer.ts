@@ -1,0 +1,101 @@
+import { postSlugPath } from "@raayti/composer/post";
+
+import type ShopPost from "#models/shop_post";
+import { liveVersionOf, titleOf, translationOf } from "#services/posts/post_service";
+
+/**
+ * Response shapes of the admin Posts routes (`AdminPostSummary`, `AdminPost`). Picked field by
+ * field: the draft hash, the scheduled document and actor ids other than the author never leave
+ * through these. The summary carries no author name (`posts_list` over MCP stays free of personal
+ * data); the detail names the author.
+ */
+
+const iso = (value: { toISO(): string | null } | null | undefined) => (value ? value.toISO()! : null);
+const id = (value: bigint | number | null | undefined) => (value === null || value === undefined ? null : Number(value));
+
+/** What the list row needs beyond the post row. */
+export interface PostSummaryExtra {
+    categoryIds: number[];
+    tagIds: number[];
+    coverUrl: string | null;
+}
+
+/** `AdminPostSummary`. Needs `translations` and `publishedVersion` loaded (`loadPostDetail`). */
+export function toAdminPostSummary(post: ShopPost, extra: PostSummaryExtra) {
+    const live = liveVersionOf(post);
+    return {
+        id: Number(post.id),
+        slug: post.slug,
+        url_path: postSlugPath(post.slug),
+        title: titleOf(post),
+        visible: post.visible,
+        display_status: post.displayStatus,
+        has_unpublished_changes: post.hasUnpublishedChanges,
+        noindex: post.noindex,
+        pinned: post.pinned,
+        pin_position: post.pinPosition,
+        author_user_id: id(post.authorUserId),
+        primary_category_id: id(post.primaryCategoryId),
+        category_ids: extra.categoryIds,
+        tag_ids: extra.tagIds,
+        cover_media_id: id(post.coverMediaId),
+        cover_url: extra.coverUrl,
+        reading_minutes: live ? live.readingMinutes : null,
+        published_at: iso(post.publishedAt),
+        content_updated_at: iso(post.contentUpdatedAt),
+        scheduled_publish_at: iso(post.scheduledPublishAt),
+        draft_saved_at: iso(post.draftSavedAt),
+        updated_at: iso(post.updatedAt)!,
+        deleted_at: iso(post.deletedAt),
+    };
+}
+
+function localeTexts(post: ShopPost, pick: (row: NonNullable<ReturnType<typeof translationOf>>) => string | null) {
+    const fa = translationOf(post, "fa");
+    const en = translationOf(post, "en");
+    return { fa: fa ? pick(fa) : null, en: en ? pick(en) : null };
+}
+
+/** `AdminPost`: the summary plus the draft, meta, author, old slugs, live summary and the shop's limits. */
+export function toAdminPost(
+    post: ShopPost,
+    extra: PostSummaryExtra & {
+        ogImageUrl: string | null;
+        authorName: string | null;
+        oldSlugs: string[];
+        used: number;
+        maxPosts: number;
+    },
+) {
+    const live = liveVersionOf(post);
+    const seo = (locale: "fa" | "en") => {
+        const row = translationOf(post, locale);
+        return row
+            ? { title: row.seoTitle ?? null, description: row.seoDescription ?? null }
+            : { title: null, description: null };
+    };
+    return {
+        ...toAdminPostSummary(post, extra),
+        document: post.draft,
+        revision: post.draftRevision,
+        excerpt: localeTexts(post, (row) => row.excerpt ?? null),
+        seo: { fa: seo("fa"), en: seo("en") },
+        focus_keyword: localeTexts(post, (row) => row.focusKeyword ?? null),
+        cover_alt: localeTexts(post, (row) => row.coverAlt ?? null),
+        og_image_id: id(post.ogImageId),
+        og_image_url: extra.ogImageUrl,
+        author: post.authorUserId === null ? null : { id: Number(post.authorUserId), name: extra.authorName ?? "" },
+        old_slugs: extra.oldSlugs,
+        live: live
+            ? {
+                  version_id: Number(live.id),
+                  number: live.number,
+                  title: live.titleEn ? { fa: live.titleFa ?? "", en: live.titleEn } : { fa: live.titleFa ?? "" },
+                  published_at: iso(live.createdAt)!,
+                  reading_minutes: live.readingMinutes,
+                  word_count: live.wordCount,
+              }
+            : null,
+        limits: { max_posts: extra.maxPosts, used: extra.used },
+    };
+}

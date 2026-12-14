@@ -1,0 +1,61 @@
+operationId: adminPostsUpdate
+summary: Update a post's meta (admin)
+description: >
+    Slug, excerpt, SEO, focus keyword, cover and its alt text, OG image (images of this shop),
+    author (a member of this shop), categories, tags, noindex and the pin. On a live or scheduled post
+    everything but the focus keyword needs `posts.publish`; pinning needs it on any post. Repeating
+    the stored values is a no-op (no audit). A trashed post is 409 `E_POST_TRASHED`. Audited
+    `posts.update` / `posts.rename`.
+tags: [Admin / Posts]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPostUpdate.yaml" }
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPost.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403":
+        description: >
+            Below `content.manage` (`E_ROLE_REQUIRED` with `required`), or the change reaches shoppers of a live or scheduled post and the caller lacks `posts.publish` (`E_FORBIDDEN_CAPABILITY` with `capability`, `required` and `fields`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422":
+        description: >
+            Refused: a field error (`rule` = `E_POST_SLUG_INVALID`, `E_POST_SLUG_RESERVED`, `E_POST_SLUG_TAKEN`, `E_POST_MEDIA_NOT_FOUND`, `E_POST_AUTHOR_NOT_MEMBER`, `E_POST_CATEGORY_NOT_FOUND`, `E_POST_TAG_NOT_FOUND`, `E_POST_TOO_MANY_CATEGORIES`, `E_POST_TITLE_REQUIRED`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a post rule (`code` = `E_POSTS_LIMIT`, `E_POSTS_PIN_LIMIT`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
