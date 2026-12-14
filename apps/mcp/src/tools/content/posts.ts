@@ -21,8 +21,10 @@ export const POST_TAGS_PATH = "/api/v1/admin/post-tags";
 export const POST_STATUSES = ["published", "scheduled", "draft", "hidden", "pinned", "trash"] as const;
 
 /**
- * The most categories and tags one post may carry and the longest title, mirrored from the API's
- * `app/services/posts/post_rules.ts` (`content.test.ts` reads that file and fails on drift).
+ * The most categories and tags one post may carry, mirrored from the API's
+ * `app/services/posts/post_rules.ts`, and the longest title, mirrored from `@raayti/composer/post`'s
+ * `POST_FIELD_MAX.title` (this app does not depend on the composer). `content.test.ts` reads both
+ * files and fails on drift.
  */
 export const MAX_CATEGORIES_PER_POST = 5;
 export const MAX_TAGS_PER_POST = 20;
