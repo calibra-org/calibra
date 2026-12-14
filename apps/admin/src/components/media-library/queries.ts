@@ -7,6 +7,7 @@ import {
     keepPreviousData,
     type UseQueryResult,
     useMutation,
+    useQueries,
     useQuery,
     useQueryClient,
 } from "@tanstack/react-query";
@@ -192,18 +193,11 @@ export function useMedia(id: number | null): UseQueryResult<AdminMedia, Error> {
 /** The API's `limit` ceiling: a product gallery never comes near it, so one request covers it. */
 const BY_IDS_LIMIT = 100;
 
-/**
- * Full rows (alt, dimensions, size, file name) for a known set of ids, in one request
- * (`GET media?filter[]=id:in:…`), as `id → row`. The product gallery reads its soft checks and the
- * viewer's facts from it. The key is the sorted id set, so a reorder costs nothing and an added
- * image refetches while the previous rows stay on screen. Refreshed after an alt edit.
- */
-export function useMediaByIds(ids: readonly number[]): UseQueryResult<Map<number, AdminMedia>, Error> {
-    const locale = useLocale() as Locale;
-    const sorted = [...new Set(ids)].filter((id) => Number.isFinite(id)).sort((a, b) => a - b);
-    return useQuery<MediaListEnvelope, Error, Map<number, AdminMedia>>({
-        queryKey: [...BY_IDS_KEY, { locale, ids: sorted.join(",") }],
-        queryFn: ({ signal }) =>
+/** One `GET media?filter[]=id:in:…` request for up to {@link BY_IDS_LIMIT} sorted ids. */
+function byIdsQuery(locale: Locale, ids: readonly number[]) {
+    return {
+        queryKey: [...BY_IDS_KEY, { locale, ids: ids.join(",") }] as const,
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
             apiGet<MediaListEnvelope>("media", {
                 locale,
                 signal,
@@ -212,7 +206,7 @@ export function useMediaByIds(ids: readonly number[]): UseQueryResult<Map<number
                     "filter[]": serializeTableViewQuery({
                         page: 1,
                         limit: 20,
-                        filter: [{ field: "id", op: "in", value: sorted.slice(0, BY_IDS_LIMIT) }],
+                        filter: [{ field: "id", op: "in", value: [...ids] }],
                         filterOr: [],
                         sort: [],
                     })
@@ -220,11 +214,53 @@ export function useMediaByIds(ids: readonly number[]): UseQueryResult<Map<number
                         .map(([, value]) => value),
                 },
             }),
-        select: (payload) => new Map((payload.data ?? []).map((row) => [row.id, toAdminMedia(row)])),
-        enabled: sorted.length > 0,
+        select: (payload: MediaListEnvelope) => new Map((payload.data ?? []).map((row) => [row.id, toAdminMedia(row)])),
+        enabled: ids.length > 0,
         placeholderData: keepPreviousData,
         staleTime: 30_000,
+    };
+}
+
+function sortedIds(ids: readonly number[]): number[] {
+    return [...new Set(ids)].filter((id) => Number.isFinite(id)).sort((a, b) => a - b);
+}
+
+/**
+ * Full rows (alt, dimensions, size, file name) for a known set of ids, in one request
+ * (`GET media?filter[]=id:in:…`), as `id → row`. The product gallery reads its soft checks and the
+ * viewer's facts from it. The key is the sorted id set, so a reorder costs nothing and an added
+ * image refetches while the previous rows stay on screen. Refreshed after an alt edit. Ids past
+ * {@link BY_IDS_LIMIT} are left out; {@link useMediaMapByIds} reads any number.
+ */
+export function useMediaByIds(ids: readonly number[]): UseQueryResult<Map<number, AdminMedia>, Error> {
+    const locale = useLocale() as Locale;
+    return useQuery(byIdsQuery(locale, sortedIds(ids).slice(0, BY_IDS_LIMIT)));
+}
+
+/**
+ * Like {@link useMediaByIds} for any number of ids (a blog post holds up to 150 pictures): the
+ * sorted ids go in requests of {@link BY_IDS_LIMIT}, run side by side, merged into one `id → row`
+ * map. `undefined` until the first request answers; each chunk keeps its previous rows while it
+ * refetches.
+ */
+export function useMediaMapByIds(ids: readonly number[]): Map<number, AdminMedia> | undefined {
+    const locale = useLocale() as Locale;
+    const sorted = sortedIds(ids);
+    const chunks: number[][] = [];
+    for (let at = 0; at < sorted.length; at += BY_IDS_LIMIT) chunks.push(sorted.slice(at, at + BY_IDS_LIMIT));
+    return useQueries({
+        queries: chunks.map((chunk) => byIdsQuery(locale, chunk)),
+        combine: mergeMediaMaps,
     });
+}
+
+/** Stable, so the merged map changes only when a chunk's rows do. */
+function mergeMediaMaps(results: readonly { data?: Map<number, AdminMedia> }[]): Map<number, AdminMedia> | undefined {
+    if (results.every((result) => result.data === undefined)) return undefined;
+    if (results.length === 1) return results[0]!.data;
+    const merged = new Map<number, AdminMedia>();
+    for (const result of results) for (const [id, row] of result.data ?? []) merged.set(id, row);
+    return merged;
 }
 
 /**

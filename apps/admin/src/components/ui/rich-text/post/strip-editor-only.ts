@@ -1,8 +1,19 @@
 import { readLink } from "@raayti/links";
 import type { JSONContent } from "@tiptap/react";
 
+import { readEmbedAttrs } from "./embed-url";
+import { galleryProblem, readGalleryColumns, readGalleryItems, readGalleryLayout, storedGalleryItems } from "./gallery-model";
 import { linkFromAddress } from "./link";
 import { CODE_LANGUAGES, emptyPostDocument, POST_MARKS, POST_NODES, type PostDocument } from "./post-model";
+import {
+    productGridProblem,
+    readCardLayout,
+    readGridColumns,
+    readGridLimit,
+    readGridSource,
+    readId,
+    readProductIds,
+} from "./product-grid-model";
 
 type Raw = Record<string, unknown>;
 type Out = { type: string; attrs?: Raw; content?: Out[]; marks?: Raw[]; text?: string };
@@ -83,6 +94,35 @@ function attrsOf(type: string, attrs: Raw): Raw | undefined {
             });
         case "tocMarker":
             return compact({ title: text(attrs.title) });
+        case "embed":
+            return readEmbedAttrs(attrs) ?? undefined;
+        case "gallery": {
+            const layout = readGalleryLayout(attrs.layout);
+            return compact({
+                items: storedGalleryItems(readGalleryItems(attrs.items)),
+                layout,
+                columns: layout === "grid" ? readGalleryColumns(attrs.columns) : null,
+            });
+        }
+        case "productCard":
+            return compact({
+                product_id: readId(attrs.product_id),
+                layout: readCardLayout(attrs.layout),
+                note: text(attrs.note),
+            });
+        case "productGrid": {
+            const source = readGridSource(attrs.source);
+            const columns = readGridColumns(attrs.columns);
+            const title = text(attrs.title);
+            if (source === "manual") return compact({ source, product_ids: readProductIds(attrs.product_ids), columns, title });
+            return compact({
+                source,
+                collection_id: readId(attrs.collection_id),
+                limit: readGridLimit(attrs.limit),
+                columns,
+                title,
+            });
+        }
         case "bulletList":
         case "listItem":
         case "table":
@@ -92,6 +132,32 @@ function attrsOf(type: string, attrs: Raw): Raw | undefined {
             return undefined;
         default:
             return compact(attrs);
+    }
+}
+
+/**
+ * Whether a shop block holds what the server needs: a valid video, at least two gallery pictures, a
+ * product, a complete grid. One that does not yet stays in the editor (its node view says what is
+ * missing) and is left out of the stored post, so an autosave never fails on a half-made block.
+ */
+function complete(type: string, attrs: Raw): boolean {
+    switch (type) {
+        case "embed":
+            return readEmbedAttrs(attrs) !== null;
+        case "gallery":
+            return galleryProblem(readGalleryItems(attrs.items)) === null;
+        case "productCard":
+            return readId(attrs.product_id) !== null;
+        case "productGrid":
+            return (
+                productGridProblem({
+                    source: readGridSource(attrs.source),
+                    productIds: readProductIds(attrs.product_ids),
+                    collectionId: readId(attrs.collection_id),
+                }) === null
+            );
+        default:
+            return true;
     }
 }
 
@@ -108,6 +174,7 @@ function node(raw: JSONContent): Out | null {
     }
     /** An image still uploading (no `media_id` yet, a `blob:` preview) is not part of the post. */
     if (type === "image" && !isPositiveId(raw.attrs?.media_id)) return null;
+    if (!complete(type, raw.attrs ?? {})) return null;
     const out: Out = { type };
     const attrs = attrsOf(type, raw.attrs ?? {});
     if (attrs !== undefined) out.attrs = attrs;
@@ -121,7 +188,7 @@ function node(raw: JSONContent): Out | null {
 /**
  * The editor's `getJSON()` as the `PostDocument` the API stores. Drops everything that exists only
  * in the editor: an image's `src` / `width` / `height` / upload ids (a `blob:` preview never leaves),
- * images still uploading, the link mark's `href` / `target` / `rel` / `class` (its structured link
+ * images still uploading, shop blocks that are not complete yet (a gallery under two pictures, a card without its product, …), the link mark's `href` / `target` / `rel` / `class` (its structured link
  * stays, or one is read from a bare `href` that autolink or paste made; a link that cannot be
  * stored, such as `mailto:`, loses the mark and keeps its text), `null` attributes, empty optional
  * texts, and the defaults that say nothing (`textAlign: start`, `start: 1`, spans of 1); marks come

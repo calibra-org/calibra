@@ -1,25 +1,48 @@
 "use client";
 
-import { useEditor, useEditorState } from "@tiptap/react";
+import { OverlayTarget } from "@raayti/panel-kit/motion";
+import { type Editor, useEditor, useEditorState } from "@tiptap/react";
 import { useLocale, useTranslations } from "next-intl";
 import { type Ref, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { useImportMedia, useMediaByIds } from "#/components/media-library/queries";
+import { useImportMedia, useMediaMapByIds } from "#/components/media-library/queries";
+import { MediaPicker } from "#/components/media-picker";
 import { CONTENT_CLASS, EditorFrame, type EditorOverlayApi, useEditorChrome } from "#/components/ui/rich-text/core/editor-frame";
 import { pendingUploads } from "#/components/ui/rich-text/core/image-node";
 import type { ToolbarBlock } from "#/components/ui/rich-text/core/toolbar";
 import { buildPostExtensions, type PostKeyHandlers, postDocument } from "#/components/ui/rich-text/presets/post";
 import { toast } from "#/components/ui/toast";
-import { AlertTriangle, CodeXml, Info, ListTree, MousePointerClick, Wand2 } from "#/icons";
+import {
+    AlertTriangle,
+    CodeXml,
+    Images,
+    Info,
+    LayoutGrid,
+    ListTree,
+    MousePointerClick,
+    ShoppingBag,
+    SquarePlay,
+    Wand2,
+} from "#/icons";
 import { formatNumber } from "#/lib/format";
+import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 import { BlockGutter, type GutterHandlers } from "./block-gutter";
+import { type PostBlocksUi, PostBlocksUiContext } from "./blocks-ui";
 import { insertButton } from "./button";
 import { insertCallout } from "./callout";
+import { embedToLink, insertEmbed, replaceEmbed } from "./embed";
+import { EmbedDialog } from "./embed-dialog";
+import { NO_EMBED_PASTE_HANDLERS, type EmbedPasteHandlers } from "./embed-paste";
+import { embedPageUrl, type EmbedTarget } from "./embed-url";
+import { addGalleryImages, insertGallery } from "./gallery";
+import { readGalleryItems } from "./gallery-model";
 import { POST_LINK_CODEC } from "./link";
 import { NO_PASTE_HANDLERS, type PasteHandlers } from "./paste";
 import { postReadingMinutes, type PostDocument } from "./post-model";
+import { insertProductCard } from "./product-card";
+import { insertProductGrid } from "./product-grid";
 import { NO_SLASH_VIEW, type SlashHandlers } from "./slash-menu";
 import { SlashMenuView } from "./slash-menu-view";
 import { hasTocMarker, insertTocMarker } from "./toc-marker";
@@ -64,7 +87,7 @@ export interface PostBodyEditorProps {
 /** The post body's text box: room at its logical start for the block gutter (`globals.css`). */
 const POST_BODY_CLASS = "post-body";
 
-/** The ids of images that show from the media library (stored with a `media_id`, no local `src`). */
+/** The ids of pictures that show from the media library: images stored with a `media_id` (no local `src`) and gallery items. */
 function libraryImageIds(doc: {
     descendants: (visit: (node: { type: { name: string }; attrs: Record<string, unknown> }) => boolean) => void;
 }): string {
@@ -73,16 +96,39 @@ function libraryImageIds(doc: {
         if (node.type.name === "image" && node.attrs.src === null && typeof node.attrs.media_id === "number") {
             ids.add(node.attrs.media_id);
         }
-        return node.type.name !== "image";
+        if (node.type.name === "gallery") for (const item of readGalleryItems(node.attrs.items)) ids.add(item.media_id);
+        return node.type.name !== "image" && node.type.name !== "gallery";
     });
     return [...ids].sort((a, b) => a - b).join(",");
+}
+
+/** The video dialog's job: a new block at the selection, or another video in the embed at `pos`. */
+type EmbedJob = { key: number; mode: "insert" } | { key: number; mode: "replace"; pos: number; url: string };
+
+/** The gallery picker's job: a new gallery at the selection, or more pictures for the one at `pos`. */
+type GalleryJob = { key: number; mode: "insert" } | { key: number; mode: "add"; pos: number };
+
+let jobSequence = 0;
+function nextJob(): number {
+    jobSequence += 1;
+    return jobSequence;
+}
+
+/** The media rows a gallery takes from the picker (alt and caption seed its items). */
+function galleryPicks(selection: AdminMedia | AdminMedia[]) {
+    return (Array.isArray(selection) ? selection : [selection]).map((media) => ({
+        id: media.id,
+        alt: media.alt,
+        caption: media.caption,
+    }));
 }
 
 /**
  * The blog post's body editor: the post preset (`presets/post.ts`) in the shared editor frame. It
  * stores a structured `PostDocument` (JSON), never HTML: images are media-library ids (shown
  * through the library's by-ids query), links are `LinkValue`s from the shop link picker or a typed
- * address. Blocks come from the slash menu (`/`), the gutter's «+» beside each block (whose «⋮⋮»
+ * address. Videos (Aparat, YouTube), galleries, product cards and product grids are atoms edited in
+ * their node views; the video dialog and the gallery's media picker live here, once per editor. Blocks come from the slash menu (`/`), the gutter's «+» beside each block (whose «⋮⋮»
  * handle drags the block or opens its menu) and the toolbar's «بلوک» menu; `:::` and `[toc]` are
  * shortcuts, `Alt+Shift+↑/↓` moves a block and `Mod+Shift+F` dims all but the block being
  * written. A paste from Google Docs, Word or a web page is cleaned, its remote images imported into
@@ -120,6 +166,13 @@ export function PostBodyEditor({
             onImportsSettled: (result) => pasteHostRef.current.onImportsSettled(result),
         },
     }));
+    /** A pasted video address became a video block: offer to keep it as a link instead. */
+    const embedPasteHostRef = useRef<EmbedPasteHandlers>(NO_EMBED_PASTE_HANDLERS.current);
+    const [embedPasteHandlers] = useState<{ current: EmbedPasteHandlers }>(() => ({
+        current: { onEmbedPasted: (pos, url, target) => embedPasteHostRef.current.onEmbedPasted(pos, url, target) },
+    }));
+    const [embedJob, setEmbedJob] = useState<EmbedJob | null>(null);
+    const [galleryJob, setGalleryJob] = useState<GalleryJob | null>(null);
     /** Built once: the post's key map calls through it to the current `onFocusTitle` and the gutter. */
     const [postKeys] = useState<{ current: PostKeyHandlers }>(() => ({
         current: { focusTitle: () => focusTitleRef.current?.(), blockMenu: () => gutterKeys.current.openMenu() },
@@ -154,6 +207,7 @@ export function PostBodyEditor({
             postKeys,
             slash: slashKeys,
             paste: pasteHandlers,
+            embedPaste: embedPasteHandlers,
         }),
         content: value,
         editable: !readOnly,
@@ -182,6 +236,28 @@ export function PostBodyEditor({
     useEffect(() => {
         if (editor !== null && editor.isEditable === readOnly) editor.setEditable(!readOnly, false);
     }, [editor, readOnly]);
+
+    useLayoutEffect(() => {
+        embedPasteHostRef.current = {
+            onEmbedPasted: (pos, url) => {
+                if (editor === null) return;
+                const made = editor.state.doc;
+                toast.add({
+                    title: t("blocks.embed.pasted"),
+                    timeout: 6000,
+                    data: {
+                        tone: "success",
+                        action: {
+                            label: t("blocks.embed.keepLink"),
+                            onAction: () => {
+                                if (!editor.isDestroyed && editor.state.doc === made) embedToLink(editor, pos, url);
+                            },
+                        },
+                    },
+                });
+            },
+        };
+    });
 
     /** The typography fixer with its toast: how many fixes, and «بازگرداندن» while nothing else changed. */
     const fixTypography = useCallback((): number => {
@@ -225,8 +301,7 @@ export function PostBodyEditor({
             selector: ({ editor: instance }) => (instance === null ? "" : libraryImageIds(instance.state.doc)),
         }) ?? "";
     const ids = useMemo(() => (idKey === "" ? [] : idKey.split(",").map(Number)), [idKey]);
-    const media = useMediaByIds(ids);
-    const rows = media.data;
+    const rows = useMediaMapByIds(ids);
     const imageSrc = useCallback(
         (attrs: Record<string, unknown>) =>
             typeof attrs.media_id === "number" ? (rows?.get(attrs.media_id)?.url ?? null) : null,
@@ -249,6 +324,20 @@ export function PostBodyEditor({
                 Icon: AlertTriangle,
                 run: (e) => insertCallout(e, "warning"),
             },
+            {
+                id: "gallery",
+                label: t("blocks.gallery.label"),
+                Icon: Images,
+                run: () => setGalleryJob({ key: nextJob(), mode: "insert" }),
+            },
+            {
+                id: "embed",
+                label: t("blocks.embed.label"),
+                Icon: SquarePlay,
+                run: () => setEmbedJob({ key: nextJob(), mode: "insert" }),
+            },
+            { id: "productCard", label: t("blocks.productCard.label"), Icon: ShoppingBag, run: (e) => insertProductCard(e) },
+            { id: "productGrid", label: t("blocks.productGrid.label"), Icon: LayoutGrid, run: (e) => insertProductGrid(e) },
             { id: "button", label: t("blocks.button.label"), Icon: MousePointerClick, run: (e) => insertButton(e) },
             {
                 id: "toc",
@@ -276,7 +365,16 @@ export function PostBodyEditor({
             editor === null || readOnly ? null : (
                 <>
                     <BlockGutter editor={editor} container={container} dir={dir} handlersRef={gutterKeys} />
-                    <SlashMenuView editor={editor} container={container} handlersRef={slashKeys} actions={{ pickImage }} />
+                    <SlashMenuView
+                        editor={editor}
+                        container={container}
+                        handlersRef={slashKeys}
+                        actions={{
+                            pickImage,
+                            pickEmbed: () => setEmbedJob({ key: nextJob(), mode: "insert" }),
+                            pickGallery: () => setGalleryJob({ key: nextJob(), mode: "insert" }),
+                        }}
+                    />
                 </>
             ),
         [editor, readOnly, dir, gutterKeys, slashKeys],
@@ -292,19 +390,81 @@ export function PostBodyEditor({
         [t, contentLocale, locale],
     );
 
+    const blocksUi = useMemo<PostBlocksUi>(
+        () => ({
+            replaceEmbed: (pos) => {
+                const node = editor?.state.doc.nodeAt(pos);
+                if (node?.type.name !== "embed") return;
+                const { provider, id } = node.attrs as { provider: EmbedTarget["provider"] | null; id: string | null };
+                const url = provider !== null && id !== null ? embedPageUrl(provider, id) : "";
+                setEmbedJob({ key: nextJob(), mode: "replace", pos, url });
+            },
+            addGalleryImages: (pos) => {
+                const node = editor?.state.doc.nodeAt(pos);
+                if (node?.type.name !== "gallery") return;
+                setGalleryJob({ key: nextJob(), mode: "add", pos });
+            },
+        }),
+        [editor],
+    );
+
+    const submitEmbed = (job: EmbedJob, target: EmbedTarget) => {
+        setEmbedJob(null);
+        if (editor === null) return;
+        if (job.mode === "insert") insertEmbed(editor, target);
+        else replaceEmbed(editor, job.pos, target);
+    };
+
+    const submitGallery = (job: GalleryJob, selection: AdminMedia | AdminMedia[], current: Editor | null) => {
+        setGalleryJob(null);
+        if (current === null) return;
+        const picks = galleryPicks(selection);
+        if (job.mode === "insert") insertGallery(current, picks);
+        else addGalleryImages(current, job.pos, picks);
+    };
+
     return (
-        <EditorFrame
-            chrome={chrome}
-            editor={editor}
-            dir={dir}
-            minHeightClass={minHeightClass}
-            linkCodec={POST_LINK_CODEC}
-            blocks={blocks}
-            tools={tools}
-            imageSrc={imageSrc}
-            footer={footer}
-            readOnly={readOnly}
-            overlay={overlay}
-        />
+        <PostBlocksUiContext.Provider value={blocksUi}>
+            <EditorFrame
+                chrome={chrome}
+                editor={editor}
+                dir={dir}
+                minHeightClass={minHeightClass}
+                linkCodec={POST_LINK_CODEC}
+                blocks={blocks}
+                tools={tools}
+                imageSrc={imageSrc}
+                footer={footer}
+                readOnly={readOnly}
+                overlay={overlay}
+            />
+            <OverlayTarget target={embedJob} identity={(job) => job.key}>
+                {(job, { open }) => (
+                    <EmbedDialog
+                        open={open}
+                        mode={job.mode}
+                        initialUrl={job.mode === "replace" ? job.url : ""}
+                        onClose={() => setEmbedJob(null)}
+                        onSubmit={(target) => submitEmbed(job, target)}
+                    />
+                )}
+            </OverlayTarget>
+            {/** Mounted on first use only: the picker queries the library as soon as it renders. */}
+            <OverlayTarget target={galleryJob} identity={(job) => job.key}>
+                {(job, { open }) => (
+                    <MediaPicker
+                        open={open}
+                        mode="multiple"
+                        accept="image"
+                        value={[]}
+                        title={t("blocks.gallery.pickTitle")}
+                        onOpenChange={(next) => {
+                            if (!next) setGalleryJob(null);
+                        }}
+                        onSelect={(selection) => submitGallery(job, selection, editor)}
+                    />
+                )}
+            </OverlayTarget>
+        </PostBlocksUiContext.Provider>
     );
 }

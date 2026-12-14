@@ -6,6 +6,8 @@ import { type Editor, Extension } from "@tiptap/react";
 import { topBlockAt } from "./block-move";
 import { insertButton } from "./button";
 import { insertCallout } from "./callout";
+import { insertProductCard } from "./product-card";
+import { insertProductGrid } from "./product-grid";
 import { hasTocMarker, insertTocMarker } from "./toc-marker";
 
 /** The menu's sections, in order («متن», «رسانه», «فروشگاه», «ساختار»). */
@@ -22,6 +24,10 @@ export const SLASH_ITEM_IDS = [
     "quote",
     "codeBlock",
     "image",
+    "gallery",
+    "embed",
+    "productCard",
+    "productGrid",
     "button",
     "callout",
     "warning",
@@ -43,10 +49,7 @@ export interface SlashItem {
     shortcut?: string;
 }
 
-/**
- * The block menu's catalog, in display order. The embed, gallery and product blocks join it with
- * their node views and pickers (WP9); a choice never ships before the block it inserts.
- */
+/** The block menu's catalog, in display order; a choice never ships before the block it inserts. */
 export const SLASH_ITEMS: readonly SlashItem[] = [
     { id: "paragraph", group: "text", aliases: ["p", "text", "paragraph", "متن", "پاراگراف"], topLevel: false },
     { id: "h2", group: "text", aliases: ["h2", "heading", "title", "تیتر", "عنوان", "تیتر2"], topLevel: true, shortcut: "##" },
@@ -63,6 +66,25 @@ export const SLASH_ITEMS: readonly SlashItem[] = [
     { id: "quote", group: "text", aliases: ["quote", "blockquote", "نقل", "قول"], topLevel: true, shortcut: ">" },
     { id: "codeBlock", group: "text", aliases: ["code", "pre", "کد"], topLevel: true, shortcut: "```" },
     { id: "image", group: "media", aliases: ["image", "img", "photo", "picture", "تصویر", "عکس"], topLevel: true },
+    {
+        id: "gallery",
+        group: "media",
+        aliases: ["gallery", "images", "photos", "album", "carousel", "گالری", "آلبوم", "تصاویر", "عکس‌ها"],
+        topLevel: true,
+    },
+    {
+        id: "embed",
+        group: "media",
+        aliases: ["video", "embed", "youtube", "aparat", "ویدیو", "ویدئو", "فیلم", "آپارات", "یوتیوب"],
+        topLevel: true,
+    },
+    { id: "productCard", group: "shop", aliases: ["product", "card", "محصول", "کالا", "کارت"], topLevel: true },
+    {
+        id: "productGrid",
+        group: "shop",
+        aliases: ["products", "product grid", "collection", "محصولات", "کالاها", "شبکه", "مجموعه"],
+        topLevel: true,
+    },
     { id: "button", group: "shop", aliases: ["button", "cta", "link", "دکمه", "پیوند"], topLevel: true },
     {
         id: "callout",
@@ -298,9 +320,13 @@ export function openSlashMenu(view: EditorView, after?: number): boolean {
     return true;
 }
 
-/** What a choice needs from the editor box (the media picker lives in the frame). */
+/** What a choice needs from the editor box (the media picker lives in the frame, the video dialog in the post editor). */
 export interface SlashActions {
     pickImage: () => void;
+    /** Opens the video address dialog; the embed is inserted at the selection when it is confirmed. */
+    pickEmbed?: () => void;
+    /** Opens the media picker for several pictures; the gallery is inserted at the selection. */
+    pickGallery?: () => void;
 }
 
 const RUN: Record<SlashItemId, (editor: Editor, actions: SlashActions) => void> = {
@@ -317,6 +343,10 @@ const RUN: Record<SlashItemId, (editor: Editor, actions: SlashActions) => void> 
     quote: (editor) => editor.chain().focus().wrapIn("blockquote").run(),
     codeBlock: (editor) => editor.chain().focus().setCodeBlock().run(),
     image: (_editor, actions) => actions.pickImage(),
+    gallery: (_editor, actions) => actions.pickGallery?.(),
+    embed: (_editor, actions) => actions.pickEmbed?.(),
+    productCard: (editor) => insertProductCard(editor),
+    productGrid: (editor) => insertProductGrid(editor),
     button: (editor) => insertButton(editor),
     callout: (editor) => insertCallout(editor, "info"),
     warning: (editor) => insertCallout(editor, "warning"),

@@ -16,9 +16,6 @@ const POST_KEYS = { current: { focusTitle: () => undefined } };
 const extensions = () => buildPostExtensions({ placeholder: "متن", dir: "rtl", keys: KEYS, postKeys: POST_KEYS });
 const schema = getSchema(extensions());
 
-/** Blocks that arrive with their node views and pickers in WP9. */
-const PENDING_NODES = ["embed", "gallery", "productCard", "productGrid"];
-
 const editors: Editor[] = [];
 function editor(content: PostDocument): Editor {
     const instance = new Editor({ extensions: extensions(), content });
@@ -121,15 +118,28 @@ const SAMPLE: PostDocument = {
         },
         { type: "button", attrs: { label: "", variant: "primary", align: "start" } },
         { type: "tocMarker", attrs: { title: "فهرست" } },
+        { type: "embed", attrs: { provider: "youtube", id: "dQw4w9WgXcQ", caption: "ویدیو", start: 42 } },
+        {
+            type: "gallery",
+            attrs: {
+                items: [
+                    { media_id: 3, alt: "یک", caption: "زیرنویس" },
+                    { media_id: 4, alt: "" },
+                ],
+                layout: "grid",
+                columns: 2,
+            },
+        },
+        { type: "productCard", attrs: { product_id: 7, layout: "horizontal", note: "پیشنهاد ما" } },
+        { type: "productGrid", attrs: { source: "manual", product_ids: [7, 8, 9], columns: 3, title: "محصولات" } },
+        { type: "productGrid", attrs: { source: "collection", collection_id: 2, limit: 4, columns: 4 } },
         { type: "paragraph" },
     ],
 };
 
 describe("post preset schema", () => {
-    it("has the composer's nodes (WP9's still pending) and marks", () => {
-        const nodes = Object.keys(schema.nodes).sort();
-        const expected = POST_NODES.filter((name) => !PENDING_NODES.includes(name)).sort();
-        expect(nodes).toEqual(expected);
+    it("has the composer's nodes and marks", () => {
+        expect(Object.keys(schema.nodes).sort()).toEqual([...POST_NODES].sort());
         expect(Object.keys(schema.marks).sort()).toEqual([...POST_MARKS].sort());
     });
 

@@ -8,12 +8,17 @@ import { moveBlock } from "../post/block-move";
 import { ButtonBlock } from "../post/button";
 import { Callout } from "../post/callout";
 import { postCodeBlock } from "../post/code-block";
+import { Embed } from "../post/embed";
+import { type EmbedPasteHandlers, embedPaste, NO_EMBED_PASTE_HANDLERS } from "../post/embed-paste";
 import { FocusDim } from "../post/focus-dim";
+import { Gallery } from "../post/gallery";
 import { PostImage } from "../post/image";
 import { PostInputRules } from "../post/input-rules";
 import { PostLink } from "../post/link";
 import { NO_PASTE_HANDLERS, type PasteHandlers, postPaste } from "../post/paste";
 import { HEADING_LEVELS, POST_LIST_MAX_DEPTH, type PostDocument } from "../post/post-model";
+import { ProductCard } from "../post/product-card";
+import { ProductGrid } from "../post/product-grid";
 import { NO_SLASH_VIEW, type SlashHandlers, slashMenu } from "../post/slash-menu";
 import { stripEditorOnly } from "../post/strip-editor-only";
 import { TocMarker } from "../post/toc-marker";
@@ -32,6 +37,8 @@ export interface PostExtensionsOptions extends Omit<CoreExtensionsOptions, "head
     slash?: { current: SlashHandlers };
     /** Where a pasted remote image is imported and its outcome reported; without one, every import fails. */
     paste?: { current: PasteHandlers };
+    /** Where a pasted video address that became a video block is reported (the «keep as a link» toast). */
+    embedPaste?: { current: EmbedPasteHandlers };
 }
 
 /**
@@ -154,10 +161,12 @@ function postKeys(handlers: { current: PostKeyHandlers }) {
 /**
  * The blog post's schema: the shared core with H2–H4, its own image (`media_id`), link
  * (`LinkValue`) and code block (StarterKit's, with a language), plus the callout, the call-to-action
- * button and the table-of-contents marker, under the post's content rules ({@link reshapePostNode}),
+ * button, the table-of-contents marker, the video (embed), the gallery, the product card and the
+ * product grid, under the post's content rules ({@link reshapePostNode}),
  * and the authoring aids: the slash menu, the block handle's hover tracking, block moves
  * (`Alt+Shift+↑/↓`), the block menu key (`Mod+/`), `:::` / `[toc]` shortcuts, focus dimming and
- * the paste transform (cleaned HTML, imported remote images, Persian letters and digits fixed).
+ * the paste transform (cleaned HTML, imported remote images, Persian letters and digits fixed; a
+ * bare video address on an empty line becomes a video block).
  * The node and mark names, enums and defaults are the composer's (`post/post-model.ts`, checked by
  * its parity test). The document leaves the editor as JSON through {@link postDocument}.
  */
@@ -165,6 +174,7 @@ export function buildPostExtensions({
     postKeys: keys,
     slash = NO_SLASH_VIEW,
     paste = NO_PASTE_HANDLERS,
+    embedPaste: embedPasteHandlers = NO_EMBED_PASTE_HANDLERS,
     ...options
 }: PostExtensionsOptions): AnyExtension[] {
     return [
@@ -176,9 +186,14 @@ export function buildPostExtensions({
         Callout,
         ButtonBlock,
         TocMarker,
+        Embed,
+        Gallery,
+        ProductCard,
+        ProductGrid,
         QuoteCite,
         PostLimits,
         PostInputRules,
+        embedPaste(embedPasteHandlers),
         postPaste(paste),
         slashMenu(slash),
         BlockHandle,
