@@ -118,7 +118,7 @@ export const postBaseRevisionValidator = vine.compile(vine.object({ base_revisio
 export const postPublishValidator = vine.compile(
     vine.object({
         base_revision: revision,
-        note: vine.string().trim().maxLength(200).optional().nullable(),
+        note: vine.string().trim().maxLength(POST_FIELD_MAX.versionNote).optional().nullable(),
         publish_at: vine.string().trim().maxLength(40).optional().nullable(),
     }),
 );
