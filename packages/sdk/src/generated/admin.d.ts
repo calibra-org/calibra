@@ -7497,6 +7497,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/mcp/drafts/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a blog post draft (AI connections only)
+         * @description The post's draft body, its draft titles, its revision and whether it differs from the live version. A trashed post is 409 `E_POST_TRASHED`. Needs `content.manage`.
+         */
+        get: operations["adminMcpDraftsPostsShow"];
+        /**
+         * Save a blog post draft (AI connections only)
+         * @description Validated like the dashboard's draft autosave (422 `E_POST_INVALID` with issues, 413 `E_POST_TOO_LARGE`, 409 `E_POST_STALE` when `base_revision` is not current). An AI connection may add no external link (422 `E_MCP_FIELD_FORBIDDEN`, reason `external_link`) and no contact details or outside addresses in text or titles it adds (DLP, 422 `E_MCP_FIELD_FORBIDDEN`). Never publishes: a person publishes in the dashboard. Needs `content.manage` and a read-write connection.
+         */
+        put: operations["adminMcpDraftsPostsUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/ai/policy": {
         parameters: {
             query?: never;
@@ -8460,6 +8502,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/posts/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk action on posts (admin)
+         * @description Runs one action on up to 100 posts. Each post goes through its single-post rules and audit row inside its own savepoint; a refused post is reported (`ok: false` + the code) and the others stay applied. Without `posts.publish`, `publish` / `unpublish` items and `trash` / `add_category` / `add_tag` items of live or scheduled posts are refused per item with `E_FORBIDDEN_CAPABILITY`.
+         */
+        post: operations["adminPostsBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/pins/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder the pinned posts (admin)
+         * @description Writes the pin order from a drag-and-drop in the pinned tab: every pinned post exactly once. The same order is a no-op (no audit). Needs `posts.publish`; AI connections are refused. Audited `posts.pin_reorder`.
+         */
+        post: operations["adminPostsPinsReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/posts/counts": {
         parameters: {
             query?: never;
@@ -8580,6 +8662,222 @@ export interface paths {
          * @description Slug, excerpt, SEO, focus keyword, cover and its alt text, OG image (images of this shop), author (a member of this shop), categories, tags, noindex and the pin. On a live or scheduled post everything but the focus keyword needs `posts.publish`; pinning needs it on any post. Repeating the stored values is a no-op (no audit). A trashed post is 409 `E_POST_TRASHED`. Audited `posts.update` / `posts.rename`.
          */
         patch: operations["adminPostsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a post draft (admin autosave)
+         * @description Writes the draft body and, optionally, the draft titles (the only title writer). The same body and titles are a no-op (revision kept). Never audited per save and never live: publishing is separate. A reference the stored draft already had is kept with a warning when its row went away.
+         */
+        put: operations["adminPostsDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/draft/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard a post's unpublished changes (admin)
+         * @description Resets the draft body and titles to the live version (a post never published keeps its draft). Audited `posts.draft_discard` when it changed anything.
+         */
+        post: operations["adminPostsDraftDiscard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish or schedule a post (admin)
+         * @description The draft goes live as a new version (an identical republish writes nothing); the first publish shows the post. With `publish_at` the current body is scheduled instead (the job publishes it with the titles of that moment). Needs `posts.publish`; AI connections are refused. Audited `posts.publish` / `posts.schedule`.
+         */
+        post: operations["adminPostsPublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a scheduled publish (admin)
+         * @description Clears the pending scheduled publish (a no-op when there is none). Needs `posts.publish`; AI connections are refused. Audited `posts.unschedule`.
+         */
+        delete: operations["adminPostsUnschedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show or hide a post (admin)
+         * @description Shows or hides a published post on the storefront. Showing a post never published is 409 `E_POST_NEVER_PUBLISHED`; a trashed post is 409 `E_POST_TRASHED`; the same value is a no-op. Needs `posts.publish`; AI connections are refused. Audited `posts.visibility`.
+         */
+        post: operations["adminPostsVisibility"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/preview-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint a post preview link (admin)
+         * @description A 30-minute signed link that opens the post's draft on the storefront in a new tab. 409 `E_POST_PREVIEW_UNAVAILABLE` when the API shares no secret with the storefront. A trashed post is 409 `E_POST_TRASHED`.
+         */
+        post: operations["adminPostsPreviewToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a post's versions (admin)
+         * @description Paginated, newest first (TableView: `page`, `limit`, `sort[]`, `filter[]` on `id`, `number`, `source`, `created_at`; default `number:desc`).
+         */
+        get: operations["adminPostsVersionsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/versions/{versionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A post version with its block diff (admin)
+         * @description The version's body and the block diff from it to `compare` (`draft`, the default; `live`; or another version's id).
+         */
+        get: operations["adminPostsVersionsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/versions/{versionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a post version (admin)
+         * @description The version's body and titles become the draft and go live as a new `restore` version. Needs `posts.publish`; AI connections are refused. Audited `posts.restore_version`.
+         */
+        post: operations["adminPostsVersionsRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/posts/{id}/duplicate": {
@@ -14096,6 +14394,73 @@ export interface components {
             }[];
         };
         /**
+         * PostDocument
+         * @description A blog post body: a restricted ProseMirror-shaped tree (`{ type, attrs?, content?, marks?, text? }`) rooted at `doc`. The validator in `@raayti/composer/post` (`checkPostDocument`) is the contract: allowlisted nodes and marks, attribute enums, limits, media as `media_id`, products as ids, links as `LinkValue` refs. Loose here on purpose, like `PageDocument`.
+         */
+        PostDocument: {
+            /** @enum {string} */
+            type: "doc";
+            content: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * AdminPostTitle
+         * @description A post title per language (`en` only when it has text).
+         */
+        AdminPostTitle: {
+            fa: string;
+            en?: string;
+        };
+        /**
+         * McpPostDraft
+         * @description A blog post's draft for `draft_get`.
+         */
+        McpPostDraft: {
+            post_id: number;
+            revision: number;
+            document: components["schemas"]["PostDocument"];
+            title: components["schemas"]["AdminPostTitle"];
+            has_unpublished_changes: boolean;
+        };
+        /**
+         * McpPostDraftWrite
+         * @description An AI connection's post draft save: the revision it read, the whole body and optionally the draft titles.
+         */
+        McpPostDraftWrite: {
+            base_revision: number;
+            document: {
+                [key: string]: unknown;
+            };
+            title?: {
+                fa?: string | null;
+                en?: string | null;
+            };
+        };
+        /**
+         * AdminPostDraftWarning
+         * @description A kept reference shoppers cannot use: a link target that is hidden, a draft or trashed (`E_POST_LINK_UNPUBLISHED`), or a row the stored draft already referenced that is gone since (`E_POST_REF_MISSING`).
+         */
+        AdminPostDraftWarning: {
+            /** @enum {string} */
+            code: "E_POST_LINK_UNPUBLISHED" | "E_POST_REF_MISSING";
+            path: string;
+        };
+        /**
+         * McpPostDraftSaved
+         * @description The result of an AI connection's post draft save. Nothing is published.
+         */
+        McpPostDraftSaved: {
+            revision: number;
+            /** @description `false` when the body and titles equal the stored draft (revision kept). */
+            changed: boolean;
+            title: components["schemas"]["AdminPostTitle"];
+            has_unpublished_changes: boolean;
+            warnings: components["schemas"]["AdminPostDraftWarning"][];
+        };
+        /**
          * AiBudgetLimits
          * @description One role's AI budget limits (`docs/mcp.md` §7.4); money in Rial minor units.
          */
@@ -14684,19 +15049,6 @@ export interface components {
             tag_ids?: number[];
         };
         /**
-         * PostDocument
-         * @description A blog post body: a restricted ProseMirror-shaped tree (`{ type, attrs?, content?, marks?, text? }`) rooted at `doc`. The validator in `@raayti/composer/post` (`checkPostDocument`) is the contract: allowlisted nodes and marks, attribute enums, limits, media as `media_id`, products as ids, links as `LinkValue` refs. Loose here on purpose, like `PageDocument`.
-         */
-        PostDocument: {
-            /** @enum {string} */
-            type: "doc";
-            content: {
-                [key: string]: unknown;
-            }[];
-        } & {
-            [key: string]: unknown;
-        };
-        /**
          * AdminPostLocalizedText
          * @description A per-locale meta value. `en` is `null` while the post has no English draft title (English meta is kept only with one).
          */
@@ -14749,6 +15101,70 @@ export interface components {
                 max_posts: number;
                 used: number;
             };
+        };
+        /** AdminPostBulk */
+        AdminPostBulk: {
+            /**
+             * @description `trash` / `restore` / `delete` (permanently, from the trash) / `publish` (the current draft goes live and the post is shown) / `unpublish` (hidden) / `add_category` / `add_tag`. `publish` and `unpublish` need `posts.publish`; so do `trash`, `add_category` and `add_tag` on a live or scheduled post. Refusals are per post.
+             * @enum {string}
+             */
+            action: "trash" | "restore" | "delete" | "publish" | "unpublish" | "add_category" | "add_tag";
+            ids: number[];
+            /** @description Required with `add_category`. */
+            category_id?: number;
+            /** @description Required with `add_tag`. */
+            tag_id?: number;
+        };
+        /**
+         * AdminPostReference
+         * @description One place that links to a post (it blocks a permanent delete).
+         */
+        AdminPostReference: {
+            /** @enum {string} */
+            surface: "design_draft" | "design_published" | "page_draft" | "page_published" | "page_scheduled" | "post_draft" | "post_published" | "post_scheduled";
+            /** @description The linking page (page surfaces). */
+            page_id: number | null;
+            /** @description The linking post (post surfaces). */
+            post_id: number | null;
+            /** @description `footer` (site zone), a fixed page key, or `content` (design and page surfaces). */
+            page_key: string | null;
+            section_id: string | null;
+            label: components["schemas"]["ComposerLocalizedText"];
+        };
+        /**
+         * AdminPostBulkItem
+         * @description One post's outcome of a bulk action.
+         */
+        AdminPostBulkItem: {
+            id: number;
+            /** @description The action applied (or the post was already in that state). */
+            ok: boolean;
+            /** @description `false` for an applied no-op. */
+            changed: boolean;
+            /** @description Why the post was skipped (`ok: false`): the single-post route's error code, e.g. `E_POST_NOT_FOUND`, `E_FORBIDDEN_CAPABILITY`, `E_POST_REFERENCED`, `E_POST_NOT_TRASHED`, `E_POST_TRASHED`, `E_POST_NEVER_PUBLISHED`, `E_POST_NOT_PUBLISHABLE`, `E_POST_TITLE_REQUIRED`, `E_POST_TOO_MANY_CATEGORIES`, `E_POST_TOO_MANY_TAGS`. */
+            code: string | null;
+            /** @description The localized reason (`Accept-Language`). */
+            message: string | null;
+            /** @description The places that still link to the post (`E_POST_REFERENCED`); empty otherwise. */
+            references: components["schemas"]["AdminPostReference"][];
+            /** @description What a refusal names (`E_FORBIDDEN_CAPABILITY`: the refused action or field; a field error: its field). */
+            fields: string[];
+        };
+        /** AdminPostBulkResult */
+        AdminPostBulkResult: {
+            /** @enum {string} */
+            action: "trash" | "restore" | "delete" | "publish" | "unpublish" | "add_category" | "add_tag";
+            /** @description One item per requested id, in request order. */
+            results: components["schemas"]["AdminPostBulkItem"][];
+            succeeded: number;
+            failed: number;
+        };
+        /**
+         * AdminPostPinsReorder
+         * @description Every pinned post exactly once, in the new order (drag-and-drop in the pinned tab).
+         */
+        AdminPostPinsReorder: {
+            ids: number[];
         };
         /**
          * AdminPostCounts
@@ -14814,20 +15230,130 @@ export interface components {
             pinned?: boolean;
         };
         /**
-         * AdminPostReference
-         * @description One place that links to a post (it blocks a permanent delete).
+         * AdminPostDraftWrite
+         * @description A draft autosave: the revision it was based on, the whole body and, optionally, the draft titles (the only place a post title is written; a missing locale keeps its title, `null` / `""` clears the English one).
          */
-        AdminPostReference: {
+        AdminPostDraftWrite: {
+            base_revision: number;
+            document: components["schemas"]["PostDocument"];
+            title?: {
+                fa?: string | null;
+                en?: string | null;
+            };
+        };
+        /** AdminPostDraftResult */
+        AdminPostDraftResult: {
+            revision: number;
+            /** @description sha256 of the canonical draft body. */
+            hash: string;
+            /**
+             * Format: date-time
+             * @description When the draft was last saved (unchanged by a no-op).
+             */
+            saved_at: string | null;
+            /** @description `false` when the body and titles equal the stored draft (revision kept). */
+            changed: boolean;
+            document: components["schemas"]["PostDocument"];
+            title: components["schemas"]["AdminPostTitle"];
+            has_unpublished_changes: boolean;
+            warnings: components["schemas"]["AdminPostDraftWarning"][];
+        };
+        /** AdminPostBaseRevision */
+        AdminPostBaseRevision: {
+            base_revision: number;
+        };
+        /** AdminPostPublish */
+        AdminPostPublish: {
+            base_revision: number;
+            note?: string | null;
+            /**
+             * Format: date-time
+             * @description An ISO 8601 instant with an offset, in the future and at most 365 days ahead; schedules instead of publishing now.
+             */
+            publish_at?: string | null;
+        };
+        /**
+         * AdminPostVersionSummary
+         * @description One published version of a post (append-only; a rollback is a `restore` version).
+         */
+        AdminPostVersionSummary: {
+            id: number;
+            post_id: number;
+            number: number;
             /** @enum {string} */
-            surface: "design_draft" | "design_published" | "page_draft" | "page_published" | "page_scheduled" | "post_draft" | "post_published" | "post_scheduled";
-            /** @description The linking page (page surfaces). */
-            page_id: number | null;
-            /** @description The linking post (post surfaces). */
-            post_id: number | null;
-            /** @description `footer` (site zone), a fixed page key, or `content` (design and page surfaces). */
-            page_key: string | null;
-            section_id: string | null;
-            label: components["schemas"]["ComposerLocalizedText"];
+            source: "publish" | "restore" | "schedule";
+            restored_from_id: number | null;
+            note: string | null;
+            title: components["schemas"]["AdminPostTitle"];
+            published_by: {
+                id: number;
+                name: string;
+            } | null;
+            /** Format: date-time */
+            published_at: string;
+            reading_minutes: number;
+            word_count: number;
+            /** @description The live version. */
+            is_current: boolean;
+        };
+        /** AdminPostPublishResult */
+        AdminPostPublishResult: {
+            post: components["schemas"]["AdminPost"];
+            /** @description The live version after the action; `null` for a schedule (or a post still never published). */
+            version: components["schemas"]["AdminPostVersionSummary"] | null;
+        };
+        /** AdminPostVisibility */
+        AdminPostVisibility: {
+            visible: boolean;
+        };
+        /**
+         * AdminPostPreviewToken
+         * @description A link that opens the post's draft on the storefront, in a new tab.
+         */
+        AdminPostPreviewToken: {
+            /** @description `<storefront>/blog/_preview/<id>?t=<token>`. */
+            url: string;
+            /**
+             * Format: date-time
+             * @description 30 minutes after minting.
+             */
+            expires_at: string;
+        };
+        /**
+         * AdminPostBlockDiff
+         * @description One step of the block-level diff between two post bodies: top-level blocks matched by content; `changed` pairs a removed and an added block of the same type. There is no word-level diff.
+         */
+        AdminPostBlockDiff: {
+            /** @enum {string} */
+            kind: "same" | "changed" | "removed" | "added";
+            before?: {
+                [key: string]: unknown;
+            };
+            after?: {
+                [key: string]: unknown;
+            };
+            beforeIndex?: number;
+            afterIndex?: number;
+        };
+        /**
+         * AdminPostVersion
+         * @description A version with its body and the block diff from it to the compared body.
+         */
+        AdminPostVersion: components["schemas"]["AdminPostVersionSummary"] & {
+            document: components["schemas"]["PostDocument"];
+            /** @description The author's public name as published. */
+            author_name: string | null;
+            has_en: boolean;
+            excerpt_auto: {
+                fa: string | null;
+                en: string | null;
+            };
+            product_ids: number[];
+            compare: {
+                /** @description `draft`, `live`, or the compared version's id. */
+                against: ("draft" | "live") | number;
+                diff: components["schemas"]["AdminPostBlockDiff"][];
+            };
         };
         /**
          * AdminPostCategory
@@ -26981,6 +27507,110 @@ export interface operations {
             };
         };
     };
+    adminMcpDraftsPostsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpPostDraft"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    adminMcpDraftsPostsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpPostDraftWrite"];
+            };
+        };
+        responses: {
+            /** @description Saved (or unchanged). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["McpPostDraftSaved"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The draft changed since `base_revision` (`E_POST_STALE`) or the post is trashed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description The body is too large (`E_POST_TOO_LARGE`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description The body is refused (`E_POST_INVALID` with issues), or a grant rule refused it (`E_MCP_FIELD_FORBIDDEN`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     adminAiPolicyShow: {
         parameters: {
             query?: never;
@@ -28281,6 +28911,108 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    adminPostsBulk: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostBulk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostBulkResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description A VineJS rule, or `add_category` / `add_tag` without a category / tag of this shop (`rule` `E_POST_CATEGORY_NOT_FOUND` / `E_POST_TAG_NOT_FOUND`, `field` `category_id` / `tag_id`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsPinsReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostPinsReorder"];
+            };
+        };
+        responses: {
+            /** @description The pinned posts in their order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostSummary"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Below `posts.publish` (`E_ROLE_REQUIRED` with `required`: staff write drafts, an admin publishes), or an AI connection (refused by the route gate: AI apps never publish). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not exactly the pinned posts (`rule` `reorder.mismatch`, `field` `ids`), or a VineJS rule. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     adminPostsCounts: {
         parameters: {
             query?: never;
@@ -28454,6 +29186,478 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             /** @description Refused: a field error (`rule` = `E_POST_SLUG_INVALID`, `E_POST_SLUG_RESERVED`, `E_POST_SLUG_TAKEN`, `E_POST_MEDIA_NOT_FOUND`, `E_POST_AUTHOR_NOT_MEMBER`, `E_POST_CATEGORY_NOT_FOUND`, `E_POST_TAG_NOT_FOUND`, `E_POST_TOO_MANY_CATEGORIES`, `E_POST_TITLE_REQUIRED`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a post rule (`code` = `E_POSTS_LIMIT`, `E_POSTS_PIN_LIMIT`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsDraft: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostDraftWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostDraftResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `E_POST_STALE` (the draft changed since `base_revision`; `revision`, `updated_by`, `updated_by_name`) or `E_POST_TRASHED`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description The body is over 400 KB of canonical JSON (`E_POST_TOO_LARGE`, `max`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description The body is refused: `E_POST_INVALID` with `issues` (`AdminPostIssue`: shape, limits, text, or a media / product / collection / link target that is not this shop's), a title text error (`rule` + `field` `title.fa` / `title.en`), or a VineJS rule. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsDraftDiscard: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostBaseRevision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPost"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `E_POST_STALE` (the draft changed since `base_revision`; `revision`, `updated_by`, `updated_by_name`) or `E_POST_TRASHED`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsPublish: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostPublish"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostPublishResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Below `posts.publish` (`E_ROLE_REQUIRED` with `required`: staff write drafts, an admin publishes), or an AI connection (refused by the route gate: AI apps never publish). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `E_POST_STALE` (the draft changed since `base_revision`; `revision`, `updated_by`, `updated_by_name`) or `E_POST_TRASHED`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description `E_POST_TITLE_REQUIRED` (`field` `title.fa`), `E_POST_NOT_PUBLISHABLE` (`issues`: `E_POST_BODY_REQUIRED`), `E_POST_SCHEDULE_INVALID`, `E_POST_INVALID`, or a VineJS rule. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsUnschedule: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPost"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Below `posts.publish` (`E_ROLE_REQUIRED` with `required`: staff write drafts, an admin publishes), or an AI connection (refused by the route gate: AI apps never publish). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsVisibility: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostVisibility"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPost"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Below `posts.publish` (`E_ROLE_REQUIRED` with `required`: staff write drafts, an admin publishes), or an AI connection (refused by the route gate: AI apps never publish). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsPreviewToken: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostPreviewToken"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostsVersionsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated versions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostVersionSummary"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminPostsVersionsShow: {
+        parameters: {
+            query?: {
+                compare?: string;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                versionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostVersion"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminPostsVersionsRestore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                versionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostBaseRevision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostPublishResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Below `posts.publish` (`E_ROLE_REQUIRED` with `required`: staff write drafts, an admin publishes), or an AI connection (refused by the route gate: AI apps never publish). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `E_POST_STALE` (the draft changed since `base_revision`; `revision`, `updated_by`, `updated_by_name`) or `E_POST_TRASHED`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description `E_POST_TITLE_REQUIRED`, `E_POST_NOT_PUBLISHABLE`, `E_POST_INVALID` (the version references rows that are gone), or a VineJS rule. */
             422: {
                 headers: {
                     [name: string]: unknown;
