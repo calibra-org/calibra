@@ -14,6 +14,7 @@ import {
     loadPostIndex,
     postIndexSignature,
     postIndexSignedBody,
+    POST_INDEX_MAX_BYTES,
     postIndexTags,
     type PostIndex,
     resolvePostRequest,
@@ -241,6 +242,28 @@ describe("posts index cache", () => {
         forgetPostIndex("electro");
         await loadPostIndex("electro", up, 40);
         assert.equal(calls, 3);
+    });
+
+    test("is bounded by bytes: big indexes push the least recently used shops out", async () => {
+        const slugs = 30_000;
+        const big: PostIndex = {
+            ...INDEX,
+            posts: Object.fromEntries(Array.from({ length: slugs }, (_, i) => [`${PERSIAN}-${"ی".repeat(80)}-${i}`, i + 1])),
+        };
+        const perShop = new TextEncoder().encode(JSON.stringify(big)).byteLength;
+        const fits = Math.floor(POST_INDEX_MAX_BYTES / perShop);
+        assert.ok(fits >= 2 && fits < 20, `each big index is ${perShop} bytes`);
+        let calls = 0;
+        const up = async () => {
+            calls += 1;
+            return big;
+        };
+        for (let i = 0; i <= fits; i += 1) await loadPostIndex(`shop-${i}`, up, 0);
+        assert.equal(calls, fits + 1);
+        await loadPostIndex(`shop-${fits}`, up, 1);
+        assert.equal(calls, fits + 1, "the newest shop stayed");
+        await loadPostIndex("shop-0", up, 1);
+        assert.equal(calls, fits + 2, "the oldest shop was dropped");
     });
 
     test("the index shape is checked", () => {

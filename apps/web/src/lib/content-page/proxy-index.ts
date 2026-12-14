@@ -27,6 +27,21 @@ export const INDEX_MAX_SHOPS = 200;
 interface IndexSlot<T> {
     index: T;
     at: number;
+    /** What {@link IndexCacheOptions.sizeOf} measured (0 without a byte budget). */
+    bytes: number;
+}
+
+/** A byte budget for an index cache, on top of the {@link INDEX_MAX_SHOPS} count. */
+export interface IndexCacheOptions<T> {
+    /** The most bytes all shops' cached indexes may take together. */
+    maxBytes: number;
+    /** An index's size in bytes, measured once when it is remembered. */
+    sizeOf: (index: T) => number;
+}
+
+/** The UTF-8 size of an index's JSON: what the API sent, a fair proxy for what it holds in memory. */
+export function jsonBytes(value: unknown): number {
+    return new TextEncoder().encode(JSON.stringify(value)).byteLength;
 }
 
 /** A per-shop index cache (see {@link createIndexCache}). */
@@ -35,7 +50,10 @@ export interface IndexCache<T> {
     tags(slug: string): string[];
     /** `fresh` within the TTL and not busted since, `stale` when it may only serve an outage, `undefined` when unusable. */
     cached(slug: string, now?: number): { index: T; fresh: boolean } | undefined;
-    /** Remember a shop's index (the least recently used shop goes past {@link INDEX_MAX_SHOPS}). */
+    /**
+     * Remember a shop's index (the least recently used shops go past {@link INDEX_MAX_SHOPS} or the
+     * byte budget; the newest index always stays, even alone over budget).
+     */
     remember(slug: string, index: T, now?: number): void;
     /** Drop a shop's cached index (the webhook, on a bust of one of {@link IndexCache.tags}). */
     forget(slug: string): void;
@@ -59,9 +77,10 @@ function ledgerExpiredAt(tags: string[]): number {
  * first). An entry is fresh for {@link INDEX_TTL_MS}; past that it is refetched, and when the API is
  * down a stale entry keeps serving for up to {@link INDEX_STALE_MS}. A bust of `t:{slug}` or
  * `t:{slug}:{kind}` drops it: on the replica that received the webhook directly (`forget`), on every
- * other one through the shared cache ledger. `globalKey` names the `globalThis` slot.
+ * other one through the shared cache ledger. `globalKey` names the `globalThis` slot. With `budget`,
+ * the least recently used shops also go while the cached indexes together pass `budget.maxBytes`.
  */
-export function createIndexCache<T>(globalKey: string, kind: string): IndexCache<T> {
+export function createIndexCache<T>(globalKey: string, kind: string, budget?: IndexCacheOptions<T>): IndexCache<T> {
     const G = globalThis as unknown as Record<string, Map<string, IndexSlot<T>> | undefined>;
     const slots = (): Map<string, IndexSlot<T>> => (G[globalKey] ??= new Map());
     const tags = (slug: string) => [`t:${slug}`, `t:${slug}:${kind}`];
@@ -87,10 +106,13 @@ export function createIndexCache<T>(globalKey: string, kind: string): IndexCache
     const remember = (slug: string, index: T, now: number = Date.now()) => {
         const map = slots();
         map.delete(slug);
-        map.set(slug, { index, at: now });
-        while (map.size > INDEX_MAX_SHOPS) {
+        map.set(slug, { index, at: now, bytes: budget ? budget.sizeOf(index) : 0 });
+        let total = 0;
+        for (const slot of map.values()) total += slot.bytes;
+        while (map.size > 1 && (map.size > INDEX_MAX_SHOPS || (budget !== undefined && total > budget.maxBytes))) {
             const oldest = map.keys().next().value;
             if (oldest === undefined) break;
+            total -= map.get(oldest)?.bytes ?? 0;
             map.delete(oldest);
         }
     };

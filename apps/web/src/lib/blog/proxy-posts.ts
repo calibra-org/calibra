@@ -1,6 +1,6 @@
 import { BLOG_SEGMENT, POST_ID_PATTERN, postSlugPath } from "@raayti/links";
 
-import { createIndexCache, signedIndexHeader } from "#/lib/content-page/proxy-index";
+import { createIndexCache, jsonBytes, signedIndexHeader } from "#/lib/content-page/proxy-index";
 import { canonicalSegment } from "#/lib/content-page/proxy-pages";
 
 /**
@@ -234,10 +234,20 @@ export function internalPostPath(decision: PostDecision, notFoundSegment: string
 }
 
 /**
- * The proxy's posts index cache: one entry per shop, fresh for a minute, served stale through an
- * outage, dropped by a `t:{slug}` or `t:{slug}:postindex` bust.
+ * The most bytes the cached posts indexes of all shops take together (blog spec R12). A shop at
+ * every cap sends just under 2 MB, so this keeps about 16 of those; a typical blog's index is a few
+ * kilobytes, so the 200-shop count is what binds for most.
  */
-const POST_INDEX_CACHE = createIndexCache<PostIndex>("__raaytiPostIndex", "postindex");
+export const POST_INDEX_MAX_BYTES = 32 * 1024 * 1024;
+
+/**
+ * The proxy's posts index cache: one entry per shop, fresh for a minute, served stale through an
+ * outage, dropped by a `t:{slug}` or `t:{slug}:postindex` bust, bounded by count and bytes.
+ */
+const POST_INDEX_CACHE = createIndexCache<PostIndex>("__raaytiPostIndex", "postindex", {
+    maxBytes: POST_INDEX_MAX_BYTES,
+    sizeOf: jsonBytes,
+});
 
 /** The tags whose bust drops a shop's cached posts index. */
 export function postIndexTags(slug: string): string[] {
