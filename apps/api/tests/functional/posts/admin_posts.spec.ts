@@ -419,6 +419,22 @@ test.group("Admin posts", (group) => {
         assert.equal(errorCode(cap.body()), "E_POSTS_PIN_LIMIT");
     });
 
+    test("pins: two concurrent pins at 49 pinned posts never pass the cap of 50", async ({ client, assert }) => {
+        const admin = await adminMember();
+        const first = await createPostApi(client, admin, { title: { fa: "یکم" } });
+        const second = await createPostApi(client, admin, { title: { fa: "دوم" } });
+        await insertBarePosts(49, { pinned: true });
+        const results = await Promise.all(
+            [first, second].map((target) => patch(client, admin, `/api/v1/admin/posts/${target.id}`, { pinned: true })),
+        );
+        assert.sameMembers(
+            results.map((res) => res.status()),
+            [200, 422],
+        );
+        const pinned = await db.from("shop_posts").where("pinned", true).whereNull("deleted_at").count("* as total");
+        assert.equal(Number(pinned[0]!.total), 50);
+    });
+
     test("trash: staff only before the post is live; trash drops the pin; restore of a live post needs an admin", async ({
         client,
         assert,

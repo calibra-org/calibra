@@ -145,6 +145,17 @@ async function lockPostCreation(): Promise<void> {
     ]);
 }
 
+/**
+ * Serializes pinning per shop for the rest of the request transaction, so two concurrent pins can't
+ * both pass the {@link MAX_PINNED_POSTS} count and leave more pinned posts than the storefront and
+ * the pin reorder accept.
+ */
+async function lockPostPinning(): Promise<void> {
+    await currentTrx().rawQuery("select pg_advisory_xact_lock(hashtextextended('raayti.shop_posts.pin:' || ?::text, 0))", [
+        tenant(),
+    ]);
+}
+
 /** How many posts the shop has, trashed ones included. */
 export async function postCount(): Promise<number> {
     const row = await ShopPost.query().where("tenant_id", tenant()).count("* as total").first();
@@ -611,7 +622,10 @@ export async function updatePostMeta(
 
     if (input.pinned !== undefined && input.pinned !== post.pinned) {
         changes.add("pinned");
-        if (input.pinned && (await pinnedPostCount()) >= MAX_PINNED_POSTS) throw pinLimit(ctx);
+        if (input.pinned) {
+            await lockPostPinning();
+            if ((await pinnedPostCount()) >= MAX_PINNED_POSTS) throw pinLimit(ctx);
+        }
     }
 
     assertCanAffectLive(ctx, post, changes);
