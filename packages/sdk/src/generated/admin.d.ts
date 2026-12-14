@@ -8680,6 +8680,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/post-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The post category tree (admin)
+         * @description Every blog category of the shop (at most 200), depth-first with siblings by position, each with its post count (outside the trash), old slugs and cover; `meta` carries the limits.
+         */
+        get: operations["adminPostCategoriesIndex"];
+        put?: never;
+        /**
+         * Create a post category (admin)
+         * @description Added last among its parent's children (at most 3 levels, 200 categories). Audited `post_categories.create`.
+         */
+        post: operations["adminPostCategoriesStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/post-categories/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder the post category tree (admin)
+         * @description One drag-and-drop drop: the full child list of `parent_id` in its new order (a category dragged in from another parent included), written in one transaction. An unchanged tree writes nothing and records no audit row. Answers the whole tree. Audited `post_categories.reorder`.
+         */
+        post: operations["adminPostCategoriesReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/post-categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a post category (admin)
+         * @description Its children take its place one level up, its posts lose it (a post that had it as primary falls back to its lowest-id remaining category). Refused while a link points at it. Audited `post_categories.delete`.
+         */
+        delete: operations["adminPostCategoriesDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a post category (admin)
+         * @description Names, slug (old slugs keep redirecting, at most 3 kept), description, SEO, cover and noindex. Repeating the stored values is a no-op (no audit). Audited `post_categories.update`.
+         */
+        patch: operations["adminPostCategoriesUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/post-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List post tags (admin)
+         * @description Paginated blog tags (TableView: `page`, `limit` up to 500, `sort[]`, `filter[]` / `filterOr[]` on `id`, `slug`, `created_at`, `updated_at`; orderable `id`, `slug`, `name` (Persian), `post_count`, `created_at`, `updated_at`; default `name:asc`). `q` matches the names and the slug, folded (Arabic yeh / kaf, digits), every word must match.
+         */
+        get: operations["adminPostTagsIndex"];
+        put?: never;
+        /**
+         * Create a post tag (admin)
+         * @description Idempotent on the folded Persian name: a tag of the same name answers 200 and nothing is written. Otherwise 201 (at most 1000 tags). Audited `post_tags.create`.
+         */
+        post: operations["adminPostTagsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/post-tags/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a post tag (admin)
+         * @description The tag leaves every post. Audited `post_tags.delete`.
+         */
+        delete: operations["adminPostTagsDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a post tag (admin)
+         * @description Names and slug (tags keep no slug history). A Persian name another tag has is refused: merge the two instead. Repeating the stored values is a no-op (no audit). Audited `post_tags.update`.
+         */
+        patch: operations["adminPostTagsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/post-tags/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge a post tag into another (admin)
+         * @description Every post of this tag gets `into_id` (once), then this tag is deleted. Answers the target tag. Audited `post_tags.merge`.
+         */
+        post: operations["adminPostTagsMerge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/composer/handoff": {
         parameters: {
             query?: never;
@@ -14654,6 +14826,147 @@ export interface components {
             page_key: string | null;
             section_id: string | null;
             label: components["schemas"]["ComposerLocalizedText"];
+        };
+        /**
+         * AdminPostCategory
+         * @description One node of the blog category tree. `position` is the rank among its siblings (written only by the drag-and-drop reorder); `depth` is its level (a root is 1, at most 3). `post_count` counts the posts outside the trash. Old slugs keep redirecting to the category.
+         */
+        AdminPostCategory: {
+            id: number;
+            parent_id: number | null;
+            position: number;
+            depth: number;
+            slug: string;
+            /** @description The storefront path, `/blog/category/{slug}` (encoded). */
+            url_path: string;
+            /** @description Newest first. */
+            old_slugs: string[];
+            name: components["schemas"]["ComposerLocalizedText"];
+            description: components["schemas"]["AdminPostLocalizedText"];
+            seo: components["schemas"]["AdminPostSeo"];
+            cover_media_id: number | null;
+            cover_url: string | null;
+            noindex: boolean;
+            post_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * AdminPostCategoriesMeta
+         * @description The tree's size and the shop's limits.
+         */
+        AdminPostCategoriesMeta: {
+            total: number;
+            max_categories: number;
+            max_depth: number;
+        };
+        /**
+         * AdminPostTaxonomyText
+         * @description A category description per locale; `null` or an empty string clears it, an absent key keeps it.
+         */
+        AdminPostTaxonomyText: {
+            fa?: string | null;
+            en?: string | null;
+        };
+        /**
+         * AdminPostTaxonomySeo
+         * @description A category's SEO title and description per locale; `null` or an empty string clears, an absent key keeps.
+         */
+        AdminPostTaxonomySeo: {
+            fa?: {
+                title?: string | null;
+                description?: string | null;
+            };
+            en?: {
+                title?: string | null;
+                description?: string | null;
+            };
+        };
+        /**
+         * AdminPostCategoryWrite
+         * @description A new category. The slug is normalized server-side; omitted, one is made from the Persian name (free with `-2`, `-3`, …). English description and SEO are kept only with an English name.
+         */
+        AdminPostCategoryWrite: {
+            name: {
+                fa: string;
+                en?: string | null;
+            };
+            slug?: string | null;
+            /** @description Omitted or null: a root. The new category goes last among its siblings. */
+            parent_id?: number | null;
+            description?: components["schemas"]["AdminPostTaxonomyText"];
+            seo?: components["schemas"]["AdminPostTaxonomySeo"];
+            /** @description An image of this shop's media library. */
+            cover_media_id?: number | null;
+            noindex?: boolean;
+        };
+        /**
+         * AdminPostCategoryReorder
+         * @description One drop in the category tree (the product category payload): the full child list of `parent_id` (`null` = the roots) in its new order, including a category dragged in from another parent. Depth (at most 3 levels) and cycles are checked.
+         */
+        AdminPostCategoryReorder: {
+            parent_id: number | null;
+            ids: number[];
+        };
+        /**
+         * AdminPostCategoryUpdate
+         * @description Every field optional. The place in the tree changes only through the reorder. An empty English name removes the English name, description and SEO.
+         */
+        AdminPostCategoryUpdate: {
+            name?: {
+                fa?: string;
+                en?: string | null;
+            };
+            slug?: string;
+            description?: components["schemas"]["AdminPostTaxonomyText"];
+            seo?: components["schemas"]["AdminPostTaxonomySeo"];
+            cover_media_id?: number | null;
+            noindex?: boolean;
+        };
+        /**
+         * AdminPostTag
+         * @description A blog tag. `post_count` counts the posts outside the trash. Tags keep no slug history.
+         */
+        AdminPostTag: {
+            id: number;
+            slug: string;
+            /** @description The storefront path, `/blog/tag/{slug}` (encoded). */
+            url_path: string;
+            name: components["schemas"]["ComposerLocalizedText"];
+            post_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * AdminPostTagWrite
+         * @description A new tag. A tag whose Persian name folds to the same text (Arabic yeh / kaf, digits, ZWNJ, diacritics) is answered instead of a duplicate. The slug is normalized; omitted, one is made from the name.
+         */
+        AdminPostTagWrite: {
+            name: {
+                fa: string;
+                en?: string | null;
+            };
+            slug?: string | null;
+        };
+        /**
+         * AdminPostTagUpdate
+         * @description Every field optional. An empty English name removes it.
+         */
+        AdminPostTagUpdate: {
+            name?: {
+                fa?: string;
+                en?: string | null;
+            };
+            slug?: string;
+        };
+        /** AdminPostTagMerge */
+        AdminPostTagMerge: {
+            /** @description The tag that takes this one's posts. */
+            into_id: number;
         };
         /**
          * ComposerHandoff
@@ -28309,6 +28622,433 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    adminPostCategoriesIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tree. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostCategory"][];
+                        meta: components["schemas"]["AdminPostCategoriesMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminPostCategoriesStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostCategoryWrite"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostCategory"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Refused: a field error (`rule` = `E_POST_CATEGORY_SLUG_INVALID`, `E_POST_CATEGORY_SLUG_TAKEN`, `E_POST_CATEGORY_NOT_FOUND` (parent), `E_POST_CATEGORY_DEPTH`, `E_POST_MEDIA_NOT_FOUND`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a rule (`code` = `E_POST_CATEGORY_LIMIT`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostCategoriesReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostCategoryReorder"];
+            };
+        };
+        responses: {
+            /** @description The tree after the move. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostCategory"][];
+                        meta: components["schemas"]["AdminPostCategoriesMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description `ids` is not the parent's child set (`rule` = `reorder.mismatch`), or a field error (`E_POST_CATEGORY_CYCLE`, `E_POST_CATEGORY_DEPTH` with `max`, `E_POST_CATEGORY_NOT_FOUND` on `parent_id`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostCategoriesDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `E_POST_CATEGORY_REFERENCED` with `references` (`AdminPostReference` items). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostCategoriesUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostCategoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostCategory"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Refused: a field error (`rule` = `E_POST_CATEGORY_SLUG_INVALID`, `E_POST_CATEGORY_SLUG_TAKEN`, `E_POST_CATEGORY_NOT_FOUND` (parent), `E_POST_CATEGORY_DEPTH`, `E_POST_MEDIA_NOT_FOUND`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a rule (`code` = `E_POST_CATEGORY_LIMIT`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostTagsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                q?: string;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated tags. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostTag"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminPostTagsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostTagWrite"];
+            };
+        };
+        responses: {
+            /** @description The existing tag of the same name. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostTag"];
+                    };
+                };
+            };
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostTag"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Refused: a field error (`rule` = `E_POST_TAG_SLUG_INVALID`, `E_POST_TAG_SLUG_TAKEN`, `E_POST_TAG_NAME_TAKEN` with the other tag's `tag_id`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a rule (`code` = `E_POST_TAG_LIMIT`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostTagsDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostTagsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostTagUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostTag"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Refused: a field error (`rule` = `E_POST_TAG_SLUG_INVALID`, `E_POST_TAG_SLUG_TAKEN`, `E_POST_TAG_NAME_TAKEN` with the other tag's `tag_id`, `text_html`, `text_control_chars`, `text_too_long`, or a VineJS rule) or a rule (`code` = `E_POST_TAG_LIMIT`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostTagsMerge: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostTagMerge"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostTag"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `E_POST_TAG_MERGE_SELF` or `E_POST_TAG_NOT_FOUND` on `into_id`, or a VineJS rule. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
         };
     };
     adminComposerHandoff: {
