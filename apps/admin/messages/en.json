@@ -6706,7 +6706,8 @@
             "brands": "Brands",
             "tags": "Tags",
             "collections": "Collections",
-            "pages": "Pages"
+            "pages": "Pages",
+            "posts": "Posts"
         },
         "sections": {
             "recent": "Recently used",
@@ -6719,6 +6720,7 @@
             "tags": "Tags",
             "collections": "Collections",
             "pages": "Pages",
+            "posts": "Posts",
             "external": "Another website"
         },
         "kinds": {
@@ -6732,7 +6734,8 @@
             "search": "Search",
             "url": "Another website",
             "path": "Shop address",
-            "shop_page": "Content page"
+            "shop_page": "Content page",
+            "post": "Post"
         },
         "pages": {
             "home": "Home page",
@@ -6744,7 +6747,8 @@
             "account": "Account",
             "orders": "Orders",
             "wishlist": "Wishlist",
-            "login": "Sign in"
+            "login": "Sign in",
+            "blog": "Blog"
         },
         "deals": "Deals",
         "searchLink": "Search: “{query}”",
@@ -8753,6 +8757,8 @@
         },
         "actions": {
             "edit": "Edit",
+            "viewOnStore": "View on store",
+            "preview": "Preview",
             "duplicate": "Duplicate",
             "pin": "Pin",
             "unpin": "Unpin",

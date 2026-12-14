@@ -505,12 +505,15 @@ export function useRestorePostVersion(id: number) {
     });
 }
 
-/** A fresh 30-minute storefront link to the post's draft (each click mints a new one). */
-export function usePostPreviewToken(id: number) {
+/**
+ * A fresh 30-minute storefront link to a post's draft (each click mints a new one). The post id is
+ * the mutation's variable, so one hook serves a whole list.
+ */
+export function usePostPreviewToken() {
     const locale = useLocale() as Locale;
     const shop = useShopSlug();
-    return useMutation<AdminPostPreviewToken, Error, void>({
-        mutationFn: async () =>
+    return useMutation<AdminPostPreviewToken, Error, number>({
+        mutationFn: async (id) =>
             (await apiMutate<{ data: AdminPostPreviewToken }>("POST", `posts/${id}/preview-token`, { shop, locale })).data,
     });
 }

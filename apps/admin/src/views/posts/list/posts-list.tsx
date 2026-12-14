@@ -24,13 +24,15 @@ import { DataGridCellImage } from "#/components/ui/data-grid/cells";
 import { FileText, Plus } from "#/icons";
 import { formatDate, formatNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
-import { postPath, postTitle } from "#/lib/posts/post-helpers";
+import { postPath, postTitle, storefrontPostUrl } from "#/lib/posts/post-helpers";
 import { usePostCategories, usePostTags } from "#/lib/queries/post-taxonomy";
 import { type AdminPostSummary, POST_TABS, type PostTab, usePostCounts, usePostsList } from "#/lib/queries/posts";
 import { useTeamMembers } from "#/lib/queries/team";
 import { routes } from "#/lib/routes";
 import { useCan } from "#/lib/shop/shop-context";
+import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { useListSort, useTableView } from "#/lib/table-view";
+import { usePostPreviewOpener } from "#/views/posts/editor/use-post-preview";
 import { PostStatus } from "#/views/posts/shared/post-status";
 import { usePostActions } from "#/views/posts/shared/use-post-actions";
 
@@ -124,6 +126,9 @@ export function PostsList() {
         [clearSelection, setStatus],
     );
     const actions = usePostActions();
+    const { open: openPreview } = usePostPreviewOpener();
+    const shop = useShopInfo();
+    const storefrontOrigin = shop?.storefrontUrl ?? null;
     const router = useRouter();
     const openRow = useCallback(
         (row: AdminPostSummary) => router.push(routes.posts.detail.generate({ id: row.id }) as never),
@@ -145,13 +150,18 @@ export function PostsList() {
                 canPublish,
                 categoryName,
                 authorName,
+                storefrontUrl: (row) =>
+                    row.display_status === "published"
+                        ? storefrontPostUrl(storefrontOrigin, row.slug, mainLocale === "en" ? "en" : "fa")
+                        : null,
+                onPreview: (row) => void openPreview(row.id),
                 onDuplicate: (row) => void actions.duplicatePost(row.id),
                 onPin: (row, pinned) => void actions.setPinned(row.id, pinned),
                 onTrash: (row) => setTrashRow(row),
                 onRestore: (row) => void actions.restorePost(row.id),
                 onDelete: (row) => setDeleteRow(row),
             }),
-        [locale, mainLocale, sort, setSort, ui, t, canPublish, categoryName, authorName, actions],
+        [locale, mainLocale, sort, setSort, ui, t, canPublish, categoryName, authorName, actions, openPreview, storefrontOrigin],
     );
 
     const columnVisibilityItems = useMemo(

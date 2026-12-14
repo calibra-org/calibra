@@ -15,7 +15,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { ArchiveRestore, CopyPlus, FileText, MoreHorizontal, Pencil, Pin, PinOff, Trash2 } from "#/icons";
+import { ArchiveRestore, CopyPlus, Eye, ExternalLink, FileText, MoreHorizontal, Pencil, Pin, PinOff, Trash2 } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import { isLiveAffecting, postPath, postTitle, restoresLive } from "#/lib/posts/post-helpers";
 import type { AdminPostSummary } from "#/lib/queries/posts";
@@ -37,6 +37,10 @@ export interface PostColumnContext {
     categoryName: (id: number) => string | undefined;
     /** An author's display name, `undefined` when unknown (the team list is admin-only). */
     authorName: (id: number) => string | undefined;
+    /** The post's live address on the shop, or `null` (not published, or no usable storefront origin). */
+    storefrontUrl: (row: AdminPostSummary) => string | null;
+    /** Opens the storefront preview of the row's draft in a new tab (a fresh link each time). */
+    onPreview: (row: AdminPostSummary) => void;
     onDuplicate: (row: AdminPostSummary) => void;
     onPin: (row: AdminPostSummary, pinned: boolean) => void;
     onTrash: (row: AdminPostSummary) => void;
@@ -192,7 +196,8 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
 }
 
 /**
- * The ⋯ menu: duplicate, pin / unpin and trash, or restore / delete in the trash. Pinning,
+ * The ⋯ menu: edit, view on the shop (a live post), preview the draft, duplicate, pin / unpin and
+ * trash, or restore / delete in the trash. Pinning,
  * trashing a live or scheduled post, and restoring one that comes back live need `posts.publish`,
  * so staff never see them (§3.2.1).
  */
@@ -201,6 +206,7 @@ function RowMenu({ row, ctx, title }: { row: AdminPostSummary; ctx: PostColumnCo
     const trashed = row.deleted_at !== null;
     const canTrash = ctx.canPublish || !isLiveAffecting(row.display_status);
     const canRestore = ctx.canPublish || !restoresLive(row);
+    const liveUrl = trashed ? null : ctx.storefrontUrl(row);
     return (
         <div className="flex items-center justify-end">
             <DropdownMenu>
@@ -254,6 +260,27 @@ function RowMenu({ row, ctx, title }: { row: AdminPostSummary; ctx: PostColumnCo
                                     </Link>
                                 )}
                             />
+                            {liveUrl !== null ? (
+                                <DropdownMenuItem
+                                    render={(props) => (
+                                        <a
+                                            {...props}
+                                            href={liveUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            data-testid="post-row-view"
+                                        >
+                                            <ExternalLink className="size-3.5" aria-hidden="true" />
+                                            {t("actions.viewOnStore")}
+                                        </a>
+                                    )}
+                                />
+                            ) : null}
+                            <DropdownMenuItem onClick={() => ctx.onPreview(row)} data-testid="post-row-preview">
+                                <Eye className="size-3.5" aria-hidden="true" />
+                                {t("actions.preview")}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
                             <DropdownMenuItem onClick={() => ctx.onDuplicate(row)}>
                                 <CopyPlus className="size-3.5" aria-hidden="true" />
                                 {t("actions.duplicate")}
