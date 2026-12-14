@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, test } from "node:test";
 
+import { seoRoute } from "#/lib/content-page/seo-paths";
+
 import {
     archivePath,
     blogSegments,
@@ -230,5 +232,15 @@ describe("posts index signature", () => {
         assert.equal(header, `t=1796000000,v1=${expected}`);
         assert.equal(postIndexSignedBody("electro"), "posts-index|electro");
         assert.equal(await postIndexSignature("electro", 1_796_000_000, ""), null);
+    });
+});
+
+describe("blog feed routing", () => {
+    test("only the Persian /blog/feed.xml goes to the feed handler; no post can take its slug", () => {
+        assert.equal(seoRoute("/blog/feed.xml"), "feed");
+        for (const path of ["/en/blog/feed.xml", "/blog/feed", "/blog/feed.xml/", "/blog/page/feed.xml"]) {
+            assert.equal(seoRoute(path), null, path);
+        }
+        assert.deepEqual(resolve("/en/blog/feed.xml"), { kind: "not-found", locale: "en" });
     });
 });
