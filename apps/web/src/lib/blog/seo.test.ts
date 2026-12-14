@@ -15,6 +15,7 @@ import {
     blogSitemapRows,
     blogStructuredData,
     headline,
+    postImages,
     postMetadata,
     postPath,
     postStructuredData,
@@ -117,6 +118,23 @@ describe("blog list metadata", () => {
         assert.equal(third.alternates.canonical, "/en/blog/page/3");
         assert.equal(third.title, "Blog – Page 3");
         assert.equal(third.alternates.types["application/rss+xml"], BLOG_FEED_PATH);
+    });
+});
+
+describe("post share images", () => {
+    type ImagePost = Parameters<typeof postImages>[0];
+    const cover = { media_id: 2, url: "https://cdn/cover.webp", width: 1200, height: 630, mime: "image/webp", alt: null };
+    const refs = { media: { "1": { url: "https://cdn/og.webp", width: 1200, height: 630, mime: "image/webp" } } };
+
+    it("lists the Open Graph image, then the cover, then the shop logo", () => {
+        const images = postImages({ og_image: { media_id: 1 }, cover, refs } as unknown as ImagePost, "https://cdn/logo.png");
+        assert.deepEqual(images, ["https://cdn/og.webp", "https://cdn/cover.webp", "https://cdn/logo.png"]);
+    });
+
+    it("skips what is missing and never repeats a URL", () => {
+        const images = postImages({ og_image: { media_id: 9 }, cover, refs } as unknown as ImagePost, cover.url);
+        assert.deepEqual(images, ["https://cdn/cover.webp"]);
+        assert.deepEqual(postImages({ og_image: null, cover: null, refs } as unknown as ImagePost, null), []);
     });
 });
 

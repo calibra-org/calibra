@@ -268,6 +268,17 @@ function crumbList(items: ReadonlyArray<{ name: string; item: string }>): Record
     return items.map((entry, index) => ({ "@type": "ListItem", position: index + 1, name: entry.name, item: entry.item }));
 }
 
+/** The share images of a post, best first: its Open Graph image, its cover, the shop logo. */
+export function postImages(
+    post: Pick<Schemas["StorefrontPost"], "og_image" | "cover" | "refs">,
+    logoUrl: string | null,
+): string[] {
+    const og = post.og_image ? post.refs.media[String(post.og_image.media_id)]?.url : undefined;
+    return [og, post.cover?.url, logoUrl ?? undefined].filter(
+        (url, index, all): url is string => !!url && all.indexOf(url) === index,
+    );
+}
+
 /**
  * A post's JSON-LD: a `BlogPosting` (headline ≤110, description, images, dates, the author as a
  * `Person` by name only, the shop as publisher, word count, language, section and keywords) and its

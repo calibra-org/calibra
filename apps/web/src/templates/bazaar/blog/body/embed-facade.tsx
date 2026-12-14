@@ -1,7 +1,7 @@
 "use client";
 
 import { Play } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
 import { FOCUS_RING } from "#/templates/bazaar/ui/styles";
@@ -11,7 +11,9 @@ import { FOCUS_RING } from "#/templates/bazaar/ui/styles";
  * button) until the shopper asks for it, then the provider's player in a sandboxed 16:9 frame. No
  * third-party request happens before the click, so the page needs no new image host and sets no
  * third-party cookie on load. `src` is built from the stored provider and id (`embedSrc`), never a
- * merchant-typed URL. Copy comes in as props: this island ships no messages.
+ * merchant-typed URL, and autoplays, so one press plays the video; focus moves from the pressed
+ * button into the player. The sandbox lets the player open its own links («Watch on YouTube») in a
+ * new tab. Copy comes in as props: this island ships no messages.
  */
 export function EmbedFacade({
     src,
@@ -29,15 +31,19 @@ export function EmbedFacade({
     logoSrc?: string;
 }) {
     const [playing, setPlaying] = useState(false);
+    const frame = useRef<HTMLIFrameElement>(null);
+    useEffect(() => {
+        if (playing) frame.current?.focus();
+    }, [playing]);
     if (playing) {
         return (
             <iframe
+                ref={frame}
                 src={src}
                 title={title}
-                loading="lazy"
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 allowFullScreen
-                sandbox="allow-scripts allow-same-origin allow-presentation"
+                sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
                 referrerPolicy="strict-origin-when-cross-origin"
                 className="absolute inset-0 size-full border-0"
             />

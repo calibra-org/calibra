@@ -31,6 +31,7 @@ export function BazaarPostBody({
     refs,
     products,
     locale,
+    eagerImage,
     anchorPrefix = "",
 }: {
     doc: PostDocument;
@@ -38,6 +39,8 @@ export function BazaarPostBody({
     products: PostProducts<CardProduct>;
     /** The language the shown document is written in. */
     locale: string;
+    /** `false` under a cover: the cover keeps the priority, the body loads no image eagerly. */
+    eagerImage: boolean;
     anchorPrefix?: string;
 }) {
     const t = useTranslations("bazaar.blog.body");
@@ -47,6 +50,7 @@ export function BazaarPostBody({
             refs={refs}
             products={products}
             locale={locale}
+            eagerImage={eagerImage}
             classes={postProseClasses(locale)}
             anchorPrefix={anchorPrefix}
             tableLabel={t("table")}

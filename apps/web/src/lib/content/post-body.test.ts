@@ -36,6 +36,7 @@ function props(doc: PostDocument, overrides: Partial<PostBodyProps<Card>> = {}):
         classes: { anchor: "anchor" },
         anchorPrefix: "p-",
         tableLabel: "جدول",
+        eagerImage: true,
         hrefOf: (link) => resolveHref(link, { template: "bazaar", entities: LINKS }),
         renderLink: ({ href, external, children, key }) =>
             h("a", { key, href, rel: external ? "nofollow noopener" : undefined }, children),
@@ -176,6 +177,13 @@ describe("post body", () => {
         assert.ok(html.includes('data-priority="false"'));
         const late = render(doc(paragraph("a"), paragraph("b"), paragraph("c"), image(11)));
         assert.ok(!late.includes('data-priority="true"'));
+    });
+
+    it("loads no body image eagerly under a cover, which keeps the priority", () => {
+        const image = (id: number) => ({ type: "image", attrs: { media_id: id, alt: "a", size: "full", align: "center" } });
+        const html = render(doc(image(11), image(12)), { eagerImage: false });
+        assert.ok(!html.includes('data-priority="true"'));
+        assert.equal(html.match(/data-priority="false"/g)?.length, 2);
     });
 
     it("wraps tables in a labelled, focusable scroll region", () => {

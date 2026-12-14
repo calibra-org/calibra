@@ -134,7 +134,10 @@ export interface PostBodyRenderers<P> {
     renderLink(props: { href: string; external: boolean; className?: string; children: ReactNode; key: string }): ReactNode;
     renderImage(props: { image: PostBodyImage; key: string }): ReactNode;
     renderCallout(props: { tone: CalloutTone; title?: string; children: ReactNode; key: string }): ReactNode;
-    /** A video: `src` is the only iframe source a post may use, `pageUrl` the provider's own page. */
+    /**
+     * A video: `src` is the only iframe source a post may use (it autoplays: a player loads only behind
+     * a play button the shopper pressed), `pageUrl` the provider's own page.
+     */
     renderEmbed(props: {
         provider: EmbedProvider;
         id: string;
@@ -190,6 +193,11 @@ export interface PostBodyProps<P> extends PostBodyRenderers<P> {
     tableLabel: string;
     /** The hover anchor's accessible name, with `{heading}` replaced («پیوند به …»). */
     anchorLabel?: (heading: string) => string;
+    /**
+     * Whether a picture near the top may load with priority. `false` when a cover above the body is
+     * already the page's priority image, so the two never compete.
+     */
+    eagerImage: boolean;
 }
 
 /** How many top-level blocks count as "near the top" for an eager first image. */
@@ -388,7 +396,7 @@ class Renderer<P> {
             case "image": {
                 const media = refs.media[String(block.attrs.media_id)];
                 if (!media) return null;
-                const priority = !this.imageSeen && position < EAGER_IMAGE_BLOCKS;
+                const priority = this.props.eagerImage && !this.imageSeen && position < EAGER_IMAGE_BLOCKS;
                 this.imageSeen = true;
                 return this.props.renderImage({
                     key,
@@ -417,7 +425,7 @@ class Renderer<P> {
                     key,
                     provider: block.attrs.provider,
                     id: block.attrs.id,
-                    src: embedSrc(block.attrs.provider, block.attrs.id, block.attrs.start),
+                    src: embedSrc(block.attrs.provider, block.attrs.id, block.attrs.start, true),
                     pageUrl: embedPageUrl(block.attrs.provider, block.attrs.id),
                     caption: block.attrs.caption || undefined,
                 });

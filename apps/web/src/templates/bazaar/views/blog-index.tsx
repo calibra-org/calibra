@@ -10,7 +10,7 @@ import { routes } from "#/lib/routes";
 import { BlogHero } from "../blog/blog-hero";
 import { CategoryChips, type CategoryChip } from "../blog/category-chips";
 import { EmptyBlog } from "../blog/empty-blog";
-import { PostGrid } from "../blog/post-card";
+import { EAGER_POST_CARDS, PostGrid } from "../blog/post-card";
 import { cn } from "../lib/cn";
 import { Breadcrumbs, Container } from "../ui/layout";
 import { Pager } from "../ui/pager";
@@ -94,7 +94,7 @@ export function BlogIndexView({
             ) : (
                 <>
                     {hero ? <BlogHero post={hero} /> : null}
-                    {posts.length > 0 ? <PostGrid posts={posts} /> : null}
+                    {posts.length > 0 ? <PostGrid posts={posts} eager={hero ? 0 : EAGER_POST_CARDS} /> : null}
                     <Pager page={list.meta.page} lastPage={list.meta.last_page} hrefFor={blogPageHref} />
                 </>
             )}

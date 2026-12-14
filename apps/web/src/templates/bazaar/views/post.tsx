@@ -2,7 +2,7 @@ import type { PostDocument } from "@raayti/composer/post";
 import { useLocale, useTranslations } from "next-intl";
 
 import { JsonLd } from "#/components/seo/json-ld";
-import { postContentLocale, postPath, postStructuredData } from "#/lib/blog/seo";
+import { postContentLocale, postImages, postPath, postStructuredData } from "#/lib/blog/seo";
 import { absolute } from "#/lib/content-page/seo";
 import { type PostProducts, postToc } from "#/lib/content/post-body";
 import type { Product, StorefrontPost } from "#/lib/data";
@@ -19,14 +19,6 @@ import { ShareBar } from "../blog/share-bar";
 import type { ShellData } from "../shell/load-shell";
 import { Breadcrumbs, Container, Separator } from "../ui/layout";
 import { Notice } from "../ui/notice";
-
-/** The share images of a post, best first: its Open Graph image, its cover, the shop logo. */
-export function postImages(post: StorefrontPost, logoUrl: string | null): string[] {
-    const og = post.og_image ? post.refs.media[String(post.og_image.media_id)]?.url : undefined;
-    return [og, post.cover?.url, logoUrl ?? undefined].filter(
-        (url, index, all): url is string => !!url && all.indexOf(url) === index,
-    );
-}
 
 /**
  * A post (`/blog/{slug}`; blog spec §7.4): breadcrumbs, the head (category, title, standfirst,
@@ -107,7 +99,7 @@ export function PostView({
                                 <PostTocDisclosure entries={toc} />
                             </div>
                         ) : null}
-                        <BazaarPostBody doc={doc} refs={post.refs} products={products} locale={shown} />
+                        <BazaarPostBody doc={doc} refs={post.refs} products={products} locale={shown} eagerImage={!post.cover} />
                         <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
                             <PostTags tags={post.tags} />
                             {preview ? null : <ShareBar url={url} title={post.title} />}

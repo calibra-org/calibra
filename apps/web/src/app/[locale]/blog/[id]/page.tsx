@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { DefaultPostView } from "#/components/blog/blog-views";
 import { postIdParam } from "#/lib/blog/params";
-import { postMetadata } from "#/lib/blog/seo";
+import { postImages, postMetadata } from "#/lib/blog/seo";
 import { getPostProducts, getPublishedPost, getShopOrigin } from "#/lib/data";
 import { requireTenant } from "#/lib/tenant/current-tenant";
 
@@ -16,8 +16,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     const post = postId === null ? null : await getPublishedPost(postId);
     if (!post) return {};
     const [baseUrl, tenant] = await Promise.all([getShopOrigin(), requireTenant()]);
-    const og = post.og_image ? post.refs.media[String(post.og_image.media_id)]?.url : undefined;
-    return postMetadata({ post, locale, baseUrl, image: og ?? post.cover?.url ?? tenant.branding.logoUrl ?? null });
+    return postMetadata({ post, locale, baseUrl, image: postImages(post, tenant.branding.logoUrl ?? null)[0] ?? null });
 }
 
 /** `/blog/{slug}` on the default template (the proxy rewrites the slug to the id): a live post. */
@@ -29,5 +28,13 @@ export default async function PostPage({ params }: { params: Params }) {
     const [post, baseUrl, tenant] = await Promise.all([getPublishedPost(postId), getShopOrigin(), requireTenant()]);
     if (!post) notFound();
     const products = await getPostProducts(post.document, post.refs);
-    return <DefaultPostView post={post} products={products} baseUrl={baseUrl} shopName={tenant.branding.name} />;
+    return (
+        <DefaultPostView
+            post={post}
+            products={products}
+            baseUrl={baseUrl}
+            shopName={tenant.branding.name}
+            shopLogo={tenant.branding.logoUrl ?? null}
+        />
+    );
 }

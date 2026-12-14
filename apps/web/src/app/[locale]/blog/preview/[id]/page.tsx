@@ -49,5 +49,14 @@ async function PreviewContent({ id, searchParams }: { id: string; searchParams: 
         getShopOrigin(),
         requireTenant(),
     ]);
-    return <DefaultPostView post={post} products={products} baseUrl={baseUrl} shopName={tenant.branding.name} preview />;
+    return (
+        <DefaultPostView
+            post={post}
+            products={products}
+            baseUrl={baseUrl}
+            shopName={tenant.branding.name}
+            shopLogo={tenant.branding.logoUrl ?? null}
+            preview
+        />
+    );
 }

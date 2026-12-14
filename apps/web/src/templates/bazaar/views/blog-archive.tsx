@@ -8,7 +8,7 @@ import { routes } from "#/lib/routes";
 
 import { CategoryChips, type CategoryChip } from "../blog/category-chips";
 import { EmptyBlog } from "../blog/empty-blog";
-import { PostGrid } from "../blog/post-card";
+import { EAGER_POST_CARDS, PostGrid } from "../blog/post-card";
 import { type Crumb, Breadcrumbs, Container } from "../ui/layout";
 import { Pager } from "../ui/pager";
 
@@ -107,7 +107,7 @@ export function BlogArchiveView(
                 <EmptyBlog archive />
             ) : (
                 <>
-                    <PostGrid posts={list.data} />
+                    <PostGrid posts={list.data} eager={EAGER_POST_CARDS} />
                     <Pager
                         page={list.meta.page}
                         lastPage={list.meta.last_page}

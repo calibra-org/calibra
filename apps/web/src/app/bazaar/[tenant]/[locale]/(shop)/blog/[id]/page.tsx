@@ -3,10 +3,10 @@ import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { postIdParam } from "#/lib/blog/params";
-import { postMetadata } from "#/lib/blog/seo";
+import { postImages, postMetadata } from "#/lib/blog/seo";
 import { getPostProducts, getPublishedPost, getShopOrigin } from "#/lib/data";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
-import { PostView, postImages } from "#/templates/bazaar/views/post";
+import { PostView } from "#/templates/bazaar/views/post";
 
 type Params = Promise<{ locale: string; id: string }>;
 

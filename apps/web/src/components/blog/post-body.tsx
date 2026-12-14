@@ -75,12 +75,15 @@ export function DefaultPostBody({
     refs,
     products,
     locale,
+    eagerImage,
     anchorPrefix = "",
 }: {
     doc: PostDocument;
     refs: ResolvedRefs;
     products: PostProducts<Product>;
     locale: string;
+    /** `false` under a cover: the cover keeps the priority, the body loads no image eagerly. */
+    eagerImage: boolean;
     anchorPrefix?: string;
 }) {
     const t = useTranslations("Blog.body");
@@ -93,6 +96,7 @@ export function DefaultPostBody({
             refs={refs}
             products={products}
             locale={locale}
+            eagerImage={eagerImage}
             classes={CLASSES(locale)}
             anchorPrefix={anchorPrefix}
             tableLabel={t("table")}

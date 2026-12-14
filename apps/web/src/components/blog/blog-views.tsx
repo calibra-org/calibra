@@ -14,6 +14,7 @@ import {
     BLOG_FEED_PATH,
     blogStructuredData,
     postContentLocale,
+    postImages,
     postPath,
     postStructuredData,
 } from "#/lib/blog/seo";
@@ -54,7 +55,10 @@ export function defaultArchiveHref(kind: ArchiveKind, slug: string, page = 1): s
     return page > 1 ? routes.blogTagPage.generate({ id: slug, page }) : routes.blogTag.generate({ id: slug });
 }
 
-async function PostCard({ post }: { post: StorefrontPostCard }) {
+/** Covers loaded with priority at the top of a list: the first row from `lg` holds the likely LCP. */
+const EAGER_CARDS = 3;
+
+async function PostCard({ post, priority = false }: { post: StorefrontPostCard; priority?: boolean }) {
     const [t, locale] = await Promise.all([getTranslations("Blog"), getLocale()]);
     return (
         <article className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition hover:shadow-md">
@@ -65,6 +69,7 @@ async function PostCard({ post }: { post: StorefrontPostCard }) {
                         alt={post.cover.alt ?? ""}
                         fill
                         sizes="(min-width: 1024px) 24rem, (min-width: 640px) 50vw, 100vw"
+                        priority={priority}
                         className="object-cover"
                     />
                 ) : (
@@ -194,9 +199,9 @@ export async function DefaultBlogArchive(
                 />
             ) : (
                 <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {list.data.map((post) => (
+                    {list.data.map((post, index) => (
                         <li key={post.id} className="flex [&>article]:flex-1">
-                            <PostCard post={post} />
+                            <PostCard post={post} priority={index < EAGER_CARDS} />
                         </li>
                     ))}
                 </ul>
@@ -273,9 +278,9 @@ export async function DefaultBlogIndex({
                 />
             ) : (
                 <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {list.data.map((post) => (
+                    {list.data.map((post, index) => (
                         <li key={post.id} className="flex [&>article]:flex-1">
-                            <PostCard post={post} />
+                            <PostCard post={post} priority={index < EAGER_CARDS} />
                         </li>
                     ))}
                 </ul>
@@ -291,12 +296,15 @@ export async function DefaultPostView({
     products,
     baseUrl,
     shopName,
+    shopLogo,
     preview = false,
 }: {
     post: StorefrontPost;
     products: PostProducts<Product>;
     baseUrl: string | null;
     shopName: string;
+    /** The shop logo: the JSON-LD publisher's logo. */
+    shopLogo: string | null;
     preview?: boolean;
 }) {
     const [t, tc, locale] = await Promise.all([getTranslations("Blog"), getTranslations("common"), getLocale()]);
@@ -312,9 +320,9 @@ export async function DefaultPostView({
               locale,
               baseUrl,
               shopName,
-              shopLogo: null,
+              shopLogo,
               labels: { home: tc("home"), blog: t("heading") },
-              images: post.cover ? [post.cover.url] : [],
+              images: postImages(post, null),
           });
     const published = formatDate(post.published_at, locale);
     const updated = post.content_updated_at ? formatDate(post.content_updated_at, locale) : "";
@@ -400,7 +408,7 @@ export async function DefaultPostView({
                         </ol>
                     </nav>
                 ) : null}
-                <DefaultPostBody doc={doc} refs={post.refs} products={products} locale={shown} />
+                <DefaultPostBody doc={doc} refs={post.refs} products={products} locale={shown} eagerImage={!post.cover} />
                 <footer className="mx-auto flex w-full max-w-[68ch] flex-col gap-4">
                     {post.tags.length > 0 ? (
                         <ul aria-label={t("tags")} className="flex flex-wrap gap-2">

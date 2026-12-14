@@ -131,14 +131,29 @@ export function PostCard({
     );
 }
 
-/** A grid of post cards (one column on phones, two on tablets, three from `lg`). */
-export function PostGrid({ posts, className }: { posts: readonly StorefrontPostCard[]; className?: string }) {
+/** Covers loaded eagerly at the top of a list with no hero: the first row from `lg`. */
+export const EAGER_POST_CARDS = 3;
+
+/**
+ * A grid of post cards (one column on phones, two on tablets, three from `lg`). `eager` cards from the
+ * start load their covers with priority: pass {@link EAGER_POST_CARDS} when the grid opens the page
+ * (its first cover is then the likely LCP), `0` under a hero.
+ */
+export function PostGrid({
+    posts,
+    eager = 0,
+    className,
+}: {
+    posts: readonly StorefrontPostCard[];
+    eager?: number;
+    className?: string;
+}) {
     return (
         <ul className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-3", className)}>
-            {posts.map((post) => (
+            {posts.map((post, index) => (
                 <li key={post.id} className="flex">
                     <div className="flex w-full flex-col [&>article]:flex-1">
-                        <PostCard post={post} />
+                        <PostCard post={post} priority={index < eager} />
                     </div>
                 </li>
             ))}
