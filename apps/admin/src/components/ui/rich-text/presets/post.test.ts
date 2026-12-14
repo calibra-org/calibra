@@ -6,7 +6,7 @@ import { insertCallout } from "../post/callout";
 import { POST_DEFAULTS, POST_MARKS, POST_NODES, type PostDocument } from "../post/post-model";
 import { hasTocMarker, insertTocMarker, tocEntries } from "../post/toc-marker";
 
-import { buildPostExtensions, postDocument } from "./post";
+import { buildPostExtensions, maxListDepth, postDocument } from "./post";
 
 const KEYS: { current: EditorKeyHandlers } = {
     current: { link: () => undefined, focusToolbar: () => undefined, escape: () => false },
@@ -250,5 +250,57 @@ describe("post preset document", () => {
                 { type: "text", text: " نامه" },
             ],
         });
+    });
+    it("stores only the post's code languages", () => {
+        const instance = editor({
+            type: "doc",
+            content: [
+                { type: "codeBlock", attrs: { language: "js" }, content: [{ type: "text", text: "a" }] },
+                { type: "codeBlock", attrs: { language: "css" }, content: [{ type: "text", text: "b" }] },
+            ],
+        } as unknown as PostDocument);
+        expect(postDocument(instance).content).toEqual([
+            { type: "codeBlock", content: [{ type: "text", text: "a" }] },
+            { type: "codeBlock", attrs: { language: "css" }, content: [{ type: "text", text: "b" }] },
+        ]);
+    });
+
+    it("removes a second table of contents that arrives by paste, keeping the first", () => {
+        const instance = editor({
+            type: "doc",
+            content: [{ type: "tocMarker", attrs: { title: "اول" } }, { type: "paragraph" }],
+        });
+        instance.commands.insertContentAt(instance.state.doc.content.size, '<div data-toc-marker="" data-title="دوم"></div>');
+        expect(postDocument(instance).content.filter((block) => block.type === "tocMarker")).toEqual([
+            { type: "tocMarker", attrs: { title: "اول" } },
+        ]);
+    });
+
+    it("refuses to nest lists deeper than the server allows", () => {
+        const nested = (depth: number): object => ({
+            type: "bulletList",
+            content: [
+                {
+                    type: "listItem",
+                    content: [
+                        { type: "paragraph", content: [{ type: "text", text: `d${depth}` }] },
+                        ...(depth > 1 ? [nested(depth - 1)] : []),
+                    ],
+                },
+                { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "x" }] }] },
+            ],
+        });
+        const sinkInnermost = (depth: number) => {
+            const instance = editor({ type: "doc", content: [nested(depth)] } as unknown as PostDocument);
+            let innermost = 0;
+            instance.state.doc.descendants((node, pos) => {
+                if (innermost === 0 && node.type.name === "paragraph" && node.textContent === "x") innermost = pos + 1;
+            });
+            instance.commands.setTextSelection(innermost);
+            instance.commands.sinkListItem("listItem");
+            return maxListDepth(instance.state.doc);
+        };
+        expect(sinkInnermost(3)).toBe(4);
+        expect(sinkInnermost(4)).toBe(4);
     });
 });

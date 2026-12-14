@@ -2,7 +2,7 @@ import { readLink } from "@raayti/links";
 import type { JSONContent } from "@tiptap/react";
 
 import { linkFromAddress } from "./link";
-import { emptyPostDocument, POST_MARKS, POST_NODES, type PostDocument } from "./post-model";
+import { CODE_LANGUAGES, emptyPostDocument, POST_MARKS, POST_NODES, type PostDocument } from "./post-model";
 
 type Raw = Record<string, unknown>;
 type Out = { type: string; attrs?: Raw; content?: Out[]; marks?: Raw[]; text?: string };
@@ -60,7 +60,10 @@ function attrsOf(type: string, attrs: Raw): Raw | undefined {
         case "blockquote":
             return compact({ cite: text(attrs.cite) });
         case "codeBlock":
-            return compact({ language: attrs.language });
+            /** StarterKit's ```` ```js ```` rule and a VS Code paste set any language name; only the post's are stored. */
+            return compact({
+                language: (CODE_LANGUAGES as readonly unknown[]).includes(attrs.language) ? attrs.language : null,
+            });
         case "image":
             return compact({
                 media_id: attrs.media_id,

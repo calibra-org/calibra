@@ -1,3 +1,5 @@
+import type { Node as PmNode } from "@tiptap/pm/model";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { type AnyExtension, type Editor, Extension } from "@tiptap/react";
 
 import { buildCoreExtensions, type CoreExtensionsOptions } from "../core/extensions";
@@ -6,7 +8,7 @@ import { Callout } from "../post/callout";
 import { postCodeBlock } from "../post/code-block";
 import { PostImage } from "../post/image";
 import { PostLink } from "../post/link";
-import { HEADING_LEVELS, type PostDocument } from "../post/post-model";
+import { HEADING_LEVELS, POST_LIST_MAX_DEPTH, type PostDocument } from "../post/post-model";
 import { stripEditorOnly } from "../post/strip-editor-only";
 import { TocMarker } from "../post/toc-marker";
 
@@ -70,6 +72,54 @@ const QuoteCite = Extension.create({
     },
 });
 
+/** How deeply lists nest anywhere in `node` (a top-level list is depth 1). */
+export function maxListDepth(node: PmNode): number {
+    let deepest = 0;
+    node.forEach((child) => {
+        if (child.isTextblock || child.isAtom) return;
+        const own = child.type.name === "bulletList" || child.type.name === "orderedList" ? 1 : 0;
+        deepest = Math.max(deepest, own + maxListDepth(child));
+    });
+    return deepest;
+}
+
+/**
+ * The two document limits the schema cannot express. A change that nests lists deeper than
+ * {@link POST_LIST_MAX_DEPTH} (Tab, a drop) is refused unless the document already was that deep;
+ * a paste is let through (WP8c's paste transform owns pasted structure) and the server reports it.
+ * A second table of contents (pasted, dropped as a copy) is removed, keeping the first, because the
+ * server refuses a post with two.
+ */
+const PostLimits = Extension.create({
+    name: "raaytiPostLimits",
+    addProseMirrorPlugins() {
+        return [
+            new Plugin({
+                key: new PluginKey("raaytiPostLimits"),
+                filterTransaction: (tr, state) => {
+                    if (!tr.docChanged || tr.getMeta("uiEvent") === "paste") return true;
+                    const depth = maxListDepth(tr.doc);
+                    return depth <= POST_LIST_MAX_DEPTH || depth <= maxListDepth(state.doc);
+                },
+                appendTransaction: (transactions, _old, state) => {
+                    if (!transactions.some((tr) => tr.docChanged)) return null;
+                    const extra: number[] = [];
+                    let seen = false;
+                    state.doc.forEach((child, offset) => {
+                        if (child.type.name !== "tocMarker") return;
+                        if (seen) extra.push(offset);
+                        seen = true;
+                    });
+                    if (extra.length === 0) return null;
+                    const tr = state.tr;
+                    for (const pos of extra.reverse()) tr.delete(pos, pos + 1);
+                    return tr;
+                },
+            }),
+        ];
+    },
+});
+
 function postKeys(handlers: { current: PostKeyHandlers }) {
     return Extension.create({
         name: "raaytiPostKeys",
@@ -103,6 +153,7 @@ export function buildPostExtensions({ postKeys: keys, ...options }: PostExtensio
         ButtonBlock,
         TocMarker,
         QuoteCite,
+        PostLimits,
         postKeys(keys),
     ];
 }
