@@ -88,6 +88,8 @@ export interface PostBodyEditorProps {
     minHeightClass?: string;
     /** Focus mode's dimming turned on or off (by `Mod+Shift+F` or {@link PostBodyEditorHandle.setFocusMode}). */
     onFocusModeChange?: (on: boolean) => void;
+    /** How many images are still uploading or importing changed (the screen holds publish, preview and leave on it). */
+    onUploadsChange?: (count: number) => void;
 }
 
 /** The post body's text box: room at its logical start for the block gutter (`globals.css`). */
@@ -154,6 +156,7 @@ export function PostBodyEditor({
     editorRef,
     minHeightClass = "min-h-96",
     onFocusModeChange,
+    onUploadsChange,
 }: PostBodyEditorProps) {
     const t = useTranslations("RichTextEditor");
     const locale = useLocale() as "fa" | "en";
@@ -349,6 +352,23 @@ export function PostBodyEditor({
         reportedFocus.current = focusMode;
         focusModeRef.current?.(focusMode);
     }, [focusMode]);
+
+    /** Reports the images still uploading, as the count changes. */
+    const uploads =
+        useEditorState({
+            editor,
+            selector: ({ editor: instance }) => (instance === null ? 0 : pendingUploads(instance.state.doc)),
+        }) ?? 0;
+    const uploadsRef = useRef(onUploadsChange);
+    useLayoutEffect(() => {
+        uploadsRef.current = onUploadsChange;
+    });
+    const reportedUploads = useRef(0);
+    useEffect(() => {
+        if (reportedUploads.current === uploads) return;
+        reportedUploads.current = uploads;
+        uploadsRef.current?.(uploads);
+    }, [uploads]);
 
     const idKey =
         useEditorState({

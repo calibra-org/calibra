@@ -9248,7 +9248,8 @@
                 "inspector": "Show or hide settings",
                 "help": "This help"
             }
-        }
+        },
+        "uploadsPending": "Wait for {count, plural, one {# image} other {# images}} to finish uploading."
     },
     "PostCategories": {
         "title": "Post categories",

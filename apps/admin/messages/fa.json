@@ -9248,7 +9248,8 @@
                 "inspector": "نمایش یا پنهان کردن تنظیمات",
                 "help": "همین راهنما"
             }
-        }
+        },
+        "uploadsPending": "صبر کنید تا بارگذاری {count, plural, other {# تصویر}} تمام شود."
     },
     "PostCategories": {
         "title": "دسته‌های نوشته",

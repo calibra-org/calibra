@@ -313,11 +313,20 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     );
 
     const unsavedBody = hasUnsavedWork(autosave.state);
+    /** Images still uploading: not in the saved draft until they land, so they hold publish, preview and leave. */
+    const [uploads, setUploads] = useState(0);
+    /** `true` when nothing is uploading; otherwise says how many still are and answers `false`. */
+    const uploadsSettled = useCallback((): boolean => {
+        const count = editorRef.current?.pendingUploads() ?? 0;
+        if (count === 0) return true;
+        toast.add({ title: t("uploadsPending", { count }), timeout: 4000, data: { tone: "warning" } });
+        return false;
+    }, [t]);
     const record = useRecordForm({
         form,
         canSave: !trashed,
         disabledReason: slugReason,
-        holdLeave: unsavedBody,
+        holdLeave: unsavedBody || uploads > 0,
         fieldOrder: ["slug", `excerpt.${editingLocale}`, `seoTitle.${editingLocale}`, `seoDescription.${editingLocale}`],
         onSubmit: async (next) => {
             await saveMeta(next);
@@ -384,6 +393,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
 
     /** Saves the inspector and the draft, then publishes or schedules (one click). */
     const runPublish = async (request: PublishRequest): Promise<boolean> => {
+        if (!uploadsSettled()) return false;
         if (record.dirty) {
             if (slugBlocksSave(slugCheck) || slugCheck.kind === "checking") {
                 toast.add({ title: t("slugBlocked"), timeout: 4000, data: { tone: "warning" } });
@@ -497,6 +507,9 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     };
 
     const preview = usePostPreview(post.id, autosave.flush);
+    const openPreview = () => {
+        if (uploadsSettled()) void preview.open();
+    };
     const jumpTo = useCallback((block: number) => editorRef.current?.scrollToBlock(block), []);
     const focusTitle = useCallback(() => titleFieldRef.current?.focus("end"), []);
     const fixTypography = useCallback(() => {
@@ -737,7 +750,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                                     variant="outline"
                                     size="sm"
                                     isLoading={preview.busy}
-                                    onClick={() => void preview.open()}
+                                    onClick={openPreview}
                                     data-testid="post-preview"
                                 >
                                     <Eye aria-hidden="true" />
@@ -820,6 +833,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                                 value={bodyValue}
                                 onDirty={onBodyDirty}
                                 onFocusModeChange={setFocusMode}
+                                onUploadsChange={setUploads}
                                 onFocusTitle={focusTitle}
                                 dir={dir}
                                 placeholder={t("bodyPlaceholder")}

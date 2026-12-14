@@ -26,6 +26,8 @@ const state = vi.hoisted(() => ({
     setFocusMode: vi.fn(),
     publish: vi.fn(),
     focusModeChange: null as ((on: boolean) => void) | null,
+    uploads: 0,
+    uploadsChange: null as ((count: number) => void) | null,
 }));
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
@@ -52,16 +54,31 @@ vi.mock("#/components/ui/lazy-post-editor", () => ({
         editorRef,
         readOnly,
         onFocusModeChange,
+        onUploadsChange,
     }: {
         value: unknown;
-        editorRef: Ref<{ getDocument: () => unknown; focus: () => void; setFocusMode: (on: boolean) => void }>;
+        editorRef: Ref<{
+            getDocument: () => unknown;
+            focus: () => void;
+            setFocusMode: (on: boolean) => void;
+            pendingUploads: () => number;
+        }>;
         readOnly?: boolean;
         onFocusModeChange?: (on: boolean) => void;
+        onUploadsChange?: (count: number) => void;
     }) => {
         state.focusModeChange = onFocusModeChange ?? null;
-        useImperativeHandle(editorRef, () => ({ getDocument: () => value, focus: () => {}, setFocusMode: state.setFocusMode }), [
-            value,
-        ]);
+        state.uploadsChange = onUploadsChange ?? null;
+        useImperativeHandle(
+            editorRef,
+            () => ({
+                getDocument: () => value,
+                focus: () => {},
+                setFocusMode: state.setFocusMode,
+                pendingUploads: () => state.uploads,
+            }),
+            [value],
+        );
         return <div data-testid="post-body" data-readonly={readOnly ? "true" : "false"} />;
     },
 }));
@@ -174,6 +191,7 @@ beforeEach(() => {
     state.toast.mockClear();
     state.previewToken = vi.fn().mockResolvedValue({ url: "https://shop.test/blog/_preview/7?t=abc", expires_at: "x" });
     state.setFocusMode = vi.fn();
+    state.uploads = 0;
     state.publish = vi.fn().mockImplementation(async () => ({
         post: { ...state.post, ...LIVE, visible: true, has_unpublished_changes: false },
         version: null,
@@ -435,6 +453,28 @@ describe("PostEditor", () => {
         expect(dialogOpen()).toBe(false);
         await press(byTestId("post-title")!, false);
         expect(dialogOpen()).toBe(true);
+    });
+
+    it("holds publish, preview and leaving while an image is still uploading", async () => {
+        const open = vi.spyOn(window, "open").mockReturnValue(null);
+        await render();
+        state.uploads = 1;
+        await act(async () => state.uploadsChange?.(1));
+        await publishNow();
+        expect(state.publish).not.toHaveBeenCalled();
+        const pending = fa.PostEditor.uploadsPending.replace("{count, plural, other {# تصویر}}", "۱ تصویر");
+        expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({ title: pending }));
+        await act(async () => byTestId<HTMLButtonElement>("post-preview")?.click());
+        expect(open).not.toHaveBeenCalled();
+        expect(state.previewToken).not.toHaveBeenCalled();
+
+        const link = document.createElement("a");
+        link.href = "/posts";
+        document.body.append(link);
+        await act(async () => link.click());
+        expect(document.body.textContent).toContain(fa.RecordPage.leave.title);
+        link.remove();
+        open.mockRestore();
     });
 
     it("offers «مشاهده در فروشگاه» on the publish toast once the post is live", async () => {
