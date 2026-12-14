@@ -289,7 +289,9 @@ export function TaxonomyPicker({
                                                     : null
                                             }
                                             usageTitle={
-                                                item.type === "node" ? t("usage", { count: item.row.node.count ?? 0 }) : ""
+                                                item.type === "node"
+                                                    ? t(usageKey(source.kind), { count: item.row.node.count ?? 0 })
+                                                    : ""
                                             }
                                         />
                                     ))
@@ -387,4 +389,9 @@ function PickerOption({ item, index, multi, selected, createLabel, usage, usageT
             {multi ? null : <MenuItemCheck selected={selected} />}
         </BaseCombobox.Item>
     );
+}
+
+/** The usage line counts products, or posts for the blog's taxonomies. */
+function usageKey(kind: TaxonomySource["kind"]): "usage" | "postUsage" {
+    return kind === "post_category" || kind === "post_tag" ? "postUsage" : "usage";
 }

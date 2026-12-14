@@ -151,7 +151,7 @@ export function TaxonomyField(props: TaxonomyFieldProps) {
           }
         : undefined;
     const onTokens =
-        source.kind === "tag" && multi
+        (source.kind === "tag" || source.kind === "post_tag") && multi
             ? async (names: string[]) => {
                   /** One commit for the whole list: existing terms first, then each new one as it is created. */
                   const plan = resolveTokens(index, names, ids);

@@ -63,6 +63,8 @@ vi.mock("#/views/media/media-details-modal", () => ({ MediaDetailsSheet: stub() 
 vi.mock("#/views/settings/recommendations/explain-sheet", () => ({ RecsExplainSheet: stub() }));
 vi.mock("#/views/settings/recommendations/headline-sheet", () => ({ RecsHeadlineSheet: stub() }));
 vi.mock("#/views/posts/editor/versions-sheet", () => ({ PostVersionsSheet: stub() }));
+vi.mock("#/views/posts/categories/category-sheet", () => ({ PostCategorySheet: stub() }));
+vi.mock("#/views/posts/tags/tag-sheet", () => ({ PostTagSheet: stub() }));
 
 let container: HTMLDivElement | null = null;
 let root: Root | null = null;

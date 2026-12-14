@@ -35,6 +35,12 @@ export interface UseSortableTreeArgs<T extends TreeNode> {
      * changes nothing. Omit for a purely local tree.
      */
     onMove?: (request: TreeReorderRequest) => Promise<unknown>;
+    /**
+     * The server's rows, when the host keeps them in a query: each new array (a refetch after a
+     * save elsewhere, the tree a reorder answers) replaces the local rows, keeping the expand state.
+     * Pass a stable reference (TanStack Query's structural sharing keeps one). Omit to seed once.
+     */
+    serverRows?: readonly T[];
 }
 
 export interface SortableTreeApi<T extends TreeNode> {
@@ -75,8 +81,15 @@ export function useSortableTree<T extends TreeNode>({
     direction,
     maxDepth,
     onMove,
+    serverRows,
 }: UseSortableTreeArgs<T>): SortableTreeApi<T> {
-    const [rows, setRows] = useState<T[]>(() => sortIntoDfsOrder(initialRows));
+    const [rows, setRows] = useState<T[]>(() => sortIntoDfsOrder(serverRows ?? initialRows));
+    const [seenServerRows, setSeenServerRows] = useState(serverRows);
+    /** React's "adjust state while rendering": a new server snapshot replaces the rows before paint. */
+    if (serverRows !== undefined && serverRows !== seenServerRows) {
+        setSeenServerRows(serverRows);
+        setRows(sortIntoDfsOrder(serverRows));
+    }
     const [expanded, setExpanded] = useState<Set<number>>(() => topLevelIds(initialRows));
     const [activeId, setActiveId] = useState<number | null>(null);
     const [projection, setProjection] = useState<DropProjection | null>(null);

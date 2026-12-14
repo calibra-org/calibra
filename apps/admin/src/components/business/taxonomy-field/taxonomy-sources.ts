@@ -9,6 +9,9 @@ import type { LocalizedString } from "#/lib/types";
 
 import type { TaxonomyId, TaxonomyNode } from "./taxonomy-model";
 
+/** The copy a field speaks in: the catalogue's taxonomies count products, the blog's count posts. */
+export type TaxonomyKindCopy = "category" | "brand" | "tag" | "post_category" | "post_tag";
+
 /** Which `?sheets=taxonomy.detail~<kind>:<id>` sheet a chip opens. */
 export type TaxonomySheetKind = "category" | "brand" | "tag";
 
@@ -19,8 +22,8 @@ export type TaxonomySheetKind = "category" | "brand" | "tag";
  * rows it already holds (the category inspector's parent picker).
  */
 export interface TaxonomySource {
-    /** Picks the copy («دسته‌بندی», «برند», «برچسب»). */
-    kind: "category" | "brand" | "tag";
+    /** Picks the copy («دسته‌بندی», «برند», «برچسب»; the blog's «دسته» and «برچسب» count posts). */
+    kind: TaxonomyKindCopy;
     nodes: readonly TaxonomyNode[];
     isPending: boolean;
     isError?: boolean;

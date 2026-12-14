@@ -20,6 +20,7 @@ const LIST_ROUTES = [
     "/returns",
     "/pages",
     "/posts",
+    "/posts/tags",
     "/tax/rates",
 ];
 

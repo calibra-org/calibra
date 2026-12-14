@@ -7,4 +7,11 @@ export { TaxonomyChip, type TaxonomyChipProps } from "./taxonomy-chip";
 export { TaxonomyField, type TaxonomyFieldCommon, type TaxonomyFieldProps } from "./taxonomy-field";
 export * from "./taxonomy-model";
 export { TaxonomyPicker, type TaxonomyPickerProps } from "./taxonomy-picker";
-export { type TaxonomySheetKind, type TaxonomySource, useBrandSource, useCategorySource, useTagSource } from "./taxonomy-sources";
+export {
+    type TaxonomyKindCopy,
+    type TaxonomySheetKind,
+    type TaxonomySource,
+    useBrandSource,
+    useCategorySource,
+    useTagSource,
+} from "./taxonomy-sources";

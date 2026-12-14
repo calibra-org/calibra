@@ -20,6 +20,8 @@ export const SHEET_IDS = [
     "recommendations.explain",
     "recommendations.headline",
     "posts.versions",
+    "posts.category",
+    "posts.tag",
 ] as const;
 
 export type SheetId = (typeof SHEET_IDS)[number];

@@ -37,6 +37,10 @@ export type NavLabelKey =
     | "collections"
     | "blog"
     | "posts"
+    | "postCategories"
+    | "postTags"
+    | "postCategoriesPalette"
+    | "postTagsPalette"
     | "onlineStore"
     | "design"
     | "pages"
@@ -142,11 +146,27 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         ],
     },
     {
-        /** The shop's blog «نوشته‌ها» (blog spec §5.1); its categories and tags screens join it. */
+        /** The shop's blog «نوشته‌ها» (blog spec §5.1): the posts, their categories and their tags. */
         id: "blog",
         labelKey: "blog",
         icon: Newspaper,
-        children: [{ id: "posts", href: routes.posts.list.generate(), labelKey: "posts", capability: "content.manage" }],
+        children: [
+            { id: "posts", href: routes.posts.list.generate(), labelKey: "posts", capability: "content.manage" },
+            {
+                id: "postCategories",
+                href: routes.posts.categories.generate(),
+                labelKey: "postCategories",
+                paletteLabelKey: "postCategoriesPalette",
+                capability: "content.manage",
+            },
+            {
+                id: "postTags",
+                href: routes.posts.tags.generate(),
+                labelKey: "postTags",
+                paletteLabelKey: "postTagsPalette",
+                capability: "content.manage",
+            },
+        ],
     },
     {
         id: "onlineStore",

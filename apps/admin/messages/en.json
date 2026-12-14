@@ -120,6 +120,10 @@
         "collections": "Collections",
         "blog": "Posts",
         "posts": "All posts",
+        "postCategories": "Categories",
+        "postCategoriesPalette": "Post categories",
+        "postTags": "Tags",
+        "postTagsPalette": "Post tags",
         "onlineStore": "Online store",
         "pages": "Pages",
         "design": "Shop design",
@@ -3570,7 +3574,9 @@
                 "page": "Page",
                 "design": "Shop design",
                 "branding": "Branding",
-                "order": "Order document"
+                "order": "Order document",
+                "post": "Post",
+                "post_category": "Post category"
             },
             "fallback": {
                 "product": "Untitled product",
@@ -3581,7 +3587,9 @@
                 "page": "Untitled page",
                 "design": "Shop design",
                 "branding": "Logo and favicon",
-                "order": "Order"
+                "order": "Order",
+                "post": "Untitled post",
+                "post_category": "Untitled category"
             },
             "role": {
                 "featured": "Main image",
@@ -3598,7 +3606,8 @@
                 "design_published": "Published",
                 "logo": "Logo",
                 "favicon": "Favicon",
-                "document": "Invoice"
+                "document": "Invoice",
+                "cover": "Cover image"
             }
         },
         "library": {
@@ -3623,6 +3632,7 @@
                 "banners": "Banners",
                 "design": "Shop design",
                 "pages": "Pages",
+                "posts": "Posts",
                 "unused": "Unused"
             },
             "hideRail": "Hide folders",
@@ -8964,7 +8974,11 @@
             "excerptAuto": "Leave empty to build the excerpt from the start of the text.",
             "author": "Author",
             "noAuthor": "No author",
-            "details": "Details"
+            "details": "Details",
+            "categories": "Categories",
+            "primaryCategory": "Primary category",
+            "primaryCategoryHint": "The post's breadcrumb and section on the shop follow this category.",
+            "tags": "Tags"
         },
         "details": {
             "published": "First published",
@@ -9224,6 +9238,151 @@
             }
         }
     },
+    "PostCategories": {
+        "title": "Post categories",
+        "subtitle": "{count} categories, up to {max} levels. Drag rows to move them.",
+        "new": "New category",
+        "search": "Search categories…",
+        "clearSearch": "Clear search",
+        "expandAll": "Expand all",
+        "collapseAll": "Collapse all",
+        "limit": "You have reached the category limit; delete one to add another.",
+        "treeLabel": "Post category tree",
+        "untitled": "Untitled category",
+        "moveFailed": "Couldn't save the new position; the tree was put back.",
+        "postCount": "{count} posts",
+        "editAria": "Edit {name}",
+        "addChildAria": "Subcategory of {name}",
+        "deleteAria": "Delete {name}",
+        "hint": "Drag up or down to reorder, sideways to nest. Categories go at most {levels} levels deep.",
+        "empty": {
+            "title": "No categories yet",
+            "body": "Group the magazine's posts by topic; every category gets its own archive on the shop.",
+            "noResultsTitle": "No categories found",
+            "noResultsBody": "Search for another name or address."
+        },
+        "delete": {
+            "title": "Delete the category “{name}”?",
+            "body": "Its subcategories move up a level and it is taken off {posts} posts. The posts themselves stay.",
+            "bodyEmpty": "This category has no posts or subcategories.",
+            "confirm": "Delete category",
+            "done": "Category deleted"
+        },
+        "sheet": {
+            "counter": "{count} of {max} characters",
+            "nameRequired": "Name the category.",
+            "created": "Category created",
+            "saved": "Category saved",
+            "newTitle": "New category",
+            "untitled": "Untitled category",
+            "newDescription": "The category gets its own archive in the shop magazine.",
+            "create": "Create category",
+            "save": "Save",
+            "name": "Name",
+            "parent": "Parent category",
+            "parentHint": "You can also move it later by dragging it in the tree.",
+            "topLevel": "Top level (no parent)",
+            "slug": "Address",
+            "slugAutoHint": "Leave it empty to make one from the name.",
+            "slugHint": "The old address redirects to the new one.",
+            "oldSlugs": "Old addresses",
+            "description": "Description",
+            "cover": "Category image",
+            "seo": "Search engines",
+            "seoTitle": "SEO title",
+            "seoDescription": "SEO description",
+            "noindex": "Hide from search engines",
+            "noindexHint": "The category's archive stays out of search results (noindex)."
+        }
+    },
+    "PostTags": {
+        "title": "Post tags",
+        "subtitle": "Tags are made in the post editor; tidy their names or merge them here.",
+        "untitled": "Untitled tag",
+        "search": "Search tags…",
+        "refresh": "Refresh view",
+        "sort": {
+            "asc": "Ascending",
+            "desc": "Descending",
+            "hide": "Hide column"
+        },
+        "table": {
+            "name": "Name",
+            "slug": "Address",
+            "posts": "Posts",
+            "updated": "Last change",
+            "actions": "Actions",
+            "actionsFor": "Actions for {name}"
+        },
+        "bulk": {
+            "selectAll": "Select every tag on this page",
+            "selectRow": "Select {name}",
+            "selectedCount": "{count} selected",
+            "delete": "Delete"
+        },
+        "actions": {
+            "edit": "Edit",
+            "merge": "Merge into…",
+            "delete": "Delete"
+        },
+        "delete": {
+            "title": "Delete the tag “{name}”?",
+            "titleMany": "Delete {count} tags?",
+            "body": "The tag is taken off its posts. The posts themselves stay.",
+            "confirm": "Delete",
+            "done": "{count, plural, one {Tag deleted} other {{formatted} tags deleted}}"
+        },
+        "empty": {
+            "title": "No tags yet",
+            "body": "In the post editor, type a tag and press Enter to make it.",
+            "filteredTitle": "No tags found",
+            "filteredBody": "Search for something else."
+        },
+        "toolbar": {
+            "clearAll": "Clear all",
+            "clearFilter": "Remove",
+            "viewOptions": "View",
+            "columns": "Columns",
+            "density": "Density",
+            "densityComfortable": "Comfortable",
+            "densityCozy": "Cozy",
+            "densityCompact": "Compact"
+        },
+        "errorTitle": "Couldn't load the tags.",
+        "errorRetry": "Try again",
+        "pagination": {
+            "rowsPerPage": "Rows per page",
+            "showing": "Showing {from}–{to} of {total}",
+            "selectedOf": "{selected} of {total} selected",
+            "first": "First",
+            "previous": "Previous",
+            "next": "Next",
+            "last": "Last",
+            "pageOf": "Page {page} of {lastPage}"
+        },
+        "postCount": "{count} posts",
+        "merge": {
+            "title": "Merge “{name}”",
+            "body": "The posts of “{name}” move to the tag you choose, and “{name}” is deleted.",
+            "confirm": "Merge",
+            "placeholder": "Choose the target tag",
+            "search": "Search tags…",
+            "empty": "No tags found",
+            "done": "“{from}” merged into “{into}”"
+        },
+        "sheet": {
+            "saved": "Tag saved",
+            "untitled": "Untitled tag",
+            "usedBy": "In {count} posts",
+            "merge": "Merge into…",
+            "save": "Save",
+            "name": "Name",
+            "takenHint": "Another tag already has this name. Merge the two instead of renaming.",
+            "mergeInto": "Merge into that tag",
+            "slug": "Address",
+            "slugHint": "The tag archive's address in the shop magazine."
+        }
+    },
     "OrdersMap": {
         "title": "Regional orders",
         "topProductsLabel": "Top products",
@@ -9360,37 +9519,51 @@
         "add": {
             "category": "Add category",
             "brand": "Add brand",
-            "tag": "Add tag"
+            "tag": "Add tag",
+            "post_category": "Add category",
+            "post_tag": "Add tag"
         },
         "choose": {
             "category": "Choose category",
             "brand": "Choose brand",
-            "tag": "Choose tag"
+            "tag": "Choose tag",
+            "post_category": "Choose category",
+            "post_tag": "Choose tag"
         },
         "anyHint": {
             "category": "Empty means every category.",
             "brand": "Empty means every brand.",
-            "tag": "Empty means every tag."
+            "tag": "Empty means every tag.",
+            "post_category": "Empty means every category.",
+            "post_tag": "Empty means every tag."
         },
         "change": {
             "category": "Change category",
             "brand": "Change brand",
-            "tag": "Change tag"
+            "tag": "Change tag",
+            "post_category": "Change category",
+            "post_tag": "Change tag"
         },
         "search": {
             "category": "Search categories…",
             "brand": "Search brands…",
-            "tag": "Search or type a tag…"
+            "tag": "Search or type a tag…",
+            "post_category": "Search categories…",
+            "post_tag": "Search or type a tag…"
         },
         "hint": {
             "category": "Categories build the product's path in the shop.",
             "brand": "The brand shows on the product page and in the shop's filters.",
-            "tag": "Tags sharpen search and automatic collections."
+            "tag": "Tags sharpen search and automatic collections.",
+            "post_category": "Categories file the post into the shop magazine's archives.",
+            "post_tag": "Tags connect posts on the same topic."
         },
         "noTerms": {
             "category": "No categories yet.",
             "brand": "No brands yet.",
-            "tag": "No tags yet."
+            "tag": "No tags yet.",
+            "post_category": "No post categories yet.",
+            "post_tag": "No post tags yet."
         },
         "noResults": "Nothing matches that name.",
         "create": "Create “{name}”",
@@ -9409,7 +9582,8 @@
         "keys": {
             "add": "add",
             "separate": "several tags with commas"
-        }
+        },
+        "postUsage": "{count, plural, one {# post} other {# posts}}"
     },
     "Recommendations": {
         "saving": "Saving…",
