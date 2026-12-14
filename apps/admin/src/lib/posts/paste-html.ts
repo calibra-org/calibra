@@ -88,10 +88,13 @@ function hoistImages(root: Element): void {
     }
 }
 
-/** Removes `element` (and then its emptied ancestors) when nothing but whitespace is left in it. */
+/**
+ * Removes `element` (and then its emptied ancestors) when nothing but whitespace is left in it. A
+ * table cell stays (empty) so the row keeps its columns.
+ */
 function removeIfEmpty(element: Element, root: Element): void {
     let current: Element | null = element;
-    while (current !== null && current !== root) {
+    while (current !== null && current !== root && current.tagName !== "TD" && current.tagName !== "TH") {
         const empty = (current.textContent ?? "").replace(/[\s​]/g, "") === "" && current.querySelector("img, hr, table") === null;
         if (!empty) return;
         const parent: Element | null = current.parentElement;

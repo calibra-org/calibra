@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanPastedHtml, plainTextToHtml } from "./paste";
+import { cleanPastedHtml, clipboardHtmlHasText, plainTextToHtml } from "./paste";
 
 describe("cleanPastedHtml", () => {
     it("passes the editor's own copy through untouched", () => {
@@ -51,5 +51,20 @@ describe("cleanPastedHtml", () => {
 describe("plainTextToHtml", () => {
     it("makes one escaped paragraph per line", () => {
         expect(plainTextToHtml("یک <b>\r\n\r\nدو & سه\n")).toBe("<p>یک &lt;b&gt;</p><p>دو &amp; سه</p>");
+    });
+});
+
+describe("clipboardHtmlHasText", () => {
+    it.each([
+        [
+            "Word's text (its picture of it rides along as a file)",
+            '<html><body><!--StartFragment--><p class="MsoNormal">متن</p></body></html>',
+            true,
+        ],
+        ["a copied image alone", '<meta charset="utf-8"><img src="https://a.test/1.png">', false],
+        ["only spacing and a style block", "<style>p{color:red}</style><p>&nbsp;</p>", false],
+        ["no HTML at all", "", false],
+    ])("%s", (_name, html, expected) => {
+        expect(clipboardHtmlHasText(html)).toBe(expected);
     });
 });

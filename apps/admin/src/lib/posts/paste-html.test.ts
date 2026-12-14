@@ -56,6 +56,12 @@ describe("cleanPostPastedHtml", () => {
         ).toBe('<p>الفب</p><img src="https://a.test/1.jpg"><img src="http://a.test/2.png" alt="دو"><p>ج</p>');
     });
 
+    it("keeps a table cell whose only content was an image, so the row keeps its columns", () => {
+        expect(
+            cleanPostPastedHtml('<table><tr><td><p><img src="https://a.test/1.jpg"></p></td><td><p>متن</p></td></tr></table>'),
+        ).toBe('<table><tbody><tr><td></td><td><p>متن</p></td></tr></tbody></table><img src="https://a.test/1.jpg">');
+    });
+
     it("drops images that are not http(s)", () => {
         expect(cleanPostPastedHtml('<p>x</p><img src="blob:https://a.test/1"><img src="/relative.jpg"><img>')).toBe("<p>x</p>");
     });

@@ -1,3 +1,4 @@
+import { closeHistory } from "@tiptap/pm/history";
 import { Fragment, type Node as PmNode, type Schema, Slice } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
@@ -78,7 +79,8 @@ export function fixSliceTypography(slice: Slice, schema: Schema, level: Typograp
 
 /**
  * One transaction that fixes every prose paragraph, heading, list item and cell of the document;
- * text nodes keep their marks, so undo takes it back in one step. `null` when nothing needs fixing.
+ * text nodes keep their marks, and the history starts a new step there, so undo takes back the fix
+ * alone (never the typing just before it). `null` when nothing needs fixing.
  */
 export function typographyTransaction(
     tr: Transaction,
@@ -98,7 +100,7 @@ export function typographyTransaction(
     });
     if (count === 0) return null;
     for (const change of changes.reverse()) tr.replaceWith(change.pos, change.pos + change.size, change.content);
-    return { tr, count };
+    return { tr: closeHistory(tr), count };
 }
 
 /**

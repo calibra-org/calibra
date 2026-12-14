@@ -43,6 +43,17 @@ describe("fixPostTypography", () => {
         expect(editor.state.doc.textContent).toBe("او می رود كتاب هاچرا ?a ?  b");
     });
 
+    it("undoes the fix alone, not the typing right before it", () => {
+        const editor = testEditor({ type: "doc", content: [paragraph("متن")] } as never);
+        editor.commands.setTextSelection(4);
+        editor.commands.insertContent(" كتاب");
+
+        expect(fixPostTypography(editor)).toBe(1);
+        editor.commands.undo();
+
+        expect(editor.state.doc.textContent).toBe("متن كتاب");
+    });
+
     it("changes nothing when the text is already right", () => {
         const editor = testEditor({ type: "doc", content: [paragraph("متن درست")] } as never);
         const before = editor.state.doc;

@@ -29,7 +29,7 @@ import { type ImageDetails, ImageDetailsDialog } from "./image-dialog";
 import { findUploadedImage, type ImageAttrs, imageFilesOf, insertImage, pendingUploads } from "./image-node";
 import type { LinkCodec } from "./link-codec";
 import { DEFAULT_IMAGE_ALIGN, DEFAULT_IMAGE_SIZE } from "./model";
-import { plainTextToHtml } from "./paste";
+import { clipboardHtmlHasText, plainTextToHtml } from "./paste";
 import { countText, EMPTY_UI_STATE, readUiState } from "./state";
 import { focusToolbar, Toolbar, type ToolbarBlock } from "./toolbar";
 import { useImageUploads } from "./use-image-uploads";
@@ -123,6 +123,8 @@ export function useEditorChrome(): EditorChrome {
         handlePaste: (_view, event) => {
             const files = imageFilesOf(event.clipboardData?.files);
             if (files.length === 0) return false;
+            /** Word's picture of the copied text rides along with the HTML: paste the text. */
+            if (clipboardHtmlHasText(event.clipboardData?.getData("text/html") ?? "")) return false;
             event.preventDefault();
             uploadRef.current(files);
             return true;

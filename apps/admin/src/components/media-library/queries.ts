@@ -430,6 +430,9 @@ export function useUploadMedia() {
     });
 }
 
+/** The API's longest `alt` for an import (`importMediaValidator`); a longer pasted one is cut, not refused. */
+const IMPORT_ALT_MAX = 512;
+
 export interface ImportMediaInput {
     /** The image's address (the API accepts public `https:` only and refuses the rest). */
     url: string;
@@ -446,7 +449,8 @@ export function useImportMedia() {
     const shop = useShopSlug();
     return useMutation<AdminMedia, Error, ImportMediaInput>({
         mutationFn: async ({ url, alt }) => {
-            const body = alt ? { url, alt } : { url };
+            const trimmed = alt?.trim().slice(0, IMPORT_ALT_MAX) ?? "";
+            const body = trimmed !== "" ? { url, alt: trimmed } : { url };
             const payload = await apiMutate<MediaResourceEnvelope>("POST", "media/import", { shop, locale, body });
             return toAdminMedia(payload.data);
         },

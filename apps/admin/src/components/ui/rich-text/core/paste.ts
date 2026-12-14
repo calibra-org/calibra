@@ -59,6 +59,19 @@ export function isEditorCopy(html: string): boolean {
     return html.includes("data-pm-slice");
 }
 
+/**
+ * Whether a clipboard's HTML carries text of its own. Word (and other office apps) put a rendered
+ * picture of the copied selection in the clipboard's files beside the HTML; when the HTML has text,
+ * that picture is a stand-in and the HTML is the paste. A copied image alone (`<img>`, no text)
+ * leaves the file to be uploaded.
+ */
+export function clipboardHtmlHasText(html: string): boolean {
+    if (html.trim() === "") return false;
+    const body = new DOMParser().parseFromString(html, "text/html").body;
+    removeAll(body, "script, style, title, template, noscript");
+    return (body.textContent ?? "").replace(/[\s\u00a0\u200b]/g, "") !== "";
+}
+
 /** Elements removed with their content whatever the options. */
 const DROPPED =
     "script, style, meta, link, title, template, noscript, iframe, object, embed, video, audio, svg, canvas, form, input, button, select, textarea, colgroup, col";
