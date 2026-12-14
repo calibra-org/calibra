@@ -726,7 +726,7 @@ v2 replaces the sidebar with the contract below. It is spec-only for the platfor
 1. **Two levels, no more.** Level-1 rows and sub-items.
 2. **Icons belong to level 1 only.** Every level-1 row has one, and no sub-item does. The whole nav shows 9 icons, none repeated.
 3. **A level-1 row is a link or a group.** Links: داشبورد, تحلیل و گزارش, تنظیمات. Groups: فروش, کاتالوگ, بازاریابی, نوشته‌ها, فروشگاه آنلاین.
-4. **A group never navigates.** It only opens and closes. It has at least 2 children, and every child is a page. (نوشته‌ها holds one child until the blog's categories and tags screens land in blog WP13.)
+4. **A group never navigates.** It only opens and closes. It has at least 2 children, and every child is a page.
 5. **Groups are the only thing that collapses, and all five behave identically** (§6.11.3).
 6. **No section labels.** The level-1 rows are the categories.
 7. **Counts sit only on sub-items that need action** (§6.11.2).
@@ -758,6 +758,8 @@ v2 replaces the sidebar with the contract below. It is spec-only for the platfor
 | ↳ | مجموعه‌ها | `collections` | `/marketing/collections` | — | — |
 | **group** `blog` | نوشته‌ها | `blog` | — | `Newspaper` | — |
 | ↳ | همهٔ نوشته‌ها | `posts` | `/posts` (new, `[id]`) | — | — |
+| ↳ | دسته‌ها | `postCategories` | `/posts/categories` | — | — |
+| ↳ | برچسب‌ها | `postTags` | `/posts/tags` | — | — |
 | **group** `onlineStore` | فروشگاه آنلاین | `onlineStore` | — | `Store` | — |
 | ↳ | طراحی فروشگاه | `design` *(new)* | `/design` (`/banners` and `/branding` redirect here) | — | — |
 | ↳ | صفحه‌ها | `pages` | `/pages` | — | — |
