@@ -244,7 +244,7 @@ export function PostInspector({
         tags: useId(),
     };
     const categorySource = usePostCategorySource();
-    const tagSource = usePostTagSource();
+    const tagSource = usePostTagSource(values.tagIds ?? []);
     const categoryName = (id: number) => categorySource.nodes.find((node) => node.id === id)?.name ?? "…";
     const locked = access.metaLocked || access.trashed;
     const name = (field: "excerpt" | "coverAlt" | "seoTitle" | "seoDescription" | "focusKeyword") =>

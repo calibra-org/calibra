@@ -12,6 +12,7 @@ import { apiGet, apiMutate, proxyErrorStatus } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
 import { useShopSlug } from "#/lib/shop/shop-context";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
+import { serializeTableViewQuery } from "#/lib/table-view/serialize";
 import type { Paginated } from "#/lib/types";
 
 /**
@@ -64,6 +65,39 @@ export function usePostTags(q = "", enabled = true) {
         select: (payload) => payload.data,
         staleTime: 60_000,
         enabled,
+    });
+}
+
+/**
+ * Tags by id (`filter[]=id:in:…`), for chosen tags the first page of {@link usePostTags} does not
+ * hold (a shop with more than {@link POST_TAGS_PAGE_MAX} tags). Off without ids.
+ */
+export function usePostTagsByIds(ids: readonly number[]) {
+    const locale = useLocale() as Locale;
+    const wanted = [...new Set(ids)].sort((a, b) => a - b);
+    return useQuery({
+        queryKey: [...ROOT, "tags-by-ids", { locale, ids: wanted.join(",") }],
+        queryFn: ({ signal }) =>
+            apiGet<{ data: AdminPostTag[] }>("post-tags", {
+                locale,
+                signal,
+                query: {
+                    limit: POST_TAGS_PAGE_MAX,
+                    page: 1,
+                    "filter[]": serializeTableViewQuery({
+                        page: 1,
+                        limit: POST_TAGS_PAGE_MAX,
+                        filter: [{ field: "id", op: "in", value: wanted }],
+                        filterOr: [],
+                        sort: [],
+                    })
+                        .filter(([key]) => key === "filter[]")
+                        .map(([, value]) => value),
+                },
+            }),
+        select: (payload) => payload.data,
+        staleTime: 60_000,
+        enabled: wanted.length > 0,
     });
 }
 
@@ -281,21 +315,29 @@ export function usePostCategorySource(): TaxonomySource {
 
 /**
  * The editor's tags as a `TaxonomySource`: the shop's tags (the first {@link POST_TAGS_PAGE_MAX}
- * by name) with free entry; a typed name that folds to an existing tag answers that tag.
+ * by name) plus the post's own `selected` tags fetched by id when that page does not hold them, so
+ * a chosen tag always shows its name; free entry, where a typed name that folds to an existing tag
+ * answers that tag.
  */
-export function usePostTagSource(): TaxonomySource {
+export function usePostTagSource(selected: readonly number[] = []): TaxonomySource {
     const query = usePostTags();
+    const loaded = query.data;
+    const missing = useMemo(
+        () => (loaded === undefined ? [] : selected.filter((id) => !loaded.some((row) => row.id === id))),
+        [loaded, selected],
+    );
+    const extra = usePostTagsByIds(missing);
     const { mainLocale } = useEditingLocale();
     const create = useCreatePostTag();
-    const nodes = useMemo<TaxonomyNode[]>(
-        () =>
-            (query.data ?? []).map((row) => ({
-                id: row.id,
-                name: displayLocalized(row.name, mainLocale, mainLocale),
-                count: row.post_count,
-            })),
-        [query.data, mainLocale],
-    );
+    const nodes = useMemo<TaxonomyNode[]>(() => {
+        const rows = [...(loaded ?? [])];
+        for (const row of extra.data ?? []) if (!rows.some((known) => known.id === row.id)) rows.push(row);
+        return rows.map((row) => ({
+            id: row.id,
+            name: displayLocalized(row.name, mainLocale, mainLocale),
+            count: row.post_count,
+        }));
+    }, [loaded, extra.data, mainLocale]);
     const run = create.mutateAsync;
     const createNode = useCallback(
         async (name: string): Promise<TaxonomyNode> => {
