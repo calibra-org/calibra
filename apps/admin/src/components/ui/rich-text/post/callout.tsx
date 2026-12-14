@@ -1,6 +1,15 @@
 "use client";
 
 import {
+    CALLOUT_TONES,
+    type CalloutTone,
+    isOneOf,
+    oneOf,
+    POST_CALLOUT_MAX_CHILDREN,
+    POST_DEFAULTS,
+    POST_TEXT_CAPS,
+} from "@raayti/composer/post";
+import {
     mergeAttributes,
     Node,
     NodeViewContent,
@@ -14,12 +23,6 @@ import { useTranslations } from "next-intl";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { AlertOctagon, AlertTriangle, Info, Lightbulb } from "#/icons";
 import { cn } from "#/lib/utils";
-
-import { CALLOUT_TONES, type CalloutTone, POST_CALLOUT_MAX_CHILDREN, POST_DEFAULTS, POST_TEXT_CAPS } from "./post-model";
-
-function isTone(value: unknown): value is CalloutTone {
-    return typeof value === "string" && (CALLOUT_TONES as readonly string[]).includes(value);
-}
 
 /** The tone's fill and icon colour (borderless tone callouts, design-system §3). */
 export const CALLOUT_TONE_CLASS: Record<CalloutTone, { box: string; icon: string }> = {
@@ -48,7 +51,7 @@ export const Callout = Node.create({
                 default: POST_DEFAULTS.calloutTone,
                 parseHTML: (element: HTMLElement) => {
                     const value = element.getAttribute("data-tone");
-                    return isTone(value) ? value : POST_DEFAULTS.calloutTone;
+                    return oneOf(CALLOUT_TONES, value, POST_DEFAULTS.calloutTone);
                 },
             },
             title: {
@@ -102,7 +105,7 @@ function CalloutView({ node, updateAttributes, editor }: ReactNodeViewProps) {
                     value={tone}
                     disabled={!editable}
                     onValueChange={(value) => {
-                        if (isTone(value)) updateAttributes({ tone: value });
+                        if (isOneOf(CALLOUT_TONES, value)) updateAttributes({ tone: value });
                     }}
                 >
                     <SelectTrigger

@@ -1,5 +1,12 @@
 "use client";
 
+import {
+    type GalleryColumns,
+    type GalleryLayout,
+    POST_GALLERY_MIN_ITEMS,
+    POST_MAX_GALLERY_ITEMS,
+    POST_TEXT_CAPS,
+} from "@raayti/composer/post";
 import { OverlayTarget } from "@raayti/panel-kit/motion";
 import { mergeAttributes, Node, NodeViewWrapper, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
@@ -31,13 +38,6 @@ import {
     readGalleryLayout,
     storedGalleryItems,
 } from "./gallery-model";
-import {
-    type GalleryColumns,
-    type GalleryLayout,
-    POST_GALLERY_MIN_ITEMS,
-    POST_MAX_GALLERY_ITEMS,
-    POST_TEXT_CAPS,
-} from "./post-model";
 
 /**
  * A gallery of 2–24 library pictures («گالری»), shown as a grid (2 or 3 columns) or a carousel on

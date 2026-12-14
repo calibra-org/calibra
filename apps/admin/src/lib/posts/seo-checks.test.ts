@@ -1,6 +1,5 @@
+import type { PostDocument } from "@raayti/composer/post";
 import { describe, expect, it } from "vitest";
-
-import type { PostDocument } from "#/components/ui/rich-text/post/post-model";
 
 import {
     containsFolded,

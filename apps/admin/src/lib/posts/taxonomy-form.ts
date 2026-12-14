@@ -30,16 +30,6 @@ export interface PostCategoryValues {
     parentId: number | null;
 }
 
-/** The API's caps, in characters (`post_rules.ts`). */
-export const POST_TAXONOMY_MAX = {
-    categoryName: 80,
-    description: 500,
-    seoTitle: 120,
-    seoDescription: 320,
-    tagName: 60,
-    slug: 200,
-} as const;
-
 function localized(value: { fa?: string | null; en?: string | null } | undefined): LocalizedText {
     return { fa: value?.fa ?? "", en: value?.en ?? "" };
 }

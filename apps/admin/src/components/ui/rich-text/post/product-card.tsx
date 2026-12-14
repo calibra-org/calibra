@@ -1,5 +1,6 @@
 "use client";
 
+import { POST_DEFAULTS, POST_TEXT_CAPS, type ProductCardLayout } from "@raayti/composer/post";
 import { mergeAttributes, Node, NodeViewWrapper, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { useTranslations } from "next-intl";
@@ -13,7 +14,6 @@ import type { PickerProduct } from "#/lib/products/product-picker";
 import { type PickerRowState, useProductPickerRows } from "#/lib/queries/product-picker";
 import { cn } from "#/lib/utils";
 
-import { POST_DEFAULTS, POST_TEXT_CAPS, type ProductCardLayout } from "./post-model";
 import { readCardLayout, readId } from "./product-grid-model";
 
 /**

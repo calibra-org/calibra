@@ -1,3 +1,4 @@
+import type { PostDocument } from "@raayti/composer/post";
 import { Editor } from "@tiptap/react";
 
 import type { EditorKeyHandlers } from "../core/extensions";
@@ -5,7 +6,6 @@ import { buildPostExtensions, type PostKeyHandlers } from "../presets/post";
 
 import type { EmbedPasteHandlers } from "./embed-paste";
 import type { PasteHandlers } from "./paste";
-import type { PostDocument } from "./post-model";
 import type { SlashHandlers } from "./slash-menu";
 
 /** Test-only: post editors built with the real preset, destroyed by {@link destroyTestEditors}. */

@@ -1,14 +1,12 @@
-import type { LinkValue } from "@raayti/links";
-
-import type { PostDocument } from "#/components/ui/rich-text/post/post-model";
+import { postLinks, type PostDocument, walkPost } from "@raayti/composer/post";
 
 import { fixTypographyRuns, type TypographyRun } from "./typography";
 
 /**
- * Plain-text readings of a stored `PostDocument` for the editor screen's side panels (the SEO
- * checklist, the search preview, the outline, the publish warnings). Pure: it walks the JSON, never
- * an editor. Words split on whitespace only, so a zero-width non-joiner keeps «می‌شود» one word, the
- * same rule as `@raayti/composer/post`'s `countWords` and the editor's counter.
+ * The editor screen's own readings of a stored `PostDocument` for its side panels (the SEO
+ * checklist, the outline, the publish warnings). Pure: it walks the JSON, never an editor. The
+ * document's shared measures (word count, the automatic excerpt, links, the walk itself) are
+ * `@raayti/composer/post`'s, the same the API stores and the storefront shows.
  */
 
 export interface AnyNode {
@@ -36,21 +34,12 @@ function squash(text: string): string {
     return text.replace(/\s+/g, " ").trim();
 }
 
-/** Calls `visit` on every node, depth first, in reading order. */
-export function walkNodes(document: PostDocument, visit: (node: AnyNode) => void): void {
-    const step = (node: AnyNode) => {
-        visit(node);
-        for (const child of children(node)) step(child);
-    };
-    step(document as AnyNode);
-}
-
 /** Every paragraph with text, in reading order (lists, quotes, callouts and table cells included), spaces collapsed. */
 export function paragraphTexts(document: PostDocument): string[] {
     const out: string[] = [];
-    walkNodes(document, (node) => {
+    walkPost(document, (node) => {
         if (node.type !== "paragraph") return;
-        const text = squash(textOf(node));
+        const text = squash(textOf(node as AnyNode));
         if (text !== "") out.push(text);
     });
     return out;
@@ -70,37 +59,6 @@ export function paragraphText(document: PostDocument): string {
     };
     visit(document as AnyNode);
     return parts.join(" ");
-}
-
-/** Whitespace-separated words (ZWNJ is not whitespace). */
-export function countWords(text: string): number {
-    const trimmed = text.trim();
-    return trimmed === "" ? 0 : trimmed.split(/\s+/u).filter(Boolean).length;
-}
-
-/** Words in the paragraphs, headings and code blocks, as the storefront counts them. */
-export function postWords(document: PostDocument): number {
-    let words = 0;
-    walkNodes(document, (node) => {
-        if (node.type === "paragraph" || node.type === "heading" || node.type === "codeBlock") words += countWords(textOf(node));
-    });
-    return words;
-}
-
-/** `text` when it fits in `max` characters, else its longest word-boundary prefix plus `…` (the composer's `cutAtWord`). */
-export function cutAtWord(text: string, max: number): string {
-    const chars = Array.from(text);
-    if (chars.length <= max) return text;
-    if (max <= 1) return "…";
-    const head = chars.slice(0, max - 1).join("");
-    const boundary = head.search(/\s\S*$/);
-    const cut = boundary > 0 && chars[max - 1] !== " " ? head.slice(0, boundary) : head;
-    return `${cut.trimEnd()}…`;
-}
-
-/** The automatic excerpt: the first paragraph with text, cut at a word boundary (`postExcerpt` on the server). */
-export function autoExcerpt(document: PostDocument, max = 160): string {
-    return cutAtWord(paragraphTexts(document)[0] ?? "", max);
 }
 
 export interface OutlineHeading {
@@ -126,27 +84,10 @@ export function outlineHeadings(document: PostDocument): OutlineHeading[] {
     return out;
 }
 
-/** Every stored link: the text links' `link` marks and the buttons'. */
-export function postLinks(document: PostDocument): LinkValue[] {
-    const out: LinkValue[] = [];
-    walkNodes(document, (node) => {
-        if (node.type === "button" && node.attrs?.link !== null && typeof node.attrs?.link === "object") {
-            out.push(node.attrs.link as LinkValue);
-        }
-        if (!Array.isArray(node.marks)) return;
-        for (const mark of node.marks as AnyNode[]) {
-            if (mark.type === "link" && mark.attrs?.link !== null && typeof mark.attrs?.link === "object") {
-                out.push(mark.attrs.link as LinkValue);
-            }
-        }
-    });
-    return out;
-}
-
 /** Whether the body shows a product: a product card, a product grid, or a link to a product. */
 export function hasProductRef(document: PostDocument): boolean {
     let found = false;
-    walkNodes(document, (node) => {
+    walkPost(document, (node) => {
         if (node.type === "productCard" || node.type === "productGrid") found = true;
     });
     return found || postLinks(document).some((link) => link.kind === "product");
@@ -169,9 +110,9 @@ function runsOf(block: AnyNode): TypographyRun[] {
  */
 export function typographyIssues(document: PostDocument): number {
     let count = 0;
-    walkNodes(document, (node) => {
+    walkPost(document, (node) => {
         if (node.type !== "paragraph" && node.type !== "heading") return;
-        const runs = runsOf(node);
+        const runs = runsOf(node as AnyNode);
         if (runs.length > 0) count += fixTypographyRuns(runs, "full").count;
     });
     return count;

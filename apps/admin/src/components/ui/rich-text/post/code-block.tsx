@@ -1,5 +1,6 @@
 "use client";
 
+import { CODE_LANGUAGES, type CodeLanguage, isOneOf } from "@raayti/composer/post";
 import {
     type AnyExtension,
     NodeViewContent,
@@ -11,14 +12,12 @@ import { useTranslations } from "next-intl";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 
-import { CODE_LANGUAGES, type CodeLanguage } from "./post-model";
-
 /** The class prefix StarterKit's code block reads the language from (`<code class="language-css">`). */
 const LANGUAGE_CLASS_PREFIX = "language-";
 
 /** A language the post stores, or `null` (no language: plain text). */
 export function codeLanguage(value: unknown): CodeLanguage | null {
-    return typeof value === "string" && (CODE_LANGUAGES as readonly string[]).includes(value) ? (value as CodeLanguage) : null;
+    return isOneOf(CODE_LANGUAGES, value) ? value : null;
 }
 
 /** Names of the languages as programmers write them (technical terms stay English in Persian copy). */

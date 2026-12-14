@@ -1,5 +1,6 @@
 "use client";
 
+import { POST_SLUG_INPUT_MAX, POST_TAXONOMY_FIELD_MAX } from "@raayti/composer/post";
 import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
@@ -14,7 +15,7 @@ import { toast } from "#/components/ui/toast";
 import { GitMerge } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { postErrorMessage, postFieldErrors } from "#/lib/posts/post-helpers";
-import { POST_TAXONOMY_MAX, type PostTagValues, postTagUpdateBody, postTagValues, takenTagId } from "#/lib/posts/taxonomy-form";
+import { type PostTagValues, postTagUpdateBody, postTagValues, takenTagId } from "#/lib/posts/taxonomy-form";
 import { type AdminPostTag, usePostTag, useUpdatePostTag } from "#/lib/queries/post-taxonomy";
 import { SheetFrame, SheetLoading, SheetNotFound, useCloseSheet } from "#/lib/sheets";
 import { SheetGuard } from "#/lib/sheets/guard";
@@ -107,7 +108,7 @@ function TagForm({ tag }: { tag: AdminPostTag }) {
                         <Input
                             id={ids.name}
                             {...textProps}
-                            maxLength={POST_TAXONOMY_MAX.tagName}
+                            maxLength={POST_TAXONOMY_FIELD_MAX.tagName}
                             aria-invalid={errors.name ? true : undefined}
                             {...form.register(nameField)}
                         />
@@ -124,7 +125,7 @@ function TagForm({ tag }: { tag: AdminPostTag }) {
                         <Input
                             id={ids.slug}
                             dir="ltr"
-                            maxLength={POST_TAXONOMY_MAX.slug}
+                            maxLength={POST_SLUG_INPUT_MAX}
                             aria-invalid={errors.slug ? true : undefined}
                             {...form.register("slug")}
                         />

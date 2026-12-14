@@ -1,8 +1,7 @@
+import { POST_DEFAULTS } from "@raayti/composer/post";
 import type { Node as PmNode } from "@tiptap/pm/model";
 import { type Command, NodeSelection, Selection, TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
-
-import { POST_DEFAULTS } from "./post-model";
 
 /** A block that sits directly in the document (what the block handle, the gutter and the moves act on). */
 export interface TopBlock {

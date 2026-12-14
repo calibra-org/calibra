@@ -1,3 +1,4 @@
+import { HEADING_LEVELS, POST_LIST_MAX_DEPTH, type PostDocument } from "@raayti/composer/post";
 import type { Node as PmNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { type AnyExtension, type Editor, Extension } from "@tiptap/react";
@@ -16,7 +17,6 @@ import { PostImage } from "../post/image";
 import { PostInputRules } from "../post/input-rules";
 import { PostLink } from "../post/link";
 import { NO_PASTE_HANDLERS, type PasteHandlers, postPaste } from "../post/paste";
-import { HEADING_LEVELS, POST_LIST_MAX_DEPTH, type PostDocument } from "../post/post-model";
 import { ProductCard } from "../post/product-card";
 import { ProductGrid } from "../post/product-grid";
 import { NO_SLASH_VIEW, type SlashHandlers, slashMenu } from "../post/slash-menu";
@@ -167,8 +167,9 @@ function postKeys(handlers: { current: PostKeyHandlers }) {
  * (`Alt+Shift+↑/↓`), the block menu key (`Mod+/`), `:::` / `[toc]` shortcuts, focus dimming and
  * the paste transform (cleaned HTML, imported remote images, Persian letters and digits fixed; a
  * bare video address on an empty line becomes a video block).
- * The node and mark names, enums and defaults are the composer's (`post/post-model.ts`, checked by
- * its parity test). The document leaves the editor as JSON through {@link postDocument}.
+ * The node and mark names, enums, defaults and caps are read from `@raayti/composer/post`, the
+ * same definitions the API validates with. The document leaves the editor as JSON through
+ * {@link postDocument}.
  */
 export function buildPostExtensions({
     postKeys: keys,

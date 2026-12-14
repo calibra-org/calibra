@@ -1,3 +1,4 @@
+import { countWords } from "@raayti/composer/post";
 import { NodeSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 
@@ -114,15 +115,16 @@ export function readUiState(editor: Editor | null): EditorUiState {
 }
 
 /**
- * Words and characters of the document's text. Words split on whitespace only: the zero-width
- * non-joiner inside a Persian word (می‌شود) is part of the word. Characters count everything but
+ * Words and characters of the document's text. Words are `@raayti/composer/post`'s `countWords`
+ * (the rule the API stores a post's word count with): they split on whitespace only, so the
+ * zero-width non-joiner inside a Persian word (می‌شود) is part of the word. Characters count everything but
  * line breaks between blocks, the way a merchant counts the text they typed.
  */
 export function countText(text: string): { words: number; characters: number } {
     const trimmed = text.trim();
     if (trimmed === "") return { words: 0, characters: 0 };
     return {
-        words: trimmed.split(/\s+/u).filter(Boolean).length,
+        words: countWords(trimmed),
         characters: Array.from(text.replace(/\n/g, "")).length,
     };
 }

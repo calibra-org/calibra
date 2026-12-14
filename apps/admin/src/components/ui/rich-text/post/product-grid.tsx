@@ -1,5 +1,13 @@
 "use client";
 
+import {
+    POST_DEFAULTS,
+    POST_GRID_MAX,
+    POST_GRID_MIN,
+    POST_TEXT_CAPS,
+    type ProductGridColumns,
+    type ProductGridSource,
+} from "@raayti/composer/post";
 import { mergeAttributes, Node, NodeViewWrapper, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -14,14 +22,6 @@ import { useCollections } from "#/lib/queries/marketing";
 import { useProductPickerRows } from "#/lib/queries/product-picker";
 import { cn } from "#/lib/utils";
 
-import {
-    POST_DEFAULTS,
-    POST_GRID_MAX,
-    POST_GRID_MIN,
-    POST_TEXT_CAPS,
-    type ProductGridColumns,
-    type ProductGridSource,
-} from "./post-model";
 import { productWarning } from "./product-card";
 import {
     gridHasRoom,

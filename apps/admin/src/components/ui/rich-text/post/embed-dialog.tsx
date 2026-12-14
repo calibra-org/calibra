@@ -1,5 +1,6 @@
 "use client";
 
+import { type EmbedTarget, parseEmbedUrl } from "@raayti/composer/post";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useId, useState } from "react";
 
@@ -7,8 +8,6 @@ import { Button } from "#/components/ui/button";
 import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { ProviderLogo } from "#/components/ui/provider-logo";
-
-import { type EmbedTarget, parseEmbedUrl } from "./embed-url";
 
 export interface EmbedDialogProps {
     open: boolean;

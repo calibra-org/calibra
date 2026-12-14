@@ -1,8 +1,7 @@
+import { countWords, postLinks, type PostDocument, postWordCount } from "@raayti/composer/post";
 import { foldSearchText } from "@raayti/links";
 
-import type { PostDocument } from "#/components/ui/rich-text/post/post-model";
-
-import { countWords, hasProductRef, outlineHeadings, paragraphTexts, postLinks, postWords, typographyIssues } from "./post-text";
+import { hasProductRef, outlineHeadings, paragraphTexts, typographyIssues } from "./post-text";
 import { imagesWithoutAlt } from "./publish-warnings";
 
 /**
@@ -116,7 +115,7 @@ function countCheck(id: SeoCheckId, count: number): SeoCheck {
 export function seoChecks(input: SeoCheckInput): SeoCheck[] {
     const { document } = input;
     const paragraphs = paragraphTexts(document);
-    const words = postWords(document);
+    const words = postWordCount(document);
     const headings = outlineHeadings(document);
     let beforeH2 = 0;
     let skipped = 0;

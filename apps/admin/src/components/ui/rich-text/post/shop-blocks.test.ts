@@ -1,3 +1,4 @@
+import type { PostDocument } from "@raayti/composer/post";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { postDocument } from "../presets/post";
@@ -5,7 +6,6 @@ import { postDocument } from "../presets/post";
 import { embedToLink, insertEmbed, replaceEmbed } from "./embed";
 import type { EmbedPasteHandlers } from "./embed-paste";
 import { addGalleryImages, insertGallery } from "./gallery";
-import type { PostDocument } from "./post-model";
 import { insertProductCard } from "./product-card";
 import { insertProductGrid } from "./product-grid";
 import { forgetSlashItems, runSlashItem, SLASH_ITEMS, slashItemAvailable } from "./slash-menu";

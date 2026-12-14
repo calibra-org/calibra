@@ -8,9 +8,6 @@ import type { AdminPostSummary, PostTab } from "#/lib/queries/posts";
 
 export type PostBulkAction = "trash" | "restore" | "delete" | "publish" | "unpublish" | "add_category" | "add_tag";
 
-/** The most posts one request may name (the API's `POST_BULK_MAX`). */
-export const POST_BULK_MAX = 100;
-
 /** Actions that need `posts.publish` whatever the posts' state (the rest are refused per live post). */
 const PUBLISH_ONLY: ReadonlySet<PostBulkAction> = new Set<PostBulkAction>(["publish", "unpublish"]);
 

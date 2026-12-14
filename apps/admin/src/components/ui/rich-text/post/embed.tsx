@@ -1,5 +1,6 @@
 "use client";
 
+import { type EmbedTarget, embedPageUrl, embedThumb, isEmbedProvider, POST_TEXT_CAPS } from "@raayti/composer/post";
 import type { Node as PmNode } from "@tiptap/pm/model";
 import { mergeAttributes, Node, NodeViewWrapper, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
@@ -12,17 +13,8 @@ import { ExternalLink, Play, RefreshCw } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import { usePostBlocksUi } from "./blocks-ui";
-import {
-    type EmbedTarget,
-    embedPageUrl,
-    embedThumb,
-    formatEmbedStart,
-    isEmbedProvider,
-    parseEmbedStart,
-    readEmbedAttrs,
-} from "./embed-url";
+import { formatEmbedStart, parseEmbedStart, readEmbedAttrs } from "./embed-attrs";
 import { linkFromAddress } from "./link";
-import { POST_TEXT_CAPS } from "./post-model";
 
 /** The embed's editor attributes (`caption` is `""` when there is none, `start` `null`). */
 export interface EmbedAttrs {

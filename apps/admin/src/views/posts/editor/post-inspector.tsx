@@ -1,5 +1,6 @@
 "use client";
 
+import { POST_FIELD_MAX, type PostDocument, postExcerpt } from "@raayti/composer/post";
 import { postSlugProblem } from "@raayti/links";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
@@ -15,7 +16,6 @@ import { RecordCard } from "#/components/record/record-card";
 import { SettingRow } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
-import type { PostDocument } from "#/components/ui/rich-text/post/post-model";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Switch } from "#/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
@@ -25,7 +25,7 @@ import { formatDate, formatDateTime, formatNumber } from "#/lib/format";
 import { runWithToast } from "#/lib/mutation-toast";
 import { shopHost, type SlugState } from "#/lib/pages/page-helpers";
 import { postPath } from "#/lib/posts/post-helpers";
-import { autoExcerpt, outlineHeadings } from "#/lib/posts/post-text";
+import { outlineHeadings } from "#/lib/posts/post-text";
 import { buildSerp, serpFullDescription } from "#/lib/posts/serp";
 import { usePostCategorySource, usePostTagSource } from "#/lib/queries/post-taxonomy";
 import { type AdminPost, usePinPost, usePostSlugCheck, usePostVisibility, useUnschedulePost } from "#/lib/queries/posts";
@@ -35,7 +35,7 @@ import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { SlugField, type SlugCheckHook } from "#/views/pages/shared/slug-field";
 import { PostStatus } from "#/views/posts/shared/post-status";
 
-import { POST_META_MAX, type PostMetaValues, primaryAmong } from "./form";
+import { type PostMetaValues, primaryAmong } from "./form";
 import { PostOutline } from "./post-outline";
 import { SeoChecklist, SerpPreview, SocialCardPreview } from "./seo-panel";
 
@@ -216,7 +216,7 @@ export function PostInspector({
     const values = useWatch({ control: form.control }) as PostMetaValues;
     const shop = useShopInfo();
     const headings = useMemo(() => outlineHeadings(document), [document]);
-    const auto = useMemo(() => autoExcerpt(document), [document]);
+    const auto = useMemo(() => postExcerpt(document), [document]);
     const seoTitle = readLocalized(values.seoTitle, editingLocale);
     const seoDescription = readLocalized(values.seoDescription, editingLocale);
     const excerpt = readLocalized(values.excerpt, editingLocale);
@@ -348,7 +348,7 @@ export function PostInspector({
                                 <Input
                                     id={ids.alt}
                                     {...textProps}
-                                    maxLength={POST_META_MAX.coverAlt}
+                                    maxLength={POST_FIELD_MAX.coverAlt}
                                     {...form.register(name("coverAlt"))}
                                 />
                             </Field>
@@ -362,7 +362,7 @@ export function PostInspector({
                             label={t("fields.excerpt")}
                             htmlFor={ids.excerpt}
                             name={name("excerpt")}
-                            hint={count("excerpt", POST_META_MAX.excerpt)}
+                            hint={count("excerpt", POST_FIELD_MAX.excerpt)}
                             error={errors[`excerpt.${editingLocale}`]}
                             className="[&>div:first-child]:sr-only"
                         >
@@ -370,7 +370,7 @@ export function PostInspector({
                                 id={ids.excerpt}
                                 {...textProps}
                                 rows={3}
-                                maxLength={POST_META_MAX.excerpt}
+                                maxLength={POST_FIELD_MAX.excerpt}
                                 placeholder={t("fields.excerptAuto")}
                                 {...form.register(name("excerpt"))}
                             />
@@ -552,13 +552,13 @@ export function PostInspector({
                                 label={t("seo.title")}
                                 htmlFor={ids.seoTitle}
                                 name={name("seoTitle")}
-                                hint={count("seoTitle", POST_META_MAX.seoTitle)}
+                                hint={count("seoTitle", POST_FIELD_MAX.seoTitle)}
                                 error={errors[`seoTitle.${editingLocale}`]}
                             >
                                 <Input
                                     id={ids.seoTitle}
                                     {...textProps}
-                                    maxLength={POST_META_MAX.seoTitle}
+                                    maxLength={POST_FIELD_MAX.seoTitle}
                                     {...form.register(name("seoTitle"))}
                                 />
                             </Field>
@@ -566,14 +566,14 @@ export function PostInspector({
                                 label={t("seo.description")}
                                 htmlFor={ids.seoDescription}
                                 name={name("seoDescription")}
-                                hint={count("seoDescription", POST_META_MAX.seoDescription)}
+                                hint={count("seoDescription", POST_FIELD_MAX.seoDescription)}
                                 error={errors[`seoDescription.${editingLocale}`]}
                             >
                                 <Textarea
                                     id={ids.seoDescription}
                                     {...textProps}
                                     rows={3}
-                                    maxLength={POST_META_MAX.seoDescription}
+                                    maxLength={POST_FIELD_MAX.seoDescription}
                                     {...form.register(name("seoDescription"))}
                                 />
                             </Field>
@@ -589,7 +589,7 @@ export function PostInspector({
                                 <Input
                                     id={ids.focus}
                                     {...textProps}
-                                    maxLength={POST_META_MAX.focusKeyword}
+                                    maxLength={POST_FIELD_MAX.focusKeyword}
                                     {...form.register(name("focusKeyword"))}
                                     data-testid="post-focus-keyword"
                                 />

@@ -133,12 +133,3 @@ export function metaFieldOf(apiField: string, locale: ContentLocale): string | n
     };
     return map[apiField] ?? null;
 }
-
-/** The API's text caps for the meta fields, in characters (`post_rules.ts`). */
-export const POST_META_MAX = {
-    excerpt: 320,
-    seoTitle: 120,
-    seoDescription: 320,
-    focusKeyword: 80,
-    coverAlt: 200,
-} as const;

@@ -1,12 +1,10 @@
 "use client";
 
+import { POST_FIELD_MAX } from "@raayti/composer/post";
 import { useTranslations } from "next-intl";
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from "react";
 
 import { cn } from "#/lib/utils";
-
-/** The longest post title the API stores. */
-export const POST_TITLE_MAX = 160;
 
 export interface TitleFieldHandle {
     focus: (position?: "start" | "end") => void;
@@ -64,7 +62,7 @@ export function TitleField({
             dir={dir}
             value={value}
             readOnly={readOnly}
-            maxLength={POST_TITLE_MAX}
+            maxLength={POST_FIELD_MAX.title}
             placeholder={t("titlePlaceholder")}
             aria-label={t("titleLabel")}
             className={cn(

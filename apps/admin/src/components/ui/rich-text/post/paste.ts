@@ -4,8 +4,8 @@ import { Extension } from "@tiptap/react";
 
 import { failUpload, findUpload, type ImageSource, resolveUpload } from "#/components/ui/rich-text/core/image-node";
 import { isEditorCopy } from "#/components/ui/rich-text/core/paste";
-import { cleanPostPastedHtml } from "#/lib/posts/paste-html";
 
+import { cleanPostPastedHtml } from "./paste-html";
 import { fixSliceTypography } from "./typography-fix";
 
 /** How one paste's image imports ended. */

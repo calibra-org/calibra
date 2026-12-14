@@ -1,3 +1,4 @@
+import type { PostDocument } from "@raayti/composer/post";
 import type { Editor } from "@tiptap/react";
 import { NextIntlClientProvider } from "next-intl";
 import { act } from "react";
@@ -9,7 +10,6 @@ import { postDocument } from "../presets/post";
 
 import { BlockGutter, type GutterHandlers } from "./block-gutter";
 import { setHoveredBlock } from "./block-handle";
-import type { PostDocument } from "./post-model";
 import { slashMenuKey } from "./slash-menu";
 import { destroyTestEditors, paragraph, pressKey, testEditor } from "./test-editor";
 

@@ -1,3 +1,4 @@
+import type { PostDocument } from "@raayti/composer/post";
 import type { Editor } from "@tiptap/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -5,7 +6,6 @@ import fa from "../../../../../messages/fa.json";
 import { postDocument } from "../presets/post";
 
 import { dimmedBlocks, isFocusDimmed } from "./focus-dim";
-import type { PostDocument } from "./post-model";
 import {
     canOpenSlash,
     filterSlashItems,

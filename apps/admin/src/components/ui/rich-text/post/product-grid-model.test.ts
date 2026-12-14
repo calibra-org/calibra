@@ -1,6 +1,6 @@
+import { POST_GRID_MAX } from "@raayti/composer/post";
 import { describe, expect, it } from "vitest";
 
-import { POST_GRID_MAX } from "./post-model";
 import {
     gridHasRoom,
     parseProductIdsData,

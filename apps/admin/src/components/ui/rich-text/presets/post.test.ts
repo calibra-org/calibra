@@ -1,9 +1,9 @@
+import { POST_DEFAULTS, POST_MARKS, POST_NODES, type PostDocument } from "@raayti/composer/post";
 import { Editor, getSchema } from "@tiptap/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { EditorKeyHandlers } from "../core/extensions";
 import { insertCallout } from "../post/callout";
-import { POST_DEFAULTS, POST_MARKS, POST_NODES, type PostDocument } from "../post/post-model";
 import { hasTocMarker, insertTocMarker, tocEntries } from "../post/toc-marker";
 
 import { buildPostExtensions, maxListDepth, postDocument } from "./post";

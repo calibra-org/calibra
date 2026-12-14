@@ -1,5 +1,14 @@
 "use client";
 
+import {
+    BUTTON_ALIGNS,
+    BUTTON_VARIANTS,
+    type ButtonAlign,
+    type ButtonVariant,
+    oneOf,
+    POST_DEFAULTS,
+    POST_TEXT_CAPS,
+} from "@raayti/composer/post";
 import { readLink } from "@raayti/links";
 import { mergeAttributes, Node, NodeViewWrapper, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
@@ -10,19 +19,6 @@ import { LinkPicker } from "#/components/link-picker";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { MousePointerClick } from "#/icons";
 import { cn } from "#/lib/utils";
-
-import {
-    BUTTON_ALIGNS,
-    BUTTON_VARIANTS,
-    type ButtonAlign,
-    type ButtonVariant,
-    POST_DEFAULTS,
-    POST_TEXT_CAPS,
-} from "./post-model";
-
-function oneOf<T extends string>(values: readonly T[], value: unknown, fallback: T): T {
-    return typeof value === "string" && (values as readonly string[]).includes(value) ? (value as T) : fallback;
-}
 
 /** How the preview places the button in the column (logical, so `start` is the right in Persian). */
 const ALIGN_CLASS: Record<ButtonAlign, string> = { start: "justify-start", center: "justify-center", end: "justify-end" };

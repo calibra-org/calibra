@@ -1,4 +1,4 @@
-import type { PostDocument } from "#/components/ui/rich-text/post/post-model";
+import type { PostDocument } from "@raayti/composer/post";
 
 import { type AnyNode, children, outlineHeadings, paragraphText } from "./post-text";
 

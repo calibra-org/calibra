@@ -1,9 +1,8 @@
+import { POST_DEFAULTS } from "@raayti/composer/post";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 
 import { FigureImage, type ImageAttrs } from "#/components/ui/rich-text/core/image-node";
 import { ImageView } from "#/components/ui/rich-text/core/image-view";
-
-import { POST_DEFAULTS } from "./post-model";
 
 /** The post image's attributes: the core image's plus the stored `media_id`. */
 export interface PostImageAttrs extends ImageAttrs {

@@ -1,9 +1,9 @@
+import type { PostDocument } from "@raayti/composer/post";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { postDocument } from "../presets/post";
 
 import { calloutToneOf } from "./input-rules";
-import type { PostDocument } from "./post-model";
 import { destroyTestEditors, paragraph, testEditor, typeText } from "./test-editor";
 
 afterEach(destroyTestEditors);

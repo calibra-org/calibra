@@ -1,10 +1,6 @@
-import { cleanPastedHtmlWith, isEditorCopy } from "#/components/ui/rich-text/core/paste";
+import { POST_LIST_MAX_DEPTH } from "@raayti/composer/post";
 
-/**
- * How deeply lists may nest in a post (the composer's `POST_LIMITS.listDepth`; the editor's
- * `POST_LIST_MAX_DEPTH`). Kept here as a plain number so this module stays free of the editor.
- */
-export const PASTE_LIST_MAX_DEPTH = 4;
+import { cleanPastedHtmlWith, isEditorCopy } from "#/components/ui/rich-text/core/paste";
 
 /** The containers that hold only paragraphs and lists in a post. */
 const NARROW_CONTAINERS = "li, td, th, blockquote";
@@ -21,7 +17,7 @@ const NARROW_CONTAINERS = "li, td, th, blockquote";
  *   then imports each through the media library and drops the ones that fail.
  * - A heading inside a list item, table cell or quote becomes a bold paragraph: those hold only
  *   paragraphs and lists in a post.
- * - Lists nested deeper than {@link PASTE_LIST_MAX_DEPTH} are flattened into the deepest allowed
+ * - Lists nested deeper than `POST_LIST_MAX_DEPTH` are flattened into the deepest allowed
  *   level, so the server never refuses the paste's depth.
  *
  * Links keep their address; the post's link mark resolves it (a shop URL becomes a structured
@@ -130,7 +126,7 @@ function listDepth(list: Element): number {
 function flattenDeepLists(root: Element): void {
     const lists = Array.from(root.querySelectorAll("ul, ol")).reverse();
     for (const list of lists) {
-        if (listDepth(list) <= PASTE_LIST_MAX_DEPTH) continue;
+        if (listDepth(list) <= POST_LIST_MAX_DEPTH) continue;
         const item = list.parentElement?.closest("li");
         if (item == null) continue;
         let anchor: Element = item;

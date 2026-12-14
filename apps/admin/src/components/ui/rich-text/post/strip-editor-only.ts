@@ -1,10 +1,10 @@
+import { CODE_LANGUAGES, emptyPostDocument, POST_MARKS, POST_NODES, type PostDocument } from "@raayti/composer/post";
 import { readLink } from "@raayti/links";
 import type { JSONContent } from "@tiptap/react";
 
-import { readEmbedAttrs } from "./embed-url";
+import { readEmbedAttrs } from "./embed-attrs";
 import { galleryProblem, readGalleryColumns, readGalleryItems, readGalleryLayout, storedGalleryItems } from "./gallery-model";
 import { linkFromAddress } from "./link";
-import { CODE_LANGUAGES, emptyPostDocument, POST_MARKS, POST_NODES, type PostDocument } from "./post-model";
 import {
     productGridProblem,
     readCardLayout,

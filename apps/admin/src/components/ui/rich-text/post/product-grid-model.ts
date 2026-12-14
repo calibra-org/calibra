@@ -1,4 +1,5 @@
 import {
+    oneOf,
     POST_DEFAULTS,
     POST_GRID_MAX,
     POST_GRID_MIN,
@@ -8,7 +9,7 @@ import {
     type ProductCardLayout,
     type ProductGridColumns,
     type ProductGridSource,
-} from "./post-model";
+} from "@raayti/composer/post";
 
 /**
  * The product card's and product grid's pure attribute rules (no tiptap import): reading stored or
@@ -26,20 +27,15 @@ export function readId(raw: unknown): number | null {
 }
 
 export function readCardLayout(raw: unknown): ProductCardLayout {
-    return (PRODUCT_CARD_LAYOUTS as readonly unknown[]).includes(raw)
-        ? (raw as ProductCardLayout)
-        : POST_DEFAULTS.productCardLayout;
+    return oneOf(PRODUCT_CARD_LAYOUTS, raw, POST_DEFAULTS.productCardLayout);
 }
 
 export function readGridSource(raw: unknown): ProductGridSource {
-    return (PRODUCT_GRID_SOURCES as readonly unknown[]).includes(raw) ? (raw as ProductGridSource) : "manual";
+    return oneOf(PRODUCT_GRID_SOURCES, raw, "manual");
 }
 
 export function readGridColumns(raw: unknown): ProductGridColumns {
-    const value = typeof raw === "string" ? Number(raw) : raw;
-    return (PRODUCT_GRID_COLUMNS as readonly unknown[]).includes(value)
-        ? (value as ProductGridColumns)
-        : POST_DEFAULTS.productGridColumns;
+    return oneOf(PRODUCT_GRID_COLUMNS, typeof raw === "string" ? Number(raw) : raw, POST_DEFAULTS.productGridColumns);
 }
 
 /** How many products a collection grid shows: {@link POST_GRID_MIN}–{@link POST_GRID_MAX}, the default otherwise. */

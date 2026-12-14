@@ -1,10 +1,9 @@
+import { POST_LIST_MAX_DEPTH } from "@raayti/composer/post";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { POST_LIST_MAX_DEPTH } from "#/components/ui/rich-text/post/post-model";
-
-import { cleanPostPastedHtml, PASTE_LIST_MAX_DEPTH } from "./paste-html";
+import { cleanPostPastedHtml } from "./paste-html";
 
 function fixture(name: string): string {
     return readFileSync(join(__dirname, "__fixtures__", `${name}.html`), "utf8").trim();
@@ -72,6 +71,22 @@ describe("cleanPostPastedHtml", () => {
     });
 
     it("flattens to the post's list depth", () => {
-        expect(PASTE_LIST_MAX_DEPTH).toBe(POST_LIST_MAX_DEPTH);
+        const depth = POST_LIST_MAX_DEPTH + 2;
+        const html = "<ul><li>x".repeat(depth) + "</li></ul>".repeat(depth);
+        const body = new DOMParser().parseFromString(cleanPostPastedHtml(html), "text/html").body;
+        const deepest = Math.max(
+            ...[...body.querySelectorAll("li")].map((li) =>
+                li.querySelectorAll(":scope ul, :scope ol").length === 0 ? ancestorsOf(li) : 0,
+            ),
+        );
+        expect(deepest).toBe(POST_LIST_MAX_DEPTH);
     });
 });
+
+/** How many lists hold `node`. */
+function ancestorsOf(node: Element): number {
+    let count = 0;
+    for (let at = node.parentElement; at !== null; at = at.parentElement)
+        if (at.tagName === "UL" || at.tagName === "OL") count += 1;
+    return count;
+}

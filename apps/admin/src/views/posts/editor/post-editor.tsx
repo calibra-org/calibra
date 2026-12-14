@@ -1,5 +1,6 @@
 "use client";
 
+import type { PostDocument } from "@raayti/composer/post";
 import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
@@ -16,7 +17,6 @@ import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
 import { LazyPostBodyEditor } from "#/components/ui/lazy-post-editor";
 import type { PostBodyEditorHandle } from "#/components/ui/rich-text/post/post-body-editor";
-import type { PostDocument } from "#/components/ui/rich-text/post/post-model";
 import { toast } from "#/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import {

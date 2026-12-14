@@ -1,7 +1,6 @@
+import { type EmbedTarget, parseEmbedUrl } from "@raayti/composer/post";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Extension } from "@tiptap/react";
-
-import { type EmbedTarget, parseEmbedUrl } from "./embed-url";
 
 /** What a pasted video address reports (read through a ref, like the other post handlers). */
 export interface EmbedPasteHandlers {

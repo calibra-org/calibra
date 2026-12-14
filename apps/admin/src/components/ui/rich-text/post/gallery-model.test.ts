@@ -1,3 +1,4 @@
+import { POST_MAX_GALLERY_ITEMS, POST_TEXT_CAPS } from "@raayti/composer/post";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -11,7 +12,6 @@ import {
     readGalleryLayout,
     storedGalleryItems,
 } from "./gallery-model";
-import { POST_MAX_GALLERY_ITEMS, POST_TEXT_CAPS } from "./post-model";
 
 const item = (id: number, alt = `alt ${id}`, caption = ""): GalleryItem => ({ media_id: id, alt, caption });
 const ids = (items: readonly GalleryItem[]) => items.map((entry) => entry.media_id);

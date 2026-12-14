@@ -3,12 +3,13 @@ import {
     GALLERY_LAYOUTS,
     type GalleryColumns,
     type GalleryLayout,
+    oneOf,
     POST_DEFAULTS,
     POST_GALLERY_MIN_ITEMS,
     POST_MAX_GALLERY_ITEMS,
     POST_TEXT_CAPS,
     type PostGalleryItem,
-} from "./post-model";
+} from "@raayti/composer/post";
 
 /**
  * The gallery block's pure rules: reading its attributes (from the stored JSON or a copied
@@ -71,13 +72,12 @@ export function readGalleryItems(raw: unknown): GalleryItem[] {
 }
 
 export function readGalleryLayout(raw: unknown): GalleryLayout {
-    return (GALLERY_LAYOUTS as readonly unknown[]).includes(raw) ? (raw as GalleryLayout) : POST_DEFAULTS.galleryLayout;
+    return oneOf(GALLERY_LAYOUTS, raw, POST_DEFAULTS.galleryLayout);
 }
 
 /** Columns from a number or a copied `data-columns` string; the default for anything else. */
 export function readGalleryColumns(raw: unknown): GalleryColumns {
-    const value = typeof raw === "string" ? Number(raw) : raw;
-    return (GALLERY_COLUMNS as readonly unknown[]).includes(value) ? (value as GalleryColumns) : POST_DEFAULTS.galleryColumns;
+    return oneOf(GALLERY_COLUMNS, typeof raw === "string" ? Number(raw) : raw, POST_DEFAULTS.galleryColumns);
 }
 
 /** `items` read from a copied element's `data-items` JSON. */

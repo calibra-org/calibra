@@ -1,5 +1,6 @@
 "use client";
 
+import { embedPageUrl, type EmbedTarget, postReadingMinutes, type PostDocument } from "@raayti/composer/post";
 import { OverlayTarget } from "@raayti/panel-kit/motion";
 import { type Editor, useEditor, useEditorState } from "@tiptap/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -35,13 +36,11 @@ import { insertCallout } from "./callout";
 import { embedToLink, insertEmbed, replaceEmbed } from "./embed";
 import { EmbedDialog } from "./embed-dialog";
 import { NO_EMBED_PASTE_HANDLERS, type EmbedPasteHandlers } from "./embed-paste";
-import { embedPageUrl, type EmbedTarget } from "./embed-url";
 import { isFocusDimmed, setFocusDim } from "./focus-dim";
 import { addGalleryImages, insertGallery } from "./gallery";
 import { readGalleryItems } from "./gallery-model";
 import { POST_LINK_CODEC } from "./link";
 import { NO_PASTE_HANDLERS, type PasteHandlers } from "./paste";
-import { postReadingMinutes, type PostDocument } from "./post-model";
 import { insertProductCard } from "./product-card";
 import { insertProductGrid } from "./product-grid";
 import { NO_SLASH_VIEW, type SlashHandlers } from "./slash-menu";

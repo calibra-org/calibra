@@ -1,3 +1,4 @@
+import type { PostDocument } from "@raayti/composer/post";
 import type { Editor } from "@tiptap/react";
 import { NextIntlClientProvider } from "next-intl";
 import { act } from "react";
@@ -7,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import fa from "../../../../../messages/fa.json";
 import { postDocument } from "../presets/post";
 
-import type { PostDocument } from "./post-model";
 import { forgetSlashItems, NO_SLASH_VIEW, type SlashHandlers } from "./slash-menu";
 import { SlashMenuView } from "./slash-menu-view";
 import { destroyTestEditors, paragraph, pressKey, testEditor, typeText } from "./test-editor";

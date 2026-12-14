@@ -1,5 +1,6 @@
 "use client";
 
+import { POST_TEXT_CAPS } from "@raayti/composer/post";
 import type { Node as PmNode } from "@tiptap/pm/model";
 import {
     mergeAttributes,
@@ -14,8 +15,6 @@ import { useTranslations } from "next-intl";
 
 import { ListTree } from "#/icons";
 import { cn } from "#/lib/utils";
-
-import { POST_TEXT_CAPS } from "./post-model";
 
 /** One entry of the outline a TOC marker previews: a top-level H2 or H3. */
 export interface TocEntry {

@@ -1,5 +1,6 @@
 "use client";
 
+import { POST_SLUG_INPUT_MAX, POST_TAXONOMY_FIELD_MAX } from "@raayti/composer/post";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useId, useMemo, useState } from "react";
@@ -28,7 +29,6 @@ import { formatNumber } from "#/lib/format";
 import { postErrorMessage, postFieldErrors } from "#/lib/posts/post-helpers";
 import {
     parentCandidates,
-    POST_TAXONOMY_MAX,
     type PostCategoryValues,
     postCategoryCreateBody,
     postCategoryUpdateBody,
@@ -196,7 +196,7 @@ function CategoryForm({
                         <Input
                             id={ids.name}
                             {...textProps}
-                            maxLength={POST_TAXONOMY_MAX.categoryName}
+                            maxLength={POST_TAXONOMY_FIELD_MAX.categoryName}
                             aria-invalid={errorOf(`name.${editingLocale}`) !== undefined || undefined}
                             {...form.register(name("name"))}
                         />
@@ -229,7 +229,7 @@ function CategoryForm({
                         <Input
                             id={ids.slug}
                             dir="ltr"
-                            maxLength={POST_TAXONOMY_MAX.slug}
+                            maxLength={POST_SLUG_INPUT_MAX}
                             aria-invalid={errorOf("slug") !== undefined || undefined}
                             {...form.register("slug")}
                         />
@@ -253,14 +253,14 @@ function CategoryForm({
                         label={t("description")}
                         htmlFor={ids.description}
                         name={name("description")}
-                        hint={counter("description", POST_TAXONOMY_MAX.description)}
+                        hint={counter("description", POST_TAXONOMY_FIELD_MAX.categoryDescription)}
                         error={errorOf(`description.${editingLocale}`)}
                     >
                         <Textarea
                             id={ids.description}
                             {...textProps}
                             rows={3}
-                            maxLength={POST_TAXONOMY_MAX.description}
+                            maxLength={POST_TAXONOMY_FIELD_MAX.categoryDescription}
                             {...form.register(name("description"))}
                         />
                     </Field>
@@ -290,13 +290,13 @@ function CategoryForm({
                             label={t("seoTitle")}
                             htmlFor={ids.seoTitle}
                             name={name("seoTitle")}
-                            hint={counter("seoTitle", POST_TAXONOMY_MAX.seoTitle)}
+                            hint={counter("seoTitle", POST_TAXONOMY_FIELD_MAX.seoTitle)}
                             error={errorOf(`seoTitle.${editingLocale}`)}
                         >
                             <Input
                                 id={ids.seoTitle}
                                 {...textProps}
-                                maxLength={POST_TAXONOMY_MAX.seoTitle}
+                                maxLength={POST_TAXONOMY_FIELD_MAX.seoTitle}
                                 {...form.register(name("seoTitle"))}
                             />
                         </Field>
@@ -304,14 +304,14 @@ function CategoryForm({
                             label={t("seoDescription")}
                             htmlFor={ids.seoDescription}
                             name={name("seoDescription")}
-                            hint={counter("seoDescription", POST_TAXONOMY_MAX.seoDescription)}
+                            hint={counter("seoDescription", POST_TAXONOMY_FIELD_MAX.seoDescription)}
                             error={errorOf(`seoDescription.${editingLocale}`)}
                         >
                             <Textarea
                                 id={ids.seoDescription}
                                 {...textProps}
                                 rows={3}
-                                maxLength={POST_TAXONOMY_MAX.seoDescription}
+                                maxLength={POST_TAXONOMY_FIELD_MAX.seoDescription}
                                 {...form.register(name("seoDescription"))}
                             />
                         </Field>

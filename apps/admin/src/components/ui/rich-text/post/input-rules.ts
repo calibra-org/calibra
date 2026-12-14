@@ -1,8 +1,8 @@
+import { CALLOUT_TONES, type CalloutTone, POST_DEFAULTS } from "@raayti/composer/post";
 import { TextSelection } from "@tiptap/pm/state";
 import { findWrapping } from "@tiptap/pm/transform";
 import { Extension, InputRule } from "@tiptap/react";
 
-import { CALLOUT_TONES, type CalloutTone, POST_DEFAULTS } from "./post-model";
 import { hasTocMarker } from "./toc-marker";
 
 /** Tone words after `:::`: the stored names, and the Persian labels the interface shows. */

@@ -1,3 +1,4 @@
+import type { PostDocument } from "@raayti/composer/post";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -5,7 +6,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { postDocument } from "../presets/post";
 
 import { deleteBlock, duplicateBlock, moveBlock, topBlockAt, turnInto, turnIntoTargets } from "./block-move";
-import type { PostDocument } from "./post-model";
 import { destroyTestEditors, paragraph, pressKey, testEditor } from "./test-editor";
 
 afterEach(destroyTestEditors);
