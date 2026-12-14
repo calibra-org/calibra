@@ -6102,7 +6102,7 @@ export interface paths {
         };
         /**
          * Where a media item is used
-         * @description Every place in the shop that uses the media item: products (featured or gallery image, a variation's image, a downloadable file, an image inside the description), categories, brands, collections, banners (slide artwork of the design's banner sections, draft or published), content pages (social image, or the body's draft / live / scheduled version), the storefront design (draft or published, any other section or the theme identity), the branding logo or favicon, and order documents. Names are in the request locale, falling back to Persian. The media list's `usage_count` counts the same entries.
+         * @description Every place in the shop that uses the media item: products (featured or gallery image, a variation's image, a downloadable file, an image inside the description), categories, brands, collections, banners (slide artwork of the design's banner sections, draft or published), content pages (social image, or the body's draft / live / scheduled version), blog posts (cover, social image, or the body's draft / live / scheduled version), blog category covers, the storefront design (draft or published, any other section or the theme identity), the branding logo or favicon, and order documents. Names are in the request locale, falling back to Persian. The media list's `usage_count` counts the same entries.
          */
         get: operations["adminMediaReferences"];
         put?: never;
@@ -13289,6 +13289,8 @@ export interface components {
             brands: number;
             /** @description Collection images. */
             collections: number;
+            /** @description Blog posts (cover, social image or the body) and blog category covers. */
+            posts: number;
             unused: number;
         };
         /**
@@ -13322,18 +13324,18 @@ export interface components {
          */
         AdminMediaReference: {
             /** @enum {string} */
-            kind: "product" | "category" | "brand" | "collection" | "banner" | "page" | "design" | "branding" | "order";
+            kind: "product" | "category" | "brand" | "collection" | "banner" | "page" | "post" | "post_category" | "design" | "branding" | "order";
             /**
-             * @description `featured` / `gallery` / `variation` / `download` / `description` for products; `image` for categories, brands and collections; `og_image` or `content_*` for pages; `design_draft` / `design_published` for the design and its banners; `logo` / `favicon`; `document`.
+             * @description `featured` / `gallery` / `variation` / `download` / `description` for products; `image` for categories, brands and collections; `og_image` or `content_*` for pages; `cover`, `og_image` or `content_*` for blog posts; `cover` for blog categories; `design_draft` / `design_published` for the design and its banners; `logo` / `favicon`; `document`.
              * @enum {string}
              */
-            role: "featured" | "gallery" | "variation" | "download" | "description" | "image" | "og_image" | "content_draft" | "content_published" | "content_scheduled" | "design_draft" | "design_published" | "logo" | "favicon" | "document";
+            role: "featured" | "gallery" | "variation" | "download" | "description" | "image" | "cover" | "og_image" | "content_draft" | "content_published" | "content_scheduled" | "design_draft" | "design_published" | "logo" | "favicon" | "document";
             id: number | null;
             /** @description The record's name (the order number for orders); `null` when it has none. */
             label: string | null;
-            /** @description The product's or variation's SKU, the download's label or the page slug. */
+            /** @description The product's or variation's SKU, the download's label or the page or post slug. */
             detail: string | null;
-            /** @description The record (a product or page) is in the trash. */
+            /** @description The record (a product, page or post) is in the trash. */
             trashed: boolean;
         };
         /**
@@ -24120,8 +24122,8 @@ export interface operations {
                 q?: string;
                 /** @description A folder id (its own files, not its subfolders'), or `unfiled` for files in no folder. */
                 folder?: string;
-                /** @description A smart group: files used by products, banners, the storefront design (and branding), content pages, categories / brands / collections, or used nowhere (`unused`, same as `type=unattached`). */
-                group?: "products" | "banners" | "design" | "pages" | "categories" | "brands" | "collections" | "unused";
+                /** @description A smart group: files used by products, banners, the storefront design (and branding), content pages, categories / brands / collections, blog posts and their categories (`posts`), or used nowhere (`unused`, same as `type=unattached`). */
+                group?: "products" | "banners" | "design" | "pages" | "categories" | "brands" | "collections" | "posts" | "unused";
                 /** @description Restrict to rows uploaded by the given user id. */
                 uploaded_by?: number;
             };
