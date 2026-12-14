@@ -17,6 +17,7 @@ import {
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const KEY = "raayti:post-draft:volta:7";
+const RECOVERY_KEY = `${KEY}:recovery`;
 const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
 const SERVER: DraftSnapshot = { document: doc("server"), title: { fa: "عنوان" } };
 
@@ -357,6 +358,7 @@ describe("usePostAutosave", () => {
         act(() => view.handle.current!.dismissRecovery());
         expect(view.handle.current!.recovery).toBeNull();
         expect(kept.map.has(KEY)).toBe(false);
+        expect(kept.map.has(RECOVERY_KEY)).toBe(false);
         view.unmount();
 
         const old = memoryStore({ ...local, revision: 2 });
@@ -365,5 +367,50 @@ describe("usePostAutosave", () => {
         expect(second.handle.current!.recovery).toBeNull();
         expect(old.map.has(KEY)).toBe(false);
         second.unmount();
+    });
+    it("keeps an offered recovery through this session's typing and saves, until restored or dismissed", async () => {
+        const local: CrashBufferEntry = { postId: 7, revision: 3, at: 1, document: doc("unsaved"), title: { fa: "عنوان" } };
+        const storage = memoryStore(local);
+        const { save, calls } = controlledSave();
+        const view = mount({ save, storage });
+        await flushPromises();
+        expect(view.handle.current!.recovery).toEqual(local);
+        expect(storage.map.get(RECOVERY_KEY)).toEqual(local);
+
+        view.type("new session");
+        act(() => vi.advanceTimersByTime(1500));
+        expect(storage.map.get(KEY)).toMatchObject({ document: doc("new session") });
+        calls[0]!.resolve({ revision: 4, saved_at: null });
+        await flushPromises();
+        expect(storage.map.has(KEY)).toBe(false);
+        expect(storage.map.get(RECOVERY_KEY)).toMatchObject({ document: doc("unsaved"), revision: 4 });
+        view.unmount();
+
+        /** A reload before the operator chose: the recovery is offered again against the saved revision. */
+        const again = mount({ save: vi.fn(), storage, revision: 4 });
+        await flushPromises();
+        expect(again.handle.current!.recovery).toMatchObject({ document: doc("unsaved") });
+        again.type("more");
+        act(() => vi.advanceTimersByTime(1000));
+        act(() => again.handle.current!.dismissRecovery());
+        expect(storage.map.has(RECOVERY_KEY)).toBe(false);
+        expect(storage.map.get(KEY)).toMatchObject({ document: doc("more") });
+        again.unmount();
+    });
+
+    it("re-buffers edits made during a save against the revision that save produced", async () => {
+        const storage = memoryStore();
+        const { save, calls } = controlledSave();
+        const view = mount({ save, storage });
+        view.type("a");
+        act(() => vi.advanceTimersByTime(1500));
+        view.type("ab");
+        act(() => vi.advanceTimersByTime(1000));
+        expect(storage.map.get(KEY)).toMatchObject({ revision: 3, document: doc("ab") });
+        calls[0]!.resolve({ revision: 4, saved_at: null });
+        await flushPromises();
+        expect(view.handle.current!.state.status).not.toBe("saved");
+        expect(storage.map.get(KEY)).toMatchObject({ revision: 4, document: doc("ab") });
+        view.unmount();
     });
 });

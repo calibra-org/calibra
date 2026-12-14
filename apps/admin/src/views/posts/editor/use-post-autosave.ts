@@ -159,6 +159,12 @@ export function usePostAutosave(options: UsePostAutosaveOptions): PostAutosave {
     const [conflict, setConflict] = useState<DraftConflict | null>(null);
     const conflictRef = useRef<DraftConflict | null>(null);
     const [recovery, setRecovery] = useState<CrashBufferEntry | null>(null);
+    /**
+     * The offered entry lives under its own key until the operator restores or dismisses it, so
+     * this session's own buffer writes and clears never touch it.
+     */
+    const recoveryKey = `${storageKey}:recovery`;
+    const recoveryRef = useRef<CrashBufferEntry | null>(null);
 
     const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const maxWaitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -209,6 +215,19 @@ export function usePostAutosave(options: UsePostAutosaveOptions): PostAutosave {
                 apply({ type: "success", savedAt: result.saved_at });
                 optionsRef.current.onSaved?.(result);
                 if (stateRef.current.status === "saved") clearBuffer();
+                else {
+                    /** Edits made during the save: re-buffer them against the new base, or a later load would drop them as stale. */
+                    if (bufferTimer.current !== null) clearTimeout(bufferTimer.current);
+                    writeBuffer();
+                }
+                /** This session's own save moved the base on: the pending recovery stays offerable against it. */
+                const pending = recoveryRef.current;
+                if (pending !== null && pending.revision < result.revision) {
+                    const moved = { ...pending, revision: result.revision };
+                    recoveryRef.current = moved;
+                    setRecovery(moved);
+                    void storageRef.current.set(recoveryKey, moved).catch(() => undefined);
+                }
             } catch (error) {
                 const kind = classifySaveError(error);
                 apply({ type: "failure", kind });
@@ -229,7 +248,7 @@ export function usePostAutosave(options: UsePostAutosaveOptions): PostAutosave {
         inFlight.current = null;
         /** Changes made during the save: their own timer may still be pending; if not, save them now. */
         if (stateRef.current.status === "dirty" && debounceTimer.current === null) await runRef.current();
-    }, [apply, clearBuffer]);
+    }, [apply, clearBuffer, writeBuffer, recoveryKey]);
     useLayoutEffect(() => {
         runRef.current = run;
     }, [run]);
@@ -306,27 +325,46 @@ export function usePostAutosave(options: UsePostAutosaveOptions): PostAutosave {
     );
 
     const dismissRecovery = useCallback(() => {
+        recoveryRef.current = null;
         setRecovery(null);
-        void storageRef.current.del(storageKey).catch(() => undefined);
-    }, [storageKey]);
+        void storageRef.current.del(recoveryKey).catch(() => undefined);
+    }, [recoveryKey]);
 
-    /** On load: offer a crash buffer that is newer than the server's draft, drop any other. */
+    /**
+     * On load: offer a crash buffer that is newer than the server's draft, drop any other. A
+     * recovery still waiting from an earlier visit comes first; otherwise the last session's buffer
+     * moves under the recovery key, freeing the buffer key for this session.
+     */
     useEffect(() => {
         let live = true;
         const { revision, server } = optionsRef.current;
-        void storageRef.current
-            .get(storageKey)
-            .then((value) => {
+        const store = storageRef.current;
+        const offered = (value: unknown) => {
+            const entry = readCrashBuffer(value, postId);
+            return entry !== null && offersRecovery(entry, { ...server, revision }) ? entry : null;
+        };
+        const drop = (key: string) => void store.del(key).catch(() => undefined);
+        void Promise.all([store.get(recoveryKey), store.get(storageKey)])
+            .then(([waiting, last]) => {
                 if (!live) return;
-                const entry = readCrashBuffer(value, postId);
-                if (entry !== null && offersRecovery(entry, { ...server, revision })) setRecovery(entry);
-                else if (value !== undefined) void storageRef.current.del(storageKey).catch(() => undefined);
+                const kept = offered(waiting);
+                const fresh = offered(last);
+                if (kept === null && waiting !== undefined) drop(recoveryKey);
+                if (fresh === null && last !== undefined) drop(storageKey);
+                const entry = kept ?? fresh;
+                if (entry === null) return;
+                if (kept === null) {
+                    void store.set(recoveryKey, entry).catch(() => undefined);
+                    drop(storageKey);
+                }
+                recoveryRef.current = entry;
+                setRecovery(entry);
             })
             .catch(() => undefined);
         return () => {
             live = false;
         };
-    }, [postId, storageKey]);
+    }, [postId, storageKey, recoveryKey]);
 
     /** Leaving the window or hiding the tab saves at once; coming back online retries. */
     useEffect(() => {
