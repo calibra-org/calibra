@@ -16,7 +16,7 @@ import {
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
 import { ArchiveRestore, CopyPlus, FileText, MoreHorizontal, Pin, PinOff, Trash2 } from "#/icons";
-import { isLiveAffecting, postPath, postTitle } from "#/lib/posts/post-helpers";
+import { isLiveAffecting, postPath, postTitle, restoresLive } from "#/lib/posts/post-helpers";
 import type { AdminPostSummary } from "#/lib/queries/posts";
 import { PostStatus } from "#/views/posts/shared/post-status";
 
@@ -189,13 +189,15 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
 }
 
 /**
- * The ⋯ menu: duplicate, pin / unpin and trash, or restore / delete in the trash. Pinning, and
- * trashing a live or scheduled post, need `posts.publish`, so staff never see them (§3.2.1).
+ * The ⋯ menu: duplicate, pin / unpin and trash, or restore / delete in the trash. Pinning,
+ * trashing a live or scheduled post, and restoring one that comes back live need `posts.publish`,
+ * so staff never see them (§3.2.1).
  */
 function RowMenu({ row, ctx, title }: { row: AdminPostSummary; ctx: PostColumnContext; title: string }) {
     const { t } = ctx;
     const trashed = row.deleted_at !== null;
     const canTrash = ctx.canPublish || !isLiveAffecting(row.display_status);
+    const canRestore = ctx.canPublish || !restoresLive(row);
     return (
         <div className="flex items-center justify-end">
             <DropdownMenu>
@@ -220,11 +222,15 @@ function RowMenu({ row, ctx, title }: { row: AdminPostSummary; ctx: PostColumnCo
                 <DropdownMenuContent align="end" className="w-56">
                     {trashed ? (
                         <>
-                            <DropdownMenuItem onClick={() => ctx.onRestore(row)}>
-                                <ArchiveRestore className="size-3.5" aria-hidden="true" />
-                                {t("actions.restore")}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
+                            {canRestore ? (
+                                <>
+                                    <DropdownMenuItem onClick={() => ctx.onRestore(row)} data-testid="post-row-restore">
+                                        <ArchiveRestore className="size-3.5" aria-hidden="true" />
+                                        {t("actions.restore")}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                </>
+                            ) : null}
                             <DropdownMenuItem variant="danger" onClick={() => ctx.onDelete(row)}>
                                 <Trash2 className="size-3.5" aria-hidden="true" />
                                 {t("actions.deletePermanently")}

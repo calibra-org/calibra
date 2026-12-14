@@ -12,6 +12,7 @@ import {
     postTitle,
     referencePlaces,
     referencesFromError,
+    restoresLive,
     statusTone,
     storefrontPostUrl,
 } from "./post-helpers";
@@ -97,5 +98,17 @@ describe("error envelopes", () => {
         expect(referencesFromError(error)).toEqual(refs);
         expect(referencesFromError(apiError([{ code: "E_POST_NOT_TRASHED" }], 409))).toBeNull();
         expect(referencePlaces(refs, "fa")).toEqual(["نوشتهٔ دیگر", "طراحی فروشگاه"]);
+    });
+});
+
+describe("restoresLive", () => {
+    const at = "2026-11-01T00:00:00.000Z";
+    it.each([
+        ["a trashed post that was live", { deleted_at: at, visible: true, published_at: at }, true],
+        ["a trashed post that was hidden", { deleted_at: at, visible: false, published_at: at }, false],
+        ["a trashed post never published", { deleted_at: at, visible: true, published_at: null }, false],
+        ["a post not in the trash", { deleted_at: null, visible: true, published_at: at }, false],
+    ] as const)("%s → %s", (_label, row, expected) => {
+        expect(restoresLive(row)).toBe(expected);
     });
 });

@@ -66,6 +66,14 @@ export function isLiveAffecting(status: PostDisplayStatus): boolean {
     return status === "published" || status === "scheduled";
 }
 
+/**
+ * Whether restoring a trashed post brings it back live (it was published and visible when it was
+ * trashed): the API treats that as undoing the trash, so it needs `posts.publish` too (§3.2.1).
+ */
+export function restoresLive(row: { deleted_at: string | null; visible: boolean; published_at: string | null }): boolean {
+    return row.deleted_at !== null && row.visible && row.published_at !== null;
+}
+
 /** One row of the API's `{ errors: [...] }` envelope. */
 interface ApiErrorItem {
     message?: unknown;
