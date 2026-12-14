@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { apiErrorCode, apiErrorMessage } from "#/lib/api-errors";
 import { ProxyError } from "#/lib/queries/api-client";
 import type { AdminPostReference } from "#/lib/queries/posts";
 
 import {
     isLiveAffecting,
-    postErrorCode,
-    postErrorMessage,
     postFieldErrors,
     postPath,
     postTitle,
@@ -64,14 +63,14 @@ describe("error envelopes", () => {
             { field: "slug", message: "second" },
             { field: "seo.fa.title", message: "too long" },
         ]);
-        expect(postErrorCode(error)).toBe("E_POST_SLUG_TAKEN");
-        expect(postErrorMessage(error)).toBe("این نشانی گرفته شده است");
+        expect(apiErrorCode(error)).toBe("E_POST_SLUG_TAKEN");
+        expect(apiErrorMessage(error)).toBe("این نشانی گرفته شده است");
         expect(postFieldErrors(error)).toEqual({ slug: "این نشانی گرفته شده است", "seo.fa.title": "too long" });
     });
 
     it("reads a VineJS rule code and ignores non-API errors", () => {
-        expect(postErrorCode(apiError([{ rule: "E_POST_STALE" }], 409))).toBe("E_POST_STALE");
-        expect(postErrorCode(new Error("boom"))).toBeUndefined();
+        expect(apiErrorCode(apiError([{ rule: "E_POST_STALE" }], 409))).toBe("E_POST_STALE");
+        expect(apiErrorCode(new Error("boom"))).toBeUndefined();
         expect(postFieldErrors(new Error("boom"))).toEqual({});
     });
 

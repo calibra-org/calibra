@@ -16,8 +16,8 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { flattenTree, SortableTree, SortableTreeItem, stopTreePointer, useSortableTree } from "#/components/ui/sortable-tree";
 import { toast } from "#/components/ui/toast";
 import { AlertTriangle, ChevronsDownUp, ChevronsUpDown, FolderTree, Pencil, Plus, Trash2 } from "#/icons";
+import { apiErrorMessage } from "#/lib/api-errors";
 import { formatNumber } from "#/lib/format";
-import { postErrorMessage } from "#/lib/posts/post-helpers";
 import {
     type AdminPostCategory,
     useDeletePostCategory,
@@ -64,7 +64,7 @@ export function PostCategoriesView() {
         maxDepth: maxLevels - 1,
         onMove: (request) =>
             reorder.mutateAsync(request).catch((error: unknown) => {
-                toast.add({ title: postErrorMessage(error) ?? t("moveFailed"), timeout: 5000, data: { tone: "error" } });
+                toast.add({ title: apiErrorMessage(error) ?? t("moveFailed"), timeout: 5000, data: { tone: "error" } });
                 throw error;
             }),
     });
@@ -268,7 +268,7 @@ export function PostCategoriesView() {
                                 () => toast.add({ title: t("delete.done"), timeout: 3000, data: { tone: "success" } }),
                                 (error: unknown) =>
                                     toast.add({
-                                        title: postErrorMessage(error) ?? tc("deleteFailed"),
+                                        title: apiErrorMessage(error) ?? tc("deleteFailed"),
                                         timeout: 6000,
                                         data: { tone: "error" },
                                     }),

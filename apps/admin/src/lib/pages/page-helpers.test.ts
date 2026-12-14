@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { apiErrorCode } from "#/lib/api-errors";
 import { ProxyError } from "#/lib/queries/api-client";
 import type { AdminPagePreset, PageReference } from "#/lib/queries/pages";
 
@@ -7,7 +8,6 @@ import {
     autoSlug,
     groupReferences,
     linkedFromFooter,
-    pageErrorCode,
     pageFieldErrors,
     pageTitle,
     readablePagePath,
@@ -144,9 +144,9 @@ describe("API errors", () => {
     });
 
     it("finds the domain code in either envelope", () => {
-        expect(pageErrorCode(referenced)).toBe("E_PAGE_REFERENCED");
-        expect(pageErrorCode(validation)).toBe("E_PAGE_SLUG_TAKEN");
-        expect(pageErrorCode(new Error("network"))).toBeUndefined();
+        expect(apiErrorCode(referenced)).toBe("E_PAGE_REFERENCED");
+        expect(apiErrorCode(validation)).toBe("E_PAGE_SLUG_TAKEN");
+        expect(apiErrorCode(new Error("network"))).toBeUndefined();
     });
 
     it("reads the references of a refused delete", () => {

@@ -3,8 +3,9 @@ import type { Locale } from "@raayti/shared/i18n";
 
 import { type ContentLocale, displayLocalized, type LocalizedText } from "#/components/localized/content-locale";
 import type { StatusTone } from "#/components/StatusBadge";
-import { ProxyError } from "#/lib/queries/api-client";
+import { apiErrorItems, apiErrorReferences } from "#/lib/api-errors";
 import type { AdminPostReference, PostDisplayStatus } from "#/lib/queries/posts";
+import { storefrontUrl } from "#/lib/storefront-url";
 
 /**
  * Pure helpers behind the admin Posts screens (blog spec §5.8): titles, addresses, the status pill
@@ -26,20 +27,9 @@ export function postPath(slug: string): string {
     return `/${BLOG_SEGMENT}/${slug}`;
 }
 
-/**
- * The address a shopper opens: the storefront origin, the English prefix when asked, and the
- * slug's path encoded once (`postSlugPath`). `null` without a usable http(s) origin, so a link is
- * never built against a guessed host.
- */
+/** The address a shopper opens for a post (see `storefrontUrl`). */
 export function storefrontPostUrl(origin: string | null | undefined, slug: string, locale: Locale): string | null {
-    if (!origin) return null;
-    try {
-        const url = new URL(origin);
-        if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-        return `${url.origin}${locale === "en" ? "/en" : ""}${postSlugPath(slug)}`;
-    } catch {
-        return null;
-    }
+    return storefrontUrl(origin, postSlugPath(slug), locale);
 }
 
 /** The pill tone per display status. */
@@ -83,45 +73,9 @@ export function restoresLive(row: { deleted_at: string | null; visible: boolean;
     return row.deleted_at !== null && row.visible && row.published_at !== null;
 }
 
-/** One row of the API's `{ errors: [...] }` envelope. */
-interface ApiErrorItem {
-    message?: unknown;
-    code?: unknown;
-    rule?: unknown;
-    field?: unknown;
-    references?: unknown;
-    meta?: unknown;
-}
-
-function errorItems(error: unknown): ApiErrorItem[] {
-    if (!(error instanceof ProxyError)) return [];
-    const body = error.body as { errors?: unknown } | undefined;
-    return Array.isArray(body?.errors) ? (body.errors as ApiErrorItem[]) : [];
-}
-
-/** The domain error code of a failed call (`E_POST_REFERENCED`, `E_FORBIDDEN_CAPABILITY`, …), or `undefined`. */
-export function postErrorCode(error: unknown): string | undefined {
-    for (const item of errorItems(error)) {
-        if (typeof item.code === "string") return item.code;
-        if (typeof item.rule === "string" && item.rule.startsWith("E_")) return item.rule;
-    }
-    return undefined;
-}
-
-/** The first message of a failed call, already localized by the API, or `undefined`. */
-export function postErrorMessage(error: unknown): string | undefined {
-    for (const item of errorItems(error)) {
-        if (typeof item.message === "string" && item.message.trim() !== "") return item.message;
-    }
-    return undefined;
-}
-
 /** The references a refused permanent delete (409 `E_POST_REFERENCED`) carried. */
 export function referencesFromError(error: unknown): AdminPostReference[] | null {
-    for (const item of errorItems(error)) {
-        if (item.code === "E_POST_REFERENCED" && Array.isArray(item.references)) return item.references as AdminPostReference[];
-    }
-    return null;
+    return apiErrorReferences<AdminPostReference>(error, "E_POST_REFERENCED");
 }
 
 /**
@@ -131,7 +85,7 @@ export function referencesFromError(error: unknown): AdminPostReference[] | null
  */
 export function postFieldErrors(error: unknown): Record<string, string> {
     const out: Record<string, string> = {};
-    for (const item of errorItems(error)) {
+    for (const item of apiErrorItems(error)) {
         if (typeof item.field !== "string" || typeof item.message !== "string") continue;
         if (out[item.field] === undefined) out[item.field] = item.message;
     }

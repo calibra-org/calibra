@@ -18,14 +18,9 @@ import {
 import { Button } from "#/components/ui/button";
 import { Spinner } from "#/components/ui/spinner";
 import { AlertTriangle, Palette } from "#/icons";
+import { apiErrorCode } from "#/lib/api-errors";
 import { runWithToast } from "#/lib/mutation-toast";
-import {
-    groupReferences,
-    pageErrorCode,
-    pageTitle,
-    referenceComposerTarget,
-    referencesFromError,
-} from "#/lib/pages/page-helpers";
+import { groupReferences, pageTitle, referenceComposerTarget, referencesFromError } from "#/lib/pages/page-helpers";
 import { type PageReference, usePageReferences } from "#/lib/queries/pages";
 import { cn } from "#/lib/utils";
 
@@ -250,7 +245,7 @@ export function DeletePageDialog({
             }
             await runWithToast(
                 () => Promise.reject(error),
-                { error: pageErrorCode(error) === "E_PAGE_NOT_TRASHED" ? t("deleteNotTrashed") : t("deleteFailed") },
+                { error: apiErrorCode(error) === "E_PAGE_NOT_TRASHED" ? t("deleteNotTrashed") : t("deleteFailed") },
                 { rethrow: true },
             );
         }

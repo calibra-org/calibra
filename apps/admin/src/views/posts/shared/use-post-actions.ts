@@ -5,8 +5,9 @@ import { useCallback } from "react";
 
 import { useEditingLocale } from "#/components/localized";
 import { toast } from "#/components/ui/toast";
+import { apiErrorMessage } from "#/lib/api-errors";
 import { runWithToast } from "#/lib/mutation-toast";
-import { postErrorMessage, referencePlaces, referencesFromError } from "#/lib/posts/post-helpers";
+import { referencePlaces, referencesFromError } from "#/lib/posts/post-helpers";
 import { useDeletePost, useDuplicatePost, usePinPost, useRestorePost, useTrashPost } from "#/lib/queries/posts";
 
 /**
@@ -72,7 +73,7 @@ export function usePostActions() {
                     description:
                         references !== null
                             ? t("dialogs.deleteLinked", { places: referencePlaces(references, mainLocale).join(separator) })
-                            : postErrorMessage(error),
+                            : apiErrorMessage(error),
                     timeout: 6000,
                     data: { tone: "error" },
                 });

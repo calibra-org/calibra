@@ -13,8 +13,9 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { toast } from "#/components/ui/toast";
 import { GitMerge } from "#/icons";
+import { apiErrorMessage } from "#/lib/api-errors";
 import { formatNumber } from "#/lib/format";
-import { postErrorMessage, postFieldErrors } from "#/lib/posts/post-helpers";
+import { postFieldErrors } from "#/lib/posts/post-helpers";
 import { type PostTagValues, postTagUpdateBody, postTagValues, takenTagId } from "#/lib/posts/taxonomy-form";
 import { type AdminPostTag, usePostTag, useUpdatePostTag } from "#/lib/queries/post-taxonomy";
 import { SheetFrame, SheetLoading, SheetNotFound, useCloseSheet } from "#/lib/sheets";
@@ -72,7 +73,7 @@ function TagForm({ tag }: { tag: AdminPostTag }) {
             setErrors({ name: name ?? "", slug: fields.slug ?? "" });
             setTakenId(takenTagId(error));
             if (name === undefined && fields.slug === undefined) {
-                toast.add({ title: postErrorMessage(error) ?? tc("saveFailed"), timeout: 5000, data: { tone: "error" } });
+                toast.add({ title: apiErrorMessage(error) ?? tc("saveFailed"), timeout: 5000, data: { tone: "error" } });
             }
         }
     });

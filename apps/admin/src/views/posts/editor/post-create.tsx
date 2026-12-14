@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { RecordPage } from "#/components/record/record-page";
 import { RecordLoadError } from "#/components/record/record-states";
+import { apiErrorMessage } from "#/lib/api-errors";
 import { useRouter } from "#/lib/i18n/navigation";
-import { postErrorMessage } from "#/lib/posts/post-helpers";
 import { useCreatePost } from "#/lib/queries/posts";
 import { routes } from "#/lib/routes";
 
@@ -31,7 +31,7 @@ export function PostCreate() {
         create
             .mutateAsync({ title: { fa: tp("untitled") } })
             .then((post) => router.replace(routes.posts.detail.generate({ id: post.id }) as never))
-            .catch((failure: unknown) => setError(postErrorMessage(failure) ?? t("createFailed")));
+            .catch((failure: unknown) => setError(apiErrorMessage(failure) ?? t("createFailed")));
     }, [create, router, t, tp]);
 
     useEffect(() => {

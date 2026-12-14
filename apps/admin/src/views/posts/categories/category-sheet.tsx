@@ -25,8 +25,9 @@ import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { FolderTree } from "#/icons";
+import { apiErrorMessage } from "#/lib/api-errors";
 import { formatNumber } from "#/lib/format";
-import { postErrorMessage, postFieldErrors } from "#/lib/posts/post-helpers";
+import { postFieldErrors } from "#/lib/posts/post-helpers";
 import {
     parentCandidates,
     type PostCategoryValues,
@@ -162,7 +163,7 @@ function CategoryForm({
             }
             setErrors(fields);
             if (Object.keys(fields).length === 0) {
-                toast.add({ title: postErrorMessage(error) ?? tc("saveFailed"), timeout: 5000, data: { tone: "error" } });
+                toast.add({ title: apiErrorMessage(error) ?? tc("saveFailed"), timeout: 5000, data: { tone: "error" } });
             }
         }
     });

@@ -35,6 +35,7 @@ import {
     Trash2,
     Undo2,
 } from "#/icons";
+import { apiErrorMessage } from "#/lib/api-errors";
 import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
@@ -42,7 +43,6 @@ import { slugBlocksSave, type SlugState } from "#/lib/pages/page-helpers";
 import {
     isLiveAffecting,
     isLivePost,
-    postErrorMessage,
     postFieldErrors,
     postPath,
     postTitle,
@@ -252,7 +252,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
         onRejected: (error) =>
             toast.add({
                 title: t("save.rejected"),
-                description: postErrorMessage(error),
+                description: apiErrorMessage(error),
                 timeout: 8000,
                 data: { tone: "error" },
             }),
@@ -305,7 +305,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                     if (mapped !== null) fields[mapped] = message;
                 }
                 setErrors(fields);
-                const detail = postErrorMessage(error);
+                const detail = apiErrorMessage(error);
                 const heading = Object.keys(fields).length > 0 ? t("fixErrors") : t("saveFailed");
                 toast.add({
                     title: heading,
@@ -446,7 +446,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
             }
             toast.add({
                 title: t("publish.failed"),
-                description: postErrorMessage(error),
+                description: apiErrorMessage(error),
                 timeout: 6000,
                 data: { tone: "error" },
             });
@@ -512,7 +512,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
             }
             toast.add({
                 title: t("versions.restoreFailed"),
-                description: postErrorMessage(error),
+                description: apiErrorMessage(error),
                 timeout: 6000,
                 data: { tone: "error" },
             });

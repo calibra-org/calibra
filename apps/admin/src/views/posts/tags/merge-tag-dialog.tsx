@@ -9,7 +9,7 @@ import { Button } from "#/components/ui/button";
 import { Combobox, type ComboboxOption } from "#/components/ui/combobox";
 import { Dialog } from "#/components/ui/dialog";
 import { toast } from "#/components/ui/toast";
-import { postErrorMessage } from "#/lib/posts/post-helpers";
+import { apiErrorMessage } from "#/lib/api-errors";
 import { type AdminPostTag, fetchPostTags, useMergePostTag } from "#/lib/queries/post-taxonomy";
 
 /**
@@ -59,7 +59,7 @@ export function MergeTagDialog({
             onMerged?.(into);
             onClose();
         } catch (error) {
-            toast.add({ title: postErrorMessage(error) ?? tc("saveFailed"), timeout: 5000, data: { tone: "error" } });
+            toast.add({ title: apiErrorMessage(error) ?? tc("saveFailed"), timeout: 5000, data: { tone: "error" } });
         }
     };
 

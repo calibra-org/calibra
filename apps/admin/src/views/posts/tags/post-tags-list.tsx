@@ -21,8 +21,8 @@ import {
 } from "#/components/ui/data-grid";
 import { toast } from "#/components/ui/toast";
 import { Trash2 } from "#/icons";
+import { apiErrorMessage } from "#/lib/api-errors";
 import { formatDate, formatNumber } from "#/lib/format";
-import { postErrorMessage } from "#/lib/posts/post-helpers";
 import { type AdminPostTag, useDeletePostTags, usePostTagsList } from "#/lib/queries/post-taxonomy";
 import { useListSort, useTableView } from "#/lib/table-view";
 
@@ -116,7 +116,7 @@ export function PostTagsList() {
                 });
             },
             (error: unknown) =>
-                toast.add({ title: postErrorMessage(error) ?? tc("deleteFailed"), timeout: 5000, data: { tone: "error" } }),
+                toast.add({ title: apiErrorMessage(error) ?? tc("deleteFailed"), timeout: 5000, data: { tone: "error" } }),
         );
 
     return (

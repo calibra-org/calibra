@@ -3,8 +3,9 @@ import type { Locale } from "@raayti/shared/i18n";
 
 import { type ContentLocale, displayLocalized, type LocalizedText } from "#/components/localized/content-locale";
 import type { StatusTone } from "#/components/StatusBadge";
-import { ProxyError } from "#/lib/queries/api-client";
+import { apiErrorItems, apiErrorReferences } from "#/lib/api-errors";
 import type { AdminPagePreset, PageDisplayStatus, PageReference, PageSlugCheck } from "#/lib/queries/pages";
+import { storefrontUrl } from "#/lib/storefront-url";
 
 /**
  * Pure helpers behind the admin Pages screens: slug feedback, the status pill, the API's error
@@ -24,20 +25,9 @@ export function readablePagePath(slug: string): string {
     return `/${PAGES_SEGMENT}/${slug}`;
 }
 
-/**
- * The address a shopper opens: the storefront origin, the English prefix when asked, and the
- * slug's path encoded once (`pageSlugPath`). `null` without a usable http(s) origin, so a link is
- * never built against a guessed host.
- */
+/** The address a shopper opens for a page (see `storefrontUrl`). */
 export function storefrontPageUrl(origin: string | null | undefined, slug: string, locale: Locale): string | null {
-    if (!origin) return null;
-    try {
-        const url = new URL(origin);
-        if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-        return `${url.origin}${locale === "en" ? "/en" : ""}${pageSlugPath(slug)}`;
-    } catch {
-        return null;
-    }
+    return storefrontUrl(origin, pageSlugPath(slug), locale);
 }
 
 /**
@@ -121,36 +111,9 @@ export function statusTone(status: PageDisplayStatus): StatusTone {
     }
 }
 
-/** One row of the API's `{ errors: [...] }` envelope. */
-interface ApiErrorItem {
-    message?: unknown;
-    code?: unknown;
-    rule?: unknown;
-    field?: unknown;
-    references?: unknown;
-}
-
-function errorItems(error: unknown): ApiErrorItem[] {
-    if (!(error instanceof ProxyError)) return [];
-    const body = error.body as { errors?: unknown } | undefined;
-    return Array.isArray(body?.errors) ? (body.errors as ApiErrorItem[]) : [];
-}
-
-/** The domain error code of a failed call (`E_PAGE_REFERENCED`, `E_PAGES_LIMIT`, …), or `undefined`. */
-export function pageErrorCode(error: unknown): string | undefined {
-    for (const item of errorItems(error)) {
-        if (typeof item.code === "string") return item.code;
-        if (typeof item.rule === "string" && item.rule.startsWith("E_")) return item.rule;
-    }
-    return undefined;
-}
-
 /** The references a refused permanent delete (409 `E_PAGE_REFERENCED`) carried. */
 export function referencesFromError(error: unknown): PageReference[] | null {
-    for (const item of errorItems(error)) {
-        if (item.code === "E_PAGE_REFERENCED" && Array.isArray(item.references)) return item.references as PageReference[];
-    }
-    return null;
+    return apiErrorReferences<PageReference>(error, "E_PAGE_REFERENCED");
 }
 
 /** Form fields a page write can be refused on (the localized ones in the editing language). */
@@ -175,7 +138,7 @@ function fieldMap(locale: ContentLocale): Record<string, PageFormField> {
 export function pageFieldErrors(error: unknown, locale: ContentLocale): Partial<Record<PageFormField, string>> {
     const out: Partial<Record<PageFormField, string>> = {};
     const map = fieldMap(locale);
-    for (const item of errorItems(error)) {
+    for (const item of apiErrorItems(error)) {
         if (typeof item.field !== "string" || typeof item.message !== "string") continue;
         const field = map[item.field];
         if (field !== undefined && out[field] === undefined) out[field] = item.message;

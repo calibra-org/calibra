@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 
 import { toast } from "#/components/ui/toast";
-import { postErrorCode, postErrorMessage } from "#/lib/posts/post-helpers";
+import { apiErrorCode, apiErrorMessage } from "#/lib/api-errors";
 import { usePostPreviewToken } from "#/lib/queries/posts";
 
 /** A tab opened on the click, before any await, so the browser never blocks it as a popup. */
@@ -68,10 +68,10 @@ export function usePostPreviewOpener() {
                 else window.open(url, "_blank", "noopener,noreferrer");
             } catch (error) {
                 tab?.close();
-                const unavailable = postErrorCode(error) === "E_POST_PREVIEW_UNAVAILABLE";
+                const unavailable = apiErrorCode(error) === "E_POST_PREVIEW_UNAVAILABLE";
                 toast.add({
                     title: unavailable ? t("unavailable") : t("failed"),
-                    description: unavailable ? t("unavailableHint") : postErrorMessage(error),
+                    description: unavailable ? t("unavailableHint") : apiErrorMessage(error),
                     timeout: 6000,
                     data: { tone: unavailable ? "warning" : "error" },
                 });

@@ -26,15 +26,9 @@ import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
 import { FileText, Info, Palette } from "#/icons";
+import { apiErrorCode } from "#/lib/api-errors";
 import { useRouter } from "#/lib/i18n/navigation";
-import {
-    autoSlug,
-    pageErrorCode,
-    pageFieldErrors,
-    type PageFormField,
-    slugBlocksSave,
-    type SlugState,
-} from "#/lib/pages/page-helpers";
+import { autoSlug, pageFieldErrors, type PageFormField, slugBlocksSave, type SlugState } from "#/lib/pages/page-helpers";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { type AdminPagePreset, type PagePresetKey, useCreatePage, usePagePresets } from "#/lib/queries/pages";
 import { routes } from "#/lib/routes";
@@ -132,7 +126,7 @@ export function PageCreate() {
                 const fields = pageFieldErrors(error, editingLocale);
                 setErrors(fields);
                 if (Object.keys(fields).length > 0) return;
-                const code = pageErrorCode(error);
+                const code = apiErrorCode(error);
                 const title =
                     code === "E_PAGES_LIMIT"
                         ? t("errors.limit")
