@@ -5348,13 +5348,13 @@ export interface components {
         };
         /**
          * LinkValue
-         * @description A structured merchant link (`@raayti/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`, `shop_page`, `post`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
+         * @description A structured merchant link (`@raayti/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`, `shop_page`, `post`, `post_category`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
          */
         LinkValue: {
             /** @enum {integer} */
             v?: 1;
             /** @enum {string} */
-            kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page" | "post" | "deals" | "page" | "search" | "url" | "path";
+            kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page" | "post" | "post_category" | "deals" | "page" | "search" | "url" | "path";
             id?: number;
             /** @enum {string} */
             key?: "home" | "products" | "categories" | "brands" | "search" | "cart" | "account" | "orders" | "wishlist" | "login" | "blog";
@@ -5382,7 +5382,7 @@ export interface components {
             /** @description Stable target key (`category:12`, `page:cart`, `deals`). */
             key: string;
             /** @enum {string} */
-            kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page" | "post" | "deals" | "page" | "search" | "url" | "path";
+            kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page" | "post" | "post_category" | "deals" | "page" | "search" | "url" | "path";
             link: components["schemas"]["LinkValue"];
             label: string;
             secondary: string | null;
