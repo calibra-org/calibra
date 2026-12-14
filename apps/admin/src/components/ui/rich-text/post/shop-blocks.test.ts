@@ -80,6 +80,14 @@ describe("storing shop blocks", () => {
         ]);
     });
 
+    it("stores a caption typed over several lines as one line", () => {
+        const stored = stripEditorOnly({
+            type: "doc",
+            content: [{ type: "image", attrs: { media_id: 3, alt: "a", caption: "one\ntwo", size: "full", align: "center" } }],
+        });
+        expect(stored.content[0]).toMatchObject({ attrs: { caption: "one two" } });
+    });
+
     it("leaves blocks that are not complete yet out of the stored post", () => {
         const stored = stripEditorOnly({
             type: "doc",

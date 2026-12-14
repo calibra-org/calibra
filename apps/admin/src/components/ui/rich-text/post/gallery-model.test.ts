@@ -36,6 +36,16 @@ describe("reading gallery attributes", () => {
         expect(readGalleryItems("nope")).toEqual([]);
     });
 
+    it("keeps alt text and captions on one line, as the server requires", () => {
+        expect(readGalleryItems([{ media_id: 1, alt: "a\nb", caption: "line one \r\n\n line two" }])).toEqual([
+            item(1, "a b", "line one line two"),
+        ]);
+        expect(galleryReducer([item(1)], { type: "update", mediaId: 1, patch: { caption: "x\ny" } })[0]?.caption).toBe("x y");
+        expect(galleryReducer([], { type: "add", media: [{ id: 2, caption: "library\ncaption" }] })[0]?.caption).toBe(
+            "library caption",
+        );
+    });
+
     it("falls back to the defaults for layout and columns", () => {
         expect(readGalleryLayout("carousel")).toBe("carousel");
         expect(readGalleryLayout("masonry")).toBe("grid");

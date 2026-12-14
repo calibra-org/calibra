@@ -66,7 +66,7 @@ export function EmbedDialog({ open, mode, initialUrl = "", onSubmit, onClose }: 
                 </>
             }
         >
-            <form id={formId} onSubmit={submit} className="flex flex-col gap-1.5">
+            <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-1.5">
                 <label htmlFor={fieldId} className="font-medium text-foreground text-ui">
                     {t("url")}
                 </label>

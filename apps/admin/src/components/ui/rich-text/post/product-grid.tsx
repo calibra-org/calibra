@@ -22,6 +22,7 @@ import {
     type ProductGridColumns,
     type ProductGridSource,
 } from "./post-model";
+import { productWarning } from "./product-card";
 import {
     gridHasRoom,
     parseProductIdsData,
@@ -119,9 +120,7 @@ function ProductGridView({ node, updateAttributes, editor, selected }: ReactNode
     const editable = editor.isEditable;
     const problem = productGridProblem({ source, productIds, collectionId });
     const rows = useProductPickerRows(source === "manual" ? productIds : []);
-    const unpublished = rows.filter(
-        (row) => row.status === "missing" || (row.status === "ready" && row.row.status !== "publish"),
-    );
+    const unpublished = rows.filter((row) => productWarning(row) !== null);
     const number = (value: number) => formatNumber(value, locale);
 
     return (

@@ -34,8 +34,16 @@ function isPositiveId(value: unknown): value is number {
     return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
+/**
+ * A single-line text cut to `max` characters. Alt text and captions are one line on the server
+ * (a line break is refused), but a library caption or the caption textarea can hold several, so
+ * each break becomes a space.
+ */
 function cut(value: unknown, max: number): string {
-    return typeof value === "string" ? Array.from(value).slice(0, max).join("") : "";
+    if (typeof value !== "string") return "";
+    return Array.from(value.replace(/\s*[\r\n\u2028\u2029]+\s*/g, " "))
+        .slice(0, max)
+        .join("");
 }
 
 /**

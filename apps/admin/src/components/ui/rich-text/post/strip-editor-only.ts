@@ -27,9 +27,14 @@ function isPositiveId(value: unknown): value is number {
     return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
-/** A non-empty string attribute, or nothing (empty optional texts are omitted, like the server does). */
+/**
+ * A non-empty string attribute, or nothing (empty optional texts are omitted, like the server does).
+ * These texts are single-line on the server, which refuses a line break, so a break typed into a
+ * caption textarea becomes a space.
+ */
 function text(value: unknown): string | undefined {
-    return typeof value === "string" && value.trim() !== "" ? value : undefined;
+    if (typeof value !== "string" || value.trim() === "") return undefined;
+    return value.replace(/\s*[\r\n\u2028\u2029]+\s*/g, " ");
 }
 
 /** `attrs` without `null` / `undefined` values; `undefined` when nothing is left. */
