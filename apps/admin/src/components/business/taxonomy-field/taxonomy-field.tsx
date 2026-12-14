@@ -235,6 +235,9 @@ export function TaxonomyField(props: TaxonomyFieldProps) {
         />
     );
 
+    /** A hidden label with at most one term leaves the header nothing to show: no count, no «پاک کردن همه». */
+    const headerHidden = labelHidden && ids.length < 2;
+
     return (
         <fieldset
             ref={fieldRef}
@@ -242,11 +245,11 @@ export function TaxonomyField(props: TaxonomyFieldProps) {
             data-slot="taxonomy-field"
             className={cn("m-0 flex min-w-0 flex-col gap-2 border-0 p-0", className)}
         >
-            <div className={cn("flex min-h-5 items-center gap-2", labelHidden && ids.length < 2 && "contents")}>
+            <div className={cn("flex min-h-5 items-center gap-2", headerHidden && "contents")}>
                 <span id={labelId} className={cn("font-medium text-foreground text-ui", labelHidden && "sr-only")}>
                     {label}
                 </span>
-                {multi && ids.length > 0 ? (
+                {multi && ids.length > 0 && !headerHidden ? (
                     <span className="inline-flex h-4.5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 font-semibold text-micro text-muted-foreground tabular-nums">
                         <span aria-hidden="true">{formatNumber(ids.length, locale)}</span>
                         <span className="sr-only">{t("count", { count: ids.length })}</span>

@@ -108,7 +108,7 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
             header: sortableHeader("title", t("table.title")),
             /** The cover over the title and its address. */
             meta: { lines: 2 },
-            size: 380,
+            size: 360,
             enableHiding: false,
             cell: ({ row }) => (
                 <DataGridCellEntity
@@ -122,7 +122,7 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
         {
             id: "status",
             header: t("table.status"),
-            size: 200,
+            size: 160,
             cell: ({ row }) => (
                 <PostStatus
                     status={row.original.display_status}
@@ -134,7 +134,7 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
         {
             id: "categories",
             header: t("table.categories"),
-            size: 200,
+            size: 180,
             cell: ({ row }) => {
                 const names = categoryLabels(row.original, ctx.categoryName);
                 if (names.length === 0) return null;
