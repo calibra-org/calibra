@@ -26,6 +26,13 @@ export function createShopRoutes(options?: RouteOptions) {
         deals: route("/deals"),
         search: route("/search"),
         page: route("/pages/:id"),
+        /** The blog (`/blog`): its first page; later pages are `blogPage` (`/blog/page/1` is a 301 to `/blog`). */
+        blog: route("/blog"),
+        blogPage: route("/blog/page/:page"),
+        /** A post by its slug (the folder takes the id the proxy rewrites the slug to, like `page`). */
+        post: route("/blog/:id"),
+        /** A post's draft preview (`?t=` token); the proxy renders it from the `blog/preview/[id]` folder. */
+        postPreview: route("/blog/_preview/:id"),
         cart: route("/cart"),
         checkout: {
             start: route("/checkout"),
