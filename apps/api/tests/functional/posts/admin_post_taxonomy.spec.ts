@@ -315,6 +315,31 @@ test.group("Admin post taxonomy", (group) => {
         assert.equal(rows.find((row) => row.id === b1.id)!.parent_id, b.id);
     });
 
+    test("two concurrent drops that would form a cycle: one wins, the other is refused", async ({ client, assert }) => {
+        const staff = await staffMember();
+        const x = await createCategory(client, staff, { name: { fa: "ایکس" }, slug: "x" });
+        const y = await createCategory(client, staff, { name: { fa: "ایگرگ" }, slug: "y" });
+        const url = "/api/v1/admin/post-categories/reorder";
+        for (let round = 0; round < 3; round += 1) {
+            const [first, second] = await Promise.all([
+                send(client, staff, "post", url, { parent_id: x.id, ids: [y.id] }),
+                send(client, staff, "post", url, { parent_id: y.id, ids: [x.id] }),
+            ]);
+            assert.sameMembers([first.status(), second.status()], [200, 422], `round ${round}`);
+            const rows = await db.from("shop_post_categories").whereIn("id", [x.id, y.id]).select("id", "parent_id");
+            assert.lengthOf(
+                rows.filter((row) => row.parent_id === null),
+                1,
+                "exactly one root remains, so the tree has no cycle",
+            );
+            await db
+                .connection("postgres_admin")
+                .from("shop_post_categories")
+                .whereIn("id", [x.id, y.id])
+                .update({ parent_id: null });
+        }
+    });
+
     test("delete lifts the children into its place, posts lose it and fall back to another primary", async ({
         client,
         assert,

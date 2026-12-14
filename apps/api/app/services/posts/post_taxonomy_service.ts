@@ -101,6 +101,17 @@ async function lockCreation(scope: "shop_post_categories" | "shop_post_tags"): P
     ]);
 }
 
+/**
+ * Serializes every write to the shop's category tree (create, reorder, delete) for the rest of the
+ * request transaction: each checks cycles, depth and the cap against a fresh read, so two
+ * concurrent drops can never commit a cycle or a tree past {@link MAX_CATEGORY_DEPTH} together.
+ * The same lock `createCategory` takes; reentrant within one transaction. Take it before any row
+ * lock on a category, so the order is always the same.
+ */
+export async function lockCategoryTree(): Promise<void> {
+    await lockCreation("shop_post_categories");
+}
+
 /** The storefront path of a category slug, encoded once. */
 export function categoryPath(slug: string): string {
     return `/blog/category/${encodeURIComponent(slug)}`;
@@ -501,12 +512,14 @@ export async function updateCategory(
 /**
  * Deletes a category: refused (409 `E_POST_CATEGORY_REFERENCED`) while a link points at it. Its
  * children take its place among its siblings (in order, one level up), its posts lose it, and a
- * post that had it as primary falls back to its lowest-id remaining category.
+ * post that had it as primary falls back to its lowest-id remaining category. Runs under
+ * {@link lockCategoryTree} (the caller takes it before locking the category row).
  */
 export async function deleteCategory(
     ctx: HttpContext | null,
     category: ShopPostCategory,
 ): Promise<{ lifted: number[]; posts: number; references: PostReference[] }> {
+    await lockCategoryTree();
     const id = Number(category.id);
     const references = await blogLinkReferences("post_category", id);
     if (references.length > 0) throw categoryReferenced(ctx, references);
@@ -546,13 +559,14 @@ export async function deleteCategory(
  * `parentId` in its new order, a category dragged in from elsewhere included. 422
  * `E_POST_CATEGORY_CYCLE`, `E_POST_CATEGORY_DEPTH` (past {@link MAX_CATEGORY_DEPTH}) and
  * `E_POST_CATEGORY_NOT_FOUND` on the parent; a list that is not the sibling set throws the shared
- * `reorder.mismatch` (`withReorderErrors`).
+ * `reorder.mismatch` (`withReorderErrors`). Runs under {@link lockCategoryTree}.
  */
 export async function reorderCategories(
     ctx: HttpContext | null,
     parentId: number | null,
     ids: readonly number[],
 ): Promise<CategoryReorderResult> {
+    await lockCategoryTree();
     try {
         return await reorderTreeChildren(
             { model: ShopPostCategory, rankAttribute: "position", maxDepth: MAX_CATEGORY_DEPTH },

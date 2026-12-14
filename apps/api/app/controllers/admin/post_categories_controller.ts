@@ -15,6 +15,7 @@ import {
     deleteCategory,
     findCategory,
     loadCategories,
+    lockCategoryTree,
     reorderCategories,
     treeOrder,
     updateCategory,
@@ -120,6 +121,7 @@ export default class AdminPostCategoriesController {
      * `posts.publish` while a live or scheduled post is in it.
      */
     async destroy(ctx: HttpContext) {
+        await lockCategoryTree();
         const category = await findCategory(ctx, ctx.params.id, { lock: true });
         const id = Number(category.id);
         await assertCanDetachTerm(ctx, "category", id);
