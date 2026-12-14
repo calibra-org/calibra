@@ -35,6 +35,9 @@ const LIST_PAGES = [
     "/customers",
     "/coupons",
     "/media",
+    "/posts",
+    "/posts/categories",
+    "/posts/tags",
 ] as const;
 
 test.describe("admin list pages render without backend errors", () => {
