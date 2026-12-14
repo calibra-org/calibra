@@ -5,6 +5,7 @@ import ShopPostTag from "#models/shop_post_tag";
 import { assertShopperTextSafe } from "#services/ai/dlp";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import {
+    assertCanDetachTerm,
     auditTaxonomy,
     createTag,
     findTag,
@@ -84,10 +85,11 @@ export default class AdminPostTagsController {
         return { data: (await this.present([tag]))[0]! };
     }
 
-    /** `DELETE /api/v1/admin/post-tags/{id}` — the tag leaves every post. */
+    /** `DELETE /api/v1/admin/post-tags/{id}` — the tag leaves every post (`posts.publish` while one is live or scheduled). */
     async destroy(ctx: HttpContext) {
         const tag = await findTag(ctx, ctx.params.id, { lock: true });
         const id = Number(tag.id);
+        await assertCanDetachTerm(ctx, "tag", id);
         const slug = tag.slug;
         const posts = (await tagPostCounts([id])).get(id) ?? 0;
         await tag.delete();
@@ -96,11 +98,15 @@ export default class AdminPostTagsController {
         return ctx.response.status(204);
     }
 
-    /** `POST /api/v1/admin/post-tags/{id}/merge` — `{ into_id }`: the posts move over, this tag is deleted. */
+    /**
+     * `POST /api/v1/admin/post-tags/{id}/merge` — `{ into_id }`: the posts move over, this tag is
+     * deleted (`posts.publish` while a live or scheduled post carries it).
+     */
     async merge(ctx: HttpContext) {
         const { into_id: intoId } = await ctx.request.validateUsing(mergePostTagValidator);
         const source = await findTag(ctx, ctx.params.id, { lock: true });
         const sourceId = Number(source.id);
+        await assertCanDetachTerm(ctx, "tag", sourceId);
         const slug = source.slug;
         const { into, moved } = await mergeTag(ctx, source, intoId);
         await auditTaxonomy(ctx, "shop_post_tag", "post_tags.merge", sourceId, { slug, into_id: intoId, moved });

@@ -2,6 +2,7 @@ operationId: adminPostTagsMerge
 summary: Merge a post tag into another (admin)
 description: >
     Every post of this tag gets `into_id` (once), then this tag is deleted. Answers the target tag.
+    Needs `posts.publish` (403 `E_FORBIDDEN_CAPABILITY`) while a live or scheduled post carries it.
     Audited `post_tags.merge`.
 tags: [Admin / Posts]
 

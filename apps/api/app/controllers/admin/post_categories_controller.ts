@@ -6,6 +6,7 @@ import { CacheInvalidation } from "#services/cache_invalidation";
 import { MAX_CATEGORY_DEPTH, MAX_POST_CATEGORIES } from "#services/posts/post_rules";
 import { mediaUrls } from "#services/posts/post_service";
 import {
+    assertCanDetachTerm,
     auditTaxonomy,
     categoryOldSlugs,
     categoryPostCounts,
@@ -114,10 +115,14 @@ export default class AdminPostCategoriesController {
         return { data: await this.one(category) };
     }
 
-    /** `DELETE /api/v1/admin/post-categories/{id}` — children move up; 409 while a link points at it. */
+    /**
+     * `DELETE /api/v1/admin/post-categories/{id}` — children move up; 409 while a link points at it;
+     * `posts.publish` while a live or scheduled post is in it.
+     */
     async destroy(ctx: HttpContext) {
         const category = await findCategory(ctx, ctx.params.id, { lock: true });
         const id = Number(category.id);
+        await assertCanDetachTerm(ctx, "category", id);
         const slug = category.slug;
         const { lifted, posts } = await deleteCategory(ctx, category);
         await auditTaxonomy(ctx, "shop_post_category", "post_categories.delete", id, { slug, lifted, posts });

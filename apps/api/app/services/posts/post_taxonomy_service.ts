@@ -4,6 +4,7 @@ import { POST_TAXONOMY_FIELD_MAX } from "@raayti/composer/post";
 import { escapeLike, nextFreeSlug, normalizePageSlug, pageSlugProblem } from "@raayti/links";
 import { DateTime } from "luxon";
 
+import { can } from "#authz/capabilities";
 import ShopPostCategory from "#models/shop_post_category";
 import ShopPostCategorySlug from "#models/shop_post_category_slug";
 import ShopPostCategoryTranslation from "#models/shop_post_category_translation";
@@ -22,6 +23,7 @@ import {
     MAX_POST_TAGS_PER_SHOP,
     POST_SLUG_HISTORY_MAX,
     postCategoryMissing,
+    publishCapabilityRequired,
     postTagMissing,
     postTextInvalid,
     tagLimit,
@@ -46,6 +48,32 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  */
 
 const tenant = () => String(currentTenantId());
+
+/**
+ * Deleting a category or tag, or merging a tag away, takes it off every post it is on. On a live or
+ * scheduled post that is the same change as removing it in `PATCH /posts/:id` (`category_ids` /
+ * `tag_ids`, §3.2.1), so it needs `posts.publish`: without it, 403 `E_FORBIDDEN_CAPABILITY` while
+ * any live or scheduled post carries the term. Renaming a term, changing its slug (the old one
+ * redirects) and reordering the tree are shop-level taxonomy edits, open to `content.manage` (D8).
+ */
+export async function assertCanDetachTerm(ctx: HttpContext, kind: "category" | "tag", id: number): Promise<void> {
+    if (can(ctx.auth.getUserOrFail().role, "posts.publish")) return;
+    const [links, column] = kind === "category" ? ["shop_post_category_links", "category_id"] : ["shop_post_tag_links", "tag_id"];
+    const live = await currentTrx()
+        .from(`${links} as l`)
+        .join("shop_posts as p", (join) => join.on("p.id", "l.post_id").andOn("p.tenant_id", "l.tenant_id"))
+        .where("l.tenant_id", tenant())
+        .where(`l.${column}`, id)
+        .whereNull("p.deleted_at")
+        .where((query) =>
+            query
+                .where((visible) => visible.where("p.visible", true).whereNotNull("p.published_version_id"))
+                .orWhereNotNull("p.scheduled_publish_at"),
+        )
+        .select("l.post_id")
+        .first();
+    if (live) throw publishCapabilityRequired(ctx, [kind === "category" ? "category_ids" : "tag_ids"]);
+}
 
 type Locale = "fa" | "en";
 type LocaleText = { fa?: string | null; en?: string | null };

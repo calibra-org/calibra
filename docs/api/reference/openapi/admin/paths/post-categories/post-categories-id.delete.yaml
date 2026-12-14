@@ -2,7 +2,8 @@ operationId: adminPostCategoriesDestroy
 summary: Delete a post category (admin)
 description: >
     Its children take its place one level up, its posts lose it (a post that had it as primary falls
-    back to its lowest-id remaining category). Refused while a link points at it. Audited
+    back to its lowest-id remaining category). Refused while a link points at it. Needs
+    `posts.publish` (403 `E_FORBIDDEN_CAPABILITY`) while a live or scheduled post is in it. Audited
     `post_categories.delete`.
 tags: [Admin / Posts]
 

@@ -16,7 +16,14 @@ import {
 } from "#tests/helpers/composer";
 import { createMember } from "#tests/helpers/members";
 import { errorCode } from "#tests/helpers/pages";
-import { createPostApi, insertPostCategory, insertPostTag, setPostDraft } from "#tests/helpers/posts";
+import {
+    createPostApi,
+    insertPostCategory,
+    insertPostTag,
+    markPostPublished,
+    markPostScheduled,
+    setPostDraft,
+} from "#tests/helpers/posts";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /**
@@ -505,6 +512,52 @@ test.group("Admin post taxonomy", (group) => {
         }
         (await send(client, staff, "patch", `/api/v1/admin/post-tags/${phone.id}`, { slug: "x" })).assertStatus(404);
         assert.equal(await auditCount("post_tags.merge"), 1);
+    });
+
+    test("deleting or merging away a term on a live or scheduled post needs posts.publish; a draft-only term does not", async ({
+        client,
+        assert,
+    }) => {
+        const staff = await staffMember();
+        const admin = await createMember({ role: "admin", displayName: "مدیر" });
+        const liveTag = await createTag(client, staff, { name: { fa: "زنده" }, slug: "live" });
+        const soonTag = await createTag(client, staff, { name: { fa: "به‌زودی" }, slug: "soon" });
+        const draftTag = await createTag(client, staff, { name: { fa: "پیش‌نویس" }, slug: "draft" });
+        const into = await createTag(client, staff, { name: { fa: "مقصد" }, slug: "into" });
+        const liveCategory = await createCategory(client, staff, { name: { fa: "زنده" }, slug: "live-cat" });
+        const live = await createPostApi(client, staff, {
+            title: { fa: "منتشرشده" },
+            tag_ids: [liveTag.id],
+            category_ids: [liveCategory.id],
+        });
+        await markPostPublished(live.id);
+        const soon = await createPostApi(client, staff, { title: { fa: "زمان‌بندی" }, tag_ids: [soonTag.id] });
+        await markPostScheduled(soon.id);
+        await createPostApi(client, staff, { title: { fa: "پیش‌نویس" }, tag_ids: [draftTag.id] });
+
+        const refusals = [
+            await del(client, staff, `/api/v1/admin/post-tags/${liveTag.id}`),
+            await send(client, staff, "post", `/api/v1/admin/post-tags/${liveTag.id}/merge`, { into_id: into.id }),
+            await del(client, staff, `/api/v1/admin/post-tags/${soonTag.id}`),
+            await del(client, staff, `/api/v1/admin/post-categories/${liveCategory.id}`),
+        ];
+        for (const res of refusals) {
+            res.assertStatus(403);
+            assert.equal(errorCode(res.body()), "E_FORBIDDEN_CAPABILITY");
+        }
+        const kept = one<{ tag_ids: number[] }>((await get(client, admin, `/api/v1/admin/posts/${live.id}`)).body());
+        assert.deepEqual(kept.tag_ids, [liveTag.id], "a refused staff request leaves the live post's tag");
+
+        (await del(client, staff, `/api/v1/admin/post-tags/${draftTag.id}`)).assertStatus(204);
+        (await send(client, staff, "patch", `/api/v1/admin/post-tags/${liveTag.id}`, { name: { fa: "زنده‌تر" } })).assertStatus(
+            200,
+        );
+
+        (await send(client, admin, "post", `/api/v1/admin/post-tags/${liveTag.id}/merge`, { into_id: into.id })).assertStatus(
+            200,
+        );
+        (await del(client, admin, `/api/v1/admin/post-tags/${soonTag.id}`)).assertStatus(204);
+        (await del(client, admin, `/api/v1/admin/post-categories/${liveCategory.id}`)).assertStatus(204);
     });
 
     test("another shop's taxonomy stays invisible", async ({ client, assert }) => {

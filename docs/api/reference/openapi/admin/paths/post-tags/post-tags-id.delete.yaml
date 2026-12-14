@@ -1,6 +1,8 @@
 operationId: adminPostTagsDestroy
 summary: Delete a post tag (admin)
-description: The tag leaves every post. Audited `post_tags.delete`.
+description: >
+    The tag leaves every post. Needs `posts.publish` (403 `E_FORBIDDEN_CAPABILITY`) while a live or
+    scheduled post carries it. Audited `post_tags.delete`.
 tags: [Admin / Posts]
 
 parameters:
