@@ -27,6 +27,7 @@ vi.mock("#/lib/i18n/navigation", () => ({
 const FOOTER: PageReference = {
     surface: "design_published",
     page_id: null,
+    post_id: null,
     page_key: "footer",
     section_id: "footer-links",
     label: { fa: "طراحی فروشگاه", en: "Shop design" },

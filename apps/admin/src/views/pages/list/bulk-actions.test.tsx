@@ -29,6 +29,7 @@ const { PageBulkActions } = await import("./bulk-actions");
 const FOOTER: PageReference = {
     surface: "design_published",
     page_id: null,
+    post_id: null,
     page_key: "footer",
     section_id: "d_footer_links",
     label: { fa: "طراحی فروشگاه", en: "Shop design" },

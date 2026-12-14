@@ -1,10 +1,13 @@
 title: PageReference
 type: object
 description: One place that links to a page (it blocks a permanent delete).
-required: [surface, page_id, page_key, section_id, label]
+required: [surface, page_id, post_id, page_key, section_id, label]
 properties:
-    surface: { type: string, enum: [design_draft, design_published, page_draft, page_published, page_scheduled] }
+    surface:
+        type: string
+        enum: [design_draft, design_published, page_draft, page_published, page_scheduled, post_draft, post_published, post_scheduled]
     page_id: { type: [integer, "null"], description: "The linking page (page surfaces)." }
-    page_key: { type: [string, "null"], description: "`footer` (site zone), a fixed page key, or `content`." }
+    post_id: { type: [integer, "null"], description: "The linking post (post surfaces): its body links to the page." }
+    page_key: { type: [string, "null"], description: "`footer` (site zone), a fixed page key, or `content` (design and page surfaces)." }
     section_id: { type: [string, "null"] }
     label: { $ref: "../../../storefront/components/schemas/ComposerLocalizedText.yaml" }

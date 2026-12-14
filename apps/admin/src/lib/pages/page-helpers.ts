@@ -186,9 +186,11 @@ export function pageFieldErrors(error: unknown, locale: ContentLocale): Partial<
 /** One place that links to a page, merged across the draft and live copy of the same document. */
 export interface ReferenceGroup {
     key: string;
-    /** The linking page, for page surfaces; `null` for the main shop design. */
+    /** The linking page, for page surfaces; `null` for the main shop design and posts. */
     pageId: number | null;
-    /** The linking page's title, or the API's label for the shop design. */
+    /** The linking blog post, for post surfaces (its body links to the page); `null` otherwise. */
+    postId: number | null;
+    /** The linking page's or post's title, or the API's label for the shop design. */
     label: { fa: string; en?: string };
     /** `footer`, a fixed page key (`home`, `product`, `listing`) or `content`. */
     scope: string | null;
@@ -199,21 +201,31 @@ export interface ReferenceGroup {
     sections: number;
 }
 
+/** The group a reference belongs to: another page, a blog post, or a place in the shop design. */
+function referenceGroupKey(ref: PageReference): { key: string; isPage: boolean; isPost: boolean } {
+    const isPage = ref.surface === "page_draft" || ref.surface === "page_published" || ref.surface === "page_scheduled";
+    const isPost = ref.surface === "post_draft" || ref.surface === "post_published" || ref.surface === "post_scheduled";
+    if (isPage) return { key: `page:${ref.page_id}`, isPage, isPost };
+    if (isPost) return { key: `post:${ref.post_id}`, isPage, isPost };
+    return { key: `design:${ref.page_key ?? ""}`, isPage, isPost };
+}
+
 /**
- * Groups references by where they live (the shop design's footer, its home page, another page),
- * so the same footer link in the draft and the live design reads as one row marked "live + draft".
+ * Groups references by where they live (the shop design's footer, its home page, another page, a
+ * blog post), so the same footer link in the draft and the live design reads as one row marked
+ * "live + draft".
  */
 export function groupReferences(references: readonly PageReference[]): ReferenceGroup[] {
     const groups = new Map<string, ReferenceGroup & { sectionIds: Set<string> }>();
     for (const ref of references) {
-        const isPage = ref.surface === "page_draft" || ref.surface === "page_published" || ref.surface === "page_scheduled";
-        const scope = isPage ? null : ref.page_key;
-        const key = isPage ? `page:${ref.page_id}` : `design:${scope ?? ""}`;
+        const { key, isPage, isPost } = referenceGroupKey(ref);
+        const scope = isPage || isPost ? null : ref.page_key;
         let group = groups.get(key);
         if (group === undefined) {
             group = {
                 key,
                 pageId: isPage ? ref.page_id : null,
+                postId: isPost ? ref.post_id : null,
                 label: ref.label,
                 scope,
                 live: false,
@@ -223,8 +235,9 @@ export function groupReferences(references: readonly PageReference[]): Reference
             };
             groups.set(key, group);
         }
-        if (ref.surface === "design_published" || ref.surface === "page_published") group.live = true;
-        else group.draft = true;
+        if (ref.surface === "design_published" || ref.surface === "page_published" || ref.surface === "post_published") {
+            group.live = true;
+        } else group.draft = true;
         if (ref.section_id) group.sectionIds.add(ref.section_id);
         group.sections = Math.max(1, group.sectionIds.size);
     }
@@ -234,9 +247,10 @@ export function groupReferences(references: readonly PageReference[]): Reference
 /**
  * Where to fix a reference in the Composer: the linking content page itself, else the design page it
  * lives on (a footer link is edited from any page; the home page is the natural place). `null` for
- * an unknown design page.
+ * an unknown design page and for a blog post (edited in the post editor, not the Composer).
  */
-export function referenceComposerTarget(group: Pick<ReferenceGroup, "pageId" | "scope">): string | null {
+export function referenceComposerTarget(group: Pick<ReferenceGroup, "pageId" | "postId" | "scope">): string | null {
+    if (group.postId !== null) return null;
     if (group.pageId !== null) return `page:${group.pageId}`;
     if (group.scope === "footer" || group.scope === null) return "home";
     return group.scope === "home" || group.scope === "product" || group.scope === "listing" ? group.scope : null;

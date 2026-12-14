@@ -14,7 +14,7 @@ import {
     useTemplate,
 } from "#tests/helpers/composer";
 import { createMember } from "#tests/helpers/members";
-import { errorCode } from "#tests/helpers/pages";
+import { createPageApi, errorCode } from "#tests/helpers/pages";
 import {
     type AdminPostBody,
     createPostApi,
@@ -526,6 +526,51 @@ test.group("Admin posts", (group) => {
         assert.isNull(await db.from("shop_posts").where("id", target.id).first());
         assert.isNull(await db.from("shop_post_slugs").where("slug", target.slug).first());
         assert.equal(await postAuditCount("posts.delete"), 1);
+    });
+
+    test("a post body linking to a content page blocks the page's permanent delete and lists the post", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createOwner();
+        const page = await createPageApi(client, owner, { preset: "terms", title: { fa: "قوانین" } });
+        const linker = await createPostApi(client, owner, { title: { fa: "راهنمای خرید" } });
+        const linking = {
+            type: "doc",
+            content: [
+                {
+                    type: "paragraph",
+                    content: [
+                        {
+                            type: "text",
+                            text: "قوانین",
+                            marks: [{ type: "link", attrs: { link: { v: 1, kind: "shop_page", id: page.id } } }],
+                        },
+                    ],
+                },
+            ],
+        };
+        await setPostDraft(linker.id, linking);
+        await markPostPublished(linker.id);
+
+        const refs = await get(client, owner, `/api/v1/admin/pages/${page.id}/references`);
+        refs.assertStatus(200);
+        refs.assertAgainstApiSpec();
+        assert.deepEqual(
+            refs.body().data.map((ref: { surface: string; post_id: number | null }) => [ref.surface, ref.post_id]),
+            [
+                ["post_draft", linker.id],
+                ["post_published", linker.id],
+            ],
+        );
+
+        (await del(client, owner, `/api/v1/admin/pages/${page.id}`)).assertStatus(204);
+        const referenced = await del(client, owner, `/api/v1/admin/pages/${page.id}/permanent`);
+        referenced.assertStatus(409);
+        assert.equal(errorCode(referenced.body()), "E_PAGE_REFERENCED");
+
+        (await del(client, owner, `/api/v1/admin/posts/${linker.id}`)).assertStatus(204);
+        (await del(client, owner, `/api/v1/admin/pages/${page.id}/permanent`)).assertStatus(204);
     });
 
     test("tenant isolation and the post limit", async ({ client, assert }) => {

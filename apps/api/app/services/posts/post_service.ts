@@ -959,6 +959,20 @@ export async function blogLinkReferences(kind: BlogLinkKind, targetId: number): 
         }
     }
 
+    refs.push(...(await postBodyReferences(kind, targetId)));
+    return refs;
+}
+
+/**
+ * The (not trashed) posts whose draft, live version or scheduled snapshot holds a link value
+ * `{ kind, id }`, one reference per post and surface. Any link kind: blog targets, and a content
+ * page (`shop_page`) a post body links to. A post never counts as linking to itself.
+ */
+export async function postBodyReferences(kind: string, targetId: number): Promise<PostReference[]> {
+    const trx = currentTrx();
+    const vars = JSON.stringify({ kind, id: targetId });
+    const where = (column: string) => [`jsonb_path_exists(${column}, ?::jsonpath, ?::jsonb)`, [REFERENCE_PATH, vars]] as const;
+    const refs: PostReference[] = [];
     const postRows: Array<[PostReferenceSurface, Array<{ id: number | string }>]> = [];
     for (const [surface, column, live] of [
         ["post_draft", "p.draft", false],

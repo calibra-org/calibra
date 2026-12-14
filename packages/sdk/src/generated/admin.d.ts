@@ -8431,7 +8431,7 @@ export interface paths {
         };
         /**
          * What links to a page (admin)
-         * @description The main design (draft and live) and other pages (draft and live) that link to the page.
+         * @description The main design (draft and live), other pages (draft, live and scheduled) and blog posts (draft, live and scheduled body) that link to the page.
          */
         get: operations["adminPagesReferences"];
         put?: never;
@@ -8715,7 +8715,7 @@ export interface paths {
         put?: never;
         /**
          * Publish or schedule a post (admin)
-         * @description The draft goes live as a new version (an identical republish writes nothing); the first publish shows the post. With `publish_at` the current body is scheduled instead (the job publishes it with the titles of that moment). Needs `posts.publish`; AI connections are refused. Audited `posts.publish` / `posts.schedule`.
+         * @description The draft goes live as a new version. Publishing always shows the post: a hidden post becomes visible (the single publish, a scheduled publish, a version restore and the bulk `publish` follow the same rule; hiding is the separate visibility switch). An identical republish writes no version: it only shows a hidden post (audited `posts.visibility`) and clears a pending schedule. With `publish_at` the current body is scheduled instead (the job publishes it with the titles of that moment; an identical snapshot then writes nothing either). Needs `posts.publish`; AI connections are refused. Audited `posts.publish` / `posts.schedule`.
          */
         post: operations["adminPostsPublish"];
         delete?: never;
@@ -8871,7 +8871,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a post version (admin)
-         * @description The version's body and titles become the draft and go live as a new `restore` version. Needs `posts.publish`; AI connections are refused. Audited `posts.restore_version`.
+         * @description The version's body and titles become the draft and go live as a new `restore` version (always written, even when it equals the live one) and a hidden post is shown. Needs `posts.publish`; AI connections are refused. Audited `posts.restore_version`.
          */
         post: operations["adminPostsVersionsRestore"];
         delete?: never;
@@ -9052,7 +9052,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a post category (admin)
-         * @description Its children take its place one level up, its posts lose it (a post that had it as primary falls back to its lowest-id remaining category). Refused while a link points at it. Audited `post_categories.delete`.
+         * @description Its children take its place one level up, its posts lose it (a post that had it as primary falls back to its lowest-id remaining category). Refused while a link points at it. Needs `posts.publish` (403 `E_FORBIDDEN_CAPABILITY`) while a live or scheduled post is in it. Audited `post_categories.delete`.
          */
         delete: operations["adminPostCategoriesDestroy"];
         options?: never;
@@ -9118,7 +9118,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a post tag (admin)
-         * @description The tag leaves every post. Audited `post_tags.delete`.
+         * @description The tag leaves every post. Needs `posts.publish` (403 `E_FORBIDDEN_CAPABILITY`) while a live or scheduled post carries it. Audited `post_tags.delete`.
          */
         delete: operations["adminPostTagsDestroy"];
         options?: never;
@@ -9141,7 +9141,7 @@ export interface paths {
         put?: never;
         /**
          * Merge a post tag into another (admin)
-         * @description Every post of this tag gets `into_id` (once), then this tag is deleted. Answers the target tag. Audited `post_tags.merge`.
+         * @description Every post of this tag gets `into_id` (once), then this tag is deleted. Answers the target tag. Needs `posts.publish` (403 `E_FORBIDDEN_CAPABILITY`) while a live or scheduled post carries it. Audited `post_tags.merge`.
          */
         post: operations["adminPostTagsMerge"];
         delete?: never;
@@ -14918,10 +14918,12 @@ export interface components {
          */
         PageReference: {
             /** @enum {string} */
-            surface: "design_draft" | "design_published" | "page_draft" | "page_published" | "page_scheduled";
+            surface: "design_draft" | "design_published" | "page_draft" | "page_published" | "page_scheduled" | "post_draft" | "post_published" | "post_scheduled";
             /** @description The linking page (page surfaces). */
             page_id: number | null;
-            /** @description `footer` (site zone), a fixed page key, or `content`. */
+            /** @description The linking post (post surfaces): its body links to the page. */
+            post_id: number | null;
+            /** @description `footer` (site zone), a fixed page key, or `content` (design and page surfaces). */
             page_key: string | null;
             section_id: string | null;
             label: components["schemas"]["ComposerLocalizedText"];

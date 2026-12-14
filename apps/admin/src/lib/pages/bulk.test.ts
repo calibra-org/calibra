@@ -40,6 +40,7 @@ const NOW = "2026-12-01T10:00:00.000Z";
 const footerRef: PageReference = {
     surface: "design_published",
     page_id: null,
+    post_id: null,
     page_key: "footer",
     section_id: "d_footer_links",
     label: { fa: "طراحی فروشگاه" },
@@ -47,6 +48,7 @@ const footerRef: PageReference = {
 const pageRef = (pageId: number): PageReference => ({
     surface: "page_draft",
     page_id: pageId,
+    post_id: null,
     page_key: "content",
     section_id: "s_1",
     label: { fa: `صفحه ${pageId}` },

@@ -28,6 +28,7 @@ import {
 const ref = (overrides: Partial<PageReference>): PageReference => ({
     surface: "design_draft",
     page_id: null,
+    post_id: null,
     page_key: "footer",
     section_id: "s1",
     label: { fa: "طراحی فروشگاه", en: "Shop design" },
@@ -229,10 +230,11 @@ describe("search snippet", () => {
 
 describe("referenceComposerTarget", () => {
     it("opens the linking page, else the design page the link lives on", () => {
-        expect(referenceComposerTarget({ pageId: 7, scope: null })).toBe("page:7");
-        expect(referenceComposerTarget({ pageId: null, scope: "footer" })).toBe("home");
-        expect(referenceComposerTarget({ pageId: null, scope: "listing" })).toBe("listing");
-        expect(referenceComposerTarget({ pageId: null, scope: "content" })).toBeNull();
+        expect(referenceComposerTarget({ pageId: 7, postId: null, scope: null })).toBe("page:7");
+        expect(referenceComposerTarget({ pageId: null, postId: null, scope: "footer" })).toBe("home");
+        expect(referenceComposerTarget({ pageId: null, postId: null, scope: "listing" })).toBe("listing");
+        expect(referenceComposerTarget({ pageId: null, postId: null, scope: "content" })).toBeNull();
+        expect(referenceComposerTarget({ pageId: null, postId: 3, scope: null })).toBeNull();
     });
 
     it("a scheduled publish counts as a page reference (draft side)", () => {
@@ -241,5 +243,19 @@ describe("referenceComposerTarget", () => {
         ] as PageReference[]);
         expect(groups).toHaveLength(1);
         expect(groups[0]).toMatchObject({ pageId: 4, live: false, draft: true });
+    });
+
+    it("a blog post's draft and live body read as one post row", () => {
+        const post = (surface: PageReference["surface"]): PageReference => ({
+            surface,
+            page_id: null,
+            post_id: 9,
+            page_key: null,
+            section_id: null,
+            label: { fa: "راهنمای خرید" },
+        });
+        const groups = groupReferences([post("post_draft"), post("post_published"), ref({})]);
+        expect(groups).toHaveLength(2);
+        expect(groups[0]).toMatchObject({ key: "post:9", postId: 9, pageId: null, scope: null, live: true, draft: true });
     });
 });

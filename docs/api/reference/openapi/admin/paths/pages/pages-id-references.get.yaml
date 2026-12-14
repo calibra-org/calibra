@@ -1,7 +1,8 @@
 operationId: adminPagesReferences
 summary: What links to a page (admin)
 description: >
-    The main design (draft and live) and other pages (draft and live) that link to the page.
+    The main design (draft and live), other pages (draft, live and scheduled) and blog posts (draft,
+    live and scheduled body) that link to the page.
 tags: [Admin / Pages]
 
 parameters:

@@ -35,6 +35,7 @@ import {
     slugInvalid,
     slugTaken,
 } from "#services/pages/page_rules";
+import { postBodyReferences } from "#services/posts/post_service";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
@@ -489,8 +490,17 @@ export async function restorePage(page: ShopPage, actorId: number | null): Promi
 }
 
 export interface PageReference {
-    surface: "design_draft" | "design_published" | "page_draft" | "page_published" | "page_scheduled";
+    surface:
+        | "design_draft"
+        | "design_published"
+        | "page_draft"
+        | "page_published"
+        | "page_scheduled"
+        | "post_draft"
+        | "post_published"
+        | "post_scheduled";
     page_id: number | null;
+    post_id: number | null;
     page_key: string | null;
     section_id: string | null;
     label: { fa: string; en?: string };
@@ -537,7 +547,7 @@ function linkingSections(document: unknown, key: string): { pageKey: string; sec
 /**
  * Everything that links to the page: the main design's draft and published version, and every
  * other (not trashed) page's draft, live version and pending scheduled publish (a snapshot that
- * will go live). A permanent delete is refused while this is
+ * will go live), and every (not trashed) post whose body links to it. A permanent delete is refused while this is
  * not empty; the admin's "Linked from" lists it. One `jsonb_path_exists` per source finds the
  * documents, then the sections are named in memory.
  */
@@ -559,6 +569,7 @@ export async function pageReferences(pageId: number): Promise<PageReference[]> {
             refs.push({
                 surface: "design_draft",
                 page_id: null,
+                post_id: null,
                 page_key: hit.pageKey,
                 section_id: hit.sectionId,
                 label: referenceLabel("design_draft"),
@@ -578,6 +589,7 @@ export async function pageReferences(pageId: number): Promise<PageReference[]> {
             refs.push({
                 surface: "design_published",
                 page_id: null,
+                post_id: null,
                 page_key: hit.pageKey,
                 section_id: hit.sectionId,
                 label: referenceLabel("design_published"),
@@ -635,6 +647,7 @@ export async function pageReferences(pageId: number): Promise<PageReference[]> {
                 refs.push({
                     surface,
                     page_id: Number(row.id),
+                    post_id: null,
                     page_key: hit.pageKey,
                     section_id: hit.sectionId,
                     label: titles.get(Number(row.id)) ?? { fa: "" },
@@ -642,6 +655,7 @@ export async function pageReferences(pageId: number): Promise<PageReference[]> {
             }
         }
     }
+    refs.push(...(await postBodyReferences("shop_page", pageId)));
     return refs;
 }
 
