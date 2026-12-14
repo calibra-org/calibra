@@ -3,7 +3,7 @@ import { type LinkValue, readLink } from "@raayti/links";
 import { canonicalJson, utf8Length } from "../core/ids";
 import { checkPlainText, checkRichRun } from "../core/text";
 
-import { isEmbedId } from "./embed";
+import { EMBED_START_MAX, isEmbedId } from "./embed";
 import {
     BUTTON_ALIGNS,
     BUTTON_VARIANTS,
@@ -140,9 +140,6 @@ const BIDI_OVERRIDE = new RegExp("[‪-‮⁦-⁩]");
 /** C0 / C1 controls except tab and newline. */
 // oxlint-disable-next-line no-control-regex -- matching control characters is the point: they are refused in code blocks
 const CODE_CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/;
-
-/** The longest YouTube start offset, in seconds (99:59:59). */
-const EMBED_START_MAX = 359_999;
 
 /**
  * Checks a submitted post body and returns its canonical form plus every problem found.

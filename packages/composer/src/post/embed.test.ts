@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { embedPageUrl, embedSrc, embedThumb, isEmbedId, parseEmbedUrl } from "./embed";
+import { checkPostDocument } from "./check";
+import { EMBED_START_MAX, embedPageUrl, embedSrc, embedThumb, isEmbedId, parseEmbedUrl } from "./embed";
 
 describe("parseEmbedUrl", () => {
     it.each([
@@ -36,6 +37,19 @@ describe("parseEmbedUrl", () => {
         "https://www.aparat.com/",
     ])("refuses %j", (url) => {
         expect(parseEmbedUrl(url)).toBeNull();
+    });
+});
+
+describe("parseEmbedUrl start offsets", () => {
+    it.each([
+        [`${EMBED_START_MAX}`, EMBED_START_MAX],
+        [`${EMBED_START_MAX + 1}`, undefined],
+        ["99h59m60s", undefined],
+        ["0", undefined],
+    ])("reads t=%s as %j, which the validator accepts", (t, start) => {
+        const target = parseEmbedUrl(`https://youtu.be/dQw4w9WgXcQ?t=${t}`);
+        expect(target?.start).toBe(start);
+        expect(checkPostDocument({ type: "doc", content: [{ type: "embed", attrs: target }] }).issues).toEqual([]);
     });
 });
 

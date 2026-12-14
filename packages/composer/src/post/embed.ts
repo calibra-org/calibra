@@ -34,14 +34,24 @@ const YOUTUBE_HOSTS = new Set([
 ]);
 const APARAT_HOSTS = new Set(["aparat.com", "www.aparat.com"]);
 
-/** `90`, `90s`, `1m30s`, `1h2m3s` → seconds; anything else → `undefined`. */
+/** The longest YouTube start offset a post stores, in seconds (99:59:59). */
+export const EMBED_START_MAX = 359_999;
+
+/**
+ * `90`, `90s`, `1m30s`, `1h2m3s` → seconds; anything else, or past {@link EMBED_START_MAX}, →
+ * `undefined` (so a parsed address always passes the validator).
+ */
 function readStart(value: string | null): number | undefined {
     if (!value) return undefined;
-    if (/^\d{1,6}$/.test(value)) return Number(value) || undefined;
-    const match = /^(?:(\d{1,2})h)?(?:(\d{1,3})m)?(?:(\d{1,5})s)?$/.exec(value);
-    if (!match || (!match[1] && !match[2] && !match[3])) return undefined;
-    const seconds = Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0);
-    return seconds || undefined;
+    let seconds: number;
+    if (/^\d{1,6}$/.test(value)) {
+        seconds = Number(value);
+    } else {
+        const match = /^(?:(\d{1,2})h)?(?:(\d{1,3})m)?(?:(\d{1,5})s)?$/.exec(value);
+        if (!match || (!match[1] && !match[2] && !match[3])) return undefined;
+        seconds = Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0);
+    }
+    return seconds > 0 && seconds <= EMBED_START_MAX ? seconds : undefined;
 }
 
 function youtube(id: string | undefined | null, url: URL): EmbedTarget | null {
