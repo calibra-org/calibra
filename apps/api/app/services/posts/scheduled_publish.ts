@@ -23,7 +23,9 @@ async function dropSchedule(post: ShopPost): Promise<void> {
  * and titles taken when the publish was scheduled (`scheduled_document`, `scheduled_titles`; version
  * `source: 'schedule'`), never the draft titles of the moment it runs: a draft edit after scheduling
  * (by staff or an AI grant, neither of which may publish) waits for an admin. Audited as
- * `posts.publish` with `source: schedule`. A post whose snapshot no longer passes the publish rules
+ * `posts.publish` with `source: schedule`; a snapshot identical to the live version only clears the
+ * schedule and shows a hidden post (no version, no `posts.publish` row, not counted). Like every
+ * publish, a scheduled one shows a hidden post. A post whose snapshot no longer passes the publish rules
  * keeps its draft, loses the schedule and is logged. One post failing never blocks the others; a post still failing
  * {@link POST_SCHEDULE_GIVE_UP_MS} past its time loses its schedule. Returns how many posts went live.
  */
@@ -63,13 +65,25 @@ export async function publishDuePosts(now: Date = new Date()): Promise<number> {
                     return;
                 }
                 const actor = post.scheduledBy === null ? null : Number(post.scheduledBy);
-                const version = await publishPostDocument(post, document, actor, { source: "schedule", titles });
+                const { version, shown } = await publishPostDocument(post, document, actor, { source: "schedule", titles });
+                if (version === null) {
+                    if (shown) {
+                        await recordAudit({
+                            actorUserId: actor,
+                            action: "posts.visibility",
+                            entityKind: "shop_post",
+                            entityId: post.id,
+                            payload: { visible: true, source: "schedule" },
+                        });
+                    }
+                    return;
+                }
                 await recordAudit({
                     actorUserId: actor,
                     action: "posts.publish",
                     entityKind: "shop_post",
                     entityId: post.id,
-                    payload: { version: version?.number ?? null, source: "schedule" },
+                    payload: { version: version.number, source: "schedule" },
                 });
                 published += 1;
             });

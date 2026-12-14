@@ -135,7 +135,10 @@ export default class AdminPostDraftsController {
             return { data: { post: await adminPostDetail(post), version: null } };
         }
 
-        const version = await publishPostDocument(post, document, actor, { source: "publish", note: payload.note ?? null });
+        const { version, shown } = await publishPostDocument(post, document, actor, {
+            source: "publish",
+            note: payload.note ?? null,
+        });
         if (version) {
             await auditPost(
                 ctx,
@@ -144,6 +147,8 @@ export default class AdminPostDraftsController {
                 { version: version.number, from_revision: post.draftRevision, source: "publish" },
                 actor,
             );
+        } else if (shown) {
+            await auditPost(ctx, "posts.visibility", post.id, { visible: true }, actor);
         }
         const current = version ?? (await livePostVersion(post));
         const publishers = current ? await publishersOf([current]) : new Map<number, string>();
@@ -248,10 +253,12 @@ export default class AdminPostDraftsController {
         const actor = actorOf(ctx);
         await writePostDraft(post, document, { fa: source.titleFa ?? "", en: source.titleEn ?? null }, actor);
         assertPostPublishable(ctx, post, document);
-        const version = (await publishPostDocument(post, document, actor, {
-            source: "restore",
-            restoredFromId: Number(source.id),
-        }))!;
+        const version = (
+            await publishPostDocument(post, document, actor, {
+                source: "restore",
+                restoredFromId: Number(source.id),
+            })
+        ).version!;
         await auditPost(ctx, "posts.restore_version", post.id, { version: version.number, restored_from: source.number }, actor);
         const publishers = await publishersOf([version]);
         return {

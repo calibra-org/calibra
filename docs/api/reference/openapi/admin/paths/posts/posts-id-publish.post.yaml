@@ -1,7 +1,7 @@
 operationId: adminPostsPublish
 summary: Publish or schedule a post (admin)
 description: >
-    The draft goes live as a new version (an identical republish writes nothing); the first publish shows the post. With `publish_at` the current body is scheduled instead (the job publishes it with the titles of that moment). Needs `posts.publish`; AI connections are refused. Audited `posts.publish` / `posts.schedule`.
+    The draft goes live as a new version. Publishing always shows the post: a hidden post becomes visible (the single publish, a scheduled publish, a version restore and the bulk `publish` follow the same rule; hiding is the separate visibility switch). An identical republish writes no version: it only shows a hidden post (audited `posts.visibility`) and clears a pending schedule. With `publish_at` the current body is scheduled instead (the job publishes it with the titles of that moment; an identical snapshot then writes nothing either). Needs `posts.publish`; AI connections are refused. Audited `posts.publish` / `posts.schedule`.
 tags: [Admin / Posts]
 
 parameters:

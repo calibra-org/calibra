@@ -1,7 +1,7 @@
 operationId: adminPostsVersionsRestore
 summary: Restore a post version (admin)
 description: >
-    The version's body and titles become the draft and go live as a new `restore` version. Needs `posts.publish`; AI connections are refused. Audited `posts.restore_version`.
+    The version's body and titles become the draft and go live as a new `restore` version (always written, even when it equals the live one) and a hidden post is shown. Needs `posts.publish`; AI connections are refused. Audited `posts.restore_version`.
 tags: [Admin / Posts]
 
 parameters:

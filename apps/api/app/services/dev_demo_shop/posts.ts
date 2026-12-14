@@ -417,10 +417,13 @@ async function writeBody(
         const first = await build(spec.earlier(kit));
         await writePostDraft(post, first, titles, actorId);
         assertPostPublishable(null, post, first);
-        const version = await publishPostDocument(post, first, actorId, { source: "publish" });
+        const { version } = await publishPostDocument(post, first, actorId, { source: "publish" });
         await backdate(post, version, spec.days, now);
         await writePostDraft(post, document, titles, actorId);
-        const update = await publishPostDocument(post, document, actorId, { source: "publish", note: "به‌روزرسانی" });
+        const { version: update } = await publishPostDocument(post, document, actorId, {
+            source: "publish",
+            note: "به‌روزرسانی",
+        });
         if (update) {
             update.createdAt = now.minus({ days: 2 });
             await update.save();
@@ -432,7 +435,7 @@ async function writeBody(
 
     await writePostDraft(post, document, titles, actorId);
     assertPostPublishable(null, post, document);
-    const version = await publishPostDocument(post, document, actorId, { source: "publish" });
+    const { version } = await publishPostDocument(post, document, actorId, { source: "publish" });
     if (created) await backdate(post, version, spec.days, now);
 }
 

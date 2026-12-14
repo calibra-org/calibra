@@ -363,31 +363,53 @@ export interface PostPublishOptions {
     titles?: PostTitles;
 }
 
+/** What a publish did: the new live version (`null` for a no-op) and whether it showed a hidden post. */
+export interface PostPublishResult {
+    version: ShopPostVersion | null;
+    shown: boolean;
+}
+
 /**
  * Publishes `document` with `options.titles` (else the current draft titles) as the post's new live
  * version: the version stores the titles, the author's public name (the member's display name now,
  * `null` without one; never any part of an email), the word count and reading time, the automatic
- * Persian excerpt and the product ids of the body. A `publish` identical to the live version (body and titles) writes no version and returns
- * `null` (a pending schedule is still cleared). The first publish shows the post and sets
- * `published_at`; a later one that changed the body or a title moves `content_updated_at`.
+ * Persian excerpt and the product ids of the body.
+ *
+ * Publishing always shows the post (the single route, a scheduled publish, a version restore and
+ * the bulk action alike; hiding is the separate visibility switch). A `publish` or `schedule`
+ * identical to the live version (body and titles) writes no version: it only clears a pending
+ * schedule and shows a hidden post (`shown`). A `restore` is an explicit operator action and always
+ * writes one. The first publish sets `published_at`; a later one that changed the body or a title
+ * moves `content_updated_at`.
  */
 export async function publishPostDocument(
     post: ShopPost,
     document: PostDocument,
     actorId: number | null,
     options: PostPublishOptions,
-): Promise<ShopPostVersion | null> {
+): Promise<PostPublishResult> {
     const hash = postDocumentHash(document);
     const titles = options.titles ?? draftTitles(post);
     const live = liveVersionOf(post) ?? (await livePostVersion(post));
     const same =
         live !== null && live.documentHash === hash && live.titleFa === titles.fa && (live.titleEn ?? null) === titles.en;
-    if (same && options.source === "publish") {
-        if (clearPostSchedule(post)) {
+    const shown = !post.visible && post.publishedVersionId !== null;
+    if (same && options.source !== "restore") {
+        const wasLive = post.isLive;
+        const cleared = clearPostSchedule(post);
+        if (shown) post.visible = true;
+        if (cleared || shown) {
             post.updatedBy = actorId;
+            post.updatedAt = DateTime.utc();
             await post.save();
         }
-        return null;
+        if (shown) {
+            await CacheInvalidation.postPublished(currentTenantId(), Number(post.id), {
+                livenessChanged: post.isLive !== wasLive,
+                titleChanged: false,
+            });
+        }
+        return { version: null, shown };
     }
     const authorId = post.authorUserId === null ? null : Number(post.authorUserId);
     const authorName = authorId === null ? null : ((await publicAuthorNames([authorId])).get(authorId) ?? null);
@@ -417,8 +439,8 @@ export async function publishPostDocument(
     const wasLive = post.isLive;
     const titleChanged = live === null || live.titleFa !== titles.fa || (live.titleEn ?? null) !== titles.en;
     post.publishedVersionId = version.id;
+    post.visible = true;
     if (first) {
-        post.visible = true;
         post.publishedAt = now;
     } else if (!same) {
         post.contentUpdatedAt = now;
@@ -434,5 +456,5 @@ export async function publishPostDocument(
         livenessChanged: post.isLive !== wasLive,
         titleChanged,
     });
-    return version;
+    return { version, shown };
 }

@@ -47,14 +47,13 @@ export interface PostBulkTarget {
     tagId?: number;
 }
 
-/** Publishes the post's current draft (and shows it when hidden): the bulk twin of publish. */
+/** Publishes the post's current draft (which, like every publish, shows it when hidden): the bulk twin of publish. */
 async function publishDraft(ctx: HttpContext, post: ShopPost, actor: number): Promise<boolean> {
     const { document } = await validateSubmittedPost(ctx, post.draft, post.draft);
     assertPostPublishable(ctx, post, document);
-    const version = await publishPostDocument(post, document, actor, { source: "publish" });
+    const { version, shown } = await publishPostDocument(post, document, actor, { source: "publish" });
     if (version) await auditPost(ctx, "posts.publish", post.id, { version: version.number, bulk: true }, actor);
-    const shown = await setPostVisible(ctx, post, true, actor);
-    if (shown) await auditPost(ctx, "posts.visibility", post.id, { visible: true, bulk: true }, actor);
+    else if (shown) await auditPost(ctx, "posts.visibility", post.id, { visible: true, bulk: true }, actor);
     return version !== null || shown;
 }
 

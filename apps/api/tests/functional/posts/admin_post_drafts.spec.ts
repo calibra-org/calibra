@@ -485,6 +485,43 @@ test.group("Admin post drafts", (group) => {
         assert.isTrue(detail.has_unpublished_changes, "the later draft title still waits for an admin");
     });
 
+    test("publishing always shows a hidden post; an identical scheduled publish writes no version or publish row", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await adminMember();
+        const { id, revision } = await createWrittenPost(client, owner, "نوشته پنهان");
+        (await publishPostApi(client, owner, id, { base_revision: revision })).assertStatus(200);
+        const hide = async () =>
+            (await client.post(`/api/v1/admin/posts/${id}/visibility`).loginAs(owner).json({ visible: false })).assertStatus(200);
+        const versionCount = async () =>
+            Number((await db.from("shop_post_versions").where("post_id", id).count("* as total"))[0]!.total);
+
+        await hide();
+        const when = DateTime.utc().plus({ hours: 2 });
+        (await publishPostApi(client, owner, id, { base_revision: revision, publish_at: when.toISO()! })).assertStatus(200);
+        assert.equal(await publishDuePosts(when.plus({ minutes: 1 }).toJSDate()), 0, "an identical snapshot is not a publish");
+        assert.equal(await versionCount(), 1);
+        assert.equal(await postAuditCount("posts.publish"), 1);
+        const afterJob = await db.from("shop_posts").where("id", id).firstOrFail();
+        assert.isTrue(afterJob.visible, "the scheduled publish showed the hidden post");
+        assert.isNull(afterJob.scheduled_publish_at);
+
+        await hide();
+        const changed = await savePostDraft(client, owner, id, { base_revision: revision, document: textDocument("متن تازه") });
+        changed.assertStatus(200);
+        const republished = await publishPostApi(client, owner, id, { base_revision: draftOf(changed.body()).revision });
+        republished.assertStatus(200);
+        assert.equal(publishOf(republished.body()).version!.number, 2);
+        assert.isTrue(publishOf(republished.body()).post.visible, "the single publish shows it too");
+
+        await hide();
+        const same = await publishPostApi(client, owner, id, { base_revision: draftOf(changed.body()).revision });
+        same.assertStatus(200);
+        assert.isTrue(publishOf(same.body()).post.visible, "an identical republish still shows the post");
+        assert.equal(await versionCount(), 2);
+    });
+
     test("an author without a display name is published with no name, never a part of their email", async ({
         client,
         assert,
