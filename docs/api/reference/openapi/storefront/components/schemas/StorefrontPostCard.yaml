@@ -1,0 +1,42 @@
+title: StorefrontPostCard
+type: object
+description: >
+    One live post in a list. Text is in the request locale where the post has an English version
+    (`has_en`), else Persian. The title is the live version's; the excerpt is the manual one, else the
+    automatic one.
+additionalProperties: false
+required:
+    - id
+    - slug
+    - title
+    - excerpt
+    - has_en
+    - cover
+    - primary_category
+    - author_name
+    - reading_minutes
+    - pinned
+    - published_at
+    - content_updated_at
+properties:
+    id: { type: integer }
+    slug: { type: string }
+    title: { type: string }
+    excerpt: { type: string }
+    has_en: { type: boolean }
+    cover:
+        anyOf:
+            - type: "null"
+            - $ref: "./StorefrontPostImage.yaml"
+    primary_category:
+        anyOf:
+            - type: "null"
+            - $ref: "./StorefrontPostTermRef.yaml"
+    author_name: { type: [string, "null"], description: "The author's public name, snapshotted at publish." }
+    reading_minutes: { type: integer }
+    pinned: { type: boolean }
+    published_at: { type: string, format: date-time, description: The first publish. }
+    content_updated_at:
+        type: [string, "null"]
+        format: date-time
+        description: The last publish that changed the body or a title.

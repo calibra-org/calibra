@@ -1,0 +1,26 @@
+operationId: storefrontPostsPreview
+summary: A blog post draft preview
+description: >
+    The post's DRAFT as shoppers would see it once published, for the preview link the admin mints
+    (`POST /admin/posts/{id}/preview-token`, 30 minutes). Never cached (`Cache-Control: private,
+    no-store`, `X-Robots-Tag: noindex`). 404 for a missing, altered, expired or foreign token, or a post
+    in the trash.
+tags: [Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: token
+      in: query
+      required: true
+      schema: { type: string }
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontPost.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

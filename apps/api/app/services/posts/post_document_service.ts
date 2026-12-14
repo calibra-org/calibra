@@ -17,6 +17,7 @@ import Product from "#models/product";
 import type ShopPost from "#models/shop_post";
 import ShopPostTranslation from "#models/shop_post_translation";
 import ShopPostVersion from "#models/shop_post_version";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { apiRefResolver } from "#services/composer/ref_resolver";
 import { linkStates } from "#services/links/link_service";
 import {
@@ -41,8 +42,8 @@ import { currentTenantId } from "#services/tenant_context";
  * this shop (media, products, collections, link targets). A publish snapshots the body, the titles
  * and the author's public name into an append-only `shop_post_versions` row.
  *
- * There is no public read yet, so nothing here busts a storefront cache: the storefront reads and
- * their busts land with the storefront routes (WP5).
+ * A publish busts the post's public reads itself (`CacheInvalidation.postPublished`), so every
+ * caller (the publish route, version restore, the scheduled job, bulk publish) is covered.
  */
 
 const tenant = () => String(currentTenantId());
@@ -398,6 +399,8 @@ export async function publishPostDocument(
         createdAt: now,
     });
     const first = post.publishedVersionId === null;
+    const wasLive = post.isLive;
+    const titleChanged = live === null || live.titleFa !== titles.fa || (live.titleEn ?? null) !== titles.en;
     post.publishedVersionId = version.id;
     if (first) {
         post.visible = true;
@@ -412,5 +415,9 @@ export async function publishPostDocument(
     post.updatedAt = now;
     await post.save();
     await loadPostDetail(post);
+    await CacheInvalidation.postPublished(currentTenantId(), Number(post.id), {
+        livenessChanged: post.isLive !== wasLive,
+        titleChanged,
+    });
     return version;
 }

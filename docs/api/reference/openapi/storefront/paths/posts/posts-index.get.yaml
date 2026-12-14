@@ -1,0 +1,28 @@
+operationId: storefrontPostsIndex
+summary: Blog index (public)
+description: >
+    Live posts' slugs and old-slug redirects, every category and the tags with live posts, each archive
+    with its page count; the storefront proxy resolves `/blog/...` exactly against it. Cached, busted on
+    slug, liveness or taxonomy changes. With the shared `STOREFRONT_REVALIDATE_SECRET` configured only
+    the proxy's signed request is served (`x-raayti-posts-index: t=<unix s>,v1=<hex HMAC-SHA256 of
+    t + "." + "posts-index|" + tenant header>`, within 300 s); any other request is a 404.
+tags: [Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: x-raayti-posts-index
+      in: header
+      required: false
+      description: The proxy's signature (required when the shared secret is configured).
+      schema: { type: string }
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontPostIndex.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

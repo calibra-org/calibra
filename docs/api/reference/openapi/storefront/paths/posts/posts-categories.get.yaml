@@ -1,0 +1,22 @@
+operationId: storefrontPostsCategories
+summary: Blog category tree (public)
+description: >
+    The blog category tree with live post counts (a category counts its subcategories' posts);
+    categories without live posts are left out. Cached.
+tags: [Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/StorefrontPostCategoryNode.yaml" }

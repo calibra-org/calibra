@@ -154,6 +154,8 @@ test.group("Storefront revalidation webhook", (group) => {
             `t:${TEST_TENANT_SLUG}:design`,
             /** Collections resolve inside content page bodies too. */
             `t:${TEST_TENANT_SLUG}:pagerefs`,
+            /** …and inside blog post bodies. */
+            `t:${TEST_TENANT_SLUG}:postrefs`,
             `t:${TEST_TENANT_SLUG}:product:11`,
             `t:${TEST_TENANT_SLUG}:product:12`,
         ]);
@@ -161,6 +163,33 @@ test.group("Storefront revalidation webhook", (group) => {
             `t:${OTHER_TENANT_SLUG}:catalog`,
             `t:${OTHER_TENANT_SLUG}:collections`,
             `t:${OTHER_TENANT_SLUG}:product:99`,
+        ]);
+    });
+
+    test("blog writes revalidate the post, the lists and, when it moves, the index", async ({ assert }) => {
+        await inTenantTransaction(TEST_TENANT_ID, async () => {
+            await CacheInvalidation.postPublished(TEST_TENANT_ID, 41, { livenessChanged: false, titleChanged: false });
+        });
+        await drainStorefrontRevalidation();
+        assert.sameMembers(tagsOf(TEST_TENANT_SLUG), [
+            `t:${TEST_TENANT_SLUG}:post:41`,
+            `t:${TEST_TENANT_SLUG}:posts`,
+            `t:${TEST_TENANT_SLUG}:sitemap`,
+        ]);
+
+        sent.length = 0;
+        await inTenantTransaction(TEST_TENANT_ID, async () => {
+            await CacheInvalidation.postTaxonomyChanged(TEST_TENANT_ID);
+        });
+        await drainStorefrontRevalidation();
+        assert.sameMembers(tagsOf(TEST_TENANT_SLUG), [
+            `t:${TEST_TENANT_SLUG}:posttax`,
+            `t:${TEST_TENANT_SLUG}:posts`,
+            `t:${TEST_TENANT_SLUG}:postindex`,
+            `t:${TEST_TENANT_SLUG}:sitemap`,
+            `t:${TEST_TENANT_SLUG}:design`,
+            `t:${TEST_TENANT_SLUG}:pagerefs`,
+            `t:${TEST_TENANT_SLUG}:postrefs`,
         ]);
     });
 

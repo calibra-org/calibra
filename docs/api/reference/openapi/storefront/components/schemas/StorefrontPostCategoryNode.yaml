@@ -1,0 +1,15 @@
+title: StorefrontPostCategoryNode
+type: object
+description: A node of the public blog category tree. Categories without live posts are left out.
+additionalProperties: false
+required: [id, slug, name, description, post_count, children]
+properties:
+    id: { type: integer }
+    slug: { type: string }
+    name: { type: string }
+    description: { type: [string, "null"] }
+    post_count: { type: integer, description: "Live posts, its subcategories' included." }
+    children:
+        type: array
+        description: Its subcategories, each a node of this same shape (not a recursive reference, which the spec tooling cannot dereference).
+        items: { type: object, additionalProperties: true }

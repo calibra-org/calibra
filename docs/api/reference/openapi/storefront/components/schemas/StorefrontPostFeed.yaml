@@ -1,0 +1,45 @@
+title: StorefrontPostFeed
+type: object
+description: "The RSS feed data (Persian only in v1): the shop and its latest 30 live posts."
+additionalProperties: false
+required: [base_url, shop, items]
+properties:
+    base_url: { type: string }
+    shop:
+        type: object
+        additionalProperties: false
+        required: [name, description, logo_url]
+        properties:
+            name: { type: string }
+            description: { type: [string, "null"] }
+            logo_url: { type: [string, "null"] }
+    items:
+        type: array
+        maxItems: 30
+        items:
+            type: object
+            additionalProperties: false
+            required:
+                - id
+                - slug
+                - title
+                - excerpt
+                - cover_url
+                - cover_mime
+                - published_at
+                - content_updated_at
+                - author_name
+                - categories
+            properties:
+                id: { type: integer }
+                slug: { type: string }
+                title: { type: string }
+                excerpt: { type: string }
+                cover_url: { type: [string, "null"] }
+                cover_mime: { type: [string, "null"] }
+                published_at: { type: string, format: date-time }
+                content_updated_at: { type: [string, "null"], format: date-time }
+                author_name: { type: [string, "null"] }
+                categories:
+                    type: array
+                    items: { type: string }

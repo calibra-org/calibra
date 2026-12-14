@@ -1,0 +1,20 @@
+title: StorefrontPostSitemap
+type: object
+description: >
+    The blog's sitemap entries: the blog index (`slug: ""`), live indexable posts, categories with live
+    posts and tags with at least two, each with `lastmod`. Empty when the shop has no live indexable post.
+additionalProperties: false
+required: [base_url, entries]
+properties:
+    base_url: { type: string, description: "The shop's primary origin (no trailing slash)." }
+    entries:
+        type: array
+        items:
+            type: object
+            additionalProperties: false
+            required: [kind, slug, has_en, lastmod]
+            properties:
+                kind: { type: string, enum: [index, post, category, tag] }
+                slug: { type: string }
+                has_en: { type: boolean }
+                lastmod: { type: string, format: date-time }

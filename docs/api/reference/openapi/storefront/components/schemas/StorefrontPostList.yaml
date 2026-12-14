@@ -1,0 +1,18 @@
+title: StorefrontPostList
+type: object
+description: One page of live post cards (12 a page).
+additionalProperties: false
+required: [data, meta]
+properties:
+    data:
+        type: array
+        items: { $ref: "./StorefrontPostCard.yaml" }
+    meta:
+        type: object
+        additionalProperties: false
+        required: [page, per_page, total, last_page]
+        properties:
+            page: { type: integer }
+            per_page: { type: integer }
+            total: { type: integer }
+            last_page: { type: integer, minimum: 1 }

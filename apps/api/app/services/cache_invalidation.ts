@@ -154,6 +154,10 @@ function everyStorefrontTag(tenantId: TenantId): string[] {
         CacheTags.storefrontPageIndex(tenantId),
         CacheTags.storefrontPageRefs(tenantId),
         CacheTags.storefrontSitemap(tenantId),
+        CacheTags.storefrontPostIndex(tenantId),
+        CacheTags.storefrontPosts(tenantId),
+        CacheTags.storefrontPostRefs(tenantId),
+        CacheTags.storefrontPostTaxonomy(tenantId),
         CacheTags.merchandisingCollections(tenantId),
         CacheTags.merchandisingDeals(tenantId),
     ];
@@ -161,11 +165,15 @@ function everyStorefrontTag(tenantId: TenantId): string[] {
 
 /**
  * The tags of every payload that embeds resolved refs (media, collections, categories, linked
- * pages): the published design and every content page. One list, so a helper that busts the design
- * for its refs can never forget the pages.
+ * pages): the published design, every content page and every blog post payload and card. One list,
+ * so a helper that busts the design for its refs can never forget the pages or the posts.
  */
 function refTags(tenantId: TenantId): string[] {
-    return [CacheTags.storefrontDesign(tenantId), CacheTags.storefrontPageRefs(tenantId)];
+    return [CacheTags.storefrontDesign(tenantId), CacheTags.storefrontPageRefs(tenantId), CacheTags.storefrontPostRefs(tenantId)];
+}
+
+function postTags(tenantId: TenantId, postIds: ReadonlyArray<number | bigint>): string[] {
+    return [...new Set(postIds.map(Number))].map((id) => CacheTags.storefrontPost(tenantId, id));
 }
 
 function pageTags(tenantId: TenantId, pageIds: ReadonlyArray<number | bigint>): string[] {
@@ -389,6 +397,62 @@ export const CacheInvalidation = {
             tags.push(CacheTags.storefrontPageIndex(tenantId), ...refTags(tenantId));
         }
         await bustAfterCommit(tags);
+    },
+
+    /**
+     * A post body went live (publish, version restore, scheduled run, bulk publish): its payload,
+     * every list and the related cards (`posts`) and the sitemap (`lastmod`). When the publish changed
+     * whether the post is live (the first publish) or its title (link labels), its links resolve
+     * differently everywhere, so the index, the design and every page and post payload go too.
+     */
+    postPublished: async (
+        tenantId: TenantId,
+        postId: number | bigint,
+        options: { livenessChanged: boolean; titleChanged?: boolean },
+    ): Promise<void> => {
+        const tags = [
+            ...postTags(tenantId, [postId]),
+            CacheTags.storefrontPosts(tenantId),
+            CacheTags.storefrontSitemap(tenantId),
+        ];
+        if (options.livenessChanged || options.titleChanged) {
+            tags.push(CacheTags.storefrontPostIndex(tenantId), ...refTags(tenantId));
+        }
+        await bustAfterCommit(tags);
+    },
+
+    /**
+     * Posts' meta or state changed (the admin meta form, visibility, trash, restore, delete, bulk,
+     * pin order): their payloads, every list (`posts`) and the sitemap. `linkAffecting` (slug,
+     * visibility, trash, restore, delete): links to them resolve differently everywhere, so also the
+     * index, the design and every page and post payload. `taxonomyAffecting` (categories, tags,
+     * primary category): the archive counts in the index and the taxonomy reads.
+     */
+    postsChanged: async (
+        tenantId: TenantId,
+        postIds: ReadonlyArray<number | bigint>,
+        options: { linkAffecting?: boolean; taxonomyAffecting?: boolean } = {},
+    ): Promise<void> => {
+        const tags = [...postTags(tenantId, postIds), CacheTags.storefrontPosts(tenantId), CacheTags.storefrontSitemap(tenantId)];
+        if (options.linkAffecting || options.taxonomyAffecting) tags.push(CacheTags.storefrontPostIndex(tenantId));
+        if (options.linkAffecting) tags.push(...refTags(tenantId));
+        if (options.taxonomyAffecting) tags.push(CacheTags.storefrontPostTaxonomy(tenantId));
+        await bustAfterCommit(tags);
+    },
+
+    /**
+     * A blog category or tag was created, edited, deleted, merged or moved: the taxonomy reads, every
+     * list and post (they embed category and tag names), the index (archive slugs and counts), the
+     * sitemap and every payload that may link to a category.
+     */
+    postTaxonomyChanged: async (tenantId: TenantId): Promise<void> => {
+        await bustAfterCommit([
+            CacheTags.storefrontPostTaxonomy(tenantId),
+            CacheTags.storefrontPosts(tenantId),
+            CacheTags.storefrontPostIndex(tenantId),
+            CacheTags.storefrontSitemap(tenantId),
+            ...refTags(tenantId),
+        ]);
     },
 
     /** The shop's General settings address changed: `contact_details` shows it on content pages. */

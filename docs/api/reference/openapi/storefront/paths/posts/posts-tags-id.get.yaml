@@ -1,0 +1,23 @@
+operationId: storefrontPostsTagsShow
+summary: A blog tag (public)
+description: >
+    One tag's archive header. 404 for an unknown tag or one without live posts (never cached).
+tags: [Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontPostTag.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

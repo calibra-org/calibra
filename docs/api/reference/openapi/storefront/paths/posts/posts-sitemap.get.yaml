@@ -1,0 +1,19 @@
+operationId: storefrontPostsSitemap
+summary: Blog sitemap data (public)
+description: >
+    Live, indexable posts and archives with `lastmod`, and the shop's primary origin. Cached.
+tags: [Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontPostSitemap.yaml" }

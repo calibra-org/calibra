@@ -2,6 +2,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 
 import type ShopPostCategory from "#models/shop_post_category";
 import { assertShopperTextsSafe } from "#services/ai/dlp";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { MAX_CATEGORY_DEPTH, MAX_POST_CATEGORIES } from "#services/posts/post_rules";
 import { mediaUrls } from "#services/posts/post_service";
 import {
@@ -18,6 +19,7 @@ import {
     updateCategory,
 } from "#services/posts/post_taxonomy_service";
 import { withReorderErrors } from "#services/reorder_service";
+import { currentTenantId } from "#services/tenant_context";
 import { toAdminPostCategory } from "#transformers/posts_transformer";
 import {
     createPostCategoryValidator,
@@ -82,6 +84,7 @@ export default class AdminPostCategoriesController {
             slug: category.slug,
             parent_id: category.parentId === null ? null : Number(category.parentId),
         });
+        await CacheInvalidation.postTaxonomyChanged(currentTenantId());
         ctx.response.status(201);
         return { data: await this.one(category) };
     }
@@ -108,6 +111,7 @@ export default class AdminPostCategoriesController {
                 after: pick(after),
                 ...(previousSlug === null ? {} : { renamed_from: previousSlug }),
             });
+            await CacheInvalidation.postTaxonomyChanged(currentTenantId());
         }
         return { data: await this.one(category) };
     }
@@ -119,6 +123,7 @@ export default class AdminPostCategoriesController {
         const slug = category.slug;
         const { lifted, posts } = await deleteCategory(ctx, category);
         await auditTaxonomy(ctx, "shop_post_category", "post_categories.delete", id, { slug, lifted, posts });
+        await CacheInvalidation.postTaxonomyChanged(currentTenantId());
         return ctx.response.status(204);
     }
 
@@ -130,7 +135,10 @@ export default class AdminPostCategoriesController {
     async reorder(ctx: HttpContext) {
         const { parent_id: parentId, ids } = await ctx.request.validateUsing(postCategoryReorderValidator);
         const { changed } = await withReorderErrors(ctx, () => reorderCategories(ctx, parentId, ids));
-        if (changed) await auditTaxonomy(ctx, "shop_post_category", "post_categories.reorder", parentId, { ids });
+        if (changed) {
+            await auditTaxonomy(ctx, "shop_post_category", "post_categories.reorder", parentId, { ids });
+            await CacheInvalidation.postTaxonomyChanged(currentTenantId());
+        }
         const { data, total } = await this.present();
         return { data, meta: { total, max_categories: MAX_POST_CATEGORIES, max_depth: MAX_CATEGORY_DEPTH } };
     }

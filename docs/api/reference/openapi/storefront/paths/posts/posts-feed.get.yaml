@@ -1,0 +1,19 @@
+operationId: storefrontPostsFeed
+summary: Blog feed data (public)
+description: >
+    The RSS feed data: the shop and its latest 30 live posts, in Persian (v1). Cached.
+tags: [Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontPostFeed.yaml" }

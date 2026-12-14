@@ -1,0 +1,12 @@
+title: StorefrontPostTag
+type: object
+description: One blog tag's archive header (a tag with live posts).
+additionalProperties: false
+required: [id, slug, name, has_en, post_count, pages]
+properties:
+    id: { type: integer }
+    slug: { type: string }
+    name: { type: string }
+    has_en: { type: boolean }
+    post_count: { type: integer }
+    pages: { type: integer, minimum: 1 }

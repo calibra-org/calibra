@@ -64,6 +64,27 @@ test.group("Storefront revalidation — API tag → storefront tag mapping", () 
         for (const tag of tags) assert.isTrue(receiverAccepts("electro", tag), tag);
     });
 
+    test("maps the blog tags: index, one post, the lists, embedded refs, the taxonomy", ({ assert }) => {
+        const map = storefrontKindsByTenant([
+            CacheTags.storefrontPostIndex(4),
+            CacheTags.storefrontPost(4, 23),
+            CacheTags.storefrontPosts(4),
+            CacheTags.storefrontPostRefs(4),
+            CacheTags.storefrontPostTaxonomy(4),
+        ]);
+        assert.sameMembers([...map.get("4")!], ["postindex", "post:23", "posts", "postrefs", "posttax"]);
+        const tags = wireTags("electro", { purge: false, kinds: map.get("4")! }, 100);
+        assert.deepEqual(tags, [
+            "t:electro:post:23",
+            "t:electro:postindex",
+            "t:electro:postrefs",
+            "t:electro:posts",
+            "t:electro:posttax",
+        ]);
+        for (const tag of tags) assert.isTrue(receiverAccepts("electro", tag), tag);
+        for (const tag of tags) assert.isFalse(receiverAccepts("aurora", tag), tag);
+    });
+
     test("never mixes tenants: each API tag lands under its own tenant id", ({ assert }) => {
         const map = storefrontKindsByTenant([CacheTags.catalogProduct(4, 1), CacheTags.catalogProduct(5, 2)]);
         assert.deepEqual([...map.get("4")!], ["product:1"]);

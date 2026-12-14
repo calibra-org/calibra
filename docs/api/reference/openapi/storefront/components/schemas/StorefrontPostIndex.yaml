@@ -1,0 +1,30 @@
+title: StorefrontPostIndex
+type: object
+description: >
+    What the storefront proxy resolves `/blog/...` against: live posts' current slugs, their old slugs,
+    every category (with its old slugs) and the tags that have live posts, each archive with its page
+    count, so a past-the-end page is a 404 before anything is cached.
+additionalProperties: false
+required: [posts, redirects, categories, category_redirects, tags, blog_pages]
+properties:
+    posts:
+        type: object
+        description: Current slug → post id.
+        additionalProperties: { type: integer }
+    redirects:
+        type: object
+        description: Old slug → post id.
+        additionalProperties: { type: integer }
+    categories:
+        type: object
+        description: Current slug → the category archive (a category counts its subcategories' posts too).
+        additionalProperties: { $ref: "./StorefrontPostArchive.yaml" }
+    category_redirects:
+        type: object
+        description: Old category slug → category id.
+        additionalProperties: { type: integer }
+    tags:
+        type: object
+        description: Slug → the tag archive (tags with at least one live post).
+        additionalProperties: { $ref: "./StorefrontPostArchive.yaml" }
+    blog_pages: { type: integer, minimum: 1, description: Pages of the blog index. }

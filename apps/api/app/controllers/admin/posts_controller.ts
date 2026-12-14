@@ -3,9 +3,10 @@ import { searchTokens } from "@raayti/links";
 
 import ShopPost from "#models/shop_post";
 import { assertShopperTextSafe, assertShopperTextsSafe } from "#services/ai/dlp";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { runPostBulk, type PostBulkTarget } from "#services/posts/post_bulk";
 import { adminPostDetail, adminPostSummaries } from "#services/posts/post_payloads";
-import { bulkTargetRequired } from "#services/posts/post_rules";
+import { bulkTargetRequired, type PostMetaField } from "#services/posts/post_rules";
 import {
     auditPost,
     checkSlug,
@@ -63,6 +64,12 @@ function actorOf(ctx: HttpContext): number {
 }
 
 const tenant = () => String(currentTenantId());
+
+/** Meta fields that change how links to a post resolve (its URL). */
+const LINK_FIELDS: readonly PostMetaField[] = ["slug"];
+
+/** Meta fields that move a post between archives. */
+const TAXONOMY_FIELDS: readonly PostMetaField[] = ["category_ids", "tag_ids", "primary_category_id"];
 
 /**
  * Admin Posts (blog spec §3.2): the list with status tabs, counts, slug check, create, the meta
@@ -169,7 +176,13 @@ export default class AdminPostsController {
                 throw bulkTargetRequired(ctx, "tag_id");
             target.tagId = payload.tag_id;
         }
-        const { items } = await runPostBulk(ctx, payload.action, payload.ids, actorOf(ctx), target);
+        const { items, changedIds } = await runPostBulk(ctx, payload.action, payload.ids, actorOf(ctx), target);
+        if (changedIds.length > 0) {
+            await CacheInvalidation.postsChanged(currentTenantId(), changedIds, {
+                linkAffecting: payload.action !== "add_category" && payload.action !== "add_tag",
+                taxonomyAffecting: true,
+            });
+        }
         const succeeded = items.filter((item) => item.ok).length;
         return { data: { action: payload.action, results: items, succeeded, failed: items.length - succeeded } };
     }
@@ -190,7 +203,10 @@ export default class AdminPostsController {
             }),
         );
         const actor = actorOf(ctx);
-        if (changed) await auditPost(ctx, "posts.pin_reorder", null, { ids }, actor);
+        if (changed) {
+            await auditPost(ctx, "posts.pin_reorder", null, { ids }, actor);
+            await CacheInvalidation.postsChanged(currentTenantId(), []);
+        }
         for (const row of rows) await loadPostDetail(row);
         return { data: await adminPostSummaries(rows) };
     }
@@ -230,6 +246,10 @@ export default class AdminPostsController {
                 { changes: [...changes], before: pick(before), after: pick(after) },
                 actor,
             );
+            await CacheInvalidation.postsChanged(currentTenantId(), [Number(post.id)], {
+                linkAffecting: LINK_FIELDS.some((field) => changes.has(field)),
+                taxonomyAffecting: TAXONOMY_FIELDS.some((field) => changes.has(field)),
+            });
         }
         return { data: await adminPostDetail(post) };
     }
@@ -248,7 +268,13 @@ export default class AdminPostsController {
     async destroy(ctx: HttpContext) {
         const post = await findPost(ctx, ctx.params.id, { lock: true });
         const actor = actorOf(ctx);
-        if (await trashPost(ctx, post, actor)) await auditPost(ctx, "posts.trash", post.id, { slug: post.slug }, actor);
+        if (await trashPost(ctx, post, actor)) {
+            await auditPost(ctx, "posts.trash", post.id, { slug: post.slug }, actor);
+            await CacheInvalidation.postsChanged(currentTenantId(), [Number(post.id)], {
+                linkAffecting: true,
+                taxonomyAffecting: true,
+            });
+        }
         return ctx.response.status(204);
     }
 
@@ -256,7 +282,13 @@ export default class AdminPostsController {
     async restore(ctx: HttpContext) {
         const post = await findPost(ctx, ctx.params.id, { lock: true });
         const actor = actorOf(ctx);
-        if (await restorePost(ctx, post, actor)) await auditPost(ctx, "posts.restore", post.id, { slug: post.slug }, actor);
+        if (await restorePost(ctx, post, actor)) {
+            await auditPost(ctx, "posts.restore", post.id, { slug: post.slug }, actor);
+            await CacheInvalidation.postsChanged(currentTenantId(), [Number(post.id)], {
+                linkAffecting: true,
+                taxonomyAffecting: true,
+            });
+        }
         return { data: await adminPostDetail(post) };
     }
 
@@ -268,6 +300,7 @@ export default class AdminPostsController {
         const slug = post.slug;
         await destroyPost(ctx, post);
         await auditPost(ctx, "posts.delete", id, { slug }, actor);
+        await CacheInvalidation.postsChanged(currentTenantId(), [id], { linkAffecting: true, taxonomyAffecting: true });
         return ctx.response.status(204);
     }
 

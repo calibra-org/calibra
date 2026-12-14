@@ -78,6 +78,28 @@ export const CacheTags = {
     storefrontPageRefs: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:pagerefs`,
     /** The sitemap data (`GET /storefront/pages/sitemap`): live, indexable pages and their lastmod. */
     storefrontSitemap: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:sitemap`,
+    /**
+     * The blog post index (`GET /storefront/posts/index`: live posts' slugs, old-slug redirects, the
+     * category and tag archives with their page counts). Busted when a slug, a post's liveness or
+     * taxonomy membership changes.
+     */
+    storefrontPostIndex: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:postindex`,
+    /**
+     * Every public post list and everything that counts or orders live posts: the blog index and
+     * archive pages, the pinned list, the feed, the taxonomy counts and every post's prev / next /
+     * related cards.
+     */
+    storefrontPosts: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:posts`,
+    /** One live post's payload (`GET /storefront/posts/{id}`): its body or its meta changed. */
+    storefrontPost: (tenantId: TenantId, postId: number | bigint): string =>
+        `${tenantSegment(tenantId)}:storefront:post:${String(postId)}`,
+    /**
+     * Every post payload and card that embeds resolved refs (media, collections, linked pages and
+     * posts). Busted wherever `design` is busted for refs.
+     */
+    storefrontPostRefs: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:postrefs`,
+    /** The blog taxonomy: the category tree, one category, one tag (names, SEO, covers). */
+    storefrontPostTaxonomy: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:posttax`,
     adminReports: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:reports`,
     /**
      * Audience report reads (`/api/v1/admin/reports/audience*`). Busted by the `audience-rollup`
@@ -243,6 +265,27 @@ export const CacheKeys = {
             `${tenantSegment(tenantId)}:storefront:pages:page:${pageId}:${locale}`,
         /** The sitemap data, locale-free. */
         pageSitemap: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:pages:sitemap`,
+        /** The blog post index (slugs, redirects, archives with page counts), locale-free. */
+        postIndex: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:posts:index`,
+        /** One page of a public post list; `query` is the parsed `{page, category, tag, pinned}`. */
+        postList: (tenantId: TenantId, query: Record<string, unknown>, locale: string): string =>
+            `${tenantSegment(tenantId)}:storefront:posts:list:${hashFilters(query)}:${locale}`,
+        /** One live post's payload in `locale`. */
+        post: (tenantId: TenantId, postId: number, locale: string): string =>
+            `${tenantSegment(tenantId)}:storefront:posts:post:${postId}:${locale}`,
+        /** The blog category tree in `locale`. */
+        postTaxonomy: (tenantId: TenantId, locale: string): string =>
+            `${tenantSegment(tenantId)}:storefront:posts:taxonomy:${locale}`,
+        /** One blog category's archive header in `locale`. */
+        postCategory: (tenantId: TenantId, categoryId: number, locale: string): string =>
+            `${tenantSegment(tenantId)}:storefront:posts:category:${categoryId}:${locale}`,
+        /** One blog tag's archive header in `locale`. */
+        postTag: (tenantId: TenantId, tagId: number, locale: string): string =>
+            `${tenantSegment(tenantId)}:storefront:posts:tag:${tagId}:${locale}`,
+        /** The blog's sitemap entries, locale-free. */
+        postSitemap: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:posts:sitemap`,
+        /** The RSS feed data (Persian only in v1). */
+        postFeed: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:posts:feed`,
     },
     admin: {
         /**

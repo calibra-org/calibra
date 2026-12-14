@@ -1,0 +1,37 @@
+operationId: storefrontPostsList
+summary: Blog post list (public)
+description: >
+    One page of live post cards, 12 a page: the blog index (newest first), one category's archive (its
+    subcategories' posts included), one tag's archive, or the pinned posts in their pin order. At most one
+    of `category`, `tag` and `pinned`. An unknown archive, a malformed value or a page past the end is a
+    404 and nothing is cached; other query parameters are ignored and never part of the cache key.
+tags: [Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, default: 1 }
+    - name: category
+      in: query
+      required: false
+      description: A category id (from the posts index).
+      schema: { type: integer, minimum: 1 }
+    - name: tag
+      in: query
+      required: false
+      description: A tag id (from the posts index).
+      schema: { type: integer, minimum: 1 }
+    - name: pinned
+      in: query
+      required: false
+      schema: { type: boolean }
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/StorefrontPostList.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

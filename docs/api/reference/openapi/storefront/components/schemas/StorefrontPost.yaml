@@ -1,0 +1,84 @@
+title: StorefrontPost
+type: object
+description: >
+    A live post's published body and meta (or, from the preview read, its draft). Never a draft on the
+    public read. `refs` resolves the body's media, collections and link targets (links shoppers cannot
+    open are left out); product data is not in it (product blocks read the catalog). `prev` is the post
+    published just before, `next` the one just after; `related` holds up to three cards (same primary
+    category, then shared tags, then the latest).
+additionalProperties: false
+required:
+    - id
+    - slug
+    - title
+    - excerpt
+    - has_en
+    - cover
+    - primary_category
+    - author_name
+    - reading_minutes
+    - published_at
+    - content_updated_at
+    - seo
+    - noindex
+    - og_image
+    - word_count
+    - categories
+    - tags
+    - document
+    - refs
+    - prev
+    - next
+    - related
+properties:
+    id: { type: integer }
+    slug: { type: string }
+    title: { type: string }
+    excerpt: { type: string }
+    has_en: { type: boolean }
+    cover:
+        anyOf:
+            - type: "null"
+            - $ref: "./StorefrontPostImage.yaml"
+    primary_category:
+        anyOf:
+            - type: "null"
+            - $ref: "./StorefrontPostTermRef.yaml"
+    author_name: { type: [string, "null"] }
+    reading_minutes: { type: integer }
+    published_at: { type: string, format: date-time }
+    content_updated_at: { type: [string, "null"], format: date-time }
+    seo:
+        type: object
+        additionalProperties: false
+        required: [title, description]
+        properties:
+            title: { type: [string, "null"] }
+            description: { type: [string, "null"] }
+    noindex: { type: boolean }
+    og_image:
+        anyOf:
+            - type: "null"
+            - $ref: "./ComposerMediaRef.yaml"
+    word_count: { type: integer }
+    categories:
+        type: array
+        description: The post's categories, the primary first.
+        items: { $ref: "./StorefrontPostTermRef.yaml" }
+    tags:
+        type: array
+        items: { $ref: "./StorefrontPostTermRef.yaml" }
+    document: { $ref: "./PostDocument.yaml" }
+    refs: { $ref: "./ComposerResolvedRefs.yaml" }
+    prev:
+        anyOf:
+            - type: "null"
+            - $ref: "./StorefrontPostCard.yaml"
+    next:
+        anyOf:
+            - type: "null"
+            - $ref: "./StorefrontPostCard.yaml"
+    related:
+        type: array
+        maxItems: 3
+        items: { $ref: "./StorefrontPostCard.yaml" }

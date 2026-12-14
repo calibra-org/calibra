@@ -22,9 +22,14 @@ export type StorefrontTagKind =
     | "pages"
     | "pagerefs"
     | "sitemap"
+    | "posts"
+    | "postindex"
+    | "postrefs"
+    | "posttax"
     | `product:${number}`
     | `reviews:${number}`
     | `page:${number}`
+    | `post:${number}`
     | "recs"
     | `recs:${number}`;
 
@@ -85,6 +90,15 @@ function kindsForApiTag(rest: string): StorefrontTagKind[] {
             return ["pagerefs"];
         case "storefront:sitemap":
             return ["sitemap"];
+        /** The blog: every list and count, the signed index, embedded refs, the taxonomy. */
+        case "storefront:posts":
+            return ["posts"];
+        case "storefront:postindex":
+            return ["postindex"];
+        case "storefront:postrefs":
+            return ["postrefs"];
+        case "storefront:posttax":
+            return ["posttax"];
         case "merchandising:collections":
             return ["collections"];
         case "merchandising:deals":
@@ -103,6 +117,8 @@ function kindsForApiTag(rest: string): StorefrontTagKind[] {
     if (recs) return [`recs:${Number(recs[1])}`];
     const page = /^storefront:page:(\d+)$/.exec(rest);
     if (page) return [`page:${Number(page[1])}`];
+    const post = /^storefront:post:(\d+)$/.exec(rest);
+    if (post) return [`post:${Number(post[1])}`];
     return [];
 }
 

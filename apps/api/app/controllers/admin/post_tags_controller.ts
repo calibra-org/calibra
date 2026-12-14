@@ -3,6 +3,7 @@ import { searchTokens } from "@raayti/links";
 
 import ShopPostTag from "#models/shop_post_tag";
 import { assertShopperTextSafe } from "#services/ai/dlp";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import {
     auditTaxonomy,
     createTag,
@@ -57,7 +58,10 @@ export default class AdminPostTagsController {
         const payload = await ctx.request.validateUsing(createPostTagValidator);
         await assertShopperTextSafe("name", payload.name, undefined, ctx.mcp);
         const { tag, created } = await createTag(ctx, payload);
-        if (created) await auditTaxonomy(ctx, "shop_post_tag", "post_tags.create", tag.id, { slug: tag.slug });
+        if (created) {
+            await auditTaxonomy(ctx, "shop_post_tag", "post_tags.create", tag.id, { slug: tag.slug });
+            await CacheInvalidation.postTaxonomyChanged(currentTenantId());
+        }
         ctx.response.status(created ? 201 : 200);
         return { data: (await this.present([tag]))[0]! };
     }
@@ -75,6 +79,7 @@ export default class AdminPostTagsController {
                 before: pick(before),
                 after: pick(after),
             });
+            await CacheInvalidation.postTaxonomyChanged(currentTenantId());
         }
         return { data: (await this.present([tag]))[0]! };
     }
@@ -87,6 +92,7 @@ export default class AdminPostTagsController {
         const posts = (await tagPostCounts([id])).get(id) ?? 0;
         await tag.delete();
         await auditTaxonomy(ctx, "shop_post_tag", "post_tags.delete", id, { slug, posts });
+        await CacheInvalidation.postTaxonomyChanged(currentTenantId());
         return ctx.response.status(204);
     }
 
@@ -98,6 +104,7 @@ export default class AdminPostTagsController {
         const slug = source.slug;
         const { into, moved } = await mergeTag(ctx, source, intoId);
         await auditTaxonomy(ctx, "shop_post_tag", "post_tags.merge", sourceId, { slug, into_id: intoId, moved });
+        await CacheInvalidation.postTaxonomyChanged(currentTenantId());
         return { data: (await this.present([into]))[0]! };
     }
 }

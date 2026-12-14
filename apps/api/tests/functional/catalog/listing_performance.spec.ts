@@ -257,6 +257,24 @@ test.group("Lazy tenant transaction", (group) => {
         assert.include(missing.header("server-timing"), "db;desc=none", "the cached index answers; nothing is queried");
     });
 
+    test("an unknown post, archive or past-end page is a 404 from the cached posts index, with no query", async ({
+        client,
+        assert,
+    }) => {
+        (await get(client, "/api/v1/storefront/posts/index")).assertStatus(200);
+        for (const url of [
+            "/api/v1/storefront/posts/12345",
+            "/api/v1/storefront/posts/categories/12345",
+            "/api/v1/storefront/posts/tags/12345",
+            "/api/v1/storefront/posts?page=2",
+            "/api/v1/storefront/posts?category=12345",
+        ]) {
+            const missing = await get(client, url);
+            missing.assertStatus(404);
+            assert.include(missing.header("server-timing"), "db;desc=none", url);
+        }
+    });
+
     test("categories, attribute terms and storefront reads serve from the cache without a transaction", async ({
         client,
         assert,
@@ -278,6 +296,11 @@ test.group("Lazy tenant transaction", (group) => {
             "/api/v1/storefront/home-collections",
             "/api/v1/storefront/pages/index",
             "/api/v1/storefront/pages/sitemap",
+            "/api/v1/storefront/posts/index",
+            "/api/v1/storefront/posts",
+            "/api/v1/storefront/posts/categories",
+            "/api/v1/storefront/posts/sitemap",
+            "/api/v1/storefront/posts/feed",
         ]) {
             const cold = await get(client, url);
             cold.assertStatus(200);

@@ -4,6 +4,7 @@ import { diffPostBlocks, type PostDocument } from "@raayti/composer/post";
 import type ShopPost from "#models/shop_post";
 import ShopPostVersion from "#models/shop_post_version";
 import { assertShopperTextsSafe } from "#services/ai/dlp";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { untrimmedBody } from "#services/composer/untrimmed_body";
 import {
     assertPostPublishable,
@@ -173,8 +174,13 @@ export default class AdminPostDraftsController {
         const { visible } = await ctx.request.validateUsing(postVisibilityValidator);
         const post = await findPost(ctx, ctx.params.id, { lock: true });
         const actor = actorOf(ctx);
-        if (await setPostVisible(ctx, post, visible, actor))
+        if (await setPostVisible(ctx, post, visible, actor)) {
             await auditPost(ctx, "posts.visibility", post.id, { visible }, actor);
+            await CacheInvalidation.postsChanged(currentTenantId(), [Number(post.id)], {
+                linkAffecting: true,
+                taxonomyAffecting: true,
+            });
+        }
         return { data: await adminPostDetail(post) };
     }
 

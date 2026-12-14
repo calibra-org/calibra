@@ -60,6 +60,10 @@ tags:
       description: Server-to-server callbacks from third-party providers (SMS delivery reports).
     - name: Tenant
       description: Public tenant profile + runtime branding for the resolved shop.
+    - name: Posts
+      description: >
+          The shop's public blog: the signed posts index, list pages, posts, the category tree and
+          archives, sitemap and feed data (all cached), and the draft preview read.
     - name: Composer
       description: >
           The on-site storefront customizer's editor surface, reached only through the shop's editor
@@ -142,6 +146,52 @@ paths:
     /api/v1/storefront/pages/{id}:
         get:
             $ref: "./storefront/paths/pages/pages-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+
+    /api/v1/storefront/posts:
+        get:
+            $ref: "./storefront/paths/posts/posts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/posts/index:
+        get:
+            $ref: "./storefront/paths/posts/posts-index.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/posts/sitemap:
+        get:
+            $ref: "./storefront/paths/posts/posts-sitemap.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/posts/feed:
+        get:
+            $ref: "./storefront/paths/posts/posts-feed.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/posts/preview:
+        get:
+            $ref: "./storefront/paths/posts/posts-preview.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/posts/categories:
+        get:
+            $ref: "./storefront/paths/posts/posts-categories.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/posts/categories/{id}:
+        get:
+            $ref: "./storefront/paths/posts/posts-categories-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/posts/tags/{id}:
+        get:
+            $ref: "./storefront/paths/posts/posts-tags-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/posts/{id}:
+        get:
+            $ref: "./storefront/paths/posts/posts-id.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
 

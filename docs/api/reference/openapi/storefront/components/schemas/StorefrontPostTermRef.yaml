@@ -1,0 +1,9 @@
+title: StorefrontPostTermRef
+type: object
+description: A blog category or tag as a post or card names it (name in the request locale, Persian fallback).
+additionalProperties: false
+required: [id, slug, name]
+properties:
+    id: { type: integer }
+    slug: { type: string }
+    name: { type: string }

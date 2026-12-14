@@ -1,0 +1,25 @@
+operationId: storefrontPostsShow
+summary: A blog post (public)
+description: >
+    A live post's published body (never a draft) with its refs resolved for the request locale, its
+    meta, taxonomy and the prev / next / related cards. 404 for a draft, hidden, trashed or unknown post
+    (never cached: the id is checked against the cached index first).
+tags: [Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontPost.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

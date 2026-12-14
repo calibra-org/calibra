@@ -1,0 +1,12 @@
+title: StorefrontPostImage
+type: object
+description: A resolved image of the blog (a post's cover, a category's cover).
+additionalProperties: false
+required: [media_id, url, width, height, mime, alt]
+properties:
+    media_id: { type: integer }
+    url: { type: string }
+    width: { type: [integer, "null"] }
+    height: { type: [integer, "null"] }
+    mime: { type: [string, "null"] }
+    alt: { type: [string, "null"], description: The cover's alt text in the request locale (Persian fallback). }

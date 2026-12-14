@@ -1,0 +1,8 @@
+title: StorefrontPostArchive
+type: object
+description: A blog archive in the posts index and how many list pages it has (12 cards a page, at least 1).
+additionalProperties: false
+required: [id, pages]
+properties:
+    id: { type: integer }
+    pages: { type: integer, minimum: 1 }

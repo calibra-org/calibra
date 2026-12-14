@@ -86,6 +86,7 @@ const LAZY_TENANT_PATHS: readonly RegExp[] = [
     /^\/api\/v1\/collections\/[^/]+$/,
     /^\/api\/v1\/storefront\/(?:tenant|design|deals|home-collections)$/,
     /^\/api\/v1\/storefront\/pages\/(?:index|sitemap|[^/]+)$/,
+    /^\/api\/v1\/storefront\/posts(?:\/(?:index|sitemap|feed|categories|[1-9]\d{0,17}|(?:categories|tags)\/[1-9]\d{0,17}))?$/,
 ];
 
 /**

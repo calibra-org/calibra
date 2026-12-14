@@ -55,6 +55,14 @@ export const storefrontConfig = {
         secret: env.get("STOREFRONT_REVALIDATE_SECRET")?.trim() || null,
     },
     /**
+     * `GET /storefront/posts/index` lists every live post, old slug and archive (the blog twin of the
+     * pages index): with a secret configured only the storefront proxy's signed request gets it
+     * (`x-raayti-posts-index`; others: 404). `null` serves it unsigned. Mutable: specs set a test secret.
+     */
+    postsIndex: {
+        secret: env.get("STOREFRONT_REVALIDATE_SECRET")?.trim() || null,
+    },
+    /**
      * Post preview links (`POST /admin/posts/:id/preview-token`, blog spec §3.8) are HMAC-signed with
      * the shared secret; `null` (a bare local setup) turns preview off (409
      * `E_POST_PREVIEW_UNAVAILABLE`, the admin disables the button). Mutable: specs set a test secret.

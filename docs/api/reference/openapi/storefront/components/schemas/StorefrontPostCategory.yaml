@@ -1,0 +1,29 @@
+title: StorefrontPostCategory
+type: object
+description: One blog category's archive header (text in the request locale when it has an English name).
+additionalProperties: false
+required: [id, slug, name, description, has_en, seo, noindex, cover, parents, post_count, pages]
+properties:
+    id: { type: integer }
+    slug: { type: string }
+    name: { type: string }
+    description: { type: [string, "null"] }
+    has_en: { type: boolean }
+    seo:
+        type: object
+        additionalProperties: false
+        required: [title, description]
+        properties:
+            title: { type: [string, "null"] }
+            description: { type: [string, "null"] }
+    noindex: { type: boolean }
+    cover:
+        anyOf:
+            - type: "null"
+            - $ref: "./StorefrontPostImage.yaml"
+    parents:
+        type: array
+        description: Its ancestors, the root first (breadcrumbs).
+        items: { $ref: "./StorefrontPostTermRef.yaml" }
+    post_count: { type: integer }
+    pages: { type: integer, minimum: 1 }
