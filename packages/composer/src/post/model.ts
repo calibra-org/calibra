@@ -142,7 +142,10 @@ export type ProductGridSource = (typeof PRODUCT_GRID_SOURCES)[number];
 export const PRODUCT_GRID_COLUMNS = [2, 3, 4] as const;
 export type ProductGridColumns = (typeof PRODUCT_GRID_COLUMNS)[number];
 
-/** Code block languages (display-only highlighting in the admin; plain on the storefront). */
+/**
+ * Code block languages. Only a label today: neither the admin nor the storefront highlights code
+ * (highlighting is a later decision; see the web blog reference).
+ */
 export const CODE_LANGUAGES = [
     "plaintext",
     "bash",
@@ -158,6 +161,29 @@ export const CODE_LANGUAGES = [
     "yaml",
 ] as const;
 export type CodeLanguage = (typeof CODE_LANGUAGES)[number];
+
+const CODE_LANGUAGE_NAMES: Record<Exclude<CodeLanguage, "plaintext">, string> = {
+    bash: "Bash",
+    css: "CSS",
+    html: "HTML",
+    javascript: "JavaScript",
+    json: "JSON",
+    markdown: "Markdown",
+    php: "PHP",
+    python: "Python",
+    sql: "SQL",
+    typescript: "TypeScript",
+    yaml: "YAML",
+};
+
+/**
+ * A code block language's label as programmers write it (technical terms stay English in Persian
+ * copy), `null` for plain text and anything outside {@link CODE_LANGUAGES}: shown on the block's
+ * header in the editor and on the storefront.
+ */
+export function codeLanguageName(language: unknown): string | null {
+    return isOneOf(CODE_LANGUAGES, language) && language !== "plaintext" ? CODE_LANGUAGE_NAMES[language] : null;
+}
 
 /** Defaults the normalizer fills when an enum attribute is missing; filled values are stored. */
 export const POST_DEFAULTS = {

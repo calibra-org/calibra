@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { BUTTON_ALIGNS, GALLERY_COLUMNS, isOneOf, oneOf, POST_DEFAULTS } from "./model";
+import { BUTTON_ALIGNS, CODE_LANGUAGES, codeLanguageName, GALLERY_COLUMNS, isOneOf, oneOf, POST_DEFAULTS } from "./model";
+
+describe("codeLanguageName", () => {
+    it("labels every language but plain text, and nothing outside the list", () => {
+        for (const language of CODE_LANGUAGES) {
+            expect(codeLanguageName(language) === null).toBe(language === "plaintext");
+        }
+        expect(codeLanguageName("typescript")).toBe("TypeScript");
+        expect(codeLanguageName("rust")).toBeNull();
+        expect(codeLanguageName(null)).toBeNull();
+    });
+});
 
 describe("isOneOf / oneOf", () => {
     it("tests membership by value, strings and numbers alike", () => {
