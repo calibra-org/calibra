@@ -23,7 +23,7 @@ import { Textarea } from "#/components/ui/textarea";
 import { CalendarClock, Info, Lock } from "#/icons";
 import { formatDate, formatDateTime, formatNumber } from "#/lib/format";
 import { runWithToast } from "#/lib/mutation-toast";
-import { shopHost, type SlugState } from "#/lib/pages/page-helpers";
+import { type SlugState } from "#/lib/pages/page-helpers";
 import { postPath } from "#/lib/posts/post-helpers";
 import { outlineHeadings } from "#/lib/posts/post-text";
 import { buildSerp, serpFullDescription } from "#/lib/posts/serp";
@@ -31,6 +31,7 @@ import { usePostCategorySource, usePostTagSource } from "#/lib/queries/post-taxo
 import { type AdminPost, usePinPost, usePostSlugCheck, usePostVisibility, useUnschedulePost } from "#/lib/queries/posts";
 import type { TeamMember } from "#/lib/queries/team";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
+import { shopHost } from "#/lib/seo";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { SlugField, type SlugCheckHook } from "#/views/pages/shared/slug-field";
 import { PostStatus } from "#/views/posts/shared/post-status";

@@ -1,6 +1,8 @@
 import { countWords, postLinks, type PostDocument, postWordCount } from "@raayti/composer/post";
 import { foldSearchText } from "@raayti/links";
 
+import { SEO_DESCRIPTION_SOFT_MAX, SEO_DESCRIPTION_SOFT_MIN } from "#/lib/seo";
+
 import { hasProductRef, outlineHeadings, paragraphTexts, typographyIssues } from "./post-text";
 import { imagesWithoutAlt } from "./publish-warnings";
 
@@ -52,9 +54,6 @@ export interface SeoCheckInput {
 
 /** A post shorter than this many words rarely ranks for anything. */
 export const MIN_WORDS = 300;
-/** The meta description's sweet spot, in characters. */
-export const META_DESCRIPTION_MIN = 70;
-export const META_DESCRIPTION_MAX = 160;
 /** A paragraph longer than this many words is hard to read on a phone. */
 export const LONG_PARAGRAPH_WORDS = 150;
 /** A sentence longer than this many words is hard to follow. */
@@ -102,8 +101,8 @@ function keywordChecks(input: SeoCheckInput, paragraphs: readonly string[]): Seo
 function metaDescriptionCheck(description: string): SeoCheck {
     const length = Array.from(description.trim()).length;
     if (length === 0) return { id: "metaDescription", status: "warn", reason: "missing" };
-    if (length < META_DESCRIPTION_MIN) return { id: "metaDescription", status: "warn", reason: "short", count: length };
-    if (length > META_DESCRIPTION_MAX) return { id: "metaDescription", status: "warn", reason: "long", count: length };
+    if (length < SEO_DESCRIPTION_SOFT_MIN) return { id: "metaDescription", status: "warn", reason: "short", count: length };
+    if (length > SEO_DESCRIPTION_SOFT_MAX) return { id: "metaDescription", status: "warn", reason: "long", count: length };
     return { id: "metaDescription", status: "pass", count: length };
 }
 

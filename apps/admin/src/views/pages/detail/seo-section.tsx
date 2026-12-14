@@ -12,16 +12,16 @@ import { Label } from "#/components/ui/label";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { formatNumber } from "#/lib/format";
+import { readablePagePath } from "#/lib/pages/page-helpers";
 import {
     type LengthHint,
-    readablePagePath,
-    shopHost,
-    snippetTitle,
     SEO_DESCRIPTION_SOFT_MAX,
     SEO_TITLE_SOFT_MAX,
     seoDescriptionHint,
     seoTitleHint,
-} from "#/lib/pages/page-helpers";
+    shopHost,
+    snippetTitle,
+} from "#/lib/seo";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { cn } from "#/lib/utils";
 

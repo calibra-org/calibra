@@ -11,8 +11,8 @@ import { Field, fieldDescribedBy } from "#/components/record/field";
 import { RecordCard } from "#/components/record/record-card";
 import { HelperTooltip } from "#/components/ui/helper-tooltip";
 import { Input } from "#/components/ui/input";
-import { snippetTitle, shopHost } from "#/lib/pages/page-helpers";
 import { useSlugAvailability } from "#/lib/products/queries";
+import { shopHost, snippetTitle } from "#/lib/seo";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 
 import type { ProductDetailFormValues } from "../schema";

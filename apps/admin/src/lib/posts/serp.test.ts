@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import {
-    buildSerp,
-    SERP_DESCRIPTION_MAX,
-    SERP_TITLE_MAX,
-    serpBreadcrumb,
-    serpFullDescription,
-    serpFullTitle,
-    truncateChars,
-} from "./serp";
+import { SEO_DESCRIPTION_SOFT_MAX, SEO_TITLE_SOFT_MAX } from "#/lib/seo";
+
+import { buildSerp, serpBreadcrumb, serpFullDescription, truncateChars } from "./serp";
 
 const base = {
     seoTitle: "",
@@ -38,18 +32,6 @@ describe("truncateChars", () => {
 
     it("never ends the cut text on a space before the ellipsis", () => {
         expect(truncateChars("ab cd", 4).text).toBe("ab…");
-    });
-});
-
-describe("serpFullTitle", () => {
-    it("prefers the SEO title, spaces collapsed", () => {
-        expect(serpFullTitle("  عنوان   سئو ", "نوشته", "ولتا")).toBe("عنوان سئو");
-    });
-
-    it("falls back to «title | shop», or the title alone without a shop name", () => {
-        expect(serpFullTitle("", "نوشته", "ولتا")).toBe("نوشته | ولتا");
-        expect(serpFullTitle("", "نوشته", null)).toBe("نوشته");
-        expect(serpFullTitle(" ", " ", "ولتا")).toBe("");
     });
 });
 
@@ -90,10 +72,10 @@ describe("serpBreadcrumb", () => {
 describe("buildSerp", () => {
     it("cuts the title at 60 and the description at 160 characters", () => {
         const serp = buildSerp({ ...base, seoTitle: "ا".repeat(80), seoDescription: "ب".repeat(200) });
-        expect(Array.from(serp.title)).toHaveLength(SERP_TITLE_MAX);
+        expect(Array.from(serp.title)).toHaveLength(SEO_TITLE_SOFT_MAX);
         expect(serp.title.endsWith("…")).toBe(true);
         expect(serp.titleCut).toBe(true);
-        expect(Array.from(serp.description)).toHaveLength(SERP_DESCRIPTION_MAX);
+        expect(Array.from(serp.description)).toHaveLength(SEO_DESCRIPTION_SOFT_MAX);
         expect(serp.descriptionCut).toBe(true);
         expect(serp.descriptionSource).toBe("seo");
     });

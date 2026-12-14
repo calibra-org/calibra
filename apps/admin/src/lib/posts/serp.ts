@@ -1,13 +1,11 @@
 /**
  * The search-result and social-card previews of a post (blog spec §5.3 «سئو»), by characters: the
  * title cut at 60 characters and the description at 160, each with `…`. Search engines cut by pixel
- * width, so this is a guide, not a promise (pixel measuring is v1.1). Pure, no DOM.
+ * width, so this is a guide, not a promise (pixel measuring is v1.1). Pure, no DOM. The limits and
+ * the title rule are `#/lib/seo`'s, shared with the page and product editors.
  */
 
-/** Characters of the title a result shows before it is cut. */
-export const SERP_TITLE_MAX = 60;
-/** Characters of the description a result shows before it is cut. */
-export const SERP_DESCRIPTION_MAX = 160;
+import { SEO_DESCRIPTION_SOFT_MAX, SEO_TITLE_SOFT_MAX, snippetTitle } from "#/lib/seo";
 
 /** `text` cut to `max` characters (code points, so a Persian letter or an emoji counts once) with `…`. */
 export function truncateChars(text: string, max: number): { text: string; cut: boolean } {
@@ -55,15 +53,6 @@ export interface Serp {
     breadcrumb: string[];
 }
 
-/** The title the storefront puts in `<title>`: the SEO title, else «post title | shop». */
-export function serpFullTitle(seoTitle: string, title: string, shopName: string | null): string {
-    const seo = squash(seoTitle);
-    if (seo !== "") return seo;
-    const name = squash(title);
-    if (name === "") return "";
-    return shopName ? `${name} | ${shopName}` : name;
-}
-
 /** The description the storefront puts in its meta tag, and where it came from. */
 export function serpFullDescription(input: Pick<SerpInput, "seoDescription" | "excerpt" | "autoExcerpt">): {
     text: string;
@@ -85,9 +74,9 @@ export function serpBreadcrumb(host: string, slug: string, localePrefix = ""): s
 }
 
 export function buildSerp(input: SerpInput): Serp {
-    const title = truncateChars(serpFullTitle(input.seoTitle, input.title, input.shopName), SERP_TITLE_MAX);
+    const title = truncateChars(snippetTitle(input.seoTitle, input.title, input.shopName), SEO_TITLE_SOFT_MAX);
     const full = serpFullDescription(input);
-    const description = truncateChars(full.text, SERP_DESCRIPTION_MAX);
+    const description = truncateChars(full.text, SEO_DESCRIPTION_SOFT_MAX);
     return {
         title: title.text,
         titleCut: title.cut,
