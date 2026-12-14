@@ -116,6 +116,7 @@ function post(overrides: Partial<AdminPost> = {}): AdminPost {
         pinned: false,
         pin_position: null,
         author_user_id: null,
+        author_name: null,
         primary_category_id: null,
         category_ids: [],
         tag_ids: [],

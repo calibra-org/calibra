@@ -39,10 +39,8 @@ afterEach(() => {
 const row = (overrides: Partial<AdminPostSummary> = {}) =>
     ({ id: 5, slug: "guide", display_status: "published", deleted_at: null, pinned: false, ...overrides }) as AdminPostSummary;
 
-async function openMenu(post: AdminPostSummary, liveUrl: string | null) {
-    const onPreview = vi.fn();
-    const storefrontUrl = vi.fn(() => liveUrl);
-    const columns = buildPostColumns({
+function columnsWith(onPreview = vi.fn(), storefrontUrl: (row: AdminPostSummary) => string | null = () => null) {
+    return buildPostColumns({
         locale: "en",
         contentLocale: "fa",
         sort: undefined,
@@ -52,7 +50,6 @@ async function openMenu(post: AdminPostSummary, liveUrl: string | null) {
         t: (key) => key,
         canPublish: true,
         categoryName: () => undefined,
-        authorName: () => undefined,
         storefrontUrl,
         onPreview,
         onDuplicate: vi.fn(),
@@ -61,6 +58,12 @@ async function openMenu(post: AdminPostSummary, liveUrl: string | null) {
         onRestore: vi.fn(),
         onDelete: vi.fn(),
     });
+}
+
+async function openMenu(post: AdminPostSummary, liveUrl: string | null) {
+    const onPreview = vi.fn();
+    const storefrontUrl = vi.fn(() => liveUrl);
+    const columns = columnsWith(onPreview, storefrontUrl);
     const actions = columns.find((column) => column.id === "actions")!;
     const Cell = actions.cell as (props: { row: { original: AdminPostSummary } }) => ReactNode;
     act(() => root.render(<>{Cell({ row: { original: post } })}</>));
@@ -101,5 +104,23 @@ describe("the posts row menu's storefront actions", () => {
         expect(item("post-row-view")).toBeNull();
         expect(item("post-row-preview")).toBeNull();
         expect(storefrontUrl).not.toHaveBeenCalled();
+    });
+});
+
+describe("the posts author column", () => {
+    const renderAuthor = (post: AdminPostSummary) => {
+        const author = columnsWith().find((column) => column.id === "author")!;
+        const Cell = author.cell as (props: { row: { original: AdminPostSummary } }) => ReactNode;
+        act(() => root.render(<>{Cell({ row: { original: post } })}</>));
+        return container.textContent;
+    };
+
+    it("shows the row's own author name, for staff too (no team list needed)", () => {
+        expect(renderAuthor(row({ author_user_id: 3, author_name: "سارا" }))).toBe("سارا");
+    });
+
+    it("is blank without an author or a name", () => {
+        expect(renderAuthor(row({ author_user_id: null, author_name: null }))).toBe("");
+        expect(renderAuthor(row({ author_user_id: 3, author_name: "" }))).toBe("");
     });
 });

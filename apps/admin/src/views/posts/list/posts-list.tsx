@@ -101,7 +101,10 @@ export function PostsList() {
 
     const categories = usePostCategories();
     const tags = usePostTags();
-    /** The team list is admin-only (`team.manage`): staff see no author names and no author facet. */
+    /**
+     * The team list is admin-only (`team.manage`): it feeds the author facet, which staff do not get.
+     * The author column reads each row's own `author_name`, so staff see who wrote what.
+     */
     const members = useTeamMembers(canSeeTeam);
     const categoryNames = useMemo(
         () => new Map((categories.data ?? []).map((row) => [row.id, displayLocalized(row.name, mainLocale, mainLocale)])),
@@ -113,7 +116,6 @@ export function PostsList() {
         [members.data],
     );
     const categoryName = useCallback((id: number) => categoryNames.get(id), [categoryNames]);
-    const authorName = useCallback((id: number) => authorNames.get(id) || undefined, [authorNames]);
 
     /** A selection never crosses tabs: the actions differ, and a trashed post has no business in All. */
     const setStatus = tv.setStatus;
@@ -149,7 +151,6 @@ export function PostsList() {
                 t: (key, values) => t(key, values),
                 canPublish,
                 categoryName,
-                authorName,
                 storefrontUrl: (row) =>
                     isLivePost(row) ? storefrontPostUrl(storefrontOrigin, row.slug, mainLocale === "en" ? "en" : "fa") : null,
                 onPreview: (row) => void openPreview(row.id),
@@ -159,7 +160,7 @@ export function PostsList() {
                 onRestore: (row) => void actions.restorePost(row.id),
                 onDelete: (row) => setDeleteRow(row),
             }),
-        [locale, mainLocale, sort, setSort, ui, t, canPublish, categoryName, authorName, actions, openPreview, storefrontOrigin],
+        [locale, mainLocale, sort, setSort, ui, t, canPublish, categoryName, actions, openPreview, storefrontOrigin],
     );
 
     const columnVisibilityItems = useMemo(

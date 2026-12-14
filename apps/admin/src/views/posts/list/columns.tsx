@@ -35,8 +35,6 @@ export interface PostColumnContext {
     canPublish: boolean;
     /** A category's name in the main language, `undefined` while the categories load. */
     categoryName: (id: number) => string | undefined;
-    /** An author's display name, `undefined` when unknown (the team list is admin-only). */
-    authorName: (id: number) => string | undefined;
     /** The post's live address on the shop, or `null` (not published, or no usable storefront origin). */
     storefrontUrl: (row: AdminPostSummary) => string | null;
     /** Opens the storefront preview of the row's draft in a new tab (a fresh link each time). */
@@ -159,9 +157,8 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
             header: t("table.author"),
             size: 160,
             cell: ({ row }) => {
-                const id = row.original.author_user_id;
-                const name = id === null ? undefined : ctx.authorName(id);
-                return name === undefined ? null : (
+                const name = row.original.author_name;
+                return !name ? null : (
                     <span className="block truncate" title={name}>
                         <bdi>{name}</bdi>
                     </span>
