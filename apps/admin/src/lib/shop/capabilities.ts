@@ -16,6 +16,7 @@ export type Capability =
     | "customers.impersonate"
     | "marketing.manage"
     | "content.manage"
+    | "posts.publish"
     | "design.manage"
     | "settings.view"
     | "settings.manage"
