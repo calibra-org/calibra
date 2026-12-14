@@ -25,7 +25,7 @@ This spec covers every single-record page in the shop admin (`apps/admin`): each
 
 | Kind | When | Examples |
 |---|---|---|
-| **Record page** (`RecordPage`) | The record has its own route, more than one section, or its own activity. | product, order, coupon, customer, return, collection, content page, payment gateway, new order |
+| **Record page** (`RecordPage`) | The record has its own route, more than one section, or its own activity. | product, order, coupon, customer, return, collection, content page, blog post, payment gateway, new order |
 | **Record sheet** (`Sheet`, 480–640px, sticky footer) | A medium record edited from its list, with one to four short sections. | deal, shipping method, media item (720), review, taxonomy term from the product list, product quick edit (the products list's «ویرایش سریع», 560px; a bottom sheet on phones) |
 | **Record dialog** (`Dialog` `md`/`lg`) | A small record with at most six fields. | tax class, tax rate, shipping zone, attribute settings |
 
@@ -119,6 +119,7 @@ Every editable record page saves one way.
 3. **Everything a page edits is form state.** Nothing writes per keystroke or on blur.
    - The product's stock, its version prices and statuses, and generated versions are form state too (§2).
    - Save runs the needed requests in sequence with `If-Match` where the API supports it. One failed request stops the sequence and reports which part failed; the parts that succeeded are already committed, and the form re-seeds from the server.
+   - **The one exception: a blog post's body and title autosave** (§4.A "Blog post"). Losing a long post is the worst failure a writing tool can have, and the autosave writes only the post's private draft (`PUT posts/:id/draft` with `base_revision`), never what shoppers see; a live post changes only through publish. The exception is exactly those two fields: debounced 1500 ms after the last change (at most 10 s while typing), flushed before publish, preview and leaving, not audited per save, and a same-content save is a no-op. Every other field on the post page (slug, SEO, taxonomy, cover, excerpt, author) is form state saved by ⌘S as above. No other page autosaves; a new exception needs the same two conditions (long free-form writing, and a private draft that publishing gates).
 4. **Independent commits are explicit and never mixed into the form.**
    - An independent commit is an action that is a decision in itself: add a note, mark paid, ship, refund, approve a return, add a customer tag.
    - Each is a `secondary` button or a dialog with its own confirm.
@@ -714,6 +715,17 @@ A sheet, not a record page: the owner browses the library and opens item after i
 - Keep the primary swap («ویرایش در Composer» ↔ «ذخیره»).
 - The «نمایش در فروشگاه» switch stays settle-then-persist, outside the form.
 - `/pages/new` moves from its 56rem cap to archetype B (48rem, centred).
+
+#### Blog post (`/posts/[id]`: archetype A; `/posts/new`: archetype B)
+
+Reference: [`apps/web/docs/blog.md`](../../web/docs/blog.md) §6. The editor is a `RecordPage` like every other record, with no custom shell (`views/posts/editor/post-editor.tsx`, in `record-pages.test.ts` `MIGRATED`).
+
+- **Main** is the writing canvas: a centred column (about 680px) with the title field (a large auto-growing textarea; Enter moves into the body) and the lazy body editor. **Aside** is the inspector, in tabs «نوشته» (status and visibility, schedule, pin, address, categories with the primary category, tags, featured image, excerpt, author, details) and «سئو» (search and Telegram previews, fields, the checklist). The inspector toggle (`Mod+Shift+\`) and focus mode hide the aside on `xl` and give the canvas the full width; focus mode also floats the outline at the logical start.
+- **Header.** Back «نوشته‌ها», the status badge, the autosave pill (`aria-live="polite"`), outline «پیش‌نمایش» and «نسخه‌ها», the overflow menu. One primary: «انتشار…» (never published), «به‌روزرسانی…» (live with changes), «ویرایش زمان‌بندی…» (scheduled), disabled with a reason when nothing changed. Staff have no publish: their primary is a disabled «انتشار با مدیر فروشگاه است».
+- **Save model.** The body and the title autosave (the §1.4 (3) exception). The inspector is the record form: dirty count, «انصراف», ⌘S, the leave guard, which also holds while autosave has unflushed changes. The publish dialog (⌘⏎) saves both before publishing. A 409 from autosave is a `RecordBanner` with «بارگذاری نسخهٔ تازه» / «جایگزینی با نسخهٔ من», not the §1.4 (9) conflict dialog; a crash copy found on load is a banner with «بازیابی».
+- **States.** Trashed: a banner with «بازیابی» and a read-only canvas. Not found: `RecordNotFound`.
+- `/posts/new` is archetype B: it creates a draft titled «نوشتهٔ بی‌عنوان» and replaces the URL with the editor (autosave needs an id).
+- Categories and tags are list pages (a drag-and-drop tree and a data grid) with record sheets (`posts.category`, `posts.tag`), not record pages.
 
 ### 4.B Half B: sales, customers and settings
 
