@@ -43,12 +43,26 @@ DropdownMenuPortal.displayName = "DropdownMenuPortal";
 export interface DropdownMenuContentProps extends ComponentProps<typeof Menu.Popup> {
     sideOffset?: number;
     align?: "start" | "end" | "center";
+    side?: ComponentProps<typeof Menu.Positioner>["side"];
+    /**
+     * What the menu sits against when it is not its trigger: a menu opened from the keyboard, or
+     * one whose trigger must not open it on press (a drag handle that also opens a menu on click).
+     */
+    anchor?: ComponentProps<typeof Menu.Positioner>["anchor"];
 }
 
-export function DropdownMenuContent({ className, sideOffset = 6, align = "end", children, ...props }: DropdownMenuContentProps) {
+export function DropdownMenuContent({
+    className,
+    sideOffset = 6,
+    align = "end",
+    side,
+    anchor,
+    children,
+    ...props
+}: DropdownMenuContentProps) {
     return (
         <Menu.Portal>
-            <Menu.Positioner sideOffset={sideOffset} align={align} className={FLOATING_LAYER_CLASS}>
+            <Menu.Positioner sideOffset={sideOffset} align={align} side={side} anchor={anchor} className={FLOATING_LAYER_CLASS}>
                 <Menu.Popup data-slot="dropdown-menu-content" className={cn(MENU_POPUP_CLASS, className)} {...props}>
                     {children}
                 </Menu.Popup>
