@@ -44,6 +44,10 @@
                             {
                                 "group": ["@radix-ui/**", "radix-ui", "radix-ui/**"],
                                 "message": "The operator panels are Base UI only: use @base-ui/react (via @raayti/panel-kit) and its `render` prop instead of Radix / asChild."
+                            },
+                            {
+                                "group": ["@raayti/composer", "@raayti/composer/bazaar", "@raayti/composer/registry"],
+                                "message": "The admin imports only the pure @raayti/composer/post subpath; the package root, /bazaar and /registry are storefront Composer code (zod schemas, template manifests) that must not reach the panel bundle."
                             }
                         ]
                     }
