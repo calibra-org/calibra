@@ -46,6 +46,7 @@
         "tags": "Tags",
         "collections": "Collections",
         "pages": "Pages",
+        "posts": "Posts",
         "external": "Other sites"
     },
     "groups": {
@@ -55,7 +56,8 @@
         "brands": "Brands",
         "tags": "Tags",
         "collections": "Collections",
-        "pages": "Pages"
+        "pages": "Pages",
+        "posts": "Posts"
     },
     "kinds": {
         "product": "Product",
@@ -66,6 +68,7 @@
         "deals": "Deals",
         "page": "Page",
         "shop_page": "Your page",
+        "post": "Post",
         "search": "Search",
         "url": "Other site",
         "path": "Shop address"
@@ -80,7 +83,8 @@
         "account": "Account",
         "orders": "My orders",
         "wishlist": "My lists",
-        "login": "Sign in"
+        "login": "Sign in",
+        "blog": "Blog"
     },
     "deals": "Deals and discounts",
     "searchLink": "Search “{query}”"
