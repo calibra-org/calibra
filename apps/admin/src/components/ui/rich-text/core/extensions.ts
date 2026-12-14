@@ -7,7 +7,7 @@ import StarterKit from "@tiptap/starter-kit";
 
 import { FigureImage } from "./image-node";
 import { ImageView } from "./image-view";
-import { HEADING_LEVELS, TEXT_ALIGNS } from "./model";
+import { type HeadingLevel, TEXT_ALIGNS } from "./model";
 
 /** Callbacks the keymap reaches; read through a ref so the editor is built once. */
 export interface EditorKeyHandlers {
@@ -57,23 +57,26 @@ function editorKeys(handlers: { current: EditorKeyHandlers }) {
     });
 }
 
-export interface BuildExtensionsOptions {
+export interface CoreExtensionsOptions {
     placeholder: string;
     dir: "ltr" | "rtl";
     keys: { current: EditorKeyHandlers };
+    /** Heading levels the preset offers; the page's own `<h1>` stays outside the editor. */
+    headings: readonly HeadingLevel[];
 }
 
 /**
- * The editor's schema: StarterKit (paragraph, H2–H4, bold / italic / underline / strike / inline
- * code, lists, quote, rule, hard break, undo) minus code blocks, our link, the figure image with
- * its React node view, tables (no column resizing: widths would be inline styles the storefront
- * drops) and logical text alignment on paragraphs and headings. Everything it can produce is in
- * the sanitizer's allowlist (`sanitize.ts`), and nothing outside it.
+ * The schema every preset shares: StarterKit (paragraph, the preset's headings, bold / italic /
+ * underline / strike / inline code, lists, quote, rule, hard break, undo) minus code blocks, our
+ * link, the figure image with its React node view, tables (no column resizing: widths would be
+ * inline styles the storefront drops), logical text alignment on paragraphs and headings, and the
+ * editor's key map. A preset adds its own nodes on top and decides how the document leaves the
+ * editor (`presets/description.ts`: sanitized HTML).
  */
-export function buildExtensions({ placeholder, dir, keys }: BuildExtensionsOptions): AnyExtension[] {
+export function buildCoreExtensions({ placeholder, dir, keys, headings }: CoreExtensionsOptions): AnyExtension[] {
     return [
         StarterKit.configure({
-            heading: { levels: [...HEADING_LEVELS] },
+            heading: { levels: [...headings] },
             codeBlock: false,
             /** Registered below with our rel / target; StarterKit v3 would add a second copy. */
             link: false,

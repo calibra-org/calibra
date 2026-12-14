@@ -6,30 +6,31 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ChangeEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { MediaPicker } from "#/components/media-picker";
-import { BubbleMenus } from "#/components/ui/rich-text/bubble-menus";
-import { RichTextUiContext } from "#/components/ui/rich-text/context";
-import { buildExtensions, type EditorKeyHandlers } from "#/components/ui/rich-text/extensions";
-import { type ImageDetails, ImageDetailsDialog } from "#/components/ui/rich-text/image-dialog";
+import { BubbleMenus } from "#/components/ui/rich-text/core/bubble-menus";
+import { RichTextUiContext } from "#/components/ui/rich-text/core/context";
+import type { EditorKeyHandlers } from "#/components/ui/rich-text/core/extensions";
+import { type ImageDetails, ImageDetailsDialog } from "#/components/ui/rich-text/core/image-dialog";
 import {
     findUploadedImage,
     type ImageAttrs,
     imageFilesOf,
     insertImage,
     pendingUploads,
-} from "#/components/ui/rich-text/image-node";
-import { DEFAULT_IMAGE_ALIGN, DEFAULT_IMAGE_SIZE } from "#/components/ui/rich-text/model";
-import { cleanPastedHtml, plainTextToHtml } from "#/components/ui/rich-text/paste";
-import { sanitizeRichText } from "#/components/ui/rich-text/sanitize";
-import { countText, EMPTY_UI_STATE, readUiState } from "#/components/ui/rich-text/state";
-import { focusToolbar, Toolbar } from "#/components/ui/rich-text/toolbar";
-import { useImageUploads } from "#/components/ui/rich-text/use-image-uploads";
+} from "#/components/ui/rich-text/core/image-node";
+import { DEFAULT_IMAGE_ALIGN, DEFAULT_IMAGE_SIZE } from "#/components/ui/rich-text/core/model";
+import { cleanPastedHtml, plainTextToHtml } from "#/components/ui/rich-text/core/paste";
+import { sanitizeRichText } from "#/components/ui/rich-text/core/sanitize";
+import { countText, EMPTY_UI_STATE, readUiState } from "#/components/ui/rich-text/core/state";
+import { focusToolbar, Toolbar } from "#/components/ui/rich-text/core/toolbar";
+import { useImageUploads } from "#/components/ui/rich-text/core/use-image-uploads";
+import { buildDescriptionExtensions, descriptionHtml } from "#/components/ui/rich-text/presets/description";
 import { toast } from "#/components/ui/toast";
 import { formatNumber } from "#/lib/format";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 /**
- * Sanitizes editor-produced HTML before it leaves the form (see `rich-text/sanitize.ts` for the
+ * Sanitizes editor-produced HTML before it leaves the form (see `rich-text/core/sanitize.ts` for the
  * allowlist). Kept under its old name for callers outside the editor.
  */
 export const sanitizeProductHtml = sanitizeRichText;
@@ -94,15 +95,16 @@ function scrollParent(element: HTMLElement | null): HTMLElement | null {
 
 /**
  * The admin's rich-text editor (the product description). Tiptap v3, loaded lazily through
- * `LazyRichTextEditor`. Stores sanitized HTML in the contract of `rich-text/model.ts`.
+ * `LazyRichTextEditor`. Stores sanitized HTML in the contract of `rich-text/core/model.ts`, built from the description preset
+ * (`rich-text/presets/description.ts`) on the shared core (`rich-text/core/`).
  *
  * - A grouped toolbar that sticks under the record header while any part of the box is on screen,
- *   with tooltips + shortcuts, folding into «بیشتر» on narrow widths (`rich-text/toolbar.tsx`).
+ *   with tooltips + shortcuts, folding into «بیشتر» on narrow widths (`rich-text/core/toolbar.tsx`).
  * - Contextual bubble menus: text formatting, image size / place / alt / replace / remove, table
- *   rows / columns / header (`rich-text/bubble-menus.tsx`).
+ *   rows / columns / header (`rich-text/core/bubble-menus.tsx`).
  * - Images from the media library (the shared `MediaPicker`, alt text required) or uploaded through
  *   the library's own upload — also by drag-and-drop and paste — with a placeholder while each
- *   file uploads; bytes are never inlined (`rich-text/use-image-uploads.ts`).
+ *   file uploads; bytes are never inlined (`rich-text/core/use-image-uploads.ts`).
  * - Tables with a size picker; logical alignment; paste cleaning for Word / Google Docs / the web
  *   and paste-as-plain-text; word and character count; a fullscreen focus mode (Esc leaves it).
  *
@@ -159,7 +161,7 @@ export function RichTextEditor({
     }));
 
     const editor = useEditor({
-        extensions: buildExtensions({ placeholder: placeholder ?? t("placeholder"), dir: textDir, keys }),
+        extensions: buildDescriptionExtensions({ placeholder: placeholder ?? t("placeholder"), dir: textDir, keys }),
         content: value,
         editorProps: {
             attributes: {
@@ -189,7 +191,7 @@ export function RichTextEditor({
             },
         },
         onUpdate: ({ editor: instance }) => {
-            const html = instance.isEmpty ? "" : sanitizeRichText(instance.getHTML());
+            const html = descriptionHtml(instance);
             lastEmittedRef.current = html;
             onChangeRef.current(html);
         },
@@ -237,7 +239,7 @@ export function RichTextEditor({
         if (!editor) return;
         if (value === lastEmittedRef.current) return;
         lastEmittedRef.current = null;
-        const current = editor.isEmpty ? "" : sanitizeRichText(editor.getHTML());
+        const current = descriptionHtml(editor);
         if (current !== value) editor.commands.setContent(value, { emitUpdate: false });
     }, [value, editor]);
 
