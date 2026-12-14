@@ -234,13 +234,11 @@ async function liveLinks(): Promise<{
             .whereNotNull("p.published_version_id")
             .whereNull("p.deleted_at")
             .select("l.post_id", `l.${column}`);
-    const [categories, tags] = (await Promise.all([
-        live("shop_post_category_links", "category_id"),
-        live("shop_post_tag_links", "tag_id"),
-    ])) as [
-        Array<{ post_id: number | string; category_id: number | string }>,
-        Array<{ post_id: number | string; tag_id: number | string }>,
-    ];
+    const categories = (await live("shop_post_category_links", "category_id")) as Array<{
+        post_id: number | string;
+        category_id: number | string;
+    }>;
+    const tags = (await live("shop_post_tag_links", "tag_id")) as Array<{ post_id: number | string; tag_id: number | string }>;
     return {
         categoryLinks: categories.map((row) => ({ postId: Number(row.post_id), categoryId: Number(row.category_id) })),
         tagLinks: tags.map((row) => ({ postId: Number(row.post_id), tagId: Number(row.tag_id) })),
@@ -248,27 +246,26 @@ async function liveLinks(): Promise<{
 }
 
 async function indexUncached(): Promise<StorefrontPostIndex> {
-    const [posts, categories, tags, links] = await Promise.all([
-        liveQuery().select("id", "slug").orderBy("id", "asc"),
-        currentTrx().from("shop_post_categories").where("tenant_id", tenant()).select("id", "slug", "parent_id") as Promise<
-            Array<{ id: number | string; slug: string; parent_id: number | string | null }>
-        >,
-        ShopPostTag.query().where("tenant_id", tenant()).select("id", "slug"),
-        liveLinks(),
-    ]);
+    const posts = await liveQuery().select("id", "slug").orderBy("id", "asc");
+    const categories = (await currentTrx()
+        .from("shop_post_categories")
+        .where("tenant_id", tenant())
+        .select("id", "slug", "parent_id")) as Array<{ id: number | string; slug: string; parent_id: number | string | null }>;
+    const tags = await ShopPostTag.query().where("tenant_id", tenant()).select("id", "slug");
+    const links = await liveLinks();
     const postIds = posts.map((post) => String(post.id));
     const categoryIds = categories.map((row) => String(row.id));
-    const [postSlugs, categorySlugs] = await Promise.all([
+    const postSlugs =
         postIds.length > 0
-            ? ShopPostSlug.query().where("tenant_id", tenant()).whereIn("post_id", postIds).select("post_id", "slug")
-            : Promise.resolve([]),
+            ? await ShopPostSlug.query().where("tenant_id", tenant()).whereIn("post_id", postIds).select("post_id", "slug")
+            : [];
+    const categorySlugs =
         categoryIds.length > 0
-            ? ShopPostCategorySlug.query()
+            ? await ShopPostCategorySlug.query()
                   .where("tenant_id", tenant())
                   .whereIn("category_id", categoryIds)
                   .select("category_id", "slug")
-            : Promise.resolve([]),
-    ]);
+            : [];
     return buildPostIndex({
         posts: posts.map((post) => ({ id: Number(post.id), slug: post.slug })),
         postSlugs: postSlugs.map((row) => ({ postId: Number(row.postId), slug: row.slug })),
@@ -655,10 +652,16 @@ async function termsOf(
     categories: { rows: ShopPostCategory[]; byId: Map<number, ShopPostCategory> },
 ): Promise<{ categories: StorefrontPostTermRef[]; tags: StorefrontPostTermRef[]; tagIds: number[] }> {
     const trx = currentTrx();
-    const [categoryRows, tagRows] = (await Promise.all([
-        trx.from("shop_post_category_links").where("tenant_id", tenant()).where("post_id", String(post.id)).select("category_id"),
-        trx.from("shop_post_tag_links").where("tenant_id", tenant()).where("post_id", String(post.id)).select("tag_id"),
-    ])) as [Array<{ category_id: number | string }>, Array<{ tag_id: number | string }>];
+    const categoryRows = (await trx
+        .from("shop_post_category_links")
+        .where("tenant_id", tenant())
+        .where("post_id", String(post.id))
+        .select("category_id")) as Array<{ category_id: number | string }>;
+    const tagRows = (await trx
+        .from("shop_post_tag_links")
+        .where("tenant_id", tenant())
+        .where("post_id", String(post.id))
+        .select("tag_id")) as Array<{ tag_id: number | string }>;
     const linked = new Set(categoryRows.map((row) => Number(row.category_id)));
     const primary = post.primaryCategoryId === null ? null : Number(post.primaryCategoryId);
     const orderedCategories = [
@@ -1092,11 +1095,9 @@ export interface StorefrontPostFeed {
 async function feedUncached(): Promise<StorefrontPostFeed> {
     const tenantId = currentTenantId();
     const identity = await shopIdentity(tenantId);
-    const [base, branding, { byId }] = await Promise.all([
-        storefrontUrlFor(identity),
-        loadTenantBranding(identity.name),
-        categoryMap(),
-    ]);
+    const base = await storefrontUrlFor(identity);
+    const branding = await loadTenantBranding(identity.name);
+    const { byId } = await categoryMap();
     const cards = await liveCards(ordered(liveQuery(), false).limit(POSTS_FEED_SIZE), "fa", byId);
     const trx = currentTrx();
     const ids = cards.map((card) => card.id);

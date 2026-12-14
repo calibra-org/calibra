@@ -111,19 +111,20 @@ export async function searchLinks(context: KindContext, input: LinkSearchInput):
     return { mode: "search", results: ranked.slice(0, input.limit), trail: [] };
 }
 
-/** Resolves entity references grouped by kind, one query per kind. */
+/**
+ * Resolves entity references grouped by kind, one query per kind, one after another: the queries
+ * share the request transaction's single connection.
+ */
 export async function resolveRefsByKind(context: KindContext, refs: readonly LinkRef[]): Promise<Map<string, ResolvedTarget>> {
     const byKind = new Map<EntityKind, number[]>();
     for (const ref of refs) byKind.set(ref.kind, [...new Set([...(byKind.get(ref.kind) ?? []), ref.id])]);
     const out = new Map<string, ResolvedTarget>();
-    await Promise.all(
-        [...byKind.entries()].map(async ([kind, ids]) => {
-            const resolver = SERVER_LINK_KINDS[kind]?.resolve;
-            if (!resolver || ids.length === 0) return;
-            const found = await resolver(context, ids);
-            for (const [id, target] of found) out.set(refKey(kind, id), target);
-        }),
-    );
+    for (const [kind, ids] of byKind) {
+        const resolver = SERVER_LINK_KINDS[kind]?.resolve;
+        if (!resolver || ids.length === 0) continue;
+        const found = await resolver(context, ids);
+        for (const [id, target] of found) out.set(refKey(kind, id), target);
+    }
     return out;
 }
 

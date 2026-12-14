@@ -39,11 +39,9 @@ export default class AdminPostCategoriesController {
         const ordered = treeOrder(rows);
         const wanted = only ? ordered.filter((node) => only.includes(Number(node.category.id))) : ordered;
         const categories = wanted.map((node) => node.category);
-        const [counts, oldSlugs, covers] = await Promise.all([
-            categoryPostCounts(),
-            categoryOldSlugs(categories),
-            mediaUrls(categories.map((row) => (row.coverMediaId === null ? null : Number(row.coverMediaId)))),
-        ]);
+        const counts = await categoryPostCounts();
+        const oldSlugs = await categoryOldSlugs(categories);
+        const covers = await mediaUrls(categories.map((row) => (row.coverMediaId === null ? null : Number(row.coverMediaId))));
         return {
             data: wanted.map(({ category, depth }) =>
                 toAdminPostCategory(category, {

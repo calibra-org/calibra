@@ -247,21 +247,16 @@ export async function taxonomyOf(postIds: readonly number[]): Promise<Map<number
     );
     if (postIds.length === 0) return out;
     const trx = currentTrx();
-    const [categories, tags] = (await Promise.all([
-        trx
-            .from("shop_post_category_links")
-            .where("tenant_id", tenant())
-            .whereIn("post_id", [...postIds])
-            .select("post_id", "category_id"),
-        trx
-            .from("shop_post_tag_links")
-            .where("tenant_id", tenant())
-            .whereIn("post_id", [...postIds])
-            .select("post_id", "tag_id"),
-    ])) as [
-        Array<{ post_id: number | string; category_id: number | string }>,
-        Array<{ post_id: number | string; tag_id: number | string }>,
-    ];
+    const categories = (await trx
+        .from("shop_post_category_links")
+        .where("tenant_id", tenant())
+        .whereIn("post_id", [...postIds])
+        .select("post_id", "category_id")) as Array<{ post_id: number | string; category_id: number | string }>;
+    const tags = (await trx
+        .from("shop_post_tag_links")
+        .where("tenant_id", tenant())
+        .whereIn("post_id", [...postIds])
+        .select("post_id", "tag_id")) as Array<{ post_id: number | string; tag_id: number | string }>;
     for (const row of categories) out.get(Number(row.post_id))?.categoryIds.push(Number(row.category_id));
     for (const row of tags) out.get(Number(row.post_id))?.tagIds.push(Number(row.tag_id));
     for (const entry of out.values()) {

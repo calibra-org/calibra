@@ -68,20 +68,19 @@ export async function resolveRefs(
 ): Promise<ResolvedRefs> {
     const tenant = String(currentTenantId());
     const out: ResolvedRefs = { media: {}, collections: {}, categories: {}, links: {} };
-    const [media, collections, categories, links] = await Promise.all([
-        refs.media.length ? Media.query().whereIn("id", refs.media).where("tenant_id", tenant) : Promise.resolve([]),
-        refs.collections.length
-            ? Collection.query()
-                  .whereIn("id", refs.collections)
-                  .where("tenant_id", tenant)
-                  .where("is_public", true)
-                  .preload("translations")
-            : Promise.resolve([]),
-        refs.categories.length
-            ? ProductCategory.query().whereIn("id", refs.categories).where("tenant_id", tenant).preload("translations")
-            : Promise.resolve([]),
-        refs.links?.length ? linkEntities(refs.links, locale) : Promise.resolve<LinkEntities>({}),
-    ]);
+    /** One query at a time: they share the request transaction's single connection. */
+    const media = refs.media.length ? await Media.query().whereIn("id", refs.media).where("tenant_id", tenant) : [];
+    const collections = refs.collections.length
+        ? await Collection.query()
+              .whereIn("id", refs.collections)
+              .where("tenant_id", tenant)
+              .where("is_public", true)
+              .preload("translations")
+        : [];
+    const categories = refs.categories.length
+        ? await ProductCategory.query().whereIn("id", refs.categories).where("tenant_id", tenant).preload("translations")
+        : [];
+    const links: LinkEntities = refs.links?.length ? await linkEntities(refs.links, locale) : {};
     out.links = options.publicOnly ? Object.fromEntries(Object.entries(links).filter(([, entity]) => entity.published)) : links;
     for (const row of media) {
         out.media[String(row.id)] = {

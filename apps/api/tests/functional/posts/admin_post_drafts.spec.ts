@@ -3,6 +3,8 @@ import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 import { samplePostDocument } from "@raayti/composer/post";
 import { DateTime } from "luxon";
+// @ts-expect-error -- pg ships no types and @types/pg is not a dependency; the test only patches Client.prototype.query
+import pg from "pg";
 
 import { storefrontConfig } from "#config/storefront";
 import Collection from "#models/collection";
@@ -87,6 +89,27 @@ async function sampleWithRows() {
         collection: Number(collection.id),
     });
     return { document, productIds };
+}
+
+/**
+ * Counts queries sent to a pg client that is still running another one (pg warns "client.query()
+ * when the client is already executing a query"): the request transaction is one connection, so
+ * parallel lookups on it queue up instead of running and pg 9 will refuse them.
+ */
+async function overlappingQueries(run: () => Promise<void>): Promise<number> {
+    const proto = (pg as { Client: { prototype: unknown } }).Client.prototype as { query: (...args: unknown[]) => unknown };
+    const original = proto.query;
+    let overlaps = 0;
+    proto.query = function (this: { _activeQuery: unknown; _queryQueue: unknown[] }, ...args: unknown[]) {
+        if (this._activeQuery || this._queryQueue.length > 0) overlaps += 1;
+        return original.apply(this, args);
+    };
+    try {
+        await run();
+    } finally {
+        proto.query = original;
+    }
+    return overlaps;
 }
 
 test.group("Admin post drafts", (group) => {
@@ -289,6 +312,20 @@ test.group("Admin post drafts", (group) => {
         assert.equal(publishOf(second.body()).version!.number, 2);
         assert.isNotNull(publishOf(second.body()).post.content_updated_at);
         assert.deepEqual(publishOf(second.body()).post.live!.title, { fa: "راهنمای خرید ۲", en: "Buying guide" });
+    });
+
+    test("save, publish and read run their lookups one at a time on the request transaction", async ({ client, assert }) => {
+        const owner = await adminMember();
+        const { document } = await sampleWithRows();
+        const created = await createPostApi(client, owner, { title: { fa: "راهنمای خرید" } });
+        const overlaps = await overlappingQueries(async () => {
+            (await savePostDraft(client, owner, created.id, { base_revision: 1, document })).assertStatus(200);
+            (await publishPostApi(client, owner, created.id, { base_revision: 2 })).assertStatus(200);
+            (await client.get(`/api/v1/admin/posts/${created.id}`).loginAs(owner)).assertStatus(200);
+            (await client.get("/api/v1/admin/posts").loginAs(owner)).assertStatus(200);
+            (await client.get("/api/v1/admin/post-categories").loginAs(owner)).assertStatus(200);
+        });
+        assert.equal(overlaps, 0);
     });
 
     test("publish is refused without a Persian title, with an empty body or a stale revision", async ({ client, assert }) => {

@@ -5,15 +5,14 @@ import { toAdminPost, toAdminPostSummary } from "#transformers/posts_transformer
 
 /**
  * The admin Posts payloads with what the post rows alone do not hold (taxonomy ids, media URLs, the
- * author's name, old slugs, the shop's count), shared by the posts and the draft controllers.
+ * author's name, old slugs, the shop's count), shared by the posts and the draft controllers. The
+ * lookups run one after another: they share the request transaction's single connection.
  */
 
 /** `AdminPostSummary` rows (needs `loadPostDetail` / the list preloads). */
 export async function adminPostSummaries(posts: ShopPost[]) {
-    const [taxonomy, covers] = await Promise.all([
-        taxonomyOf(posts.map((post) => Number(post.id))),
-        mediaUrls(posts.map((post) => (post.coverMediaId === null ? null : Number(post.coverMediaId)))),
-    ]);
+    const taxonomy = await taxonomyOf(posts.map((post) => Number(post.id)));
+    const covers = await mediaUrls(posts.map((post) => (post.coverMediaId === null ? null : Number(post.coverMediaId))));
     return posts.map((post) => {
         const entry = taxonomy.get(Number(post.id)) ?? { categoryIds: [], tagIds: [] };
         const cover = post.coverMediaId === null ? null : (covers.get(Number(post.coverMediaId)) ?? null);
@@ -27,13 +26,11 @@ export async function adminPostDetail(post: ShopPost) {
     const coverId = post.coverMediaId === null ? null : Number(post.coverMediaId);
     const ogId = post.ogImageId === null ? null : Number(post.ogImageId);
     const authorId = post.authorUserId === null ? null : Number(post.authorUserId);
-    const [taxonomy, urls, names, oldSlugs, used] = await Promise.all([
-        taxonomyOf([postId]),
-        mediaUrls([coverId, ogId]),
-        authorNames([authorId]),
-        oldSlugsOf(post),
-        postCount(),
-    ]);
+    const taxonomy = await taxonomyOf([postId]);
+    const urls = await mediaUrls([coverId, ogId]);
+    const names = await authorNames([authorId]);
+    const oldSlugs = await oldSlugsOf(post);
+    const used = await postCount();
     return toAdminPost(post, {
         ...(taxonomy.get(postId) ?? { categoryIds: [], tagIds: [] }),
         coverUrl: coverId === null ? null : (urls.get(coverId) ?? null),

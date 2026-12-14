@@ -180,12 +180,11 @@ export async function validateSubmittedPost(
     const unique = (list: Array<{ id: number }>) => [...new Set(list.map((ref) => ref.id))];
     const linkRefs = [...new Map(refs.links.map(({ ref }) => [refKey(ref.kind, ref.id), ref])).values()];
 
-    const [media, products, collections, links] = await Promise.all([
-        refs.media.length ? apiRefResolver.media(unique(refs.media)) : Promise.resolve(new Set<number>()),
-        existingProducts(unique(refs.products)),
-        refs.collections.length ? apiRefResolver.collections(unique(refs.collections)) : Promise.resolve(new Set<number>()),
-        linkRefs.length ? linkStates(linkRefs) : Promise.resolve(new Map<string, { published: boolean }>()),
-    ]);
+    /** One query at a time: these all run on the request transaction's single connection. */
+    const media = refs.media.length ? await apiRefResolver.media(unique(refs.media)) : new Set<number>();
+    const products = await existingProducts(unique(refs.products));
+    const collections = refs.collections.length ? await apiRefResolver.collections(unique(refs.collections)) : new Set<number>();
+    const links = linkRefs.length ? await linkStates(linkRefs) : new Map<string, { published: boolean }>();
 
     const errors: PostDocumentIssue[] = [];
     const warnings: PostDocumentWarning[] = [];
