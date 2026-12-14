@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo } from "react";
 import { Controller, type FieldPath, useFormContext, useWatch } from "react-hook-form";
 
+import { TaxonomyField, type TaxonomyId } from "#/components/business/taxonomy-field";
 import { localizedName, readLocalized, useEditingLocale, useLocalizedControlProps } from "#/components/localized";
 import { MediaFieldPreview } from "#/components/media-picker";
 import { Field } from "#/components/record/field";
@@ -26,6 +27,7 @@ import { shopHost, type SlugState } from "#/lib/pages/page-helpers";
 import { postPath } from "#/lib/posts/post-helpers";
 import { autoExcerpt, outlineHeadings } from "#/lib/posts/post-text";
 import { buildSerp, serpFullDescription } from "#/lib/posts/serp";
+import { usePostCategorySource, usePostTagSource } from "#/lib/queries/post-taxonomy";
 import { type AdminPost, usePinPost, usePostSlugCheck, usePostVisibility, useUnschedulePost } from "#/lib/queries/posts";
 import type { TeamMember } from "#/lib/queries/team";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
@@ -33,7 +35,7 @@ import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { SlugField, type SlugCheckHook } from "#/views/pages/shared/slug-field";
 import { PostStatus } from "#/views/posts/shared/post-status";
 
-import { POST_META_MAX, type PostMetaValues } from "./form";
+import { POST_META_MAX, type PostMetaValues, primaryAmong } from "./form";
 import { PostOutline } from "./post-outline";
 import { SeoChecklist, SerpPreview, SocialCardPreview } from "./seo-panel";
 
@@ -237,7 +239,13 @@ export function PostInspector({
         seoDescription: useId(),
         focus: useId(),
         noindex: useId(),
+        categories: useId(),
+        primary: useId(),
+        tags: useId(),
     };
+    const categorySource = usePostCategorySource();
+    const tagSource = usePostTagSource();
+    const categoryName = (id: number) => categorySource.nodes.find((node) => node.id === id)?.name ?? "…";
     const locked = access.metaLocked || access.trashed;
     const name = (field: "excerpt" | "coverAlt" | "seoTitle" | "seoDescription" | "focusKeyword") =>
         localizedName(field, editingLocale) as FieldPath<PostMetaValues>;
@@ -405,6 +413,94 @@ export function PostInspector({
                             {post.author?.name ?? t("fields.noAuthor")}
                         </p>
                     )}
+                </RecordCard>
+
+                <RecordCard title={t("fields.categories")}>
+                    <fieldset disabled={locked} className="flex min-w-0 flex-col gap-3" data-field="categoryIds">
+                        <Controller
+                            control={form.control}
+                            name="categoryIds"
+                            render={({ field }) => (
+                                <TaxonomyField
+                                    id={ids.categories}
+                                    source={categorySource}
+                                    label={t("fields.categories")}
+                                    labelHidden
+                                    disabled={locked}
+                                    value={field.value}
+                                    onChange={(next: TaxonomyId[]) => {
+                                        const nextIds = next.map(Number);
+                                        field.onChange(nextIds);
+                                        form.setValue("primaryCategoryId", primaryAmong(nextIds, values.primaryCategoryId), {
+                                            shouldDirty: true,
+                                        });
+                                    }}
+                                />
+                            )}
+                        />
+                        {(errors.categoryIds ?? errors.primaryCategoryId) === undefined ? null : (
+                            <p className="text-destructive text-meta" role="alert">
+                                {errors.categoryIds ?? errors.primaryCategoryId}
+                            </p>
+                        )}
+                        {(values.categoryIds ?? []).length > 1 ? (
+                            <Field
+                                label={t("fields.primaryCategory")}
+                                htmlFor={ids.primary}
+                                hint={t("fields.primaryCategoryHint")}
+                            >
+                                <Controller
+                                    control={form.control}
+                                    name="primaryCategoryId"
+                                    render={({ field }) => (
+                                        <Select
+                                            value={String(primaryAmong(values.categoryIds, field.value) ?? "")}
+                                            onValueChange={(next) => field.onChange(next === "" ? null : Number(next))}
+                                            disabled={locked}
+                                        >
+                                            <SelectTrigger id={ids.primary} data-testid="post-primary-category">
+                                                <SelectValue>
+                                                    {(value) => (value === "" ? "" : categoryName(Number(value)))}
+                                                </SelectValue>
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {values.categoryIds.map((id) => (
+                                                    <SelectItem key={id} value={String(id)}>
+                                                        {categoryName(id)}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    )}
+                                />
+                            </Field>
+                        ) : null}
+                    </fieldset>
+                </RecordCard>
+
+                <RecordCard title={t("fields.tags")}>
+                    <fieldset disabled={locked} className="flex min-w-0 flex-col gap-2" data-field="tagIds">
+                        <Controller
+                            control={form.control}
+                            name="tagIds"
+                            render={({ field }) => (
+                                <TaxonomyField
+                                    id={ids.tags}
+                                    source={tagSource}
+                                    label={t("fields.tags")}
+                                    labelHidden
+                                    disabled={locked}
+                                    value={field.value}
+                                    onChange={(next: TaxonomyId[]) => field.onChange(next.map(Number))}
+                                />
+                            )}
+                        />
+                        {errors.tagIds === undefined ? null : (
+                            <p className="text-destructive text-meta" role="alert">
+                                {errors.tagIds}
+                            </p>
+                        )}
+                    </fieldset>
                 </RecordCard>
 
                 <RecordCard title={t("outline.title")}>

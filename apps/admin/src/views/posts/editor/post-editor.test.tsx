@@ -68,7 +68,14 @@ vi.mock("#/views/posts/shared/use-post-actions", () => ({
     }),
 }));
 vi.mock("#/lib/queries/team", () => ({ useTeamMembers: () => ({ data: [] }) }));
-vi.mock("#/lib/queries/post-taxonomy", () => ({ usePostCategories: () => ({ data: [] }) }));
+vi.mock("#/lib/queries/post-taxonomy", () => {
+    const source = (kind: string) => ({ kind, nodes: [], isPending: false, isError: false });
+    return {
+        usePostCategories: () => ({ data: [] }),
+        usePostCategorySource: () => source("post_category"),
+        usePostTagSource: () => source("post_tag"),
+    };
+});
 vi.mock("#/lib/queries/posts", async (original) => {
     const idle = () => ({ mutateAsync: vi.fn(), isPending: false });
     return {
@@ -216,6 +223,8 @@ describe("PostEditor", () => {
         expect(blocked?.disabled).toBe(true);
         expect(byTestId("post-live-locked")).not.toBeNull();
         expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=slug]")?.disabled).toBe(true);
+        expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=categoryIds]")?.disabled).toBe(true);
+        expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=tagIds]")?.disabled).toBe(true);
         expect(byTestId("post-visible-switch")?.hasAttribute("data-disabled")).toBe(true);
         expect(byTestId("post-pinned-switch")?.hasAttribute("data-disabled")).toBe(true);
         const seoTab = [...container.querySelectorAll<HTMLButtonElement>("[role=tab]")].find(
@@ -231,6 +240,7 @@ describe("PostEditor", () => {
         await render(staff());
         expect(byTestId("post-live-locked")).toBeNull();
         expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=slug]")?.disabled).toBe(false);
+        expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=categoryIds]")?.disabled).toBe(false);
         expect(byTestId("post-visible-switch")?.hasAttribute("data-disabled")).toBe(true);
     });
 

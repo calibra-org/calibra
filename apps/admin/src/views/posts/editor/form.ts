@@ -19,6 +19,24 @@ export interface PostMetaValues {
     noindex: boolean;
     /** The author's membership id. */
     authorId: number | null;
+    /** The post's categories, in the order they were chosen. */
+    categoryIds: number[];
+    /** One of `categoryIds` (the category that stands for the post), or `null` with no categories. */
+    primaryCategoryId: number | null;
+    tagIds: number[];
+}
+
+/**
+ * The primary category to send with `categoryIds`: the chosen one while it is still among them,
+ * else the first (as a new post's first category becomes primary), `null` with no categories.
+ */
+export function primaryAmong(categoryIds: readonly number[], primary: number | null): number | null {
+    if (primary !== null && categoryIds.includes(primary)) return primary;
+    return categoryIds[0] ?? null;
+}
+
+function sameIds(a: readonly number[], b: readonly number[]): boolean {
+    return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
 /** The fields a staff member may still change on a live or scheduled post (§3.2.1). */
@@ -40,6 +58,9 @@ export function postMetaValues(post: AdminPost): PostMetaValues {
         ogImage: post.og_image_id === null ? null : { id: post.og_image_id, url: post.og_image_url ?? "" },
         noindex: post.noindex,
         authorId: post.author_user_id,
+        categoryIds: [...post.category_ids],
+        primaryCategoryId: post.primary_category_id,
+        tagIds: [...post.tag_ids],
     };
 }
 
@@ -83,6 +104,10 @@ export function postUpdateBody(saved: PostMetaValues, next: PostMetaValues, loca
     if ((next.ogImage?.id ?? null) !== (saved.ogImage?.id ?? null)) body.og_image_id = next.ogImage?.id ?? null;
     if (next.noindex !== saved.noindex) body.noindex = next.noindex;
     if (next.authorId !== saved.authorId) body.author_user_id = next.authorId;
+    if (!sameIds(next.categoryIds, saved.categoryIds)) body.category_ids = [...next.categoryIds];
+    const primary = primaryAmong(next.categoryIds, next.primaryCategoryId);
+    if (primary !== saved.primaryCategoryId) body.primary_category_id = primary;
+    if (!sameIds(next.tagIds, saved.tagIds)) body.tag_ids = [...next.tagIds];
     return body;
 }
 
@@ -102,6 +127,9 @@ export function metaFieldOf(apiField: string, locale: ContentLocale): string | n
         cover_media_id: "cover",
         og_image_id: "ogImage",
         author_user_id: "authorId",
+        category_ids: "categoryIds",
+        primary_category_id: "primaryCategoryId",
+        tag_ids: "tagIds",
     };
     return map[apiField] ?? null;
 }
