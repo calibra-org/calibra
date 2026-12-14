@@ -54,5 +54,15 @@
             "warning": "Warning",
             "danger": "Important"
         }
+    },
+    "categories": "Blog categories",
+    "archive": {
+        "category": "Category",
+        "tagHeading": "Tag: {name}",
+        "tagDescription": "Blog posts tagged “{name}”",
+        "postCount": "Posts: {count}",
+        "emptyTitle": "No posts here yet",
+        "emptyBody": "See the rest of the blog.",
+        "emptyAction": "All posts"
     }
 }

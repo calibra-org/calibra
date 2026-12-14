@@ -7,6 +7,8 @@ import { JsonLd } from "#/components/seo/json-ld";
 import { sitemapXml } from "#/lib/content-page/seo";
 
 import {
+    archiveMetadata,
+    archiveStructuredData,
     BLOG_FEED_PATH,
     blogMetadata,
     blogPath,
@@ -149,8 +151,30 @@ describe("blog JSON-LD", () => {
             [
                 ["خانه", `${BASE}/`],
                 ["مجله", `${BASE}/blog`],
+                ["راهنما", `${BASE}/blog/category/guides`],
                 ["راهنمای خرید گوشی", `${BASE}/blog/${ENCODED}`],
             ],
+        );
+        assert.deepEqual(
+            items.map((item) => (item as unknown as { position: number }).position),
+            [1, 2, 3, 4],
+        );
+    });
+
+    it("skips the category crumb of a post without a category", () => {
+        const [, crumbs] = postStructuredData({
+            post: post({ primary_category: null }),
+            locale: "fa",
+            baseUrl: BASE,
+            shopName: "ولتا",
+            shopLogo: null,
+            labels,
+            images: [],
+        });
+        const items = crumbs!.itemListElement as Array<{ name: string }>;
+        assert.deepEqual(
+            items.map((item) => item.name),
+            ["خانه", "مجله", "راهنمای خرید گوشی"],
         );
     });
 
@@ -185,22 +209,185 @@ describe("blog JSON-LD", () => {
     });
 });
 
+const CATEGORY = "موبایل";
+const CATEGORY_ENC = encodeURIComponent(CATEGORY);
+
+const category = (over: Partial<Parameters<typeof archiveMetadata>[0]["archive"]> = {}) => ({
+    slug: CATEGORY,
+    name: "موبایل",
+    has_en: false,
+    description: "راهنمای خرید گوشی",
+    seo: { title: null, description: null },
+    noindex: false,
+    parents: [{ slug: "guides", name: "راهنما" }],
+    ...over,
+});
+
+describe("archive metadata", () => {
+    it("is self-canonical per page, with the category's description and the RSS alternate", () => {
+        const first = archiveMetadata({
+            kind: "category",
+            archive: category(),
+            page: 1,
+            locale: "fa",
+            baseUrl: BASE,
+            title: "موبایل",
+        });
+        assert.equal(first.title, "موبایل");
+        assert.equal(first.description, "راهنمای خرید گوشی");
+        assert.equal(first.alternates.canonical, `/blog/category/${CATEGORY_ENC}`);
+        assert.deepEqual(first.alternates.languages, {
+            fa: `/blog/category/${CATEGORY_ENC}`,
+            "x-default": `/blog/category/${CATEGORY_ENC}`,
+        });
+        assert.equal(first.alternates.types["application/rss+xml"], BLOG_FEED_PATH);
+        assert.equal(first.robots, undefined);
+        const second = archiveMetadata({
+            kind: "category",
+            archive: category(),
+            page: 2,
+            locale: "fa",
+            baseUrl: BASE,
+            title: "موبایل",
+            pageLabel: "صفحهٔ ۲",
+        });
+        assert.equal(second.title, "موبایل – صفحهٔ ۲");
+        assert.equal(second.alternates.canonical, `/blog/category/${CATEGORY_ENC}/page/2`);
+    });
+
+    it("takes the SEO title on the first page only and the SEO description first", () => {
+        const archive = category({ seo: { title: "خرید گوشی | راهنما", description: "توضیح سئو" } });
+        const first = archiveMetadata({ kind: "category", archive, page: 1, locale: "fa", baseUrl: BASE, title: "موبایل" });
+        assert.deepEqual(first.title, { absolute: "خرید گوشی | راهنما" });
+        assert.equal(first.description, "توضیح سئو");
+        const later = archiveMetadata({
+            kind: "category",
+            archive,
+            page: 3,
+            locale: "fa",
+            baseUrl: BASE,
+            title: "موبایل",
+            pageLabel: "۳",
+        });
+        assert.equal(later.title, "موبایل – ۳");
+    });
+
+    it("points the English URL of a Persian-only archive at the Persian one; written English is its own", () => {
+        const persian = archiveMetadata({
+            kind: "tag",
+            archive: { slug: "iphone", name: "آیفون", has_en: false },
+            page: 1,
+            locale: "en",
+            baseUrl: BASE,
+            title: "Tag: آیفون",
+            fallbackDescription: "Posts tagged آیفون",
+        });
+        assert.equal(persian.alternates.canonical, "/blog/tag/iphone");
+        assert.equal(persian.description, "Posts tagged آیفون");
+        const english = archiveMetadata({
+            kind: "tag",
+            archive: { slug: "iphone", name: "iPhone", has_en: true },
+            page: 2,
+            locale: "en",
+            baseUrl: BASE,
+            title: "Tag: iPhone",
+        });
+        assert.equal(english.alternates.canonical, "/en/blog/tag/iphone/page/2");
+        assert.deepEqual(english.alternates.languages, {
+            fa: "/blog/tag/iphone/page/2",
+            en: "/en/blog/tag/iphone/page/2",
+            "x-default": "/blog/tag/iphone/page/2",
+        });
+    });
+
+    it("keeps follow on a noindex category and leaves out guessed URLs without an origin", () => {
+        const hidden = archiveMetadata({
+            kind: "category",
+            archive: category({ noindex: true }),
+            page: 1,
+            locale: "fa",
+            baseUrl: null,
+            title: "موبایل",
+        });
+        assert.deepEqual(hidden.robots, { index: false, follow: true });
+        assert.equal(hidden.alternates.canonical, undefined);
+        assert.equal(hidden.metadataBase, undefined);
+    });
+});
+
+describe("archive JSON-LD", () => {
+    it("lists an archive page as a CollectionPage with breadcrumbs through its ancestors", () => {
+        const [collection, crumbs] = archiveStructuredData({
+            kind: "category",
+            archive: category(),
+            page: 2,
+            locale: "fa",
+            baseUrl: BASE,
+            title: "موبایل",
+            labels,
+            posts: [{ slug: SLUG, title: "راهنما", has_en: false }],
+        });
+        assert.equal(collection!["@type"], "CollectionPage");
+        assert.equal(collection!.url, `${BASE}/blog/category/${CATEGORY_ENC}/page/2`);
+        assert.equal(collection!.description, "راهنمای خرید گوشی");
+        const list = (collection!.mainEntity as { itemListElement: Array<{ url: string }> }).itemListElement;
+        assert.equal(list[0]!.url, `${BASE}/blog/${ENCODED}`);
+        const items = crumbs!.itemListElement as Array<{ name: string; item: string; position: number }>;
+        assert.deepEqual(
+            items.map((item) => [item.position, item.name, item.item]),
+            [
+                [1, "خانه", `${BASE}/`],
+                [2, "مجله", `${BASE}/blog`],
+                [3, "راهنما", `${BASE}/blog/category/guides`],
+                [4, "موبایل", `${BASE}/blog/category/${CATEGORY_ENC}`],
+            ],
+        );
+    });
+
+    it("never lets a tag name close the script element", () => {
+        const [collection] = archiveStructuredData({
+            kind: "tag",
+            archive: { slug: "x", name: "</script><script>alert(1)</script>", has_en: false },
+            page: 1,
+            locale: "fa",
+            baseUrl: BASE,
+            title: "</script><script>alert(1)</script>",
+            labels,
+            posts: [],
+        });
+        const html = renderToStaticMarkup(createElement(() => JsonLd({ data: collection })));
+        assert.equal(html.match(/<\/script>/g)?.length, 1);
+    });
+});
+
 describe("blog sitemap rows", () => {
-    it("lists the index in both locales and posts (English only when written), never an archive yet", () => {
+    it("lists the index in both locales, posts and archives (English only when written)", () => {
         const rows = blogSitemapRows({
             base_url: BASE,
             entries: [
                 { kind: "index", slug: "", has_en: false, lastmod: "2026-12-01T08:00:00Z" },
                 { kind: "post", slug: SLUG, has_en: false, lastmod: "2026-12-01T08:00:00Z" },
                 { kind: "post", slug: "en-post", has_en: true, lastmod: "2026-11-02T08:00:00Z" },
-                { kind: "category", slug: "guides", has_en: false, lastmod: "2026-12-01T08:00:00Z" },
+                { kind: "category", slug: CATEGORY, has_en: false, lastmod: "2026-12-01T08:00:00Z" },
+                { kind: "category", slug: "guides", has_en: true, lastmod: "2026-11-30T08:00:00Z" },
                 { kind: "tag", slug: "iphone", has_en: false, lastmod: "2026-12-01T08:00:00Z" },
             ],
         });
         assert.deepEqual(
             rows.map((row) => row.loc),
-            [`${BASE}/blog`, `${BASE}/en/blog`, `${BASE}/blog/${ENCODED}`, `${BASE}/blog/en-post`, `${BASE}/en/blog/en-post`],
+            [
+                `${BASE}/blog`,
+                `${BASE}/en/blog`,
+                `${BASE}/blog/${ENCODED}`,
+                `${BASE}/blog/en-post`,
+                `${BASE}/en/blog/en-post`,
+                `${BASE}/blog/category/${CATEGORY_ENC}`,
+                `${BASE}/blog/category/guides`,
+                `${BASE}/en/blog/category/guides`,
+                `${BASE}/blog/tag/iphone`,
+            ],
         );
+        assert.equal(rows.at(-2)!.lastmod, "2026-11-30");
         assert.equal(rows[2]!.lastmod, "2026-12-01");
         const xml = sitemapXml({ base_url: BASE, entries: [] }, rows);
         assert.ok(xml.includes(`<loc>${BASE}/blog/${ENCODED}</loc><lastmod>2026-12-01</lastmod>`));

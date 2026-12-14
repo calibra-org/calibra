@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { blogMetadata } from "#/lib/blog/seo";
-import { getPostList, getShopOrigin } from "#/lib/data";
+import { getPostList, getPostTaxonomy, getShopOrigin } from "#/lib/data";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { BlogIndexView } from "#/templates/bazaar/views/blog-index";
 
@@ -29,7 +29,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function BlogPage({ params }: { params: Params }) {
     const { locale } = await params;
     setRequestLocale(locale);
-    const [list, pinned, baseUrl] = await Promise.all([getPostList(1), getPostList(1, { pinned: true }), getShopOrigin()]);
+    const [list, pinned, categories, baseUrl] = await Promise.all([
+        getPostList(1),
+        getPostList(1, { pinned: true }),
+        getPostTaxonomy(),
+        getShopOrigin(),
+    ]);
     if (!list) notFound();
-    return <BlogIndexView page={1} list={list} hero={pinned?.data[0] ?? null} baseUrl={baseUrl} />;
+    return <BlogIndexView page={1} list={list} hero={pinned?.data[0] ?? null} categories={categories} baseUrl={baseUrl} />;
 }

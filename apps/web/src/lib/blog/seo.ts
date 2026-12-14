@@ -3,15 +3,15 @@ import type { StorefrontSchemas } from "@raayti/sdk";
 
 import { absolute, day, type SitemapRow } from "#/lib/content-page/seo";
 
-import { blogIndexPath } from "./proxy-posts";
+import { archivePath, blogIndexPath } from "./proxy-posts";
 
 type Schemas = StorefrontSchemas["schemas"];
 
 /**
- * The blog's SEO, pure (blog spec §7.5): metadata for the index and a post (title, description,
- * self-canonical, hreflang, `noindex`, the RSS alternate, Open Graph `article`, the large Twitter
- * card), the JSON-LD graphs (`BlogPosting` + `BreadcrumbList`, `CollectionPage` for a list page),
- * and the blog's sitemap rows. Both templates call these, so the two trees never disagree on a URL.
+ * The blog's SEO, pure (blog spec §7.5): metadata for the index, a category or tag archive and a
+ * post (title, description, self-canonical, hreflang, `noindex`, the RSS alternate, Open Graph
+ * `article`, the large Twitter card), the JSON-LD graphs (`BlogPosting` + `BreadcrumbList`,
+ * `CollectionPage` for a list page), and the blog's sitemap rows. Both templates call these, so the two trees never disagree on a URL.
  */
 
 /** The post fields SEO reads (a `StorefrontPost` without its body). */
@@ -77,7 +77,18 @@ export function blogPath(page: number, locale: string): string {
     return localizedPath(blogIndexPath(page), locale);
 }
 
-/** The locale a post's TEXT is shown in: English only when the post has an English title (else Persian). */
+/** The kinds of blog archive: a category's or a tag's posts. */
+export type ArchiveKind = "category" | "tag";
+
+/** The visitor path of an archive's page `page` in a locale (`/blog/category/x`, `/en/blog/tag/y/page/2`). */
+export function archiveLocalizedPath(kind: ArchiveKind, slug: string, page: number, locale: string): string {
+    return localizedPath(archivePath(kind, slug, page), locale);
+}
+
+/**
+ * The locale a post's (or an archive's) TEXT is shown in: English only when it has an English
+ * title or name (else Persian).
+ */
 export function postContentLocale(post: Pick<SeoPost, "has_en">, locale: string): "fa" | "en" {
     return locale === "en" && post.has_en ? "en" : "fa";
 }
@@ -94,7 +105,7 @@ export function headline(title: string, max = 110): string {
 }
 
 /**
- * A blog list page's metadata (the index; WP15b's archives reuse it). Page 1 is canonical at
+ * A blog list page's metadata (the index; archives use {@link archiveMetadata}). Page 1 is canonical at
  * `/blog`; page `n` at `/blog/page/n`, so search engines index each page of posts once. The index
  * exists in both locales (its chrome is translated), so both are alternates.
  */
@@ -129,6 +140,68 @@ export function blogMetadata(input: {
         metadata.alternates.canonical = canonical;
         metadata.alternates.languages = { fa: blogPath(page, "fa"), en: blogPath(page, "en"), "x-default": blogPath(page, "fa") };
         metadata.openGraph.url = canonical;
+    }
+    return metadata;
+}
+
+/** The archive fields SEO reads (a category's or a tag's header; tags have no SEO fields of their own). */
+export interface SeoArchive {
+    slug: string;
+    name: string;
+    has_en: boolean;
+    description?: string | null;
+    seo?: { title: string | null; description: string | null };
+    noindex?: boolean;
+    parents?: ReadonlyArray<{ slug: string; name: string }>;
+}
+
+/**
+ * A category or tag archive's metadata. The merchant's SEO title replaces the whole `<title>` on the
+ * first page; later pages add their page label to the plain title. The description is the SEO
+ * description, else the category's own, else `fallbackDescription` (the template's line for a tag).
+ * Each page is self-canonical (`/blog/category/x`, `/blog/category/x/page/2`) in the locale the
+ * archive's name is written in, so the English URL of a Persian-only category points at the Persian
+ * one. A `noindex` category keeps `follow`.
+ */
+export function archiveMetadata(input: {
+    kind: ArchiveKind;
+    archive: SeoArchive;
+    page: number;
+    locale: string;
+    baseUrl: string | null;
+    /** The heading the page shows (the category's name, «برچسب: …» for a tag). */
+    title: string;
+    fallbackDescription?: string | null;
+    image?: string | null;
+    pageLabel?: string | null;
+}): BlogMetadata {
+    const { kind, archive, page, locale } = input;
+    const shown = postContentLocale(archive, locale);
+    const override = page === 1 ? text(archive.seo?.title) : null;
+    const plain = page > 1 && input.pageLabel ? `${input.title} – ${input.pageLabel}` : input.title;
+    const description =
+        text(archive.seo?.description) ?? text(archive.description) ?? text(input.fallbackDescription) ?? undefined;
+    const metadata: BlogMetadata = {
+        title: override ? { absolute: override } : plain,
+        ...(description ? { description } : {}),
+        alternates: { types: { "application/rss+xml": BLOG_FEED_PATH } },
+        openGraph: {
+            type: "website",
+            title: override ?? plain,
+            ...(description ? { description } : {}),
+            ...(input.image ? { images: [{ url: input.image }] } : {}),
+        },
+    };
+    if (archive.noindex) metadata.robots = { index: false, follow: true };
+    if (input.baseUrl) {
+        const path = (lang: string) => archiveLocalizedPath(kind, archive.slug, page, lang);
+        const languages: Record<string, string> = { fa: path("fa") };
+        if (archive.has_en) languages.en = path("en");
+        languages["x-default"] = languages.fa!;
+        metadata.metadataBase = new URL(input.baseUrl);
+        metadata.alternates.canonical = path(shown);
+        metadata.alternates.languages = languages;
+        metadata.openGraph.url = path(shown);
     }
     return metadata;
 }
@@ -190,10 +263,15 @@ export interface BlogCrumbLabels {
     blog: string;
 }
 
+/** Breadcrumb `ListItem`s, numbered from 1. */
+function crumbList(items: ReadonlyArray<{ name: string; item: string }>): Record<string, unknown>[] {
+    return items.map((entry, index) => ({ "@type": "ListItem", position: index + 1, name: entry.name, item: entry.item }));
+}
+
 /**
  * A post's JSON-LD: a `BlogPosting` (headline ≤110, description, images, dates, the author as a
  * `Person` by name only, the shop as publisher, word count, language, section and keywords) and its
- * `BreadcrumbList` (home › blog › post). Rendered only through `components/seo/json-ld.ts` (which
+ * `BreadcrumbList` (home › blog › primary category › post). Rendered only through `components/seo/json-ld.ts` (which
  * escapes `<`), never in a preview.
  */
 export function postStructuredData(input: {
@@ -237,11 +315,19 @@ export function postStructuredData(input: {
         {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
-            itemListElement: [
-                { "@type": "ListItem", position: 1, name: labels.home, item: url(shown === "fa" ? "/" : "/en") },
-                { "@type": "ListItem", position: 2, name: labels.blog, item: url(blogPath(1, shown)) },
-                { "@type": "ListItem", position: 3, name: post.title, item: postUrl },
-            ],
+            itemListElement: crumbList([
+                { name: labels.home, item: url(shown === "fa" ? "/" : "/en") },
+                { name: labels.blog, item: url(blogPath(1, shown)) },
+                ...(post.primary_category
+                    ? [
+                          {
+                              name: post.primary_category.name,
+                              item: url(archiveLocalizedPath("category", post.primary_category.slug, 1, shown)),
+                          },
+                      ]
+                    : []),
+                { name: post.title, item: postUrl },
+            ]),
         },
     ];
 }
@@ -290,10 +376,60 @@ export function blogStructuredData(input: {
 }
 
 /**
- * The blog's `/sitemap.xml` rows: the index and every live, indexable post (the Persian URL, plus
- * the English one when the post has English), with `lastmod`. Category and tag archives are listed
- * once their pages ship (WP15b); until then their entries are skipped, so the sitemap never names a
- * 404.
+ * A category or tag archive page's JSON-LD: the `CollectionPage` with its posts as an `ItemList`,
+ * and its `BreadcrumbList` (home › blog › the category's ancestors › the archive). URLs are in the
+ * locale the archive's name is written in, as its canonical is.
+ */
+export function archiveStructuredData(input: {
+    kind: ArchiveKind;
+    archive: SeoArchive;
+    page: number;
+    locale: string;
+    baseUrl: string | null;
+    title: string;
+    labels: BlogCrumbLabels;
+    posts: Pick<Schemas["StorefrontPostCard"], "slug" | "title" | "has_en">[];
+}): Record<string, unknown>[] {
+    const { kind, archive, locale, labels } = input;
+    const shown = postContentLocale(archive, locale);
+    const url = (path: string) => (input.baseUrl ? absolute(input.baseUrl, path) : path);
+    const archiveUrl = (slug: string, page = 1) => url(archiveLocalizedPath(kind, slug, page, shown));
+    const description = text(archive.seo?.description) ?? text(archive.description);
+    return [
+        {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            name: input.title,
+            ...(description ? { description } : {}),
+            url: archiveUrl(archive.slug, input.page),
+            inLanguage: shown,
+            mainEntity: {
+                "@type": "ItemList",
+                itemListElement: input.posts.map((post, index) => ({
+                    "@type": "ListItem",
+                    position: index + 1,
+                    url: url(postPath(post.slug, postContentLocale(post, locale))),
+                    name: post.title,
+                })),
+            },
+        },
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: crumbList([
+                { name: labels.home, item: url(shown === "fa" ? "/" : "/en") },
+                { name: labels.blog, item: url(blogPath(1, shown)) },
+                ...(archive.parents ?? []).map((parent) => ({ name: parent.name, item: archiveUrl(parent.slug) })),
+                { name: input.title, item: archiveUrl(archive.slug) },
+            ]),
+        },
+    ];
+}
+
+/**
+ * The blog's `/sitemap.xml` rows: the index, every live, indexable post and the archives the API
+ * lists (indexable categories with live posts, tags with at least two), each by its Persian URL plus
+ * the English one when it is written in English, with `lastmod`.
  */
 export function blogSitemapRows(sitemap: Schemas["StorefrontPostSitemap"]): SitemapRow[] {
     const rows: SitemapRow[] = [];
@@ -305,6 +441,10 @@ export function blogSitemapRows(sitemap: Schemas["StorefrontPostSitemap"]): Site
         } else if (entry.kind === "post") {
             rows.push({ loc: absolute(sitemap.base_url, postPath(entry.slug, "fa")), lastmod });
             if (entry.has_en) rows.push({ loc: absolute(sitemap.base_url, postPath(entry.slug, "en")), lastmod });
+        } else {
+            const path = (locale: string) => archiveLocalizedPath(entry.kind as ArchiveKind, entry.slug, 1, locale);
+            rows.push({ loc: absolute(sitemap.base_url, path("fa")), lastmod });
+            if (entry.has_en) rows.push({ loc: absolute(sitemap.base_url, path("en")), lastmod });
         }
     }
     return rows;

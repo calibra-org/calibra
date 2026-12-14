@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { blogPageParam } from "#/lib/blog/params";
 import { blogMetadata } from "#/lib/blog/seo";
-import { getPostList, getShopOrigin } from "#/lib/data";
+import { getPostList, getPostTaxonomy, getShopOrigin } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { BlogIndexView } from "#/templates/bazaar/views/blog-index";
@@ -37,7 +37,7 @@ export default async function BlogListPage({ params }: { params: Params }) {
     setRequestLocale(locale);
     const page = blogPageParam(raw);
     if (page === null) notFound();
-    const [list, baseUrl] = await Promise.all([getPostList(page), getShopOrigin()]);
+    const [list, categories, baseUrl] = await Promise.all([getPostList(page), getPostTaxonomy(), getShopOrigin()]);
     if (!list) notFound();
-    return <BlogIndexView page={page} list={list} hero={null} baseUrl={baseUrl} />;
+    return <BlogIndexView page={page} list={list} hero={null} categories={categories} baseUrl={baseUrl} />;
 }

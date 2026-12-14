@@ -8,10 +8,25 @@ import { JsonLd } from "#/components/seo/json-ld";
 import { Breadcrumbs } from "#/components/ui/breadcrumbs";
 import { buttonClass } from "#/components/ui/button";
 import { EmptyState, Notice } from "#/components/ui/misc";
-import { BLOG_FEED_PATH, blogStructuredData, postContentLocale, postPath, postStructuredData } from "#/lib/blog/seo";
+import {
+    type ArchiveKind,
+    archiveStructuredData,
+    BLOG_FEED_PATH,
+    blogStructuredData,
+    postContentLocale,
+    postPath,
+    postStructuredData,
+} from "#/lib/blog/seo";
 import { absolute } from "#/lib/content-page/seo";
 import { type PostProducts, postToc } from "#/lib/content/post-body";
-import type { Product, StorefrontPost, StorefrontPostCard, StorefrontPostList } from "#/lib/data";
+import type {
+    Product,
+    StorefrontPost,
+    StorefrontPostCard,
+    StorefrontPostCategory,
+    StorefrontPostList,
+    StorefrontPostTag,
+} from "#/lib/data";
 import { formatDate, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
@@ -20,7 +35,7 @@ import { DefaultPostBody } from "./post-body";
 
 /**
  * The blog on the default template (blog spec §7.1), pure Tailwind and server-only: the index with
- * its pages, and a post. Simpler than bazaar on purpose: no hero, an inline table of contents, plain
+ * its pages, a category's or tag's archive, and a post. Simpler than bazaar on purpose: no hero, an inline table of contents, plain
  * share links and no client islands.
  */
 
@@ -29,6 +44,14 @@ const TOC_MIN_HEADINGS = 3;
 /** The blog index page `page` (`/blog`, `/blog/page/{n}`). */
 function pageHref(page: number): string {
     return page > 1 ? routes.blogPage.generate({ page }) : routes.blog.generate();
+}
+
+/** An archive's page `page` (`/blog/category/{slug}`, `/blog/tag/{slug}/page/{n}`). */
+export function defaultArchiveHref(kind: ArchiveKind, slug: string, page = 1): string {
+    if (kind === "category") {
+        return page > 1 ? routes.blogCategoryPage.generate({ id: slug, page }) : routes.blogCategory.generate({ id: slug });
+    }
+    return page > 1 ? routes.blogTagPage.generate({ id: slug, page }) : routes.blogTag.generate({ id: slug });
 }
 
 async function PostCard({ post }: { post: StorefrontPostCard }) {
@@ -52,7 +75,12 @@ async function PostCard({ post }: { post: StorefrontPostCard }) {
             </div>
             <div className="flex flex-1 flex-col gap-2 p-4">
                 {post.primary_category ? (
-                    <span className="text-xs font-semibold text-accent-ink">{post.primary_category.name}</span>
+                    <Link
+                        href={defaultArchiveHref("category", post.primary_category.slug)}
+                        className="relative z-10 self-start text-xs font-semibold text-accent-ink hover:underline"
+                    >
+                        {post.primary_category.name}
+                    </Link>
                 ) : null}
                 <h2 className="line-clamp-2 text-base font-bold">
                     <Link
@@ -70,6 +98,115 @@ async function PostCard({ post }: { post: StorefrontPostCard }) {
                 </p>
             </div>
         </article>
+    );
+}
+
+/** Previous / next links between a list's pages, with «n / last» between them; nothing for a single page. */
+async function ListPager({ page, last, hrefFor }: { page: number; last: number; hrefFor: (page: number) => string }) {
+    if (last <= 1) return null;
+    const [t, locale] = await Promise.all([getTranslations("Blog"), getLocale()]);
+    return (
+        <nav aria-label={t("pagination")} className="flex items-center justify-center gap-3 text-sm">
+            {page > 1 ? (
+                <Link href={hrefFor(page - 1)} rel="prev" className={buttonClass("secondary")}>
+                    {t("previousPage")}
+                </Link>
+            ) : null}
+            <span className="text-muted-foreground tabular-nums">
+                {formatNumber(page, locale)} / {formatNumber(last, locale)}
+            </span>
+            {page < last ? (
+                <Link href={hrefFor(page + 1)} rel="next" className={buttonClass("secondary")}>
+                    {t("nextPage")}
+                </Link>
+            ) : null}
+        </nav>
+    );
+}
+
+/**
+ * `/blog/category/{slug}` and `/blog/tag/{slug}` (and their pages) on the default template: the
+ * breadcrumbs through a category's ancestors, the heading with the category's description and post
+ * count, the posts and the pager. An archive with no live post yet shows an empty state.
+ */
+export async function DefaultBlogArchive(
+    props:
+        | { kind: "category"; archive: StorefrontPostCategory; page: number; list: StorefrontPostList; baseUrl: string | null }
+        | { kind: "tag"; archive: StorefrontPostTag; page: number; list: StorefrontPostList; baseUrl: string | null },
+) {
+    const { kind, archive, page, list, baseUrl } = props;
+    const [t, tc, locale] = await Promise.all([getTranslations("Blog"), getTranslations("common"), getLocale()]);
+    const title = kind === "tag" ? t("archive.tagHeading", { name: archive.name }) : archive.name;
+    const fallback = postContentLocale(archive, locale) !== locale;
+    const pageLabel = page > 1 ? t("pageOf", { page: formatNumber(page, locale) }) : null;
+    const category = props.kind === "category" ? props.archive : null;
+    const jsonLd = archiveStructuredData({
+        kind,
+        archive,
+        page,
+        locale,
+        baseUrl,
+        title,
+        labels: { home: tc("home"), blog: t("heading") },
+        posts: list.data,
+    });
+    return (
+        <div className="flex flex-col gap-6">
+            {jsonLd.map((data, index) => (
+                <JsonLd key={index} data={data} />
+            ))}
+            <Breadcrumbs
+                items={[
+                    { label: t("heading"), href: routes.blog.generate() },
+                    ...(category?.parents ?? []).map((parent) => ({
+                        label: parent.name,
+                        href: defaultArchiveHref("category", parent.slug),
+                    })),
+                    pageLabel ? { label: title, href: defaultArchiveHref(kind, archive.slug) } : { label: title },
+                    ...(pageLabel ? [{ label: pageLabel }] : []),
+                ]}
+            />
+            <header className="flex flex-col gap-1" lang={fallback ? "fa" : undefined} dir={fallback ? "rtl" : undefined}>
+                {category ? <p className="text-sm text-muted-foreground">{t("archive.category")}</p> : null}
+                <h1 className="text-2xl font-extrabold sm:text-3xl">
+                    {title}
+                    {pageLabel ? <span className="ms-2 text-base font-medium text-muted-foreground">{pageLabel}</span> : null}
+                </h1>
+                {category?.description ? (
+                    <p className="mt-1 max-w-[68ch] text-sm leading-6 text-muted-foreground">{category.description}</p>
+                ) : null}
+                {archive.post_count > 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                        {t("archive.postCount", { count: formatNumber(archive.post_count, locale) })}
+                    </p>
+                ) : null}
+            </header>
+            {list.data.length === 0 ? (
+                <EmptyState
+                    icon={<Newspaper aria-hidden="true" />}
+                    title={t("archive.emptyTitle")}
+                    body={t("archive.emptyBody")}
+                    action={
+                        <Link href={routes.blog.generate()} className={buttonClass("secondary")}>
+                            {t("archive.emptyAction")}
+                        </Link>
+                    }
+                />
+            ) : (
+                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {list.data.map((post) => (
+                        <li key={post.id} className="flex [&>article]:flex-1">
+                            <PostCard post={post} />
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <ListPager
+                page={page}
+                last={list.meta.last_page}
+                hrefFor={(target) => defaultArchiveHref(kind, archive.slug, target)}
+            />
+        </div>
     );
 }
 
@@ -93,7 +230,6 @@ export async function DefaultBlogIndex({
         labels: { home: tc("home"), blog: t("heading") },
         posts: list.data,
     });
-    const last = list.meta.last_page;
     return (
         <div className="flex flex-col gap-6">
             {jsonLd.map((data, index) => (
@@ -144,23 +280,7 @@ export async function DefaultBlogIndex({
                     ))}
                 </ul>
             )}
-            {last > 1 ? (
-                <nav aria-label={t("pagination")} className="flex items-center justify-center gap-3 text-sm">
-                    {page > 1 ? (
-                        <Link href={pageHref(page - 1)} rel="prev" className={buttonClass("secondary")}>
-                            {t("previousPage")}
-                        </Link>
-                    ) : null}
-                    <span className="text-muted-foreground tabular-nums">
-                        {formatNumber(page, locale)} / {formatNumber(last, locale)}
-                    </span>
-                    {page < last ? (
-                        <Link href={pageHref(page + 1)} rel="next" className={buttonClass("secondary")}>
-                            {t("nextPage")}
-                        </Link>
-                    ) : null}
-                </nav>
-            ) : null}
+            <ListPager page={page} last={list.meta.last_page} hrefFor={pageHref} />
         </div>
     );
 }
@@ -221,11 +341,29 @@ export async function DefaultPostView({
                     {t("preview.notice")}
                 </Notice>
             ) : null}
-            <Breadcrumbs items={[{ label: t("heading"), href: routes.blog.generate() }, { label: post.title }]} />
+            <Breadcrumbs
+                items={[
+                    { label: t("heading"), href: routes.blog.generate() },
+                    ...(post.primary_category
+                        ? [
+                              {
+                                  label: post.primary_category.name,
+                                  href: defaultArchiveHref("category", post.primary_category.slug),
+                              },
+                          ]
+                        : []),
+                    { label: post.title },
+                ]}
+            />
             <article className="flex flex-col gap-6" lang={fallback ? "fa" : undefined} dir={fallback ? "rtl" : undefined}>
                 <header className="mx-auto flex w-full max-w-[68ch] flex-col gap-3">
                     {post.primary_category ? (
-                        <span className="text-sm font-semibold text-accent-ink">{post.primary_category.name}</span>
+                        <Link
+                            href={defaultArchiveHref("category", post.primary_category.slug)}
+                            className="self-start text-sm font-semibold text-accent-ink hover:underline"
+                        >
+                            {post.primary_category.name}
+                        </Link>
                     ) : null}
                     <h1 className="text-2xl leading-10 font-extrabold sm:text-3xl">{post.title}</h1>
                     {post.excerpt ? <p className="leading-7 text-muted-foreground">{post.excerpt}</p> : null}
@@ -267,11 +405,13 @@ export async function DefaultPostView({
                     {post.tags.length > 0 ? (
                         <ul aria-label={t("tags")} className="flex flex-wrap gap-2">
                             {post.tags.map((tag) => (
-                                <li
-                                    key={tag.id}
-                                    className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground"
-                                >
-                                    {tag.name}
+                                <li key={tag.id}>
+                                    <Link
+                                        href={defaultArchiveHref("tag", tag.slug)}
+                                        className="inline-flex rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent-ink"
+                                    >
+                                        {tag.name}
+                                    </Link>
                                 </li>
                             ))}
                         </ul>

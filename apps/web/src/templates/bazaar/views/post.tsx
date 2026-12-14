@@ -82,7 +82,14 @@ export function PostView({
             <Breadcrumbs
                 items={[
                     { label: t("heading"), href: routes.blog.generate() },
-                    ...(post.primary_category ? [{ label: post.primary_category.name }] : []),
+                    ...(post.primary_category
+                        ? [
+                              {
+                                  label: post.primary_category.name,
+                                  href: routes.blogCategory.generate({ id: post.primary_category.slug }),
+                              },
+                          ]
+                        : []),
                     { label: post.title },
                 ]}
             />

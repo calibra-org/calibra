@@ -150,6 +150,34 @@ describe("post resolution", () => {
         assert.deepEqual(resolve("/blog/tag/phones"), { kind: "not-found", locale: "fa" });
     });
 
+    test("archive pagination: page 1 redirects, pages in range rewrite per locale, past the end and odd spellings are 404", () => {
+        assert.deepEqual(resolve("/blog/tag/iphone/page/1"), { kind: "redirect", location: "/blog/tag/iphone" });
+        assert.deepEqual(resolve("/en/blog/tag/iphone/page/1"), { kind: "redirect", location: "/en/blog/tag/iphone" });
+        assert.deepEqual(resolve("/en/blog/tag/iphone/page/2"), {
+            kind: "rewrite",
+            locale: "en",
+            path: "/blog/tag/5/page/2",
+            preview: false,
+        });
+        assert.deepEqual(resolve("/en/blog/category/phones/page/2"), {
+            kind: "redirect",
+            location: `/en${archivePath("category", CATEGORY, 2)}`,
+        });
+        assert.deepEqual(resolve("/blog/tag/5/page/3"), { kind: "redirect", location: "/blog/tag/iphone/page/3" });
+        for (const path of [
+            "/blog/tag/5/page/4",
+            "/blog/tag/iphone/page/0",
+            "/blog/tag/iphone/page/۲",
+            "/blog/tag/iphone/page/02",
+            "/blog/tag/iphone/page",
+            "/blog/tag/iphone/page/2/3",
+            "/blog/category/laptops/page/2",
+            "/blog/tag",
+        ]) {
+            assert.deepEqual(resolve(path), { kind: "not-found", locale: "fa" }, path);
+        }
+    });
+
     test("a preview passes to its own route without the index; a malformed id is a 404", () => {
         assert.deepEqual(resolve("/blog/_preview/12", null), {
             kind: "rewrite",

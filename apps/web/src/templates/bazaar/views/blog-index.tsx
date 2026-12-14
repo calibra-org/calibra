@@ -8,6 +8,7 @@ import { formatNumber } from "#/lib/format";
 import { routes } from "#/lib/routes";
 
 import { BlogHero } from "../blog/blog-hero";
+import { CategoryChips, type CategoryChip } from "../blog/category-chips";
 import { EmptyBlog } from "../blog/empty-blog";
 import { PostGrid } from "../blog/post-card";
 import { cn } from "../lib/cn";
@@ -21,19 +22,22 @@ export function blogPageHref(page: number): string {
 }
 
 /**
- * The blog (`/blog` and its pages): the heading, the pinned post as a hero on the first page, a grid
- * of twelve posts a page and the pager. The hero's post is not repeated in the grid below it. An empty
+ * The blog (`/blog` and its pages): the heading, the top-level categories as chips, the pinned post as
+ * a hero on the first page, a grid of twelve posts a page and the pager. The hero's post is not repeated in the grid below it. An empty
  * blog shows an empty state. JSON-LD: the page as a `CollectionPage` and its breadcrumbs.
  */
 export function BlogIndexView({
     page,
     list,
     hero,
+    categories,
     baseUrl,
 }: {
     page: number;
     list: StorefrontPostList;
     hero: StorefrontPostCard | null;
+    /** The top-level categories (live ones only; `[]` hides the chips). */
+    categories: readonly CategoryChip[];
     baseUrl: string | null;
 }) {
     const t = useTranslations("bazaar.blog");
@@ -84,6 +88,7 @@ export function BlogIndexView({
                     </a>
                 ) : null}
             </header>
+            {list.data.length > 0 ? <CategoryChips categories={categories} /> : null}
             {list.data.length === 0 ? (
                 <EmptyBlog />
             ) : (

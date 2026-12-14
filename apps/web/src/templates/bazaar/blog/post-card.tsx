@@ -8,7 +8,7 @@ import { routes } from "#/lib/routes";
 import { cn } from "../lib/cn";
 import { Badge } from "../ui/badge";
 import { ShopLink } from "../ui/link";
-import { FOCUS_RING, PRESSABLE } from "../ui/styles";
+import { badgeClasses, FOCUS_RING, PRESSABLE } from "../ui/styles";
 
 import { PostImage } from "./body/post-image";
 
@@ -89,7 +89,17 @@ export function PostCard({
                                 {t("pinned")}
                             </Badge>
                         ) : null}
-                        {post.primary_category ? <Badge tone="neutral">{post.primary_category.name}</Badge> : null}
+                        {post.primary_category ? (
+                            <ShopLink
+                                href={routes.blogCategory.generate({ id: post.primary_category.slug })}
+                                className={badgeClasses({
+                                    tone: "neutral",
+                                    className: cn("relative z-10 hover:text-accent-ink", FOCUS_RING),
+                                })}
+                            >
+                                {post.primary_category.name}
+                            </ShopLink>
+                        ) : null}
                     </div>
                 ) : null}
                 <Heading

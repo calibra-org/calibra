@@ -11,6 +11,11 @@ export function postIdParam(raw: string): number | null {
     return POST_ID_PATTERN.test(raw) ? Number(raw) : null;
 }
 
+/** A category's or tag's id from an archive's `[id]` segment, or `null` (same shape as a post id). */
+export function archiveIdParam(raw: string): number | null {
+    return postIdParam(raw);
+}
+
 /** A list page number from the `[page]` segment: 2 or more, canonical digits (page 1 is the archive itself), or `null`. */
 export function blogPageParam(raw: string): number | null {
     if (!/^[1-9]\d{0,5}$/.test(raw)) return null;
