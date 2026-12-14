@@ -59,12 +59,8 @@ function CodeBlockView({ node, updateAttributes, editor }: ReactNodeViewProps) {
     const language = codeLanguage(node.attrs.language) ?? NONE;
     const name = (value: CodeLanguage) => codeLanguageName(value) ?? t("plain");
     return (
-        <NodeViewWrapper className="my-3 overflow-hidden rounded-md border border-border bg-inset">
-            <div
-                contentEditable={false}
-                dir="ltr"
-                className="flex items-center justify-start border-border-subtle border-b px-1 py-0.5"
-            >
+        <NodeViewWrapper className="my-7 overflow-hidden rounded-lg bg-inset">
+            <div contentEditable={false} dir="ltr" className="flex items-center justify-start px-1.5 pt-1.5">
                 <Select
                     value={language}
                     disabled={!editor.isEditable}
@@ -90,7 +86,7 @@ function CodeBlockView({ node, updateAttributes, editor }: ReactNodeViewProps) {
             </div>
             <pre
                 dir="ltr"
-                className="m-0 overflow-x-auto bg-transparent p-3 text-start font-mono text-meta leading-relaxed [tab-size:4]"
+                className="m-0 overflow-x-auto bg-transparent px-4 pt-1 pb-4 text-start font-mono text-meta leading-relaxed [tab-size:4]"
             >
                 <NodeViewContent<"code"> as="code" spellCheck={false} />
             </pre>

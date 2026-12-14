@@ -90,10 +90,7 @@ function TocMarkerView({ node, updateAttributes, editor, selected }: ReactNodeVi
     return (
         <NodeViewWrapper
             data-drag-handle=""
-            className={cn(
-                "my-3 rounded-md border border-border border-dashed bg-inset px-3 py-2",
-                selected && "outline-2 outline-selected-edge outline-offset-2",
-            )}
+            className={cn("my-7 rounded-lg bg-inset px-4 py-3 outline-offset-6", selected && "outline-2 outline-selected-edge")}
         >
             <div contentEditable={false} className="flex items-center gap-2">
                 <ListTree aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />

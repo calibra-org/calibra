@@ -171,3 +171,61 @@ describe("PostBodyEditor focus mode", () => {
         expect(picker.closest("[dir]")?.getAttribute("dir")).toBe("ltr");
     });
 });
+
+describe("PostBodyEditor as the page's document", () => {
+    async function mountInHosts(value: PostDocument) {
+        const handle = createRef<PostBodyEditorHandle>();
+        const bar = document.createElement("div");
+        const meta = document.createElement("span");
+        document.body.append(bar, meta);
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+        await act(async () => {
+            root.render(
+                <NextIntlClientProvider locale="fa" messages={fa}>
+                    <QueryClientProvider client={client}>
+                        <TestShop>
+                            <PostBodyEditor
+                                value={value}
+                                onDirty={() => undefined}
+                                editorRef={handle}
+                                toolbarHost={bar}
+                                footerHost={meta}
+                            />
+                        </TestShop>
+                    </QueryClientProvider>
+                </NextIntlClientProvider>,
+            );
+        });
+        for (let tick = 0; tick < 10; tick += 1) {
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 5));
+            });
+        }
+        return { handle, bar, meta };
+    }
+
+    it("puts the toolbar in the page's bar and the counts in its meta line, with no box or footer around the text", async () => {
+        const { bar, meta } = await mountInHosts({ type: "doc", content: [paragraph("یک دو سه")] } as PostDocument);
+        expect(bar.querySelector('[role="toolbar"][aria-orientation="horizontal"]')).not.toBeNull();
+        expect(toolbar()).toBeNull();
+        expect(meta.textContent).toContain("۳ واژه");
+        expect(meta.textContent).toContain(fa.RichTextEditor.readingTime.replace("{minutes}", "۱"));
+        const frame = container.querySelector<HTMLElement>("[data-slot=rich-text-editor]")!;
+        expect(frame.dataset.variant).toBe("document");
+        expect(frame.className).not.toContain("border");
+        expect(container.textContent).not.toContain(fa.RichTextEditor.dropHint);
+        bar.remove();
+        meta.remove();
+    });
+
+    it("a press under the text keeps writing in a new paragraph after a block, or in the empty last line", async () => {
+        const card = { type: "productCard", attrs: { product_id: 5, layout: "horizontal", note: "" } };
+        const { handle, bar, meta } = await mountInHosts({ type: "doc", content: [paragraph("متن"), card] } as PostDocument);
+        await act(async () => handle.current!.continueAtEnd());
+        await act(async () => handle.current!.continueAtEnd());
+        const blocks = container.querySelectorAll(".ProseMirror > *");
+        expect([...blocks].map((block) => block.tagName)).toEqual(["P", "DIV", "P"]);
+        bar.remove();
+        meta.remove();
+    });
+});

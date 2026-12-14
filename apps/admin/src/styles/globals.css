@@ -1012,10 +1012,46 @@ html:not([lang="fa"]) {
     font-weight: 600;
 }
 
-/*  The blog post body: room at the text's logical start for the block gutter  */
-/*  («+» and the drag handle), and focus mode's dimmed blocks (Mod+Shift+F).    */
+/*  The blog post body is the page's document, not a box: reading-size text on */
+/*  the title's edges. Room at the text's logical start holds the block gutter */
+/*  («+» and the drag handle); from `md` that room hangs into the margin       */
+/*  (negative margin), so the text lines up with the title and the gutter     */
+/*  sits beside it, still inside the editable box that tracks the pointer.    */
 .rich-text-content.post-body {
+    padding: 0;
     padding-inline-start: 3.5rem;
+    font-size: 1rem;
+    line-height: 1.85;
+}
+@media (min-width: 48rem) {
+    .rich-text-content.post-body {
+        margin-inline-start: -3.5rem;
+    }
+}
+.rich-text-content.post-body p {
+    margin-block: 0.875rem;
+}
+.rich-text-content.post-body h2 {
+    margin: 2.25rem 0 0.75rem;
+    font-size: 1.375rem;
+}
+.rich-text-content.post-body h3 {
+    margin: 1.75rem 0 0.5rem;
+    font-size: 1.125rem;
+}
+.rich-text-content.post-body h4 {
+    margin: 1.5rem 0 0.375rem;
+    font-size: 1rem;
+}
+.rich-text-content.post-body :is(ul, ol) {
+    margin-block: 0.875rem;
+}
+.rich-text-content.post-body blockquote {
+    margin-block: 1.5rem;
+    padding-inline-start: 1rem;
+}
+.rich-text-content.post-body hr {
+    margin-block: 2rem;
 }
 .rich-text-content .is-dimmed {
     opacity: 0.35;

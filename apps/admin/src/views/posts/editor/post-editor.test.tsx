@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
     toast: vi.fn(),
     previewToken: vi.fn(),
     setFocusMode: vi.fn(),
+    continueAtEnd: vi.fn(),
     publish: vi.fn(),
     focusModeChange: null as ((on: boolean) => void) | null,
     uploads: 0,
@@ -63,6 +64,7 @@ vi.mock("#/components/ui/lazy-post-editor", () => ({
             focus: () => void;
             setFocusMode: (on: boolean) => void;
             pendingUploads: () => number;
+            continueAtEnd: () => void;
         }>;
         readOnly?: boolean;
         onFocusModeChange?: (on: boolean) => void;
@@ -77,6 +79,7 @@ vi.mock("#/components/ui/lazy-post-editor", () => ({
                 focus: () => {},
                 setFocusMode: state.setFocusMode,
                 pendingUploads: () => state.uploads,
+                continueAtEnd: state.continueAtEnd,
             }),
             [value],
         );
@@ -192,6 +195,7 @@ beforeEach(() => {
     state.toast.mockClear();
     state.previewToken = vi.fn().mockResolvedValue({ url: "https://shop.test/blog/_preview/7?t=abc", expires_at: "x" });
     state.setFocusMode = vi.fn();
+    state.continueAtEnd = vi.fn();
     state.uploads = 0;
     state.bodyDoc = null;
     state.publish = vi.fn().mockImplementation(async () => ({
@@ -261,6 +265,12 @@ function type(element: HTMLTextAreaElement | HTMLInputElement, value: string) {
     });
 }
 
+function pressCanvasEnd() {
+    act(() => {
+        byTestId("post-canvas-end")?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    });
+}
+
 const staff = () => testShopValue({ role: "staff", capabilities: testCapabilities(["posts.publish", "team.manage"], "admin") });
 
 describe("PostEditor", () => {
@@ -270,6 +280,19 @@ describe("PostEditor", () => {
         expect(byTestId("post-publish-staff")).toBeNull();
         expect(byTestId<HTMLTextAreaElement>("post-title")?.value).toBe("نوشتهٔ اول");
         expect(byTestId("post-body")?.dataset.readonly).toBe("false");
+    });
+
+    it("a press in the empty canvas under the text keeps writing", async () => {
+        await render();
+        pressCanvasEnd();
+        expect(state.continueAtEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it("a press under a trashed post's text does nothing", async () => {
+        state.post = post({ display_status: "trashed", deleted_at: "2026-12-14T09:00:00Z" });
+        await render();
+        pressCanvasEnd();
+        expect(state.continueAtEnd).not.toHaveBeenCalled();
     });
 
     it("shows staff no publish primary, and a live post's meta read-only except the focus keyword", async () => {

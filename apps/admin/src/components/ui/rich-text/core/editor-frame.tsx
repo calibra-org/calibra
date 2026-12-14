@@ -15,6 +15,7 @@ import {
     useRef,
     useState,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { MediaPicker } from "#/components/media-picker";
 import { toast } from "#/components/ui/toast";
@@ -47,6 +48,12 @@ export const CONTENT_CLASS = "rich-text-content";
 /** Toolbar stickiness: under the record page's sticky header (`--record-header-height`, set by `RecordHeader`). */
 const STICKY_TOOLBAR =
     "sticky top-[calc(var(--record-header-height,1rem)-1rem)] md:top-[calc(var(--record-header-height,1.25rem)-1.25rem)]";
+
+/**
+ * The reading measure of a `document` frame: its toolbar and its fullscreen text line up on it. The
+ * host page sets `--doc-measure` once (the post canvas), so its title and body share the same edges.
+ */
+const DOC_MEASURE = "max-w-[var(--doc-measure,44rem)]";
 
 /** Keys for the image dialog's openings (each opening remounts it, so its form re-seeds). */
 let dialogSequence = 0;
@@ -175,6 +182,17 @@ export interface EditorFrameProps {
      * positioned box around the text so it scrolls with it.
      */
     overlay?: (api: EditorOverlayApi) => ReactNode;
+    /**
+     * `box` (default): the bordered editor box with its toolbar strip and count footer (a product or
+     * page description). `document`: no box at all — the text sits on the page as the document
+     * itself, the toolbar is a slim bar with a hairline under it (in {@link toolbarHost} when given),
+     * and the counts go to {@link footerHost} instead of a footer strip (a blog post).
+     */
+    variant?: "box" | "document";
+    /** `document` only: where the sticky toolbar renders (a bar the page places above its title). */
+    toolbarHost?: HTMLElement | null;
+    /** `document` only: where the word count, the preset's facts and the upload count render (the page header's meta line). */
+    footerHost?: HTMLElement | null;
 }
 
 /** What a preset's overlay gets from the frame. */
@@ -186,9 +204,11 @@ export interface EditorOverlayApi {
 }
 
 /**
- * The editor box every preset shares: the grouped sticky toolbar, the text (in fullscreen too), the
- * count footer, the bubble menus, the media picker and the image details dialog, and the file
- * uploads behind drop / paste / the toolbar. The preset owns the tiptap instance and what it stores.
+ * The editor frame every preset shares: the grouped sticky toolbar, the text (in fullscreen too), the
+ * counts, the bubble menus, the media picker and the image details dialog, and the file uploads
+ * behind drop / paste / the toolbar. A `box` (the description) draws it all in one bordered box; a
+ * `document` (the blog post) puts the text straight on the page. The preset owns the tiptap instance
+ * and what it stores.
  */
 export function EditorFrame({
     chrome,
@@ -205,6 +225,9 @@ export function EditorFrame({
     readOnly = false,
     toolbarCollapsed = false,
     overlay,
+    variant = "box",
+    toolbarHost,
+    footerHost,
 }: EditorFrameProps) {
     const t = useTranslations("RichTextEditor");
     const { linkOpen, setLinkOpen, fullscreen, setFullscreen, toolbarRef, uploadRef, fullscreenRef } = chrome;
@@ -388,70 +411,123 @@ export function EditorFrame({
     const openLink = useCallback(() => setLinkOpen(true), [setLinkOpen]);
 
     const numbers = (count: number) => formatNumber(count, locale);
+    const documentMode = variant === "document";
+    const collapsed = toolbarCollapsed && !linkOpen;
+
+    const toolbar = (
+        <Toolbar
+            editor={editor}
+            state={state}
+            dir={dir}
+            linkOpen={linkOpen}
+            onLinkOpenChange={setLinkOpen}
+            onPickImage={pickImage}
+            onUploadImage={chooseFile}
+            onPastePlain={pastePlain}
+            fullscreen={fullscreen}
+            onToggleFullscreen={toggleFullscreen}
+            toolbarRef={toolbarRef}
+            linkCodec={linkCodec}
+            blocks={blocks}
+            tools={tools}
+            className={cn(
+                documentMode
+                    ? cn("mx-auto min-h-11 w-full px-0", DOC_MEASURE)
+                    : cn(
+                          "z-10 border-border border-b bg-card dark:bg-field",
+                          fullscreen ? "shrink-0 px-3" : cn(STICKY_TOOLBAR, "rounded-t-md"),
+                      ),
+                collapsed && "hidden",
+            )}
+        />
+    );
+
+    /** A document's toolbar: in the page's bar, or its own slim sticky bar (fullscreen: the top of the screen). */
+    const documentToolbar = (() => {
+        if (!fullscreen && toolbarHost) return createPortal(toolbar, toolbarHost);
+        return (
+            <div
+                className={cn(
+                    "z-10 border-border-subtle border-b bg-background",
+                    fullscreen ? "shrink-0 px-6" : STICKY_TOOLBAR,
+                    collapsed && "hidden",
+                )}
+            >
+                {toolbar}
+            </div>
+        );
+    })();
+
+    const counts = (
+        <>
+            <span aria-live="polite" className="tabular-nums">
+                {t("count", { words: numbers(stats.words), characters: numbers(stats.characters) })}
+            </span>
+            {footer?.({ words: stats.words, characters: stats.characters })}
+            {stats.uploads > 0 && (
+                <output className="text-muted-foreground">
+                    {t("uploadingCount", { count: stats.uploads, number: numbers(stats.uploads) })}
+                </output>
+            )}
+        </>
+    );
+
+    /** A document's counts: the page's meta line, or (fullscreen, which hides the page) a quiet line under the text. */
+    const documentCounts = (() => {
+        if (fullscreen) {
+            return <div className="flex shrink-0 items-center justify-center gap-3 px-6 py-2 text-faint text-meta">{counts}</div>;
+        }
+        return footerHost ? createPortal(counts, footerHost) : null;
+    })();
 
     return (
         <RichTextUiContext.Provider value={ui}>
             <div
                 ref={frameRef}
                 data-slot="rich-text-editor"
+                data-variant={variant}
                 data-fullscreen={fullscreen || undefined}
                 className={cn(
-                    "rounded-md border border-border bg-card dark:border-input dark:bg-field",
-                    "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-focus-halo",
-                    fullscreen && "fixed inset-0 z-(--z-overlay) flex flex-col rounded-none border-0 focus-within:ring-0",
+                    !documentMode && [
+                        "rounded-md border border-border bg-card dark:border-input dark:bg-field",
+                        "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-focus-halo",
+                        fullscreen && "fixed inset-0 z-(--z-overlay) flex flex-col rounded-none border-0 focus-within:ring-0",
+                    ],
+                    documentMode && fullscreen && "fixed inset-0 z-(--z-overlay) flex flex-col bg-background",
                 )}
             >
                 {fullscreen && <h2 className="sr-only">{t("fullscreen")}</h2>}
-                <Toolbar
-                    editor={editor}
-                    state={state}
-                    dir={dir}
-                    linkOpen={linkOpen}
-                    onLinkOpenChange={setLinkOpen}
-                    onPickImage={pickImage}
-                    onUploadImage={chooseFile}
-                    onPastePlain={pastePlain}
-                    fullscreen={fullscreen}
-                    onToggleFullscreen={toggleFullscreen}
-                    toolbarRef={toolbarRef}
-                    linkCodec={linkCodec}
-                    blocks={blocks}
-                    tools={tools}
-                    className={cn(
-                        "z-10 border-border border-b bg-card dark:bg-field",
-                        fullscreen ? "shrink-0 px-3" : cn(STICKY_TOOLBAR, "rounded-t-md"),
-                        toolbarCollapsed && !linkOpen && "hidden",
-                    )}
-                />
+                {documentMode ? documentToolbar : toolbar}
                 <div
                     ref={bodyRef}
                     className={cn(
                         fullscreen ? "min-h-0 flex-1 overflow-y-auto" : maxHeightClass && cn(maxHeightClass, "overflow-y-auto"),
                     )}
                 >
-                    <div className={cn(fullscreen && "mx-auto w-full max-w-3xl py-6")}>
+                    <div
+                        className={cn(
+                            fullscreen && !documentMode && "mx-auto w-full max-w-3xl py-6",
+                            fullscreen && documentMode && cn("mx-auto w-full px-6 py-12", DOC_MEASURE),
+                        )}
+                    >
                         {editor ? (
                             <div ref={setOverlayRoot} className="relative">
                                 <EditorContent editor={editor} />
                                 {overlay !== undefined && overlayRoot !== null && overlay({ container: overlayRoot, pickImage })}
                             </div>
                         ) : (
-                            <div className={cn("px-4 py-3", minHeightClass)} aria-hidden="true" />
+                            <div className={cn(!documentMode && "px-4 py-3", minHeightClass)} aria-hidden="true" />
                         )}
                     </div>
                 </div>
-                <div className="flex min-h-8 items-center gap-3 border-border-subtle border-t px-3 py-1 text-faint text-meta">
-                    <span aria-live="polite" className="tabular-nums">
-                        {t("count", { words: numbers(stats.words), characters: numbers(stats.characters) })}
-                    </span>
-                    {footer?.({ words: stats.words, characters: stats.characters })}
-                    {stats.uploads > 0 && (
-                        <output className="text-muted-foreground">
-                            {t("uploadingCount", { count: stats.uploads, number: numbers(stats.uploads) })}
-                        </output>
-                    )}
-                    <span className="ms-auto hidden sm:inline">{t("dropHint")}</span>
-                </div>
+                {documentMode ? (
+                    documentCounts
+                ) : (
+                    <div className="flex min-h-8 items-center gap-3 border-border-subtle border-t px-3 py-1 text-faint text-meta">
+                        {counts}
+                        <span className="ms-auto hidden sm:inline">{t("dropHint")}</span>
+                    </div>
+                )}
                 <input
                     ref={fileInputRef}
                     type="file"

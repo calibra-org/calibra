@@ -10,15 +10,16 @@ import {
     POST_TEXT_CAPS,
 } from "@raayti/composer/post";
 import { readLink } from "@raayti/links";
-import { mergeAttributes, Node, NodeViewWrapper, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
+import { mergeAttributes, Node, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 
 import { LinkPicker } from "#/components/link-picker";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
-import { MousePointerClick } from "#/icons";
 import { cn } from "#/lib/utils";
+
+import { BlockShell, ToolbarDivider } from "./block-shell";
 
 /** How the preview places the button in the column (logical, so `start` is the right in Persian). */
 const ALIGN_CLASS: Record<ButtonAlign, string> = { start: "justify-start", center: "justify-center", end: "justify-end" };
@@ -97,82 +98,75 @@ export function insertButton(editor: Editor): boolean {
 
 function ButtonView({ node, updateAttributes, editor, selected }: ReactNodeViewProps) {
     const t = useTranslations("RichTextEditor.blocks.button");
-    const ids = { label: useId(), link: useId() };
+    const ids = { link: useId() };
     const label = node.attrs.label as string;
     const link = readLink(node.attrs.link);
     const variant = oneOf(BUTTON_VARIANTS, node.attrs.variant, POST_DEFAULTS.buttonVariant);
     const align = oneOf(BUTTON_ALIGNS, node.attrs.align, POST_DEFAULTS.buttonAlign);
     const editable = editor.isEditable;
     return (
-        <NodeViewWrapper
-            className={cn(
-                "my-3 flex flex-col gap-2 rounded-md border border-border bg-inset p-3",
-                selected && "outline-2 outline-selected-edge outline-offset-2",
-            )}
+        <BlockShell
+            selected={selected}
+            editable={editable}
+            label={t("label")}
+            toolbar={
+                <>
+                    <SegmentedControl
+                        aria-label={t("variant")}
+                        value={variant}
+                        onValueChange={(next: ButtonVariant) => updateAttributes({ variant: next })}
+                    >
+                        <SegmentedControlItem value="primary">{t("primary")}</SegmentedControlItem>
+                        <SegmentedControlItem value="secondary">{t("secondary")}</SegmentedControlItem>
+                    </SegmentedControl>
+                    <ToolbarDivider />
+                    <SegmentedControl
+                        aria-label={t("align")}
+                        value={align}
+                        onValueChange={(next: ButtonAlign) => updateAttributes({ align: next })}
+                    >
+                        <SegmentedControlItem value="start">{t("alignStart")}</SegmentedControlItem>
+                        <SegmentedControlItem value="center">{t("alignCenter")}</SegmentedControlItem>
+                        <SegmentedControlItem value="end">{t("alignEnd")}</SegmentedControlItem>
+                    </SegmentedControl>
+                </>
+            }
+            trayAlways={link === null}
+            tray={
+                <div className="flex flex-col gap-1">
+                    <label htmlFor={ids.link} className="font-medium text-meta">
+                        {t("link")}
+                    </label>
+                    <LinkPicker id={ids.link} value={link} onChange={(next) => updateAttributes({ link: next })} />
+                </div>
+            }
         >
             <div contentEditable={false} data-drag-handle="" className={cn("flex", ALIGN_CLASS[align])}>
                 <span
                     className={cn(
-                        "inline-flex h-9 max-w-full items-center gap-2 truncate rounded-md px-4 font-medium text-ui",
+                        "inline-flex h-10 max-w-full items-center rounded-md px-5 font-medium text-body",
                         variant === "primary"
                             ? "bg-primary text-primary-foreground"
                             : "border border-border bg-card text-foreground",
-                        label.trim() === "" && "opacity-60",
                     )}
                 >
-                    <MousePointerClick aria-hidden="true" className="size-4 shrink-0" />
-                    {label.trim() === "" ? t("textPlaceholder") : label}
-                </span>
-            </div>
-            <div contentEditable={false} className="grid gap-2 sm:grid-cols-2">
-                <div className="flex flex-col gap-1">
-                    <label htmlFor={ids.label} className="font-medium text-meta">
-                        {t("text")}
-                    </label>
                     <input
-                        id={ids.label}
                         type="text"
                         value={label}
                         readOnly={!editable}
                         maxLength={POST_TEXT_CAPS.buttonLabel}
                         placeholder={t("textPlaceholder")}
+                        aria-label={t("text")}
                         onChange={(event) => updateAttributes({ label: event.target.value })}
-                        className="h-9 rounded-md border border-input bg-field px-3 text-ui outline-none placeholder:text-faint focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-focus-halo"
+                        className={cn(
+                            "field-sizing-content min-w-24 max-w-full bg-transparent text-center outline-none read-only:cursor-default",
+                            variant === "primary"
+                                ? "placeholder:text-primary-foreground placeholder:opacity-70"
+                                : "placeholder:text-faint",
+                        )}
                     />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <label htmlFor={ids.link} className="font-medium text-meta">
-                        {t("link")}
-                    </label>
-                    <LinkPicker
-                        id={ids.link}
-                        value={link}
-                        disabled={!editable}
-                        onChange={(next) => updateAttributes({ link: next })}
-                    />
-                </div>
+                </span>
             </div>
-            <div contentEditable={false} className="flex flex-wrap items-center gap-2">
-                <SegmentedControl
-                    aria-label={t("variant")}
-                    value={variant}
-                    disabled={!editable}
-                    onValueChange={(next: ButtonVariant) => updateAttributes({ variant: next })}
-                >
-                    <SegmentedControlItem value="primary">{t("primary")}</SegmentedControlItem>
-                    <SegmentedControlItem value="secondary">{t("secondary")}</SegmentedControlItem>
-                </SegmentedControl>
-                <SegmentedControl
-                    aria-label={t("align")}
-                    value={align}
-                    disabled={!editable}
-                    onValueChange={(next: ButtonAlign) => updateAttributes({ align: next })}
-                >
-                    <SegmentedControlItem value="start">{t("alignStart")}</SegmentedControlItem>
-                    <SegmentedControlItem value="center">{t("alignCenter")}</SegmentedControlItem>
-                    <SegmentedControlItem value="end">{t("alignEnd")}</SegmentedControlItem>
-                </SegmentedControl>
-            </div>
-        </NodeViewWrapper>
+        </BlockShell>
     );
 }

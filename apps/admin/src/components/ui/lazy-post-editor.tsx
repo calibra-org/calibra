@@ -6,18 +6,11 @@ import { memo } from "react";
 import type { PostBodyEditorProps } from "#/components/ui/rich-text/post/post-body-editor";
 
 /**
- * The post editor's frame before tiptap arrives: the bordered box, the toolbar row (28px `sm`
- * buttons in a `py-1` strip plus its rule), the default `min-h-96` body and the count footer, so
- * nothing moves when the real editor mounts in its place.
+ * The post body before tiptap arrives: the body is the page's document, with no box around it (the
+ * screen draws the toolbar's bar and the title), so the placeholder only holds the text's room.
  */
 function PostBodyEditorPlaceholder() {
-    return (
-        <div className="rounded-md border border-border bg-card dark:border-input dark:bg-field" aria-busy="true">
-            <div className="h-[37px] border-border border-b" />
-            <div className="min-h-96 px-4 py-3" />
-            <div className="h-[33px] border-border-subtle border-t" />
-        </div>
-    );
+    return <div className="min-h-48" aria-busy="true" />;
 }
 
 /**

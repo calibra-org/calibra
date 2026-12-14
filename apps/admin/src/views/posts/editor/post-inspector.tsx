@@ -12,7 +12,6 @@ import { localizedName, readLocalized, useEditingLocale, useLocalizedControlProp
 import { MediaFieldPreview } from "#/components/media-picker";
 import { Field } from "#/components/record/field";
 import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
-import { RecordCard } from "#/components/record/record-card";
 import { SettingRow } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -33,10 +32,12 @@ import type { TeamMember } from "#/lib/queries/team";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import { shopHost } from "#/lib/seo";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
+import { cn } from "#/lib/utils";
 import { SlugField, type SlugCheckHook } from "#/views/pages/shared/slug-field";
 import { PostStatus } from "#/views/posts/shared/post-status";
 
 import { type PostMetaValues, primaryAmong } from "./form";
+import { INSPECTOR_PANEL, InspectorSection } from "./inspector-section";
 import { PostOutline } from "./post-outline";
 import { SeoChecklist, SerpPreview, SocialCardPreview } from "./seo-panel";
 
@@ -81,82 +82,84 @@ export function PostStatusCard({ post, access }: { post: AdminPost; access: Insp
     const locked = !access.canPublish || access.trashed;
 
     return (
-        <RecordCard title={t("status")}>
-            <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-2">
-                    <PostStatus
-                        status={post.display_status}
-                        unpublished={post.has_unpublished_changes}
-                        scheduledAt={post.scheduled_publish_at}
-                    />
-                    {post.live !== null ? (
-                        <span className="text-muted-foreground text-meta">
-                            {t("liveVersion", { number: formatNumber(post.live.number, locale) })}
-                        </span>
-                    ) : null}
-                </div>
-                {post.scheduled_publish_at !== null ? (
-                    <div className="flex flex-col gap-2 rounded-md bg-info-subtle px-3 py-2 text-ui">
-                        <span className="flex items-start gap-2">
-                            <CalendarClock className="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
-                            {t("scheduledFor", { date: formatDateTime(post.scheduled_publish_at, locale) })}
-                        </span>
-                        {access.canPublish && !access.trashed ? (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="xs"
-                                className="w-fit"
-                                isLoading={unschedule.isPending}
-                                onClick={() =>
-                                    void runWithToast(() => unschedule.mutateAsync(), {
-                                        success: t("unscheduled"),
-                                        error: t("unscheduleFailed"),
-                                    })
-                                }
-                                data-testid="post-unschedule"
-                            >
-                                {t("unschedule")}
-                            </Button>
+        <div className={INSPECTOR_PANEL}>
+            <InspectorSection title={t("status")}>
+                <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                        <PostStatus
+                            status={post.display_status}
+                            unpublished={post.has_unpublished_changes}
+                            scheduledAt={post.scheduled_publish_at}
+                        />
+                        {post.live !== null ? (
+                            <span className="text-muted-foreground text-meta">
+                                {t("liveVersion", { number: formatNumber(post.live.number, locale) })}
+                            </span>
                         ) : null}
                     </div>
-                ) : null}
-                <SettingRow
-                    htmlFor={visibleId}
-                    label={t("visible")}
-                    hint={neverPublished ? t("visibleNeverPublished") : visible.pending ? t("visibleOn") : t("visibleOff")}
-                    control={
-                        <Switch
-                            id={visibleId}
-                            checked={visible.pending && !access.trashed}
-                            disabled={locked || neverPublished}
-                            onCheckedChange={(next) => visible.setPending(next)}
-                            data-testid="post-visible-switch"
-                        />
-                    }
-                />
-                <SettingRow
-                    htmlFor={pinnedId}
-                    label={t("pinned")}
-                    hint={t("pinnedHint")}
-                    control={
-                        <Switch
-                            id={pinnedId}
-                            checked={pinned.pending}
-                            disabled={locked}
-                            onCheckedChange={(next) => pinned.setPending(next)}
-                            data-testid="post-pinned-switch"
-                        />
-                    }
-                />
-                {!access.canPublish ? (
-                    <p className="flex items-start gap-2 text-muted-foreground text-meta" data-testid="post-staff-note">
-                        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                        {t("staffNote")}
-                    </p>
-                ) : null}
-            </div>
-        </RecordCard>
+                    {post.scheduled_publish_at !== null ? (
+                        <div className="flex flex-col gap-2 rounded-md bg-info-subtle px-3 py-2 text-ui">
+                            <span className="flex items-start gap-2">
+                                <CalendarClock className="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
+                                {t("scheduledFor", { date: formatDateTime(post.scheduled_publish_at, locale) })}
+                            </span>
+                            {access.canPublish && !access.trashed ? (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="xs"
+                                    className="w-fit"
+                                    isLoading={unschedule.isPending}
+                                    onClick={() =>
+                                        void runWithToast(() => unschedule.mutateAsync(), {
+                                            success: t("unscheduled"),
+                                            error: t("unscheduleFailed"),
+                                        })
+                                    }
+                                    data-testid="post-unschedule"
+                                >
+                                    {t("unschedule")}
+                                </Button>
+                            ) : null}
+                        </div>
+                    ) : null}
+                    <SettingRow
+                        htmlFor={visibleId}
+                        label={t("visible")}
+                        hint={neverPublished ? t("visibleNeverPublished") : visible.pending ? t("visibleOn") : t("visibleOff")}
+                        control={
+                            <Switch
+                                id={visibleId}
+                                checked={visible.pending && !access.trashed}
+                                disabled={locked || neverPublished}
+                                onCheckedChange={(next) => visible.setPending(next)}
+                                data-testid="post-visible-switch"
+                            />
+                        }
+                    />
+                    <SettingRow
+                        htmlFor={pinnedId}
+                        label={t("pinned")}
+                        hint={t("pinnedHint")}
+                        control={
+                            <Switch
+                                id={pinnedId}
+                                checked={pinned.pending}
+                                disabled={locked}
+                                onCheckedChange={(next) => pinned.setPending(next)}
+                                data-testid="post-pinned-switch"
+                            />
+                        }
+                    />
+                    {!access.canPublish ? (
+                        <p className="flex items-start gap-2 text-muted-foreground text-meta" data-testid="post-staff-note">
+                            <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                            {t("staffNote")}
+                        </p>
+                    ) : null}
+                </div>
+            </InspectorSection>
+        </div>
     );
 }
 
@@ -210,6 +213,7 @@ export function PostInspector({
     onFixTypography: () => void;
 }) {
     const t = useTranslations("PostEditor");
+    const tEditor = useTranslations("RichTextEditor");
     const locale = useLocale() as Locale;
     const form = useFormContext<PostMetaValues>();
     const { editingLocale, mainLocale, direction } = useEditingLocale();
@@ -257,8 +261,13 @@ export function PostInspector({
         });
 
     return (
-        <Tabs value={tab} onValueChange={(next) => onTabChange(next as "post" | "seo")} className="flex flex-col gap-4">
-            <TabsList aria-label={t("inspector.label")} className="w-full">
+        <Tabs
+            variant="line"
+            value={tab}
+            onValueChange={(next) => onTabChange(next as "post" | "seo")}
+            className={cn(INSPECTOR_PANEL, "flex flex-col")}
+        >
+            <TabsList aria-label={t("inspector.label")} className="w-full border-border-subtle border-b px-2">
                 <TabsTrigger value="post" className="flex-1">
                     {t("inspector.post")}
                 </TabsTrigger>
@@ -267,8 +276,8 @@ export function PostInspector({
                 </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="post" className="flex flex-col gap-4">
-                <RecordCard title={t("fields.url")}>
+            <TabsContent value="post" className="flex flex-col">
+                <InspectorSection title={t("fields.url")}>
                     <fieldset disabled={locked} className="flex min-w-0 flex-col gap-2" data-field="slug">
                         <Controller
                             control={form.control}
@@ -316,9 +325,9 @@ export function PostInspector({
                         ) : null}
                     </fieldset>
                     {access.metaLocked && !access.trashed ? <LockedNote /> : null}
-                </RecordCard>
+                </InspectorSection>
 
-                <RecordCard title={t("fields.cover")}>
+                <InspectorSection title={t("fields.cover")}>
                     <fieldset disabled={locked} className="flex min-w-0 flex-col gap-3">
                         <div data-field="cover">
                             <Controller
@@ -355,9 +364,9 @@ export function PostInspector({
                             </Field>
                         ) : null}
                     </fieldset>
-                </RecordCard>
+                </InspectorSection>
 
-                <RecordCard title={t("fields.excerpt")}>
+                <InspectorSection title={t("fields.excerpt")}>
                     <fieldset disabled={locked} className="min-w-0">
                         <Field
                             label={t("fields.excerpt")}
@@ -377,9 +386,9 @@ export function PostInspector({
                             />
                         </Field>
                     </fieldset>
-                </RecordCard>
+                </InspectorSection>
 
-                <RecordCard title={t("fields.author")}>
+                <InspectorSection title={t("fields.author")}>
                     {members !== undefined && !locked ? (
                         <Controller
                             control={form.control}
@@ -414,9 +423,9 @@ export function PostInspector({
                             {post.author?.name ?? t("fields.noAuthor")}
                         </p>
                     )}
-                </RecordCard>
+                </InspectorSection>
 
-                <RecordCard title={t("fields.categories")}>
+                <InspectorSection title={t("fields.categories")}>
                     <fieldset disabled={locked} className="flex min-w-0 flex-col gap-3" data-field="categoryIds">
                         <Controller
                             control={form.control}
@@ -477,9 +486,9 @@ export function PostInspector({
                             </Field>
                         ) : null}
                     </fieldset>
-                </RecordCard>
+                </InspectorSection>
 
-                <RecordCard title={t("fields.tags")}>
+                <InspectorSection title={t("fields.tags")}>
                     <fieldset disabled={locked} className="flex min-w-0 flex-col gap-2" data-field="tagIds">
                         <Controller
                             control={form.control}
@@ -502,13 +511,13 @@ export function PostInspector({
                             </p>
                         )}
                     </fieldset>
-                </RecordCard>
+                </InspectorSection>
 
-                <RecordCard title={t("outline.title")}>
+                <InspectorSection title={t("outline.title")}>
                     <PostOutline headings={headings} onJump={onJump} className="-mx-1.5" />
-                </RecordCard>
+                </InspectorSection>
 
-                <RecordCard title={t("fields.details")}>
+                <InspectorSection title={t("fields.details")}>
                     <KeyValueList>
                         <KeyValue
                             label={t("details.published")}
@@ -542,11 +551,12 @@ export function PostInspector({
                             }
                         />
                     </KeyValueList>
-                </RecordCard>
+                    <p className="text-faint text-meta">{tEditor("dropHint")}</p>
+                </InspectorSection>
             </TabsContent>
 
-            <TabsContent value="seo" className="flex flex-col gap-4">
-                <RecordCard title={t("seo.search")} description={t("seo.searchHint")}>
+            <TabsContent value="seo" className="flex flex-col">
+                <InspectorSection title={t("seo.search")} description={t("seo.searchHint")}>
                     <div className="flex flex-col gap-3">
                         <fieldset disabled={locked} className="flex min-w-0 flex-col gap-3" data-field="seo-search">
                             <Field
@@ -598,8 +608,8 @@ export function PostInspector({
                         </fieldset>
                         <SerpPreview serp={serp} dir={direction} lang={editingLocale} />
                     </div>
-                </RecordCard>
-                <RecordCard title={t("seo.social")} description={t("seo.socialHint")}>
+                </InspectorSection>
+                <InspectorSection title={t("seo.social")} description={t("seo.socialHint")}>
                     <fieldset disabled={locked} className="min-w-0" data-field="ogImage">
                         <Controller
                             control={form.control}
@@ -625,8 +635,8 @@ export function PostInspector({
                         dir={direction}
                         lang={editingLocale}
                     />
-                </RecordCard>
-                <RecordCard title={t("seo.indexing")}>
+                </InspectorSection>
+                <InspectorSection title={t("seo.indexing")}>
                     <fieldset disabled={locked} className="min-w-0">
                         <Controller
                             control={form.control}
@@ -649,8 +659,8 @@ export function PostInspector({
                         />
                     </fieldset>
                     {access.metaLocked && !access.trashed ? <LockedNote /> : null}
-                </RecordCard>
-                <RecordCard title={t("seo.checklist")} description={t("seo.checklistHint")}>
+                </InspectorSection>
+                <InspectorSection title={t("seo.checklist")} description={t("seo.checklistHint")}>
                     <SeoChecklist
                         document={document}
                         title={title}
@@ -661,7 +671,7 @@ export function PostInspector({
                         onFixTypography={onFixTypography}
                         canFix={!access.trashed}
                     />
-                </RecordCard>
+                </InspectorSection>
             </TabsContent>
         </Tabs>
     );

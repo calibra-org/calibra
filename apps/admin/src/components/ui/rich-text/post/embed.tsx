@@ -2,7 +2,7 @@
 
 import { type EmbedTarget, embedPageUrl, embedThumb, isEmbedProvider, POST_TEXT_CAPS } from "@raayti/composer/post";
 import type { Node as PmNode } from "@tiptap/pm/model";
-import { mergeAttributes, Node, NodeViewWrapper, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
+import { mergeAttributes, Node, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
@@ -12,6 +12,7 @@ import { ProviderLogo } from "#/components/ui/provider-logo";
 import { ExternalLink, Play, RefreshCw } from "#/icons";
 import { cn } from "#/lib/utils";
 
+import { BlockShell, INLINE_FIELD, ToolbarDivider } from "./block-shell";
 import { usePostBlocksUi } from "./blocks-ui";
 import { formatEmbedStart, parseEmbedStart, readEmbedAttrs } from "./embed-attrs";
 import { linkFromAddress } from "./link";
@@ -150,17 +151,72 @@ function EmbedView({ node, updateAttributes, editor, selected, getPos }: ReactNo
     const thumb = stored === null ? null : embedThumb(stored.provider, stored.id);
     const providerName = stored === null ? "" : t(`providers.${stored.provider}`);
 
+    const startField =
+        stored?.provider === "youtube" ? (
+            <label className="flex items-center gap-1.5 ps-1.5 text-meta text-muted-foreground">
+                {t("start")}
+                <input
+                    id={ids.start}
+                    type="text"
+                    dir="ltr"
+                    inputMode="numeric"
+                    value={startText ?? (attrs.start === null ? "" : formatEmbedStart(attrs.start))}
+                    readOnly={!editable}
+                    placeholder="0:00"
+                    aria-invalid={startInvalid || undefined}
+                    aria-describedby={startInvalid ? ids.startError : undefined}
+                    onChange={(event) => setStartText(event.target.value)}
+                    onBlur={commitStart}
+                    onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                            event.preventDefault();
+                            commitStart();
+                        }
+                    }}
+                    className="h-7 w-16 rounded-md border border-input bg-field px-2 text-foreground text-ui tabular-nums outline-none placeholder:text-faint focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-focus-halo aria-invalid:border-danger"
+                />
+            </label>
+        ) : null;
+
     return (
-        <NodeViewWrapper
-            className={cn(
-                "my-3 flex flex-col gap-2 rounded-md border border-border bg-inset p-3",
-                selected && "outline-2 outline-selected-edge outline-offset-2",
-            )}
+        <BlockShell
+            as="figure"
+            selected={selected}
+            editable={editable}
+            label={t("label")}
+            active={startInvalid}
+            toolbar={
+                <>
+                    <Button type="button" variant="ghost" size="sm" onClick={replace}>
+                        <RefreshCw aria-hidden="true" />
+                        {t("replace")}
+                    </Button>
+                    {stored !== null && (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            render={
+                                <a
+                                    href={embedPageUrl(stored.provider, stored.id)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={t("open", { provider: providerName })}
+                                />
+                            }
+                        >
+                            <ExternalLink aria-hidden="true" />
+                            {t("open", { provider: providerName })}
+                        </Button>
+                    )}
+                    {startField !== null && <ToolbarDivider />}
+                    {startField}
+                </>
+            }
         >
             <div
                 contentEditable={false}
                 data-drag-handle=""
-                className="relative aspect-video w-full overflow-hidden rounded-md bg-muted"
+                className="relative aspect-video w-full overflow-hidden rounded-lg bg-muted"
             >
                 {thumb !== null && (
                     // oxlint-disable-next-line nextjs/no-img-element -- YouTube's fixed thumbnail inside a ProseMirror node view; next/image cannot render here
@@ -185,11 +241,8 @@ function EmbedView({ node, updateAttributes, editor, selected, getPos }: ReactNo
                     </span>
                 )}
             </div>
-            <div contentEditable={false} className="flex flex-wrap items-end gap-2">
-                <div className="flex min-w-48 flex-1 flex-col gap-1">
-                    <label htmlFor={ids.caption} className="font-medium text-meta">
-                        {t("caption")}
-                    </label>
+            {(attrs.caption !== "" || editable) && (
+                <div contentEditable={false}>
                     <input
                         id={ids.caption}
                         type="text"
@@ -198,68 +251,21 @@ function EmbedView({ node, updateAttributes, editor, selected, getPos }: ReactNo
                         readOnly={!editable}
                         maxLength={POST_TEXT_CAPS.caption}
                         placeholder={t("captionPlaceholder")}
+                        aria-label={t("caption")}
                         onChange={(event) => updateAttributes({ caption: event.target.value })}
-                        className="h-9 rounded-md border border-input bg-field px-3 text-ui outline-none placeholder:text-faint focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-focus-halo"
+                        className={cn(
+                            INLINE_FIELD,
+                            "mt-2 h-7 text-center text-meta text-muted-foreground",
+                            attrs.caption === "" && "hidden group-data-[active]/block:block",
+                        )}
                     />
                 </div>
-                {stored?.provider === "youtube" && (
-                    <div className="flex w-28 flex-col gap-1">
-                        <label htmlFor={ids.start} className="font-medium text-meta">
-                            {t("start")}
-                        </label>
-                        <input
-                            id={ids.start}
-                            type="text"
-                            dir="ltr"
-                            inputMode="numeric"
-                            value={startText ?? (attrs.start === null ? "" : formatEmbedStart(attrs.start))}
-                            readOnly={!editable}
-                            placeholder="0:00"
-                            aria-invalid={startInvalid || undefined}
-                            aria-describedby={startInvalid ? ids.startError : undefined}
-                            onChange={(event) => setStartText(event.target.value)}
-                            onBlur={commitStart}
-                            onKeyDown={(event) => {
-                                if (event.key === "Enter") {
-                                    event.preventDefault();
-                                    commitStart();
-                                }
-                            }}
-                            className="h-9 rounded-md border border-input bg-field px-3 text-ui tabular-nums outline-none placeholder:text-faint focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-focus-halo aria-invalid:border-danger"
-                        />
-                    </div>
-                )}
-                <div className="flex items-center gap-1">
-                    {editable && (
-                        <Button type="button" variant="ghost" size="sm" onClick={replace}>
-                            <RefreshCw aria-hidden="true" />
-                            {t("replace")}
-                        </Button>
-                    )}
-                    {stored !== null && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            render={
-                                <a
-                                    href={embedPageUrl(stored.provider, stored.id)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label={t("open", { provider: providerName })}
-                                />
-                            }
-                        >
-                            <ExternalLink aria-hidden="true" />
-                            {t("open", { provider: providerName })}
-                        </Button>
-                    )}
-                </div>
-            </div>
+            )}
             {startInvalid && (
-                <p id={ids.startError} contentEditable={false} role="alert" className="text-danger text-meta">
+                <p id={ids.startError} contentEditable={false} role="alert" className="mt-1 text-danger text-meta">
                     {t("startInvalid")}
                 </p>
             )}
-        </NodeViewWrapper>
+        </BlockShell>
     );
 }

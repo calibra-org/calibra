@@ -13,16 +13,18 @@ import {
     mergeAttributes,
     Node,
     NodeViewContent,
-    NodeViewWrapper,
     type ReactNodeViewProps,
     ReactNodeViewRenderer,
+    useEditorState,
 } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { useTranslations } from "next-intl";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
+import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { AlertOctagon, AlertTriangle, Info, Lightbulb } from "#/icons";
 import { cn } from "#/lib/utils";
+
+import { BlockShell, INLINE_FIELD } from "./block-shell";
 
 /** The tone's fill and icon colour (borderless tone callouts, design-system §3). */
 export const CALLOUT_TONE_CLASS: Record<CalloutTone, { box: string; icon: string }> = {
@@ -92,48 +94,75 @@ export function insertCallout(editor: Editor, tone: CalloutTone = POST_DEFAULTS.
         .run();
 }
 
-function CalloutView({ node, updateAttributes, editor }: ReactNodeViewProps) {
+/** Whether the selection sits inside the node at `pos` (the caret in a callout's text). */
+export function useSelectionInside(editor: Editor, getPos: () => number | undefined, size: number): boolean {
+    return (
+        useEditorState({
+            editor,
+            selector: ({ editor: instance }) => {
+                const pos = getPos();
+                if (typeof pos !== "number" || !instance.isFocused) return false;
+                const { from, to } = instance.state.selection;
+                return from > pos && to < pos + size;
+            },
+        }) ?? false
+    );
+}
+
+function CalloutView({ node, updateAttributes, editor, getPos }: ReactNodeViewProps) {
     const t = useTranslations("RichTextEditor.blocks.callout");
     const { tone, title } = node.attrs as { tone: CalloutTone; title: string };
     const Icon = TONE_ICON[tone];
     const editable = editor.isEditable;
+    const inside = useSelectionInside(editor, getPos, node.nodeSize);
     return (
-        <NodeViewWrapper as="aside" data-tone={tone} className={cn("my-3 rounded-md px-3 py-2", CALLOUT_TONE_CLASS[tone].box)}>
+        <BlockShell
+            as="aside"
+            data={{ "data-tone": tone }}
+            selected={false}
+            active={inside}
+            editable={editable}
+            label={t("label")}
+            className={cn("px-4 py-3", CALLOUT_TONE_CLASS[tone].box)}
+        >
             <div contentEditable={false} className="flex items-center gap-2 pb-1">
                 <Icon aria-hidden="true" className={cn("size-4 shrink-0", CALLOUT_TONE_CLASS[tone].icon)} />
-                <Select
-                    value={tone}
-                    disabled={!editable}
-                    onValueChange={(value) => {
-                        if (isOneOf(CALLOUT_TONES, value)) updateAttributes({ tone: value });
-                    }}
-                >
-                    <SelectTrigger
-                        aria-label={t("tone")}
-                        className="h-7 w-auto min-w-24 border-transparent bg-transparent px-2 hover:border-transparent hover:bg-accent dark:bg-transparent"
-                    >
-                        <SelectValue>{(value: CalloutTone) => t(`tones.${value}`)}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                        {CALLOUT_TONES.map((value) => (
-                            <SelectItem key={value} value={value}>
-                                {t(`tones.${value}`)}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                <input
-                    type="text"
-                    value={title}
-                    readOnly={!editable}
-                    maxLength={POST_TEXT_CAPS.calloutTitle}
-                    placeholder={t("titlePlaceholder")}
-                    aria-label={t("title")}
-                    onChange={(event) => updateAttributes({ title: event.target.value })}
-                    className="h-7 min-w-0 flex-1 rounded-md bg-transparent px-1 font-semibold text-body outline-none placeholder:font-normal placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring"
-                />
+                {(title !== "" || editable) && (
+                    <input
+                        type="text"
+                        dir="auto"
+                        value={title}
+                        readOnly={!editable}
+                        maxLength={POST_TEXT_CAPS.calloutTitle}
+                        placeholder={t("titlePlaceholder")}
+                        aria-label={t("title")}
+                        onChange={(event) => updateAttributes({ title: event.target.value })}
+                        className={cn(INLINE_FIELD, "h-7 font-semibold text-body placeholder:font-normal")}
+                    />
+                )}
+                {editable && (
+                    <div className="hidden shrink-0 group-data-[active]/block:block">
+                        <SegmentedControl
+                            aria-label={t("tone")}
+                            value={tone}
+                            onValueChange={(value: string) => {
+                                if (isOneOf(CALLOUT_TONES, value)) updateAttributes({ tone: value });
+                            }}
+                        >
+                            {CALLOUT_TONES.map((value) => {
+                                const ToneIcon = TONE_ICON[value];
+                                return (
+                                    <SegmentedControlItem key={value} value={value}>
+                                        <ToneIcon aria-hidden="true" className={CALLOUT_TONE_CLASS[value].icon} />
+                                        {t(`tones.${value}`)}
+                                    </SegmentedControlItem>
+                                );
+                            })}
+                        </SegmentedControl>
+                    </div>
+                )}
             </div>
             <NodeViewContent className="[&>:first-child]:mt-0 [&>:last-child]:mb-0" />
-        </NodeViewWrapper>
+        </BlockShell>
     );
 }

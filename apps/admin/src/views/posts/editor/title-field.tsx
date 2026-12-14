@@ -11,7 +11,7 @@ export interface TitleFieldHandle {
 }
 
 /**
- * The post title over the canvas (blog spec §5.3): an auto-growing `textarea` at 28px that never
+ * The post title, the document's first line (blog spec §5.3): a borderless, auto-growing `textarea` at 32px that never
  * holds a line break. Enter moves the caret into the body (⌘⏎ is left to the publish shortcut); a pasted line break becomes a space. The
  * placeholder title of a fresh post is selected on first focus, so typing replaces it.
  */
@@ -66,7 +66,7 @@ export function TitleField({
             placeholder={t("titlePlaceholder")}
             aria-label={t("titleLabel")}
             className={cn(
-                "w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-semibold text-[28px] text-foreground leading-tight outline-none placeholder:text-muted-foreground",
+                "w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-semibold text-[2rem] text-foreground-heading leading-[1.4] outline-none placeholder:text-faint",
                 "focus-visible:outline-none",
             )}
             onFocus={(event) => {

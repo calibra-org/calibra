@@ -6628,7 +6628,8 @@
                 "collectionsLoading": "Loading…",
                 "collectionMissing": "Collection {id} (not found)",
                 "noCollections": "You have no collections yet.",
-                "limit": "Products shown"
+                "limit": "Products shown",
+                "collectionPreview": "{count} products from “{name}”"
             },
             "quote": {
                 "cite": "Quote source",

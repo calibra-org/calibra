@@ -62,6 +62,11 @@ export interface PostBodyEditorHandle {
     scrollToBlock: (index: number) => void;
     /** Turns focus mode's dimming on or off (`Mod+Shift+F` in the text does the same). */
     setFocusMode: (on: boolean) => void;
+    /**
+     * A click in the empty canvas under the text: the caret goes to the end to keep writing, in the
+     * last line when it is an empty paragraph, else in a new paragraph after the last block.
+     */
+    continueAtEnd: () => void;
 }
 
 export interface PostBodyEditorProps {
@@ -90,6 +95,10 @@ export interface PostBodyEditorProps {
     onFocusModeChange?: (on: boolean) => void;
     /** How many images are still uploading or importing changed (the screen holds publish, preview and leave on it). */
     onUploadsChange?: (count: number) => void;
+    /** Where the slim formatting bar renders (the screen's sticky bar above the title); without it the bar sticks above the text. */
+    toolbarHost?: HTMLElement | null;
+    /** Where the word count and reading time render (the screen header's meta line). */
+    footerHost?: HTMLElement | null;
 }
 
 /** The server's caps on an image's alt text and caption (a library alt text may run to 512). */
@@ -144,7 +153,9 @@ function galleryPicks(selection: AdminMedia | AdminMedia[]) {
  * shortcuts, `Alt+Shift+↑/↓` moves a block and `Mod+Shift+F` dims all but the block being
  * written. A paste from Google Docs, Word or a web page is cleaned, its remote images imported into
  * the media library and its Arabic letters and digits fixed (`paste.ts`); «اصلاح نگارش فارسی» in the
- * toolbar's «بیشتر» runs the whole typography fixer. The footer adds the reading time to the word count.
+ * toolbar's «بیشتر» runs the whole typography fixer. It is the frame's `document` variant: no box, the
+ * text sits on the page; the slim toolbar and the counts (with the reading time) render where the
+ * screen puts them.
  *
  * Loaded lazily through `LazyPostBodyEditor` (`components/ui/lazy-post-editor.tsx`); nothing in the
  * editor screen imports tiptap.
@@ -160,6 +171,8 @@ export function PostBodyEditor({
     minHeightClass = "min-h-96",
     onFocusModeChange,
     onUploadsChange,
+    toolbarHost,
+    footerHost,
 }: PostBodyEditorProps) {
     const t = useTranslations("RichTextEditor");
     const locale = useLocale() as "fa" | "en";
@@ -336,6 +349,16 @@ export function PostBodyEditor({
             },
             setFocusMode: (on) => {
                 if (editor !== null && !editor.isDestroyed) setFocusDim(editor.view, on);
+            },
+            continueAtEnd: () => {
+                if (editor === null || editor.isDestroyed || !editor.isEditable) return;
+                const last = editor.state.doc.lastChild;
+                const endsEmpty = last?.type.name === "paragraph" && last.content.size === 0;
+                if (endsEmpty) {
+                    editor.commands.focus("end");
+                    return;
+                }
+                editor.chain().insertContentAt(editor.state.doc.content.size, { type: "paragraph" }).focus("end").run();
             },
         }),
         [editor, fixTypography],
@@ -517,6 +540,9 @@ export function PostBodyEditor({
                 readOnly={readOnly}
                 toolbarCollapsed={focusMode}
                 overlay={overlay}
+                variant="document"
+                toolbarHost={toolbarHost}
+                footerHost={footerHost}
             />
             <OverlayTarget target={embedJob} identity={(job) => job.key}>
                 {(job, { open }) => (

@@ -8,7 +8,7 @@ import {
     type ProductGridColumns,
     type ProductGridSource,
 } from "@raayti/composer/post";
-import { mergeAttributes, Node, NodeViewWrapper, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
+import { mergeAttributes, Node, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo } from "react";
@@ -16,12 +16,13 @@ import { useId, useMemo } from "react";
 import { ProductPicker } from "#/components/business/product-picker";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
-import { AlertTriangle, LayoutGrid } from "#/icons";
+import { AlertTriangle } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useCollections } from "#/lib/queries/marketing";
-import { useProductPickerRows } from "#/lib/queries/product-picker";
+import { type PickerRowState, useProductPickerRows } from "#/lib/queries/product-picker";
 import { cn } from "#/lib/utils";
 
+import { BlockShell, INLINE_FIELD, ToolbarDivider } from "./block-shell";
 import { productWarning } from "./product-card";
 import {
     gridHasRoom,
@@ -33,6 +34,7 @@ import {
     readId,
     readProductIds,
 } from "./product-grid-model";
+import { ProductTile, ProductTileSlot } from "./product-preview";
 
 /** The limits a collection grid offers (2–8). */
 const LIMITS = Array.from({ length: POST_GRID_MAX - POST_GRID_MIN + 1 }, (_, index) => String(POST_GRID_MIN + index));
@@ -107,10 +109,17 @@ export function insertProductGrid(editor: Editor): boolean {
     return editor.chain().focus().insertContent({ type: "productGrid" }).run();
 }
 
+/** The grid's columns on the canvas, as the storefront lays them out on a wide screen. */
+const PREVIEW_COLUMNS: Record<ProductGridColumns, string> = {
+    2: "grid-cols-2",
+    3: "grid-cols-3",
+    4: "grid-cols-4",
+};
+
 function ProductGridView({ node, updateAttributes, editor, selected }: ReactNodeViewProps) {
     const t = useTranslations("RichTextEditor.blocks.productGrid");
     const locale = useLocale() as "fa" | "en";
-    const ids = { title: useId(), picker: useId(), collection: useId(), limit: useId() };
+    const ids = { picker: useId(), collection: useId(), limit: useId() };
     const source = readGridSource(node.attrs.source);
     const productIds = useMemo(() => readProductIds(node.attrs.product_ids), [node.attrs.product_ids]);
     const collectionId = readId(node.attrs.collection_id);
@@ -122,64 +131,45 @@ function ProductGridView({ node, updateAttributes, editor, selected }: ReactNode
     const rows = useProductPickerRows(source === "manual" ? productIds : []);
     const unpublished = rows.filter((row) => productWarning(row) !== null);
     const number = (value: number) => formatNumber(value, locale);
+    const empty = source === "manual" ? productIds.length === 0 : collectionId === null;
 
     return (
-        <NodeViewWrapper
-            className={cn(
-                "my-3 flex flex-col gap-3 rounded-md border border-border bg-inset p-3",
-                selected && "outline-2 outline-selected-edge outline-offset-2",
-            )}
-        >
-            <div contentEditable={false} className="flex flex-wrap items-center gap-2">
-                <span data-drag-handle="" className="flex min-w-0 flex-1 items-center gap-2 font-medium text-ui">
-                    <LayoutGrid aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                    {t("label")}
-                </span>
-                <SegmentedControl
-                    aria-label={t("source")}
-                    value={source}
-                    disabled={!editable}
-                    onValueChange={(next: ProductGridSource) => updateAttributes({ source: next })}
-                >
-                    <SegmentedControlItem value="manual">{t("manual")}</SegmentedControlItem>
-                    <SegmentedControlItem value="collection">{t("collection")}</SegmentedControlItem>
-                </SegmentedControl>
-                <SegmentedControl
-                    aria-label={t("columns")}
-                    value={String(columns)}
-                    disabled={!editable}
-                    onValueChange={(next: string) => updateAttributes({ columns: Number(next) as ProductGridColumns })}
-                >
-                    {(["2", "3", "4"] as const).map((value) => (
-                        <SegmentedControlItem key={value} value={value}>
-                            {t("columnsCount", { count: number(Number(value)) })}
-                        </SegmentedControlItem>
-                    ))}
-                </SegmentedControl>
-            </div>
-            <div contentEditable={false} className="flex flex-col gap-1">
-                <label htmlFor={ids.title} className="font-medium text-meta">
-                    {t("title")}
-                </label>
-                <input
-                    id={ids.title}
-                    type="text"
-                    dir="auto"
-                    value={title}
-                    readOnly={!editable}
-                    maxLength={POST_TEXT_CAPS.gridTitle}
-                    placeholder={t("titlePlaceholder")}
-                    onChange={(event) => updateAttributes({ title: event.target.value })}
-                    className="h-9 rounded-md border border-input bg-field px-3 text-ui outline-none placeholder:text-faint focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-focus-halo"
-                />
-            </div>
-            <div contentEditable={false}>
-                {source === "manual" ? (
+        <BlockShell
+            as="section"
+            selected={selected}
+            editable={editable}
+            label={t("label")}
+            toolbar={
+                <>
+                    <SegmentedControl
+                        aria-label={t("source")}
+                        value={source}
+                        onValueChange={(next: ProductGridSource) => updateAttributes({ source: next })}
+                    >
+                        <SegmentedControlItem value="manual">{t("manual")}</SegmentedControlItem>
+                        <SegmentedControlItem value="collection">{t("collection")}</SegmentedControlItem>
+                    </SegmentedControl>
+                    <ToolbarDivider />
+                    <SegmentedControl
+                        aria-label={t("columns")}
+                        value={String(columns)}
+                        onValueChange={(next: string) => updateAttributes({ columns: Number(next) as ProductGridColumns })}
+                    >
+                        {(["2", "3", "4"] as const).map((value) => (
+                            <SegmentedControlItem key={value} value={value}>
+                                {t("columnsCount", { count: number(Number(value)) })}
+                            </SegmentedControlItem>
+                        ))}
+                    </SegmentedControl>
+                </>
+            }
+            trayAlways={empty}
+            tray={
+                source === "manual" ? (
                     <ProductPicker
                         id={ids.picker}
                         value={productIds}
                         display="sortable"
-                        disabled={!editable}
                         aria-label={t("products")}
                         placeholder={t("addProducts", { max: number(POST_GRID_MAX) })}
                         unavailable={(product) =>
@@ -198,10 +188,31 @@ function ProductGridView({ node, updateAttributes, editor, selected }: ReactNode
                         onCollection={(id) => updateAttributes({ collection_id: id })}
                         onLimit={(next) => updateAttributes({ limit: next })}
                     />
+                )
+            }
+        >
+            <div contentEditable={false} data-drag-handle="" className="flex flex-col gap-3">
+                {(title !== "" || editable) && (
+                    <input
+                        type="text"
+                        dir="auto"
+                        value={title}
+                        readOnly={!editable}
+                        maxLength={POST_TEXT_CAPS.gridTitle}
+                        placeholder={t("titlePlaceholder")}
+                        aria-label={t("title")}
+                        onChange={(event) => updateAttributes({ title: event.target.value })}
+                        className={cn(
+                            INLINE_FIELD,
+                            "h-8 font-semibold text-foreground-heading text-heading placeholder:font-normal",
+                            title === "" && "hidden group-data-[active]/block:block",
+                        )}
+                    />
                 )}
+                <GridPreview source={source} rows={rows} limit={limit} columns={columns} collectionId={collectionId} />
             </div>
             {(problem !== null || unpublished.length > 0) && (
-                <div contentEditable={false} className="flex flex-col gap-1 text-meta">
+                <div contentEditable={false} className="mt-2 flex flex-col gap-1 text-meta">
                     {problem !== null && (
                         <p className="flex items-center gap-1.5 text-warning">
                             <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
@@ -216,7 +227,51 @@ function ProductGridView({ node, updateAttributes, editor, selected }: ReactNode
                     )}
                 </div>
             )}
-        </NodeViewWrapper>
+        </BlockShell>
+    );
+}
+
+/**
+ * The grid as the shopper sees it: the picked products' tiles, or (a collection's grid, filled on
+ * the storefront) as many empty tiles as it will show under the collection's name. Nothing picked
+ * yet: two empty tiles hold the shape.
+ */
+function GridPreview({
+    source,
+    rows,
+    limit,
+    columns,
+    collectionId,
+}: {
+    source: ProductGridSource;
+    rows: PickerRowState[];
+    limit: number;
+    columns: ProductGridColumns;
+    collectionId: number | null;
+}) {
+    const t = useTranslations("RichTextEditor.blocks.productGrid");
+    const slots = source === "manual" ? Math.max(0, POST_GRID_MIN - rows.length) : limit;
+    return (
+        <div className="flex flex-col gap-2">
+            {source === "collection" && collectionId !== null && <CollectionLine id={collectionId} limit={limit} />}
+            <ul aria-label={t("label")} className={cn("grid gap-2", PREVIEW_COLUMNS[columns])}>
+                {source === "manual" && rows.map((row, index) => <ProductTile key={`${row.id}-${index}`} row={row} />)}
+                {Array.from({ length: slots }, (_, index) => (
+                    <ProductTileSlot key={`slot-${index}`} />
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+/** «۴ محصول از مجموعهٔ «…»» over a collection grid's empty tiles. */
+function CollectionLine({ id, limit }: { id: number; limit: number }) {
+    const t = useTranslations("RichTextEditor.blocks.productGrid");
+    const locale = useLocale() as "fa" | "en";
+    const name = useCollections().data?.find((row) => row.id === id)?.title;
+    if (name === undefined) return null;
+    return (
+        <p className="text-meta text-muted-foreground">{t("collectionPreview", { count: formatNumber(limit, locale), name })}</p>
     );
 }
 

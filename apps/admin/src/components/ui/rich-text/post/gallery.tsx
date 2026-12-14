@@ -8,7 +8,7 @@ import {
     POST_TEXT_CAPS,
 } from "@raayti/composer/post";
 import { OverlayTarget } from "@raayti/panel-kit/motion";
-import { mergeAttributes, Node, NodeViewWrapper, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
+import { mergeAttributes, Node, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useId, useState } from "react";
@@ -20,10 +20,11 @@ import { useRichTextUi } from "#/components/ui/rich-text/core/context";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { SortableHandle, SortableList, useSortableItem } from "#/components/ui/sortable-list";
 import { Textarea } from "#/components/ui/textarea";
-import { AlertTriangle, ImageIcon, Images, Pencil, Plus, X } from "#/icons";
+import { AlertTriangle, ImageIcon, Pencil, Plus, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
+import { BlockShell, ToolbarDivider } from "./block-shell";
 import { usePostBlocksUi } from "./blocks-ui";
 import {
     type GalleryAction,
@@ -144,55 +145,55 @@ function GalleryView({ node, updateAttributes, editor, selected, getPos }: React
         item.alt.trim() === "" ? t("item", { index: formatNumber(items.indexOf(item) + 1, locale) }) : item.alt;
 
     return (
-        <NodeViewWrapper
-            className={cn(
-                "my-3 flex flex-col gap-3 rounded-md border border-border bg-inset p-3",
-                selected && "outline-2 outline-selected-edge outline-offset-2",
-            )}
-        >
-            <div contentEditable={false} className="flex flex-wrap items-center gap-2">
-                <span data-drag-handle="" className="flex min-w-0 flex-1 items-center gap-2 font-medium text-ui">
-                    <Images aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                    {t("label")}
-                    <span className="text-meta text-muted-foreground tabular-nums">
+        <BlockShell
+            as="figure"
+            selected={selected}
+            editable={editable}
+            label={t("label")}
+            toolbar={
+                <>
+                    <span className="px-1.5 text-meta text-muted-foreground tabular-nums">
                         {t("count", {
                             count: items.length,
                             formatted: formatNumber(items.length, locale),
                             max: formatNumber(POST_MAX_GALLERY_ITEMS, locale),
                         })}
                     </span>
-                </span>
-                <SegmentedControl
-                    aria-label={t("layout")}
-                    value={layout}
-                    disabled={!editable}
-                    onValueChange={(next: GalleryLayout) => updateAttributes({ layout: next })}
-                >
-                    <SegmentedControlItem value="grid">{t("grid")}</SegmentedControlItem>
-                    <SegmentedControlItem value="carousel">{t("carousel")}</SegmentedControlItem>
-                </SegmentedControl>
-                {layout === "grid" && (
+                    <ToolbarDivider />
                     <SegmentedControl
-                        aria-label={t("columns")}
-                        value={String(columns)}
-                        disabled={!editable}
-                        onValueChange={(next: string) => updateAttributes({ columns: Number(next) as GalleryColumns })}
+                        aria-label={t("layout")}
+                        value={layout}
+                        onValueChange={(next: GalleryLayout) => updateAttributes({ layout: next })}
                     >
-                        <SegmentedControlItem value="2">
-                            {t("columnsCount", { count: formatNumber(2, locale) })}
-                        </SegmentedControlItem>
-                        <SegmentedControlItem value="3">
-                            {t("columnsCount", { count: formatNumber(3, locale) })}
-                        </SegmentedControlItem>
+                        <SegmentedControlItem value="grid">{t("grid")}</SegmentedControlItem>
+                        <SegmentedControlItem value="carousel">{t("carousel")}</SegmentedControlItem>
                     </SegmentedControl>
-                )}
-                {editable && items.length < POST_MAX_GALLERY_ITEMS && (
-                    <Button type="button" size="sm" onClick={addImages}>
-                        <Plus aria-hidden="true" />
-                        {t("add")}
-                    </Button>
-                )}
-            </div>
+                    {layout === "grid" && (
+                        <SegmentedControl
+                            aria-label={t("columns")}
+                            value={String(columns)}
+                            onValueChange={(next: string) => updateAttributes({ columns: Number(next) as GalleryColumns })}
+                        >
+                            <SegmentedControlItem value="2">
+                                {t("columnsCount", { count: formatNumber(2, locale) })}
+                            </SegmentedControlItem>
+                            <SegmentedControlItem value="3">
+                                {t("columnsCount", { count: formatNumber(3, locale) })}
+                            </SegmentedControlItem>
+                        </SegmentedControl>
+                    )}
+                    {items.length < POST_MAX_GALLERY_ITEMS && (
+                        <>
+                            <ToolbarDivider />
+                            <Button type="button" variant="ghost" size="sm" onClick={addImages}>
+                                <Plus aria-hidden="true" />
+                                {t("add")}
+                            </Button>
+                        </>
+                    )}
+                </>
+            }
+        >
             <div contentEditable={false}>
                 <SortableList
                     id={`post-gallery-${listId}`}
@@ -223,7 +224,7 @@ function GalleryView({ node, updateAttributes, editor, selected, getPos }: React
                 </SortableList>
             </div>
             {(problem !== null || missingAlt > 0) && (
-                <div contentEditable={false} className="flex flex-col gap-1 text-meta">
+                <div contentEditable={false} className="mt-2 flex flex-col gap-1 text-meta">
                     {problem === "tooFew" && (
                         <p className="flex items-center gap-1.5 text-warning">
                             <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
@@ -252,7 +253,7 @@ function GalleryView({ node, updateAttributes, editor, selected, getPos }: React
                     />
                 )}
             </OverlayTarget>
-        </NodeViewWrapper>
+        </BlockShell>
     );
 }
 
@@ -294,7 +295,7 @@ function GalleryTile({ item, name, src, editable, onEdit, onRemove }: GalleryTil
                 {!isDragging && (
                     <>
                         {editable && (
-                            <div className="absolute end-1.5 top-1.5 flex items-center gap-1">
+                            <div className="absolute start-1.5 top-1.5 flex items-center gap-1 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/tile:opacity-100 group-data-[active]/block:opacity-100 motion-reduce:transition-none">
                                 <SortableHandle
                                     {...handle}
                                     className="size-6 rounded-md bg-background/90 text-muted-foreground shadow-xs hover:bg-background"

@@ -1,20 +1,20 @@
 "use client";
 
 import { POST_DEFAULTS, POST_TEXT_CAPS, type ProductCardLayout } from "@raayti/composer/post";
-import { mergeAttributes, Node, NodeViewWrapper, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
+import { mergeAttributes, Node, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { useTranslations } from "next-intl";
 import { useId, useMemo } from "react";
 
 import { ProductPicker } from "#/components/business/product-picker";
-import { ProductRowBody, ProductThumb, SkeletonRowBody } from "#/components/business/product-picker/product-row";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { AlertTriangle, ShoppingBag } from "#/icons";
-import type { PickerProduct } from "#/lib/products/product-picker";
 import { type PickerRowState, useProductPickerRows } from "#/lib/queries/product-picker";
 import { cn } from "#/lib/utils";
 
+import { BlockShell, INLINE_FIELD } from "./block-shell";
 import { readCardLayout, readId } from "./product-grid-model";
+import { ProductCardPreview } from "./product-preview";
 
 /**
  * One product, shown with its live price and stock on the storefront («کارت محصول»): an atom that
@@ -74,29 +74,9 @@ export function productWarning(row: PickerRowState | undefined): "missing" | "un
     return row.row.status === "publish" ? null : "unpublished";
 }
 
-/** The product's row in the card view (the picker's row: thumbnail, name, facts, price, stock). */
-export function ProductPreviewRow({ row, compact = false }: { row: PickerRowState; compact?: boolean }) {
-    const t = useTranslations("ProductPicker");
-    let body;
-    if (row.status === "loading") body = <SkeletonRowBody />;
-    else if (row.status === "missing") {
-        body = (
-            <>
-                <ProductThumb src={null} />
-                <span className="min-w-0 flex-1 text-muted-foreground text-ui">{t("missing", { id: String(row.id) })}</span>
-            </>
-        );
-    } else body = <ProductRowBody product={row.row as PickerProduct} />;
-    return (
-        <div className={cn("flex items-center gap-3 rounded-md border border-border bg-card px-2", compact ? "h-14" : "h-16")}>
-            {body}
-        </div>
-    );
-}
-
 function ProductCardView({ node, updateAttributes, editor, selected }: ReactNodeViewProps) {
     const t = useTranslations("RichTextEditor.blocks.productCard");
-    const ids = { picker: useId(), note: useId() };
+    const ids = { picker: useId() };
     const productId = readId(node.attrs.product_id);
     const layout = readCardLayout(node.attrs.layout);
     const note = (node.attrs.note as string) ?? "";
@@ -106,66 +86,75 @@ function ProductCardView({ node, updateAttributes, editor, selected }: ReactNode
     const row = rows[0];
     const warning = productWarning(row);
 
+    const picker = (
+        <ProductPicker
+            id={ids.picker}
+            value={value}
+            multiple={false}
+            display="none"
+            placeholder={productId === null ? t("pick") : t("change")}
+            onChange={(next) => {
+                if (next[0] !== undefined) updateAttributes({ product_id: next[0] });
+            }}
+        />
+    );
+
     return (
-        <NodeViewWrapper
-            className={cn(
-                "my-3 flex flex-col gap-2 rounded-md border border-border bg-inset p-3",
-                selected && "outline-2 outline-selected-edge outline-offset-2",
-            )}
-        >
-            <div contentEditable={false} data-drag-handle="" className="flex items-center gap-2 font-medium text-ui">
-                <ShoppingBag aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                {t("label")}
-            </div>
-            <div contentEditable={false} className="flex flex-col gap-2">
-                {row !== undefined && <ProductPreviewRow row={row} compact={layout === "compact"} />}
-                {warning !== null && (
-                    <p className="flex items-center gap-1.5 text-meta text-warning">
-                        <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
-                        {t(warning)}
-                    </p>
-                )}
-                {editable && (
-                    <ProductPicker
-                        id={ids.picker}
-                        value={value}
-                        multiple={false}
-                        display="none"
-                        placeholder={productId === null ? t("pick") : t("change")}
-                        onChange={(next) => {
-                            if (next[0] !== undefined) updateAttributes({ product_id: next[0] });
-                        }}
-                    />
-                )}
-                {productId === null && <p className="text-meta text-muted-foreground">{t("empty")}</p>}
-            </div>
-            <div contentEditable={false} className="flex flex-wrap items-end gap-2">
-                <div className="flex min-w-48 flex-1 flex-col gap-1">
-                    <label htmlFor={ids.note} className="font-medium text-meta">
-                        {t("note")}
-                    </label>
-                    <input
-                        id={ids.note}
-                        type="text"
-                        dir="auto"
-                        value={note}
-                        readOnly={!editable}
-                        maxLength={POST_TEXT_CAPS.productNote}
-                        placeholder={t("notePlaceholder")}
-                        onChange={(event) => updateAttributes({ note: event.target.value })}
-                        className="h-9 rounded-md border border-input bg-field px-3 text-ui outline-none placeholder:text-faint focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-focus-halo"
-                    />
-                </div>
+        <BlockShell
+            selected={selected}
+            editable={editable}
+            label={t("label")}
+            toolbar={
                 <SegmentedControl
                     aria-label={t("layout")}
                     value={layout}
-                    disabled={!editable}
                     onValueChange={(next: ProductCardLayout) => updateAttributes({ layout: next })}
                 >
                     <SegmentedControlItem value="horizontal">{t("horizontal")}</SegmentedControlItem>
                     <SegmentedControlItem value="compact">{t("compact")}</SegmentedControlItem>
                 </SegmentedControl>
-            </div>
-        </NodeViewWrapper>
+            }
+            tray={productId === null ? undefined : picker}
+        >
+            {row === undefined ? (
+                <div
+                    contentEditable={false}
+                    data-drag-handle=""
+                    className="flex flex-col gap-3 rounded-lg border border-border border-dashed p-4"
+                >
+                    <p className="flex items-center gap-2 text-muted-foreground text-ui">
+                        <ShoppingBag aria-hidden="true" className="size-4 shrink-0" />
+                        {t("empty")}
+                    </p>
+                    {editable && picker}
+                </div>
+            ) : (
+                <ProductCardPreview row={row} layout={layout}>
+                    {(note !== "" || editable) && (
+                        <input
+                            type="text"
+                            dir="auto"
+                            value={note}
+                            readOnly={!editable}
+                            maxLength={POST_TEXT_CAPS.productNote}
+                            placeholder={t("notePlaceholder")}
+                            aria-label={t("note")}
+                            onChange={(event) => updateAttributes({ note: event.target.value })}
+                            className={cn(
+                                INLINE_FIELD,
+                                "mt-3 h-8 border-border-subtle border-t pt-2 text-muted-foreground text-ui",
+                                note === "" && "hidden group-data-[active]/block:block",
+                            )}
+                        />
+                    )}
+                </ProductCardPreview>
+            )}
+            {warning !== null && (
+                <p contentEditable={false} className="mt-2 flex items-center gap-1.5 text-meta text-warning">
+                    <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
+                    {t(warning)}
+                </p>
+            )}
+        </BlockShell>
     );
 }

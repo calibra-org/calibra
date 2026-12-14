@@ -4,7 +4,7 @@ import type { PostDocument } from "@raayti/composer/post";
 import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { contentDirection, displayLocalized, readLocalized, useEditingLocale } from "#/components/localized";
@@ -68,6 +68,7 @@ import { useTeamMembers } from "#/lib/queries/team";
 import { routes } from "#/lib/routes";
 import { useCan, useShopSlug } from "#/lib/shop/shop-context";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
+import { cn } from "#/lib/utils";
 import { PostStatus } from "#/views/posts/shared/post-status";
 import { usePostActions } from "#/views/posts/shared/use-post-actions";
 
@@ -100,6 +101,34 @@ function isFocusShortcut(event: KeyboardEvent): boolean {
         (event.code === "KeyF" || event.key.toLowerCase() === "f")
     );
 }
+
+/**
+ * The post canvas: the main column is the document itself, with no box. It fills the viewport under
+ * the header (so a press anywhere below the text keeps writing) and sets the reading measure the
+ * title, the body and the formatting bar share (`--doc-measure`, read by the editor frame too).
+ */
+const CANVAS = "flex min-h-[calc(100dvh-var(--record-header-height,5rem)-4.5rem)] flex-col [--doc-measure:44rem]";
+
+/**
+ * The slim formatting bar the body editor renders its toolbar into: sticky under the record header
+ * (whose sticky offset counts from `<main>`'s padding), a hairline under it, and gone while the
+ * toolbar is (focus mode).
+ */
+const TOOLBAR_BAR = cn(
+    "sticky top-[calc(var(--record-header-height,1rem)-1rem)] z-10 min-h-11 md:top-[calc(var(--record-header-height,1.25rem)-1.25rem)]",
+    "border-border-subtle border-b bg-background md:ps-14 md:pe-6 has-[>.hidden]:hidden",
+);
+
+/**
+ * The reading column, centred in the main column. From `md` its start holds the block gutter's room
+ * (the body's text hangs it into this margin) so the title and the text share one edge; below `md`
+ * the body keeps that room inside and the title steps in to match.
+ */
+const READING_COLUMN =
+    "mx-auto flex w-full max-w-[calc(var(--doc-measure)+5rem)] flex-1 flex-col pt-10 md:ps-14 md:pe-6 md:pt-14";
+
+/** Focus mode from `xl`: the outline in the margin, the reading column in the middle. */
+const FOCUS_GRID = "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,calc(var(--doc-measure)+5rem))_minmax(0,1fr)] xl:gap-6";
 
 /**
  * Hides the inspector column: in focus mode at every width (below `xl` it would otherwise stack
@@ -350,6 +379,9 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     const [inspectorOpen, setInspectorOpen] = useState(true);
     /** Focus mode: the body dims all but the block being written, the inspector steps aside, the outline floats. */
     const [focusMode, setFocusMode] = useState(false);
+    /** The canvas's sticky formatting bar and the header's meta line: the body editor renders its toolbar and counts into them. */
+    const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
+    const [countsHost, setCountsHost] = useState<HTMLSpanElement | null>(null);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const versions = postVersionsSheet.useSheet();
     const [inspectorTab, setInspectorTab] = useState<"post" | "seo">("post");
@@ -526,6 +558,12 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     };
     const jumpTo = useCallback((block: number) => editorRef.current?.scrollToBlock(block), []);
     const focusTitle = useCallback(() => titleFieldRef.current?.focus("end"), []);
+    /** A press in the empty canvas under the text keeps writing at the end (the click must not land on nothing). */
+    const continueAtEnd = (event: MouseEvent) => {
+        if (trashed || event.button !== 0) return;
+        event.preventDefault();
+        editorRef.current?.continueAtEnd();
+    };
     const fixTypography = useCallback(() => {
         editorRef.current?.fixTypography();
     }, []);
@@ -737,9 +775,14 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                         />
                     ),
                     subtitle: (
-                        <span className="inline-flex flex-wrap items-center gap-2">
+                        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
                             <bdi dir="ltr">{postPath(post.slug)}</bdi>
                             {trashed ? null : <SaveStatePill state={autosave.state} onRetry={autosave.retry} />}
+                            <span
+                                ref={setCountsHost}
+                                className="inline-flex flex-wrap items-center gap-x-3 text-faint empty:hidden [&>*]:whitespace-nowrap"
+                                data-testid="post-counts"
+                            />
                         </span>
                     ),
                     overflow: <RecordOverflowMenu items={overflow} />,
@@ -815,46 +858,57 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                 banner={banner}
                 lead={<PostStatusCard post={post} access={access} />}
                 main={
-                    <div
-                        className={
-                            focusMode ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,42rem)_minmax(0,1fr)] xl:gap-6" : undefined
-                        }
-                    >
-                        {focusMode ? (
-                            <aside className="hidden xl:block" aria-label={t("outline.title")}>
-                                <div className="sticky top-[calc(var(--record-header-height,4rem)+1rem)] flex max-h-[70vh] flex-col gap-2 overflow-y-auto">
-                                    <span className="px-1.5 font-medium text-muted-foreground text-meta">
-                                        {t("outline.title")}
-                                    </span>
-                                    <PostOutline headings={headings} onJump={jumpTo} />
+                    <div data-slot="post-canvas" className={CANVAS}>
+                        <div ref={setToolbarHost} className={TOOLBAR_BAR} data-testid="post-toolbar-bar" />
+                        <div className={cn("flex flex-1 flex-col", focusMode && FOCUS_GRID)}>
+                            {focusMode ? (
+                                <aside className="hidden xl:block" aria-label={t("outline.title")}>
+                                    <div className="sticky top-[calc(var(--record-header-height,4rem)+1rem)] mt-14 flex max-h-[70vh] flex-col gap-2 overflow-y-auto">
+                                        <span className="px-1.5 font-medium text-muted-foreground text-meta">
+                                            {t("outline.title")}
+                                        </span>
+                                        <PostOutline headings={headings} onJump={jumpTo} />
+                                    </div>
+                                </aside>
+                            ) : null}
+                            <div className={READING_COLUMN}>
+                                <div className="ps-14 md:ps-0">
+                                    <TitleField
+                                        ref={titleFieldRef}
+                                        value={title}
+                                        dir={dir}
+                                        readOnly={trashed}
+                                        placeholderTitle={placeholderTitle === tp("untitled") ? placeholderTitle : undefined}
+                                        onChange={(next) => {
+                                            setTitle(next);
+                                            markDirty();
+                                        }}
+                                        onEnter={() => editorRef.current?.focus("start")}
+                                    />
                                 </div>
-                            </aside>
-                        ) : null}
-                        <div className="mx-auto flex w-full max-w-[42rem] flex-col gap-4 py-2">
-                            <TitleField
-                                ref={titleFieldRef}
-                                value={title}
-                                dir={dir}
-                                readOnly={trashed}
-                                placeholderTitle={placeholderTitle === tp("untitled") ? placeholderTitle : undefined}
-                                onChange={(next) => {
-                                    setTitle(next);
-                                    markDirty();
-                                }}
-                                onEnter={() => editorRef.current?.focus("start")}
-                            />
-                            <LazyPostBodyEditor
-                                value={bodyValue}
-                                onDirty={onBodyDirty}
-                                onFocusModeChange={setFocusMode}
-                                onUploadsChange={setUploads}
-                                onFocusTitle={focusTitle}
-                                dir={dir}
-                                placeholder={t("bodyPlaceholder")}
-                                readOnly={trashed}
-                                editorRef={editorRef}
-                                minHeightClass="min-h-[28rem]"
-                            />
+                                <div className="mt-6">
+                                    <LazyPostBodyEditor
+                                        value={bodyValue}
+                                        onDirty={onBodyDirty}
+                                        onFocusModeChange={setFocusMode}
+                                        onUploadsChange={setUploads}
+                                        onFocusTitle={focusTitle}
+                                        dir={dir}
+                                        placeholder={t("bodyPlaceholder")}
+                                        readOnly={trashed}
+                                        editorRef={editorRef}
+                                        minHeightClass="min-h-40"
+                                        toolbarHost={toolbarHost}
+                                        footerHost={countsHost}
+                                    />
+                                </div>
+                                <div
+                                    aria-hidden="true"
+                                    className={cn("min-h-32 flex-1", !trashed && "cursor-text")}
+                                    onMouseDown={continueAtEnd}
+                                    data-testid="post-canvas-end"
+                                />
+                            </div>
                         </div>
                     </div>
                 }
