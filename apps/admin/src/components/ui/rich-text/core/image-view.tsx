@@ -28,15 +28,17 @@ export const IMAGE_ALIGN_CLASS: Record<ImageAlign, string> = {
 /**
  * The image node in the editor: the picture at its chosen size and place, its caption, a dimmed
  * preview with a spinner while the file uploads, and a warning chip when it has no alt text (which
- * opens the alt dialog). Selecting it shows the image bubble menu (size, place, replace, remove).
+ * opens the alt dialog while the text is editable). Selecting it shows the image bubble menu (size, place, replace, remove).
  */
-export function ImageView({ node, selected, getPos }: ReactNodeViewProps) {
+export function ImageView({ node, selected, getPos, editor }: ReactNodeViewProps) {
     const t = useTranslations("RichTextEditor");
     const ui = useRichTextUi();
     const attrs = node.attrs as ImageAttrs;
     const src = attrs.src ?? ui?.imageSrc?.(node.attrs) ?? null;
     const uploading = attrs.uploadId !== null;
     const missingAlt = !uploading && (attrs.alt ?? "").trim() === "";
+    /** A read-only text (a trashed post) still shows the warning, but nothing opens from it. */
+    const editable = editor.isEditable;
 
     const editDetails = () => {
         const pos = getPos();
@@ -77,7 +79,13 @@ export function ImageView({ node, selected, getPos }: ReactNodeViewProps) {
                         </span>
                     </output>
                 )}
-                {missingAlt && (
+                {missingAlt && !editable && (
+                    <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-md bg-warning-subtle px-2 py-1 font-medium text-meta text-warning">
+                        <AlertTriangle className="size-3.5" aria-hidden="true" />
+                        {t("imageMissingAlt")}
+                    </span>
+                )}
+                {missingAlt && editable && (
                     <button
                         type="button"
                         contentEditable={false}

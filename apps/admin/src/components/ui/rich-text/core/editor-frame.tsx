@@ -269,7 +269,7 @@ export function EditorFrame({
 
     const openDetails = useCallback(
         (pos: number) => {
-            if (editor === null) return;
+            if (editor === null || !editor.isEditable) return;
             const node = editor.state.doc.nodeAt(pos);
             if (node?.type.name !== "image") return;
             const attrs = node.attrs as ImageAttrs;
@@ -327,7 +327,8 @@ export function EditorFrame({
 
     const submitDetails = (target: DetailsTarget, next: ImageDetails) => {
         setDetails(null);
-        if (editor === null) return;
+        /** ProseMirror applies a transaction from code even when the text is read-only (a trashed post). */
+        if (editor === null || !editor.isEditable) return;
         const attrs = { alt: next.alt, caption: next.caption, size: next.size, align: next.align };
         if (target.mode === "insert") {
             const { media } = target;

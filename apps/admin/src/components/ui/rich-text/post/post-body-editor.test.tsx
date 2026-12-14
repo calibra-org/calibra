@@ -43,7 +43,7 @@ afterEach(() => {
     container.remove();
 });
 
-async function mount(value: PostDocument, onFocusModeChange?: (on: boolean) => void) {
+async function mount(value: PostDocument, onFocusModeChange?: (on: boolean) => void, readOnly = false) {
     const handle = createRef<PostBodyEditorHandle>();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
     await act(async () => {
@@ -55,6 +55,7 @@ async function mount(value: PostDocument, onFocusModeChange?: (on: boolean) => v
                             value={value}
                             onDirty={() => undefined}
                             onFocusModeChange={onFocusModeChange}
+                            readOnly={readOnly}
                             editorRef={handle}
                         />
                     </TestShop>
@@ -103,6 +104,20 @@ describe("PostBodyEditor focus mode", () => {
         await mount(value);
         expect(setOptions.mock.calls.filter(([options]) => options !== undefined && "extensions" in options)).toEqual([]);
         setOptions.mockRestore();
+    });
+
+    it("shows a read-only post's missing-alt warning without a way to edit the image", async () => {
+        const image = { type: "image", attrs: { media_id: 12, alt: "", size: "full", align: "center" } };
+        const chip = () =>
+            [...container.querySelectorAll("figure button, figure span")].find(
+                (element) => element.textContent === fa.RichTextEditor.imageMissingAlt,
+            );
+        await mount({ type: "doc", content: [image, paragraph()] } as PostDocument, undefined, true);
+        expect(chip()?.tagName).toBe("SPAN");
+        act(() => root.unmount());
+        root = createRoot(container);
+        await mount({ type: "doc", content: [image, paragraph()] } as PostDocument);
+        expect(chip()?.tagName).toBe("BUTTON");
     });
 
     it("edits a quote's source under the quote, and an emptied source is not stored", async () => {
