@@ -1,6 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
+import { forgetPostIndex } from "#/lib/blog/proxy-posts";
 import { forgetPageIndex } from "#/lib/content-page/proxy-pages";
 import { MAX_BODY_BYTES, readDelivery } from "#/lib/revalidate/guard";
 import { claimDelivery, releaseDelivery, sharedLedger } from "#/lib/revalidate/shared-ledger";
@@ -85,6 +86,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     /** A whole-shop or page-index bust drops the proxy's cached page index on this replica. */
     if (delivery.tags.some((tag) => tag === `t:${delivery.tenantSlug}` || tag === `t:${delivery.tenantSlug}:pages`)) {
         forgetPageIndex(delivery.tenantSlug);
+    }
+    /** A whole-shop or posts-index bust drops the proxy's cached posts index on this replica. */
+    if (delivery.tags.some((tag) => tag === `t:${delivery.tenantSlug}` || tag === `t:${delivery.tenantSlug}:postindex`)) {
+        forgetPostIndex(delivery.tenantSlug);
     }
     try {
         for (const tag of delivery.tags) revalidateTag(tag, { expire: 0 });

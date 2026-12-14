@@ -1,5 +1,7 @@
 import { PAGE_ID_PATTERN, pageSlugPath, PAGES_SEGMENT } from "@raayti/links";
 
+import { createIndexCache, signedIndexHeader } from "./proxy-index";
+
 /**
  * Content page resolution in the proxy (docs/pages.md §7.1). The bazaar shop layout streams a
  * loading shell, so once a page started rendering it can no longer answer a real 301 or 404. The
@@ -48,18 +50,12 @@ export function pageIndexSignedBody(ref: string): string {
 }
 
 /** The page index signature header for `ref` at `nowSeconds`, or `null` without a secret (Web Crypto: proxy-safe). */
-export async function pageIndexSignature(
+export function pageIndexSignature(
     ref: string,
     nowSeconds: number,
     secret: string | undefined = process.env.STOREFRONT_REVALIDATE_SECRET,
 ): Promise<string | null> {
-    const key = secret?.trim();
-    if (!key) return null;
-    const encoder = new TextEncoder();
-    const hmac = await crypto.subtle.importKey("raw", encoder.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-    const digest = await crypto.subtle.sign("HMAC", hmac, encoder.encode(`${nowSeconds}.${pageIndexSignedBody(ref)}`));
-    const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-    return `t=${nowSeconds},v1=${hex}`;
+    return signedIndexHeader(pageIndexSignedBody(ref), nowSeconds, secret);
 }
 
 /** `Cache-Control` of a slug redirect: browsers keep a bare 301 forever, so a rename-back loops a day at most. */
@@ -155,82 +151,37 @@ export function isPageRequest(pathname: string, locales: readonly string[], defa
     return pageSegment(pathname, locales, defaultLocale) !== null;
 }
 
+export { INDEX_MAX_SHOPS, INDEX_STALE_MS, INDEX_TTL_MS } from "./proxy-index";
+
 /**
- * The proxy's page index cache: one entry per shop, at most {@link INDEX_MAX_SHOPS} shops (least
- * recently used goes first). An entry is fresh for {@link INDEX_TTL_MS}; past that it is refetched,
- * and when the API is down a stale entry keeps serving for up to {@link INDEX_STALE_MS}. A webhook
- * bust of `t:{slug}:pages` or `t:{slug}` drops it on the replica that received it
- * ({@link forgetPageIndex}), and every other replica sees the bust in the shared cache ledger. State
- * lives on `globalThis`: the proxy and the webhook route are separate bundles in one process.
+ * The proxy's page index cache ({@link createIndexCache}): one entry per shop, fresh for a minute,
+ * served stale through an outage, dropped by a `t:{slug}` or `t:{slug}:pages` bust.
  */
-export const INDEX_TTL_MS = 60_000;
-export const INDEX_STALE_MS = 24 * 3_600_000;
-export const INDEX_MAX_SHOPS = 200;
-
-interface IndexSlot {
-    index: PageIndex;
-    at: number;
-}
-
-const G = globalThis as { __raaytiPageIndex?: Map<string, IndexSlot> };
-
-function slots(): Map<string, IndexSlot> {
-    G.__raaytiPageIndex ??= new Map();
-    return G.__raaytiPageIndex;
-}
-
-function ledgerExpiredAt(tags: string[]): number {
-    const ledger = (globalThis as { __raaytiCacheLedger?: { expiredAt(tags: string[]): number } }).__raaytiCacheLedger;
-    return ledger ? ledger.expiredAt(tags) : 0;
-}
+const PAGE_INDEX_CACHE = createIndexCache<PageIndex>("__raaytiPageIndex", "pages");
 
 /** The tags whose bust drops a shop's cached index. */
 export function pageIndexTags(slug: string): string[] {
-    return [`t:${slug}`, `t:${slug}:pages`];
+    return PAGE_INDEX_CACHE.tags(slug);
 }
 
-/**
- * A shop's cached index: `fresh` within the TTL and not busted since, `stale` when it may only be
- * served because the API is down, `undefined` when there is nothing usable.
- */
+/** A shop's cached index (`fresh`, or `stale` for an outage), `undefined` when there is nothing usable. */
 export function cachedPageIndex(slug: string, now: number = Date.now()): { index: PageIndex; fresh: boolean } | undefined {
-    const map = slots();
-    const slot = map.get(slug);
-    if (!slot) return undefined;
-    if (ledgerExpiredAt(pageIndexTags(slug)) > slot.at) {
-        map.delete(slug);
-        return undefined;
-    }
-    const age = now - slot.at;
-    if (age > INDEX_STALE_MS) {
-        map.delete(slug);
-        return undefined;
-    }
-    map.delete(slug);
-    map.set(slug, slot);
-    return { index: slot.index, fresh: age <= INDEX_TTL_MS };
+    return PAGE_INDEX_CACHE.cached(slug, now);
 }
 
-/** Remember a shop's index (the least recently used shop goes past {@link INDEX_MAX_SHOPS}). */
+/** Remember a shop's index. */
 export function rememberPageIndex(slug: string, index: PageIndex, now: number = Date.now()): void {
-    const map = slots();
-    map.delete(slug);
-    map.set(slug, { index, at: now });
-    while (map.size > INDEX_MAX_SHOPS) {
-        const oldest = map.keys().next().value;
-        if (oldest === undefined) break;
-        map.delete(oldest);
-    }
+    PAGE_INDEX_CACHE.remember(slug, index, now);
 }
 
 /** Drop a shop's cached index (the webhook, on a `t:{slug}` or `t:{slug}:pages` bust). */
 export function forgetPageIndex(slug: string): void {
-    slots().delete(slug);
+    PAGE_INDEX_CACHE.forget(slug);
 }
 
 /** Tests only. */
 export function clearPageIndex(): void {
-    slots().clear();
+    PAGE_INDEX_CACHE.clear();
 }
 
 /** Whether a value has the index's shape (the proxy never trusts a body blindly). */
@@ -248,20 +199,12 @@ export function isPageIndex(value: unknown): value is PageIndex {
 
 /**
  * The shop's page index: the cached one while fresh, else `fetchIndex()` (remembered on success),
- * else a stale cached one, else `null` (the proxy answers 503). `fetchIndex` returns `null` on any
- * failure; it is never cached.
+ * else a stale cached one, else `null` (the proxy answers 503).
  */
-export async function loadPageIndex(
+export function loadPageIndex(
     slug: string,
     fetchIndex: () => Promise<PageIndex | null>,
     now: number = Date.now(),
 ): Promise<PageIndex | null> {
-    const cached = cachedPageIndex(slug, now);
-    if (cached?.fresh) return cached.index;
-    const fetched = await fetchIndex();
-    if (fetched !== null) {
-        rememberPageIndex(slug, fetched, now);
-        return fetched;
-    }
-    return cached?.index ?? null;
+    return PAGE_INDEX_CACHE.load(slug, fetchIndex, now);
 }

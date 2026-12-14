@@ -111,6 +111,15 @@ describe("readDelivery", () => {
         });
     });
 
+    it("accepts the blog's tags", () => {
+        const tags = ["t:electro:posts", "t:electro:postindex", "t:electro:postrefs", "t:electro:posttax", "t:electro:post:7"];
+        assert.deepEqual(readDelivery(body({ ...base, tags })), {
+            ok: true,
+            delivery: { tenantSlug: "electro", tags, id: "abcdef12" },
+        });
+        assert.deepEqual(readDelivery(body({ ...base, tags: ["t:electro:post:x"] })), { ok: false, reason: "foreign-tag" });
+    });
+
     it("refuses the whole delivery when one tag is another shop's", () => {
         assert.deepEqual(readDelivery(body({ ...base, tags: ["t:electro:catalog", "t:aurora:catalog"] })), {
             ok: false,

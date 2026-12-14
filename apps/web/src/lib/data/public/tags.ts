@@ -25,14 +25,22 @@ export type TagKind =
     | "pagerefs"
     /** The sitemap (live, indexable pages and their `lastmod`). */
     | "sitemap"
+    /** The blog's post lists (index, archives, pinned) and every post's prev / next / related cards. */
+    | "posts"
+    /** The posts index (slugs, old slugs, archives and their page counts): busted on liveness and slug changes. */
+    | "postindex"
+    /** The refs embedded in post bodies (media, collections, link targets). */
+    | "postrefs"
+    /** The blog's categories and tags (tree, archive headers). */
+    | "posttax"
     /** Every precomputed neighbour list of the shop (recommendations, `docs/recommendations-reference.md`). */
     | "recs";
 
 /**
  * Kind tags scoped to one row (`t:{slug}:product:{id}`, `t:{slug}:page:{id}`: one content page,
- * `t:{slug}:recs:{id}`: one product's neighbour lists).
+ * `t:{slug}:post:{id}`: one blog post, `t:{slug}:recs:{id}`: one product's neighbour lists).
  */
-export type ScopedTagKind = "product" | "reviews" | "page" | "recs";
+export type ScopedTagKind = "product" | "reviews" | "page" | "post" | "recs";
 
 /**
  * Added to an entry that must stay in the replica's own memory (a cached "no such slug"): the shared
@@ -79,11 +87,15 @@ const TAG_KINDS: ReadonlySet<string> = new Set<TagKind>([
     "pages",
     "pagerefs",
     "sitemap",
+    "posts",
+    "postindex",
+    "postrefs",
+    "posttax",
     "recs",
 ]);
 
 /** Every row-scoped kind; their ids are database ids (positive integers). */
-const SCOPED_TAG_KINDS: ReadonlySet<string> = new Set<ScopedTagKind>(["product", "reviews", "page", "recs"]);
+const SCOPED_TAG_KINDS: ReadonlySet<string> = new Set<ScopedTagKind>(["product", "reviews", "page", "post", "recs"]);
 
 /**
  * Whether `tag` is a tag of the shop `slug`: exactly `t:{slug}`, a known kind `t:{slug}:{kind}`, or a

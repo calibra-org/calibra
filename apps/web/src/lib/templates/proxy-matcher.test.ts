@@ -26,6 +26,10 @@ describe("proxy matcher", () => {
         assert.ok(matcherBlock.includes(`"/robots.txt"`));
     });
 
+    it("runs the proxy for the blog's feed (an `.xml` otherwise skipped as a static file)", () => {
+        assert.ok(matcherBlock.includes(`"/blog/feed.xml"`));
+    });
+
     it("still lets real static files skip the proxy", () => {
         assert.match(matcherBlock, /png\|jpe\?g/);
     });

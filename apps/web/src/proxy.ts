@@ -14,6 +14,16 @@ import {
 import { DraftRenderLimiter, EDITOR_SCOPE_COOKIE, scopeKey, verifyEditorScope } from "#/composer/runtime/editor-scope";
 import { guestSignInRedirect, SESSION_COOKIE } from "#/lib/account-gate";
 import {
+    internalPostPath,
+    isPostIndex,
+    loadPostIndex,
+    POST_INDEX_SIGNATURE_HEADER,
+    type PostDecision,
+    type PostIndex,
+    postIndexSignature,
+    resolvePostRequest,
+} from "#/lib/blog/proxy-posts";
+import {
     internalPagePath,
     isPageIndex,
     loadPageIndex,
@@ -114,6 +124,43 @@ async function fetchPageIndex(ref: string): Promise<PageIndex | null> {
     } catch {
         return null;
     }
+}
+
+/**
+ * The shop's posts index (`GET /storefront/posts/index`, live posts and archives with their page
+ * counts), or `null` on any failure (never remembered; the proxy then serves a stale copy or 503).
+ */
+async function fetchPostIndex(ref: string): Promise<PostIndex | null> {
+    const base = (process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL)?.replace(/\/+$/, "");
+    if (!base) return null;
+    try {
+        const signature = await postIndexSignature(ref, Math.floor(Date.now() / 1000));
+        const res = await fetch(`${base}/api/v1/storefront/posts/index`, {
+            headers: {
+                [TENANT_HEADER]: ref,
+                accept: "application/json",
+                ...(signature ? { [POST_INDEX_SIGNATURE_HEADER]: signature } : {}),
+            },
+            cache: "no-store",
+            signal: AbortSignal.timeout(5_000),
+        });
+        if (!res.ok) return null;
+        const body = (await res.json()) as { data?: unknown };
+        return isPostIndex(body.data) ? body.data : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Resolve `/blog/...` before any render (blog spec §7.2). The index is read only when the decision
+ * needs it: the index page, a preview and a malformed segment are decided without it.
+ */
+async function postDecision(request: NextRequest, ref: string, slug: string): Promise<PostDecision> {
+    const input = { pathname: request.nextUrl.pathname, locales: routing.locales, defaultLocale: routing.defaultLocale };
+    const first = resolvePostRequest({ ...input, index: null });
+    if (first.kind !== "unavailable") return first;
+    return resolvePostRequest({ ...input, index: await loadPostIndex(slug, () => fetchPostIndex(ref)) });
 }
 
 /**
@@ -270,7 +317,7 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
     if (template === null) return platformRewrite(request, "misrouted");
 
     /**
-     * `/sitemap.xml` and `/robots.txt` are answered by route handlers outside the locale routing
+     * `/sitemap.xml`, `/robots.txt` and `/blog/feed.xml` are answered by route handlers outside the locale routing
      * (`app/internal/seo/[tenant]/*`), with this shop's tenant headers and the proxy mark.
      */
     const seo = seoRoute(request.nextUrl.pathname);
@@ -306,24 +353,32 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
 
     const frame = canvas;
     const page = await pageDecision(request, frame, ref, outcome.tenant.slug);
-    if (page.kind === "redirect") {
+    const post = page.kind === "pass" ? await postDecision(request, ref, outcome.tenant.slug) : null;
+    const decided = post ?? page;
+    if (decided.kind === "redirect") {
         /**
          * On the shop's own host (the `Host` the tenant was resolved from): behind the edge,
          * `request.url` names the internal one.
          */
-        const response = NextResponse.redirect(new URL(page.location, shopOrigin(request)), 301);
+        const response = NextResponse.redirect(new URL(decided.location, shopOrigin(request)), 301);
         response.headers.set("Cache-Control", REDIRECT_CACHE_CONTROL);
         return withPreviewCookie(response, previewChange);
     }
-    if (page.kind === "unavailable") {
+    if (decided.kind === "unavailable") {
         return new NextResponse(null, {
             status: 503,
             headers: { "Retry-After": UNAVAILABLE_RETRY_AFTER, "Cache-Control": "no-store" },
         });
     }
-    /** A resolved page renders the internal `/{locale}/pages/{id}`; anything else under `/pages/` the 404. */
-    const pagePath = internalPagePath(page, RESERVED_NOT_FOUND_SEGMENT);
-    const pageTarget = pagePath === null ? null : withPathname(request.url, pagePath);
+    /**
+     * A resolved page renders the internal `/{locale}/pages/{id}`, a resolved blog URL its internal
+     * id path; anything else under `/pages/` or `/blog/` the 404.
+     */
+    const contentPath =
+        post === null ? internalPagePath(page, RESERVED_NOT_FOUND_SEGMENT) : internalPostPath(post, RESERVED_NOT_FOUND_SEGMENT);
+    const pageTarget = contentPath === null ? null : withPathname(request.url, contentPath);
+    /** A draft preview is never cached nor indexed, whoever opens it. */
+    const preview = post?.kind === "rewrite" && post.preview;
 
     const ours: Record<string, string> = {
         [TENANT_HEADER]: ref,
@@ -363,6 +418,10 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
         const link = intl.headers.get("link");
         if (link !== null) response.headers.set("link", link);
         for (const cookie of intl.cookies.getAll()) response.cookies.set(cookie);
+        if (preview) {
+            response.headers.set("Cache-Control", "private, no-store");
+            response.headers.set("X-Robots-Tag", "noindex");
+        }
         return withPreviewCookie(response, previewChange);
     }
 
@@ -404,5 +463,7 @@ export const config = {
         /** The shop's sitemap and robots file (`.xml` / `.txt` are otherwise skipped as static files). */
         "/sitemap.xml",
         "/robots.txt",
+        /** The blog's RSS feed (Persian only in v1). */
+        "/blog/feed.xml",
     ],
 };
