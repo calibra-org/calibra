@@ -239,9 +239,14 @@ test.group("Admin post taxonomy", (group) => {
             name: { fa: "خبرها", en: "News" },
             slug: "updates",
             noindex: true,
+            cover_media_id: cover.id,
         });
         same.assertStatus(200);
         assert.equal(await auditCount("post_categories.update"), 1);
+        assert.equal(
+            (same.body() as { data: { updated_at: string } }).data.updated_at,
+            (res.body() as { data: { updated_at: string } }).data.updated_at,
+        );
 
         const stolen = await send(client, staff, "patch", `/api/v1/admin/post-categories/${other.id}`, { slug: "news" });
         stolen.assertStatus(422);

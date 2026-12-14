@@ -429,7 +429,7 @@ export async function updateCategory(
         if (!own) await insertCategorySlug(ctx, Number(category.id), nextSlug);
         category.slug = nextSlug;
     }
-    category.coverMediaId = nextCover;
+    if (nextCover !== before.cover_media_id) category.coverMediaId = nextCover;
     if (input.noindex !== undefined) category.noindex = input.noindex;
     if (category.$isDirty) {
         try {
