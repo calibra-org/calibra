@@ -210,6 +210,8 @@ export interface UseRecordFormOptions<TValues extends FieldValues> {
     canSave?: boolean;
     /** Save even while pristine (a `/new` page whose defaults are already a valid record). */
     savePristine?: boolean;
+    /** Also arm the leave guard while true: unsaved work outside the form (the post editor's autosave queue). */
+    holdLeave?: boolean;
 }
 
 /** {@link RecordFormState} plus what the page needs to wire its `<form>` and leave on its own terms. */
@@ -245,6 +247,7 @@ export function useRecordForm<TValues extends FieldValues>({
     disabledReason,
     canSave: canSaveOption = true,
     savePristine = false,
+    holdLeave = false,
 }: UseRecordFormOptions<TValues>): RecordFormController {
     const t = useTranslations("RecordPage");
     const formId = `record-form-${useId().replace(/:/g, "")}`;
@@ -296,7 +299,7 @@ export function useRecordForm<TValues extends FieldValues>({
     );
 
     const discard = useCallback(() => form.reset(), [form]);
-    const guard = useLeaveGuardController(dirty);
+    const guard = useLeaveGuardController(dirty || holdLeave);
     const leave = guard.leave;
 
     const submit = useCallback(

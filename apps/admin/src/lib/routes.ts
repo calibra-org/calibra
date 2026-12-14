@@ -98,6 +98,8 @@ export const routes = {
     /** Blog posts «نوشته‌ها» (blog spec §5.1); the editor and the taxonomy screens join it. */
     posts: {
         list: defineListRoute("/posts"),
+        create: defineRoute("/posts/new"),
+        detail: defineRoute("/posts/:id"),
     },
 
     settings: {

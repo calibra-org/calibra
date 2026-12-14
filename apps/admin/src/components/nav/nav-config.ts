@@ -3,6 +3,7 @@ import {
     BarChart3,
     LayoutDashboard,
     type LucideIcon,
+    Newspaper,
     Package,
     Settings,
     ShoppingBag,
@@ -34,6 +35,8 @@ export type NavLabelKey =
     | "coupons"
     | "deals"
     | "collections"
+    | "blog"
+    | "posts"
     | "onlineStore"
     | "design"
     | "pages"
@@ -63,10 +66,10 @@ export type NavLabelKey =
 /** The sub-items that carry an action count (spec §6.11.2). */
 export type NavCountKey = "ordersProcessing" | "returnsRequested" | "reviewsPending";
 
-/** The four collapsible groups. Persisted closed sets hold these ids. */
-export type NavGroupId = "sales" | "catalog" | "marketing" | "onlineStore";
+/** The five collapsible groups. Persisted closed sets hold these ids. */
+export type NavGroupId = "sales" | "catalog" | "marketing" | "blog" | "onlineStore";
 
-export const NAV_GROUP_IDS: readonly NavGroupId[] = ["sales", "catalog", "marketing", "onlineStore"];
+export const NAV_GROUP_IDS: readonly NavGroupId[] = ["sales", "catalog", "marketing", "blog", "onlineStore"];
 
 export interface NavLink {
     /** Stable id: the active-link result and the palette command id. */
@@ -137,6 +140,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             { id: "deals", href: routes.marketing.deals.generate(), labelKey: "deals" },
             { id: "collections", href: routes.marketing.collections.generate(), labelKey: "collections" },
         ],
+    },
+    {
+        /** The shop's blog «نوشته‌ها» (blog spec §5.1); its categories and tags screens join it. */
+        id: "blog",
+        labelKey: "blog",
+        icon: Newspaper,
+        children: [{ id: "posts", href: routes.posts.list.generate(), labelKey: "posts", capability: "content.manage" }],
     },
     {
         id: "onlineStore",

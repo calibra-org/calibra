@@ -12,7 +12,7 @@ import type { NavCountKey, NavGroupId } from "./nav/nav-config";
 import { SidebarFooterNav, SidebarNav } from "./Sidebar";
 
 /**
- * The sidebar's behaviour (spec §6.11.3–§6.11.8): one active link per route, the four groups opening
+ * The sidebar's behaviour (spec §6.11.3–§6.11.8): one active link per route, the five groups opening
  * and closing the same way, auto-open on entry, saved toggles, the closed-group signals, and counts.
  */
 
@@ -83,11 +83,11 @@ describe("Sidebar", () => {
     it("renders the groups as disclosure buttons, all open by default, under one labelled nav", () => {
         render("/dashboard");
         expect(container.querySelector("nav")?.getAttribute("aria-label")).toBe("ناوبری اصلی");
-        for (const id of ["sales", "catalog", "marketing", "onlineStore"] as const) {
+        for (const id of ["sales", "catalog", "marketing", "blog", "onlineStore"] as const) {
             expect(trigger(id).tagName).toBe("BUTTON");
             expect(trigger(id).getAttribute("aria-expanded")).toBe("true");
         }
-        expect(container.querySelectorAll("svg[aria-hidden='true'].stroke-\\[1\\.75\\]")).toHaveLength(8);
+        expect(container.querySelectorAll("svg[aria-hidden='true'].stroke-\\[1\\.75\\]")).toHaveLength(9);
     });
 
     it.each([

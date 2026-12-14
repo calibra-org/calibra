@@ -99,15 +99,21 @@ function bestMatches(pathname: string): string[] {
 const routes = authenticatedRoutes();
 
 describe("nav structure", () => {
-    it("has 8 level-1 icons, none repeated", () => {
+    it("has 9 level-1 icons, none repeated", () => {
         const icons = [...NAV_TOP, ...NAV_GROUPS, ...NAV_FOOTER].map((row) => row.icon);
-        expect(icons).toHaveLength(8);
-        expect(new Set(icons).size).toBe(8);
+        expect(icons).toHaveLength(9);
+        expect(new Set(icons).size).toBe(9);
     });
+
+    /**
+     * The blog group holds only «همهٔ نوشته‌ها» until its categories and tags screens land (blog
+     * WP13); no nav entry ships before the screen it opens.
+     */
+    const SINGLE_CHILD_UNTIL_WP13: ReadonlySet<string> = new Set(["blog"]);
 
     it("gives every group at least two children, no href, and children without icons", () => {
         for (const group of NAV_GROUPS) {
-            expect(group.children.length, group.id).toBeGreaterThanOrEqual(2);
+            expect(group.children.length, group.id).toBeGreaterThanOrEqual(SINGLE_CHILD_UNTIL_WP13.has(group.id) ? 1 : 2);
             expect("href" in group, group.id).toBe(false);
             for (const child of group.children) expect("icon" in child, child.id).toBe(false);
         }

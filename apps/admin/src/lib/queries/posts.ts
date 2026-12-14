@@ -13,11 +13,11 @@ import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view"
 import type { Paginated } from "#/lib/types";
 
 /**
- * Admin Posts «نوشته‌ها» (blog spec §5.7): the shop's blog. This file holds the list side (the
- * table, the tab counts, the pinned order, bulk actions, duplicate / trash / restore / delete and
- * pin flips); the editor's draft, publish and version hooks join it with the editor screen. Every
- * call goes through the same-origin proxy (`/api/admin/posts/...`) and is typed by the SDK admin
- * schemas.
+ * Admin Posts «نوشته‌ها» (blog spec §5.7): the shop's blog. The list side (the table, the tab
+ * counts, the pinned order, bulk actions, duplicate / trash / restore / delete and pin flips) and
+ * the editor's (the post, slug checks, create, the meta PATCH, the draft autosave, discard,
+ * publish / schedule / unschedule and visibility). Every call goes through the same-origin proxy
+ * (`/api/admin/posts/...`) and is typed by the SDK admin schemas.
  */
 
 type Schemas = AdminSchemas["schemas"];
@@ -30,6 +30,13 @@ export type PostDisplayStatus = Schemas["AdminPostDisplayStatus"];
 export type AdminPostBulk = Schemas["AdminPostBulk"];
 export type AdminPostBulkResult = Schemas["AdminPostBulkResult"];
 export type AdminPostBulkItem = Schemas["AdminPostBulkItem"];
+export type AdminPostCreate = Schemas["AdminPostCreate"];
+export type AdminPostUpdate = Schemas["AdminPostUpdate"];
+export type AdminPostSlugCheck = Schemas["AdminPostSlugCheck"];
+export type AdminPostDraftWrite = Schemas["AdminPostDraftWrite"];
+export type AdminPostDraftResult = Schemas["AdminPostDraftResult"];
+export type AdminPostPublish = Schemas["AdminPostPublish"];
+export type AdminPostPublishResult = Schemas["AdminPostPublishResult"];
 
 /** The list's status tabs, in strip order (`all` leaves the trash out; `pinned` is any pinned post). */
 export const POST_TABS = ["all", "published", "scheduled", "draft", "hidden", "pinned", "trash"] as const;
@@ -128,6 +135,153 @@ export function usePostReferences(id: number | null, enabled = true) {
 
 function invalidatePosts(qc: QueryClient) {
     return qc.invalidateQueries({ queryKey: ROOT });
+}
+
+function detailKey(locale: string, id: number) {
+    return [...ROOT, "detail", { locale, id }] as const;
+}
+
+/** Writes a fresh post into its detail entry (no refetch flash), then refreshes the lists and counts. */
+function primeDetail(qc: QueryClient, locale: string, post: AdminPost) {
+    qc.setQueryData(detailKey(locale, post.id), { data: post });
+    void qc.invalidateQueries({ queryKey: ROOT, predicate: (query) => query.queryKey[2] !== "detail" });
+}
+
+/** One post for the editor: the draft body and revision, the meta, the live version's summary. */
+export function usePost(id: number | null) {
+    const locale = useLocale() as Locale;
+    return useQuery({
+        queryKey: detailKey(locale, id ?? 0),
+        queryFn: ({ signal }) => apiGet<{ data: AdminPost }>(`posts/${id}`, { locale, signal }),
+        select: (payload) => payload.data,
+        enabled: isPostId(id),
+    });
+}
+
+/**
+ * The server's verdict on a post slug. `slug` is already normalized and debounced by the caller;
+ * `postId` makes the post's own current and old slugs count as free.
+ */
+export function usePostSlugCheck(slug: string, postId?: number, enabled = true) {
+    const locale = useLocale() as Locale;
+    return useQuery({
+        queryKey: [...ROOT, "slug-check", { locale, slug, postId: postId ?? null }],
+        queryFn: ({ signal }) =>
+            apiGet<{ data: AdminPostSlugCheck }>("posts/slug-check", { locale, signal, query: { slug, post_id: postId } }),
+        select: (payload) => payload.data,
+        enabled: enabled && slug.length > 0,
+        staleTime: 5_000,
+    });
+}
+
+/** Creates a post (the editor's `/posts/new` stub: a placeholder title, an empty body). */
+export function useCreatePost() {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const qc = useQueryClient();
+    return useMutation<AdminPost, Error, AdminPostCreate>({
+        mutationFn: async (body) => (await apiMutate<{ data: AdminPost }>("POST", "posts", { shop, locale, body })).data,
+        onSuccess: (post) => primeDetail(qc, locale, post),
+    });
+}
+
+/** The inspector's meta save (slug, excerpt, SEO, cover, author, …); never the body or the title. */
+export function useUpdatePost(id: number) {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const qc = useQueryClient();
+    return useMutation<AdminPost, Error, AdminPostUpdate>({
+        mutationFn: async (body) => (await apiMutate<{ data: AdminPost }>("PATCH", `posts/${id}`, { shop, locale, body })).data,
+        onSuccess: (post) => primeDetail(qc, locale, post),
+    });
+}
+
+/**
+ * The draft autosave (`PUT posts/:id/draft`). No refetch per save: the detail entry takes the new
+ * revision, save time and titles in place, and the lists are only marked stale (they refetch when
+ * shown again).
+ */
+export function useSaveDraft(id: number) {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const qc = useQueryClient();
+    return useMutation<AdminPostDraftResult, Error, AdminPostDraftWrite>({
+        mutationFn: async (body) =>
+            (await apiMutate<{ data: AdminPostDraftResult }>("PUT", `posts/${id}/draft`, { shop, locale, body })).data,
+        onSuccess: (result) => {
+            qc.setQueryData<{ data: AdminPost }>(detailKey(locale, id), (previous) =>
+                previous === undefined
+                    ? previous
+                    : {
+                          data: {
+                              ...previous.data,
+                              revision: result.revision,
+                              draft_saved_at: result.saved_at,
+                              has_unpublished_changes: result.has_unpublished_changes,
+                              title: { ...previous.data.title, ...result.title },
+                          },
+                      },
+            );
+            void qc.invalidateQueries({
+                queryKey: ROOT,
+                predicate: (query) => query.queryKey[2] !== "detail",
+                refetchType: "none",
+            });
+        },
+    });
+}
+
+/** Throws the draft away: the body and titles go back to the live version's. */
+export function useDiscardDraft(id: number) {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const qc = useQueryClient();
+    return useMutation<AdminPost, Error, number>({
+        mutationFn: async (baseRevision) =>
+            (
+                await apiMutate<{ data: AdminPost }>("POST", `posts/${id}/draft/discard`, {
+                    shop,
+                    locale,
+                    body: { base_revision: baseRevision },
+                })
+            ).data,
+        onSuccess: (post) => primeDetail(qc, locale, post),
+    });
+}
+
+/** Publishes the draft now, or schedules it with `publish_at` (`posts.publish`). */
+export function usePublishPost(id: number) {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const qc = useQueryClient();
+    return useMutation<AdminPostPublishResult, Error, AdminPostPublish>({
+        mutationFn: async (body) =>
+            (await apiMutate<{ data: AdminPostPublishResult }>("POST", `posts/${id}/publish`, { shop, locale, body })).data,
+        onSuccess: (result) => primeDetail(qc, locale, result.post),
+    });
+}
+
+/** Cancels a scheduled publish (`posts.publish`). */
+export function useUnschedulePost(id: number) {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const qc = useQueryClient();
+    return useMutation<AdminPost, Error, void>({
+        mutationFn: async () => (await apiMutate<{ data: AdminPost }>("DELETE", `posts/${id}/schedule`, { shop, locale })).data,
+        onSuccess: (post) => primeDetail(qc, locale, post),
+    });
+}
+
+/** "Visible on store" (`posts.publish`); the same value is a no-op server-side. */
+export function usePostVisibility(id: number) {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const qc = useQueryClient();
+    return useMutation<AdminPost, Error, boolean>({
+        mutationFn: async (visible) =>
+            (await apiMutate<{ data: AdminPost }>("POST", `posts/${id}/visibility`, { shop, locale, body: { visible } })).data,
+        onSuccess: (post) => primeDetail(qc, locale, post),
+    });
 }
 
 /** Copies a post as a hidden draft «… (کپی)» with its body, meta and taxonomy. */

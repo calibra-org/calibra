@@ -38,6 +38,8 @@
         "/[locale]/[shop]/pages/new": 439.6,
         "/[locale]/[shop]/payments": 437.2,
         "/[locale]/[shop]/posts": 545,
+        "/[locale]/[shop]/posts/[id]": 480,
+        "/[locale]/[shop]/posts/new": 480,
         "/[locale]/[shop]/payments/[code]": 445.9,
         "/[locale]/[shop]/products": 611.1,
         "/[locale]/[shop]/products/[id]": 585.1,

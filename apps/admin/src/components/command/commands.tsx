@@ -20,6 +20,7 @@ import {
     Mail,
     Package,
     PackagePlus,
+    PenLine,
     Plus,
     Printer,
     ReceiptText,
@@ -196,6 +197,13 @@ function actionCommands(tools: Tools): Command[] {
         make("new-coupon", t("actions.newCoupon"), <BadgePercent />, routes.coupons.create.generate(), [
             "new coupon",
             "discount",
+        ]),
+        make("new-post", t("actions.newPost"), <PenLine />, routes.posts.create.generate(), [
+            "post",
+            "blog",
+            "نوشته",
+            "مقاله",
+            "مجله",
         ]),
         make("profile", t("actions.profile"), <User />, accountRoutes.account.generate(), ["profile", "account", "password"]),
         make("import-products", t("actions.importProducts"), <Upload />, routes.products.import.generate(), ["import", "csv"]),

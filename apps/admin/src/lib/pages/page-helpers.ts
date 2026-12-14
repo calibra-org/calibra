@@ -65,9 +65,14 @@ export type SlugState =
  * the debounced `slug-check` answer into one state. A local problem wins without waiting on the
  * network; a check for another slug (the typed value moved on) counts as still checking.
  */
-export function slugState(slug: string, check: PageSlugCheck | undefined, current?: string): SlugState {
+export function slugState(
+    slug: string,
+    check: Pick<PageSlugCheck, "slug" | "available" | "reason"> | undefined,
+    current?: string,
+    problemOf: (slug: string) => "invalid" | "reserved" | null = pageSlugProblem,
+): SlugState {
     if (slug.length === 0) return { kind: "empty" };
-    const problem = pageSlugProblem(slug);
+    const problem = problemOf(slug);
     if (problem === "invalid") return { kind: "invalid" };
     if (problem === "reserved") return { kind: "reserved" };
     if (current !== undefined && slug === current) return { kind: "unchanged" };

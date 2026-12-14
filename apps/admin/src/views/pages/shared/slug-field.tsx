@@ -8,7 +8,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Spinner } from "#/components/ui/spinner";
 import { AlertTriangle, Check } from "#/icons";
-import { readablePagePath, slugState, type SlugState, typingSlug } from "#/lib/pages/page-helpers";
+import { slugState, type SlugState, typingSlug } from "#/lib/pages/page-helpers";
 import { useSlugCheck } from "#/lib/queries/pages";
 import { cn } from "#/lib/utils";
 
@@ -32,10 +32,22 @@ export function settledSlug(value: string): string {
     return value.replace(/-+$/, "");
 }
 
+/** The server's slug verdict, as the record's slug-check query returns it. */
+export interface SlugCheckAnswer {
+    slug: string;
+    available: boolean;
+    reason: "invalid" | "reserved" | "taken" | "history" | null;
+}
+
+/** A record kind's slug-check query: `(slug, recordId, enabled)` → the verdict once it lands. */
+export type SlugCheckHook = (slug: string, recordId: number | undefined, enabled: boolean) => { data?: SlugCheckAnswer };
+
 /**
- * A page's address field: Latin or Persian, normalized as it is typed (the same rules the API runs,
- * from `@raayti/links`), with a live preview of the address and a debounced `slug-check`. The
- * verdict is reported up through `onStateChange` so the form can hold Save while the slug is taken.
+ * The address field of a page (default) or a blog post: Latin or Persian, normalized as it is typed
+ * (the same rules the API runs, from `@raayti/links`), with a live preview of the address and a
+ * debounced slug check. The verdict is reported up through `onStateChange` so the form can hold
+ * Save while the slug is taken. A post passes its own `prefix`, `useCheck`, `problemOf` and
+ * message `namespace`.
  */
 export function SlugField({
     value,
@@ -46,6 +58,10 @@ export function SlugField({
     serverError,
     disabled,
     onManualEdit,
+    prefix = "/pages/",
+    useCheck = useSlugCheck,
+    problemOf = pageSlugProblem,
+    namespace = "Pages.slug",
 }: {
     value: string;
     onChange: (next: string) => void;
@@ -59,14 +75,21 @@ export function SlugField({
     disabled?: boolean;
     /** The operator typed in the field (the create form stops deriving the slug from the title). */
     onManualEdit?: () => void;
+    /** The fixed path before the slug, shown in the field and the preview. */
+    prefix?: string;
+    /** Must be a stable hook (a module-level function): it is called on every render. */
+    useCheck?: SlugCheckHook;
+    problemOf?: (slug: string) => "invalid" | "reserved" | null;
+    /** The message namespace holding `label`, `preview`, `empty` and `state.*`. */
+    namespace?: "Pages.slug" | "Posts.slug";
 }) {
-    const t = useTranslations("Pages.slug");
+    const t = useTranslations(namespace);
     const id = useId();
     const slug = settledSlug(value);
     const debounced = useDebounced(slug, CHECK_DEBOUNCE_MS);
-    const needsCheck = debounced.length > 0 && debounced !== current && pageSlugProblem(debounced) === null;
-    const check = useSlugCheck(debounced, pageId, needsCheck);
-    const state = slugState(slug, debounced === slug ? check.data : undefined, current);
+    const needsCheck = debounced.length > 0 && debounced !== current && problemOf(debounced) === null;
+    const check = useCheck(debounced, pageId, needsCheck);
+    const state = slugState(slug, debounced === slug ? check.data : undefined, current, problemOf);
 
     const kind = state.kind;
     useEffect(() => {
@@ -75,7 +98,7 @@ export function SlugField({
 
     const message = serverError ?? slugMessage(state, t);
     const bad = serverError !== undefined || isProblem(state);
-    const path = readablePagePath(slug || "…");
+    const path = `${prefix}${slug || "…"}`;
 
     return (
         <div className="grid content-start gap-2">
@@ -88,7 +111,7 @@ export function SlugField({
                     dir="ltr"
                     className="flex shrink-0 items-center border-input border-e bg-inset px-2.5 text-muted-foreground text-meta"
                 >
-                    /pages/
+                    {prefix}
                 </span>
                 <Input
                     id={id}

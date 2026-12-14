@@ -21,6 +21,8 @@ const MIGRATED: Record<string, string> = {
     "marketing/collections/collection-editor.tsx": "/marketing/collections/[id], /marketing/collections/new",
     "pages/detail/page-settings.tsx": "/pages/[id]",
     "pages/create/page-create.tsx": "/pages/new",
+    "posts/editor/post-editor.tsx": "/posts/[id]",
+    "posts/editor/post-create.tsx": "/posts/new",
     "store-config/payments/payment-gateway-detail-view.tsx": "/payments/[code]",
 };
 

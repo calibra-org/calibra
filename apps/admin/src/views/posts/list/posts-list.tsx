@@ -10,6 +10,7 @@ import { useEditingLocale } from "#/components/localized";
 import { displayLocalized } from "#/components/localized/content-locale";
 import { PageHeader } from "#/components/PageHeader";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
+import { Button } from "#/components/ui/button";
 import {
     buildDataGridToolbarLabels,
     DataGridToolbar,
@@ -20,12 +21,14 @@ import {
     useSelectionState,
 } from "#/components/ui/data-grid";
 import { DataGridCellImage } from "#/components/ui/data-grid/cells";
-import { FileText } from "#/icons";
+import { FileText, Plus } from "#/icons";
 import { formatDate, formatNumber } from "#/lib/format";
+import { Link, useRouter } from "#/lib/i18n/navigation";
 import { postPath, postTitle } from "#/lib/posts/post-helpers";
 import { usePostCategories, usePostTags } from "#/lib/queries/post-taxonomy";
 import { type AdminPostSummary, POST_TABS, type PostTab, usePostCounts, usePostsList } from "#/lib/queries/posts";
 import { useTeamMembers } from "#/lib/queries/team";
+import { routes } from "#/lib/routes";
 import { useCan } from "#/lib/shop/shop-context";
 import { useListSort, useTableView } from "#/lib/table-view";
 import { PostStatus } from "#/views/posts/shared/post-status";
@@ -65,7 +68,7 @@ function facetId(value: string): number | undefined {
  * search and category / tag / author facets. The ⋯ menu duplicates, pins and trashes (restores and
  * deletes in the trash); bulk actions publish, hide, add a category or tag, and trash. The pinned
  * tab is the drag-and-drop pin order. Staff never see the actions that change a live post
- * (§3.2.1). Posts open in the editor once it lands; until then rows only carry their actions.
+ * (§3.2.1). A row opens the post in the editor; «نوشتهٔ تازه» creates one.
  */
 export function PostsList() {
     const t = useTranslations("Posts");
@@ -121,6 +124,11 @@ export function PostsList() {
         [clearSelection, setStatus],
     );
     const actions = usePostActions();
+    const router = useRouter();
+    const openRow = useCallback(
+        (row: AdminPostSummary) => router.push(routes.posts.detail.generate({ id: row.id }) as never),
+        [router],
+    );
     const [trashRow, setTrashRow] = useState<AdminPostSummary | null>(null);
     const [deleteRow, setDeleteRow] = useState<AdminPostSummary | null>(null);
 
@@ -231,7 +239,16 @@ export function PostsList() {
 
     return (
         <FillPage className="gap-3">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
+            <PageHeader
+                title={t("title")}
+                subtitle={t("subtitle")}
+                primaryAction={
+                    <Button variant="primary" size="sm" render={<Link href={routes.posts.create.generate() as never} />}>
+                        <Plus aria-hidden="true" />
+                        {t("newPost")}
+                    </Button>
+                }
+            />
 
             <PostStatusTabs value={tv.status} onChange={changeTab} counts={counts.data} locale={locale} />
 
@@ -267,6 +284,12 @@ export function PostsList() {
                     onClearFilters={clearFilters}
                     hasActiveFilters={hasActiveFilters}
                     emptyIllustration="posts"
+                    onRowOpen={openRow}
+                    emptyAction={
+                        !inTrash && !hasActiveFilters
+                            ? { label: t("newPost"), onClick: () => router.push(routes.posts.create.generate() as never) }
+                            : undefined
+                    }
                     emptyAllClear={inTrash}
                     bulkActions={(bulk) => (
                         <PostBulkActions

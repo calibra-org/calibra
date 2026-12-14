@@ -1,0 +1,514 @@
+"use client";
+
+import { postSlugProblem } from "@raayti/links";
+import type { Locale } from "@raayti/shared/i18n";
+import { useLocale, useTranslations } from "next-intl";
+import { useId } from "react";
+import { Controller, type FieldPath, useFormContext, useWatch } from "react-hook-form";
+
+import { localizedName, readLocalized, useEditingLocale, useLocalizedControlProps } from "#/components/localized";
+import { MediaFieldPreview } from "#/components/media-picker";
+import { Field } from "#/components/record/field";
+import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
+import { RecordCard } from "#/components/record/record-card";
+import { SettingRow } from "#/components/record/setting-row";
+import { Button } from "#/components/ui/button";
+import { Input } from "#/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
+import { Switch } from "#/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
+import { Textarea } from "#/components/ui/textarea";
+import { CalendarClock, Info, Lock } from "#/icons";
+import { formatDate, formatDateTime, formatNumber } from "#/lib/format";
+import { runWithToast } from "#/lib/mutation-toast";
+import type { SlugState } from "#/lib/pages/page-helpers";
+import { postPath } from "#/lib/posts/post-helpers";
+import { type AdminPost, usePinPost, usePostSlugCheck, usePostVisibility, useUnschedulePost } from "#/lib/queries/posts";
+import type { TeamMember } from "#/lib/queries/team";
+import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
+import { SlugField, type SlugCheckHook } from "#/views/pages/shared/slug-field";
+import { PostStatus } from "#/views/posts/shared/post-status";
+
+import { POST_META_MAX, type PostMetaValues } from "./form";
+
+/** The post slug check, typed as `SlugField`'s check hook (a module-level function, so it is stable). */
+const usePostSlugVerdict: SlugCheckHook = (slug, postId, enabled) => usePostSlugCheck(slug, postId, enabled);
+
+/** `/blog/` before the slug, in the field and the preview. */
+const BLOG_PREFIX = "/blog/";
+
+export interface InspectorAccess {
+    /** `posts.publish`: publish, schedule, visibility, pin. */
+    canPublish: boolean;
+    /** Staff on a live or scheduled post: every meta field but the focus keyword is read-only (§3.2.1). */
+    metaLocked: boolean;
+    trashed: boolean;
+}
+
+/**
+ * «وضعیت و نمایش» (blog spec §5.3), the inspector's lead card: the status, "Visible on store" and
+ * the pin (both settle-then-persist, `posts.publish`), and a scheduled post's time with «لغو
+ * زمان‌بندی». Staff see the state without the switches and a line saying an admin publishes.
+ */
+export function PostStatusCard({ post, access }: { post: AdminPost; access: InspectorAccess }) {
+    const t = useTranslations("PostEditor.fields");
+    const locale = useLocale() as Locale;
+    const visibleId = useId();
+    const pinnedId = useId();
+    const visibility = usePostVisibility(post.id);
+    const pin = usePinPost();
+    const unschedule = useUnschedulePost(post.id);
+    const neverPublished = post.published_at === null;
+    const visible = useSettleMutation({
+        committedValue: post.visible,
+        mutate: (next: boolean) =>
+            runWithToast(() => visibility.mutateAsync(next), { error: t("visibleFailed") }, { rethrow: true }),
+    });
+    const pinned = useSettleMutation({
+        committedValue: post.pinned,
+        mutate: (next: boolean) =>
+            runWithToast(() => pin.mutateAsync({ id: post.id, pinned: next }), { error: t("pinFailed") }, { rethrow: true }),
+    });
+    const locked = !access.canPublish || access.trashed;
+
+    return (
+        <RecordCard title={t("status")}>
+            <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                    <PostStatus
+                        status={post.display_status}
+                        unpublished={post.has_unpublished_changes}
+                        scheduledAt={post.scheduled_publish_at}
+                    />
+                    {post.live !== null ? (
+                        <span className="text-muted-foreground text-meta">
+                            {t("liveVersion", { number: formatNumber(post.live.number, locale) })}
+                        </span>
+                    ) : null}
+                </div>
+                {post.scheduled_publish_at !== null ? (
+                    <div className="flex flex-col gap-2 rounded-md bg-info-subtle px-3 py-2 text-ui">
+                        <span className="flex items-start gap-2">
+                            <CalendarClock className="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
+                            {t("scheduledFor", { date: formatDateTime(post.scheduled_publish_at, locale) })}
+                        </span>
+                        {access.canPublish && !access.trashed ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                className="w-fit"
+                                isLoading={unschedule.isPending}
+                                onClick={() =>
+                                    void runWithToast(() => unschedule.mutateAsync(), {
+                                        success: t("unscheduled"),
+                                        error: t("unscheduleFailed"),
+                                    })
+                                }
+                                data-testid="post-unschedule"
+                            >
+                                {t("unschedule")}
+                            </Button>
+                        ) : null}
+                    </div>
+                ) : null}
+                <SettingRow
+                    htmlFor={visibleId}
+                    label={t("visible")}
+                    hint={neverPublished ? t("visibleNeverPublished") : visible.pending ? t("visibleOn") : t("visibleOff")}
+                    control={
+                        <Switch
+                            id={visibleId}
+                            checked={visible.pending && !access.trashed}
+                            disabled={locked || neverPublished}
+                            onCheckedChange={(next) => visible.setPending(next)}
+                            data-testid="post-visible-switch"
+                        />
+                    }
+                />
+                <SettingRow
+                    htmlFor={pinnedId}
+                    label={t("pinned")}
+                    hint={t("pinnedHint")}
+                    control={
+                        <Switch
+                            id={pinnedId}
+                            checked={pinned.pending}
+                            disabled={locked}
+                            onCheckedChange={(next) => pinned.setPending(next)}
+                            data-testid="post-pinned-switch"
+                        />
+                    }
+                />
+                {!access.canPublish ? (
+                    <p className="flex items-start gap-2 text-muted-foreground text-meta" data-testid="post-staff-note">
+                        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                        {t("staffNote")}
+                    </p>
+                ) : null}
+            </div>
+        </RecordCard>
+    );
+}
+
+/** The note on a card whose fields staff cannot change on a live post. */
+function LockedNote() {
+    const t = useTranslations("PostEditor.fields");
+    return (
+        <p className="flex items-start gap-2 text-muted-foreground text-meta" data-testid="post-live-locked">
+            <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            {t("liveLockedHint")}
+        </p>
+    );
+}
+
+/**
+ * The inspector (blog spec §5.3): «نوشته» (address, featured image, excerpt, author, details) and
+ * «سئو» (search title and description, focus keyword, social image, noindex). Its fields belong to
+ * the page's meta form; the body and title autosave separately. Staff editing a live or scheduled
+ * post see every field but the focus keyword read-only.
+ */
+export function PostInspector({
+    post,
+    access,
+    members,
+    errors,
+    onSlugState,
+    tab,
+    onTabChange,
+}: {
+    post: AdminPost;
+    access: InspectorAccess;
+    /** The shop's team (admin and up); `undefined` for staff, who cannot list it. */
+    members: TeamMember[] | undefined;
+    errors: Record<string, string>;
+    onSlugState: (state: SlugState) => void;
+    tab: "post" | "seo";
+    onTabChange: (tab: "post" | "seo") => void;
+}) {
+    const t = useTranslations("PostEditor");
+    const locale = useLocale() as Locale;
+    const form = useFormContext<PostMetaValues>();
+    const { editingLocale } = useEditingLocale();
+    const textProps = useLocalizedControlProps();
+    const values = useWatch({ control: form.control }) as PostMetaValues;
+    const ids = {
+        excerpt: useId(),
+        alt: useId(),
+        author: useId(),
+        seoTitle: useId(),
+        seoDescription: useId(),
+        focus: useId(),
+        noindex: useId(),
+    };
+    const locked = access.metaLocked || access.trashed;
+    const name = (field: "excerpt" | "coverAlt" | "seoTitle" | "seoDescription" | "focusKeyword") =>
+        localizedName(field, editingLocale) as FieldPath<PostMetaValues>;
+    const count = (field: "excerpt" | "seoTitle" | "seoDescription", max: number) =>
+        t("fields.counter", {
+            count: formatNumber(readLocalized(values[field], editingLocale).length, locale),
+            max: formatNumber(max, locale),
+        });
+
+    return (
+        <Tabs value={tab} onValueChange={(next) => onTabChange(next as "post" | "seo")} className="flex flex-col gap-4">
+            <TabsList aria-label={t("inspector.label")} className="w-full">
+                <TabsTrigger value="post" className="flex-1">
+                    {t("inspector.post")}
+                </TabsTrigger>
+                <TabsTrigger value="seo" className="flex-1">
+                    {t("inspector.seo")}
+                </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="post" className="flex flex-col gap-4">
+                <RecordCard title={t("fields.url")}>
+                    <fieldset disabled={locked} className="flex min-w-0 flex-col gap-2" data-field="slug">
+                        <Controller
+                            control={form.control}
+                            name="slug"
+                            render={({ field }) => (
+                                <SlugField
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    onStateChange={onSlugState}
+                                    pageId={post.id}
+                                    current={post.slug}
+                                    serverError={errors.slug}
+                                    disabled={locked}
+                                    prefix={BLOG_PREFIX}
+                                    useCheck={usePostSlugVerdict}
+                                    problemOf={postSlugProblem}
+                                    namespace="Posts.slug"
+                                />
+                            )}
+                        />
+                        {values.slug !== undefined &&
+                        values.slug.replace(/-+$/, "") !== post.slug &&
+                        post.published_at !== null ? (
+                            <p
+                                className="flex items-start gap-2 text-muted-foreground text-meta"
+                                data-testid="post-rename-notice"
+                            >
+                                <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                                {t("fields.renameNotice")}
+                            </p>
+                        ) : null}
+                        {post.old_slugs.length > 0 ? (
+                            <div className="flex flex-col gap-1">
+                                <span className="text-muted-foreground text-meta">{t("fields.oldSlugs")}</span>
+                                <ul className="flex flex-wrap gap-1.5">
+                                    {post.old_slugs.map((slug) => (
+                                        <li key={slug}>
+                                            <bdi dir="ltr" className="rounded bg-inset px-1.5 py-0.5 text-meta">
+                                                {postPath(slug)}
+                                            </bdi>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ) : null}
+                    </fieldset>
+                    {access.metaLocked && !access.trashed ? <LockedNote /> : null}
+                </RecordCard>
+
+                <RecordCard title={t("fields.cover")}>
+                    <fieldset disabled={locked} className="flex min-w-0 flex-col gap-3">
+                        <div data-field="cover">
+                            <Controller
+                                control={form.control}
+                                name="cover"
+                                render={({ field }) => (
+                                    <MediaFieldPreview
+                                        label={t("fields.cover")}
+                                        hideLabel
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        aspectRatio="16 / 9"
+                                        previewSize="large"
+                                        fit="cover"
+                                    />
+                                )}
+                            />
+                            {errors.cover !== undefined ? <p className="text-danger text-meta">{errors.cover}</p> : null}
+                        </div>
+                        {values.cover !== null && values.cover !== undefined ? (
+                            <Field
+                                label={t("fields.coverAlt")}
+                                htmlFor={ids.alt}
+                                name={name("coverAlt")}
+                                hint={t("fields.coverAltHint")}
+                                error={errors[`coverAlt.${editingLocale}`]}
+                            >
+                                <Input
+                                    id={ids.alt}
+                                    {...textProps}
+                                    maxLength={POST_META_MAX.coverAlt}
+                                    {...form.register(name("coverAlt"))}
+                                />
+                            </Field>
+                        ) : null}
+                    </fieldset>
+                </RecordCard>
+
+                <RecordCard title={t("fields.excerpt")}>
+                    <fieldset disabled={locked} className="min-w-0">
+                        <Field
+                            label={t("fields.excerpt")}
+                            htmlFor={ids.excerpt}
+                            name={name("excerpt")}
+                            hint={count("excerpt", POST_META_MAX.excerpt)}
+                            error={errors[`excerpt.${editingLocale}`]}
+                            className="[&>div:first-child]:sr-only"
+                        >
+                            <Textarea
+                                id={ids.excerpt}
+                                {...textProps}
+                                rows={3}
+                                maxLength={POST_META_MAX.excerpt}
+                                placeholder={t("fields.excerptAuto")}
+                                {...form.register(name("excerpt"))}
+                            />
+                        </Field>
+                    </fieldset>
+                </RecordCard>
+
+                <RecordCard title={t("fields.author")}>
+                    {members !== undefined && !locked ? (
+                        <Controller
+                            control={form.control}
+                            name="authorId"
+                            render={({ field }) => (
+                                <Select
+                                    value={field.value === null ? "" : String(field.value)}
+                                    onValueChange={(next) => field.onChange(next === "" ? null : Number(next))}
+                                >
+                                    <SelectTrigger id={ids.author} aria-label={t("fields.author")} data-testid="post-author">
+                                        <SelectValue>
+                                            {(value) => {
+                                                const member = members.find((row) => String(row.id) === value);
+                                                return member === undefined
+                                                    ? (post.author?.name ?? t("fields.noAuthor"))
+                                                    : memberName(member);
+                                            }}
+                                        </SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {members.map((member) => (
+                                            <SelectItem key={member.id} value={String(member.id)}>
+                                                {memberName(member)}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            )}
+                        />
+                    ) : (
+                        <p className="text-ui" data-testid="post-author-name">
+                            {post.author?.name ?? t("fields.noAuthor")}
+                        </p>
+                    )}
+                </RecordCard>
+
+                <RecordCard title={t("fields.details")}>
+                    <KeyValueList>
+                        <KeyValue
+                            label={t("details.published")}
+                            value={post.published_at === null ? t("details.never") : formatDate(post.published_at, locale)}
+                            title={post.published_at === null ? undefined : formatDateTime(post.published_at, locale)}
+                        />
+                        <KeyValue
+                            label={t("details.updated")}
+                            value={formatDate(post.updated_at, locale)}
+                            title={formatDateTime(post.updated_at, locale)}
+                        />
+                        {post.live !== null ? (
+                            <>
+                                <KeyValue label={t("details.words")} value={formatNumber(post.live.word_count, locale)} />
+                                <KeyValue
+                                    label={t("details.readingTime")}
+                                    value={t("details.minutes", { count: formatNumber(post.live.reading_minutes, locale) })}
+                                />
+                                <KeyValue label={t("details.version")} value={formatNumber(post.live.number, locale)} />
+                            </>
+                        ) : null}
+                        <KeyValue
+                            label={t("details.limit")}
+                            value={
+                                <span className="tabular-nums">
+                                    {t("details.limitValue", {
+                                        used: formatNumber(post.limits.used, locale),
+                                        max: formatNumber(post.limits.max_posts, locale),
+                                    })}
+                                </span>
+                            }
+                        />
+                    </KeyValueList>
+                </RecordCard>
+            </TabsContent>
+
+            <TabsContent value="seo" className="flex flex-col gap-4">
+                <RecordCard title={t("seo.search")} description={t("seo.searchHint")}>
+                    <div className="flex flex-col gap-3">
+                        <fieldset disabled={locked} className="flex min-w-0 flex-col gap-3">
+                            <Field
+                                label={t("seo.title")}
+                                htmlFor={ids.seoTitle}
+                                name={name("seoTitle")}
+                                hint={count("seoTitle", POST_META_MAX.seoTitle)}
+                                error={errors[`seoTitle.${editingLocale}`]}
+                            >
+                                <Input
+                                    id={ids.seoTitle}
+                                    {...textProps}
+                                    maxLength={POST_META_MAX.seoTitle}
+                                    {...form.register(name("seoTitle"))}
+                                />
+                            </Field>
+                            <Field
+                                label={t("seo.description")}
+                                htmlFor={ids.seoDescription}
+                                name={name("seoDescription")}
+                                hint={count("seoDescription", POST_META_MAX.seoDescription)}
+                                error={errors[`seoDescription.${editingLocale}`]}
+                            >
+                                <Textarea
+                                    id={ids.seoDescription}
+                                    {...textProps}
+                                    rows={3}
+                                    maxLength={POST_META_MAX.seoDescription}
+                                    {...form.register(name("seoDescription"))}
+                                />
+                            </Field>
+                        </fieldset>
+                        <fieldset disabled={access.trashed} className="min-w-0">
+                            <Field
+                                label={t("seo.keyword")}
+                                htmlFor={ids.focus}
+                                name={name("focusKeyword")}
+                                hint={t("seo.keywordHint")}
+                                error={errors[`focusKeyword.${editingLocale}`]}
+                            >
+                                <Input
+                                    id={ids.focus}
+                                    {...textProps}
+                                    maxLength={POST_META_MAX.focusKeyword}
+                                    {...form.register(name("focusKeyword"))}
+                                    data-testid="post-focus-keyword"
+                                />
+                            </Field>
+                        </fieldset>
+                    </div>
+                </RecordCard>
+                <RecordCard title={t("seo.social")} description={t("seo.socialHint")}>
+                    <fieldset disabled={locked} className="min-w-0" data-field="ogImage">
+                        <Controller
+                            control={form.control}
+                            name="ogImage"
+                            render={({ field }) => (
+                                <MediaFieldPreview
+                                    label={t("seo.social")}
+                                    hideLabel
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    aspectRatio="1200 / 630"
+                                    previewSize="large"
+                                    fit="cover"
+                                />
+                            )}
+                        />
+                    </fieldset>
+                </RecordCard>
+                <RecordCard title={t("seo.indexing")}>
+                    <fieldset disabled={locked} className="min-w-0">
+                        <Controller
+                            control={form.control}
+                            name="noindex"
+                            render={({ field }) => (
+                                <SettingRow
+                                    htmlFor={ids.noindex}
+                                    label={t("seo.noindex")}
+                                    hint={t("seo.noindexHint")}
+                                    control={
+                                        <Switch
+                                            id={ids.noindex}
+                                            checked={field.value}
+                                            disabled={locked}
+                                            onCheckedChange={(next) => field.onChange(next)}
+                                        />
+                                    }
+                                />
+                            )}
+                        />
+                    </fieldset>
+                    {access.metaLocked && !access.trashed ? <LockedNote /> : null}
+                </RecordCard>
+            </TabsContent>
+        </Tabs>
+    );
+}
+
+/** A member as the author select shows them. */
+function memberName(member: TeamMember): string {
+    return member.display_name ?? member.email ?? member.phone ?? String(member.id);
+}

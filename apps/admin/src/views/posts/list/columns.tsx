@@ -15,9 +15,11 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { ArchiveRestore, CopyPlus, FileText, MoreHorizontal, Pin, PinOff, Trash2 } from "#/icons";
+import { ArchiveRestore, CopyPlus, FileText, MoreHorizontal, Pencil, Pin, PinOff, Trash2 } from "#/icons";
+import { Link } from "#/lib/i18n/navigation";
 import { isLiveAffecting, postPath, postTitle, restoresLive } from "#/lib/posts/post-helpers";
 import type { AdminPostSummary } from "#/lib/queries/posts";
+import { routes } from "#/lib/routes";
 import { PostStatus } from "#/views/posts/shared/post-status";
 
 export interface PostColumnContext {
@@ -110,6 +112,7 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
                 <DataGridCellEntity
                     media={<DataGridCellImage src={row.original.cover_url} size={8} fit="cover" icon={FileText} />}
                     name={title(row.original)}
+                    href={routes.posts.detail.generate({ id: row.original.id })}
                     secondary={<bdi dir="ltr">{postPath(row.original.slug)}</bdi>}
                 />
             ),
@@ -238,6 +241,19 @@ function RowMenu({ row, ctx, title }: { row: AdminPostSummary; ctx: PostColumnCo
                         </>
                     ) : (
                         <>
+                            <DropdownMenuItem
+                                render={(props) => (
+                                    <Link
+                                        prefetch={false}
+                                        {...props}
+                                        href={routes.posts.detail.generate({ id: row.id }) as never}
+                                        data-testid="post-row-edit"
+                                    >
+                                        <Pencil className="size-3.5" aria-hidden="true" />
+                                        {t("actions.edit")}
+                                    </Link>
+                                )}
+                            />
                             <DropdownMenuItem onClick={() => ctx.onDuplicate(row)}>
                                 <CopyPlus className="size-3.5" aria-hidden="true" />
                                 {t("actions.duplicate")}
