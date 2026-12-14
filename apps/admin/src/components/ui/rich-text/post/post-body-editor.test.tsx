@@ -130,4 +130,19 @@ describe("PostBodyEditor focus mode", () => {
         expect(readText).toHaveBeenCalled();
         expect(JSON.stringify(handle.current!.getDocument())).toContain("قیمت ۱۲۰ هزار");
     });
+
+    it("shows a code block left to right in monospace, under its language's name", async () => {
+        await mount({
+            type: "doc",
+            content: [
+                { type: "codeBlock", attrs: { language: "typescript" }, content: [{ type: "text", text: "const a = 1;" }] },
+            ],
+        } as PostDocument);
+        const pre = container.querySelector("pre")!;
+        expect(pre.getAttribute("dir")).toBe("ltr");
+        expect(pre.className).toContain("font-mono");
+        const picker = container.querySelector(`[aria-label="${fa.RichTextEditor.blocks.codeBlock.language}"]`)!;
+        expect(picker.textContent).toBe("TypeScript");
+        expect(picker.closest("[dir]")?.getAttribute("dir")).toBe("ltr");
+    });
 });
