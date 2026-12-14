@@ -14989,7 +14989,7 @@ export interface components {
         AdminPostDisplayStatus: "draft" | "published" | "hidden" | "scheduled" | "trashed";
         /**
          * AdminPostSummary
-         * @description One row of the admin Posts list. The title is the draft title (draft content: it reaches shoppers only through a publish). No author name: `author_user_id` only.
+         * @description One row of the admin Posts list. The title is the draft title (draft content: it reaches shoppers only through a publish). The author's display name is included so every member, staff included, sees who wrote each post.
          */
         AdminPostSummary: {
             id: number;
@@ -15008,6 +15008,8 @@ export interface components {
             pin_position: number | null;
             /** @description The author's shop membership id. */
             author_user_id: number | null;
+            /** @description The author's display name (null without an author or when the member is gone). */
+            author_name: string | null;
             primary_category_id: number | null;
             category_ids: number[];
             tag_ids: number[];
