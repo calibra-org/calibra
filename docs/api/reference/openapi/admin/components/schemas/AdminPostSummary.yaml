@@ -2,7 +2,8 @@ title: AdminPostSummary
 type: object
 description: >
     One row of the admin Posts list. The title is the draft title (draft content: it reaches
-    shoppers only through a publish). No author name: `author_user_id` only.
+    shoppers only through a publish). The author's display name is included so every member,
+    staff included, sees who wrote each post.
 required:
     [
         id,
@@ -16,6 +17,7 @@ required:
         pinned,
         pin_position,
         author_user_id,
+        author_name,
         primary_category_id,
         category_ids,
         tag_ids,
@@ -41,6 +43,7 @@ properties:
     pinned: { type: boolean }
     pin_position: { type: [integer, "null"], description: "Rank among pinned posts (set by drag-and-drop pin reorder)." }
     author_user_id: { type: [integer, "null"], description: "The author's shop membership id." }
+    author_name: { type: [string, "null"], description: "The author's display name (null without an author or when the member is gone)." }
     primary_category_id: { type: [integer, "null"] }
     category_ids: { type: array, items: { type: integer } }
     tag_ids: { type: array, items: { type: integer } }

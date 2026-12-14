@@ -186,6 +186,10 @@ test.group("Admin posts", (group) => {
         const row = (byTitle.body() as { data: AdminPostBody[] }).data.find((entry) => entry.id === published.id)!;
         assert.equal(row.display_status, "published");
         assert.isFalse(row.has_unpublished_changes);
+
+        const staff = await staffMember();
+        const asStaff = (await get(client, staff, "/api/v1/admin/posts")).body() as { data: AdminPostBody[] };
+        assert.equal(asStaff.data.find((entry) => entry.id === draft.id)!.author_name, "مدیر", "staff see who wrote each post");
     });
 
     test("slug check: invalid, reserved, taken, history; rename keeps 3 old slugs", async ({ client, assert }) => {

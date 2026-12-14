@@ -22,6 +22,8 @@ export interface PostSummaryExtra {
     categoryIds: number[];
     tagIds: number[];
     coverUrl: string | null;
+    /** The author's display name (the email's local part when the member has no name). */
+    authorName: string | null;
 }
 
 /** `AdminPostSummary`. Needs `translations` and `publishedVersion` loaded (`loadPostDetail`). */
@@ -39,6 +41,7 @@ export function toAdminPostSummary(post: ShopPost, extra: PostSummaryExtra) {
         pinned: post.pinned,
         pin_position: post.pinPosition,
         author_user_id: id(post.authorUserId),
+        author_name: post.authorUserId === null ? null : extra.authorName,
         primary_category_id: id(post.primaryCategoryId),
         category_ids: extra.categoryIds,
         tag_ids: extra.tagIds,
@@ -65,7 +68,6 @@ export function toAdminPost(
     post: ShopPost,
     extra: PostSummaryExtra & {
         ogImageUrl: string | null;
-        authorName: string | null;
         oldSlugs: string[];
         used: number;
         maxPosts: number;

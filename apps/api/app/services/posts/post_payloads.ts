@@ -13,10 +13,12 @@ import { toAdminPost, toAdminPostSummary } from "#transformers/posts_transformer
 export async function adminPostSummaries(posts: ShopPost[]) {
     const taxonomy = await taxonomyOf(posts.map((post) => Number(post.id)));
     const covers = await mediaUrls(posts.map((post) => (post.coverMediaId === null ? null : Number(post.coverMediaId))));
+    const names = await authorNames(posts.map((post) => (post.authorUserId === null ? null : Number(post.authorUserId))));
     return posts.map((post) => {
         const entry = taxonomy.get(Number(post.id)) ?? { categoryIds: [], tagIds: [] };
         const cover = post.coverMediaId === null ? null : (covers.get(Number(post.coverMediaId)) ?? null);
-        return toAdminPostSummary(post, { ...entry, coverUrl: cover });
+        const authorName = post.authorUserId === null ? null : (names.get(Number(post.authorUserId)) ?? null);
+        return toAdminPostSummary(post, { ...entry, coverUrl: cover, authorName });
     });
 }
 

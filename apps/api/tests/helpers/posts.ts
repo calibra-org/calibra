@@ -23,6 +23,7 @@ export interface AdminPostBody {
     pinned: boolean;
     pin_position: number | null;
     author_user_id: number | null;
+    author_name: string | null;
     primary_category_id: number | null;
     category_ids: number[];
     tag_ids: number[];
