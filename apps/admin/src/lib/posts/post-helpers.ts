@@ -67,6 +67,15 @@ export function isLiveAffecting(status: PostDisplayStatus): boolean {
 }
 
 /**
+ * Whether shoppers can read the post now: published once, visible and not in the trash. A live post
+ * with a scheduled update shows «scheduled» as its status but is still live, so this reads the
+ * fields, not `display_status`.
+ */
+export function isLivePost(row: { deleted_at: string | null; visible: boolean; published_at: string | null }): boolean {
+    return row.deleted_at === null && row.visible && row.published_at !== null;
+}
+
+/**
  * Whether restoring a trashed post brings it back live (it was published and visible when it was
  * trashed): the API treats that as undoing the trash, so it needs `posts.publish` too (§3.2.1).
  */

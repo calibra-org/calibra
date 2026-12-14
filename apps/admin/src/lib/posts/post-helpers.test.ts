@@ -10,6 +10,7 @@ import {
     postFieldErrors,
     postPath,
     postTitle,
+    isLivePost,
     referencePlaces,
     referencesFromError,
     restoresLive,
@@ -110,5 +111,17 @@ describe("restoresLive", () => {
         ["a post not in the trash", { deleted_at: null, visible: true, published_at: at }, false],
     ] as const)("%s → %s", (_label, row, expected) => {
         expect(restoresLive(row)).toBe(expected);
+    });
+});
+
+describe("isLivePost", () => {
+    const at = "2026-11-01T00:00:00.000Z";
+    it.each([
+        ["a live post", { deleted_at: null, visible: true, published_at: at }, true],
+        ["a hidden post", { deleted_at: null, visible: false, published_at: at }, false],
+        ["a draft never published", { deleted_at: null, visible: true, published_at: null }, false],
+        ["a trashed post", { deleted_at: at, visible: true, published_at: at }, false],
+    ] as const)("%s → %s", (_label, row, expected) => {
+        expect(isLivePost(row)).toBe(expected);
     });
 });

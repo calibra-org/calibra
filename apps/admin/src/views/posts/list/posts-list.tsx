@@ -24,7 +24,7 @@ import { DataGridCellImage } from "#/components/ui/data-grid/cells";
 import { FileText, Plus } from "#/icons";
 import { formatDate, formatNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
-import { postPath, postTitle, storefrontPostUrl } from "#/lib/posts/post-helpers";
+import { isLivePost, postPath, postTitle, storefrontPostUrl } from "#/lib/posts/post-helpers";
 import { usePostCategories, usePostTags } from "#/lib/queries/post-taxonomy";
 import { type AdminPostSummary, POST_TABS, type PostTab, usePostCounts, usePostsList } from "#/lib/queries/posts";
 import { useTeamMembers } from "#/lib/queries/team";
@@ -151,9 +151,7 @@ export function PostsList() {
                 categoryName,
                 authorName,
                 storefrontUrl: (row) =>
-                    row.display_status === "published"
-                        ? storefrontPostUrl(storefrontOrigin, row.slug, mainLocale === "en" ? "en" : "fa")
-                        : null,
+                    isLivePost(row) ? storefrontPostUrl(storefrontOrigin, row.slug, mainLocale === "en" ? "en" : "fa") : null,
                 onPreview: (row) => void openPreview(row.id),
                 onDuplicate: (row) => void actions.duplicatePost(row.id),
                 onPin: (row, pinned) => void actions.setPinned(row.id, pinned),
