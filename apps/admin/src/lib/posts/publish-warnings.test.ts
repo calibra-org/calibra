@@ -43,6 +43,11 @@ describe("publishWarnings", () => {
         );
     });
 
+    it("measures the generated excerpt, the first paragraph only", () => {
+        const doc = { type: "doc", content: [para("سلام."), para(LONG), para(LONG)] } as PostDocument;
+        expect(publishWarnings({ ...complete, document: doc })).toEqual([{ code: "shortExcerpt" }]);
+    });
+
     it("skips the short-excerpt warning when an excerpt is written", () => {
         const doc = { type: "doc", content: [para("کوتاه")] } as PostDocument;
         expect(publishWarnings({ ...complete, document: doc, excerpt: "خلاصه" })).toEqual([]);

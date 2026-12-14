@@ -45,22 +45,6 @@ export function paragraphTexts(document: PostDocument): string[] {
     return out;
 }
 
-/** The body's readable paragraph text in one line (code blocks and tables left out), the source of the generated excerpt. */
-export function paragraphText(document: PostDocument): string {
-    const parts: string[] = [];
-    const visit = (node: AnyNode) => {
-        if (node.type === "paragraph") {
-            const text = squash(textOf(node));
-            if (text !== "") parts.push(text);
-            return;
-        }
-        if (node.type === "codeBlock" || node.type === "table") return;
-        for (const child of children(node)) visit(child);
-    };
-    visit(document as AnyNode);
-    return parts.join(" ");
-}
-
 export interface OutlineHeading {
     level: 2 | 3 | 4;
     text: string;

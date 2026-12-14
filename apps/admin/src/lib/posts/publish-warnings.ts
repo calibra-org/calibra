@@ -1,11 +1,11 @@
-import type { PostDocument } from "@raayti/composer/post";
+import { type PostDocument, postExcerpt } from "@raayti/composer/post";
 
-import { type AnyNode, children, outlineHeadings, paragraphText } from "./post-text";
+import { type AnyNode, children, outlineHeadings } from "./post-text";
 
 /**
  * The publish dialog's pre-flight list (blog spec §5.3): what a post is missing before it goes
  * live. Every item is a warning, never a block; the API refuses only an empty body or a missing
- * Persian title. Pure (no tiptap; the post model module holds only types and constants).
+ * Persian title. Pure: it reads the stored JSON, never an editor.
  */
 
 export type PublishWarningCode =
@@ -33,7 +33,10 @@ export interface PublishWarningInput {
     seoDescription: string;
 }
 
-/** A generated excerpt shorter than this reads as a stub in a listing or a search result. */
+/**
+ * A generated excerpt shorter than this reads as a stub in a listing or a search result. The
+ * generated excerpt is `postExcerpt`, the same the API stores and the inspector shows.
+ */
 export const AUTO_EXCERPT_MIN_CHARS = 80;
 
 /** Images and gallery pictures whose alt text is empty. */
@@ -63,7 +66,7 @@ export function headingOrderIssues(document: PostDocument): number {
 export function publishWarnings(input: PublishWarningInput): PublishWarning[] {
     const out: PublishWarning[] = [];
     if (input.coverMediaId === null) out.push({ code: "noCover" });
-    if (input.excerpt.trim() === "" && paragraphText(input.document).length < AUTO_EXCERPT_MIN_CHARS) {
+    if (input.excerpt.trim() === "" && postExcerpt(input.document).length < AUTO_EXCERPT_MIN_CHARS) {
         out.push({ code: "shortExcerpt" });
     }
     const missingAlt = imagesWithoutAlt(input.document);
