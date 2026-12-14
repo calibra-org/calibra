@@ -50,6 +50,8 @@ function TagForm({ tag }: { tag: AdminPostTag }) {
     const form = useForm<PostTagValues>({ defaultValues: saved });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [takenId, setTakenId] = useState<number | null>(null);
+    /** Set once a save lands: the form stays dirty, and a re-armed guard would hold the closing layer open. */
+    const [done, setDone] = useState(false);
     const [merging, setMerging] = useState<{ target: number | null } | null>(null);
     const ids = { name: useId(), slug: useId() };
     const nameField = localizedName("name", editingLocale) as FieldPath<PostTagValues>;
@@ -61,6 +63,7 @@ function TagForm({ tag }: { tag: AdminPostTag }) {
         try {
             if (Object.keys(body).length > 0) await update.mutateAsync({ id: tag.id, body });
             toast.add({ title: t("saved"), timeout: 3000, data: { tone: "success" } });
+            setDone(true);
             close({ discard: true });
         } catch (error) {
             const fields = postFieldErrors(error);
@@ -74,7 +77,7 @@ function TagForm({ tag }: { tag: AdminPostTag }) {
     });
 
     return (
-        <SheetGuard when={form.formState.isDirty && !update.isPending}>
+        <SheetGuard when={form.formState.isDirty && !update.isPending && !done}>
             <SheetFrame
                 title={displayLocalized(tag.name, mainLocale, mainLocale) || t("untitled")}
                 description={t("usedBy", { count: formatNumber(tag.post_count, locale) })}
@@ -135,7 +138,10 @@ function TagForm({ tag }: { tag: AdminPostTag }) {
                         tag={tag}
                         initialTarget={value.target}
                         onClose={() => setMerging(null)}
-                        onMerged={() => close({ discard: true })}
+                        onMerged={() => {
+                            setDone(true);
+                            close({ discard: true });
+                        }}
                     />
                 )}
             </OverlayTarget>

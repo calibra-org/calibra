@@ -116,6 +116,8 @@ function CategoryForm({
     const form = useForm<PostCategoryValues>({ defaultValues: saved });
     const values = useWatch({ control: form.control }) as PostCategoryValues;
     const [errors, setErrors] = useState<Record<string, string>>({});
+    /** Set once a save lands: the form stays dirty, and a re-armed guard would hold the closing layer open. */
+    const [done, setDone] = useState(false);
     const ids = {
         name: useId(),
         slug: useId(),
@@ -150,6 +152,7 @@ function CategoryForm({
                 if (Object.keys(body).length > 0) await update.mutateAsync({ id: category.id, body });
                 toast.add({ title: t("saved"), timeout: 3000, data: { tone: "success" } });
             }
+            setDone(true);
             close({ discard: true });
         } catch (error) {
             const fields: Record<string, string> = {};
@@ -167,7 +170,7 @@ function CategoryForm({
     const title = isNew ? t("newTitle") : displayLocalized(category.name, mainLocale, mainLocale) || t("untitled");
 
     return (
-        <SheetGuard when={form.formState.isDirty && !pending}>
+        <SheetGuard when={form.formState.isDirty && !pending && !done}>
             <SheetFrame
                 title={title}
                 description={isNew ? t("newDescription") : <bdi dir="ltr">{category.url_path}</bdi>}
