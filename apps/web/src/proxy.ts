@@ -415,7 +415,13 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
         const response = NextResponse.rewrite(new URL(templateTarget), {
             request: { headers: renderHeaders(request, intl, ours) },
         });
-        const link = intl.headers.get("link");
+        /**
+         * next-intl's hreflang `Link` header always offers every locale. A content page or blog URL
+         * leaves it out: its metadata alternates name `en` only when that language exists (a
+         * Persian-only post's English URL is canonical to the Persian one), and the header must not
+         * contradict them.
+         */
+        const link = contentPath === null ? intl.headers.get("link") : null;
         if (link !== null) response.headers.set("link", link);
         for (const cookie of intl.cookies.getAll()) response.cookies.set(cookie);
         if (preview) {
@@ -463,7 +469,14 @@ export const config = {
         /** The shop's sitemap and robots file (`.xml` / `.txt` are otherwise skipped as static files). */
         "/sitemap.xml",
         "/robots.txt",
-        /** The blog's RSS feed (Persian only in v1). */
-        "/blog/feed.xml",
+        /**
+         * Every blog and content page path, static extensions included: the proxy decides each one (the
+         * Persian RSS feed, a post, or the 404 for `/en/blog/feed.xml` and any other miss), and a
+         * path that skipped it would render with no tenant.
+         */
+        "/blog/:path*",
+        "/:locale/blog/:path*",
+        "/pages/:path*",
+        "/:locale/pages/:path*",
     ],
 };

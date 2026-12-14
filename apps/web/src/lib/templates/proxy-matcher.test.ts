@@ -26,8 +26,10 @@ describe("proxy matcher", () => {
         assert.ok(matcherBlock.includes(`"/robots.txt"`));
     });
 
-    it("runs the proxy for the blog's feed (an `.xml` otherwise skipped as a static file)", () => {
-        assert.ok(matcherBlock.includes(`"/blog/feed.xml"`));
+    it("runs the proxy for every blog and content page path, `.xml` included (the feed, and its English 404)", () => {
+        for (const entry of ["/blog/:path*", "/:locale/blog/:path*", "/pages/:path*", "/:locale/pages/:path*"]) {
+            assert.ok(matcherBlock.includes(`"${entry}"`), `missing "${entry}"`);
+        }
     });
 
     it("still lets real static files skip the proxy", () => {
