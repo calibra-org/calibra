@@ -3,7 +3,7 @@ import { POST_ID_PATTERN } from "@raayti/composer/post";
 
 import { storefrontConfig } from "#config/storefront";
 import { verifyPostPreviewToken } from "#services/posts/post_preview";
-import { postNotFound } from "#services/posts/post_rules";
+import { MAX_PINNED_POSTS, postNotFound } from "#services/posts/post_rules";
 import {
     loadPostCategory,
     loadPostFeed,
@@ -14,6 +14,7 @@ import {
     loadPostTag,
     loadPostTaxonomy,
     loadPublishedPost,
+    pagesFor,
     type PostListQuery,
     type StorefrontPostIndex,
 } from "#services/posts/published_posts";
@@ -46,6 +47,8 @@ function hasArchiveId(archives: StorefrontPostIndex["categories"], id: number): 
  * Parses a list query against the cached index: `page` (1-based), at most one of `category` (id),
  * `tag` (id) or `pinned=true`. Anything malformed, an unknown archive or a page past an archive's
  * end is `null` (a 404 with nothing cached); other query parameters are ignored and never keyed.
+ * The pinned list has no index entry, so its pages are bounded by the pin cap instead: a page no
+ * pinned list can reach is refused before any query.
  */
 function parseListQuery(qs: Record<string, unknown>, index: StorefrontPostIndex): PostListQuery | null {
     const page = single(qs.page);
@@ -71,6 +74,7 @@ function parseListQuery(qs: Record<string, unknown>, index: StorefrontPostIndex)
         if (query.page > pages) return null;
         query.tag = id;
     } else if (pinned === "true" || pinned === "1") {
+        if (query.page > pagesFor(MAX_PINNED_POSTS)) return null;
         query.pinned = true;
     } else if (query.page > index.blog_pages) {
         return null;

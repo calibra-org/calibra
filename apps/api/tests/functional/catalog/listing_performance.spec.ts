@@ -268,6 +268,7 @@ test.group("Lazy tenant transaction", (group) => {
             "/api/v1/storefront/posts/tags/12345",
             "/api/v1/storefront/posts?page=2",
             "/api/v1/storefront/posts?category=12345",
+            "/api/v1/storefront/posts?pinned=true&page=6",
         ]) {
             const missing = await get(client, url);
             missing.assertStatus(404);
