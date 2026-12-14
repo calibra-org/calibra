@@ -20,6 +20,10 @@
         "./registry": {
             "types": "./dist/registry.d.ts",
             "import": "./dist/registry.js"
+        },
+        "./post": {
+            "types": "./dist/post.d.ts",
+            "import": "./dist/post.js"
         }
     },
     "scripts": {

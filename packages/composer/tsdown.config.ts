@@ -1,7 +1,7 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-    entry: { index: "src/index.ts", bazaar: "src/bazaar.ts", registry: "src/registry.ts" },
+    entry: { index: "src/index.ts", bazaar: "src/bazaar.ts", registry: "src/registry.ts", post: "src/post.ts" },
     format: ["esm"],
     dts: true,
     clean: true,
