@@ -368,4 +368,17 @@ test.group("Posts tables: tenant isolation (raayti_app)", (group) => {
         );
         await su.from("shop_post_categories").where("id", Number(child.id)).delete();
     });
+
+    test("deleting a shop removes its whole posts graph, nested categories included", async ({ assert }) => {
+        const su = db.connection();
+        await su
+            .table("shop_post_categories")
+            .insert({ tenant_id: OTHER_TENANT_ID, parent_id: theirs.categoryId, slug: "rls-nested" });
+        await dropOtherTenant();
+        for (const table of TABLES) {
+            const rows = await su.from(table).where("tenant_id", OTHER_TENANT_ID);
+            assert.lengthOf(rows, 0, table);
+        }
+        assert.lengthOf(await su.from("shop_post_versions").where("tenant_id", TEST_TENANT_ID), 2, "other shops keep theirs");
+    });
 });
