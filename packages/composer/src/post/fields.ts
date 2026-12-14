@@ -3,7 +3,7 @@
  * API's validators enforce and the admin's inputs stop at. The body's caps are in `model.ts`.
  */
 
-/** A post's title, excerpt, SEO texts, focus keyword and cover alt text. */
+/** A post's title, excerpt, SEO texts, focus keyword, cover alt text and the note a publish leaves in its version history. */
 export const POST_FIELD_MAX = {
     title: 160,
     excerpt: 320,
@@ -11,6 +11,7 @@ export const POST_FIELD_MAX = {
     seoDescription: 320,
     focusKeyword: 80,
     coverAlt: 200,
+    versionNote: 200,
 } as const;
 
 /** A category's name, description and SEO texts, and a tag's name. */
