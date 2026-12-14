@@ -498,6 +498,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
 
     const preview = usePostPreview(post.id, autosave.flush);
     const jumpTo = useCallback((block: number) => editorRef.current?.scrollToBlock(block), []);
+    const focusTitle = useCallback(() => titleFieldRef.current?.focus("end"), []);
     const fixTypography = useCallback(() => {
         editorRef.current?.fixTypography();
     }, []);
@@ -819,7 +820,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                                 value={bodyValue}
                                 onDirty={onBodyDirty}
                                 onFocusModeChange={setFocusMode}
-                                onFocusTitle={() => titleFieldRef.current?.focus("end")}
+                                onFocusTitle={focusTitle}
                                 dir={dir}
                                 placeholder={t("bodyPlaceholder")}
                                 readOnly={trashed}

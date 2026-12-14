@@ -33,6 +33,14 @@ describe("saveReducer", () => {
         expect(saveReducer(during, { type: "success", savedAt: null })).toMatchObject({ status: "dirty", queued: false });
     });
 
+    it("returns the same state for a change that changes nothing, so a keystroke re-renders nothing", () => {
+        const dirty = saveReducer(initialSaveState(), { type: "change" });
+        expect(saveReducer(dirty, { type: "change" })).toBe(dirty);
+        const queued = saveReducer(saveReducer(dirty, { type: "start" }), { type: "change" });
+        expect(queued).toMatchObject({ status: "saving", queued: true });
+        expect(saveReducer(queued, { type: "change" })).toBe(queued);
+    });
+
     it("keeps the last known save time when the server sends none", () => {
         const state = run([{ type: "change" }, { type: "start" }, { type: "success", savedAt: null }], initialSaveState("t0"));
         expect(state.savedAt).toBe("t0");

@@ -52,7 +52,10 @@ export function initialSaveState(savedAt: string | null = null): SaveState {
 export function saveReducer(state: SaveState, event: SaveEvent): SaveState {
     switch (event.type) {
         case "change":
-            if (state.status === "saving" || state.status === "conflict") return { ...state, queued: true };
+            /** Every keystroke sends one: a change that changes nothing returns the same state, so the screen skips a render. */
+            if (state.status === "saving" || state.status === "conflict")
+                return state.queued ? state : { ...state, queued: true };
+            if (state.status === "dirty" && !state.queued) return state;
             return { ...state, status: "dirty", queued: false };
         case "start":
             if (state.status === "conflict") return state;

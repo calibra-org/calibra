@@ -1,5 +1,6 @@
 import type { PostDocument } from "@raayti/composer/post";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Editor } from "@tiptap/react";
 import { NextIntlClientProvider } from "next-intl";
 import { act, createRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -93,6 +94,15 @@ describe("PostBodyEditor focus mode", () => {
         await act(async () => handle.current!.setFocusMode(false));
         expect(onFocusModeChange).toHaveBeenLastCalledWith(false);
         expect(toolbar()!.classList.contains("hidden")).toBe(false);
+    });
+
+    it("keeps the editor's options through a re-render with the same props (no reset per keystroke)", async () => {
+        const value = { type: "doc", content: [paragraph("متن")] } as PostDocument;
+        await mount(value);
+        const setOptions = vi.spyOn(Editor.prototype, "setOptions");
+        await mount(value);
+        expect(setOptions.mock.calls.filter(([options]) => options !== undefined && "extensions" in options)).toEqual([]);
+        setOptions.mockRestore();
     });
 
     it("edits a quote's source under the quote, and an emptied source is not stored", async () => {

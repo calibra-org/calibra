@@ -206,28 +206,43 @@ export function PostBodyEditor({
         };
     });
 
-    const editor = useEditor({
-        extensions: buildPostExtensions({
-            placeholder: placeholder ?? t("postPlaceholder"),
-            dir,
-            keys: chrome.keys,
-            postKeys,
-            slash: slashKeys,
-            paste: pasteHandlers,
-            embedPaste: embedPasteHandlers,
-        }),
-        content: value,
-        editable: !readOnly,
-        editorProps: {
+    /**
+     * The same extension instances and props on every render: `useEditor` compares them by identity
+     * and would otherwise reset the editor's options (`setProps` + `updateState`) per render.
+     */
+    const bodyPlaceholder = placeholder ?? t("postPlaceholder");
+    const extensions = useMemo(
+        () =>
+            buildPostExtensions({
+                placeholder: bodyPlaceholder,
+                dir,
+                keys: chrome.keys,
+                postKeys,
+                slash: slashKeys,
+                paste: pasteHandlers,
+                embedPaste: embedPasteHandlers,
+            }),
+        [bodyPlaceholder, dir, chrome.keys, postKeys, slashKeys, pasteHandlers, embedPasteHandlers],
+    );
+    const contentLabel = t("postContentLabel");
+    const editorProps = useMemo(
+        () => ({
             attributes: {
                 class: cn(CONTENT_CLASS, POST_BODY_CLASS, minHeightClass),
                 dir,
                 role: "textbox",
                 "aria-multiline": "true",
-                "aria-label": t("postContentLabel"),
+                "aria-label": contentLabel,
             },
             ...chrome.editorProps,
-        },
+        }),
+        [minHeightClass, dir, contentLabel, chrome.editorProps],
+    );
+    const editor = useEditor({
+        extensions,
+        content: value,
+        editable: !readOnly,
+        editorProps,
         onUpdate: () => onDirtyRef.current(),
         immediatelyRender: false,
     });
