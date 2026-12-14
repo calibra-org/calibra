@@ -84,13 +84,17 @@ export function useSortableTree<T extends TreeNode>({
     serverRows,
 }: UseSortableTreeArgs<T>): SortableTreeApi<T> {
     const [rows, setRows] = useState<T[]>(() => sortIntoDfsOrder(serverRows ?? initialRows));
+    const [expanded, setExpanded] = useState<Set<number>>(() => topLevelIds(serverRows ?? initialRows));
     const [seenServerRows, setSeenServerRows] = useState(serverRows);
-    /** React's "adjust state while rendering": a new server snapshot replaces the rows before paint. */
+    /**
+     * React's "adjust state while rendering": a new server snapshot replaces the rows before paint.
+     * The first snapshot (the query was still loading at mount) also opens the top level, as a seed would.
+     */
     if (serverRows !== undefined && serverRows !== seenServerRows) {
+        if (seenServerRows === undefined) setExpanded(topLevelIds(serverRows));
         setSeenServerRows(serverRows);
         setRows(sortIntoDfsOrder(serverRows));
     }
-    const [expanded, setExpanded] = useState<Set<number>>(() => topLevelIds(initialRows));
     const [activeId, setActiveId] = useState<number | null>(null);
     const [projection, setProjection] = useState<DropProjection | null>(null);
 
