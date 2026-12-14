@@ -1,6 +1,6 @@
 /**
- * Post slug rules. They live in `@raayti/links` (the admin depends on it, not on the composer) and
- * are re-exported here so `@raayti/composer/post` is the one import for the API and the storefront.
+ * Post slug rules. They live in `@raayti/links`, which owns the URL rules of every link kind, and
+ * are re-exported here so `@raayti/composer/post` is the one import for a post's model.
  */
 export {
     BLOG_SEGMENT,
