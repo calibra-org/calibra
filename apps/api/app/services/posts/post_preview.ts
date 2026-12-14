@@ -32,11 +32,6 @@ export function previewUnavailable(ctx: HttpContext | null): PageRuleException {
     );
 }
 
-/** Whether preview links can be minted here (the shared secret is set). */
-export function previewAvailable(): boolean {
-    return storefrontConfig.postPreview.secret !== null;
-}
-
 /** Mints a token for `postId` of `tenantId`, valid {@link POST_PREVIEW_TTL_SECONDS} from `nowSeconds`. */
 export function mintPostPreviewToken(
     ctx: HttpContext | null,

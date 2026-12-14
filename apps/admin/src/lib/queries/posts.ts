@@ -126,18 +126,6 @@ export function isPostId(id: number | null | undefined): id is number {
     return typeof id === "number" && Number.isSafeInteger(id) && id > 0;
 }
 
-/** Where the post is linked from (the shop design, pages, other posts); refetched whenever it is shown. */
-export function usePostReferences(id: number | null, enabled = true) {
-    const locale = useLocale() as Locale;
-    return useQuery({
-        queryKey: [...ROOT, "references", { locale, id }],
-        queryFn: ({ signal }) => apiGet<{ data: AdminPostReference[] }>(`posts/${id}/references`, { locale, signal }),
-        select: (payload) => payload.data,
-        enabled: enabled && isPostId(id),
-        staleTime: 0,
-    });
-}
-
 function invalidatePosts(qc: QueryClient) {
     return qc.invalidateQueries({ queryKey: ROOT });
 }

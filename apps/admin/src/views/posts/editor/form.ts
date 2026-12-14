@@ -39,9 +39,6 @@ function sameIds(a: readonly number[], b: readonly number[]): boolean {
     return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
-/** The fields a staff member may still change on a live or scheduled post (§3.2.1). */
-export const STAFF_LIVE_FIELDS: readonly (keyof PostMetaValues)[] = ["focusKeyword"];
-
 function localized(value: { fa: string | null; en: string | null }): LocalizedText {
     return { fa: value.fa ?? "", en: value.en ?? "" };
 }

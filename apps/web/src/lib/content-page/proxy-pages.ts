@@ -143,14 +143,6 @@ export function internalPagePath(decision: PageDecision, notFoundSegment: string
     return null;
 }
 
-/**
- * Whether a path is a page request at all (the proxy only reads the index for those), without
- * deciding anything.
- */
-export function isPageRequest(pathname: string, locales: readonly string[], defaultLocale: string): boolean {
-    return pageSegment(pathname, locales, defaultLocale) !== null;
-}
-
 export { INDEX_MAX_SHOPS, INDEX_STALE_MS, INDEX_TTL_MS } from "./proxy-index";
 
 /**
