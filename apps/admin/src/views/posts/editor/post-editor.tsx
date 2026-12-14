@@ -15,6 +15,7 @@ import { RecordPage } from "#/components/record/record-page";
 import { RecordLoadError, RecordNotFound } from "#/components/record/record-states";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
+import { useCopyToClipboard } from "#/components/ui/data-grid/cells/copy-button";
 import { LazyPostBodyEditor } from "#/components/ui/lazy-post-editor";
 import type { PostBodyEditorHandle } from "#/components/ui/rich-text/post/post-body-editor";
 import { toast } from "#/components/ui/toast";
@@ -22,7 +23,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip
 import {
     AlertTriangle,
     ArchiveRestore,
+    Copy,
     CopyPlus,
+    ExternalLink,
     Eye,
     History,
     Keyboard,
@@ -38,12 +41,13 @@ import { runWithToast } from "#/lib/mutation-toast";
 import { slugBlocksSave, type SlugState } from "#/lib/pages/page-helpers";
 import {
     isLiveAffecting,
-    postErrorCode,
+    isLivePost,
     postErrorMessage,
     postFieldErrors,
     postPath,
     postTitle,
     restoresLive,
+    storefrontPostUrl,
 } from "#/lib/posts/post-helpers";
 import { outlineHeadings } from "#/lib/posts/post-text";
 import { type PublishWarning, publishWarnings } from "#/lib/posts/publish-warnings";
@@ -63,6 +67,7 @@ import {
 import { useTeamMembers } from "#/lib/queries/team";
 import { routes } from "#/lib/routes";
 import { useCan, useShopSlug } from "#/lib/shop/shop-context";
+import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { PostStatus } from "#/views/posts/shared/post-status";
 import { usePostActions } from "#/views/posts/shared/use-post-actions";
 
@@ -165,6 +170,14 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     const publish = usePublishPost(post.id);
     const members = useTeamMembers(canSeeTeam);
     const categories = usePostCategories();
+    const storefrontOrigin = useShopInfo()?.storefrontUrl ?? null;
+    const copy = useCopyToClipboard();
+    /** A post's address on the shop while shoppers can read it, in the shop's main language. */
+    const liveUrlOf = useCallback(
+        (row: AdminPost) =>
+            isLivePost(row) ? storefrontPostUrl(storefrontOrigin, row.slug, mainLocale === "en" ? "en" : "fa") : null,
+        [storefrontOrigin, mainLocale],
+    );
 
     const trashed = post.deleted_at !== null;
     const live = isLiveAffecting(post.display_status);
@@ -370,22 +383,33 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
             return false;
         }
         try {
-            await publish.mutateAsync({
+            const result = await publish.mutateAsync({
                 base_revision: autosave.revision(),
                 note: request.note,
                 publish_at: request.publishAt,
             });
+            const url = request.publishAt === null ? liveUrlOf(result.post) : null;
             toast.add({
                 title: request.publishAt !== null ? t("publish.scheduled") : t("publish.published"),
-                timeout: 4000,
-                data: { tone: "success" },
+                timeout: url === null ? 4000 : 8000,
+                data: {
+                    tone: "success",
+                    action:
+                        url === null
+                            ? undefined
+                            : { label: tp("actions.viewOnStore"), onAction: () => window.open(url, "_blank", "noopener") },
+                },
             });
             return true;
         } catch (error) {
-            const detail = postErrorMessage(error);
+            /** Someone moved the draft on: the page's conflict banner takes over (reload or overwrite). */
+            if (autosave.reportConflict(error)) {
+                setPublishTarget(null);
+                return false;
+            }
             toast.add({
-                title: postErrorCode(error) === "E_POST_STALE" ? t("conflict.title") : t("publish.failed"),
-                description: detail,
+                title: t("publish.failed"),
+                description: postErrorMessage(error),
                 timeout: 6000,
                 data: { tone: "error" },
             });
@@ -445,8 +469,12 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
             });
             return true;
         } catch (error) {
+            if (autosave.reportConflict(error)) {
+                versions.close();
+                return false;
+            }
             toast.add({
-                title: postErrorCode(error) === "E_POST_STALE" ? t("conflict.title") : t("versions.restoreFailed"),
+                title: t("versions.restoreFailed"),
                 description: postErrorMessage(error),
                 timeout: 6000,
                 data: { tone: "error" },
@@ -476,9 +504,29 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
         icon: <Keyboard aria-hidden="true" />,
         onSelect: () => setShortcutsOpen(true),
     };
+    const liveUrl = liveUrlOf(post);
+    const storeItems: RecordMenuItem[] =
+        liveUrl === null
+            ? []
+            : [
+                  {
+                      id: "view-on-store",
+                      label: tp("actions.viewOnStore"),
+                      icon: <ExternalLink aria-hidden="true" />,
+                      href: liveUrl,
+                      external: true,
+                  },
+                  {
+                      id: "copy-link",
+                      label: tp("actions.copyLink"),
+                      icon: <Copy aria-hidden="true" />,
+                      onSelect: () => copy(liveUrl),
+                  },
+              ];
     const overflow: RecordMenuItem[] = trashed
         ? [shortcutsItem]
         : [
+              ...storeItems,
               shortcutsItem,
               {
                   id: "duplicate",

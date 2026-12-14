@@ -8759,6 +8759,7 @@
         "actions": {
             "edit": "ویرایش",
             "viewOnStore": "مشاهده در فروشگاه",
+            "copyLink": "کپی پیوند",
             "preview": "پیش‌نمایش",
             "duplicate": "تکثیر",
             "pin": "سنجاق کردن",

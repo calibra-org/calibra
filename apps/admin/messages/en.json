@@ -8759,6 +8759,7 @@
         "actions": {
             "edit": "Edit",
             "viewOnStore": "View on store",
+            "copyLink": "Copy link",
             "preview": "Preview",
             "duplicate": "Duplicate",
             "pin": "Pin",

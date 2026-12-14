@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProxyError } from "#/lib/queries/api-client";
 import type { AdminPost } from "#/lib/queries/posts";
+import { ShopInfoProvider } from "#/lib/shop/shop-info-context";
 import { TestShop, testCapabilities, testShopValue } from "#/test/shop-fixture";
 
 import fa from "../../../../messages/fa.json";
@@ -23,6 +24,7 @@ const state = vi.hoisted(() => ({
     toast: vi.fn(),
     previewToken: vi.fn(),
     setFocusMode: vi.fn(),
+    publish: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
@@ -85,7 +87,7 @@ vi.mock("#/lib/queries/posts", async (original) => {
         useSaveDraft: () => ({ mutateAsync: state.saveDraft, isPending: false }),
         useUpdatePost: () => ({ mutateAsync: state.update, isPending: false }),
         useDiscardDraft: idle,
-        usePublishPost: idle,
+        usePublishPost: () => ({ mutateAsync: state.publish, isPending: false }),
         useUnschedulePost: idle,
         usePostVisibility: idle,
         usePinPost: idle,
@@ -168,6 +170,10 @@ beforeEach(() => {
     state.toast.mockClear();
     state.previewToken = vi.fn().mockResolvedValue({ url: "https://shop.test/blog/_preview/7?t=abc", expires_at: "x" });
     state.setFocusMode = vi.fn();
+    state.publish = vi.fn().mockImplementation(async () => ({
+        post: { ...state.post, ...LIVE, visible: true, has_unpublished_changes: false },
+        version: null,
+    }));
     window.history.replaceState(null, "", "/posts/7");
     container = document.createElement("div");
     document.body.append(container);
@@ -179,17 +185,44 @@ afterEach(() => {
     container.remove();
 });
 
+const SHOP_INFO = { name: "ولتا", slug: "volta", storefrontUrl: "https://volta.shop.test" };
+
 async function render(value = testShopValue()) {
     await act(async () => {
         root.render(
             <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
                 <NuqsAdapter>
                     <TestShop value={value}>
-                        <PostEditor id={7} />
+                        <ShopInfoProvider shop={SHOP_INFO}>
+                            <PostEditor id={7} />
+                        </ShopInfoProvider>
                     </TestShop>
                 </NuqsAdapter>
             </NextIntlClientProvider>,
         );
+    });
+}
+
+/** Opens the publish dialog from the header and confirms «انتشار». */
+async function publishNow() {
+    await act(async () => byTestId<HTMLButtonElement>("post-publish")?.click());
+    for (let tick = 0; tick < 20 && !document.querySelector("[data-testid=post-publish-confirm]"); tick += 1) {
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        });
+    }
+    await act(async () => {
+        document.querySelector<HTMLButtonElement>("[data-testid=post-publish-confirm]")?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
+/** Opens the header's ⋯ menu. */
+async function openOverflow() {
+    const trigger = container.querySelector<HTMLButtonElement>(`button[aria-label="${fa.RecordPage.moreActions}"]`)!;
+    await act(async () => {
+        trigger.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
     });
 }
 
@@ -377,5 +410,61 @@ describe("PostEditor", () => {
         });
         expect(document.querySelector("[data-testid=post-shortcuts]")).not.toBeNull();
         field.remove();
+    });
+
+    it("offers «مشاهده در فروشگاه» on the publish toast once the post is live", async () => {
+        const open = vi.spyOn(window, "open").mockReturnValue(null);
+        await render();
+        await publishNow();
+        expect(state.publish).toHaveBeenCalledWith(expect.objectContaining({ base_revision: 3, publish_at: null }));
+        const call = state.toast.mock.calls.find(([arg]) => arg.title === fa.PostEditor.publish.published)!;
+        const action = call[0].data.action as { label: string; onAction: () => void };
+        expect(action.label).toBe(fa.Posts.actions.viewOnStore);
+        action.onAction();
+        expect(open).toHaveBeenCalledWith(`https://volta.shop.test/blog/${state.post.slug}`, "_blank", "noopener");
+        open.mockRestore();
+    });
+
+    it("a stale publish shows the conflict banner instead of a failure toast", async () => {
+        state.publish = vi.fn().mockRejectedValue(
+            new ProxyError("stale", 409, {
+                errors: [{ code: "E_POST_STALE", message: "stale", revision: 9, updated_by: 2, updated_by_name: "سارا" }],
+            }),
+        );
+        await render();
+        expect(byTestId("post-overwrite")).toBeNull();
+        await publishNow();
+        expect(byTestId("post-overwrite")).not.toBeNull();
+        expect(container.textContent).toContain(fa.PostEditor.conflict.byName.replace("{name}", "سارا"));
+        expect(document.querySelector("[data-testid=post-publish-confirm]")).toBeNull();
+        expect(state.toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: fa.PostEditor.publish.failed }));
+        expect(byTestId("post-publish")?.hasAttribute("disabled")).toBe(true);
+    });
+
+    it("the ⋯ menu links a live post to the shop and copies its address", async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+        state.post = post({ ...LIVE, visible: true });
+        await render();
+        await openOverflow();
+        const url = `https://volta.shop.test/blog/${state.post.slug}`;
+        const view = document.querySelector<HTMLAnchorElement>(`a[href="${url}"]`);
+        expect(view?.textContent).toContain(fa.Posts.actions.viewOnStore);
+        expect(view?.getAttribute("target")).toBe("_blank");
+        const copy = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find(
+            (item) => item.textContent === fa.Posts.actions.copyLink,
+        );
+        await act(async () => {
+            copy?.click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(writeText).toHaveBeenCalledWith(url);
+    });
+
+    it("the ⋯ menu has no shop links before the first publish", async () => {
+        await render();
+        await openOverflow();
+        expect(document.querySelector("a[href^='https://volta.shop.test']")).toBeNull();
+        expect(document.body.textContent).not.toContain(fa.Posts.actions.copyLink);
     });
 });
