@@ -532,7 +532,8 @@
             "account": "Account",
             "orders": "My orders",
             "wishlist": "My lists",
-            "login": "Sign in"
+            "login": "Sign in",
+            "blog": "Blog"
         }
     },
     "pages": {

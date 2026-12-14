@@ -68,7 +68,7 @@ function link(kind: LinkKind, fields: Record<string, unknown>): LinkValue {
 /** Builds a target for an entity row, with its storefront path on the shop's template. */
 function entityTarget(
     context: KindContext,
-    kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page",
+    kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page" | "post",
     row: { id: number; label: string; slug: string; published: boolean; secondary?: string | null; thumbnail?: string | null },
     extra: Partial<LinkTarget> = {},
 ): ResolvedTarget {
@@ -511,6 +511,109 @@ const shopPageKind: ServerLinkKind = {
     },
 };
 
+/* -------------------------------------------------------------------------------------------------
+ * Blog posts (`shop_posts`)
+ * -----------------------------------------------------------------------------------------------*/
+
+interface PostRow {
+    id: number | string;
+    slug: string;
+    visible: boolean;
+    published_version_id: number | string | null;
+    deleted_at: string | Date | null;
+    live_title: string | null;
+    live_fa_title: string | null;
+    title: string | null;
+    fa_title: string | null;
+}
+
+/**
+ * Posts with the title shoppers see: the live version's (`title_en` in English when it has one,
+ * else `title_fa`), the draft title only for a post that was never published.
+ */
+function postQuery(context: KindContext) {
+    const liveTitle = context.locale === "en" ? "v.title_en" : "v.title_fa";
+    return context.trx
+        .from("shop_posts as p")
+        .leftJoin("shop_post_versions as v", (join) =>
+            join.on("v.id", "p.published_version_id").andOn("v.tenant_id", "p.tenant_id"),
+        )
+        .leftJoin("shop_post_translations as t", (join) => join.on("t.post_id", "p.id").andOnVal("t.locale", context.locale))
+        .leftJoin("shop_post_translations as f", (join) => join.on("f.post_id", "p.id").andOnVal("f.locale", "fa"))
+        .where("p.tenant_id", context.tenantId)
+        .select(
+            "p.id",
+            "p.slug",
+            "p.visible",
+            "p.published_version_id",
+            "p.deleted_at",
+            `${liveTitle} as live_title`,
+            "v.title_fa as live_fa_title",
+            "t.title",
+            "f.title as fa_title",
+        );
+}
+
+/**
+ * A post target. `published` is true only for a live post (visible, published once, not trashed):
+ * a link to a draft, hidden, scheduled-but-never-published or trashed post resolves unpublished and
+ * renders as plain text, never as a link to a 404.
+ */
+function postTarget(context: KindContext, row: PostRow): ResolvedTarget {
+    const live = Boolean(row.visible) && row.published_version_id !== null && row.deleted_at === null;
+    const label =
+        row.published_version_id !== null
+            ? row.live_title || row.live_fa_title || row.fa_title || row.slug
+            : row.title || row.fa_title || row.slug;
+    return entityTarget(context, "post", { id: Number(row.id), label, slug: row.slug, published: live });
+}
+
+const postKind: ServerLinkKind = {
+    kind: "post",
+    async search(context, tokens, limit) {
+        const match = tokenClauses("coalesce(s.title, '') || ' ' || p.slug", tokens);
+        const live = tokenClauses("coalesce(v.title_fa, '') || ' ' || coalesce(v.title_en, '')", tokens);
+        const rows = (await postQuery(context)
+            .whereNull("p.deleted_at")
+            .where((where) =>
+                where
+                    .whereExists((sub) =>
+                        sub
+                            .from("shop_post_translations as s")
+                            .whereColumn("s.post_id", "p.id")
+                            .whereRaw(match.sql, match.bindings),
+                    )
+                    .orWhereRaw(live.sql, live.bindings),
+            )
+            .orderBy("p.updated_at", "desc")
+            .limit(limit)) as PostRow[];
+        return rows.map((row) => postTarget(context, row));
+    },
+    async suggest(context, limit) {
+        const rows = (await postQuery(context)
+            .whereNull("p.deleted_at")
+            .orderByRaw("p.published_at desc nulls last")
+            .orderBy("p.id", "desc")
+            .limit(limit)) as PostRow[];
+        return rows.map((row) => postTarget(context, row));
+    },
+    /** Trashed posts resolve too (as unpublished), so a save that links one never fails. */
+    async resolve(context, ids) {
+        const rows = (await postQuery(context).whereIn("p.id", ids)) as PostRow[];
+        return new Map(rows.map((row) => [Number(row.id), postTarget(context, row)]));
+    },
+    /** A current or old slug → the post id. */
+    async lookup(context, slug) {
+        const row = (await context.trx
+            .from("shop_post_slugs")
+            .where("tenant_id", context.tenantId)
+            .where("slug", slug)
+            .select("post_id")
+            .first()) as { post_id: number | string } | null;
+        return row ? Number(row.post_id) : null;
+    },
+};
+
 /** The shop pages worth linking to, in the order the picker suggests them. */
 const SUGGESTED_PAGES: PageKey[] = [
     "home",
@@ -523,6 +626,7 @@ const SUGGESTED_PAGES: PageKey[] = [
     "orders",
     "wishlist",
     "login",
+    "blog",
 ];
 
 function staticTarget(context: KindContext, value: LinkValue, label: string): ResolvedTarget {
@@ -598,6 +702,7 @@ export const SERVER_LINK_KINDS: Partial<Record<LinkKind, ServerLinkKind>> = {
     deals: dealsKind,
     page: pageKind,
     shop_page: shopPageKind,
+    post: postKind,
 };
 
 /** Suggestion budget per kind when nothing is typed and no filter is set. */
@@ -608,4 +713,5 @@ export const SUGGEST_LIMITS: Partial<Record<LinkKind, number>> = {
     collection: 4,
     brand: 6,
     shop_page: 8,
+    post: 6,
 };

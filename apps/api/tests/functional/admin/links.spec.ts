@@ -18,6 +18,7 @@ import {
     tab,
     useTemplate,
 } from "#tests/helpers/composer";
+import { insertForeignPost } from "#tests/helpers/posts";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
@@ -317,6 +318,128 @@ test.group("Link picker: search + resolve", (group) => {
         );
         assert.deepEqual(paths[0]!.link, { v: 1, kind: "shop_page", id: terms }, "an old slug looks up its page");
         assert.deepEqual(paths[1]!.link, { v: 1, kind: "shop_page", id: terms });
+    });
+
+    test("blog posts: live titles, unpublished drafts, hidden and trashed posts, old slugs and the blog's own paths", async ({
+        client,
+        assert,
+    }) => {
+        const insertPost = async (
+            slug: string,
+            draftTitle: string,
+            options: { liveTitle?: string; visible?: boolean; trashed?: boolean } = {},
+        ) => {
+            const [post] = (await db
+                .table("shop_posts")
+                .insert({
+                    tenant_id: TEST_TENANT_ID,
+                    slug,
+                    visible: options.visible ?? options.liveTitle !== undefined,
+                    draft: JSON.stringify({ type: "doc", content: [{ type: "paragraph" }] }),
+                    draft_hash: "0".repeat(64),
+                    deleted_at: options.trashed ? DateTime.utc().toSQL() : null,
+                })
+                .returning(["id"])) as Array<{ id: number }>;
+            const id = Number(post!.id);
+            await db.table("shop_post_slugs").insert({ tenant_id: TEST_TENANT_ID, post_id: id, slug });
+            await db
+                .table("shop_post_translations")
+                .insert({ tenant_id: TEST_TENANT_ID, post_id: id, locale: "fa", title: draftTitle });
+            if (options.liveTitle !== undefined) {
+                const [version] = (await db
+                    .table("shop_post_versions")
+                    .insert({
+                        tenant_id: TEST_TENANT_ID,
+                        post_id: id,
+                        number: 1,
+                        document: JSON.stringify({ type: "doc", content: [{ type: "paragraph" }] }),
+                        document_hash: "0".repeat(64),
+                        title_fa: options.liveTitle,
+                    })
+                    .returning(["id"])) as Array<{ id: number }>;
+                await db
+                    .from("shop_posts")
+                    .where("id", id)
+                    .update({ published_version_id: version!.id, published_at: DateTime.utc().toSQL() });
+            }
+            return id;
+        };
+        const guide = await insertPost("buying-guide", "راهنمای خرید (ویرایش تازه)", { liveTitle: "راهنمای خريد گوشی" });
+        const draft = await insertPost("draft-guide", "راهنمای خرید لپ‌تاپ");
+        const hidden = await insertPost("hidden-guide", "راهنمای خرید هدفون", {
+            liveTitle: "راهنمای خرید هدفون",
+            visible: false,
+        });
+        const trashed = await insertPost("old-guide", "راهنمای خرید قدیمی", { liveTitle: "راهنمای خرید قدیمی", trashed: true });
+        await db.table("shop_post_slugs").insert({ tenant_id: TEST_TENANT_ID, post_id: guide, slug: "phone-guide" });
+        const foreign = await insertForeignPost("foreign-guide");
+
+        const search = await client.get("/api/v1/admin/links/search").qs({ q: "راهنمای خرید", kinds: "post" }).loginAs(admin);
+        search.assertStatus(200);
+        search.assertAgainstApiSpec();
+        const found = (search.body() as SearchBody).data.results;
+        assert.sameMembers(
+            found.map((target) => target.key),
+            [`post:${guide}`, `post:${draft}`, `post:${hidden}`],
+            "Arabic yeh in the live title still matches; the trash and other shops are skipped",
+        );
+        const live = found.find((target) => target.key === `post:${guide}`)!;
+        assert.equal(live.label, "راهنمای خريد گوشی", "a published post is named by its live title, not its newer draft");
+        assert.equal(live.path, "/blog/buying-guide");
+        assert.isTrue(live.published);
+        assert.deepEqual(live.link, { v: 1, kind: "post", id: guide });
+        assert.isFalse(found.find((target) => target.key === `post:${draft}`)!.published, "never published");
+        assert.isFalse(found.find((target) => target.key === `post:${hidden}`)!.published, "hidden");
+        assert.equal(found.find((target) => target.key === `post:${draft}`)!.label, "راهنمای خرید لپ‌تاپ");
+
+        const byDraftTitle = await client
+            .get("/api/v1/admin/links/search")
+            .qs({ q: "ویرایش تازه", kinds: "post" })
+            .loginAs(admin);
+        assert.deepEqual(
+            (byDraftTitle.body() as SearchBody).data.results.map((target) => target.key),
+            [`post:${guide}`],
+            "the draft title finds the post too",
+        );
+
+        const suggest = await client.get("/api/v1/admin/links/search").qs({ kinds: "post" }).loginAs(admin);
+        suggest.assertStatus(200);
+        const suggested = (suggest.body() as SearchBody).data.results.map((target) => target.key);
+        assert.include(suggested, `post:${guide}`);
+        assert.notInclude(suggested, `post:${trashed}`);
+        assert.notInclude(suggested, `post:${foreign}`);
+
+        const resolve = await client
+            .get("/api/v1/admin/links/resolve")
+            .qs({
+                refs: `post:${trashed},post:${guide},post:${foreign}`,
+                path: [
+                    "/blog/phone-guide",
+                    "/en/blog/buying-guide",
+                    `/blog/${guide}`,
+                    "/blog/page",
+                    "/blog",
+                    "/blog/foreign-guide",
+                ],
+            })
+            .loginAs(admin);
+        resolve.assertStatus(200);
+        resolve.assertAgainstApiSpec();
+        const { targets, paths } = (resolve.body() as ResolveBody).data;
+        assert.deepEqual(
+            targets.map((target) => [target.key, target.published]),
+            [
+                [`post:${trashed}`, false],
+                [`post:${guide}`, true],
+            ],
+            "a trashed post resolves unpublished; another shop's post is not found",
+        );
+        assert.deepEqual(paths[0]!.link, { v: 1, kind: "post", id: guide }, "an old slug looks up its post");
+        assert.deepEqual(paths[1]!.link, { v: 1, kind: "post", id: guide });
+        assert.deepEqual(paths[2]!.link, { v: 1, kind: "post", id: guide }, "the stable id path");
+        assert.notDeepInclude(paths[3]!.link as object, { kind: "post" }, "the blog's own segment is never a post");
+        assert.deepEqual(paths[4]!.link, { v: 1, kind: "page", key: "blog" });
+        assert.notDeepInclude((paths[5]!.link ?? {}) as object, { kind: "post" }, "another shop's slug is not found");
     });
 });
 
