@@ -9,8 +9,8 @@ import { ShopLink } from "../ui/link";
 import { FOCUS_RING, PRESSABLE } from "../ui/styles";
 
 /**
- * The posts published just before and just after this one. `next` (newer) sits at the start, like a
- * book read forward in the page's direction; each side names its post.
+ * The posts published just before and just after this one: `prev` (older) at the start, `next`
+ * (newer) at the end, in the page's direction; each side names its post.
  */
 export function PostNav({ prev, next }: { prev: StorefrontPost["prev"]; next: StorefrontPost["next"] }) {
     const t = useTranslations("bazaar.blog");
