@@ -14,6 +14,5 @@ export * from "./post/embed";
 export * from "./post/diff";
 export * from "./post/slug";
 export * from "./post/walk";
-export * from "./post/schema";
 export * from "./post/fields";
 export * from "./post/sample";
