@@ -200,7 +200,7 @@ gh api -X PUT repos/calibra-org/calibra/environments/staging
 gh variable set RAAYTI_DOMAIN      --env staging --body staging.raayti.com
 gh variable delete RAAYTI_SHOP_DOMAIN --env staging 2>/dev/null || true   # one apex: shops follow RAAYTI_DOMAIN
 gh variable set IMAGE_REGISTRY     --env staging --body registry.example.ir/raayti   # omit for ghcr.io/<owner>
-gh variable set MEDIA_PUBLIC_URL   --env staging --body https://media.staging.raayti.com/raayti-media
+gh variable set MEDIA_PUBLIC_URL   --env staging --body https://media.staging.raayti.com   # + /raayti-media with the on-box MinIO
 gh secret   set REGISTRY_USERNAME  --env staging          # push credentials (omit both for GHCR)
 gh secret   set REGISTRY_PASSWORD  --env staging
 # only for CADDY_TLS_MODE=dns; raayti.com's zone is on Cloudflare (DNS only, proxy off):
@@ -319,7 +319,7 @@ project's `IRAN-MIRRORS.md`). **Re-measure: mirrors decay.** `bootstrap.sh probe
 `<domain>` is the apex (`RAAYTI_DOMAIN`): `raayti.com` in production, `staging.raayti.com` on
 staging. `<shop-domain>` is the same apex unless `RAAYTI_SHOP_DOMAIN` names a separate one. The apex
 serves the marketing landing (`apps/marketing`), and `www.` (plus, with two apexes, the shop apex and
-its `www.`) 301 to it; `media.<domain>` is the on-box MinIO (objectstore profile).
+its `www.`) 301 to it; `media.<domain>` serves the media bucket read-only (`MEDIA_ORIGIN`).
 
 The marketing image bakes its origin in at build time: only `NEXT_PUBLIC_SITE_URL=https://raayti.com`
 builds an indexable site. Build production's marketing image from the production environment and
@@ -453,7 +453,7 @@ console.raayti.com           A  <prod-ip>
 dashboard.raayti.com         A  <prod-ip>     the shop admin, dashboard.raayti.com/<slug>
 mcp.raayti.com               A  <prod-ip>     the MCP server (AI apps); *.raayti.com covers it too
 *.raayti.com                 A  <prod-ip>     <slug>.raayti.com, storefronts
-media.raayti.com             A  <prod-ip>     only with the on-box MinIO (objectstore profile)
+media.raayti.com             A  <prod-ip>     media (Caddy in front of the bucket)
 mail.raayti.com              A  <prod-ip>     HELO name of the MTA (+ PTR at the server host, see Email)
 ```
 
@@ -609,7 +609,7 @@ Fill every value marked REQUIRED. compose refuses to start while one is empty. T
 - Mail defaults to the on-box MTA (`SMTP_HOST=mail`, port 25, STARTTLS with its certificate pinned by
   `SMTP_TLS_CA_FILE`). A provider instead: STARTTLS is required in production (`SMTP_PORT=587`),
   `SMTP_SECURE=true` for implicit TLS on 465. See [Email](#email).
-- `MEDIA_S3_*` + `MEDIA_PUBLIC_URL` are required — see [Media object storage](#media-object-storage).
+- `MEDIA_S3_*`, `MEDIA_ORIGIN` and `MEDIA_PUBLIC_URL` are required — see [Media object storage](#media-object-storage).
 - `STOREFRONT_REVALIDATE_SECRET` (`openssl rand -hex 32`) turns on instant storefront cache busts; the
   web image's build also needs `RAAYTI_TAG` (CI passes the git sha) for skew protection between
   replicas during a deploy. See [Storefront cache](#storefront-cache).
@@ -837,8 +837,14 @@ S3-compatible bucket (ArvanCloud Object Storage). One bucket serves every shop; 
 2. Allow anonymous **`s3:GetObject` on `arn:aws:s3:::<bucket>/*` only** — no `s3:ListBucket`, so
    nobody can enumerate files. (Or set `MEDIA_S3_SUPPORTS_ACL=true` and keep the bucket private.)
 3. Create an access key limited to Put/Get/Delete/Head on that bucket and fill `MEDIA_S3_*`.
-4. Optional: put Arvan CDN in front and set `MEDIA_PUBLIC_URL` to the CDN domain. Objects already carry
-   `Cache-Control: public, max-age=31536000, immutable`.
+4. Set `MEDIA_ORIGIN` to the bucket's public URL (`https://<bucket>.s3.ir-central1.arvanstorage.ir`)
+   and `MEDIA_PUBLIC_URL` to `https://media.<domain>` (bootstrap's default), and the same value in the
+   GitHub environment's `MEDIA_PUBLIC_URL` variable (baked into the web image for next/image).
+   Caddy serves the bucket read-only on `media.<domain>` and retries a stalled fetch: the bucket's
+   endpoint stalls or fails a DNS answer now and then, and next/image, which fetches every original
+   once with a fixed 7 s timeout, used to turn each stall into a broken image. Never point
+   `MEDIA_PUBLIC_URL` straight at the bucket. Objects carry `Cache-Control: public, max-age=31536000,
+   immutable`, so a CDN in front of `media.<domain>` is optional.
 5. CORS is not needed for `<img>` tags.
 
 Media is **not** in the nightly `storage.tar.gz` — protect it with the bucket's own versioning /

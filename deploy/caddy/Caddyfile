@@ -4,6 +4,7 @@
 #   console.{$RAAYTI_DOMAIN}         → platform:3002  (control plane)
 #   dashboard.{$RAAYTI_DOMAIN}       → admin:3001     (the shop admin: one host, the shop in the path,
 #                                                      dashboard.<d>/<slug>/…; docs/multi-workspace.md)
+#   media.{$RAAYTI_DOMAIN}           → MEDIA_ORIGIN   (read-only media; retries a stalled bucket)
 #   mcp.{$RAAYTI_DOMAIN}             → mcp:3004       (the MCP server for AI apps, docs/mcp.md §2.5; its
 #                                                      OAuth metadata and /oauth/* go to api:3333)
 #   *.{$RAAYTI_SHOP_DOMAIN}          → web:3000       (per-shop storefront; reserved platform labels → 404)
@@ -407,6 +408,32 @@ mcp.{$RAAYTI_DOMAIN} {
 			import app-upstream mcp 3004
 			import sse-proxy
 			header_up X-Real-IP {client_ip}
+		}
+	}
+}
+
+# The media origin, read-only: every image the shops, the admin and next/image show. MEDIA_ORIGIN is the
+# bucket itself (Arvan's virtual-hosted URL, or http://minio:9000 with the objectstore profile), and
+# MEDIA_PUBLIC_URL points here, so the storefront's image optimizer fetches originals through this
+# edge instead of straight from the bucket. The bucket's endpoint stalls now and then (a connect or
+# first byte that never comes, a failed DNS answer); a stalled try is cut short and retried on a
+# fresh connection. The whole budget stays under next/image's fixed 7 s upstream timeout, so a retry
+# lands before the optimizer gives up and the shopper sees a broken image.
+media.{$RAAYTI_DOMAIN} {
+	import tls-{$CADDY_TLS_MODE:dns}
+	import baseline
+	@not_read not method GET HEAD
+	respond @not_read 405
+	request_header -Cookie
+	request_header -Authorization
+	reverse_proxy {$MEDIA_ORIGIN:http://minio:9000} {
+		header_up Host {upstream_hostport}
+		header_down -Set-Cookie
+		lb_try_duration 6s
+		lb_try_interval 100ms
+		transport http {
+			dial_timeout 2s
+			response_header_timeout 3s
 		}
 	}
 }

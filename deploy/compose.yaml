@@ -188,6 +188,8 @@ services:
             CADDY_DNS_RESOLVERS: ${CADDY_DNS_RESOLVERS:-1.1.1.1 8.8.8.8}
             CADDY_ACME_CA: ${CADDY_ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
             CADDY_TRUSTED_PROXIES: ${CADDY_TRUSTED_PROXIES:-private_ranges}
+            # The bucket media.<domain> serves (caddy/Caddyfile): Arvan's bucket URL, or the on-box MinIO.
+            MEDIA_ORIGIN: ${MEDIA_ORIGIN:-http://minio:9000}
         volumes:
             - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
             - ./caddy/certs:/etc/caddy/certs:ro

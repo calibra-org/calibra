@@ -619,10 +619,30 @@ EOF
     x retry 3 5 apt_get install --no-install-recommends ca-certificates curl gnupg jq openssl git tar gzip \
         iproute2 bind9-dnsutils ufw unattended-upgrades age rsync rclone cron ||
         fail "$EXIT_NETWORK" "installing base packages failed"
+    configure_resolver
     if command -v timedatectl >/dev/null && timedatectl >/dev/null 2>&1; then
         x timedatectl set-timezone UTC || warn "could not set the timezone"
     else
         x ln -sf /usr/share/zoneinfo/UTC /etc/localtime
+    fi
+    return 0
+}
+
+# The upstream resolvers a VPS gets (the ISP's) drop a query now and then. Every container resolves
+# through Docker's DNS, which forwards to systemd-resolved, so a dropped answer for the media bucket
+# became a broken image (getaddrinfo EAI_AGAIN). resolved keeps a stale answer for a day and serves it
+# when the upstream fails, and asks public resolvers when the ISP's are down.
+configure_resolver() {
+    systemctl is-active --quiet systemd-resolved 2>/dev/null || { info "resolver: systemd-resolved not running, left alone"; return 0; }
+    if write_file /etc/systemd/resolved.conf.d/80-raayti.conf 0644 <<'CONF'; then
+# Written by raayti bootstrap.sh: serve the last good answer when the upstream resolver fails.
+[Resolve]
+Cache=yes
+StaleRetentionSec=1d
+FallbackDNS=1.1.1.1 8.8.8.8 9.9.9.9
+CONF
+        [ "$DRY_RUN" = 1 ] || x systemctl restart systemd-resolved || warn "could not restart systemd-resolved"
+        ok "resolver: stale answers kept for a day"
     fi
     return 0
 }
@@ -943,7 +963,7 @@ step_env() {
         elif [ "$(env_get "$ENV_FILE" MEDIA_S3_ENDPOINT)" = "http://minio:9000" ] || [ "$ENV_NAME" = staging ]; then
             os=minio
         else
-            fail "$EXIT_CONFIG" "production needs external object storage: set MEDIA_S3_ENDPOINT/REGION/BUCKET/ACCESS_KEY_ID/SECRET_ACCESS_KEY/MEDIA_PUBLIC_URL (RUNBOOK.md §Media object storage), or pass --objectstore minio to keep media on this server"
+            fail "$EXIT_CONFIG" "production needs external object storage: set MEDIA_S3_ENDPOINT/REGION/BUCKET/ACCESS_KEY_ID/SECRET_ACCESS_KEY/MEDIA_ORIGIN (RUNBOOK.md §Media object storage), or pass --objectstore minio to keep media on this server"
         fi
     fi
     profiles="$(env_get "$ENV_FILE" COMPOSE_PROFILES)"
@@ -958,16 +978,15 @@ step_env() {
                 generated=$((generated + 1))
             fi
             env_set "$ENV_FILE" MEDIA_S3_FORCE_PATH_STYLE true
+            env_set "$ENV_FILE" MEDIA_ORIGIN "http://minio:9000"
             env_set "$ENV_FILE" MEDIA_PUBLIC_URL "https://media.$DOMAIN/$(env_get "$ENV_FILE" MEDIA_S3_BUCKET)"
             [[ ",$profiles," == *",objectstore,"* ]] || env_set "$ENV_FILE" COMPOSE_PROFILES "${profiles:+$profiles,}objectstore"
-            if [ "$DRY_RUN" != 1 ]; then
-                cp "$DEPLOY_DIR/caddy/sites/media.caddy.example" "$DEPLOY_DIR/caddy/sites/media.caddy"
-            fi
             info "media: on-box MinIO (profile objectstore), public at https://media.$DOMAIN"
             [ "$ENV_NAME" = production ] && warn "production media on this server's disk — move to ArvanCloud Object Storage before go-live"
             ;;
         external)
-            for key in MEDIA_S3_ENDPOINT MEDIA_S3_REGION MEDIA_S3_BUCKET MEDIA_S3_ACCESS_KEY_ID MEDIA_S3_SECRET_ACCESS_KEY MEDIA_PUBLIC_URL; do
+            _default MEDIA_PUBLIC_URL "https://media.$DOMAIN"
+            for key in MEDIA_S3_ENDPOINT MEDIA_S3_REGION MEDIA_S3_BUCKET MEDIA_S3_ACCESS_KEY_ID MEDIA_S3_SECRET_ACCESS_KEY MEDIA_ORIGIN MEDIA_PUBLIC_URL; do
                 [ -n "$(env_get "$ENV_FILE" "$key")" ] || missing+=("$key")
             done
             [ "${#missing[@]}" = 0 ] || fail "$EXIT_CONFIG" "external object storage needs: ${missing[*]}"
