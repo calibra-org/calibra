@@ -933,6 +933,12 @@ step_env() {
 
     _default() { [ -n "$(env_get "$ENV_FILE" "$1")" ] || env_set "$ENV_FILE" "$1" "$2"; }
     _default ACME_EMAIL "ops@$DOMAIN"
+    if [ -z "$(env_get "$ENV_FILE" RAAYTI_PUBLIC_IP)" ]; then
+        local pub
+        pub="$(public_ip 2>/dev/null || true)"
+        [ -n "$pub" ] || fail "$EXIT_CONFIG" "could not detect this server's public IPv4: set RAAYTI_PUBLIC_IP in $ENV_FILE"
+        env_set "$ENV_FILE" RAAYTI_PUBLIC_IP "$pub"
+    fi
     _default MAIL_FROM_ADDRESS "no-reply@$DOMAIN"
     configure_mail_env
 

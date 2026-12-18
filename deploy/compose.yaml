@@ -402,6 +402,13 @@ services:
             TEMPLATE_KEYS: ${TEMPLATE_KEYS:-}
         volumes:
             - web_next_cache:/app/apps/web/.next/cache
+        # next/image fetches every original from https://media.<domain> (caddy/Caddyfile). Resolving
+        # that name through Docker's DNS failed now and then: the IPv6 half of each lookup (the name
+        # has no AAAA record) timed out and took the whole lookup down (EAI_AGAIN), so the image broke.
+        # A hosts entry answers it without DNS. The public IP, not Caddy's private one: the optimizer
+        # refuses hosts that resolve to private addresses (SSRF guard); Docker hairpins it to Caddy.
+        extra_hosts:
+            - "media.${RAAYTI_DOMAIN}:${RAAYTI_PUBLIC_IP:?RAAYTI_PUBLIC_IP is required (bootstrap.sh sets it)}"
         # `edge` reaches the api (http://api:3333) and Caddy; `cache` reaches only cache-redis. Never
         # `data`: the storefront has no business with Postgres, the api's Redis, Meilisearch or the
         # docker socket proxy.
