@@ -98,7 +98,7 @@ export function BlogArchiveView(
             </header>
             {props.kind === "category" ? <CategoryChips categories={props.subcategories} activeId={archive.id} /> : null}
             {list.data.length === 0 ? (
-                <EmptyBlog archive />
+                <EmptyBlog variant="archive" />
             ) : (
                 <>
                     <PostGrid posts={list.data} eager={EAGER_POST_CARDS} />

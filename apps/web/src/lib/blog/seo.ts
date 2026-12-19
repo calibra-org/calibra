@@ -4,6 +4,7 @@ import type { StorefrontSchemas } from "@raayti/sdk";
 import { absolute, contentLocale, day, localizedPath, type SitemapRow } from "#/lib/content-page/seo";
 import { encodedHref } from "#/lib/routes";
 
+import { publicByline } from "./author";
 import { archiveHref, type ArchiveKind, blogIndexHref } from "./paths";
 
 type Schemas = StorefrontSchemas["schemas"];
@@ -203,8 +204,11 @@ export function postMetadata(input: {
     baseUrl: string | null;
     /** The share image: the post's Open Graph image, else its cover, else the shop logo. */
     image?: string | null;
+    /** The shop's name: a byline that is not a person's name ({@link publicByline}) is left out of `article:author`. */
+    shopName?: string;
 }): BlogMetadata {
     const { post, locale } = input;
+    const byline = publicByline(post.author_name, input.shopName ?? "");
     const shown = contentLocale(post, locale);
     const override = text(post.seo.title);
     const description = text(post.seo.description) ?? text(post.excerpt) ?? undefined;
@@ -220,7 +224,7 @@ export function postMetadata(input: {
             ...(input.image ? { images: [{ url: input.image }] } : {}),
             publishedTime: post.published_at,
             ...(post.content_updated_at ? { modifiedTime: post.content_updated_at } : {}),
-            ...(post.author_name ? { authors: [post.author_name] } : {}),
+            ...(byline.kind === "person" ? { authors: [byline.name] } : {}),
             ...(post.primary_category ? { section: post.primary_category.name } : {}),
             ...(tags.length > 0 ? { tags } : {}),
         },
@@ -262,11 +266,44 @@ export function postImages(
     );
 }
 
+/** A product a post names, as its JSON-LD lists it (the caller maps its own product type). */
+export interface SeoProductMention {
+    name: string;
+    /** The product page, a path or an absolute URL. */
+    url: string;
+    image?: string | null;
+    /** Minor units (rials), the currency the product page's own JSON-LD uses; `null` when unpriced. */
+    price?: number | null;
+    inStock: boolean;
+}
+
+/** One `Product` of a post's `mentions`: name, absolute URL, image and an `Offer` in IRR, as the product page states it. */
+function productMention(entry: SeoProductMention, url: (path: string) => string): Record<string, unknown> {
+    return {
+        "@type": "Product",
+        name: entry.name,
+        url: /^https?:\/\//.test(entry.url) ? entry.url : url(entry.url),
+        ...(entry.image ? { image: entry.image } : {}),
+        ...(typeof entry.price === "number"
+            ? {
+                  offers: {
+                      "@type": "Offer",
+                      price: entry.price,
+                      priceCurrency: "IRR",
+                      availability: entry.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+                  },
+              }
+            : {}),
+    };
+}
+
 /**
- * A post's JSON-LD: a `BlogPosting` (headline ≤110, description, images, dates, the author as a
- * `Person` by name only, the shop as publisher, word count, language, section and keywords) and its
- * `BreadcrumbList` (home › blog › primary category › post). Rendered only through `components/seo/json-ld.ts` (which
- * escapes `<`), never in a preview.
+ * A post's JSON-LD: a `BlogPosting` (headline ≤110, description, images, dates, the author, the shop
+ * as publisher, word count, language, section, keywords and the products it names as `mentions`) and
+ * its `BreadcrumbList` (home › blog › primary category › post). The author follows the public byline
+ * ({@link publicByline}): a person by name, or the shop itself as an `Organization` (name, home page,
+ * logo) when the stored name is a handle or empty. Rendered only through `components/seo/json-ld.ts`
+ * (which escapes `<`), never in a preview.
  */
 export function postStructuredData(input: {
     post: SeoPost;
@@ -276,6 +313,8 @@ export function postStructuredData(input: {
     shopLogo: string | null;
     labels: BlogCrumbLabels;
     images: string[];
+    /** The live products the post names, in reading order (deduplicated by the caller). */
+    mentions?: readonly SeoProductMention[];
 }): Record<string, unknown>[] {
     const { post, locale, labels } = input;
     const shown = contentLocale(post, locale);
@@ -283,6 +322,15 @@ export function postStructuredData(input: {
     const postUrl = url(postPath(post.slug, shown));
     const description = text(post.seo.description) ?? text(post.excerpt);
     const keywords = post.tags.map((tag) => tag.name).filter(Boolean);
+    const homeUrl = url(shown === "fa" ? "/" : "/en");
+    const shop = {
+        "@type": "Organization",
+        name: input.shopName,
+        url: homeUrl,
+        ...(input.shopLogo ? { logo: { "@type": "ImageObject", url: input.shopLogo } } : {}),
+    };
+    const byline = publicByline(post.author_name, input.shopName);
+    const mentions = (input.mentions ?? []).map((entry) => productMention(entry, url));
     const posting: Record<string, unknown> = {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
@@ -291,18 +339,15 @@ export function postStructuredData(input: {
         ...(input.images.length > 0 ? { image: input.images } : {}),
         datePublished: post.published_at,
         dateModified: post.content_updated_at ?? post.published_at,
-        ...(post.author_name ? { author: { "@type": "Person", name: post.author_name } } : {}),
-        publisher: {
-            "@type": "Organization",
-            name: input.shopName,
-            ...(input.shopLogo ? { logo: { "@type": "ImageObject", url: input.shopLogo } } : {}),
-        },
+        author: byline.kind === "person" ? { "@type": "Person", name: byline.name } : shop,
+        publisher: shop,
         mainEntityOfPage: { "@type": "WebPage", "@id": postUrl },
         url: postUrl,
         wordCount: post.word_count,
         inLanguage: shown,
         ...(post.primary_category ? { articleSection: post.primary_category.name } : {}),
         ...(keywords.length > 0 ? { keywords: keywords.join(", ") } : {}),
+        ...(mentions.length > 0 ? { mentions } : {}),
     };
     return [
         posting,
@@ -310,7 +355,7 @@ export function postStructuredData(input: {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: crumbList([
-                { name: labels.home, item: url(shown === "fa" ? "/" : "/en") },
+                { name: labels.home, item: homeUrl },
                 { name: labels.blog, item: url(blogPath(1, shown)) },
                 ...(post.primary_category
                     ? [
@@ -370,9 +415,10 @@ export function blogStructuredData(input: {
 }
 
 /**
- * A category or tag archive page's JSON-LD: the `CollectionPage` with its posts as an `ItemList`,
- * and its `BreadcrumbList` (home › blog › the category's ancestors › the archive). URLs are in the
- * locale the archive's name is written in, as its canonical is.
+ * A category or tag archive page's JSON-LD: the `CollectionPage` (`about` the category's or tag's
+ * name) with its posts as an `ItemList`, and its `BreadcrumbList` (home › blog › the category's
+ * ancestors › the archive). URLs are in the locale the archive's name is written in, as its
+ * canonical is.
  */
 export function archiveStructuredData(input: {
     kind: ArchiveKind;
@@ -395,6 +441,7 @@ export function archiveStructuredData(input: {
             "@type": "CollectionPage",
             name: input.title,
             ...(description ? { description } : {}),
+            about: { "@type": "Thing", name: archive.name },
             url: archiveUrl(archive.slug, input.page),
             inLanguage: shown,
             mainEntity: {

@@ -73,6 +73,8 @@ describe("post metadata", () => {
         assert.equal(meta.openGraph.publishedTime, "2026-11-20T10:00:00.000Z");
         assert.equal(meta.openGraph.modifiedTime, "2026-12-01T08:00:00.000Z");
         assert.deepEqual(meta.openGraph.authors, ["سارا"]);
+        const handle = postMetadata({ post: post({ author_name: "admin" }), locale: "fa", baseUrl: BASE, shopName: "ولتا" });
+        assert.equal(handle.openGraph.authors, undefined, "a login handle is never an article:author");
         assert.equal(meta.openGraph.section, "راهنما");
         assert.deepEqual(meta.openGraph.tags, ["آیفون", "باتری"]);
         assert.deepEqual(meta.openGraph.images, [{ url: "https://cdn/x.webp" }]);
@@ -160,8 +162,10 @@ describe("blog JSON-LD", () => {
         assert.deepEqual(posting!.publisher, {
             "@type": "Organization",
             name: "ولتا",
+            url: `${BASE}/`,
             logo: { "@type": "ImageObject", url: "https://cdn/logo.png" },
         });
+        assert.equal(posting!.mentions, undefined, "no products named, no mentions");
         assert.equal(crumbs!["@type"], "BreadcrumbList");
         const items = crumbs!.itemListElement as Array<{ name: string; item: string }>;
         assert.deepEqual(
@@ -194,6 +198,57 @@ describe("blog JSON-LD", () => {
             items.map((item) => item.name),
             ["خانه", "مجله", "راهنمای خرید گوشی"],
         );
+    });
+
+    it("credits the shop as an Organization when the stored author is a login handle or empty", () => {
+        for (const author_name of ["admin", "sara.k", null]) {
+            const [posting] = postStructuredData({
+                post: post({ author_name }),
+                locale: "fa",
+                baseUrl: BASE,
+                shopName: "ولتا",
+                shopLogo: "https://cdn/logo.png",
+                labels,
+                images: [],
+            });
+            assert.deepEqual(posting!.author, posting!.publisher, String(author_name));
+            assert.equal((posting!.author as { "@type": string })["@type"], "Organization");
+            assert.ok(!JSON.stringify(posting).includes('"admin"'));
+        }
+    });
+
+    it("lists the products a post names as mentions with an IRR offer, absolute URLs", () => {
+        const [posting] = postStructuredData({
+            post: post(),
+            locale: "fa",
+            baseUrl: BASE,
+            shopName: "ولتا",
+            shopLogo: null,
+            labels,
+            images: [],
+            mentions: [
+                { name: "گوشی الف", url: "/product/a", image: "https://cdn/a.webp", price: 300_000_000, inStock: true },
+                { name: "گوشی ب", url: "https://other.example/product/b", price: 120_000_000, inStock: false },
+                { name: "بی‌قیمت", url: "/product/c", price: null, inStock: true },
+            ],
+        });
+        const mentions = posting!.mentions as Array<Record<string, unknown>>;
+        assert.equal(mentions.length, 3);
+        assert.deepEqual(mentions[0], {
+            "@type": "Product",
+            name: "گوشی الف",
+            url: `${BASE}/product/a`,
+            image: "https://cdn/a.webp",
+            offers: {
+                "@type": "Offer",
+                price: 300_000_000,
+                priceCurrency: "IRR",
+                availability: "https://schema.org/InStock",
+            },
+        });
+        assert.equal(mentions[1]!.url, "https://other.example/product/b");
+        assert.equal((mentions[1]!.offers as { availability: string }).availability, "https://schema.org/OutOfStock");
+        assert.equal(mentions[2]!.offers, undefined, "an unpriced product carries no offer");
     });
 
     it("never lets a title close the script element", () => {
@@ -348,6 +403,7 @@ describe("archive JSON-LD", () => {
         assert.equal(collection!["@type"], "CollectionPage");
         assert.equal(collection!.url, `${BASE}/blog/category/${CATEGORY_ENC}/page/2`);
         assert.equal(collection!.description, "راهنمای خرید گوشی");
+        assert.deepEqual(collection!.about, { "@type": "Thing", name: "موبایل" });
         const list = (collection!.mainEntity as { itemListElement: Array<{ url: string }> }).itemListElement;
         assert.equal(list[0]!.url, `${BASE}/blog/${ENCODED}`);
         const items = crumbs!.itemListElement as Array<{ name: string; item: string; position: number }>;

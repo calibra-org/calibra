@@ -100,6 +100,50 @@
     --text-price-lg: 1.25rem;
     --text-price-lg--line-height: 1.4;
 
+    /*
+     * The magazine's reading scale (blog only). Tokens cannot change per breakpoint, so a size that
+     * grows at `lg` has a `-lg` twin used as `text-article lg:text-article-lg`. Nothing in the blog
+     * is set under `text-meta` (13px).
+     */
+    --text-meta: 0.8125rem;
+    --text-meta--line-height: 1.7;
+    --text-article: 0.9375rem;
+    --text-article--line-height: 2;
+    --text-article-lg: 0.9375rem;
+    --text-article-lg--line-height: 2;
+    --text-lede: 0.9375rem;
+    --text-lede--line-height: 2;
+    --text-lede-lg: 1rem;
+    --text-lede-lg--line-height: 2;
+    --text-article-h1: 1.375rem;
+    --text-article-h1--line-height: 1.6;
+    --text-article-h1-lg: 1.625rem;
+    --text-article-h1-lg--line-height: 1.6;
+    --text-article-h1-xl: 1.75rem;
+    --text-article-h1-xl--line-height: 1.55;
+    --text-article-h2: 1.125rem;
+    --text-article-h2--line-height: 1.7;
+    --text-article-h2-lg: 1.25rem;
+    --text-article-h2-lg--line-height: 1.7;
+    --text-article-h3: 1rem;
+    --text-article-h3--line-height: 1.75;
+    --text-article-h3-lg: 1.0625rem;
+    --text-article-h3-lg--line-height: 1.75;
+    --text-article-h4: 0.9375rem;
+    --text-article-h4--line-height: 1.8;
+    --text-card-title: 0.9375rem;
+    --text-card-title--line-height: 1.75;
+    --text-card-title-lg: 1rem;
+    --text-card-title-lg--line-height: 1.7;
+    --text-lead-title: 1.5rem;
+    --text-lead-title--line-height: 1.5;
+    --text-lead-title-lg: 2.25rem;
+    --text-lead-title-lg--line-height: 1.4;
+    --text-masthead: 2.25rem;
+    --text-masthead--line-height: 1.2;
+    --text-masthead-lg: 3.5rem;
+    --text-masthead-lg--line-height: 1.1;
+
     --radius-control: 0.5rem;
     --radius-card: 0.5rem;
     --radius-tile: 0.75rem;
@@ -397,6 +441,75 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
         radial-gradient(farthest-side at 50% 100%, color-mix(in oklch, var(--color-foreground) 14%, transparent), transparent)
             bottom / 100% 0.625rem no-repeat scroll,
         var(--color-surface);
+}
+
+/*
+ * An image box that pulses while its `PostImage` is still loading (the picture carries
+ * `data-loading` from hydration until its `load` event), then stops. The box is `bg-muted`; the
+ * picture fades in over it. Before hydration nothing pulses, so a picture that is already painted
+ * never blinks.
+ */
+/*
+ * Money digits: tabular in Latin script, proportional in Persian. Vazirmatn's tabular Persian digits
+ * give the narrow «۰» a full-width slot, so a price reads «۲٬۵۴۳٬۰ ۹۷» with a hole inside it.
+ */
+@utility price-nums {
+    font-variant-numeric: tabular-nums;
+    &:lang(fa) {
+        font-variant-numeric: normal;
+    }
+}
+
+@utility media-shimmer {
+    &:has(> img[data-loading]) {
+        animation: var(--animate-shimmer);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        &:has(> img[data-loading]) {
+            animation: none;
+        }
+    }
+}
+
+/*
+ * Edge shadows on a horizontal scroller (a wide table, a code block): two covers in the box's own
+ * ground scroll with the content (`local`) and hide two soft shadows pinned to the box (`scroll`)
+ * while the content sits flush with that edge. Symmetric, so it reads the same in RTL and LTR. Set
+ * `--scroll-shadow-bg` when the box is not on the page ground (a code block on `muted`).
+ */
+@utility scroll-shadow-x {
+    --scroll-shadow-ground: var(--scroll-shadow-bg, var(--color-background));
+    background:
+        linear-gradient(to right, var(--scroll-shadow-ground) 35%, transparent) left center / 2.5rem 100% no-repeat local,
+        linear-gradient(to left, var(--scroll-shadow-ground) 35%, transparent) right center / 2.5rem 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, color-mix(in oklch, var(--color-foreground) 16%, transparent), transparent) left
+            center / 0.875rem 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, color-mix(in oklch, var(--color-foreground) 16%, transparent), transparent)
+            right center / 0.875rem 100% no-repeat scroll,
+        var(--scroll-shadow-ground);
+}
+
+/*
+ * The post's reading progress: a hairline under the sticky header that fills with the page's scroll
+ * position, driven by a scroll timeline (no script). Browsers without scroll timelines never show
+ * it. It marks position, not motion, so reduced motion keeps it.
+ */
+@keyframes blog-progress {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+@utility reading-progress {
+    display: none;
+    transform: scaleX(0);
+    @supports (animation-timeline: scroll()) {
+        display: block;
+        animation: blog-progress linear both;
+        animation-timeline: scroll(root block);
+    }
 }
 
 /* Fades both inline edges of a horizontal scroller so overflow reads as "more this way". */

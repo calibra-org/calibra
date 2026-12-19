@@ -12,19 +12,21 @@ import { badgeClasses, FOCUS_RING, PRESSABLE } from "../ui/styles";
 
 import { PostImage } from "./body/post-image";
 
-export type PostCardVariant = "default" | "hero" | "compact";
+export type PostCardVariant = "default" | "hero" | "compact" | "row";
 
 /** `sizes` per card look: a third of the shop width in the grid, two thirds for the hero, a thumbnail for compact rows. */
 const COVER_SIZES: Record<PostCardVariant, string> = {
     default: "(min-width: 1024px) 26rem, (min-width: 640px) 50vw, 100vw",
     hero: "(min-width: 1024px) 50rem, 100vw",
     compact: "7rem",
+    row: "4.5rem",
 };
 
 /**
  * A live post in a list (blog spec §7.4): the cover at 16:10, the primary category, the title (two
  * lines), the excerpt (two lines), the Jalali date and the reading time. `hero` lays it beside a
- * large cover for the pinned post; `compact` is a thumbnail row (related posts on phones, prev/next).
+ * large cover for the pinned post; `compact` is a thumbnail row (related posts on phones, prev/next);
+ * `row` is the borderless thumbnail row of the post's side column.
  * The whole card is one link (the title's, stretched), so it is one tab stop.
  */
 export function PostCard({
@@ -42,20 +44,40 @@ export function PostCard({
     const locale = useLocale();
     const href = routes.post.generate({ id: post.slug });
     const hero = variant === "hero";
-    const compact = variant === "compact";
+    const row = variant === "row";
+    const compact = variant === "compact" || row;
+    /** A product shot (square or tall, on white) shows whole on white instead of a crop of the product. */
+    const shot =
+        post.cover !== null &&
+        post.cover.width !== null &&
+        post.cover.height !== null &&
+        post.cover.height > 0 &&
+        post.cover.width / post.cover.height < 1.4;
     return (
         <article
             className={cn(
-                "group relative flex overflow-hidden rounded-card border border-divider bg-surface transition-shadow hover:shadow-card-hover",
-                PRESSABLE.card,
-                compact ? "flex-row items-center gap-3 p-2" : "flex-col",
+                "group relative flex overflow-hidden",
+                row
+                    ? cn("-mx-2 rounded-card p-2 hover:bg-muted", PRESSABLE.row)
+                    : cn(
+                          "rounded-card border border-divider bg-surface transition-shadow hover:shadow-card-hover",
+                          PRESSABLE.card,
+                      ),
+                compact ? cn("flex-row items-center gap-3", !row && "p-2") : "flex-col",
                 hero && "lg:flex-row",
             )}
         >
             <div
                 className={cn(
-                    "relative shrink-0 overflow-hidden bg-muted",
-                    compact ? "aspect-square w-24 rounded-control" : "aspect-[16/10] w-full",
+                    "relative shrink-0 overflow-hidden",
+                    shot ? "bg-surface" : "bg-muted",
+                    shot && compact && "ring-1 ring-divider",
+                    shot && !compact && "border-b border-divider",
+                    row
+                        ? "aspect-square w-16 rounded-control"
+                        : compact
+                          ? "aspect-square w-24 rounded-control"
+                          : "aspect-[16/10] w-full",
                     hero && "lg:w-3/5",
                 )}
             >
@@ -67,7 +89,10 @@ export function PostCard({
                         height={post.cover.height}
                         sizes={COVER_SIZES[variant]}
                         priority={priority}
-                        className="absolute inset-0 size-full object-cover"
+                        className={cn(
+                            "absolute inset-0 size-full",
+                            shot ? (compact ? "object-contain p-1" : "object-contain p-5") : "object-cover",
+                        )}
                     />
                 ) : (
                     <span className="absolute inset-0 grid place-items-center text-muted-foreground">
@@ -78,7 +103,7 @@ export function PostCard({
             <div
                 className={cn(
                     "flex min-w-0 flex-1 flex-col gap-2",
-                    compact ? "py-1 pe-1" : "p-4",
+                    row ? "gap-1" : compact ? "py-1 pe-1" : "p-4",
                     hero && "lg:justify-center lg:p-8",
                 )}
             >
@@ -105,7 +130,11 @@ export function PostCard({
                 <Heading
                     className={cn(
                         "font-bold text-foreground",
-                        compact ? "line-clamp-2 text-body" : "line-clamp-2 text-title-sm",
+                        row
+                            ? "line-clamp-2 text-meta leading-6"
+                            : compact
+                              ? "line-clamp-2 text-body"
+                              : "line-clamp-2 text-title-sm",
                         hero && "lg:text-headline lg:leading-9",
                     )}
                 >
@@ -121,7 +150,7 @@ export function PostCard({
                         {post.excerpt}
                     </p>
                 ) : null}
-                <p className="mt-auto flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground">
+                <p className={cn("flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground", !row && "mt-auto")}>
                     <time dateTime={post.published_at}>{formatDate(post.published_at, locale)}</time>
                     <span aria-hidden="true">·</span>
                     <span>{t("readingTime", { minutes: formatNumber(post.reading_minutes, locale) })}</span>
