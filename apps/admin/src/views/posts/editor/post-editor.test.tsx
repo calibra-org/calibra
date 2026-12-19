@@ -170,6 +170,7 @@ function post(overrides: Partial<AdminPost> = {}): AdminPost {
         cover_media_id: null,
         cover_url: null,
         reading_minutes: null,
+        readiness: { passed: 6, total: 6, missing: [] },
         published_at: null,
         content_updated_at: null,
         scheduled_publish_at: null,

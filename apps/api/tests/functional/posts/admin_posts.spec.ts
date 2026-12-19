@@ -467,6 +467,52 @@ test.group("Admin posts", (group) => {
         assert.equal(errorCode(never.body()), "E_POST_NEVER_PUBLISHED");
     });
 
+    test("list rows carry the draft's publish readiness: six checks, the failing ones in the meter's order", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createOwner();
+        const category = await insertPostCategory("guides");
+        const cover = await createImage();
+        const bare = await createPostApi(client, owner, { title: { fa: "بی‌جلد" } });
+        const ready = await createPostApi(client, owner, { title: { fa: "آماده" }, category_ids: [category] });
+        await setPostDraft(ready.id, {
+            type: "doc",
+            content: [
+                { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "بخش" }] },
+                {
+                    type: "paragraph",
+                    content: [
+                        {
+                            type: "text",
+                            text: "این یک متن بلند برای خلاصهٔ خودکار است که از هشتاد نویسه بیشتر می‌شود تا هشدار نیاید.",
+                        },
+                    ],
+                },
+            ],
+        });
+        (
+            await patch(client, owner, `/api/v1/admin/posts/${ready.id}`, {
+                cover_media_id: Number(cover.id),
+                seo: { fa: { description: "توضیح جست‌وجو" } },
+            })
+        ).assertStatus(200);
+
+        const list = await get(client, owner, "/api/v1/admin/posts");
+        list.assertStatus(200);
+        list.assertAgainstApiSpec();
+        const rows = (
+            list.body() as { data: Array<{ id: number; readiness: { passed: number; total: number; missing: string[] } }> }
+        ).data;
+        const of = (id: number) => rows.find((row) => row.id === id)!.readiness;
+        assert.deepEqual(of(bare.id), {
+            passed: 2,
+            total: 6,
+            missing: ["noCover", "shortExcerpt", "noCategory", "noSeoDescription"],
+        });
+        assert.deepEqual(of(ready.id), { passed: 6, total: 6, missing: [] });
+    });
+
     test("related posts: set, reorder and clear; at most 3, never itself or another shop's; staff locked on live posts; duplicate copies them", async ({
         client,
         assert,

@@ -1,0 +1,14 @@
+title: AdminPostReadiness
+type: object
+description: >
+    How ready the post's draft is to publish: the six checks the editor's readiness meter counts
+    (cover, excerpt, category, search description, image alt text, heading order), read in the
+    shop's main language. Warnings only; nothing here blocks a publish.
+required: [passed, total, missing]
+properties:
+    passed: { type: integer, minimum: 0, maximum: 6 }
+    total: { type: integer, enum: [6] }
+    missing:
+        type: array
+        description: The failing checks, in the meter's order.
+        items: { $ref: "./AdminPostWarningCode.yaml" }

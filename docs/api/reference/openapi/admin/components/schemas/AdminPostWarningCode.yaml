@@ -1,0 +1,4 @@
+title: AdminPostWarningCode
+type: string
+description: One publish readiness check.
+enum: [noCover, shortExcerpt, noCategory, noSeoDescription, imagesWithoutAlt, headingOrder]

@@ -23,6 +23,7 @@ required:
         tag_ids,
         cover_media_id,
         cover_url,
+        readiness,
         reading_minutes,
         published_at,
         content_updated_at,
@@ -50,6 +51,7 @@ properties:
     cover_media_id: { type: [integer, "null"] }
     cover_url: { type: [string, "null"] }
     reading_minutes: { type: [integer, "null"], description: "Of the live version." }
+    readiness: { $ref: "./AdminPostReadiness.yaml" }
     published_at: { type: [string, "null"], format: date-time, description: "First publish." }
     content_updated_at: { type: [string, "null"], format: date-time, description: "Last publish that changed the body or title." }
     scheduled_publish_at: { type: [string, "null"], format: date-time }

@@ -1,4 +1,4 @@
-import { type BlockDiff, postSlugPath } from "@raayti/composer/post";
+import { type BlockDiff, postSlugPath, publishWarnings, readiness } from "@raayti/composer/post";
 
 import type ShopPost from "#models/shop_post";
 import type ShopPostCategory from "#models/shop_post_category";
@@ -27,6 +27,29 @@ export interface PostSummaryExtra {
     authorName: string | null;
 }
 
+/**
+ * How ready the post's DRAFT is to publish: the six checks the editor's meter counts
+ * (`@raayti/composer/post` `readiness`), read in Persian, the shop's main language. `missing` keeps
+ * the meter's order.
+ */
+function postReadiness(post: ShopPost, categoryIds: readonly number[]) {
+    const fa = translationOf(post, "fa");
+    const result = readiness(
+        publishWarnings({
+            document: post.draft,
+            coverMediaId: id(post.coverMediaId),
+            excerpt: fa?.excerpt ?? "",
+            categoryIds,
+            seoDescription: fa?.seoDescription ?? "",
+        }),
+    );
+    return {
+        passed: result.passed,
+        total: result.total,
+        missing: result.checks.filter((check) => check.warning !== null).map((check) => check.code),
+    };
+}
+
 /** `AdminPostSummary`. Needs `translations` and `publishedVersion` loaded (`loadPostDetail`). */
 export function toAdminPostSummary(post: ShopPost, extra: PostSummaryExtra) {
     const live = liveVersionOf(post);
@@ -49,6 +72,7 @@ export function toAdminPostSummary(post: ShopPost, extra: PostSummaryExtra) {
         cover_media_id: id(post.coverMediaId),
         cover_url: extra.coverUrl,
         reading_minutes: live ? live.readingMinutes : null,
+        readiness: postReadiness(post, extra.categoryIds),
         published_at: iso(post.publishedAt),
         content_updated_at: iso(post.contentUpdatedAt),
         scheduled_publish_at: iso(post.scheduledPublishAt),

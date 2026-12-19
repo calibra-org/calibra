@@ -14990,6 +14990,23 @@ export interface components {
          */
         AdminPostDisplayStatus: "draft" | "published" | "hidden" | "scheduled" | "trashed";
         /**
+         * AdminPostWarningCode
+         * @description One publish readiness check.
+         * @enum {string}
+         */
+        AdminPostWarningCode: "noCover" | "shortExcerpt" | "noCategory" | "noSeoDescription" | "imagesWithoutAlt" | "headingOrder";
+        /**
+         * AdminPostReadiness
+         * @description How ready the post's draft is to publish: the six checks the editor's readiness meter counts (cover, excerpt, category, search description, image alt text, heading order), read in the shop's main language. Warnings only; nothing here blocks a publish.
+         */
+        AdminPostReadiness: {
+            passed: number;
+            /** @enum {integer} */
+            total: 6;
+            /** @description The failing checks, in the meter's order. */
+            missing: components["schemas"]["AdminPostWarningCode"][];
+        };
+        /**
          * AdminPostSummary
          * @description One row of the admin Posts list. The title is the draft title (draft content: it reaches shoppers only through a publish). The author's display name is included so every member, staff included, sees who wrote each post.
          */
@@ -15019,6 +15036,7 @@ export interface components {
             cover_url: string | null;
             /** @description Of the live version. */
             reading_minutes: number | null;
+            readiness: components["schemas"]["AdminPostReadiness"];
             /**
              * Format: date-time
              * @description First publish.

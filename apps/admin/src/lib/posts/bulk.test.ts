@@ -23,6 +23,7 @@ const row = (id: number, overrides: Partial<AdminPostSummary> = {}): AdminPostSu
     cover_media_id: null,
     cover_url: null,
     reading_minutes: 3,
+    readiness: { passed: 6, total: 6, missing: [] },
     published_at: "2026-11-01T00:00:00.000Z",
     content_updated_at: "2026-11-01T00:00:00.000Z",
     scheduled_publish_at: null,
