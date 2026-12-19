@@ -2,9 +2,10 @@
 
 import { ArrowRight, ShoppingCart, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useCart } from "#/lib/client/use-cart";
+import { useHydrated } from "#/lib/client/use-hydrated";
 import { useSession } from "#/lib/client/use-session";
 import { usePathname, useRouter } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
@@ -103,21 +104,6 @@ export function HeaderNavRow({ children }: { children: ReactNode }) {
         <div className="absolute inset-x-0 top-full -z-10 hidden h-11 border-y border-divider bg-surface transition-[translate,opacity,box-shadow] duration-250 ease-(--ease-out-expo) group-data-scrolled/header:shadow-header group-data-nav-hidden/header:pointer-events-none group-data-nav-hidden/header:-translate-y-full group-data-nav-hidden/header:opacity-0 lg:block">
             {children}
         </div>
-    );
-}
-
-const noSubscription = () => () => {};
-
-/**
- * `false` on the server and while hydrating, `true` after. A cart button inside a streamed hole (an
- * account page's toolbar) renders on the server after the session seed has filled the server's query
- * cache, but hydrates before the browser's seed has: the count would differ and break hydration.
- */
-function useHydrated(): boolean {
-    return useSyncExternalStore(
-        noSubscription,
-        () => true,
-        () => false,
     );
 }
 

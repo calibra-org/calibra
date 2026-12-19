@@ -4,6 +4,7 @@ import { Heart, House, LayoutGrid, ShoppingCart, UserRound, type LucideIcon } fr
 import { useLocale, useTranslations } from "next-intl";
 
 import { useCart } from "#/lib/client/use-cart";
+import { useHydrated } from "#/lib/client/use-hydrated";
 import { useSession } from "#/lib/client/use-session";
 import { usePathname } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
@@ -38,7 +39,10 @@ export function BottomNav() {
     const t = useTranslations("bazaar.shell");
     const locale = useLocale();
     const pathname = usePathname();
-    const { count } = useCart();
+    const hydrated = useHydrated();
+    const cart = useCart();
+    /** The cart cache can fill before hydration; the cached shell was drawn with no count. */
+    const count = hydrated ? cart.count : 0;
     const { signedIn } = useSession();
 
     const items: NavItem[] = [

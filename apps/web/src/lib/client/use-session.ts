@@ -6,21 +6,25 @@ import { updateProfileFields } from "#/actions/account-area";
 
 import { keys } from "./keys";
 import type { ShopSession } from "./session";
+import { useHydrated } from "./use-hydrated";
 
 /**
  * The current shopper, from the layout's `getMe()` (seeded into the cache). Never fetched from the
  * browser: sign-in and sign-out run through server actions that refresh the router, which re-seeds
- * this value. `null` means a guest.
+ * this value. `null` means a guest. While hydrating it always answers a guest (`known: false`): the
+ * cached page was rendered for nobody, and the seed may already be in the browser's cache, so
+ * reading it then would mismatch the server's HTML (the header's sign-in link, the comments' prompt).
  */
 export function useSession(): { session: ShopSession | null; signedIn: boolean; known: boolean } {
+    const hydrated = useHydrated();
     const { data } = useQuery<ShopSession | null>({
         queryKey: keys.session(),
         queryFn: () => null,
         enabled: false,
         staleTime: Number.POSITIVE_INFINITY,
     });
-    const session = data ?? null;
-    return { session, signedIn: session !== null, known: data !== undefined };
+    const session = hydrated ? (data ?? null) : null;
+    return { session, signedIn: session !== null, known: hydrated && data !== undefined };
 }
 
 /**
