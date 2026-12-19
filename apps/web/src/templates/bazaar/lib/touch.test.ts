@@ -61,8 +61,9 @@ describe("keyboardInset", () => {
 });
 
 describe("scroll memory", () => {
-    it("keys by path and query, never the hash", () => {
+    it("keys by path, query and hash", () => {
         assert.equal(scrollKey({ pathname: "/products", search: "?sort=new" }), "/products?sort=new");
+        assert.equal(scrollKey({ pathname: "/blog/x", search: "", hash: "#pick-2" }), "/blog/x#pick-2");
     });
     it("moves an updated key to the newest end and caps the size", () => {
         const one = rememberScroll(

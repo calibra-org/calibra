@@ -114,9 +114,32 @@ function useScrollRestoration(): void {
         const onClick = (event: MouseEvent) => {
             const link = (event.target as Element | null)?.closest?.("a[href]");
             if (!link || event.defaultPrevented) return;
+            if (link instanceof HTMLAnchorElement && isInPageAnchor(link, location)) return;
             const key = scrollKey(location);
             save(key, window.scrollY);
             frozenKey = key;
+        };
+
+        /**
+         * In-page anchors, after every other handler (bubble phase, so a component that scrolls on
+         * its own and calls `preventDefault`, like the product page's section tabs, keeps it).
+         */
+        const onAnchorClick = (event: MouseEvent) => {
+            const link = (event.target as Element | null)?.closest?.("a[href]");
+            if (!link || event.defaultPrevented) return;
+            if (link instanceof HTMLAnchorElement && isInPageAnchor(link, location) && plainClick(event, link)) {
+                const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+                if (!target) return;
+                /**
+                 * The browser's own fragment entry carries no router state, so Next ignores it on a
+                 * later back/forward and leaves another page on screen. Push it through the router's
+                 * history instead (Next keeps its state on `pushState`) and scroll ourselves.
+                 */
+                event.preventDefault();
+                save(scrollKey(location), window.scrollY);
+                history.pushState(null, "", link.hash);
+                target.scrollIntoView({ block: "start" });
+            }
         };
 
         const restore = (target: number, waitForRender: boolean) => {
@@ -128,11 +151,17 @@ function useScrollRestoration(): void {
                 rendered = true;
             });
             observer.observe(main, { childList: true, subtree: true });
+            /** A step between two hashes of one page renders nothing; the browser says so with `hashchange`. */
+            const onHash = (event: HashChangeEvent) => {
+                if (samePageAndQuery(event.oldURL, event.newURL)) rendered = true;
+            };
+            window.addEventListener("hashchange", onHash);
             const started = performance.now();
             let frame = 0;
             const stop = () => {
                 cancelAnimationFrame(frame);
                 observer.disconnect();
+                window.removeEventListener("hashchange", onHash);
                 window.removeEventListener("touchstart", stop);
                 window.removeEventListener("wheel", stop);
                 window.removeEventListener("keydown", stop);
@@ -179,6 +208,7 @@ function useScrollRestoration(): void {
         if (!restoring) save(scrollKey(location), window.scrollY);
         window.addEventListener("scroll", onScroll, { passive: true });
         document.addEventListener("click", onClick, true);
+        document.addEventListener("click", onAnchorClick);
         window.addEventListener("popstate", onPopState);
         window.addEventListener("pagehide", onPageHide);
         return () => {
@@ -186,6 +216,7 @@ function useScrollRestoration(): void {
             cancelAnimationFrame(saveFrame);
             window.removeEventListener("scroll", onScroll);
             document.removeEventListener("click", onClick, true);
+            document.removeEventListener("click", onAnchorClick);
             window.removeEventListener("popstate", onPopState);
             window.removeEventListener("pagehide", onPageHide);
             persist();
@@ -210,4 +241,28 @@ export function useNativeFeel(): void {
     useActiveStatesOnIos();
     useKeyboardInset();
     useScrollRestoration();
+}
+
+/** A primary click with no modifier on a link that opens in this tab. */
+function plainClick(event: MouseEvent, link: HTMLAnchorElement): boolean {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+    return (link.target === "" || link.target === "_self") && !link.hasAttribute("download");
+}
+
+/**
+ * Whether a link only moves within the current page (same origin, path and query, with a fragment):
+ * the scroll restoration follows it itself (see `useScrollRestoration`).
+ */
+export function isInPageAnchor(
+    link: Pick<HTMLAnchorElement, "origin" | "pathname" | "search" | "hash">,
+    here: Pick<Location, "origin" | "pathname" | "search">,
+): boolean {
+    return link.hash.length > 1 && link.origin === here.origin && link.pathname === here.pathname && link.search === here.search;
+}
+
+/** Whether two absolute URLs differ only in their hash. */
+function samePageAndQuery(a: string, b: string): boolean {
+    const x = new URL(a);
+    const y = new URL(b);
+    return x.origin === y.origin && x.pathname === y.pathname && x.search === y.search;
 }

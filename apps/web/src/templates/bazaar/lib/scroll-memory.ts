@@ -1,15 +1,16 @@
 /**
  * Pure rules behind the bazaar's back/forward scroll restoration (`use-native-feel.ts`, tested in
- * `touch.test.ts`). Positions are remembered per URL (path + query, never the hash), capped so a
- * long session can't grow the store without bound.
+ * `touch.test.ts`). Positions are remembered per URL (path, query and hash: an in-page jump is its
+ * own history entry, so Back returns to where the jump started), capped so a long session can't
+ * grow the store without bound.
  */
 
 /** How many URLs keep a remembered position (oldest dropped first). */
 export const SCROLL_MEMORY_LIMIT = 60;
 
-/** The memory key of a URL: its path and query, without the hash. */
-export function scrollKey(url: { pathname: string; search: string }): string {
-    return `${url.pathname}${url.search}`;
+/** The memory key of a URL: its path, query and hash. */
+export function scrollKey(url: { pathname: string; search: string; hash?: string }): string {
+    return `${url.pathname}${url.search}${url.hash ?? ""}`;
 }
 
 /** `entries` with `key` set to `y` (moved to the newest end), trimmed to `limit`. Pure. */
