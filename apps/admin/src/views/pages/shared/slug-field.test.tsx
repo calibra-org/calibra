@@ -50,7 +50,17 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function Harness({ initial, current, pageId }: { initial: string; current?: string; pageId?: number }) {
+function Harness({
+    initial,
+    current,
+    pageId,
+    variant,
+}: {
+    initial: string;
+    current?: string;
+    pageId?: number;
+    variant?: "default" | "compact";
+}) {
     const [value, setValue] = useState(initial);
     return (
         <SlugField
@@ -58,12 +68,13 @@ function Harness({ initial, current, pageId }: { initial: string; current?: stri
             onChange={setValue}
             current={current}
             pageId={pageId}
+            variant={variant}
             onStateChange={(state) => states.push(state.kind)}
         />
     );
 }
 
-async function mount(props: { initial: string; current?: string; pageId?: number }) {
+async function mount(props: { initial: string; current?: string; pageId?: number; variant?: "default" | "compact" }) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => {
         root.render(
@@ -142,5 +153,18 @@ describe("SlugField", () => {
         await type("about-us");
         await settle();
         expect(requested.at(-1)?.searchParams.get("page_id")).toBe("7");
+    });
+
+    it("the compact variant keeps the label for screen readers only and drops the address preview", async () => {
+        await mount({ initial: "summer", current: "summer", variant: "compact" });
+        expect(container.querySelector("label")?.className).toContain("sr-only");
+        expect(container.querySelector("[data-testid=slug-preview]")).toBeNull();
+        expect(container.querySelector<HTMLInputElement>("[data-testid=page-slug-input]")?.value).toBe("summer");
+    });
+
+    it("the default variant shows its label and the address preview", async () => {
+        await mount({ initial: "summer", current: "summer" });
+        expect(container.querySelector("label")?.className ?? "").not.toContain("sr-only");
+        expect(container.querySelector("[data-testid=slug-preview]")?.textContent).toContain("/pages/summer");
     });
 });

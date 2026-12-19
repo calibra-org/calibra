@@ -3717,7 +3717,10 @@
             "choose": "Choose image",
             "change": "Change",
             "remove": "Remove",
-            "previewAlt": "Selected image preview"
+            "previewAlt": "Selected image preview",
+            "dropHint": "or drop an image here",
+            "uploading": "Uploading…",
+            "uploadFailed": "The image wasn't uploaded"
         },
         "upload": "Upload",
         "dropHere": "Drop to upload",
@@ -8952,47 +8955,32 @@
             "editSchedule": "Edit schedule…",
             "nothingChanged": "Nothing to publish.",
             "staffBlocked": "A shop admin publishes",
-            "staffBlockedHint": "Posts are published by a shop admin. Your writing is saved automatically."
+            "staffBlockedHint": "Posts are published by a shop admin. Your writing is saved automatically.",
+            "schedule": "Schedule…"
         },
         "inspector": {
             "label": "Post settings",
             "post": "Post",
-            "seo": "SEO",
             "toggle": "Show or hide settings",
             "show": "Show settings",
-            "hide": "Hide settings"
+            "hide": "Hide settings",
+            "share": "Search & sharing"
         },
         "fields": {
-            "status": "Status and visibility",
             "liveVersion": "Version {number}",
-            "scheduledFor": "Publishes {date}",
             "unschedule": "Cancel schedule",
             "unscheduled": "Schedule cancelled",
             "unscheduleFailed": "The schedule wasn't cancelled",
-            "visible": "Visible on store",
-            "visibleOn": "Shoppers see this post in the shop's blog.",
-            "visibleOff": "The post is hidden on the store.",
-            "visibleNeverPublished": "After the first publish you can hide or show the post.",
             "visibleFailed": "The post's visibility didn't change",
-            "pinned": "Pinned to the top of the blog",
             "pinnedHint": "Pinned posts stay at the top of the blog list.",
             "pinFailed": "The pin didn't change",
-            "staffNote": "Publishing, scheduling and pinning are up to a shop admin.",
+            "staffNote": "A shop admin publishes and shows posts.",
             "liveLockedHint": "This post is published or scheduled; only a shop admin changes what shoppers see.",
-            "counter": "{count} of {max} characters",
             "renameNotice": "The old address will redirect to the new one.",
-            "oldSlugs": "Earlier addresses (redirect)",
-            "cover": "Featured image",
-            "coverAlt": "Image alt text",
-            "coverAltHint": "For people who can't see the image, and for search engines.",
             "excerpt": "Excerpt",
-            "excerptAuto": "Leave empty to build the excerpt from the start of the text.",
             "author": "Author",
             "noAuthor": "No author",
-            "details": "Details",
             "categories": "Categories",
-            "primaryCategory": "Primary category",
-            "primaryCategoryHint": "The post's breadcrumb and section on the shop follow this category.",
             "tags": "Tags"
         },
         "details": {
@@ -9007,16 +8995,11 @@
             "limitValue": "{used} of {max}"
         },
         "seo": {
-            "search": "Search result",
             "searchHint": "Leave empty to use the post's title and excerpt.",
             "title": "SEO title",
-            "description": "Meta description",
             "keyword": "Focus keyword",
             "keywordHint": "Only a guide for you; shoppers never see it.",
-            "social": "Sharing image",
             "socialHint": "Shown in link previews on Telegram and social apps; leave empty to use the featured image.",
-            "indexing": "Search engines",
-            "noindex": "Hide from search engines",
             "noindexHint": "The post stays on the store, but Google won't list it.",
             "snippet": "Search result preview",
             "snippetNoTitle": "Write the post's title",
@@ -9093,7 +9076,8 @@
                     "pass": "The Persian typography is tidy.",
                     "fail": "{count, plural, one {# typography issue (half-spaces, punctuation, Arabic letters) can be fixed.} other {{shown} typography issues (half-spaces, punctuation, Arabic letters) can be fixed.}}"
                 }
-            }
+            },
+            "passedCount": "{count, plural, one {# check passes} other {# checks pass}}"
         },
         "publish": {
             "title": "Publish post",
@@ -9252,7 +9236,106 @@
                 "help": "This help"
             }
         },
-        "uploadsPending": "Wait for {count, plural, one {# image} other {# images}} to finish uploading."
+        "uploadsPending": "Wait for {count, plural, one {# image} other {# images}} to finish uploading.",
+        "zone": {
+            "title": "Publishing",
+            "savedAgo": "Saved {when}",
+            "publish": "Publish",
+            "now": "Now",
+            "publishEdit": "Change when it publishes",
+            "scheduleAction": "Schedule…",
+            "publishAction": "Publish…",
+            "publishedAtLabel": "Published on",
+            "publishedAtHint": "Changes the post's place in the blog.",
+            "publishedAtSave": "Save",
+            "publishedAtFuture": "Set a future time with scheduling.",
+            "publishedAtSaved": "Publish date changed",
+            "publishedAtFailed": "The publish date wasn't changed",
+            "visibility": "Visibility",
+            "visibilityHint": "A hidden post isn't listed in the blog or reachable at its address.",
+            "visibleValue": "On the store",
+            "hiddenValue": "Hidden",
+            "afterPublish": "After publishing",
+            "pin": "Pin",
+            "pinnedValue": "Top of the blog",
+            "notPinned": "No",
+            "address": "Address",
+            "editAddress": "Edit the address",
+            "copy": "Copy address",
+            "copied": "Address copied",
+            "open": "Open on the store",
+            "oldSlugs": "Previous addresses (redirected)",
+            "authorSearch": "Search name, email or phone…",
+            "authorEmpty": "No member found",
+            "changeAuthor": "Author: {name}, change"
+        },
+        "health": {
+            "title": "Ready to publish",
+            "count": "{passed} of {total}",
+            "allGood": "Everything is ready to publish",
+            "items": {
+                "noCover": "No featured image",
+                "shortExcerpt": "The excerpt is short",
+                "noCategory": "No category chosen",
+                "noSeoDescription": "No search description",
+                "imagesWithoutAlt": "{count, plural, one {# image} other {# images}} without alt text",
+                "headingOrder": "Headings are out of order"
+            }
+        },
+        "cover": {
+            "label": "Featured image",
+            "add": "Add a featured image",
+            "altValue": "Alt text: “{alt}”",
+            "addAlt": "+ Add alt text",
+            "altPlaceholder": "Image alt text…",
+            "altLabel": "Featured image alt text"
+        },
+        "excerpt": {
+            "placeholder": "Taken from the start of the text",
+            "auto": "Automatic: {text}",
+            "useAuto": "Use and edit"
+        },
+        "organize": {
+            "title": "Organize",
+            "summary": "{categories} categories · {tags} tags",
+            "empty": "No categories or tags"
+        },
+        "products": {
+            "title": "Products in this post",
+            "deleted": "Deleted product"
+        },
+        "linkedFrom": {
+            "title": "Linked from",
+            "summary": "{count, plural, one {# place} other {# places}}",
+            "none": "Nowhere",
+            "empty": "Nothing links to this post yet.",
+            "loadError": "The links didn't load."
+        },
+        "advanced": {
+            "title": "Advanced",
+            "summary": "{words} words · {minutes}",
+            "headings": "Headings",
+            "links": "Links",
+            "linksValue": "{internal} internal · {external} external",
+            "images": "Images",
+            "imagesWithoutAlt": "Without alt text",
+            "showAll": "All ({count})",
+            "showLess": "Less"
+        },
+        "share": {
+            "search": "In search results",
+            "description": "Search description",
+            "descriptionLength": "Search description length",
+            "social": "Share card",
+            "ogFromCover": "Same as the featured image",
+            "ogNone": "No image",
+            "ogChoose": "Choose a separate image",
+            "ogCustom": "Custom image",
+            "indexing": "Indexing",
+            "indexed": "Shown on Google",
+            "notIndexed": "Hidden from Google",
+            "engines": "Search engines"
+        }
     },
     "PostCategories": {
         "title": "Post categories",
@@ -9599,7 +9682,9 @@
             "add": "add",
             "separate": "several tags with commas"
         },
-        "postUsage": "{count, plural, one {# post} other {# posts}}"
+        "postUsage": "{count, plural, one {# post} other {# posts}}",
+        "primaryHint": "Primary category (in the page path)",
+        "makePrimary": "Make “{name}” the primary category"
     },
     "Recommendations": {
         "saving": "Saving…",

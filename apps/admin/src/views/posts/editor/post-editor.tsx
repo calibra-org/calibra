@@ -5,7 +5,7 @@ import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type MouseEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 
 import { contentDirection, displayLocalized, readLocalized, useEditingLocale } from "#/components/localized";
 import { RecordBanner } from "#/components/record/next-step";
@@ -50,7 +50,7 @@ import {
     storefrontPostUrl,
 } from "#/lib/posts/post-helpers";
 import { outlineHeadings } from "#/lib/posts/post-text";
-import { type PublishWarning, publishWarnings } from "#/lib/posts/publish-warnings";
+import { type PublishWarning, publishWarnings, readinessInput } from "#/lib/posts/publish-warnings";
 import { crashBufferKey, type DraftSnapshot, hasUnsavedWork } from "#/lib/posts/save-state";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
 import { usePostCategories } from "#/lib/queries/post-taxonomy";
@@ -74,7 +74,7 @@ import { usePostActions } from "#/views/posts/shared/use-post-actions";
 
 import { EditorSkeleton } from "./editor-skeleton";
 import { hasChanges, metaFieldOf, postMetaValues, type PostMetaValues, postUpdateBody } from "./form";
-import { type InspectorAccess, PostInspector, PostStatusCard } from "./post-inspector";
+import { type InspectorAccess, PostInspector, type InspectorTab } from "./post-inspector";
 import { PostOutline } from "./post-outline";
 import { type PublishMode, PublishDialog, type PublishRequest } from "./publish-dialog";
 import { SaveStatePill } from "./save-state-pill";
@@ -150,6 +150,14 @@ function asideClass(inspectorOpen: boolean, focusMode: boolean): string | undefi
     if (focusMode) return "[&_[data-slot=record-aside]]:hidden";
     if (!inspectorOpen) return "xl:[&_[data-slot=record-aside]]:hidden";
     return undefined;
+}
+
+/** The header primary's label: «زمان‌بندی…» once a time is picked in the inspector, else by the publish mode. */
+function primaryLabel(mode: PublishMode, timePicked: boolean, t: (key: string) => string): string {
+    if (timePicked) return t("primary.schedule");
+    if (mode === "schedule") return t("primary.editSchedule");
+    if (mode === "update") return t("primary.update");
+    return t("primary.publish");
 }
 
 /** The body the side panels read waits this long after the last change (the checks walk the whole post). */
@@ -395,9 +403,18 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     const [countsHost, setCountsHost] = useState<HTMLSpanElement | null>(null);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const versions = postVersionsSheet.useSheet();
-    const [inspectorTab, setInspectorTab] = useState<"post" | "seo">("post");
-    /** What the publish dialog opened with: the pre-flight warnings and the address, frozen at the click. */
-    const [publishTarget, setPublishTarget] = useState<{ warnings: PublishWarning[]; path: string } | null>(null);
+    const [inspectorTab, setInspectorTab] = useState<InspectorTab>("post");
+    /**
+     * What the publish dialog opened with, frozen at the click: the pre-flight warnings, the address,
+     * and the time picked in the inspector's publish row (`null`: now).
+     */
+    const [publishTarget, setPublishTarget] = useState<{
+        warnings: PublishWarning[];
+        path: string;
+        publishAt: string | null;
+    } | null>(null);
+    /** A publish time picked in the inspector and not yet confirmed: the primary reads «زمان‌بندی…». */
+    const [pendingPublishAt, setPendingPublishAt] = useState<string | null>(null);
     const [confirm, setConfirm] = useState<"trash" | "discard" | "reload" | null>(null);
 
     const neverPublished = post.live === null;
@@ -405,21 +422,26 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     const changed = post.has_unpublished_changes || record.dirty || unsavedBody;
     const publishMode: PublishMode = scheduled ? "schedule" : neverPublished ? "publish" : "update";
     const canOpenPublish =
-        canPublish && !trashed && autosave.state.status !== "conflict" && (changed || scheduled || neverPublished);
+        canPublish &&
+        !trashed &&
+        autosave.state.status !== "conflict" &&
+        (changed || scheduled || neverPublished || pendingPublishAt !== null);
 
+    /** The dialog's pre-flight and the inspector's readiness meter read the same input. */
     const openPublish = useCallback(() => {
         const values = form.getValues();
+        const document = editorRef.current?.getDocument() ?? bodyValueRef.current;
         setPublishTarget({
             path: postPath(values.slug || post.slug),
-            warnings: publishWarnings({
-                document: editorRef.current?.getDocument() ?? bodyValueRef.current,
-                coverMediaId: values.cover?.id ?? null,
-                excerpt: readLocalized(values.excerpt, mainLocale),
-                categoryIds: post.category_ids,
-                seoDescription: readLocalized(values.seoDescription, mainLocale),
-            }),
+            warnings: publishWarnings(readinessInput(values, document, mainLocale)),
+            publishAt: pendingPublishAt,
         });
-    }, [form, post.slug, post.category_ids, mainLocale]);
+    }, [form, post.slug, mainLocale, pendingPublishAt]);
+    const watched = useWatch({ control: form.control });
+    const warnings = useMemo(
+        () => publishWarnings(readinessInput(watched, snapshot, mainLocale)),
+        [watched, snapshot, mainLocale],
+    );
 
     /** ⌘⏎ opens the publish dialog; ⌘⇧\ shows or hides the inspector. */
     const canOpenRef = useRef(canOpenPublish);
@@ -468,6 +490,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                 note: request.note,
                 publish_at: request.publishAt,
             });
+            setPendingPublishAt(null);
             const url = request.publishAt === null ? liveUrlOf(result.post) : null;
             toast.add({
                 title: request.publishAt !== null ? t("publish.scheduled") : t("publish.published"),
@@ -595,6 +618,8 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
         onSelect: () => setShortcutsOpen(true),
     };
     const liveUrl = liveUrlOf(post);
+    /** The post's address on the shop (copied from the inspector even before it is live). */
+    const addressUrl = storefrontPostUrl(storefrontOrigin, post.slug, mainLocale === "en" ? "en" : "fa");
     const storeItems: RecordMenuItem[] =
         liveUrl === null
             ? []
@@ -668,12 +693,22 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                 </Tooltip>
             );
         }
-        const label =
-            publishMode === "schedule"
-                ? t("primary.editSchedule")
-                : publishMode === "update"
-                  ? t("primary.update")
-                  : t("primary.publish");
+        /** A live post with nothing new to publish: the header offers the shop instead of a dead primary. */
+        if (publishMode === "update" && !changed && pendingPublishAt === null && liveUrl !== null) {
+            return (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the Button renders its icon and label inside this anchor
+                    render={<a href={liveUrl} target="_blank" rel="noopener noreferrer" />}
+                    data-testid="post-view-on-store"
+                >
+                    <ExternalLink aria-hidden="true" />
+                    {tp("actions.viewOnStore")}
+                </Button>
+            );
+        }
+        const label = primaryLabel(publishMode, pendingPublishAt !== null, t);
         const button = (
             // oxlint-disable-next-line raayti/single-primary-action -- one of two exclusive branches: staff get the disabled primary above, admins this one
             <Button
@@ -781,21 +816,24 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                      * neutral label; the compact header (stuck, once the title has scrolled away)
                      * shows the post's title.
                      */
-                    title: (
-                        <>
-                            <span className="[[data-stuck]_&]:hidden">{t("metaTitle")}</span>
-                            <bdi className="sr-only [[data-stuck]_&]:not-sr-only [[data-stuck]_&]:whitespace-nowrap">
-                                {headerTitle}
+                    title:
+                        title.trim() === "" ? (
+                            t("metaTitle")
+                        ) : (
+                            <bdi className="block truncate" data-testid="post-header-title">
+                                {title.trim()}
                             </bdi>
-                        </>
-                    ),
+                        ),
                     back: { href: routes.posts.list.generate(), label: t("backToList") },
+                    /** From `xl` the inspector's publish zone shows the status; below it, the header does. */
                     badges: (
-                        <PostStatus
-                            status={post.display_status}
-                            unpublished={post.has_unpublished_changes}
-                            scheduledAt={post.scheduled_publish_at}
-                        />
+                        <span className="inline-flex xl:hidden">
+                            <PostStatus
+                                status={post.display_status}
+                                unpublished={post.has_unpublished_changes}
+                                scheduledAt={post.scheduled_publish_at}
+                            />
+                        </span>
                     ),
                     subtitle: (
                         <span className="flex min-w-0 items-center gap-x-3 whitespace-nowrap">
@@ -843,16 +881,16 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                                     {t("preview.open")}
                                 </Button>
                             )}
-                            <Button
+                            <IconButton
                                 type="button"
-                                variant="outline"
+                                variant="ghost"
                                 size="sm"
+                                aria-label={t("versions.open")}
                                 onClick={() => versions.open({ versionId: null })}
                                 data-testid="post-versions"
                             >
-                                <History aria-hidden="true" />
-                                {t("versions.open")}
-                            </Button>
+                                <History className="size-4" aria-hidden="true" />
+                            </IconButton>
                             {trashed ? null : (
                                 <IconButton
                                     type="button"
@@ -941,22 +979,26 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                     </div>
                 }
                 aside={
-                    <>
-                        <PostStatusCard post={post} access={access} />
-                        <PostInspector
-                            post={post}
-                            access={access}
-                            members={canSeeTeam ? members.data : undefined}
-                            errors={errors}
-                            onSlugState={setSlugCheck}
-                            tab={inspectorTab}
-                            onTabChange={setInspectorTab}
-                            document={snapshot}
-                            title={title}
-                            onJump={jumpTo}
-                            onFixTypography={fixTypography}
-                        />
-                    </>
+                    <PostInspector
+                        post={post}
+                        access={access}
+                        members={canSeeTeam ? members.data : undefined}
+                        errors={errors}
+                        slugState={slugCheck}
+                        onSlugState={setSlugCheck}
+                        tab={inspectorTab}
+                        onTabChange={setInspectorTab}
+                        document={snapshot}
+                        title={title}
+                        onJump={jumpTo}
+                        onFixTypography={fixTypography}
+                        warnings={warnings}
+                        pendingPublishAt={pendingPublishAt}
+                        onPendingPublishAtChange={setPendingPublishAt}
+                        onOpenPublish={openPublish}
+                        addressUrl={addressUrl}
+                        liveUrl={liveUrl}
+                    />
                 }
             >
                 <OverlayTarget target={publishTarget}>
@@ -968,6 +1010,8 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                             path={target.path}
                             categories={categoryNames}
                             scheduledAt={post.scheduled_publish_at}
+                            initialWhen={target.publishAt === null ? undefined : "later"}
+                            initialAt={target.publishAt}
                             warnings={target.warnings}
                             onConfirm={runPublish}
                         />

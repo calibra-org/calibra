@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { NuqsAdapter } from "nuqs/adapters/react";
 import { act, type Ref, useImperativeHandle } from "react";
@@ -30,6 +31,8 @@ const state = vi.hoisted(() => ({
     uploads: 0,
     bodyDoc: null as unknown,
     uploadsChange: null as ((count: number) => void) | null,
+    references: [] as unknown[],
+    members: [] as unknown[],
 }));
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
@@ -94,7 +97,19 @@ vi.mock("#/views/posts/shared/use-post-actions", () => ({
         deletePost: vi.fn(),
     }),
 }));
-vi.mock("#/lib/queries/team", () => ({ useTeamMembers: () => ({ data: [] }) }));
+vi.mock("#/lib/queries/team", () => ({ useTeamMembers: () => ({ data: state.members }) }));
+vi.mock("#/lib/queries/product-picker", () => ({
+    useProductPickerRows: (ids: number[]) =>
+        ids.map((id) =>
+            id === 404
+                ? { id, status: "missing" }
+                : {
+                      id,
+                      status: "ready",
+                      row: { id, name: `محصول ${id}`, thumbnailUrl: null, price: null, deleted: false },
+                  },
+        ),
+}));
 vi.mock("#/lib/queries/post-taxonomy", () => {
     const source = (kind: string) => ({ kind, nodes: [], isPending: false, isError: false });
     return {
@@ -118,6 +133,11 @@ vi.mock("#/lib/queries/posts", async (original) => {
         usePinPost: idle,
         usePostPreviewToken: () => ({ mutateAsync: state.previewToken, isPending: false }),
         useRestorePostVersion: idle,
+        usePostReferences: (_id: number, enabled: boolean) => ({
+            data: enabled ? state.references : undefined,
+            isPending: !enabled,
+            isError: false,
+        }),
     };
 });
 
@@ -198,6 +218,8 @@ beforeEach(() => {
     state.continueAtEnd = vi.fn();
     state.uploads = 0;
     state.bodyDoc = null;
+    state.references = [];
+    state.members = [];
     state.publish = vi.fn().mockImplementation(async () => ({
         post: { ...state.post, ...LIVE, visible: true, has_unpublished_changes: false },
         version: null,
@@ -219,13 +241,15 @@ async function render(value = testShopValue()) {
     await act(async () => {
         root.render(
             <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                <NuqsAdapter>
-                    <TestShop value={value}>
-                        <ShopInfoProvider shop={SHOP_INFO}>
-                            <PostEditor id={7} />
-                        </ShopInfoProvider>
-                    </TestShop>
-                </NuqsAdapter>
+                <QueryClientProvider client={new QueryClient()}>
+                    <NuqsAdapter>
+                        <TestShop value={value}>
+                            <ShopInfoProvider shop={SHOP_INFO}>
+                                <PostEditor id={7} />
+                            </ShopInfoProvider>
+                        </TestShop>
+                    </NuqsAdapter>
+                </QueryClientProvider>
             </NextIntlClientProvider>,
         );
     });
@@ -243,6 +267,19 @@ async function publishNow() {
         document.querySelector<HTMLButtonElement>("[data-testid=post-publish-confirm]")?.click();
         await new Promise((resolve) => setTimeout(resolve, 0));
     });
+}
+
+/** Lets popovers and effects settle. */
+async function settle() {
+    await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
+/** Opens a summary row's popover by its value's test id. */
+async function openRow(id: string) {
+    await act(async () => byTestId<HTMLButtonElement>(id)?.click());
+    await settle();
 }
 
 /** Opens the header's ⋯ menu. */
@@ -303,13 +340,15 @@ describe("PostEditor", () => {
         expect(blocked?.textContent).toBe(fa.PostEditor.primary.staffBlocked);
         expect(blocked?.disabled).toBe(true);
         expect(byTestId("post-live-locked")).not.toBeNull();
-        expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=slug]")?.disabled).toBe(true);
-        expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=categoryIds]")?.disabled).toBe(true);
-        expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=tagIds]")?.disabled).toBe(true);
+        expect(container.querySelector<HTMLFieldSetElement>("fieldset:has([data-field=categoryIds])")?.disabled).toBe(true);
+        await openRow("post-address");
+        expect(document.querySelector<HTMLInputElement>("[data-testid=page-slug-input]")?.closest("fieldset")?.disabled).toBe(
+            true,
+        );
         expect(byTestId("post-visible-switch")?.hasAttribute("data-disabled")).toBe(true);
         expect(byTestId("post-pinned-switch")?.hasAttribute("data-disabled")).toBe(true);
         const seoTab = [...container.querySelectorAll<HTMLButtonElement>("[role=tab]")].find(
-            (tab) => tab.textContent === fa.PostEditor.inspector.seo,
+            (tab) => tab.textContent === fa.PostEditor.inspector.share,
         );
         await act(async () => seoTab?.click());
         expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=seo-search]")?.disabled).toBe(true);
@@ -320,8 +359,8 @@ describe("PostEditor", () => {
     it("lets staff edit a draft's meta", async () => {
         await render(staff());
         expect(byTestId("post-live-locked")).toBeNull();
-        expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=slug]")?.disabled).toBe(false);
-        expect(container.querySelector<HTMLFieldSetElement>("fieldset[data-field=categoryIds]")?.disabled).toBe(false);
+        expect(byTestId("post-staff-note")).not.toBeNull();
+        expect(container.querySelector<HTMLFieldSetElement>("fieldset:has([data-field=categoryIds])")?.disabled).toBe(false);
         expect(byTestId("post-visible-switch")?.hasAttribute("data-disabled")).toBe(true);
     });
 
@@ -369,7 +408,7 @@ describe("PostEditor", () => {
         });
         await render();
         const seoTab = [...container.querySelectorAll<HTMLButtonElement>("[role=tab]")].find(
-            (tab) => tab.textContent === fa.PostEditor.inspector.seo,
+            (tab) => tab.textContent === fa.PostEditor.inspector.share,
         );
         await act(async () => seoTab?.click());
         expect(byTestId("post-serp")?.textContent).toContain("نوشتهٔ اول");
@@ -380,7 +419,7 @@ describe("PostEditor", () => {
         expect(byTestId("post-seo-fix-typography")).not.toBeNull();
     });
 
-    it("lists the headings in the outline card", async () => {
+    it("lists the headings in the advanced group's outline", async () => {
         state.post = post({
             document: {
                 type: "doc",
@@ -391,6 +430,7 @@ describe("PostEditor", () => {
             } as unknown as AdminPost["document"],
         });
         await render();
+        await act(async () => byTestId<HTMLButtonElement>("post-advanced-trigger")?.click());
         const outline = byTestId("post-outline");
         expect(outline?.textContent).toContain("بخش اول");
         expect(outline?.querySelectorAll("button")).toHaveLength(2);
@@ -576,7 +616,7 @@ describe("PostEditor", () => {
         await render();
         await openOverflow();
         const url = `https://volta.shop.test/blog/${state.post.slug}`;
-        const view = document.querySelector<HTMLAnchorElement>(`a[href="${url}"]`);
+        const view = document.querySelector<HTMLAnchorElement>(`[role=menu] a[href="${url}"]`);
         expect(view?.textContent).toContain(fa.Posts.actions.viewOnStore);
         expect(view?.getAttribute("target")).toBe("_blank");
         const copy = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find(
@@ -605,5 +645,103 @@ describe("PostEditor", () => {
         expect(hidesEverywhere(page().className)).toBe(true);
         await act(async () => state.focusModeChange?.(false));
         expect(page().className).not.toContain("record-aside]]:hidden");
+    });
+    it("the publish row's button opens the publish dialog on the row's choice", async () => {
+        state.post = post({ display_status: "scheduled", scheduled_publish_at: "2099-01-02T08:00:00Z" });
+        await render();
+        await openRow("post-publish-time");
+        const zonePublish = document.querySelector<HTMLButtonElement>("[data-testid=post-zone-publish]");
+        expect(zonePublish?.textContent).toBe(fa.PostEditor.zone.scheduleAction);
+        await act(async () => zonePublish?.click());
+        for (let tick = 0; tick < 20 && !document.querySelector("[data-testid=post-publish-confirm]"); tick += 1) await settle();
+        const checked = document.querySelector("[role=dialog] [aria-checked=true], [role=dialog] [data-checked]");
+        expect(checked?.textContent).toBe(fa.PostEditor.publish.later);
+    });
+
+    it("unschedules a scheduled post from the publish row", async () => {
+        state.post = post({ display_status: "scheduled", scheduled_publish_at: "2099-01-02T08:00:00Z" });
+        await render();
+        expect(byTestId("post-publish-time")?.textContent).toContain("۱۴۷۷");
+        await openRow("post-publish-time");
+        expect(document.querySelector("[data-testid=post-unschedule]")).not.toBeNull();
+    });
+
+    it("a readiness item opens and focuses the field that fixes it", async () => {
+        await render();
+        expect(byTestId("post-health")).not.toBeNull();
+        await act(async () => byTestId<HTMLButtonElement>("post-health-noCategory")?.click());
+        const field = container.querySelector("[data-field=categoryIds]");
+        for (let tick = 0; tick < 30 && !field?.contains(document.activeElement); tick += 1) {
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 20));
+            });
+        }
+        expect(field?.contains(document.activeElement)).toBe(true);
+    });
+
+    it("an admin picks another author from the team", async () => {
+        state.members = [
+            { id: 1, display_name: "سارا", email: "sara@shop.test", phone: null, avatar: null },
+            { id: 2, display_name: null, email: "reza@shop.test", phone: null, avatar: null },
+        ];
+        await render();
+        const trigger = byTestId<HTMLButtonElement>("post-author");
+        expect(trigger?.textContent).toContain("سارا");
+        expect(byTestId("post-author-name")).toBeNull();
+    });
+
+    it("staff see the author as text", async () => {
+        await render(staff());
+        expect(byTestId("post-author-name")?.textContent).toBe("سارا");
+        expect(byTestId("post-author")).toBeNull();
+    });
+
+    it("lists the products the body shows, and says when one was deleted", async () => {
+        state.post = post({
+            document: {
+                type: "doc",
+                content: [
+                    { type: "productCard", attrs: { product_id: 5 } },
+                    { type: "productCard", attrs: { product_id: 404 } },
+                ],
+            } as unknown as AdminPost["document"],
+        });
+        await render();
+        const group = byTestId("post-products")!;
+        expect(group.querySelectorAll("[data-testid=post-product]")).toHaveLength(1);
+        expect(group.querySelector("[data-testid=post-product-missing]")?.textContent).toBe(fa.PostEditor.products.deleted);
+    });
+
+    it("hides the products group while the body shows none", async () => {
+        await render();
+        expect(byTestId("post-products")).toBeNull();
+    });
+
+    it("fetches the places that link here only once the group opens", async () => {
+        state.references = [
+            {
+                surface: "post_published",
+                page_id: null,
+                post_id: 9,
+                page_key: null,
+                section_id: null,
+                label: { fa: "نوشتهٔ دیگر" },
+            },
+        ];
+        await render();
+        const group = byTestId("post-linked-from")!;
+        expect(group.textContent).not.toContain("نوشتهٔ دیگر");
+        await act(async () => byTestId<HTMLButtonElement>("post-linked-from-trigger")?.click());
+        await settle();
+        expect(group.textContent).toContain("نوشتهٔ دیگر");
+    });
+
+    it("offers «مشاهده در فروشگاه» as the header action once a live post has nothing new", async () => {
+        state.post = post({ ...LIVE, has_unpublished_changes: false });
+        await render();
+        expect(byTestId("post-publish")).toBeNull();
+        expect(byTestId<HTMLAnchorElement>("post-view-on-store")?.getAttribute("href")).toBe(
+            `https://volta.shop.test/blog/${state.post.slug}`,
+        );
     });
 });

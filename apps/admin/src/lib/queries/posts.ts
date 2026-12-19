@@ -150,6 +150,20 @@ export function usePost(id: number | null) {
 }
 
 /**
+ * The places that link to a post (other posts, content pages, the shop design), for the editor's
+ * «لینک‌های ورودی». Lazy: `enabled` is the group's open state, so a closed group asks nothing.
+ */
+export function usePostReferences(id: number, enabled: boolean) {
+    const locale = useLocale() as Locale;
+    return useQuery({
+        queryKey: [...ROOT, "references", { locale, id }],
+        queryFn: ({ signal }) => apiGet<{ data: AdminPostReference[] }>(`posts/${id}/references`, { locale, signal }),
+        select: (payload) => payload.data,
+        enabled: enabled && isPostId(id),
+    });
+}
+
+/**
  * The server's verdict on a post slug. `slug` is already normalized and debounced by the caller;
  * `postId` makes the post's own current and old slugs count as free.
  */

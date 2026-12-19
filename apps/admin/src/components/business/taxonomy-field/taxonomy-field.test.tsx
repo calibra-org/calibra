@@ -86,6 +86,29 @@ function Multi({ initial, src, linkToSheet = true }: { initial: TaxonomyId[]; sr
     );
 }
 
+/** A controlled multi field with a primary term (a post's categories). */
+function WithPrimary({ initial, primary, starred = true }: { initial: TaxonomyId[]; primary: TaxonomyId; starred?: boolean }) {
+    const [value, setValue] = useState<TaxonomyId[]>(initial);
+    const [primaryId, setPrimaryId] = useState<TaxonomyId>(primary);
+    return (
+        <TaxonomyField
+            source={source()}
+            label="دسته‌بندی‌ها"
+            value={value}
+            onChange={setValue}
+            primaryId={primaryId}
+            onPrimaryChange={
+                starred
+                    ? (next) => {
+                          changes.push([next]);
+                          setPrimaryId(next);
+                      }
+                    : undefined
+            }
+        />
+    );
+}
+
 function render(node: React.ReactNode) {
     act(() => {
         root.render(
@@ -229,5 +252,24 @@ describe("TaxonomyField", () => {
         expect(create).toHaveBeenCalledTimes(1);
         expect(create).toHaveBeenCalledWith("نو");
         expect(changes.at(-1)).toEqual([10, 11, 502]);
+    });
+
+    it("stars the primary term once two or more are chosen, and a click on another star moves it", () => {
+        render(<WithPrimary initial={[3, 4]} primary={3} />);
+        const star = (id: number) => container.querySelector<HTMLButtonElement>(`[data-testid="taxonomy-primary-${id}"]`);
+        expect(star(3)?.getAttribute("aria-pressed")).toBe("true");
+        expect(star(4)?.getAttribute("aria-pressed")).toBe("false");
+        expect(star(4)?.getAttribute("aria-label")).toContain("کابل");
+        act(() => star(4)?.click());
+        expect(changes).toEqual([[4]]);
+        expect(star(4)?.getAttribute("aria-pressed")).toBe("true");
+        expect(star(3)?.getAttribute("aria-pressed")).toBe("false");
+    });
+
+    it("shows no star for a single term, or without onPrimaryChange", () => {
+        render(<WithPrimary initial={[3]} primary={3} />);
+        expect(container.querySelector('[data-testid^="taxonomy-primary-"]')).toBeNull();
+        render(<WithPrimary initial={[3, 4]} primary={3} starred={false} />);
+        expect(container.querySelector('[data-testid^="taxonomy-primary-"]')).toBeNull();
     });
 });

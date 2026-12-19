@@ -1,7 +1,7 @@
 "use client";
 
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
-import { useCallback, useEffect, useState } from "react";
+import { type ComponentProps, type ReactElement, type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import {
@@ -32,6 +32,15 @@ interface ComboboxProps {
     preload?: boolean;
     /** Optional renderer for the trigger label when a value is selected. Defaults to `option.label`. */
     renderTrigger?: (option: ComboboxOption | null) => React.ReactNode;
+    /**
+     * Replaces the whole trigger button (a ghost summary value instead of the outline field). Spread
+     * `props` on the element; `option` is the selected one, `null` before it resolves.
+     */
+    renderTriggerButton?: (props: ComponentProps<"button">, option: ComboboxOption | null) => ReactElement;
+    /** Replaces a row's 32px thumbnail (an avatar with initials). */
+    renderOptionMedia?: (option: ComboboxOption) => ReactNode;
+    /** Where the popup lines up with the trigger (default `start`). */
+    align?: "start" | "end";
 }
 
 /**
@@ -51,6 +60,9 @@ export function Combobox({
     disabled = false,
     preload = false,
     renderTrigger,
+    renderTriggerButton,
+    renderOptionMedia,
+    align = "start",
 }: ComboboxProps) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
@@ -106,27 +118,31 @@ export function Combobox({
             onValueChange={() => undefined}
         >
             <BaseCombobox.Trigger
-                render={(props) => (
-                    <Button
-                        {...props}
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={disabled}
-                        className={cn(
-                            "w-fit justify-start gap-2 border-input hover:border-input-hover",
-                            selectedOption === null && "text-muted-foreground",
-                        )}
-                    >
-                        <span className="truncate">{triggerLabel}</span>
-                        <MenuTriggerChevron className="ms-auto" />
-                    </Button>
-                )}
+                render={(props) =>
+                    renderTriggerButton !== undefined ? (
+                        renderTriggerButton(props as ComponentProps<"button">, selectedOption)
+                    ) : (
+                        <Button
+                            {...props}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={disabled}
+                            className={cn(
+                                "w-fit justify-start gap-2 border-input hover:border-input-hover",
+                                selectedOption === null && "text-muted-foreground",
+                            )}
+                        >
+                            <span className="truncate">{triggerLabel}</span>
+                            <MenuTriggerChevron className="ms-auto" />
+                        </Button>
+                    )
+                }
             />
             <BaseCombobox.Portal>
                 <BaseCombobox.Positioner
                     sideOffset={4}
-                    align="start"
+                    align={align}
                     side="bottom"
                     collisionPadding={16}
                     className="z-(--z-popover)"
@@ -179,15 +195,18 @@ export function Combobox({
                                                     }
                                                 }}
                                             >
-                                                {opt.imageUrl !== undefined && opt.imageUrl !== null && (
-                                                    // oxlint-disable-next-line nextjs/no-img-element -- lazy-loaded thumbnail of an arbitrary URL
-                                                    <img
-                                                        src={opt.imageUrl}
-                                                        alt=""
-                                                        className="size-8 shrink-0 rounded border border-border bg-muted object-cover"
-                                                        loading="lazy"
-                                                    />
-                                                )}
+                                                {renderOptionMedia !== undefined
+                                                    ? renderOptionMedia(opt)
+                                                    : opt.imageUrl !== undefined &&
+                                                      opt.imageUrl !== null && (
+                                                          // oxlint-disable-next-line nextjs/no-img-element -- lazy-loaded thumbnail of an arbitrary URL
+                                                          <img
+                                                              src={opt.imageUrl}
+                                                              alt=""
+                                                              className="size-8 shrink-0 rounded border border-border bg-muted object-cover"
+                                                              loading="lazy"
+                                                          />
+                                                      )}
                                                 <span className="flex min-w-0 flex-1 flex-col">
                                                     <span className="truncate">{opt.label}</span>
                                                     {opt.sublabel !== undefined && (

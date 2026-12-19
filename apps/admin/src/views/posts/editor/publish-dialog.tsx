@@ -36,6 +36,8 @@ export function PublishDialog({
     categories,
     warnings,
     scheduledAt,
+    initialWhen,
+    initialAt,
     onConfirm,
 }: {
     open: boolean;
@@ -47,13 +49,17 @@ export function PublishDialog({
     warnings: PublishWarning[];
     /** The current schedule (editing a scheduled post). */
     scheduledAt: string | null;
+    /** Opens on «همین حالا» or «زمان‌بندی» (the inspector's publish row); defaults to the schedule's state. */
+    initialWhen?: "now" | "later";
+    /** The time «زمان‌بندی» opens with (a time picked in the inspector); defaults to the current schedule. */
+    initialAt?: string | null;
     onConfirm: (request: PublishRequest) => Promise<boolean>;
 }) {
     const t = useTranslations("PostEditor.publish");
     const noteId = useId();
     const scheduleId = useId();
-    const [when, setWhen] = useState<"now" | "later">(scheduledAt !== null ? "later" : "now");
-    const [schedule, setSchedule] = useState<ScheduleValue>(() => isoToSchedule(scheduledAt));
+    const [when, setWhen] = useState<"now" | "later">(initialWhen ?? (scheduledAt !== null ? "later" : "now"));
+    const [schedule, setSchedule] = useState<ScheduleValue>(() => isoToSchedule(initialAt ?? scheduledAt));
     const [note, setNote] = useState("");
     const [busy, setBusy] = useState(false);
     const [scheduleError, setScheduleError] = useState<string | null>(null);

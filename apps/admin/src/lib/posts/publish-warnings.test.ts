@@ -1,7 +1,14 @@
 import type { PostDocument } from "@raayti/composer/post";
 import { describe, expect, it } from "vitest";
 
-import { headingOrderIssues, imagesWithoutAlt, publishWarnings } from "./publish-warnings";
+import {
+    headingOrderIssues,
+    imagesWithoutAlt,
+    publishWarnings,
+    readiness,
+    readinessInput,
+    READINESS_CHECKS,
+} from "./publish-warnings";
 
 const para = (text: string) => ({ type: "paragraph" as const, content: [{ type: "text" as const, text }] });
 const heading = (level: 2 | 3 | 4) => ({
@@ -85,5 +92,50 @@ describe("headingOrderIssues", () => {
     ] as const)("%j → %i", (levels, expected) => {
         const doc = { type: "doc", content: levels.map((level) => heading(level)) } as PostDocument;
         expect(headingOrderIssues(doc)).toBe(expected);
+    });
+});
+
+describe("readinessInput", () => {
+    it("reads the form as typed, in the given language", () => {
+        const document = complete.document;
+        const input = readinessInput(
+            {
+                cover: { id: 9 },
+                excerpt: { fa: " خلاصه ", en: "Summary" },
+                seoDescription: { fa: "", en: "EN" },
+                categoryIds: [3, 4],
+            },
+            document,
+            "fa",
+        );
+        expect(input).toEqual({ document, coverMediaId: 9, excerpt: " خلاصه ", categoryIds: [3, 4], seoDescription: "" });
+        expect(readinessInput({ seoDescription: { fa: "", en: "EN" } }, document, "en").seoDescription).toBe("EN");
+    });
+
+    it("treats missing fields as empty", () => {
+        expect(readinessInput({}, complete.document, "fa")).toMatchObject({ coverMediaId: null, excerpt: "", categoryIds: [] });
+    });
+
+    it("feeds publishWarnings the same items the dialog lists", () => {
+        const warnings = publishWarnings(readinessInput({ cover: null, categoryIds: [] }, complete.document, "fa"));
+        expect(warnings.map((warning) => warning.code)).toEqual(["noCover", "noCategory", "noSeoDescription"]);
+    });
+});
+
+describe("readiness", () => {
+    it("counts every check as passed for no warnings", () => {
+        const result = readiness([]);
+        expect(result).toMatchObject({ passed: 6, total: 6 });
+        expect(result.checks.map((check) => check.code)).toEqual(READINESS_CHECKS);
+    });
+
+    it("maps each warning to its check, in the meter's order", () => {
+        const result = readiness([{ code: "imagesWithoutAlt", count: 2 }, { code: "noCover" }]);
+        expect(result.passed).toBe(4);
+        expect(result.checks.filter((check) => check.warning !== null).map((check) => check.code)).toEqual([
+            "noCover",
+            "imagesWithoutAlt",
+        ]);
+        expect(result.checks.find((check) => check.code === "imagesWithoutAlt")?.warning?.count).toBe(2);
     });
 });

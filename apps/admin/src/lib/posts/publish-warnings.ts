@@ -1,5 +1,7 @@
 import { type PostDocument, postExcerpt } from "@raayti/composer/post";
 
+import { type ContentLocale, type LocalizedText, readLocalized } from "#/components/localized/content-locale";
+
 import { type AnyNode, children, outlineHeadings } from "./post-text";
 
 /**
@@ -76,4 +78,55 @@ export function publishWarnings(input: PublishWarningInput): PublishWarning[] {
     const headings = headingOrderIssues(input.document);
     if (headings > 0) out.push({ code: "headingOrder", count: headings });
     return out;
+}
+
+/**
+ * Every readiness check, in the order the sidebar's meter lists them (the publish dialog shows the
+ * same failing ones, in the order {@link publishWarnings} finds them).
+ */
+export const READINESS_CHECKS: readonly PublishWarningCode[] = [
+    "noCover",
+    "shortExcerpt",
+    "noCategory",
+    "noSeoDescription",
+    "imagesWithoutAlt",
+    "headingOrder",
+];
+
+/** The meta form's fields the readiness checks read (the editor's `PostMetaValues`). */
+export interface ReadinessValues {
+    cover?: { id?: number } | null;
+    excerpt?: LocalizedText;
+    seoDescription?: LocalizedText;
+    categoryIds?: readonly number[];
+}
+
+/**
+ * The one input both the sidebar's readiness meter and the publish dialog check, so they always list
+ * the same items: the meta form as typed (not as saved) and the body as the editor holds it, in
+ * `locale` (the shop's main language: what publishing makes live).
+ */
+export function readinessInput(values: ReadinessValues, document: PostDocument, locale: ContentLocale): PublishWarningInput {
+    return {
+        document,
+        coverMediaId: values.cover?.id ?? null,
+        excerpt: readLocalized(values.excerpt, locale),
+        categoryIds: values.categoryIds ?? [],
+        seoDescription: readLocalized(values.seoDescription, locale),
+    };
+}
+
+export interface Readiness {
+    /** How many of the {@link READINESS_CHECKS} pass. */
+    passed: number;
+    total: number;
+    /** One entry per check, in {@link READINESS_CHECKS} order: `null` when it passes. */
+    checks: Array<{ code: PublishWarningCode; warning: PublishWarning | null }>;
+}
+
+/** The meter's reading of a warning list: which checks pass, in the meter's order. */
+export function readiness(warnings: readonly PublishWarning[]): Readiness {
+    const byCode = new Map(warnings.map((warning) => [warning.code, warning]));
+    const checks = READINESS_CHECKS.map((code) => ({ code, warning: byCode.get(code) ?? null }));
+    return { passed: checks.filter((check) => check.warning === null).length, total: checks.length, checks };
 }

@@ -2,7 +2,8 @@
 
 import type { KeyboardEvent, MouseEvent } from "react";
 
-import { X } from "#/icons";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
+import { Star, X } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import { PATH_SEPARATOR } from "./taxonomy-model";
@@ -26,6 +27,16 @@ export interface TaxonomyChipProps {
     removeLabel: string;
     /** Arrow / Home / End / Backspace / Delete on the chip's focus target (the row's keyboard). */
     onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
+    /** This term is the record's primary one (a post's breadcrumb category): a filled star. */
+    primary?: boolean;
+    /** Shows a star toggle at the chip's start that makes this term the primary one. */
+    onMakePrimary?: () => void;
+    /** The star's tooltip («دستهٔ اصلی (در مسیر صفحه)»). */
+    primaryHint?: string;
+    /** The star's accessible name («انتخاب به‌عنوان دستهٔ اصلی»). */
+    makePrimaryLabel?: string;
+    /** `data-testid` on the star. */
+    primaryTestId?: string;
 }
 
 /**
@@ -45,6 +56,11 @@ export function TaxonomyChip({
     onRemove,
     removeLabel,
     onKeyDown,
+    primary = false,
+    onMakePrimary,
+    primaryHint,
+    makePrimaryLabel,
+    primaryTestId,
 }: TaxonomyChipProps) {
     const path = [...ancestors, name].join(PATH_SEPARATOR);
     const body = (
@@ -73,7 +89,8 @@ export function TaxonomyChip({
         </>
     );
     const mainClass = cn(
-        "flex h-full min-w-0 items-center gap-1.5 rounded-md ps-2 outline-none",
+        "flex h-full min-w-0 items-center gap-1.5 rounded-md outline-none",
+        onMakePrimary === undefined ? "ps-2" : "ps-0.5",
         onRemove === undefined ? "pe-2" : "pe-1",
         "focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
     );
@@ -93,6 +110,33 @@ export function TaxonomyChip({
             )}
             title={path}
         >
+            {onMakePrimary !== undefined ? (
+                <Tooltip>
+                    <TooltipTrigger
+                        render={
+                            <button
+                                type="button"
+                                aria-pressed={primary}
+                                aria-label={makePrimaryLabel}
+                                onClick={() => {
+                                    if (!primary) onMakePrimary();
+                                }}
+                                data-testid={primaryTestId}
+                                className={cn(
+                                    "ms-0.5 grid size-5 shrink-0 place-items-center rounded-sm outline-none transition-opacity",
+                                    "hover:bg-card focus-visible:outline-2 focus-visible:outline-ring",
+                                    primary
+                                        ? "text-foreground"
+                                        : "text-faint opacity-0 hover:text-foreground focus-visible:opacity-100 group-focus-within/chip:opacity-100 group-hover/chip:opacity-100 pointer-coarse:opacity-100",
+                                )}
+                            />
+                        }
+                    >
+                        <Star className={cn("size-3", primary && "fill-current")} aria-hidden="true" />
+                    </TooltipTrigger>
+                    <TooltipContent>{primaryHint}</TooltipContent>
+                </Tooltip>
+            ) : null}
             {href !== undefined ? (
                 <a
                     href={href}

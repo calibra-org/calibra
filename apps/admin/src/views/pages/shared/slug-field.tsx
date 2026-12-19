@@ -2,7 +2,7 @@
 
 import { PAGE_SLUG_MAX, pageSlugProblem } from "@raayti/links";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState } from "react";
+import { type Ref, useEffect, useId, useState } from "react";
 
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -62,6 +62,8 @@ export function SlugField({
     useCheck = useSlugCheck,
     problemOf = pageSlugProblem,
     namespace = "Pages.slug",
+    variant = "default",
+    inputRef,
 }: {
     value: string;
     onChange: (next: string) => void;
@@ -82,6 +84,12 @@ export function SlugField({
     problemOf?: (slug: string) => "invalid" | "reserved" | null;
     /** The message namespace holding `label`, `preview`, `empty` and `state.*`. */
     namespace?: "Pages.slug" | "Posts.slug";
+    /**
+     * `compact`: inside a popover that already names the field and shows the address (the post
+     * editor's address row): no visible label (screen readers keep it) and no preview line.
+     */
+    variant?: "default" | "compact";
+    inputRef?: Ref<HTMLInputElement>;
 }) {
     const t = useTranslations(namespace);
     const id = useId();
@@ -102,7 +110,9 @@ export function SlugField({
 
     return (
         <div className="grid content-start gap-2">
-            <Label htmlFor={id}>{t("label")}</Label>
+            <Label htmlFor={id} className={variant === "compact" ? "sr-only" : undefined}>
+                {t("label")}
+            </Label>
             <div
                 dir="ltr"
                 className="flex items-stretch overflow-hidden rounded-md border border-input bg-field focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring"
@@ -114,6 +124,7 @@ export function SlugField({
                     {prefix}
                 </span>
                 <Input
+                    ref={inputRef}
                     id={id}
                     dir="auto"
                     value={value}
@@ -134,13 +145,15 @@ export function SlugField({
                     data-testid="page-slug-input"
                 />
             </div>
-            <div id={`${id}-hint`} className="flex flex-col gap-1 text-meta">
-                <span className="text-muted-foreground">
-                    {t("preview")}{" "}
-                    <bdi dir="ltr" className="text-foreground">
-                        {path}
-                    </bdi>
-                </span>
+            <div id={`${id}-hint`} className="flex flex-col gap-1 text-meta empty:hidden">
+                {variant === "compact" ? null : (
+                    <span className="text-muted-foreground" data-testid="slug-preview">
+                        {t("preview")}{" "}
+                        <bdi dir="ltr" className="text-foreground">
+                            {path}
+                        </bdi>
+                    </span>
+                )}
                 {message !== null ? (
                     <span
                         role={bad ? "alert" : "status"}

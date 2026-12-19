@@ -32,6 +32,7 @@ export default async function PostEditorPage({ params }: PageProps) {
                 "ProductPicker",
                 "Sortable",
                 "Marketing.schedule",
+                "Pages.references",
             ]}
         >
             <PostEditor id={/^[1-9]\d{0,17}$/.test(id) ? Number(id) : 0} />

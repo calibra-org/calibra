@@ -27,19 +27,19 @@ export async function copyText(value: string): Promise<boolean> {
  * Copy a value and confirm it: the «کپی شد» toast, or the failure toast when the browser refuses.
  * Shared by the cell copy buttons and row-menu "Copy code" items so both confirm the same way.
  */
-export function useCopyToClipboard(): (value: string) => void {
+export function useCopyToClipboard(successTitle?: string): (value: string) => void {
     const t = useTranslations("DataGrid.cells");
     return useCallback(
         (value: string) => {
             void copyText(value).then((ok) => {
                 toast.add({
-                    title: ok ? t("copied") : t("copyFailed"),
+                    title: ok ? (successTitle ?? t("copied")) : t("copyFailed"),
                     timeout: ok ? 2000 : 4000,
                     data: { tone: ok ? "success" : "error" },
                 });
             });
         },
-        [t],
+        [t, successTitle],
     );
 }
 

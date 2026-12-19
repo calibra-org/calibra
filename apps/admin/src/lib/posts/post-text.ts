@@ -1,4 +1,4 @@
-import { postLinks, type PostDocument, walkPost } from "@raayti/composer/post";
+import { postLinks, type PostDocument, postReadingMinutes, postWordCount, walkPost } from "@raayti/composer/post";
 
 import { fixTypographyRuns, type TypographyRun } from "./typography";
 
@@ -100,4 +100,60 @@ export function typographyIssues(document: PostDocument): number {
         if (runs.length > 0) count += fixTypographyRuns(runs, "full").count;
     });
     return count;
+}
+
+/** The «پیشرفته» group's numbers for a draft body. */
+export interface PostStats {
+    words: number;
+    readingMinutes: number;
+    headings: number;
+    /** Links to the shop's own pages, products, categories, … (every structured link kind but a plain URL). */
+    internalLinks: number;
+    /** Plain URLs. */
+    externalLinks: number;
+    /** Images and gallery pictures. */
+    images: number;
+    imagesWithoutAlt: number;
+    /** The top-level block of the first image (or gallery) missing its alt text, `null` when none is. */
+    firstImageWithoutAlt: number | null;
+}
+
+function missingAlt(node: AnyNode): number {
+    if (node.type === "image") return String(node.attrs?.alt ?? "").trim() === "" ? 1 : 0;
+    if (node.type === "gallery" && Array.isArray(node.attrs?.items)) {
+        return (node.attrs.items as Array<{ alt?: unknown }>).filter((item) => String(item?.alt ?? "").trim() === "").length;
+    }
+    return children(node).reduce((sum, child) => sum + missingAlt(child), 0);
+}
+
+function imageCount(node: AnyNode): number {
+    if (node.type === "image") return 1;
+    if (node.type === "gallery") return Array.isArray(node.attrs?.items) ? node.attrs.items.length : 0;
+    return children(node).reduce((sum, child) => sum + imageCount(child), 0);
+}
+
+/** Words, reading time, headings, links and images of a draft body (pure, from the stored JSON). */
+export function postStats(document: PostDocument, locale: string): PostStats {
+    const words = postWordCount(document);
+    const links = postLinks(document);
+    const blocks = Array.isArray(document.content) ? (document.content as AnyNode[]) : [];
+    let firstImageWithoutAlt: number | null = null;
+    let images = 0;
+    let imagesWithoutAlt = 0;
+    blocks.forEach((block, position) => {
+        images += imageCount(block);
+        const missing = missingAlt(block);
+        imagesWithoutAlt += missing;
+        if (missing > 0 && firstImageWithoutAlt === null) firstImageWithoutAlt = position;
+    });
+    return {
+        words,
+        readingMinutes: words === 0 ? 0 : postReadingMinutes(words, locale),
+        headings: outlineHeadings(document).length,
+        internalLinks: links.filter((link) => link.kind !== "url").length,
+        externalLinks: links.filter((link) => link.kind === "url").length,
+        images,
+        imagesWithoutAlt,
+        firstImageWithoutAlt,
+    };
 }

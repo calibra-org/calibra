@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { Disclosure } from "#/components/record/disclosure";
 import { Button } from "#/components/ui/button";
 import { AlertTriangle, CheckCircle2, Info, Wand2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
@@ -16,11 +17,30 @@ import { cn } from "#/lib/utils";
  * cut at 60 characters and the grey description cut at 160. It only illustrates: search engines cut
  * by width and pick what they show.
  */
-export function SerpPreview({ serp, dir, lang }: { serp: Serp; dir: "rtl" | "ltr"; lang: string }) {
+export function SerpPreview({
+    serp,
+    dir,
+    lang,
+    hideCaption = false,
+    onTitleClick,
+    onDescriptionClick,
+}: {
+    serp: Serp;
+    dir: "rtl" | "ltr";
+    lang: string;
+    /** The host's title already says what this is: keep the caption for screen readers only. */
+    hideCaption?: boolean;
+    /** A click on the title (or the description) goes to the field that sets it. */
+    onTitleClick?: () => void;
+    onDescriptionClick?: () => void;
+}) {
     const t = useTranslations("PostEditor.seo");
+    const title = serp.title || t("snippetNoTitle");
+    const description = serp.description || t("snippetNoDescription");
+    const jump = "rounded-sm text-start outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ring";
     return (
         <figure className="flex flex-col gap-1.5" data-testid="post-serp">
-            <figcaption className="text-muted-foreground text-meta">{t("snippet")}</figcaption>
+            <figcaption className={cn("text-muted-foreground text-meta", hideCaption && "sr-only")}>{t("snippet")}</figcaption>
             <div className="flex flex-col gap-0.5 rounded-md bg-inset px-3 py-2.5" dir={dir} lang={lang}>
                 <span className="block truncate text-muted-foreground text-meta" dir="ltr">
                     {serp.breadcrumb.map((part, index) => (
@@ -30,8 +50,20 @@ export function SerpPreview({ serp, dir, lang }: { serp: Serp; dir: "rtl" | "ltr
                         </span>
                     ))}
                 </span>
-                <span className="text-body text-link leading-snug">{serp.title || t("snippetNoTitle")}</span>
-                <span className="text-muted-foreground text-ui">{serp.description || t("snippetNoDescription")}</span>
+                {onTitleClick === undefined ? (
+                    <span className="text-body text-link leading-snug">{title}</span>
+                ) : (
+                    <button type="button" onClick={onTitleClick} className={cn("text-body text-link leading-snug", jump)}>
+                        {title}
+                    </button>
+                )}
+                {onDescriptionClick === undefined ? (
+                    <span className="text-muted-foreground text-ui">{description}</span>
+                ) : (
+                    <button type="button" onClick={onDescriptionClick} className={cn("text-muted-foreground text-ui", jump)}>
+                        {description}
+                    </button>
+                )}
             </div>
             {serp.titleCut || serp.descriptionCut ? <p className="text-muted-foreground text-meta">{t("snippetCut")}</p> : null}
         </figure>
@@ -49,6 +81,7 @@ export function SocialCardPreview({
     description,
     dir,
     lang,
+    hideCaption = false,
 }: {
     imageUrl: string | null;
     siteName: string;
@@ -56,11 +89,15 @@ export function SocialCardPreview({
     description: string;
     dir: "rtl" | "ltr";
     lang: string;
+    /** The host's title already says what this is: keep the caption for screen readers only. */
+    hideCaption?: boolean;
 }) {
     const t = useTranslations("PostEditor.seo");
     return (
         <figure className="flex flex-col gap-1.5" data-testid="post-social-card">
-            <figcaption className="text-muted-foreground text-meta">{t("socialPreview")}</figcaption>
+            <figcaption className={cn("text-muted-foreground text-meta", hideCaption && "sr-only")}>
+                {t("socialPreview")}
+            </figcaption>
             <div className="flex gap-2 rounded-md bg-inset p-2.5" dir={dir} lang={lang}>
                 <span className="w-0.5 shrink-0 rounded-full bg-link" aria-hidden="true" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -114,52 +151,70 @@ export function SeoChecklist({
     focusKeyword,
     onFixTypography,
     canFix,
+    checks: given,
+    split = false,
 }: SeoCheckInput & {
     onFixTypography: () => void;
     canFix: boolean;
+    /** The checks already run by the host (it shows the score); run here when left out. */
+    checks?: readonly SeoCheck[];
+    /**
+     * List what needs attention, and fold the passing checks under «{n} مورد درست». The host shows
+     * the score itself, so the line above the list is left out.
+     */
+    split?: boolean;
 }) {
     const t = useTranslations("PostEditor.seo");
     const locale = useLocale() as Locale;
-    const checks = useMemo(
-        () => seoChecks({ document, title, seoTitle, slug, seoDescription, focusKeyword }),
-        [document, title, seoTitle, slug, seoDescription, focusKeyword],
+    const own = useMemo(
+        () => (given === undefined ? seoChecks({ document, title, seoTitle, slug, seoDescription, focusKeyword }) : null),
+        [given, document, title, seoTitle, slug, seoDescription, focusKeyword],
     );
+    const checks = given ?? own ?? [];
     const score = seoScore(checks);
     const message = useCheckMessage();
+    const row = (check: SeoCheck) => {
+        const Icon = ICONS[check.status];
+        return (
+            <li key={check.id} className="flex items-start gap-2 text-ui" data-check={check.id} data-status={check.status}>
+                <Icon className={cn("mt-0.5 size-3.5 shrink-0", TONES[check.status])} aria-hidden="true" />
+                <span className="sr-only">{t(`status.${check.status}`)}</span>
+                <span className="min-w-0 flex-1">{message(check)}</span>
+                {check.id === "typography" && check.status === "warn" && canFix ? (
+                    <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={onFixTypography}
+                        data-testid="post-seo-fix-typography"
+                    >
+                        <Wand2 aria-hidden="true" />
+                        {t("fix")}
+                    </Button>
+                ) : null}
+            </li>
+        );
+    };
+    if (split) {
+        const open = checks.filter((check) => check.status !== "pass");
+        const passed = checks.filter((check) => check.status === "pass");
+        return (
+            <div className="flex flex-col gap-2" data-testid="post-seo-checklist">
+                {open.length > 0 ? <ul className="flex flex-col gap-1.5">{open.map(row)}</ul> : null}
+                {passed.length > 0 ? (
+                    <Disclosure label={t("passedCount", { count: passed.length, shown: formatNumber(passed.length, locale) })}>
+                        <ul className="flex flex-col gap-1.5">{passed.map(row)}</ul>
+                    </Disclosure>
+                ) : null}
+            </div>
+        );
+    }
     return (
         <div className="flex flex-col gap-2" data-testid="post-seo-checklist">
             <p className="text-muted-foreground text-meta">
                 {t("score", { passed: formatNumber(score.passed, locale), total: formatNumber(score.total, locale) })}
             </p>
-            <ul className="flex flex-col gap-1.5">
-                {checks.map((check) => {
-                    const Icon = ICONS[check.status];
-                    return (
-                        <li
-                            key={check.id}
-                            className="flex items-start gap-2 text-ui"
-                            data-check={check.id}
-                            data-status={check.status}
-                        >
-                            <Icon className={cn("mt-0.5 size-3.5 shrink-0", TONES[check.status])} aria-hidden="true" />
-                            <span className="sr-only">{t(`status.${check.status}`)}</span>
-                            <span className="min-w-0 flex-1">{message(check)}</span>
-                            {check.id === "typography" && check.status === "warn" && canFix ? (
-                                <Button
-                                    type="button"
-                                    size="xs"
-                                    variant="outline"
-                                    onClick={onFixTypography}
-                                    data-testid="post-seo-fix-typography"
-                                >
-                                    <Wand2 aria-hidden="true" />
-                                    {t("fix")}
-                                </Button>
-                            ) : null}
-                        </li>
-                    );
-                })}
-            </ul>
+            <ul className="flex flex-col gap-1.5">{checks.map(row)}</ul>
         </div>
     );
 }

@@ -69,6 +69,14 @@ export interface TaxonomyFieldCommon {
     /** The add button's id, for a host `<label htmlFor>` or a form error focus. */
     id?: string;
     className?: string;
+    /**
+     * The primary term among several (a post's breadcrumb category): with `onPrimaryChange`, each
+     * chip gets a star once two or more are chosen, filled on the primary one.
+     */
+    primaryId?: TaxonomyId | null;
+    onPrimaryChange?: (id: TaxonomyId) => void;
+    /** `data-testid` prefix of each star (the term id follows). */
+    primaryTestIdPrefix?: string;
 }
 
 export type TaxonomyFieldProps = TaxonomyFieldCommon &
@@ -100,6 +108,9 @@ export function TaxonomyField(props: TaxonomyFieldProps) {
         showPath = true,
         id,
         className,
+        primaryId = null,
+        onPrimaryChange,
+        primaryTestIdPrefix = "taxonomy-primary-",
     } = props;
     const t = useTranslations("TaxonomyField");
     const locale = useLocale() as Locale;
@@ -299,6 +310,15 @@ export function TaxonomyField(props: TaxonomyFieldProps) {
                             onRemove: disabled ? undefined : () => remove(termId),
                             removeLabel: t("remove", { name }),
                             onKeyDown: onChipKey(position, visible.length),
+                            ...(onPrimaryChange !== undefined && ids.length > 1 && !disabled
+                                ? {
+                                      primary: termId === primaryId,
+                                      onMakePrimary: () => onPrimaryChange(termId),
+                                      primaryHint: t("primaryHint"),
+                                      makePrimaryLabel: t("makePrimary", { name }),
+                                      primaryTestId: `${primaryTestIdPrefix}${termId}`,
+                                  }
+                                : {}),
                         };
                         return sheetKind === undefined ? (
                             <TaxonomyChip key={String(termId)} {...chip} />

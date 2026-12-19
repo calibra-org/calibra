@@ -22,6 +22,8 @@ export interface FieldProps {
     span?: "full";
     /** A `HelperTooltip` after the label (at most three per page: SKU, GTIN/EAN, slug, backorders). */
     labelAddon?: ReactNode;
+    /** At the label row's inline end: a live counter, a small action. */
+    labelEnd?: ReactNode;
     /** The form field name, so a failed submit can find a control without a matching `name` / `id`. */
     name?: string;
     className?: string;
@@ -42,6 +44,7 @@ export function Field({
     error,
     span,
     labelAddon,
+    labelEnd,
     name,
     className,
     children,
@@ -60,6 +63,7 @@ export function Field({
                     )}
                 </Label>
                 {labelAddon}
+                {labelEnd}
             </div>
             {children}
             {hasError && (

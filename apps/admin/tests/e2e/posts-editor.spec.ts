@@ -60,7 +60,9 @@ test.describe("post editor", () => {
 
         await page.getByTestId("post-publish").click();
         await page.getByTestId("post-publish-confirm").click();
-        await expect(page.getByTestId("post-publish")).toContainText(/به‌روزرسانی/, { timeout: 15_000 });
+        await expect(page.getByTestId("post-view-on-store")).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByTestId("post-status-section")).toContainText("منتشرشده");
+        await expect(page.getByTestId("post-health")).toBeVisible();
 
         await page.goto(inShop("/posts"));
         await page
