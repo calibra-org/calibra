@@ -29,6 +29,7 @@ const TABLES = [
     "shop_post_versions",
     "shop_post_category_links",
     "shop_post_tag_links",
+    "shop_post_related",
 ] as const;
 
 interface Seeded {
@@ -108,6 +109,14 @@ async function seedPost(tenantId: number, key: string): Promise<Seeded> {
     return { categoryId, tagId, postId, versionId };
 }
 
+/** A hand-picked related post (`post` shows `related` first), as the suite superuser. */
+async function relate(tenantId: number, post: number, related: number): Promise<void> {
+    await db
+        .connection()
+        .table("shop_post_related")
+        .insert({ tenant_id: tenantId, post_id: post, related_post_id: related, position: 0 });
+}
+
 /** Deletes every posts row of the two tenants (links and children cascade; categories after posts). */
 async function clearPosts(): Promise<void> {
     const su = db.connection();
@@ -144,6 +153,11 @@ test.group("Posts tables: tenant isolation (raayti_app)", (group) => {
         await clearPosts();
         mine = [await seedPost(TEST_TENANT_ID, "a1"), await seedPost(TEST_TENANT_ID, "a2")];
         theirs = await seedPost(OTHER_TENANT_ID, "b1");
+        await relate(TEST_TENANT_ID, mine[0]!.postId, mine[1]!.postId);
+        await relate(TEST_TENANT_ID, mine[1]!.postId, mine[0]!.postId);
+        const second = await seedPost(OTHER_TENANT_ID, "b2");
+        await relate(OTHER_TENANT_ID, theirs.postId, second.postId);
+        await relate(OTHER_TENANT_ID, second.postId, theirs.postId);
 
         db.manager.add(APP_CONNECTION, {
             client: "pg",
@@ -181,7 +195,7 @@ test.group("Posts tables: tenant isolation (raayti_app)", (group) => {
     test("each shop sees only its own rows in every posts table", async ({ assert }) => {
         const all = (n: number) => Object.fromEntries(TABLES.map((table) => [table, n]));
         assert.deepEqual(await countsFor(TEST_TENANT_ID), all(2));
-        assert.deepEqual(await countsFor(OTHER_TENANT_ID), all(1));
+        assert.deepEqual(await countsFor(OTHER_TENANT_ID), all(2));
         assert.deepEqual(await countsFor(null), all(0), "fail-closed without a tenant");
     });
 
@@ -278,6 +292,13 @@ test.group("Posts tables: tenant isolation (raayti_app)", (group) => {
                     su
                         .table("shop_post_categories")
                         .insert({ tenant_id: TEST_TENANT_ID, parent_id: theirs.categoryId, slug: "rls-z" }),
+            ],
+            [
+                "related post from another shop",
+                () =>
+                    su
+                        .table("shop_post_related")
+                        .insert({ tenant_id: TEST_TENANT_ID, post_id: a.postId, related_post_id: theirs.postId, position: 1 }),
             ],
             [
                 "primary category from another shop",
