@@ -60,7 +60,7 @@ export function PostCard({
                 row
                     ? cn("-mx-2 rounded-card p-2 hover:bg-muted", PRESSABLE.row)
                     : cn(
-                          "rounded-card border border-divider bg-surface transition-shadow hover:shadow-card-hover",
+                          "rounded-card border border-divider bg-surface transition-shadow hover:shadow-card-hover has-[[data-own-press]:hover]:shadow-none",
                           PRESSABLE.card,
                       ),
                 compact ? cn("flex-row items-center gap-3", !row && "p-2") : "flex-col",
@@ -117,9 +117,14 @@ export function PostCard({
                         {post.primary_category ? (
                             <ShopLink
                                 href={routes.blogCategory.generate({ id: post.primary_category.slug })}
+                                data-own-press=""
                                 className={badgeClasses({
                                     tone: "neutral",
-                                    className: cn("relative z-10 hover:text-accent-ink", FOCUS_RING),
+                                    className: cn(
+                                        "relative z-10 hover:border-accent hover:text-accent-ink",
+                                        PRESSABLE.control,
+                                        FOCUS_RING,
+                                    ),
                                 })}
                             >
                                 {post.primary_category.name}
