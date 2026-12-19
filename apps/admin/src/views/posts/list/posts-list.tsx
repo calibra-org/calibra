@@ -32,6 +32,7 @@ import { routes } from "#/lib/routes";
 import { useCan } from "#/lib/shop/shop-context";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { useListSort, useTableView } from "#/lib/table-view";
+import { memberLabel } from "#/lib/team/member-label";
 import { usePostPreviewOpener } from "#/views/posts/editor/use-post-preview";
 import { PostStatus } from "#/views/posts/shared/post-status";
 import { usePostActions } from "#/views/posts/shared/use-post-actions";
@@ -111,8 +112,7 @@ export function PostsList() {
         [categories.data, mainLocale],
     );
     const authorNames = useMemo(
-        () =>
-            new Map((members.data ?? []).map((member) => [member.id, member.display_name ?? member.email ?? member.phone ?? ""])),
+        () => new Map((members.data ?? []).map((member) => [member.id, memberLabel(member)])),
         [members.data],
     );
     const categoryName = useCallback((id: number) => categoryNames.get(id), [categoryNames]);
