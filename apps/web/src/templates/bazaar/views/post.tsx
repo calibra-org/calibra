@@ -47,15 +47,16 @@ function AsideBox({ title, id, children }: { title: string; id: string; children
 
 /**
  * A post (`/blog/{slug}`; blog spec §4), laid out like a shop magazine: the breadcrumbs over two
- * columns. The article is one thin-bordered sheet (header, cover, body, end matter) at most 52rem
- * wide; from `lg` a side column beside it holds the table of contents (H2s only when the full one is
- * long), the products the post names and the related posts as thumbnail rows, sticky while it fits
- * the screen. Below `lg` the sheet loses its border, the table of contents is one collapsible list
- * (the writer's marker block when there is one, otherwise under the cover) and the related posts
- * follow the article as cards. A guide with two picks or more opens with the picks summary after its
- * lede. The end matter: tags, the products the post names, sharing and the RSS line; then the
- * previous / next posts. An English URL of a post written only in Persian shows it in a
- * `lang="fa" dir="rtl"` region. `preview` is the admin's draft preview: a notice instead of the
+ * columns. The article is one thin-bordered sheet (header, cover, body, end matter); from `lg` a side
+ * column beside it pins the numbered outline with its reading progress (H2s only when the full one
+ * is long) and, while they fit one screen, up to three of the post's products. It sits under the
+ * header and glides with it when the desktop nav row slides away, instead of jumping. Below `lg` the
+ * sheet loses its border, the table of contents is one collapsible list (the writer's marker block
+ * when there is one, otherwise under the cover) and the top reading bar shows instead. A guide with
+ * two picks or more opens with the picks summary after its lede. The end matter: tags, the products
+ * the post names, sharing and the RSS line; then the previous / next posts and the related posts as
+ * cards. An English URL of a post written only in Persian shows it in a `lang="fa" dir="rtl"`
+ * region. `preview` is the admin's draft preview: a notice instead of the
  * JSON-LD and the share controls.
  */
 export function PostView({
@@ -199,7 +200,7 @@ export function PostView({
                     </article>
                     {aside ? (
                         <aside aria-label={t("asideLabel")} className="hidden lg:block">
-                            <div className="sticky top-[calc(var(--sticky-top)+1rem)] flex flex-col gap-4">
+                            <div className="sticky top-[calc(var(--sticky-top)+1rem)] flex flex-col gap-4 transition-[top] duration-250 ease-(--ease-out-expo) motion-reduce:transition-none">
                                 {withToc ? (
                                     <nav aria-label={t("toc")} className="rounded-card border border-divider bg-surface">
                                         <TocSpy entries={asideToc} steps={{ title: t("toc"), locale }} />
