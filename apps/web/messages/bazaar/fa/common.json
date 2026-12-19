@@ -16,6 +16,7 @@
     "regularPrice": "قیمت اصلی:",
     "percentOff": "٪{percent}",
     "specialOffer": "پیشنهاد ویژه",
+    "addToCart": "افزودن به سبد",
     "addNamedToCart": "افزودن {name} به سبد خرید",
     "addedToCart": "«{name}» به سبد خرید اضافه شد",
     "ratingLabel": "امتیاز {average} از ۵، {count, plural, =0 {بدون دیدگاه} other {# دیدگاه}}",

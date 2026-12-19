@@ -24,6 +24,14 @@ function dotTone(controls: "overlay" | "below", active: boolean): string {
     return active ? "bg-accent" : "bg-border-strong";
 }
 
+/** What a custom footer ({@link Carousel} `renderFooter`) draws from: the slide in view and the two moves. */
+export interface CarouselFooterState {
+    selected: number;
+    count: number;
+    previous: () => void;
+    next: () => void;
+}
+
 /** Copy the carousel needs that is specific to its caller (slide names differ per use). */
 export interface CarouselLabels {
     /**
@@ -62,6 +70,7 @@ export function Carousel({
     controls = "overlay",
     arrowClassName,
     controlsClassName,
+    renderFooter,
 }: {
     label: string;
     labels: CarouselLabels;
@@ -78,6 +87,11 @@ export function Carousel({
     arrowClassName?: { start: string; end: string };
     /** Extra classes for the dots + pause row. */
     controlsClassName?: string;
+    /**
+     * Replaces the arrows and dots with the caller's own row under the slides (a caption with a
+     * «۲ / ۵» counter and round buttons). Client callers only: a function cannot cross from the server.
+     */
+    renderFooter?: (state: CarouselFooterState) => ReactNode;
 }) {
     const t = useTranslations("bazaar.common");
     const rtl = directionFor(useLocale() as Locale) === "rtl";
@@ -207,7 +221,15 @@ export function Carousel({
                     ))}
                 </div>
             </div>
-            {count > 1 ? (
+            {renderFooter
+                ? renderFooter({
+                      selected,
+                      count,
+                      previous: () => api?.scrollPrev(),
+                      next: () => api?.scrollNext(),
+                  })
+                : null}
+            {count > 1 && !renderFooter ? (
                 <>
                     <button
                         type="button"
