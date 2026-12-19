@@ -32,6 +32,26 @@ export function postProductIds(doc: PostDocument | null | undefined): number[] {
     return distinct(ids.filter((id) => typeof id === "number"));
 }
 
+/**
+ * Every product the reader meets in the body, in document order and each once: product cards,
+ * hand-picked grids and text links to a product. What the storefront loads for the post's product
+ * blocks and lists as «محصولات این نوشته». Collection grids are not here (their products come from
+ * the collection, see {@link postCollectionIds}).
+ */
+export function postProductMentions(doc: PostDocument | null | undefined): number[] {
+    const ids: number[] = [];
+    walkPost(doc, (node) => {
+        if (node.type === "productCard") ids.push(node.attrs.product_id);
+        else if (node.type === "productGrid" && node.attrs.source === "manual") ids.push(...(node.attrs.product_ids ?? []));
+        else if (node.type === "text") {
+            for (const mark of node.marks ?? []) {
+                if (mark.type === "link" && mark.attrs.link.kind === "product") ids.push(mark.attrs.link.id);
+            }
+        }
+    });
+    return distinct(ids.filter((id) => typeof id === "number" && Number.isSafeInteger(id) && id > 0));
+}
+
 /** Every collection id: product grids that list a collection. */
 export function postCollectionIds(doc: PostDocument | null | undefined): number[] {
     const ids: number[] = [];

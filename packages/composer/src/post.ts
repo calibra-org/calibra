@@ -9,6 +9,7 @@ export * from "./post/model";
 export * from "./post/check";
 export * from "./post/text";
 export * from "./post/refs";
+export * from "./post/picks";
 export * from "./post/toc";
 export * from "./post/embed";
 export * from "./post/diff";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PostDocument } from "./model";
-import { postCollectionIds, postLinks, postMediaIds, postProductIds } from "./refs";
+import { postCollectionIds, postLinks, postMediaIds, postProductIds, postProductMentions } from "./refs";
 import { samplePostDocument } from "./sample";
 import { postHeadingAnchor, postHeadings } from "./toc";
 import { walkPost } from "./walk";
@@ -13,6 +13,31 @@ describe("references", () => {
         expect(postMediaIds(doc)).toEqual([101, 102]);
         expect(postProductIds(doc)).toEqual([201, 202]);
         expect(postCollectionIds(doc)).toEqual([301]);
+    });
+
+    it("lists every product the reader meets, links included, once and in document order", () => {
+        const mentions: PostDocument = {
+            type: "doc",
+            content: [
+                {
+                    type: "paragraph",
+                    content: [
+                        { type: "text", text: "a", marks: [{ type: "link", attrs: { link: { v: 1, kind: "product", id: 5 } } }] },
+                        {
+                            type: "text",
+                            text: "b",
+                            marks: [{ type: "link", attrs: { link: { v: 1, kind: "category", id: 6 } } }],
+                        },
+                    ],
+                },
+                { type: "productCard", attrs: { product_id: 3, layout: "horizontal" } },
+                { type: "productGrid", attrs: { source: "manual", product_ids: [5, 4], columns: 3 } },
+                { type: "productGrid", attrs: { source: "collection", collection_id: 9, columns: 3 } },
+            ],
+        } as unknown as PostDocument;
+        expect(postProductMentions(mentions)).toEqual([5, 3, 4]);
+        expect(postProductMentions(doc)).toEqual([201, 202]);
+        expect(postProductMentions(null)).toEqual([]);
     });
 
     it("lists each link target once (text links and buttons)", () => {
