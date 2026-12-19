@@ -62,6 +62,7 @@ export {
     ChevronsRight,
     ChevronsUpDown,
     CircleDashed,
+    CircleAlert,
     CircleDot,
     CircleSlash,
     ClipboardPaste,
