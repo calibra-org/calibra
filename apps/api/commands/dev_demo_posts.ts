@@ -4,8 +4,10 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
 /**
  * **LOCAL DEVELOPMENT ONLY** (plus staging's Volta). Give a demo shop a blog: Volta's categories,
  * tags and thirteen Persian posts (pinned, published, scheduled, draft, two updated) about the exact
- * models the shop sells, each with its own cover, built from the shop's own products and photos. Upserts by the fixed demo slugs, so a re-run changes
- * nothing; `--replace` deletes those posts, tags and categories first. Refuses production.
+ * models the shop sells, built from the shop's own products, with magazine article photos (imported
+ * by URL into the media library, once) as covers and in-body photos. Upserts by the fixed demo slugs,
+ * so a re-run changes nothing; `--replace` deletes those posts, tags and categories first. Refuses
+ * production.
  *
  *   node ace dev:demo-posts --slug=electro
  *   node ace dev:demo-posts --slug=electro --replace

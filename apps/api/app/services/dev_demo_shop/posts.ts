@@ -9,6 +9,7 @@ import ShopPostTag from "#models/shop_post_tag";
 import ShopPostTranslation from "#models/shop_post_translation";
 import ShopPostVersion from "#models/shop_post_version";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { importEditorialImages } from "#services/dev_demo_shop/editorial_images";
 import { DEMO_COLLECTION_SLUGS } from "#services/dev_demo_shop/merchandising";
 import type { DemoPicture } from "#services/dev_demo_shop/posts_content/blocks";
 import {
@@ -22,6 +23,7 @@ import {
 } from "#services/dev_demo_shop/posts_content/types";
 import {
     RETIRED_VOLTA_POST_SLUGS,
+    VOLTA_EDITORIAL_IMAGES,
     VOLTA_POST_CATEGORIES,
     VOLTA_POST_TAGS,
     VOLTA_POSTS,
@@ -296,7 +298,11 @@ function preferred(left: CatalogProduct, right: CatalogProduct): number {
 }
 
 /** Reads the catalog once and answers the content's lookups from memory. */
-async function loadKit(postIds: Map<string, number>, categoryIds: Map<string, number>): Promise<DemoPostKit> {
+async function loadKit(
+    postIds: Map<string, number>,
+    categoryIds: Map<string, number>,
+    editorial: Map<string, DemoPicture>,
+): Promise<DemoPostKit> {
     const catalog = (await catalogProducts()).sort(preferred);
     const found = new Map<string, DemoProduct | null>();
     const find = (pattern: string): DemoProduct | null => {
@@ -328,6 +334,7 @@ async function loadKit(postIds: Map<string, number>, categoryIds: Map<string, nu
     };
     return {
         find,
+        editorial: (image) => editorial.get(image.url) ?? null,
         products: (topic, count, skip = 0) => (topics.get(topic) ?? []).slice(skip, skip + count).map((row) => row.id),
         picture: (topic, index = 0) => pictureOf(photos(topic)[index]),
         pictures: (topic, count) =>
@@ -483,13 +490,20 @@ async function applyMeta(
 }
 
 /**
- * The cover a spec asks for: its product's `photo`-th picture, else that product's next ones, else
- * the topic's photos, skipping any another post already took (no two posts share a cover).
+ * The cover a spec asks for: its editorial photo when imported, else its product's `photo`-th
+ * picture, else that product's next ones, else the topic's photos, skipping any another post
+ * already took (no two posts share a cover).
  */
 function coverFor(kit: DemoPostKit, spec: DemoCover, used: Set<number>): DemoPicture | null {
     const own = kit.find(spec.find)?.photos ?? [];
     const start = spec.photo ?? 0;
-    const candidates = [...own.slice(start), ...own.slice(0, start), ...kit.pictures(spec.topic, 12)];
+    const editorial = spec.editorial ? kit.editorial(spec.editorial) : null;
+    const candidates = [
+        ...(editorial ? [editorial] : []),
+        ...own.slice(start),
+        ...own.slice(0, start),
+        ...kit.pictures(spec.topic, 12),
+    ];
     return candidates.find((picture) => !used.has(picture.media_id)) ?? null;
 }
 
@@ -643,7 +657,11 @@ export async function seedDemoPosts(
         postIds.set(spec.slug, Number(post.id));
     }
 
-    const kit = await loadKit(postIds, categoryIds);
+    const editorial = await importEditorialImages(VOLTA_EDITORIAL_IMAGES, options.log);
+    options.log?.(
+        `editorial photos: ${editorial.size} of ${new Set(VOLTA_EDITORIAL_IMAGES.map((image) => image.url)).size} in the media library`,
+    );
+    const kit = await loadKit(postIds, categoryIds, editorial);
     const usedCovers = new Set<number>();
     for (const { spec, post, authorId, taxonomy } of rows) {
         await applyMeta(post, spec, kit, taxonomy, authorId, usedCovers);

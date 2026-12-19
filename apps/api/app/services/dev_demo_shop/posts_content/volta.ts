@@ -1,4 +1,4 @@
-import type { PostBlock } from "@raayti/composer/post";
+import type { PostBlock, PostImageSize } from "@raayti/composer/post";
 
 import {
     a,
@@ -30,6 +30,7 @@ import type {
     DemoProduct,
     DemoTagSpec,
     DemoTopic,
+    EditorialImage,
 } from "#services/dev_demo_shop/posts_content/types";
 
 /**
@@ -40,7 +41,9 @@ import type {
  *
  * Products and photos are looked up by name at seed time (`kit.find`, the patterns in {@link M}).
  * On a shop that does not sell a model, its card, grid tile and photos drop out and the prose
- * still stands on its own, so the same content seeds the test catalog and other shops.
+ * still stands on its own, so the same content seeds the test catalog and other shops. Covers and
+ * in-body photos are article photos from the magazines they credit ({@link E}), imported into the
+ * shop's media library; one that cannot be imported falls back to the product's own photo.
  *
  * Together the posts cover every block but the video embed and every post state (pinned,
  * published, scheduled, draft, two with a later update), and one byline is the shop itself.
@@ -154,8 +157,321 @@ const M = {
     jblCharge6: "^اسپیکر.*Charge 6",
 } as const;
 
-/** A post's cover: `photo` of the model `find` names, else the first photo of `topic`. */
-const cover = (find: string, topic: DemoTopic, photo = 0): DemoCover => ({ find, topic, photo });
+/** A zoomit / zoomg image at the size their own article pages request. */
+const zoomit = (id: string): string => `https://api2.zoomit.ir/media/${id}?w=1920&q=75`;
+const zoomg = (id: string): string => `https://api2.zoomg.ir/media/${id}?w=1920&q=75`;
+
+/** Article pages the editorial photos come from. */
+const A = {
+    a56Review: "https://www.zoomit.ir/mobile-review/438094-samsung-galaxy-a56-review/",
+    a56Digiato: "https://digiato.com/articles/samsung-galaxy-a56-review",
+    pocoX8: "https://www.zoomit.ir/mobile/457929-poco-x8-pro-max-unveiled/",
+    s26VsIphone: "https://www.zoomit.ir/mobile/457342-s26ultra-vs-iphone-17-pro-max-unpacked2026/",
+    iphoneReview: "https://www.zoomit.ir/mobile-review/448957-apple-iphone-17-pro-max-review/",
+    s26Review: "https://www.zoomit.ir/mobile-review/458878-samsung-galaxy-s26-ultra-review/",
+    batteryTips: "https://www.digikala.com/mag/android-phone-battery-life-increase-tips/",
+    batteryAndroid: "https://www.digikala.com/mag/9-tips-extend-androids-battery-life/",
+    chargerGuide: "https://www.zoomit.ir/buying-guide/374891-smartphone-charger-cable-buying-guide/",
+    fastCharging: "https://www.zoomit.ir/hardware/269054-fast-charging-how-does-it-work/",
+    chargerDamage: "https://www.zoomit.ir/featured-articles/428109-can-chargers-damage-your-phone/",
+    sportEarbuds: "https://www.zoomit.ir/buying-guide/361888-best-wireless-headphones-exercise/",
+    liberty5: "https://www.zoomit.ir/headset/439142-anker-soundcore-liberty-5-wireless-earbuds-specs-price/",
+    running: "https://www.digikala.com/mag/best-wireless-headphones-for-running-and-sport/",
+    lenovoSetup: "https://www.digikala.com/mag/lenovo-laptop-setup-tutorial/",
+    laptopGuide: "https://digiato.com/buying-guide/laptop-buyers-guide",
+    a57Review: "https://www.zoomit.ir/mobile-review/471176-samsung-galaxy-a57-review/",
+    a57Digiato: "https://digiato.com/mobile-review/galaxy-a57-samsung-review",
+    ps5Review: "https://www.zoomg.ir/product-review/365111-playstation-5-slim-review/",
+    watch8: "https://www.zoomit.ir/exhibition/443634-samsung-galaxy-watch-8-series-unpacked2025/",
+    yaldaGifts: "https://www.digikala.com/mag/yalda-gift-for-men/",
+    jbl: "https://www.zoomit.ir/av/436203-jbl-announced-two-new-portable-speakers/",
+    fastPowerbanks: "https://www.zoomit.ir/buying-guide/416419-best-fast-charging-powerbanks/",
+    powerbankGuide: "https://www.zoomit.ir/buying-guide/286413-power-bank-buying-guide/",
+    powerbankDigiato: "https://digiato.com/buying-guide/power-bank-buy-guide",
+    delivery: "https://www.digikala.com/mag/digikala-3-hour-delivery-guide/",
+    iphoneReset: "https://www.zoomit.ir/mobile-learning/419898-how-factory-reset-iphone/",
+    samsungReset: "https://www.digikala.com/mag/how-to-factory-reset-a-samsung-android-phone/",
+} as const;
+
+/**
+ * The article photos the posts show: hands-on and lifestyle shots from the magazines' own reviews and
+ * guides (not packshots), each used once. They are imported into the shop's media library by URL
+ * (`editorial_images.ts`); one that cannot be fetched leaves the post on its product photos.
+ */
+const E = {
+    a56Hand: {
+        url: zoomit("samsung-galaxy-a56-lifestyle-6807e29e9a39f1aefa4840d2"),
+        article: A.a56Review,
+        credit: "زومیت",
+        alt: "گلکسی A56 در دست",
+        caption: "گلکسی A56 با قاب پشت سبز روشن",
+    },
+    a56Stand: {
+        url: "https://static.digiato.com/digiato/2025/04/DigiPics-Samsung-Galaxy-A56-2.jpg",
+        article: A.a56Digiato,
+        credit: "دیجیاتو",
+        alt: "گلکسی A56 روی پایه",
+        caption: "صفحهٔ ۶٫۷ اینچی گلکسی A56",
+    },
+    pocoX8: {
+        url: zoomit("poco-x8-pro-max-back-lifestyle-69b97449d864558a6615dea7"),
+        article: A.pocoX8,
+        credit: "زومیت",
+        alt: "گوشی پوکو X8 پرو مکس در دست",
+        caption: "پوکو X8 پرو مکس، بزرگ‌ترِ خانوادهٔ X8",
+    },
+    flagshipPair: {
+        url: zoomit("S26UvsiPhone17promax-699f5735a466b8c055a5ab93"),
+        article: A.s26VsIphone,
+        credit: "زومیت",
+        alt: "آیفون ۱۷ پرو مکس نارنجی کنار گلکسی S26 اولترا",
+        caption: "آیفون ۱۷ پرو مکس و گلکسی S26 اولترا",
+    },
+    iphoneHand: {
+        url: zoomit("iphone-17-pro-max-zoomit-photos3-68e2dcf65e7ae55a120eb569"),
+        article: A.iphoneReview,
+        credit: "زومیت",
+        alt: "آیفون ۱۷ پرو مکس در دست",
+        caption: "آیفون ۱۷ پرو مکس در دست",
+    },
+    s26Privacy: {
+        url: zoomit("galaxy-s26-ultra-15-69ee13bd5a250b7e867c8363"),
+        article: A.s26Review,
+        credit: "زومیت",
+        alt: "تنظیمات نمایشگر حریم خصوصی گلکسی S26 اولترا",
+        caption: "نمایشگر حریم خصوصی، تازه‌ترین قابلیت گلکسی S26 اولترا",
+    },
+    s26Back: {
+        url: zoomit("galaxy-s26-ultra-2-69ee13b25a250b7e867c82ff"),
+        article: A.s26Review,
+        credit: "زومیت",
+        alt: "گلکسی S26 اولترا از پشت",
+        caption: "گلکسی S26 اولترا و چهار دوربین پشتش",
+    },
+    batteryArt: {
+        url: "https://www.digikala.com/mag/wp-content/uploads/2026/03/1-3.webp",
+        article: A.batteryTips,
+        credit: "دیجی‌کالا مگ",
+        alt: "دو گوشی در حال شارژ",
+        caption: "شارژ گوشی؛ تصویرسازی",
+    },
+    batterySettings: {
+        url: "https://www.digikala.com/mag/wp-content/uploads/2023/10/Battery-use-android.jpg",
+        article: A.batteryAndroid,
+        credit: "دیجی‌کالا مگ",
+        alt: "صفحهٔ تنظیمات باتری اندروید",
+        caption: "صفحهٔ باتری در تنظیمات اندروید",
+    },
+    pocoCharging: {
+        url: zoomit("poco-x8-pro-charging-69b97448d864558a6615de84"),
+        article: A.pocoX8,
+        credit: "زومیت",
+        alt: "پوکو X8 پرو در حال شارژ",
+        caption: "پوکو X8 پرو در حال شارژ",
+    },
+    chargers: {
+        url: zoomit("Best-Charger-adapters-cables-671caf330a3fd9ed0af65cca"),
+        article: A.chargerGuide,
+        credit: "زومیت",
+        alt: "چند شارژر و کابل USB-C",
+        caption: "شارژرهای دیواری و کابل‌های USB-C",
+    },
+    fastCharging: {
+        url: zoomit("fast-charging-tech-682bd03168460d806c1cf392"),
+        article: A.fastCharging,
+        credit: "زومیت",
+        alt: "تصویرسازی شارژ سریع گوشی",
+        caption: "شارژ سریع؛ تصویرسازی",
+    },
+    s24Charging: {
+        url: zoomit("galaxy-s24-ultra-while-charging-65b3f825ad00028634ae50fa"),
+        article: A.chargerDamage,
+        credit: "زومیت",
+        alt: "گوشی گلکسی در حال شارژ با کابل USB-C",
+        caption: "گلکسی S24 اولترا در حال شارژ",
+    },
+    sportEarbuds: {
+        url: zoomit("sport-earphones-65586e7aac3634182f48cf4e"),
+        article: A.sportEarbuds,
+        credit: "زومیت",
+        alt: "چند ایرباد ورزشی",
+        caption: "ایربادهای ورزشی، با قلاب و بی‌قلاب",
+    },
+    liberty5: {
+        url: zoomit("anker-liberty-5-colors-design-case-68139ed90645427e2766485c"),
+        article: A.liberty5,
+        credit: "زومیت",
+        alt: "ایربادهای انکر ساندکور لیبرتی ۵ در چند رنگ",
+        caption: "ساندکور لیبرتی ۵ در رنگ‌های مختلف",
+    },
+    runner: {
+        url: "https://www.digikala.com/mag/wp-content/uploads/2023/04/Untitled-3-7.jpg",
+        article: A.running,
+        credit: "دیجی‌کالا مگ",
+        alt: "دونده با ایرباد بی‌سیم",
+        caption: "ایرباد بی‌سیم در دویدن",
+    },
+    lenovoDesk: {
+        url: "https://www.digikala.com/mag/wp-content/uploads/2024/08/lenovo-COVER.jpg",
+        article: A.lenovoSetup,
+        credit: "دیجی‌کالا مگ",
+        alt: "لپ‌تاپ لنوو روشن روی میز",
+        caption: "لپ‌تاپ لنوو پس از اولین روشن شدن",
+    },
+    laptops: {
+        url: "https://static.digiato.com/digiato/2026/11/laptop-shopping-guide.jpg",
+        article: A.laptopGuide,
+        credit: "دیجیاتو",
+        alt: "سه لپ‌تاپ در اندازه‌های مختلف",
+        caption: "لپ‌تاپ‌ها در اندازه و کاربری‌های مختلف",
+    },
+    a57Board: {
+        url: zoomit("samsung-galaxy-a57-smartphone-6afadbd42314debea39c08e7"),
+        article: A.a57Review,
+        credit: "زومیت",
+        alt: "گلکسی A57 روی صفحهٔ بازی",
+        caption: "گلکسی A57",
+    },
+    a57Cameras: {
+        url: "https://static.digiato.com/digiato/2026/07/DigiPics-A57-1-1.jpg",
+        article: A.a57Digiato,
+        credit: "دیجیاتو",
+        alt: "دوربین‌های پشت گلکسی A57",
+        caption: "دوربین‌های پشت گلکسی A57",
+    },
+    ps5Desk: {
+        url: zoomg("2023-11-ps5-slim-standard-perspective-desk-dark-min-66cc7d112b5676090d02d493"),
+        article: A.ps5Review,
+        credit: "زومجی",
+        alt: "پلی‌استیشن ۵ اسلیم کنار تلویزیون",
+        caption: "پلی‌استیشن ۵ اسلیم کنار تلویزیون",
+    },
+    ps5VsFat: {
+        url: zoomg("2023-11-ps5-slim-fat-standard-min-66cc7d112b5676090d02d48c"),
+        article: A.ps5Review,
+        credit: "زومجی",
+        alt: "پلی‌استیشن ۵ اسلیم کنار مدل اول",
+        caption: "PS5 اسلیم (چپ) کنار مدل اول",
+    },
+    dualSense: {
+        url: zoomg("2023-11-ps5-slim-dualsense-wire-min-66cc7d112b5676090d02d48a"),
+        article: A.ps5Review,
+        credit: "زومجی",
+        alt: "دستهٔ DualSense و کابل‌های جعبهٔ PS5 اسلیم",
+        caption: "دستهٔ DualSense و کابل‌های داخل جعبه",
+    },
+    ps5Play: {
+        url: zoomg("2023-11-ps5-slim-standard-gameplay-eafc24-min-66cc7d112b5676090d02d492"),
+        article: A.ps5Review,
+        credit: "زومجی",
+        alt: "بازی فوتبال روی پلی‌استیشن ۵ اسلیم",
+        caption: "روز اول با کنسول",
+    },
+    watchWrist: {
+        url: zoomit("galaxy-watch-8-on-hands-686e7b4bc56c073538b2a3e3"),
+        article: A.watch8,
+        credit: "زومیت",
+        alt: "گلکسی واچ ۸ روی مچ",
+        caption: "گلکسی واچ ۸ با بند صورتی",
+    },
+    watchModels: {
+        url: zoomit("galaxy-watch-8-series-686e7742c56c073538b2a3c9"),
+        article: A.watch8,
+        credit: "زومیت",
+        alt: "گلکسی واچ ۸ و واچ ۸ کلاسیک",
+        caption: "گلکسی واچ ۸ و واچ ۸ کلاسیک",
+    },
+    yaldaGift: {
+        url: "https://www.digikala.com/mag/wp-content/uploads/2024/12/yalda_gift.jpg",
+        article: A.yaldaGifts,
+        credit: "دیجی‌کالا مگ",
+        alt: "جعبهٔ هدیه با روبان قرمز و سبز",
+        caption: "هدیهٔ شب یلدا",
+    },
+    charge6: {
+        url: zoomit("jbl-charge6-67cee64c0d5f4c884d949675"),
+        article: A.jbl,
+        credit: "زومیت",
+        alt: "اسپیکر JBL Charge 6 قرمز",
+        caption: "اسپیکر JBL Charge 6",
+    },
+    yaldaCard: {
+        url: "https://www.digikala.com/mag/wp-content/uploads/2024/12/yalda-night-giftformen.jpg",
+        article: A.yaldaGifts,
+        credit: "دیجی‌کالا مگ",
+        alt: "کارت تبریک شب یلدا کنار انار",
+        caption: "کارت تبریک و هدیهٔ یلدا",
+    },
+    powerbanks: {
+        url: zoomit("powerbank-2-65cb6e9a381b5915be4f3360"),
+        article: A.fastPowerbanks,
+        credit: "زومیت",
+        alt: "سه پاوربانک کنار هم",
+        caption: "پاوربانک‌های فست‌شارژ",
+    },
+    powerbankSizes: {
+        url: zoomit("powerbank-64abdb485b731ab4999f8354"),
+        article: A.powerbankGuide,
+        credit: "زومیت",
+        alt: "پاوربانک‌ها در اندازه‌های مختلف",
+        caption: "پاوربانک‌ها در ظرفیت و اندازه‌های مختلف",
+    },
+    powerStation: {
+        url: "https://static.digiato.com/digiato/2023/09/power.jpg",
+        article: A.powerbankDigiato,
+        credit: "دیجیاتو",
+        alt: "پاوربانک کوچک، پاوربانک بزرگ و نیروگاه قابل حمل",
+        caption: "از پاوربانک جیبی تا نیروگاه قابل حمل",
+    },
+    courier: {
+        url: "https://www.digikala.com/mag/wp-content/uploads/2026/05/digikala-3-hour-delivery-guide-1.jpeg",
+        article: A.delivery,
+        credit: "دیجی‌کالا مگ",
+        alt: "پیک موتوری در خیابان",
+        caption: "پیک موتوری در خیابان‌های شهر",
+    },
+    eraseIphone: {
+        url: zoomit("iphone-erase-all-content-settings-6627598338477a35277faeda"),
+        article: A.iphoneReset,
+        credit: "زومیت",
+        alt: "صفحهٔ پاک کردن آیفون",
+        caption: "صفحهٔ Erase This iPhone",
+    },
+    galaxyPair: {
+        url: "https://www.digikala.com/mag/wp-content/uploads/2022/10/Samsung-Reset-Factory-1.jpg",
+        article: A.samsungReset,
+        credit: "دیجی‌کالا مگ",
+        alt: "دو گوشی گلکسی در دست",
+        caption: "پیش از ریست، از هر دو گوشی بکاپ بگیرید",
+    },
+} as const satisfies Record<string, EditorialImage>;
+
+/** Every editorial photo, for the seeder to import before the posts are written. */
+export const VOLTA_EDITORIAL_IMAGES: readonly EditorialImage[] = Object.values(E);
+
+/**
+ * An editorial photo as an image block, captioned with its credit; when it was not imported, the
+ * `fallback` product photo with its own caption (nothing when that is missing too).
+ */
+function shot(
+    kit: DemoPostKit,
+    editorial: EditorialImage,
+    fallback: DemoPicture | null,
+    fallbackCaption: string,
+    size: PostImageSize = "medium",
+): PostBlock[] {
+    const picture = kit.editorial(editorial);
+    if (picture) return image(picture, `${editorial.caption} (عکس: ${editorial.credit})`, size);
+    return image(fallback, fallbackCaption, size);
+}
+
+/** A post's cover: the `editorial` photo, else `photo` of the model `find` names, else the first photo of `topic`. */
+const cover = (find: string, topic: DemoTopic, editorial?: EditorialImage, photo = 0): DemoCover => ({
+    find,
+    topic,
+    photo,
+    ...(editorial ? { editorial } : {}),
+});
 
 /** The `index`-th photo of a product (`null` when the shop lacks the product or that photo). */
 const photo = (product: DemoProduct | null, index: number): DemoPicture | null => product?.photos[index] ?? null;
@@ -246,7 +562,7 @@ function phoneGuide(kit: DemoPostKit): PostBlock[] {
         p(
             "دوربین اصلی ۵۰ مگاپیکسلی لرزشگیر اپتیکال دارد و فیلم 4K با ۳۰ فریم می‌گیرد. رنگ‌ها کمی شاد و پرانرژی‌اند، همان سلیقهٔ همیشگی سامسونگ. جای کوتاه آمدن، سرعت شارژ است: ۴۵ وات فقط با شارژر سازگار با PPS و کابل ۵ آمپری به دست می‌آید و در جعبه هم شارژری نیست.",
         ),
-        ...image(photo(a56, 1), "گلکسی A56؛ قاب پشت شیشه‌ای و سه دوربین", "medium"),
+        ...shot(kit, E.a56Stand, photo(a56, 1), "گلکسی A56؛ قاب پشت شیشه‌ای و سه دوربین"),
         ...card(a56, "بدنهٔ شیشه و آلومینیوم، IP67 و شش سال به‌روزرسانی؛ انتخاب کم‌ریسک برای چند سال."),
         h2("ردمی نوت ۱۵ پرو 5G: باتری بزرگ، بدنهٔ سخت‌جان"),
         p(
@@ -288,6 +604,7 @@ function phoneGuide(kit: DemoPostKit): PostBlock[] {
                 "پایین‌تر از A56، با Snapdragon 6 Gen 3 و فریم پلاستیکی؛ همان صفحه‌نمایش ۶٫۷ اینچی ۱۲۰ هرتز و باتری ۵۰۰۰ میلی‌آمپرساعتی را دارد. نسخهٔ موجود ما شارژر ۴۵ وات را هم در بسته دارد.",
             ],
         ),
+        ...shot(kit, E.pocoX8, null, ""),
         ...productGrid(ids(a57, x8, a36), "یک پله بالاتر یا پایین‌تر", 3),
         callout(
             "warning",
@@ -361,7 +678,8 @@ function flagshipComparison(kit: DemoPostKit): PostBlock[] {
         p(
             "تفاوت ۱۹ گرمی وزن روی کاغذ کوچک است، اما در دست حس می‌شود؛ آیفون ۱۷ پرو مکس با ۲۳۳ گرم از سنگین‌ترین گوشی‌های بازار است. S26 اولترا قاب جلو از Gorilla Armor 2 دارد که بازتاب نور را کم می‌کند و فریم آلومینیومی. هر دو گواهی IP68 دارند؛ اپل آزمون خود را تا عمق ۶ متر و سامسونگ تا ۱٫۵ متر اعلام کرده است. اگر گوشی را بیشتر با یک دست استفاده می‌کنید، پیش از خرید هر دو را در دست بگیرید.",
         ),
-        ...image(photo(galaxy, 1), "گلکسی S26 اولترا با قلم S Pen", "medium"),
+        ...shot(kit, E.iphoneHand, null, ""),
+        ...shot(kit, E.s26Back, photo(galaxy, 1), "گلکسی S26 اولترا با قلم S Pen"),
         h2("دوربین: زوم یا ویدیو؟"),
         p(
             "اینجا دو فلسفهٔ متفاوت روبه‌روی هم‌اند. سامسونگ چهار دوربین پشتی گذاشته که دوتایشان برای زوم‌اند: یک تله‌فوتوی ۳ برابر برای پرتره و یک پریسکوپ ۵۰ مگاپیکسلی با فاصلهٔ کانونی ۱۱۱ میلی‌متر برای سوژه‌های دور، از صحنهٔ کنسرت تا جزئیات یک بنای تاریخی. اپل سه دوربین ۴۸ مگاپیکسلی دارد و تله‌فوتوی آن با فاصلهٔ کانونی ۱۰۰ میلی‌متر، در عمل به پریسکوپ سامسونگ نزدیک است.",
@@ -381,6 +699,7 @@ function flagshipComparison(kit: DemoPostKit): PostBlock[] {
         p(
             "S Pen هنوز تنها قلم داخلی در یک گوشی پرچم‌دار است؛ برای یادداشت سریع روی صفحهٔ خاموش، امضای قرارداد یا ویرایش دقیق عکس، کسانی که به آن عادت کرده‌اند به‌سختی کنارش می‌گذارند. در طرف مقابل، اگر مک‌بوک، ایرپاد یا اپل واچ دارید، آیفون تجربه‌ای یکپارچه می‌دهد: کپی در گوشی و چسباندن در لپ‌تاپ، جابه‌جایی خودکار هدفون و پشتیبان‌گیری بی‌دردسر.",
         ),
+        ...shot(kit, E.s26Privacy, null, ""),
         ...tileGallery([
             [iphone, 2, "iPhone 17 Pro Max"],
             [galaxy, 2, "Galaxy S26 Ultra"],
@@ -429,6 +748,7 @@ function batteryTips(kit: DemoPostKit): PostBlock[] {
         ),
         codeBlock(null, "*#0228#"),
         p("در آیفون، مسیر «تنظیمات › باتری › سلامت باتری و شارژ» درصد ظرفیت باقی‌مانده را نسبت به روز اول نشان می‌دهد."),
+        ...shot(kit, E.batterySettings, null, ""),
         h2("هفت تنظیم برای شارژ بیشتر در طول روز"),
         ol(
             [
@@ -448,7 +768,7 @@ function batteryTips(kit: DemoPostKit): PostBlock[] {
                 "جایی که پوشش 5G ناپایدار است، جابه‌جا شدن مداوم میان شبکه‌ها مصرف را بالا می‌برد.",
             ],
         ),
-        ...image(photo(x8, 1), "پوکو X8 پرو با باتری ۶۵۰۰ میلی‌آمپرساعتی", "medium"),
+        ...shot(kit, E.pocoCharging, photo(x8, 1), "پوکو X8 پرو با باتری ۶۵۰۰ میلی‌آمپرساعتی"),
         h2("سه عادت برای عمر بیشتر باتری"),
         p(
             "باتری لیتیومی با هر چرخهٔ شارژ کمی فرسوده می‌شود، اما سرعت این فرسودگی دست خود شماست. سه عامل بیشترین اثر را دارند: گرما، ماندن طولانی در صد درصد و خالی شدن کامل.",
@@ -524,6 +844,7 @@ function chargerGuide(kit: DemoPostKit): PostBlock[] {
             [b("ردمی نوت ۱۵ پرو 5G: "), "۴۵ وات."],
             [b("پوکو X7 پرو: "), "۹۰ وات، فقط با شارژر مخصوص شیائومی؛ با شارژرهای عمومی کندتر پر می‌شود."],
         ),
+        ...shot(kit, E.fastCharging, null, ""),
         h2("PD، PPS و QC به زبان ساده"),
         p(
             "این‌ها زبان‌هایی‌اند که شارژر و گوشی با آن دربارهٔ ولتاژ و جریان توافق می‌کنند. ",
@@ -556,6 +877,7 @@ function chargerGuide(kit: DemoPostKit): PostBlock[] {
         ),
         ...image(photo(anker45, 1), "شارژر ۴۵ وات انکر با نمایشگر توان", "medium"),
         ...card(anker45, "GaN، ۴۵ وات و نمایشگر توان؛ یک شارژر برای گوشی و لپ‌تاپ سبک."),
+        ...shot(kit, E.s24Charging, null, ""),
         h2("کابل را دست‌کم نگیرید"),
         p(
             "کابل هم باید جریان را تحمل کند. کابل‌های معمولی USB-C به USB-C تا ۳ آمپر (۶۰ وات) را می‌برند و برای بیشتر گوشی‌ها کافی‌اند؛ برای ۴۵ وات سامسونگ و هر چیز بالای ۶۰ وات، کابل ۵ آمپری لازم است. کابل ارزان و نازک ممکن است شارژ سریع را عملاً غیرفعال کند یا هنگام شارژ داغ شود. اگر هنوز کابل USB-A دارید، با شارژر USB-C جور نمی‌شود و مبدل گذاشتن میانشان شارژ سریع را از بین می‌برد.",
@@ -646,7 +968,9 @@ function sportHeadphones(kit: DemoPostKit): PostBlock[] {
         p(
             "اگر به اکوسیستم خاصی وابسته نیستید، لیبرتی ۵ انکر بیشترین شارژ این فهرست را دارد: ۱۲ ساعت بدون حذف نویز و تا ۴۸ ساعت با قاب. هر گوشی ۴٫۶ گرم است و ده دقیقه شارژ، چند ساعت پخش می‌دهد؛ همان چیزی که وقتی دیر به باشگاه رسیده‌اید لازم دارید.",
         ),
+        ...shot(kit, E.liberty5, null, ""),
         ...card(liberty, "۱۲ ساعت پخش، IP55 و گوشی‌های سبک؛ برای اندروید و آیفون."),
+        ...shot(kit, E.runner, null, ""),
         h2("ایرباد یا گردنی؟"),
         p(
             "ایربادها کوچک‌اند، در جیب جا می‌شوند و حذف نویز بهتری دارند، اما اگر شکل گوش شما با سرگوشی‌ها جور نشود، در دویدن جابه‌جا می‌شوند. هدفون گردنی دو گوشی را با یک کابل نرم به هم وصل می‌کند و باتری را در بخش دور گردن جا می‌دهد؛ برای همین باتری بزرگ‌تری دارد و هیچ‌وقت گم نمی‌شود. برای دویدن طولانی و دوچرخه‌سواری، گردنی هنوز انتخاب منطقی‌ای است؛ برای باشگاه و رفت‌وآمد، ایرباد راحت‌تر است.",
@@ -699,7 +1023,7 @@ function laptopSetup(kit: DemoPostKit): PostBlock[] {
             "بدنه، لولا و صفحه را زیر نور ببینید؛ هر ایرادی را همان روز اول گزارش کنید.",
             "شارژر را وصل کنید تا نصب سیستم‌عامل وسط کار قطع نشود.",
         ),
-        ...image(photo(laptop, 1), "لنوو IdeaPad Slim 3 با نمایشگر ۱۵٫۶ اینچی Full HD", "medium"),
+        ...shot(kit, E.laptops, photo(laptop, 1), "لنوو IdeaPad Slim 3 با نمایشگر ۱۵٫۶ اینچی Full HD"),
         h2("قدم دوم: نصب ویندوز ۱۱"),
         p(
             "برای نصب ویندوز یک فلش‌مموری دست‌کم ۸ گیگابایتی لازم دارید. روی یک کامپیوتر دیگر، ابزار رسمی Media Creation Tool مایکروسافت را اجرا کنید تا فلش را به دیسک نصب تبدیل کند. بعد فلش را به لپ‌تاپ تازه بزنید و هنگام روشن شدن، منوی بوت را باز کنید؛ در لپ‌تاپ‌های لنوو معمولاً کلید F12 (گاهی همراه Fn) این کار را می‌کند. از منو، فلش را انتخاب کنید و مراحل نصب را دنبال کنید.",
@@ -791,12 +1115,13 @@ function ps5Guide(kit: DemoPostKit): PostBlock[] {
         p(
             "نسخهٔ دیسک‌خور یعنی می‌توانید بازی را به‌صورت دیسک بخرید، بعد از تمام کردن بفروشید یا با دوستانتان عوض کنید. در ایران که بازار دیسک دست‌دوم فعال است و دانلود بازی‌های ۱۰۰ گیگابایتی با اینترنت معمولی چند روز طول می‌کشد، این مزیت کمی نیست. بازی‌های دیسکی هم معمولاً بعد از نصب، به‌روزرسانی دانلود می‌کنند؛ پس اینترنت پایدار را همچنان لازم دارید.",
         ),
-        ...image(photo(ps5, 1), "پلی‌استیشن ۵ اسلیم استاندارد", "medium"),
+        ...shot(kit, E.ps5VsFat, photo(ps5, 1), "پلی‌استیشن ۵ اسلیم استاندارد"),
         h2("ریجن اروپا در ایران مشکلی ندارد؟"),
         p(
             "نه. بازی‌های PS5 محدودیت منطقه ندارند و دیسک هر منطقه‌ای روی این کنسول اجرا می‌شود. دوشاخهٔ نسخهٔ اروپا هم با پریزهای خانه‌های ایران جور است و برق ۲۲۰ ولت را بدون مبدل می‌پذیرد. تنها چیزی که به منطقه مربوط است، حساب کاربری PlayStation Network است که هنگام راه‌اندازی می‌سازید.",
         ),
         ...card(ps5, "PS5 اسلیم دیسک‌خور با SSD یک ترابایتی و دو دسته در بسته."),
+        ...shot(kit, E.dualSense, null, ""),
         h2("چک‌لیست لوازم"),
         table(
             ["وسیله", "به درد چه کسی می‌خورد", "ضروری؟"],
@@ -827,6 +1152,7 @@ function ps5Guide(kit: DemoPostKit): PostBlock[] {
             [dock, 1, "پایهٔ شارژ DualSense"],
             [fan, 1, "فن خنک‌کنندهٔ Dobe برای PS5 اسلیم"],
         ]),
+        ...shot(kit, E.ps5Play, null, ""),
         h2("روز اول با کنسول"),
         ol(
             "کنسول را با کابل شبکه به مودم وصل کنید؛ دانلود به‌روزرسانی‌ها با کابل پایدارتر از وای‌فای است.",
@@ -884,6 +1210,7 @@ function nowruzFestival(kit: DemoPostKit): PostBlock[] {
         p(
             "هر سال پرتکرارترین خریدهای عید چهار دسته‌اند: گوشی تازه برای خودمان، هدفون برای جوان‌ترها، اسپیکر برای دورهمی‌ها و ساعت هوشمند برای کسی که همه‌چیز دارد. چند مدلی که امسال در جشنواره داریم:",
         ),
+        ...shot(kit, E.a57Cameras, null, ""),
         ...productGrid(ids(a57, airpods, speaker, watch), "در جشنوارهٔ نوروزی", 4),
         h2("پیش از جشنواره چه کنیم؟"),
         p(
@@ -943,6 +1270,7 @@ function smartwatchDraft(kit: DemoPostKit): PostBlock[] {
             "ثبت خواب و ضربان قلب در مقایسه با یک کمربند قلبی.",
         ),
         callout("info", "یادداشت نویسنده", p("نتیجهٔ آزمون باتری و عکس‌های بند هنوز اضافه نشده‌اند.")),
+        ...shot(kit, E.watchModels, null, ""),
         ...productGrid(ids(watch8, classic, se3, s11), "ساعت‌هایی که بررسی می‌کنیم", 4),
     ];
 }
@@ -977,7 +1305,7 @@ function yaldaGifts(kit: DemoPostKit, updated: boolean): PostBlock[] {
         p(
             "اسپیکر بلوتوثی JBL Charge 6 هدیه‌ای است که در خود شب یلدا هم به کار می‌آید: بدنهٔ مقاوم، صدای بلند برای یک اتاق پر از مهمان و حمل آسان به سفر و پیک‌نیک. وزنش حدود ۱٫۳ کیلوگرم است، پس بیشتر یک اسپیکر خانه و سفر است تا جیبی.",
         ),
-        ...image(photo(speaker, 1), "اسپیکر JBL Charge 6", "medium"),
+        ...shot(kit, E.charge6, photo(speaker, 1), "اسپیکر JBL Charge 6"),
         ...card(speaker, "صدای بلند برای مهمانی و بدنهٔ مقاوم برای سفر."),
         h2("برای دانشجوها"),
         p(
@@ -1002,6 +1330,7 @@ function yaldaGifts(kit: DemoPostKit, updated: boolean): PostBlock[] {
             "فاکتور را نگه دارید تا اگر لازم شد، هدیه بدون دردسر عوض شود.",
         ),
         hr(),
+        ...shot(kit, E.yaldaCard, null, ""),
         h2("بسته‌بندی و ارسال"),
         p(
             "در سبد خرید گزینهٔ «بسته‌بندی هدیه» را انتخاب کنید تا سفارش با کاغذ کادو و بدون فاکتور قیمت‌دار ارسال شود. سفارش‌هایی که تا ساعت ۱۲ روز ۲۹ آذر ثبت شوند، در تهران پیش از شب یلدا تحویل داده می‌شوند.",
@@ -1050,6 +1379,7 @@ function powerbankComparison(kit: DemoPostKit, updated: boolean): PostBlock[] {
             ],
         ),
         p("انرژی را با ضرب ظرفیت در ولتاژ اسمی سلول (حدود ۳٫۶ ولت) حساب کرده‌ایم؛ همین عدد است که برای پرواز اهمیت دارد."),
+        ...shot(kit, E.powerbankSizes, null, ""),
         h2("چند بار گوشی را پر می‌کند؟"),
         p(
             "عدد روی جعبه همهٔ ماجرا نیست؛ بخشی از انرژی در تبدیل ولتاژ و گرما هدر می‌رود و در عمل حدود دو سوم ظرفیت اسمی به گوشی می‌رسد. پس یک پاوربانک ۱۰ هزار، گوشی‌ای با باتری ۵۰۰۰ میلی‌آمپرساعتی مثل گلکسی A56 را کمی بیش از یک بار پر می‌کند و مدل ۲۰ هزار، حدود دو تا سه بار.",
@@ -1081,6 +1411,7 @@ function powerbankComparison(kit: DemoPostKit, updated: boolean): PostBlock[] {
                 "پاوربانک را فقط در کیف دستی ببرید، نه در چمدانی که تحویل می‌دهید. بیشتر ایرلاین‌ها پاوربانک تا ۱۰۰ وات‌ساعت را بدون مجوز می‌پذیرند؛ هر سه مدل این مقایسه زیر این سقف‌اند. پیش از سفر، قوانین ایرلاین خودتان را هم ببینید.",
             ),
         ),
+        ...shot(kit, E.powerStation, null, ""),
         h2("نگهداری درست، عمر بیشتر"),
         p(
             "پاوربانک را کاملاً خالی نگه ندارید؛ اگر چند هفته از آن استفاده نمی‌کنید، تا حدود نیمه شارژش کنید و در جای خنک بگذارید. در ماشین زیر آفتاب جا نگذاریدش و اگر هنگام شارژ بیش از حد داغ شد یا بدنه‌اش باد کرد، دیگر از آن استفاده نکنید.",
@@ -1227,6 +1558,7 @@ function phoneBackup(kit: DemoPostKit): PostBlock[] {
         p(
             "گوشی را تمیز کنید، محافظ صفحه‌ای را که خط افتاده عوض کنید و جعبه، کابل و فاکتور خرید را اگر دارید کنارش بگذارید؛ همین جزئیات قیمت فروش را بالا می‌برند. از وضعیت سلامت باتری در تنظیمات هم عکس بگیرید تا خریدار بداند گوشی چقدر کار کرده است.",
         ),
+        ...shot(kit, E.galaxyPair, null, ""),
         h2("۷. بازنشانی"),
         p(
             "وقتی از پشتیبان‌ها مطمئن شدید، گوشی را به تنظیمات کارخانه برگردانید و سیم‌کارت و کارت حافظه را بیرون بیاورید. حالا گوشی برای فروش آماده است. اگر گوشی تازه را از ولتا می‌خرید، ",
@@ -1256,7 +1588,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         state: "published",
         days: 3,
         pinned: true,
-        cover: cover(M.galaxyA56, "phone"),
+        cover: cover(M.galaxyA56, "phone", E.a56Hand),
         body: phoneGuide,
     },
     {
@@ -1272,7 +1604,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         author: "staff",
         state: "published",
         days: 10,
-        cover: cover(M.iphone17ProMax, "iphone"),
+        cover: cover(M.iphone17ProMax, "iphone", E.flagshipPair),
         body: flagshipComparison,
     },
     {
@@ -1288,7 +1620,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         author: "owner",
         state: "published",
         days: 20,
-        cover: cover(M.pocoX8Pro, "phone"),
+        cover: cover(M.pocoX8Pro, "phone", E.batteryArt),
         body: batteryTips,
     },
     {
@@ -1304,7 +1636,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         author: "staff",
         state: "published",
         days: 25,
-        cover: cover(M.anker45w, "charger"),
+        cover: cover(M.anker45w, "charger", E.chargers),
         body: chargerGuide,
     },
     {
@@ -1320,7 +1652,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         author: "owner",
         state: "published",
         days: 15,
-        cover: cover(M.liberty5, "headphone"),
+        cover: cover(M.liberty5, "headphone", E.sportEarbuds),
         body: sportHeadphones,
     },
     {
@@ -1335,7 +1667,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         author: "staff",
         state: "published",
         days: 30,
-        cover: cover(M.ideapadSlim3, "laptop"),
+        cover: cover(M.ideapadSlim3, "laptop", E.lenovoDesk),
         body: laptopSetup,
     },
     {
@@ -1349,7 +1681,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         author: "owner",
         state: "scheduled",
         days: 7,
-        cover: cover(M.galaxyA57, "phone"),
+        cover: cover(M.galaxyA57, "phone", E.a57Board),
         body: nowruzFestival,
     },
     {
@@ -1364,7 +1696,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         author: "staff",
         state: "published",
         days: 7,
-        cover: cover(M.ps5Slim, "gaming"),
+        cover: cover(M.ps5Slim, "gaming", E.ps5Desk),
         body: ps5Guide,
     },
     {
@@ -1378,7 +1710,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         author: "staff",
         state: "draft",
         days: 0,
-        cover: cover(M.galaxyWatch8, "watch"),
+        cover: cover(M.galaxyWatch8, "watch", E.watchWrist),
         body: smartwatchDraft,
     },
     {
@@ -1393,7 +1725,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         author: "owner",
         state: "published",
         days: 12,
-        cover: cover(M.jblCharge6, "headphone"),
+        cover: cover(M.jblCharge6, "headphone", E.yaldaGift),
         body: (kit) => yaldaGifts(kit, true),
         earlier: (kit) => yaldaGifts(kit, false),
     },
@@ -1409,7 +1741,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         author: "staff",
         state: "published",
         days: 18,
-        cover: cover(M.qcy20k, "powerbank"),
+        cover: cover(M.qcy20k, "powerbank", E.powerbanks),
         body: (kit) => powerbankComparison(kit, true),
         earlier: (kit) => powerbankComparison(kit, false),
     },
@@ -1425,7 +1757,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         byline: "shop",
         state: "published",
         days: 2,
-        cover: cover(M.samsung25w, "charger"),
+        cover: cover(M.samsung25w, "charger", E.courier),
         body: sameDayDelivery,
     },
     {
@@ -1440,7 +1772,7 @@ export const VOLTA_POSTS: DemoPostSpec[] = [
         author: "owner",
         state: "published",
         days: 5,
-        cover: cover(M.iphone17, "iphone"),
+        cover: cover(M.iphone17, "iphone", E.eraseIphone),
         body: phoneBackup,
     },
 ];

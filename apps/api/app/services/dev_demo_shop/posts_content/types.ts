@@ -45,13 +45,30 @@ export interface DemoProduct {
 }
 
 /**
- * Where a post's cover comes from: the `photo`-th picture (default the first) of the product the
- * `find` pattern names, else the first photo of `topic` the shop has. Covers never repeat across posts.
+ * An article photo from one of the magazines the posts credit, imported into the shop's media
+ * library by URL. `caption` is a short Persian description of what it shows; the credit is appended.
+ */
+export interface EditorialImage {
+    /** The image file (HTTPS, answered with an image type). */
+    url: string;
+    /** The article it was published in. */
+    article: string;
+    /** The magazine, as the caption credits it. */
+    credit: "زومیت" | "زومجی" | "دیجیاتو" | "دیجی‌کالا مگ";
+    alt: string;
+    caption: string;
+}
+
+/**
+ * Where a post's cover comes from: the `editorial` photo when it was imported, else the `photo`-th
+ * picture (default the first) of the product the `find` pattern names, else the first photo of
+ * `topic` the shop has. Covers never repeat across posts.
  */
 export interface DemoCover {
     find: string;
     photo?: number;
     topic: DemoTopic;
+    editorial?: EditorialImage;
 }
 
 /** The shop's own catalog, read once, as the content needs it. Every lookup may come back short or empty. */
@@ -61,6 +78,8 @@ export interface DemoPostKit {
      * stock, then the most reviewed, then the cheapest; `null` when the shop does not sell it.
      */
     find(pattern: string): DemoProduct | null;
+    /** The imported picture of an editorial photo (`null` when it could not be imported). */
+    editorial(image: EditorialImage): DemoPicture | null;
     /** Up to `count` product ids of a topic, skipping the first `skip`. */
     products(topic: DemoTopic, count: number, skip?: number): number[];
     /** The main photo of the topic's `index`-th product. */

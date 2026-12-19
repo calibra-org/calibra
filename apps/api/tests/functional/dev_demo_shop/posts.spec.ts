@@ -6,7 +6,9 @@ import { checkPostDocument, MAX_PINNED_POSTS, postWordCount, type PostDocument }
 import { DateTime } from "luxon";
 
 import DevDemoPosts from "#commands/dev_demo_posts";
+import Media from "#models/media";
 import ProductImage from "#models/product_image";
+import { setEditorialImporter } from "#services/dev_demo_shop/editorial_images";
 import { DEMO_POST_CATEGORY_SLUGS, DEMO_POST_SLUGS, DEMO_POST_TAG_SLUGS } from "#services/dev_demo_shop/posts";
 import { createImage, createOwner } from "#tests/helpers/composer";
 import { createMember } from "#tests/helpers/members";
@@ -121,6 +123,12 @@ test.group("dev:demo-posts", (group) => {
         return () => ace.ui.switchMode("normal");
     });
 
+    /** No test downloads anything: editorial photos are "unreachable" unless a test stubs them. */
+    group.each.setup(() => {
+        setEditorialImporter(async () => null);
+        return () => setEditorialImporter(null);
+    });
+
     group.each.setup(async () => {
         const truncate = await testUtils.db().truncate();
         await truncate();
@@ -219,6 +227,47 @@ test.group("dev:demo-posts", (group) => {
         const second = await run();
         assert.equal(second.exitCode ?? 0, 0);
         assert.deepEqual(await snapshot(), before);
+    });
+
+    test("imported editorial photos become the covers and body photos, each once, and a re-run reuses them", async ({
+        assert,
+    }) => {
+        await createOwner({ name: "مدیر ولتا" });
+        await seedCatalog();
+        const imported = new Map<string, number>();
+        setEditorialImporter(async (image) => {
+            const known = await Media.query().whereRaw("attributes->'dev_demo_post'->>'source_url' = ?", [image.url]).first();
+            if (known) return Number(known.id);
+            const media = await createImage(`editorial-${imported.size}`);
+            media.attributes = { dev_demo_post: { source_url: image.url, article_url: image.article } };
+            await media.save();
+            imported.set(image.url, Number(media.id));
+            return Number(media.id);
+        });
+
+        await run();
+        const editorialIds = new Set(imported.values());
+        const posts = await demoPosts();
+        for (const post of posts) {
+            assert.isTrue(editorialIds.has(Number(post.cover_media_id)), `${post.slug}: cover is not an editorial photo`);
+        }
+        const shown = posts.flatMap((post) => [Number(post.cover_media_id), ...pictureIds(post.draft as PostDocument)]);
+        const editorialShown = shown.filter((id) => editorialIds.has(id));
+        assert.lengthOf(new Set(editorialShown), editorialShown.length, "an editorial photo shown twice");
+        assert.equal(new Set(editorialShown).size, editorialIds.size, "an editorial photo is never shown");
+        const guide = posts.find((post) => post.slug === "phone-buying-guide-1405")!;
+        const captions = (guide.draft as PostDocument).content
+            .filter((block) => block.type === "image" && editorialIds.has(block.attrs.media_id))
+            .map((block) => (block.type === "image" ? block.attrs.caption : undefined));
+        assert.isAbove(captions.length, 0);
+        assert.isTrue(
+            captions.every((caption) => /\(عکس: .+\)$/u.test(caption ?? "")),
+            "caption without its credit",
+        );
+
+        const count = imported.size;
+        await run(["--replace"]);
+        assert.equal(imported.size, count, "a re-run imported a photo again");
     });
 
     test("a shop that sells none of the models still gets full posts, without their cards", async ({ assert }) => {
