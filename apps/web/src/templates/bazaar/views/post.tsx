@@ -4,10 +4,11 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { JsonLd } from "#/components/seo/json-ld";
 import { BLOG_FEED_PATH, postImages, postPath, postStructuredData } from "#/lib/blog/seo";
-import { absolute, contentLocale } from "#/lib/content-page/seo";
+import { absolute, contentLocale, localizedPath } from "#/lib/content-page/seo";
 import { type PostProducts, postLivePicks, postMentionedProducts, postToc } from "#/lib/content/post-body";
 import type { Product, StorefrontPost } from "#/lib/data";
-import { routes } from "#/lib/routes";
+import { productImageSrc } from "#/lib/product-image";
+import { encodedHref, routes } from "#/lib/routes";
 
 import { QuickPicks } from "../blog/body/blocks";
 import { BazaarPostBody } from "../blog/body/post-body";
@@ -21,6 +22,7 @@ import { ReadingProgress } from "../blog/reading-progress";
 import { RelatedPosts } from "../blog/related-posts";
 import { PostShareTrigger, ShareBar } from "../blog/share-bar";
 import { cn } from "../lib/cn";
+import { isSoldOut, productHref } from "../lib/product";
 import type { ShellData } from "../shell/load-shell";
 import { Breadcrumbs, Container } from "../ui/layout";
 import { Notice } from "../ui/notice";
@@ -75,6 +77,19 @@ export function PostView({
               shopLogo: shell.brand.logoUrl,
               labels: { home: tc("home"), blog: t("heading") },
               images: postImages(post, null),
+              mentions: mentioned.flatMap((product) =>
+                  product.name
+                      ? [
+                            {
+                                name: product.name,
+                                url: localizedPath(encodedHref(productHref(product)), locale),
+                                image: productImageSrc(product),
+                                price: product.effective_price ?? null,
+                                inStock: !isSoldOut(product),
+                            },
+                        ]
+                      : [],
+              ),
           });
     const aside = withToc || mentioned.length >= 2;
     return (

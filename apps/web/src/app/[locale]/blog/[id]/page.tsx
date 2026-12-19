@@ -16,7 +16,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     const post = postId === null ? null : await getPublishedPost(postId);
     if (!post) return {};
     const [baseUrl, tenant] = await Promise.all([getShopOrigin(), requireTenant()]);
-    return postMetadata({ post, locale, baseUrl, image: postImages(post, tenant.branding.logoUrl ?? null)[0] ?? null });
+    return postMetadata({
+        post,
+        locale,
+        baseUrl,
+        image: postImages(post, tenant.branding.logoUrl ?? null)[0] ?? null,
+        shopName: tenant.branding.name,
+    });
 }
 
 /** `/blog/{slug}` on the default template (the proxy rewrites the slug to the id): a live post. */
