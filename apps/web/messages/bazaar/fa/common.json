@@ -41,5 +41,6 @@
     },
     "soldPercent": "{percent}٪ فروخته شده",
     "dealRemaining": "فقط {count} عدد با این قیمت باقی مانده",
-    "perOrderLimit": "حداکثر {count} عدد در هر سفارش با قیمت پیشنهاد"
+    "perOrderLimit": "حداکثر {count} عدد در هر سفارش با قیمت پیشنهاد",
+    "pageN": "صفحهٔ {page}"
 }

@@ -100,6 +100,50 @@
     --text-price-lg: 1.25rem;
     --text-price-lg--line-height: 1.4;
 
+    /*
+     * The magazine's reading scale (blog only). Tokens cannot change per breakpoint, so a size that
+     * grows at `lg` has a `-lg` twin used as `text-article lg:text-article-lg`. Nothing in the blog
+     * is set under `text-meta` (13px).
+     */
+    --text-meta: 0.8125rem;
+    --text-meta--line-height: 1.7;
+    --text-article: 1.0625rem;
+    --text-article--line-height: 2;
+    --text-article-lg: 1.125rem;
+    --text-article-lg--line-height: 2;
+    --text-lede: 1.1875rem;
+    --text-lede--line-height: 1.9;
+    --text-lede-lg: 1.3125rem;
+    --text-lede-lg--line-height: 1.85;
+    --text-article-h1: 1.75rem;
+    --text-article-h1--line-height: 1.5;
+    --text-article-h1-lg: 2.5rem;
+    --text-article-h1-lg--line-height: 1.45;
+    --text-article-h1-xl: 2.75rem;
+    --text-article-h1-xl--line-height: 1.4;
+    --text-article-h2: 1.375rem;
+    --text-article-h2--line-height: 1.6;
+    --text-article-h2-lg: 1.625rem;
+    --text-article-h2-lg--line-height: 1.55;
+    --text-article-h3: 1.1875rem;
+    --text-article-h3--line-height: 1.7;
+    --text-article-h3-lg: 1.3125rem;
+    --text-article-h3-lg--line-height: 1.65;
+    --text-article-h4: 1.0625rem;
+    --text-article-h4--line-height: 1.8;
+    --text-card-title: 1.0625rem;
+    --text-card-title--line-height: 1.75;
+    --text-card-title-lg: 1.1875rem;
+    --text-card-title-lg--line-height: 1.7;
+    --text-lead-title: 1.5rem;
+    --text-lead-title--line-height: 1.5;
+    --text-lead-title-lg: 2.25rem;
+    --text-lead-title-lg--line-height: 1.4;
+    --text-masthead: 2.25rem;
+    --text-masthead--line-height: 1.2;
+    --text-masthead-lg: 3.5rem;
+    --text-masthead-lg--line-height: 1.1;
+
     --radius-control: 0.5rem;
     --radius-card: 0.5rem;
     --radius-tile: 0.75rem;
@@ -397,6 +441,18 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
         radial-gradient(farthest-side at 50% 100%, color-mix(in oklch, var(--color-foreground) 14%, transparent), transparent)
             bottom / 100% 0.625rem no-repeat scroll,
         var(--color-surface);
+}
+
+/*
+ * An image box that pulses while its `PostImage` is still loading (the picture carries
+ * `data-loading` from hydration until its `load` event), then stops. The box is `bg-muted`; the
+ * picture fades in over it. Before hydration nothing pulses, so a picture that is already painted
+ * never blinks.
+ */
+@utility media-shimmer {
+    &:has(> img[data-loading]) {
+        animation: var(--animate-shimmer);
+    }
 }
 
 /* Fades both inline edges of a horizontal scroller so overflow reads as "more this way". */

@@ -41,5 +41,6 @@
     },
     "soldPercent": "{percent}% sold",
     "dealRemaining": "Only {count} left at this price",
-    "perOrderLimit": "At most {count} per order at the deal price"
+    "perOrderLimit": "At most {count} per order at the deal price",
+    "pageN": "Page {page}"
 }
