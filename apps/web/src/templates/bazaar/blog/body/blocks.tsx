@@ -683,7 +683,11 @@ export function PostButton({
     variant: ButtonVariant;
     align: ButtonAlign;
 }) {
-    const classes = buttonClasses({ variant: variant === "secondary" ? "outline" : "primary", size: "lg" });
+    /** A long label wraps on a phone (the recipe never wraps) instead of pushing the page sideways. */
+    const classes = cn(
+        buttonClasses({ variant: variant === "secondary" ? "outline" : "primary", size: "lg" }),
+        "h-auto min-h-12 max-w-full shrink py-2.5 text-center text-balance whitespace-normal",
+    );
     const content = (
         <>
             {label}
