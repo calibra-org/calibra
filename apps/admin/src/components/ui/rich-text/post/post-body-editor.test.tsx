@@ -13,6 +13,17 @@ import fa from "../../../../../messages/fa.json";
 import { PostBodyEditor, type PostBodyEditorHandle } from "./post-body-editor";
 import { paragraph } from "./test-editor";
 
+/** The media rows the editor resolves library pictures from: the ids it asks for, answered at once while `served`. */
+const media = vi.hoisted(() => ({ served: false, asked: [] as number[][] }));
+vi.mock("#/components/media-library/queries", async (original) => ({
+    ...(await original<typeof import("#/components/media-library/queries")>()),
+    useMediaMapByIds: (ids: readonly number[]) => {
+        media.asked.push([...ids]);
+        if (!media.served || ids.length === 0) return undefined;
+        return new Map(ids.map((id) => [id, { id, url: `https://media.test/${id}.webp` }]));
+    },
+}));
+
 /**
  * The post body editor mounted whole: focus mode (blog spec §5.3) collapses the sticky toolbar,
  * leaving the bubble menu and the slash menu, and a quote's source is typed under the quote.
@@ -104,6 +115,21 @@ describe("PostBodyEditor focus mode", () => {
         await mount(value);
         expect(setOptions.mock.calls.filter(([options]) => options !== undefined && "extensions" in options)).toEqual([]);
         setOptions.mockRestore();
+    });
+
+    it("shows a library picture as soon as the post opens, before any edit", async () => {
+        media.served = true;
+        media.asked = [];
+        try {
+            const image = { type: "image", attrs: { media_id: 12, alt: "a", size: "full", align: "center" } };
+            await mount({ type: "doc", content: [image, paragraph()] } as PostDocument);
+            expect(media.asked.some((ids) => ids.includes(12))).toBe(true);
+            expect(container.querySelector<HTMLImageElement>("figure img")?.getAttribute("src")).toBe(
+                "https://media.test/12.webp",
+            );
+        } finally {
+            media.served = false;
+        }
     });
 
     it("shows a read-only post's missing-alt warning without a way to edit the image", async () => {

@@ -67,9 +67,13 @@ export const RECORD_SINGLE = "flex flex-col gap-4";
  */
 export const RECORD_EDITOR_FRAME = "flex min-w-0 flex-col xl:min-h-0 xl:flex-1";
 
-/** The top bar: the header (and a banner under it) on the inspector's 20px inset, the frame's one horizontal hairline. */
+/**
+ * The top bar: the header (and a banner under it) on the inspector's 20px inset, the frame's one
+ * horizontal hairline. The frame's lines are `border` (the card-edge weight), not `border-subtle`:
+ * they are the edges of the panes, not rules inside one.
+ */
 export const RECORD_EDITOR_BAR =
-    "sticky top-0 z-20 flex shrink-0 flex-col gap-3 border-border-subtle border-b bg-background px-4 py-3 md:px-5 xl:static";
+    "sticky top-0 z-20 flex shrink-0 flex-col gap-3 border-border border-b bg-background px-4 py-3 md:px-5 xl:static";
 
 /** The two panes: stacked below `xl`, side by side (document first, so the inspector sits at the inline end) from it. */
 export const RECORD_EDITOR_BODY = "flex min-w-0 flex-col xl:min-h-0 xl:flex-1 xl:flex-row";
@@ -82,6 +86,6 @@ export const RECORD_EDITOR_MAIN = "flex min-w-0 flex-col xl:min-h-0 xl:flex-1 xl
  * its inline start. Below `xl` it follows the document under a horizontal hairline.
  */
 export const RECORD_EDITOR_ASIDE = cn(
-    "flex min-w-0 flex-col border-border-subtle border-t",
+    "flex min-w-0 flex-col border-border border-t",
     "xl:w-[21rem] xl:shrink-0 xl:overflow-y-auto xl:overflow-x-hidden xl:border-s xl:border-t-0",
 );

@@ -448,7 +448,7 @@ export function EditorFrame({
         return (
             <div
                 className={cn(
-                    "z-10 border-border-subtle border-b bg-background",
+                    "z-10 border-border border-b bg-background",
                     fullscreen ? "shrink-0 px-6" : STICKY_TOOLBAR,
                     collapsed && "hidden",
                 )}
@@ -507,7 +507,7 @@ export function EditorFrame({
                     <div
                         className={cn(
                             fullscreen && !documentMode && "mx-auto w-full max-w-3xl py-6",
-                            fullscreen && documentMode && cn("mx-auto w-full px-6 py-12", DOC_MEASURE),
+                            fullscreen && documentMode && "mx-auto w-full max-w-[calc(var(--doc-measure,44rem)+3rem)] px-6 py-12",
                         )}
                     >
                         {editor ? (

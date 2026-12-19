@@ -116,11 +116,12 @@ const CANVAS =
  * its hairline running across the pane to the inspector's divider. It sticks under the editor bar
  * while `<main>` scrolls (below `xl`) and to the top of the pane from `xl`, and is gone while the
  * toolbar is (focus mode). Its inline padding matches the reading column's, so the toolbar (capped
- * at the measure and centred) sits on the column's edges.
+ * at the measure and centred) sits on the column's edges; below `md` its start side also holds the
+ * gutter room the title and the text step in by (`ps-8`), so it starts where they do.
  */
 const TOOLBAR_BAR = cn(
     "sticky top-(--record-header-height) z-10 min-h-11 shrink-0 xl:top-0",
-    "border-border-subtle border-b bg-background px-4 md:px-14 has-[>.hidden]:hidden",
+    "border-border border-b bg-background ps-12 pe-4 md:px-14 has-[>.hidden]:hidden",
 );
 
 /**
@@ -133,9 +134,11 @@ const READING_COLUMN = "mx-auto flex w-full max-w-[calc(var(--doc-measure)+7rem)
 /**
  * Focus mode from `xl`: the outline in the margin (at least 13rem, its entries wrap to two lines),
  * the reading column in the middle. The reading column's own padding already holds the gutter, so
- * the tracks need only a small gap.
+ * the tracks need only a small gap. The outline's text keeps the frame's 20px inset from the pane's
+ * edge (14px here plus its entries' 6px pill padding); equal on both sides, so the column stays centred.
  */
-const FOCUS_GRID = "xl:grid xl:grid-cols-[minmax(13rem,1fr)_minmax(0,calc(var(--doc-measure)+7rem))_minmax(0,1fr)] xl:gap-2";
+const FOCUS_GRID =
+    "xl:grid xl:grid-cols-[minmax(13rem,1fr)_minmax(0,calc(var(--doc-measure)+7rem))_minmax(0,1fr)] xl:gap-2 xl:px-3.5";
 
 /**
  * Hides the inspector pane (and with it the frame's vertical hairline, its inline-start border): in
@@ -781,7 +784,9 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                     title: (
                         <>
                             <span className="[[data-stuck]_&]:hidden">{t("metaTitle")}</span>
-                            <bdi className="sr-only [[data-stuck]_&]:not-sr-only">{headerTitle}</bdi>
+                            <bdi className="sr-only [[data-stuck]_&]:not-sr-only [[data-stuck]_&]:whitespace-nowrap">
+                                {headerTitle}
+                            </bdi>
                         </>
                     ),
                     back: { href: routes.posts.list.generate(), label: t("backToList") },
@@ -886,7 +891,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                         <div className={cn("flex flex-1 flex-col", focusMode && FOCUS_GRID)}>
                             {focusMode ? (
                                 <aside className="hidden xl:block" aria-label={t("outline.title")}>
-                                    <div className="sticky top-6 mt-14 flex max-h-[70vh] flex-col gap-2 overflow-y-auto">
+                                    <div className="sticky top-14 mt-14 flex max-h-[70vh] flex-col gap-2 overflow-y-auto">
                                         <span className="px-1.5 font-medium text-muted-foreground text-meta">
                                             {t("outline.title")}
                                         </span>

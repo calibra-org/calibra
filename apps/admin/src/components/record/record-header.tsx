@@ -93,7 +93,7 @@ export function RecordHeader({ sticky = true, className, actions, primaryAction,
 
     return (
         <>
-            <div ref={sentinel} aria-hidden="true" className="h-0" />
+            {sticky && <div ref={sentinel} aria-hidden="true" className="h-0" />}
             <div
                 ref={bar}
                 data-slot="record-header"

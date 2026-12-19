@@ -56,7 +56,7 @@ function EditorFrameSkeleton({ sections }: { sections: number }) {
             </div>
             <div className={RECORD_EDITOR_BODY}>
                 <div className={RECORD_EDITOR_MAIN}>
-                    <div className="min-h-11 border-border-subtle border-b" />
+                    <div className="min-h-11 border-border border-b" />
                     <div className="mx-auto flex w-full max-w-[44rem] flex-col gap-4 px-4 pt-14 md:px-0">
                         <Skeleton className="h-9 w-2/3" />
                         <Skeleton className="h-4 w-full" />
@@ -65,7 +65,7 @@ function EditorFrameSkeleton({ sections }: { sections: number }) {
                 </div>
                 <div className={RECORD_EDITOR_ASIDE}>
                     {ASIDE_HEIGHTS.slice(0, sections).map((height) => (
-                        <div key={height} className="flex flex-col gap-3 border-border-subtle border-b p-5 last:border-b-0">
+                        <div key={height} className="flex flex-col gap-3 border-border border-b p-5 last:border-b-0">
                             <Skeleton className="h-4 w-24" />
                             <Skeleton className={cn("w-full", height === "h-44" ? "h-24" : "h-9")} />
                         </div>

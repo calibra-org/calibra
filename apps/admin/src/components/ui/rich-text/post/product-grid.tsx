@@ -109,11 +109,14 @@ export function insertProductGrid(editor: Editor): boolean {
     return editor.chain().focus().insertContent({ type: "productGrid" }).run();
 }
 
-/** The grid's columns on the canvas, as the storefront lays them out on a wide screen. */
+/**
+ * The grid's columns on the canvas, as the storefront lays them out on a wide screen; on a phone
+ * two, so the cards and their prices fit the column.
+ */
 const PREVIEW_COLUMNS: Record<ProductGridColumns, string> = {
     2: "grid-cols-2",
-    3: "grid-cols-3",
-    4: "grid-cols-4",
+    3: "grid-cols-2 sm:grid-cols-3",
+    4: "grid-cols-2 sm:grid-cols-4",
 };
 
 function ProductGridView({ node, updateAttributes, deleteNode, editor, selected }: ReactNodeViewProps) {

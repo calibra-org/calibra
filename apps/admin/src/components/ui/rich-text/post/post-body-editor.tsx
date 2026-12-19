@@ -396,11 +396,16 @@ export function PostBodyEditor({
         uploadsRef.current?.(uploads);
     }, [uploads]);
 
-    const idKey =
-        useEditorState({
-            editor,
-            selector: ({ editor: instance }) => (instance === null ? "" : libraryImageIds(instance.state.doc)),
-        }) ?? "";
+    /**
+     * `useEditorState` hands its selector the editor only after the first transaction (the editor
+     * arrives after mount, `immediatelyRender: false`), so until then the ids come from the editor
+     * directly: otherwise the post's library pictures stay blank boxes until the first keystroke.
+     */
+    const watchedIds = useEditorState({
+        editor,
+        selector: ({ editor: instance }) => (instance === null ? null : libraryImageIds(instance.state.doc)),
+    });
+    const idKey = watchedIds ?? (editor === null ? "" : libraryImageIds(editor.state.doc));
     const ids = useMemo(() => (idKey === "" ? [] : idKey.split(",").map(Number)), [idKey]);
     const rows = useMediaMapByIds(ids);
     const imageSrc = useCallback(
