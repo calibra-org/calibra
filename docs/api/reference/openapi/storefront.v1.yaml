@@ -194,6 +194,23 @@ paths:
             $ref: "./storefront/paths/posts/posts-id.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/posts/{id}/comments:
+        get:
+            $ref: "./storefront/paths/posts/posts-id-comments.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./storefront/paths/posts/posts-id-comments.post.yaml"
+    /api/v1/storefront/posts/{id}/comments/{commentId}:
+        patch:
+            $ref: "./storefront/paths/posts/posts-id-comments-commentId.patch.yaml"
+        delete:
+            $ref: "./storefront/paths/posts/posts-id-comments-commentId.delete.yaml"
+    /api/v1/storefront/posts/{id}/comments/{commentId}/vote:
+        put:
+            $ref: "./storefront/paths/posts/posts-id-comments-commentId-vote.put.yaml"
+        delete:
+            $ref: "./storefront/paths/posts/posts-id-comments-commentId-vote.delete.yaml"
 
     /api/v1/composer/sessions:
         post:

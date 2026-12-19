@@ -5,8 +5,12 @@ description: >
     Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`:
     `prices_include_tax`; `notifications`: one boolean per `<message type>_<channel>`
     toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender
-    line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `checkout`: `guest_auto_account`. `merchandising`: `deals_fallback`, `collections_fallback`. `recommendations`: `personalization`.
+    line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `checkout`: `guest_auto_account`. `merchandising`: `deals_fallback`, `collections_fallback`. `recommendations`: `personalization`. `blog`: `comments_moderation`.
 properties:
+    comments_moderation:
+        type: string
+        enum: [hold, publish]
+        description: How a shopper's new blog comment lands — `hold` waits for a moderator (default), `publish` shows it at once.
     low_stock_threshold_default:
         type: integer
         minimum: 0

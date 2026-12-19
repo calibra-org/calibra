@@ -1,0 +1,7 @@
+title: AdminPostCommentUpdate
+type: object
+description: "`status` moderates; `body` edits the text of a shop reply only (422 `E_COMMENT_NOT_SHOP_REPLY`). The same values are a no-op."
+additionalProperties: false
+properties:
+    status: { $ref: "./AdminPostCommentStatus.yaml" }
+    body: { type: string }

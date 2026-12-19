@@ -1,0 +1,46 @@
+title: AdminPostComment
+type: object
+description: >
+    A blog comment or reply in the moderation queue. `post` names its post (Persian draft title);
+    `parent_excerpt` quotes the thread root of a reply. A shop reply has `author_user_id` and
+    `is_shop_reply`; a shopper's comment `customer_id` (`null` once the customer is deleted).
+additionalProperties: false
+required:
+    - id
+    - post_id
+    - post
+    - parent_id
+    - parent_excerpt
+    - customer_id
+    - author_user_id
+    - author_name
+    - is_shop_reply
+    - body
+    - status
+    - likes_count
+    - dislikes_count
+    - reply_count
+    - edited_at
+    - created_at
+    - updated_at
+properties:
+    id: { type: integer }
+    post_id: { type: integer }
+    post:
+        anyOf:
+            - type: "null"
+            - $ref: "./AdminPostCommentPost.yaml"
+    parent_id: { type: [integer, "null"] }
+    parent_excerpt: { type: [string, "null"] }
+    customer_id: { type: [integer, "null"] }
+    author_user_id: { type: [integer, "null"] }
+    author_name: { type: string }
+    is_shop_reply: { type: boolean }
+    body: { type: string }
+    status: { $ref: "./AdminPostCommentStatus.yaml" }
+    likes_count: { type: integer, minimum: 0 }
+    dislikes_count: { type: integer, minimum: 0 }
+    reply_count: { type: integer, minimum: 0 }
+    edited_at: { type: [string, "null"], format: date-time }
+    created_at: { type: string, format: date-time }
+    updated_at: { type: string, format: date-time }

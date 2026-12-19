@@ -74,7 +74,7 @@ export const MCP_NEVER: readonly Capability[] = [
 /** Settings registry groups by MCP reachability; every registry group is in exactly one list. */
 export const MCP_SETTINGS_GROUPS = {
     allowed: ["products", "notifications", "returns", "checkout", "merchandising", "recommendations"],
-    refused: ["tax"],
+    refused: ["tax", "blog"],
 } as const;
 
 const NO_IDENTITY_AGGREGATE: McpPii = { mode: "none", reason: "aggregates only; no customer rows" };
@@ -731,6 +731,18 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
         ],
     ],
     ["not in the v1 tool catalog: shop profile (shop_overview reads /mcp/context)", ["admin.shop.show"]],
+    [
+        "blog comments are moderated by people in the dashboard (shoppers' words; not in the v1 tool catalog)",
+        [
+            "admin.post_comments.index",
+            "admin.post_comments.counts",
+            "admin.post_comments.show",
+            "admin.post_comments.update",
+            "admin.post_comments.destroy",
+            "admin.post_comments.reply",
+            "admin.post_comments.bulk",
+        ],
+    ],
     ["not in the v1 tool catalog: link resolution", ["admin.links.resolve"]],
     ["not in the v1 tool catalog: message log", ["admin.messages.index"]],
 ]);

@@ -4,7 +4,7 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
 /**
  * **LOCAL DEVELOPMENT ONLY** (plus staging's Volta). Give a demo shop a blog: Volta's categories,
  * tags and thirteen Persian posts (pinned, published, scheduled, draft, two updated) about the exact
- * models the shop sells, each with its own cover, built from the shop's own products and photos. Upserts by the fixed demo slugs, so a re-run changes
+ * models the shop sells, each with its own cover, built from the shop's own products and photos, and readers' comments under them. Upserts by the fixed demo slugs, so a re-run changes
  * nothing; `--replace` deletes those posts, tags and categories first. Refuses production.
  *
  *   node ace dev:demo-posts --slug=electro
@@ -52,6 +52,7 @@ export default class DevDemoPosts extends BaseCommand {
         }
         const { forEachTenant } = await import("#services/tenant_runner");
         const { seedDemoPosts } = await import("#services/dev_demo_shop/posts");
+        const { seedDemoPostComments } = await import("#services/dev_demo_shop/post_comments");
         await forEachTenant(async () => {
             const result = await seedDemoPosts({
                 replace: this.replace,
@@ -59,6 +60,10 @@ export default class DevDemoPosts extends BaseCommand {
             });
             this.logger.success(
                 `[${row.slug}] ${result.posts} posts (${result.created} new), ${result.categories} categories, ${result.tags} tags`,
+            );
+            const comments = await seedDemoPostComments({ replace: this.replace });
+            this.logger.success(
+                `[${row.slug}] ${comments.comments} comments on ${comments.posts} posts, ${comments.votes} votes`,
             );
         }, Number(row.id));
     }

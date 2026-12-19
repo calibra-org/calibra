@@ -1,0 +1,36 @@
+operationId: storefrontPostCommentsVote
+summary: Like or dislike a comment (shopper)
+description: >
+    Sets or switches the shopper's vote; the same vote again is a no-op (no write). Only approved comments (404 otherwise), never the shopper's own (403 `E_COMMENT_VOTE_OWN`). Returns the comment with its counters and `my_vote`.
+tags: [Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - name: commentId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/StorefrontPostCommentVote.yaml" }
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontPostComment.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

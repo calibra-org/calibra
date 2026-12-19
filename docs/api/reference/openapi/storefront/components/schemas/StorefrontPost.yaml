@@ -19,6 +19,8 @@ required:
     - reading_minutes
     - published_at
     - content_updated_at
+    - comment_count
+    - comments_enabled
     - seo
     - noindex
     - og_image
@@ -31,6 +33,8 @@ required:
     - next
     - related
 properties:
+    comment_count: { type: integer, minimum: 0, description: "Public comments (approved, under an approved thread)." }
+    comments_enabled: { type: boolean, description: "Whether the post takes new comments; its approved ones stay readable either way." }
     id: { type: integer }
     slug: { type: string }
     title: { type: string }

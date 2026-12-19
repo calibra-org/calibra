@@ -1,0 +1,35 @@
+operationId: adminPostCommentsIndex
+summary: List blog comments (admin)
+description: >
+    The moderation queue: every comment and reply of the shop's posts. TableView grammar.
+
+
+    **Filterable**: `id`, `post_id` (scope to one post), `parent_id`, `customer_id`, `status`
+    (`pending` / `approved` / `rejected` / `spam`: the tabs), `is_shop_reply`, `created_at`.
+    **Orderable**: `id`, `likes_count`, `created_at` (default newest first). `q` searches the text
+    and the author name (folded, every word must match).
+tags: [Admin / Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: q, in: query, required: false, schema: { type: string, maxLength: 120 } }
+responses:
+    "200":
+        description: Paginated comment list.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminPostComment.yaml" }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

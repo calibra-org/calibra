@@ -520,6 +520,7 @@ export interface UpdatePostInput {
     related_post_ids?: number[];
     pinned?: boolean;
     published_at?: string;
+    comments_enabled?: boolean;
 }
 
 /** The per-locale columns a meta PATCH writes. */
@@ -569,6 +570,7 @@ export function postMetaSnapshot(
         related_post_ids: [...relatedIds],
         pinned: post.pinned,
         published_at: post.publishedAt?.toUTC().toISO() ?? null,
+        comments_enabled: post.commentsEnabled,
     };
 }
 
@@ -644,6 +646,7 @@ export async function updatePostMeta(
     }
 
     if (input.noindex !== undefined && input.noindex !== post.noindex) changes.add("noindex");
+    if (input.comments_enabled !== undefined && input.comments_enabled !== post.commentsEnabled) changes.add("comments_enabled");
 
     const current = (value: bigint | number | null) => (value === null ? null : Number(value));
     for (const [field, column] of [
@@ -719,6 +722,7 @@ export async function updatePostMeta(
     }
 
     if (input.noindex !== undefined) post.noindex = input.noindex;
+    if (input.comments_enabled !== undefined) post.commentsEnabled = input.comments_enabled;
     if (changes.has("cover_media_id")) post.coverMediaId = input.cover_media_id ?? null;
     if (changes.has("og_image_id")) post.ogImageId = input.og_image_id ?? null;
     if (changes.has("author_user_id")) post.authorUserId = input.author_user_id ?? null;
@@ -1135,7 +1139,7 @@ export async function destroyPost(ctx: HttpContext | null, post: ShopPost): Prom
 
 /**
  * Duplicates a post: the CURRENT draft and draft titles with "(کپی)" / "(copy)", the next free
- * slug, the excerpt, cover, categories, tags, author and `noindex` copied; SEO and the focus keyword
+ * slug, the excerpt, cover, categories, tags, author, `noindex` and the comments switch copied; SEO and the focus keyword
  * cleared; never published, hidden, not pinned.
  */
 export async function duplicatePost(ctx: HttpContext | null, source: ShopPost, actorId: number | null): Promise<ShopPost> {
@@ -1155,6 +1159,7 @@ export async function duplicatePost(ctx: HttpContext | null, source: ShopPost, a
             coverMediaId: source.coverMediaId,
             ogImageId: source.ogImageId,
             noindex: source.noindex,
+            commentsEnabled: source.commentsEnabled,
             pinned: false,
             pinPosition: null,
             draft,

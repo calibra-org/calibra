@@ -323,6 +323,8 @@ export interface StorefrontPostCard {
     pinned: boolean;
     published_at: string;
     content_updated_at: string | null;
+    /** Public comments (approved, under an approved thread). */
+    comment_count: number;
 }
 
 /** A live post's full public payload (`StorefrontPost`), its text in the request locale. */
@@ -331,6 +333,8 @@ export interface StorefrontPostPayload extends Omit<StorefrontPostCard, "pinned"
     noindex: boolean;
     og_image: { media_id: number } | null;
     word_count: number;
+    /** Whether the post takes new comments (its approved ones stay readable either way). */
+    comments_enabled: boolean;
     categories: StorefrontPostTermRef[];
     tags: StorefrontPostTermRef[];
     document: PostDocument;
@@ -462,6 +466,7 @@ async function toCards(
             pinned: post.pinned,
             published_at: iso(post.publishedAt ?? version.createdAt)!,
             content_updated_at: iso(post.contentUpdatedAt),
+            comment_count: post.commentsCount,
         });
     }
     return cards;
@@ -735,6 +740,8 @@ async function buildPostPayload(
         reading_minutes: face.readingMinutes,
         published_at: iso(post.publishedAt) ?? DateTime.utc().toISO()!,
         content_updated_at: iso(post.contentUpdatedAt),
+        comment_count: post.commentsCount,
+        comments_enabled: post.commentsEnabled,
         seo: { title: text(translation?.seoTitle), description: text(translation?.seoDescription) },
         noindex: post.noindex,
         og_image: post.ogImageId !== null && refs.media[String(post.ogImageId)] ? { media_id: Number(post.ogImageId) } : null,

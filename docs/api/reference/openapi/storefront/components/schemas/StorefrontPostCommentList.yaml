@@ -1,0 +1,27 @@
+title: StorefrontPostCommentList
+type: object
+description: >
+    One page of a post's threads. `pending` holds the viewer's own top-level comments that still wait
+    for a moderator (page 1 only; empty for guests). `meta.total` counts threads, `meta.comment_count`
+    every public comment (threads and their approved replies).
+additionalProperties: false
+required: [data, pending, meta]
+properties:
+    data:
+        type: array
+        items: { $ref: "./StorefrontPostComment.yaml" }
+    pending:
+        type: array
+        items: { $ref: "./StorefrontPostComment.yaml" }
+    meta:
+        type: object
+        additionalProperties: false
+        required: [page, per_page, total, last_page, comment_count, comments_enabled, sort]
+        properties:
+            page: { type: integer, minimum: 1 }
+            per_page: { type: integer }
+            total: { type: integer, minimum: 0 }
+            last_page: { type: integer, minimum: 1 }
+            comment_count: { type: integer, minimum: 0 }
+            comments_enabled: { type: boolean }
+            sort: { type: string, enum: [newest, top] }

@@ -441,6 +441,16 @@ export const CacheInvalidation = {
     },
 
     /**
+     * The public comment count of posts moved (a comment approved, rejected, deleted, published at
+     * once, or a thread root hidden): their payloads and every list, since cards carry the count.
+     * The comment list itself is never cached (it carries the viewer's own votes and drafts).
+     */
+    postCommentsChanged: async (tenantId: TenantId, postIds: ReadonlyArray<number | bigint>): Promise<void> => {
+        if (postIds.length === 0) return;
+        await bustAfterCommit([...postTags(tenantId, postIds), CacheTags.storefrontPosts(tenantId)]);
+    },
+
+    /**
      * A blog category or tag was created, edited, deleted, merged or moved: the taxonomy reads, every
      * list and post (they embed category and tag names), the index (archive slugs and counts), the
      * sitemap and every payload that may link to a category.

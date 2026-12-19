@@ -1,0 +1,10 @@
+title: AdminPostCommentPost
+type: object
+additionalProperties: false
+required: [id, title, slug, url_path, comments_enabled]
+properties:
+    id: { type: integer }
+    title: { type: string }
+    slug: { type: string }
+    url_path: { type: string, description: "The post's storefront path (`/blog/<slug>`)." }
+    comments_enabled: { type: boolean }
