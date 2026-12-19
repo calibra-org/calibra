@@ -101,6 +101,8 @@ export const routes = {
         create: defineRoute("/posts/new"),
         detail: defineRoute("/posts/:id"),
         categories: defineRoute("/posts/categories"),
+        /** The comments moderation queue «دیدگاه‌ها»; `filter[]=post_id:in:<id>` scopes it to one post. */
+        comments: defineListRoute("/posts/comments"),
         tags: defineListRoute("/posts/tags"),
     },
 

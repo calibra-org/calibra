@@ -46,6 +46,8 @@ const GROUP_FIELDS: Record<SettingsGroupKey, Array<{ key: FieldKey; kind: FieldK
     merchandising: [],
     /** Rendered by the settle-then-persist dedicated view (`#/views/settings/recommendations`), not here. */
     recommendations: [],
+    /** Edited where it acts — the dialog in the blog comments page's header, not here. */
+    blog: [],
 };
 
 const URL_RE = /^https?:\/\/[^\s/$.?#][^\s]*$/i;

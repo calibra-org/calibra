@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { type OrderCountsEnvelope, orderCountsQuery } from "#/lib/queries/orders";
+import { usePostCommentsPendingCount } from "#/lib/queries/post-comments";
 import { returnCountsQuery } from "#/lib/queries/returns";
 import { useReviewPendingCount } from "#/lib/reviews/queries";
 
@@ -13,7 +14,7 @@ const NAV_COUNT_STALE_MS = 60_000;
 
 /**
  * The action counts the sidebar shows on its sub-items (spec §6.11.2): orders being processed,
- * return requests, and reviews waiting for moderation. Each reuses the list page's query key, so the
+ * return requests, reviews and blog comments waiting for moderation. Each reuses the list page's query key, so the
  * sidebar and the tab strips share one cache. No polling here: a minute's staleness plus a refetch on
  * window focus. A count is `undefined` until it is known (and on error), and the chip stays hidden.
  */
@@ -31,10 +32,12 @@ export function useNavCounts(): Partial<Record<NavCountKey, number>> {
         refetchOnWindowFocus: true,
     });
     const reviews = useReviewPendingCount({ staleTime: NAV_COUNT_STALE_MS, refetchOnWindowFocus: true });
+    const comments = usePostCommentsPendingCount({ staleTime: NAV_COUNT_STALE_MS, refetchOnWindowFocus: true });
     return {
         ordersProcessing: orders.data,
         returnsRequested: returns.data,
         reviewsPending: reviews.data,
+        postCommentsPending: comments.data,
     };
 }
 

@@ -15,6 +15,8 @@ import { Progress } from "#/components/ui/progress";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { formatNumber } from "#/lib/format";
+import { Link } from "#/lib/i18n/navigation";
+import { postCommentsHref } from "#/lib/posts/comments";
 import { type SeoCheck, type SeoCheckId, seoChecks, seoScore } from "#/lib/posts/seo-checks";
 import { buildSerp, serpFullDescription } from "#/lib/posts/serp";
 import type { AdminPost } from "#/lib/queries/posts";
@@ -102,7 +104,7 @@ export function ShareTab({
     const focusKeyword = readLocalized(values.focusKeyword, editingLocale);
     const slug = values.slug ?? post.slug;
     const locked = access.metaLocked || access.trashed;
-    const ids = { seoTitle: useId(), seoDescription: useId(), focus: useId(), noindex: useId() };
+    const ids = { seoTitle: useId(), seoDescription: useId(), focus: useId(), noindex: useId(), comments: useId() };
     const name = (field: "seoTitle" | "seoDescription" | "focusKeyword") =>
         localizedName(field, editingLocale) as FieldPath<PostMetaValues>;
     const titleCounter = useCounterVisibility(seoTitle.length, POST_FIELD_MAX.seoTitle);
@@ -275,6 +277,48 @@ export function ShareTab({
                             />
                         )}
                     />
+                </fieldset>
+            </InspectorGroup>
+
+            <InspectorGroup
+                id="comments"
+                collapsible
+                title={t("comments.title")}
+                summary={values.commentsEnabled ? t("comments.open") : t("comments.closed")}
+                summaryTone="muted"
+                testId="post-comments"
+            >
+                <fieldset disabled={locked} className="flex min-w-0 flex-col gap-2">
+                    <Controller
+                        control={form.control}
+                        name="commentsEnabled"
+                        render={({ field }) => (
+                            <SummaryRow
+                                label={<label htmlFor={ids.comments}>{t("comments.allow")}</label>}
+                                hint={t("comments.hint")}
+                                labelWidth="wide"
+                                value={field.value ? t("comments.open") : t("comments.closed")}
+                                action={
+                                    <Switch
+                                        id={ids.comments}
+                                        checked={field.value}
+                                        disabled={locked}
+                                        onCheckedChange={(next) => field.onChange(next)}
+                                        data-testid="post-comments-switch"
+                                    />
+                                }
+                            />
+                        )}
+                    />
+                    {post.comments_count > 0 ? (
+                        <Link
+                            prefetch={false}
+                            href={postCommentsHref(post.id) as never}
+                            className="self-start rounded-sm text-meta text-link outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                            {t("comments.manage", { count: formatNumber(post.comments_count, locale) })}
+                        </Link>
+                    ) : null}
                 </fieldset>
             </InspectorGroup>
 

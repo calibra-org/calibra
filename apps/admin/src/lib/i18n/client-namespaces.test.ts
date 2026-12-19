@@ -88,6 +88,7 @@ describe("admin client messages", () => {
             "PostEditor",
             "PostCategories",
             "PostTags",
+            "PostComments",
             "Coupons",
         ]) {
             expect(shell, `${heavy} is page copy, not shell copy`).not.toContain(heavy);

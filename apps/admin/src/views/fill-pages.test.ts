@@ -21,6 +21,7 @@ const LIST_VIEWS = [
     "orders/list/orders-list.tsx",
     "pages/list/pages-list.tsx",
     "posts/categories/post-categories-view.tsx",
+    "posts/comments/post-comments-list.tsx",
     "posts/list/posts-list.tsx",
     "posts/tags/post-tags-list.tsx",
     "products/attributes/attributes-view.tsx",

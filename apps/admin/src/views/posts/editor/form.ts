@@ -17,6 +17,8 @@ export interface PostMetaValues {
     cover: { id: number; url: string } | null;
     ogImage: { id: number; url: string } | null;
     noindex: boolean;
+    /** Shoppers may comment on the post (the comments already there stay either way). */
+    commentsEnabled: boolean;
     /** The author's membership id. */
     authorId: number | null;
     /** The post's categories, in the order they were chosen. */
@@ -56,6 +58,7 @@ export function postMetaValues(post: AdminPost): PostMetaValues {
         cover: post.cover_media_id === null ? null : { id: post.cover_media_id, url: post.cover_url ?? "" },
         ogImage: post.og_image_id === null ? null : { id: post.og_image_id, url: post.og_image_url ?? "" },
         noindex: post.noindex,
+        commentsEnabled: post.comments_enabled,
         authorId: post.author_user_id,
         categoryIds: [...post.category_ids],
         primaryCategoryId: post.primary_category_id,
@@ -103,6 +106,7 @@ export function postUpdateBody(saved: PostMetaValues, next: PostMetaValues, loca
     if ((next.cover?.id ?? null) !== (saved.cover?.id ?? null)) body.cover_media_id = next.cover?.id ?? null;
     if ((next.ogImage?.id ?? null) !== (saved.ogImage?.id ?? null)) body.og_image_id = next.ogImage?.id ?? null;
     if (next.noindex !== saved.noindex) body.noindex = next.noindex;
+    if (next.commentsEnabled !== saved.commentsEnabled) body.comments_enabled = next.commentsEnabled;
     if (next.authorId !== saved.authorId) body.author_user_id = next.authorId;
     if (!sameIds(next.categoryIds, saved.categoryIds)) body.category_ids = [...next.categoryIds];
     const primary = primaryAmong(next.categoryIds, next.primaryCategoryId);
@@ -133,6 +137,7 @@ export function metaFieldOf(apiField: string, locale: ContentLocale): string | n
         [`focus_keyword.${locale}`]: `focusKeyword.${locale}`,
         [`seo.${locale}.title`]: `seoTitle.${locale}`,
         [`seo.${locale}.description`]: `seoDescription.${locale}`,
+        comments_enabled: "commentsEnabled",
         cover_media_id: "cover",
         og_image_id: "ogImage",
         author_user_id: "authorId",

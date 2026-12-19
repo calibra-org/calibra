@@ -12,6 +12,7 @@ const values = (partial: Partial<PostMetaValues> = {}): PostMetaValues => ({
     cover: null,
     ogImage: null,
     noindex: false,
+    commentsEnabled: true,
     authorId: null,
     categoryIds: [],
     primaryCategoryId: null,

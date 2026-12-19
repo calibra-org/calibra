@@ -7,6 +7,7 @@
     "admin/pages": { "field": "updated_at", "dir": "desc" },
     "admin/posts": { "field": "updated_at", "dir": "desc" },
     "admin/post_tags": { "field": "name", "dir": "asc" },
+    "admin/post_comments": { "field": "created_at", "dir": "desc" },
     "admin/message_deliveries": { "field": "created_at", "dir": "desc" },
     "admin/notifications": { "field": "created_at", "dir": "desc" },
     "admin/returns": { "field": "requested_at", "dir": "desc" },

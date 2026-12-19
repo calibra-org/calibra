@@ -10,6 +10,7 @@ import { buildCouponColumns } from "#/views/coupons/list/columns";
 import { buildCustomerColumns } from "#/views/customers/list/columns";
 import { buildOrderColumns } from "#/views/orders/list/columns";
 import { buildPageColumns } from "#/views/pages/list/columns";
+import { buildPostCommentColumns } from "#/views/posts/comments/columns";
 import { buildPostColumns } from "#/views/posts/list/columns";
 import { buildPostTagColumns } from "#/views/posts/tags/columns";
 import { buildProductColumns } from "#/views/products/list/columns";
@@ -109,6 +110,7 @@ const GRIDS: Array<{ key: ListSortKey; build: (ctx: never) => ColumnDef<never>[]
     { key: "admin/pages", build: buildPageColumns as never },
     { key: "admin/posts", build: buildPostColumns as never },
     { key: "admin/post_tags", build: buildPostTagColumns as never },
+    { key: "admin/post_comments", build: buildPostCommentColumns as never },
 ];
 
 describe("every data grid draws its default sort from the first paint", () => {
