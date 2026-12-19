@@ -1,6 +1,6 @@
 "use client";
 
-import type { PostDocument } from "@raayti/composer/post";
+import { type PostDocument, postWordCount } from "@raayti/composer/post";
 import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
@@ -80,6 +80,7 @@ import { UrlPath } from "#/views/posts/shared/url-path";
 import { usePostActions } from "#/views/posts/shared/use-post-actions";
 
 import { EditorSkeleton } from "./editor-skeleton";
+import { FocusBar } from "./focus-bar";
 import { hasChanges, metaFieldOf, postMetaValues, type PostMetaValues, postUpdateBody } from "./form";
 import { type InspectorAccess, PostInspector, type InspectorTab } from "./post-inspector";
 import { PostOutline } from "./post-outline";
@@ -627,6 +628,29 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
         editorRef.current?.fixTypography();
     }, []);
     const headings = useMemo(() => (focusMode ? outlineHeadings(snapshot) : []), [focusMode, snapshot]);
+    /** The word count when focus mode was turned on: the bar counts what was written since. */
+    const [focusBaseline, setFocusBaseline] = useState(0);
+    const snapshotRef = useRef(snapshot);
+    useLayoutEffect(() => {
+        snapshotRef.current = snapshot;
+    }, [snapshot]);
+    useEffect(() => {
+        if (focusMode) setFocusBaseline(postWordCount(snapshotRef.current));
+        else if (document.fullscreenElement) void document.exitFullscreen?.();
+    }, [focusMode]);
+    const sessionWords = focusMode ? Math.max(0, postWordCount(snapshot) - focusBaseline) : 0;
+    /** Esc leaves focus mode, unless something above the page (a dialog, a menu, a picker) is open to take it. */
+    useEffect(() => {
+        if (!focusMode) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return;
+            if (document.querySelector('[role="dialog"], [role="menu"], [role="listbox"], [data-popup-open]') !== null) return;
+            editorRef.current?.setFocusMode(false);
+        };
+        /** Capture: the body editor stops Esc from bubbling, and an open menu or picker is checked above. */
+        window.addEventListener("keydown", onKeyDown, true);
+        return () => window.removeEventListener("keydown", onKeyDown, true);
+    }, [focusMode]);
 
     const duplicate = async () => {
         await autosave.flush();
@@ -948,8 +972,11 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                 }}
                 banner={banner}
                 main={
-                    <div data-slot="post-canvas" className={CANVAS}>
+                    <div data-slot="post-canvas" data-focus-mode={focusMode ? "" : undefined} className={CANVAS}>
                         <div ref={setToolbarHost} className={TOOLBAR_BAR} data-testid="post-toolbar-bar" />
+                        {focusMode ? (
+                            <FocusBar sessionWords={sessionWords} onExit={() => editorRef.current?.setFocusMode(false)} />
+                        ) : null}
                         <div className={cn("flex flex-1 flex-col", focusMode && FOCUS_GRID)}>
                             {focusMode ? (
                                 <aside className="hidden xl:block" aria-label={t("outline.title")}>

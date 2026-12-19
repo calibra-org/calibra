@@ -9371,6 +9371,14 @@
             "indexed": "Shown on Google",
             "notIndexed": "Hidden from Google",
             "engines": "Search engines"
+        },
+        "focus": {
+            "title": "Focus mode",
+            "body": "Only the block you are writing stays dark; the settings stepped aside.",
+            "session": "{count} words this session",
+            "fullscreen": "Full screen",
+            "exitFullscreen": "Exit full screen",
+            "exit": "Exit"
         }
     },
     "PostCategories": {

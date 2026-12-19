@@ -291,7 +291,10 @@ function PendingHighlight() {
 
 export function Sidebar() {
     return (
-        <aside className="hidden h-full select-none w-60 shrink-0 flex-col border-sidebar-border border-e bg-sidebar text-sidebar-foreground md:flex">
+        <aside
+            data-slot="app-sidebar"
+            className="hidden h-full select-none w-60 shrink-0 flex-col border-sidebar-border border-e bg-sidebar text-sidebar-foreground md:flex"
+        >
             <div className="flex h-13 shrink-0 items-center border-sidebar-border border-b px-4">
                 <ShopSwitcher />
             </div>

@@ -34,6 +34,24 @@
 }
 
 /**
+ * Post editor focus mode (`data-focus-mode` on the canvas): the shell's sidebar and top bar fade back
+ * until pointed at or tabbed into, so the page reads as a writing room and the mode is unmistakable.
+ */
+[data-slot="app-sidebar"],
+[data-slot="app-topbar"] {
+    transition: opacity 200ms ease-out;
+}
+body:has([data-focus-mode]) :is([data-slot="app-sidebar"], [data-slot="app-topbar"]):not(:hover, :focus-within) {
+    opacity: 0.3;
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-slot="app-sidebar"],
+    [data-slot="app-topbar"] {
+        transition: none;
+    }
+}
+
+/**
  * Scan the shared `@raayti/panel-kit` source so Tailwind picks up classes used *only* inside its
  * primitives (e.g. the checkbox's `size-4 min-w-4 basis-4`, the tabs indicator). `transpilePackages`
  * runs the package's code, but Tailwind v4 doesn't scan the workspace package (symlinked under
