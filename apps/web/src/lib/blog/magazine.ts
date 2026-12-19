@@ -70,3 +70,29 @@ export function shelfPosts<T extends MagazinePost>(posts: readonly T[], shown: R
     const fresh = posts.filter((post) => !shown.has(post.id)).slice(0, SHELF_SIZE);
     return fresh.length === SHELF_SIZE ? fresh : null;
 }
+
+/**
+ * The first page's shelves and the «تازه‌ترین‌ها» grid under them, with no post shown twice: each
+ * shelf takes its category's newest posts that the lead row and every earlier shelf have not shown
+ * (a post filed in two categories sits on the first shelf only), a shelf that cannot fill
+ * {@link SHELF_SIZE} is skipped, and the grid keeps only the page's posts no shelf took. `lists`
+ * pairs with `categories` by position (`null` for a list that failed).
+ */
+export function arrangeShelves<C, T extends MagazinePost>(input: {
+    categories: readonly C[];
+    lists: ReadonlyArray<readonly T[] | null>;
+    /** The posts the lead row shows. */
+    shown: ReadonlySet<number>;
+    /** The page's posts after the lead row, newest first. */
+    rest: readonly T[];
+}): { shelves: Array<{ category: C; posts: T[] }>; rest: T[] } {
+    const taken = new Set(input.shown);
+    const shelves: Array<{ category: C; posts: T[] }> = [];
+    input.categories.forEach((category, index) => {
+        const posts = shelfPosts(input.lists[index] ?? [], taken);
+        if (!posts) return;
+        for (const post of posts) taken.add(post.id);
+        shelves.push({ category, posts });
+    });
+    return { shelves, rest: input.rest.filter((post) => !taken.has(post.id)) };
+}
