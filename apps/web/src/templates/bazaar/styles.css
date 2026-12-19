@@ -455,6 +455,47 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
     }
 }
 
+/*
+ * Edge shadows on a horizontal scroller (a wide table, a code block): two covers in the box's own
+ * ground scroll with the content (`local`) and hide two soft shadows pinned to the box (`scroll`)
+ * while the content sits flush with that edge. Symmetric, so it reads the same in RTL and LTR. Set
+ * `--scroll-shadow-bg` when the box is not on the page ground (a code block on `muted`).
+ */
+@utility scroll-shadow-x {
+    --scroll-shadow-ground: var(--scroll-shadow-bg, var(--color-background));
+    background:
+        linear-gradient(to right, var(--scroll-shadow-ground) 35%, transparent) left center / 2.5rem 100% no-repeat local,
+        linear-gradient(to left, var(--scroll-shadow-ground) 35%, transparent) right center / 2.5rem 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, color-mix(in oklch, var(--color-foreground) 16%, transparent), transparent) left
+            center / 0.875rem 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, color-mix(in oklch, var(--color-foreground) 16%, transparent), transparent)
+            right center / 0.875rem 100% no-repeat scroll,
+        var(--scroll-shadow-ground);
+}
+
+/*
+ * The post's reading progress: a hairline under the sticky header that fills with the page's scroll
+ * position, driven by a scroll timeline (no script). Browsers without scroll timelines never show
+ * it. It marks position, not motion, so reduced motion keeps it.
+ */
+@keyframes blog-progress {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+@utility reading-progress {
+    display: none;
+    transform: scaleX(0);
+    @supports (animation-timeline: scroll()) {
+        display: block;
+        animation: blog-progress linear both;
+        animation-timeline: scroll(root block);
+    }
+}
+
 /* Fades both inline edges of a horizontal scroller so overflow reads as "more this way". */
 @utility edge-fade {
     mask-image: linear-gradient(to right, transparent, black 1rem, black calc(100% - 1rem), transparent);

@@ -5,12 +5,9 @@
     "pinned": "برگزیده",
     "readMore": "ادامهٔ مطلب",
     "readingTime": "{minutes} دقیقه مطالعه",
-    "by": "نوشتهٔ {name}",
-    "published": "انتشار: {date}",
-    "updated": "به‌روزرسانی: {date}",
-    "toc": "در این نوشته",
+    "toc": "فهرست مطالب",
     "tags": "برچسب‌ها",
-    "related": "نوشته‌های مرتبط",
+    "related": "بیشتر بخوانید",
     "postNav": "نوشته‌های دیگر",
     "prev": "نوشتهٔ قبلی",
     "next": "نوشتهٔ بعدی",
@@ -23,7 +20,8 @@
         "x": "اشتراک در ایکس",
         "copyLink": "کپی پیوند",
         "copied": "پیوند کپی شد",
-        "copyFailed": "کپی نشد؛ پیوند را از نوار نشانی بردارید."
+        "copyFailed": "کپی نشد؛ پیوند را از نوار نشانی بردارید.",
+        "more": "گزینه‌های بیشتر"
     },
     "empty": {
         "title": "هنوز نوشته‌ای منتشر نشده",
@@ -38,7 +36,6 @@
     "body": {
         "table": "جدول",
         "anchor": "پیوند به «{heading}»",
-        "toc": "در این نوشته",
         "playVideo": "پخش ویدیو",
         "videoOn": "ویدیو در {provider}",
         "openOn": "دیدن در {provider}",
@@ -53,6 +50,27 @@
             "tip": "ترفند",
             "warning": "هشدار",
             "danger": "مهم"
+        },
+        "image": "تصویر",
+        "counter": "{index} از {count}",
+        "slideCounter": "{index} / {count}",
+        "previousImage": "تصویر قبلی",
+        "nextImage": "تصویر بعدی",
+        "zoom": "بزرگ‌نمایی تصویر",
+        "copy": "کپی",
+        "copied": "کپی شد",
+        "code": "کد",
+        "codeIn": "کد {language}",
+        "products": "محصولات",
+        "pick": {
+            "top": "انتخاب اول",
+            "rank": "انتخاب {ordinal}",
+            "inStock": "موجود",
+            "outOfStock": "ناموجود",
+            "view": "مشاهدهٔ محصول",
+            "choose": "انتخاب و خرید",
+            "summary": "انتخاب‌های ما در یک نگاه",
+            "review": "بررسی"
         }
     },
     "categories": "دسته‌بندی‌های مجله",
@@ -75,5 +93,9 @@
     "shopByline": "تحریریهٔ {shop}",
     "pinnedKicker": "برگزیده",
     "rssFollow": "دنبال کردن مجله با RSS",
-    "subcategories": "زیردسته‌ها"
+    "subcategories": "زیردسته‌ها",
+    "tocSections": "{count} بخش",
+    "updatedOn": "به‌روز شده {date}",
+    "postProducts": "محصولات این نوشته",
+    "rssLine": "نوشته‌های تازهٔ مجله را با RSS دنبال کنید"
 }

@@ -1,5 +1,6 @@
 import type { PostDocument } from "@raayti/composer/post";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import type { ResolvedRefs } from "#/composer/runtime/types";
 import type { CardProduct } from "#/lib/client/card-product";
@@ -12,19 +13,21 @@ import { postProseClasses } from "../prose";
 import {
     PostButton,
     PostCallout,
+    PostCode,
     PostEmbed,
     PostFigure,
     PostGallery,
     PostInlineToc,
     PostProductCard,
-    PostProductGrid,
+    PostProductShelf,
 } from "./blocks";
 
 /**
  * A post body on the bazaar template: the shared walker (`lib/content/post-body.ts`) with the
  * bazaar's prose recipe and block renderers. Links resolve through the post's refs to the target's
  * current localized URL (`sectionHref`); a link to a target that is not live renders as text.
- * `products` is what the page loader read from the catalog (`getPostProducts`).
+ * `products` is what the page loader read from the catalog (`getPostProducts`). `intro` (the picks
+ * summary) lands after the lede.
  */
 export function BazaarPostBody({
     doc,
@@ -32,6 +35,7 @@ export function BazaarPostBody({
     products,
     locale,
     eagerImage,
+    intro,
     anchorPrefix = "",
 }: {
     doc: PostDocument;
@@ -41,6 +45,7 @@ export function BazaarPostBody({
     locale: string;
     /** `false` under a cover: the cover keeps the priority, the body loads no image eagerly. */
     eagerImage: boolean;
+    intro?: ReactNode;
     anchorPrefix?: string;
 }) {
     const t = useTranslations("bazaar.blog.body");
@@ -51,6 +56,7 @@ export function BazaarPostBody({
             products={products}
             locale={locale}
             eagerImage={eagerImage}
+            intro={intro}
             classes={postProseClasses(locale)}
             anchorPrefix={anchorPrefix}
             tableLabel={t("table")}
@@ -73,17 +79,18 @@ export function BazaarPostBody({
                     {children}
                 </PostCallout>
             )}
+            renderCode={({ language, text, key }) => <PostCode key={key} language={language} text={text} />}
             renderEmbed={({ provider, src, pageUrl, caption, key }) => (
                 <PostEmbed key={key} provider={provider} src={src} pageUrl={pageUrl} caption={caption} />
             )}
             renderGallery={({ items, layout, columns, key }) => (
                 <PostGallery key={key} items={items} layout={layout} columns={columns} />
             )}
-            renderProductCard={({ product, layout, note, key }) => (
-                <PostProductCard key={key} product={product} layout={layout} note={note} />
+            renderProductCard={({ product, layout, note, pick, key }) => (
+                <PostProductCard key={key} product={product} layout={layout} note={note} pick={pick} />
             )}
-            renderProductGrid={({ products: list, columns, title, collection, key }) => (
-                <PostProductGrid key={key} products={list} columns={columns} title={title} collection={collection} />
+            renderProductGrid={({ products: list, title, collection, key }) => (
+                <PostProductShelf key={key} products={list} title={title} collection={collection} />
             )}
             renderButton={({ label, href, external, variant, align, key }) => (
                 <PostButton key={key} label={label} href={href} external={external} variant={variant} align={align} />
