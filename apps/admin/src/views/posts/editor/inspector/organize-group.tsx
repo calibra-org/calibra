@@ -12,11 +12,14 @@ import { usePostCategorySource, usePostTagSource } from "#/lib/queries/post-taxo
 import { type PostMetaValues, primaryAmong } from "../form";
 import { InspectorGroup, SubLabel } from "../inspector-section";
 
+import { RelatedPostsField } from "./related-posts";
+
 /**
  * «دسته‌بندی»: the categories, the star on a chip marking the primary one (the post's breadcrumb and
- * section; feature F6), then the tags. Open by default; closed, it says how many of each it holds.
+ * section; feature F6), the tags, then the hand-picked related posts (feature F10). Open by default;
+ * closed, it says how many categories and tags it holds.
  */
-export function OrganizeGroup({ locked, errors }: { locked: boolean; errors: Record<string, string> }) {
+export function OrganizeGroup({ postId, locked, errors }: { postId: number; locked: boolean; errors: Record<string, string> }) {
     const t = useTranslations("PostEditor");
     const locale = useLocale() as Locale;
     const form = useFormContext<PostMetaValues>();
@@ -103,6 +106,25 @@ export function OrganizeGroup({ locked, errors }: { locked: boolean; errors: Rec
                     {errors.tagIds === undefined ? null : (
                         <p className="text-danger text-meta" role="alert">
                             {errors.tagIds}
+                        </p>
+                    )}
+                </div>
+                <div className="flex min-w-0 flex-col gap-1.5">
+                    <Controller
+                        control={form.control}
+                        name="relatedPosts"
+                        render={({ field }) => (
+                            <RelatedPostsField
+                                postId={postId}
+                                value={field.value ?? []}
+                                onChange={field.onChange}
+                                disabled={locked}
+                            />
+                        )}
+                    />
+                    {errors.relatedPosts === undefined ? null : (
+                        <p className="text-danger text-meta" role="alert">
+                            {errors.relatedPosts}
                         </p>
                     )}
                 </div>

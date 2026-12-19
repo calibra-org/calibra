@@ -175,7 +175,7 @@ export function PostInspector({
                 <TabsContent value="post" className="flex flex-col">
                     <CoverSlot locked={locked} errors={errors} />
                     <ExcerptGroup document={document} locked={locked} errors={errors} />
-                    <OrganizeGroup locked={locked} errors={errors} />
+                    <OrganizeGroup postId={post.id} locked={locked} errors={errors} />
                     <PostProducts document={document} />
                     <LinkedFrom postId={post.id} />
                     <AdvancedGroup post={post} document={document} onJump={onJump} />

@@ -1,5 +1,5 @@
 import { type ContentLocale, type LocalizedText, readLocalized } from "#/components/localized/content-locale";
-import type { AdminPost, AdminPostUpdate } from "#/lib/queries/posts";
+import type { AdminPost, AdminPostRelated, AdminPostUpdate } from "#/lib/queries/posts";
 
 /**
  * The post editor's meta form (blog spec §5.3 "Save model"): the inspector's fields, saved with a
@@ -24,6 +24,8 @@ export interface PostMetaValues {
     /** One of `categoryIds` (the category that stands for the post), or `null` with no categories. */
     primaryCategoryId: number | null;
     tagIds: number[];
+    /** The posts picked to show under this one, in display order (at most three; empty = automatic). */
+    relatedPosts: AdminPostRelated[];
 }
 
 /**
@@ -58,6 +60,7 @@ export function postMetaValues(post: AdminPost): PostMetaValues {
         categoryIds: [...post.category_ids],
         primaryCategoryId: post.primary_category_id,
         tagIds: [...post.tag_ids],
+        relatedPosts: [...post.related_posts],
     };
 }
 
@@ -105,6 +108,15 @@ export function postUpdateBody(saved: PostMetaValues, next: PostMetaValues, loca
     const primary = primaryAmong(next.categoryIds, next.primaryCategoryId);
     if (primary !== saved.primaryCategoryId) body.primary_category_id = primary;
     if (!sameIds(next.tagIds, saved.tagIds)) body.tag_ids = [...next.tagIds];
+    const relatedIds = next.relatedPosts.map((related) => related.id);
+    if (
+        !sameIds(
+            relatedIds,
+            saved.relatedPosts.map((related) => related.id),
+        )
+    ) {
+        body.related_post_ids = relatedIds;
+    }
     return body;
 }
 
@@ -127,6 +139,7 @@ export function metaFieldOf(apiField: string, locale: ContentLocale): string | n
         category_ids: "categoryIds",
         primary_category_id: "primaryCategoryId",
         tag_ids: "tagIds",
+        related_post_ids: "relatedPosts",
     };
     return map[apiField] ?? null;
 }

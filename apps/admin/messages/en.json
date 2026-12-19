@@ -9295,6 +9295,16 @@
             "auto": "Automatic: {text}",
             "useAuto": "Use and edit"
         },
+        "related": {
+            "title": "Related posts",
+            "hint": "Pick up to three posts to show under this one. Any empty slot is filled automatically from posts in the same category.",
+            "automatic": "Automatic",
+            "count": "{count} of {max}",
+            "add": "Add a related post",
+            "search": "Search posts…",
+            "empty": "No posts found",
+            "remove": "Remove “{title}”"
+        },
         "organize": {
             "title": "Organize",
             "summary": "{categories} categories · {tags} tags",

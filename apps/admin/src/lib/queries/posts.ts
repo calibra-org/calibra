@@ -5,6 +5,7 @@ import type { AdminSchemas } from "@raayti/sdk";
 import type { Locale } from "@raayti/shared/i18n";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
+import { useCallback } from "react";
 
 import { patchListForBulk, tabOfListKey } from "#/lib/posts/bulk";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
@@ -43,6 +44,7 @@ export type AdminPostVersionSummary = Schemas["AdminPostVersionSummary"];
 export type AdminPostVersion = Schemas["AdminPostVersion"];
 export type AdminPostBlockDiff = Schemas["AdminPostBlockDiff"];
 export type AdminPostPreviewToken = Schemas["AdminPostPreviewToken"];
+export type AdminPostRelated = Schemas["AdminPostRelated"];
 
 /** The list's status tabs, in strip order (`all` leaves the trash out; `pinned` is any pinned post). */
 export const POST_TABS = ["all", "published", "scheduled", "draft", "hidden", "pinned", "trash"] as const;
@@ -161,6 +163,28 @@ export function usePostReferences(id: number, enabled: boolean) {
         select: (payload) => payload.data,
         enabled: enabled && isPostId(id),
     });
+}
+
+/** How many posts one search of the related-posts picker lists. */
+const RELATED_SEARCH_LIMIT = 10;
+
+/**
+ * The related-posts picker's search: the shop's posts outside the trash, by folded title or slug
+ * (newest first with an empty query). The caller drops the post itself and what is already picked.
+ */
+export function useRelatedPostSearch(): (query: string) => Promise<AdminPostSummary[]> {
+    const locale = useLocale() as Locale;
+    return useCallback(
+        async (query: string) => {
+            const q = query.trim();
+            const payload = await apiGet<ListEnvelope>("posts", {
+                locale,
+                query: { page: 1, limit: RELATED_SEARCH_LIMIT, ...(q === "" ? {} : { q }) },
+            });
+            return payload.data ?? [];
+        },
+        [locale],
+    );
 }
 
 /**

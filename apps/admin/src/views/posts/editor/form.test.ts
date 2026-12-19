@@ -16,6 +16,7 @@ const values = (partial: Partial<PostMetaValues> = {}): PostMetaValues => ({
     categoryIds: [],
     primaryCategoryId: null,
     tagIds: [],
+    relatedPosts: [],
     ...partial,
 });
 
@@ -61,5 +62,25 @@ describe("postUpdateBody taxonomy", () => {
         expect(metaFieldOf("category_ids", "fa")).toBe("categoryIds");
         expect(metaFieldOf("primary_category_id", "fa")).toBe("primaryCategoryId");
         expect(metaFieldOf("tag_ids", "fa")).toBe("tagIds");
+    });
+});
+
+describe("postUpdateBody related posts", () => {
+    const related = (id: number) => ({
+        id,
+        title: { fa: `نوشته ${id}` },
+        slug: `post-${id}`,
+        cover_url: null,
+        display_status: "published" as const,
+    });
+
+    it("sends the ids in their new order only when the list or its order changed", () => {
+        const saved = values({ relatedPosts: [related(1), related(2)] });
+        expect(postUpdateBody(saved, values({ relatedPosts: [related(1), related(2)] }), "fa")).toEqual({});
+        expect(postUpdateBody(saved, values({ relatedPosts: [related(2), related(1)] }), "fa")).toEqual({
+            related_post_ids: [2, 1],
+        });
+        expect(postUpdateBody(saved, values({ relatedPosts: [] }), "fa")).toEqual({ related_post_ids: [] });
+        expect(metaFieldOf("related_post_ids", "fa")).toBe("relatedPosts");
     });
 });

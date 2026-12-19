@@ -186,6 +186,7 @@ function post(overrides: Partial<AdminPost> = {}): AdminPost {
         og_image_url: null,
         author: { id: 1, name: "سارا" },
         old_slugs: [],
+        related_posts: [],
         live: null,
         limits: { max_posts: 500, used: 3 },
         ...overrides,
