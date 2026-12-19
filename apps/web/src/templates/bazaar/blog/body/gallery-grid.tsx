@@ -7,7 +7,7 @@ import { ChevronBack, ChevronForward } from "#/templates/bazaar/ui/layout";
 import { useOverlay } from "#/templates/bazaar/ui/overlay";
 import { FOCUS_RING, iconButtonClasses } from "#/templates/bazaar/ui/styles";
 
-import { ImageLightbox, type LightboxLabels, ZoomHint } from "./image-lightbox";
+import { ImageLightbox, type LightboxLabels, ZoomHint, zoomName } from "./image-lightbox";
 import { PostImage } from "./post-image";
 
 /** A tile's `sizes`: a third or a half of the 40rem column (48rem wide at `xl` without a side panel), the whole phone width for a wide lead tile. */
@@ -50,7 +50,7 @@ export function GalleryGrid({
                     <li key={`${item.mediaId}-${index}`} className="flex flex-col gap-2">
                         <button
                             type="button"
-                            aria-label={zoomLabels[index]}
+                            aria-label={zoomName(item.alt, zoomLabels[index] ?? "")}
                             onClick={() => zoom.open(index)}
                             className={cn(
                                 "group/zoom relative isolate block aspect-square w-full cursor-zoom-in overflow-hidden rounded-card bg-muted media-shimmer",

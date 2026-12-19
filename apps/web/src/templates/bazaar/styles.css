@@ -449,9 +449,25 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
  * picture fades in over it. Before hydration nothing pulses, so a picture that is already painted
  * never blinks.
  */
+/*
+ * Money digits: tabular in Latin script, proportional in Persian. Vazirmatn's tabular Persian digits
+ * give the narrow «۰» a full-width slot, so a price reads «۲٬۵۴۳٬۰ ۹۷» with a hole inside it.
+ */
+@utility price-nums {
+    font-variant-numeric: tabular-nums;
+    &:lang(fa) {
+        font-variant-numeric: normal;
+    }
+}
+
 @utility media-shimmer {
     &:has(> img[data-loading]) {
         animation: var(--animate-shimmer);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        &:has(> img[data-loading]) {
+            animation: none;
+        }
     }
 }
 

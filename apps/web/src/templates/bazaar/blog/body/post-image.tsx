@@ -20,8 +20,10 @@ type Phase = "painted" | "loading" | "loaded";
  * `ProductImage`; a client component for the same reason: the RSC payload carries only these props.
  *
  * A picture still downloading after hydration is transparent and marked `data-loading`, so a box
- * with the `media-shimmer` utility pulses under it; it fades in (300ms) once loaded. One that was
- * already painted keeps showing, never re-faded.
+ * with the `media-shimmer` utility pulses under it; it fades in once loaded (the fade is added after
+ * the caller's classes, so a hover zoom's own transition never drops it). One that was already
+ * painted keeps showing, never re-faded, and a `priority` picture (the cover, the LCP) is never
+ * hidden: it keeps painting progressively.
  */
 export function PostImage({
     src,
@@ -44,8 +46,8 @@ export function PostImage({
     const [phase, setPhase] = useState<Phase>("painted");
     useEffect(() => {
         const img = ref.current;
-        if (img && !img.complete) setPhase("loading");
-    }, []);
+        if (!priority && img && !img.complete) setPhase("loading");
+    }, [priority]);
     const w = width && width > 0 ? width : 1200;
     const h = height && height > 0 ? height : Math.round((w * 2) / 3);
     const { props } = getImageProps({ src, alt, width: w, height: h, sizes });
@@ -65,8 +67,9 @@ export function PostImage({
             className={cn(
                 "h-auto w-full",
                 phase === "loading" && "opacity-0",
-                phase === "loaded" && "transition-opacity duration-300 ease-out motion-reduce:transition-none",
                 className,
+                phase === "loaded" &&
+                    "transition-[opacity,transform,translate,scale] duration-500 ease-out-expo motion-reduce:transition-none",
             )}
         />
     );

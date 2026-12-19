@@ -76,6 +76,7 @@ const CAPTION =
 /** The lightbox copy for a body picture or gallery, prepared on the server. */
 function useLightboxLabels(items: readonly { caption?: string; alt: string }[]): LightboxLabels {
     const t = useTranslations("bazaar.blog.body");
+    const tc = useTranslations("bazaar.common");
     const locale = useLocale();
     const count = items.length;
     return {
@@ -86,6 +87,7 @@ function useLightboxLabels(items: readonly { caption?: string; alt: string }[]):
         counters: slideLabels(count, (index, total) => t("counter", { index, count: total }), locale),
         previous: t("previousImage"),
         next: t("nextImage"),
+        close: tc("close"),
     };
 }
 
@@ -133,16 +135,17 @@ export function PostFigure({ image }: { image: PostBodyImage }) {
     );
 }
 
-const CALLOUT: Record<CalloutTone, { icon: LucideIcon; bar: string; ink: string }> = {
-    info: { icon: Info, bar: "before:bg-info", ink: "text-info-ink" },
-    tip: { icon: Lightbulb, bar: "before:bg-success", ink: "text-success-ink" },
-    warning: { icon: TriangleAlert, bar: "before:bg-warning", ink: "text-warning-ink" },
-    danger: { icon: OctagonX, bar: "before:bg-danger", ink: "text-danger-ink" },
+const CALLOUT: Record<CalloutTone, { icon: LucideIcon; box: string; ink: string }> = {
+    info: { icon: Info, box: "bg-info-soft before:bg-info", ink: "text-info-ink" },
+    tip: { icon: Lightbulb, box: "bg-success-soft before:bg-success", ink: "text-success-ink" },
+    warning: { icon: TriangleAlert, box: "bg-warning-soft before:bg-warning", ink: "text-warning-ink" },
+    danger: { icon: OctagonX, box: "bg-danger-soft before:bg-danger", ink: "text-danger-ink" },
 };
 
 /**
- * A callout: a quiet muted box whose tone shows only in its straight start bar and its icon; the
- * title in ink, the body a step smaller than the text. Two in a row sit closer together.
+ * A callout: a softly tinted box in its tone, a full-height 4px bar at the start edge (clipped by the
+ * box's own radius, so it reads as the box's edge, never a stray stripe), the tone's icon and the
+ * title in the tone's ink, the body a step smaller than the text. Two in a row sit closer together.
  */
 export function PostCallout({ tone, title, children }: { tone: CalloutTone; title?: string; children: ReactNode }) {
     const t = useTranslations("bazaar.blog.body.callout");
@@ -154,20 +157,20 @@ export function PostCallout({ tone, title, children }: { tone: CalloutTone; titl
             data-tone={tone}
             className={cn(
                 BLOCK,
-                "relative flex gap-3 rounded-card bg-muted/70 p-4 ps-5 lg:p-5 lg:ps-6",
-                "before:absolute before:inset-y-3 before:start-0 before:w-[3px] before:rounded-full",
-                look.bar,
+                "relative flex gap-3 overflow-hidden rounded-card p-4 ps-5 lg:p-5 lg:ps-6",
+                "before:absolute before:inset-y-0 before:start-0 before:w-1",
+                look.box,
                 "[&:has(+&)]:mb-4 [&+&]:mt-4",
             )}
         >
-            <Icon aria-hidden="true" className={cn("mt-[0.4em] size-5 shrink-0", look.ink)} />
+            <Icon aria-hidden="true" className={cn("mt-[0.45em] size-5 shrink-0", look.ink)} />
             <div
                 className={cn(
                     "min-w-0 flex-1 text-[0.9375rem] leading-[1.95] lg:text-article",
                     "[&_ol]:my-3 [&_p]:mb-3 [&_ul]:my-3 [&>*:last-child]:mb-0",
                 )}
             >
-                <p className="mb-1! font-bold text-foreground">{title ?? t(tone)}</p>
+                <p className={cn("mb-1! font-bold", look.ink)}>{title ?? t(tone)}</p>
                 {children}
             </div>
         </aside>
@@ -286,24 +289,15 @@ function StockLine({ product }: { product: CardProduct }) {
 }
 
 /**
- * A pick's actions: a simple product in stock adds to the cart from here (with a quiet link to its
- * page), a variable one goes to its page to choose («انتخاب و خرید»), and one out of stock only links
- * to its page.
+ * A pick's one action: a simple product in stock adds to the cart from here (its name already links
+ * to its page), a variable one goes to its page to choose («انتخاب و خرید»), and one out of stock
+ * only links to its page.
  */
-function PickActions({ product }: { product: CardProduct }) {
+function PickAction({ product }: { product: CardProduct }) {
     const t = useTranslations("bazaar.blog.body.pick");
     const href = productHref(product);
     const name = product.name ?? "";
-    if (canQuickAdd(product)) {
-        return (
-            <div className="flex flex-wrap items-center gap-2">
-                <AddToCartButton productId={product.id} name={name} variant="labelled" />
-                <ShopLink href={href} className={buttonClasses({ variant: "outline", size: "md" })}>
-                    {t("view")}
-                </ShopLink>
-            </div>
-        );
-    }
+    if (canQuickAdd(product)) return <AddToCartButton productId={product.id} name={name} variant="labelled" />;
     if (product.type === "variable" && !isSoldOut(product)) {
         return (
             <ShopLink href={href} className={buttonClasses({ variant: "primary", size: "md" })}>
@@ -319,51 +313,79 @@ function PickActions({ product }: { product: CardProduct }) {
     );
 }
 
-/** «انتخاب اول» … the ribbon of a ranked pick. */
-function PickRibbon({ pick }: { pick: PostBodyPick }) {
+/** «انتخاب اول» … a ranked pick's label (the picks summary and the compact card read it). */
+function useRankLabel() {
     const t = useTranslations("bazaar.blog.body.pick");
     const locale = useLocale();
+    return (rank: number) => (rank === 1 ? t("top") : t("rank", { ordinal: rankOrdinal(rank, locale) }));
+}
+
+/**
+ * The rank of a pick as a numeral on the photo's corner (the same disc as the picks summary), so the
+ * card never prints «انتخاب اول» right under a heading that already says it; the words stay for
+ * assistive tech.
+ */
+function RankBadge({ pick }: { pick: PostBodyPick }) {
+    const locale = useLocale();
+    const label = useRankLabel();
     return (
-        <span className="inline-flex self-start rounded-pill bg-accent-soft px-3 py-1 text-meta font-bold text-accent-ink">
-            {pick.rank === 1 ? t("top") : t("rank", { ordinal: rankOrdinal(pick.rank, locale) })}
+        <span className="absolute top-2 start-2 z-10 grid size-8 place-items-center rounded-full bg-foreground text-[0.9375rem] font-black text-surface shadow-xs">
+            <span aria-hidden="true">{formatNumber(pick.rank, locale)}</span>
+            <span className="sr-only">{label(pick.rank)}</span>
         </span>
     );
 }
 
 /**
- * A product the writer picked, as a buy card: the product photo on white at the start, then the
- * rank ribbon (when the post has two picks or more), the name, the rating, the writer's note as the
- * verdict line, and a bottom row with the price, the stock and the actions. The card is the target
- * of the picks summary's «بررسی» anchor.
+ * A product the writer picked, as a buy card: the product photo in a square frame (the rank numeral
+ * on its corner when the post has two picks or more), the name (a paragraph, so the post's outline
+ * keeps only the writer's headings), the rating, the writer's note as the verdict line, and one
+ * bottom row: the price with the stock under it at the start, the action at the end. On a phone the
+ * photo sits small beside the name and the note and the bottom row take the card's full width. The
+ * card is the target of the picks summary's «بررسی» anchor.
  */
-export function PostPick({ product, note, pick }: { product: CardProduct; note?: string; pick?: PostBodyPick }) {
+export function PostPick({
+    product,
+    note,
+    pick,
+    className,
+}: {
+    product: CardProduct;
+    note?: string;
+    pick?: PostBodyPick;
+    className?: string;
+}) {
     const href = productHref(product);
     const name = product.name ?? "";
     const rating = cardRating(product);
+    const ranked = pick !== undefined && pick.count >= 2;
     return (
         <article
             id={pick?.id}
+            aria-label={name}
             className={cn(
                 BLOCK,
-                "grid scroll-mt-[calc(var(--sticky-top)+2rem)] gap-5 rounded-tile bg-surface p-4 ring-1 ring-divider sm:grid-cols-[12rem_minmax(0,1fr)] sm:p-6",
+                "grid scroll-mt-[calc(var(--sticky-top)+2rem)] grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-4 rounded-tile bg-surface p-4 ring-1 ring-divider",
+                "sm:grid-cols-[11rem_minmax(0,1fr)] sm:grid-rows-[auto_1fr_auto] sm:gap-x-6 sm:p-5",
+                className,
             )}
         >
             <ShopLink
                 href={href}
                 tabIndex={-1}
                 aria-hidden="true"
-                className="relative mx-auto block aspect-square w-full max-w-48 self-start overflow-hidden rounded-card bg-surface sm:max-w-none"
+                className="relative block aspect-square self-start overflow-hidden rounded-card bg-surface ring-1 ring-divider sm:row-span-3"
             >
+                {ranked ? <RankBadge pick={pick} /> : null}
                 <ProductImage
                     src={productImageSrc(product)}
                     alt=""
-                    sizes="(min-width: 640px) 192px, 14rem"
+                    sizes="(min-width: 640px) 176px, 104px"
                     className={cn(isSoldOut(product) && "opacity-55 grayscale")}
                 />
             </ShopLink>
-            <div className="flex min-w-0 flex-col gap-3">
-                {pick && pick.count >= 2 ? <PickRibbon pick={pick} /> : null}
-                <h3 className="font-heading text-article-h3 font-extrabold text-balance text-foreground lg:text-article-h3-lg">
+            <div className="flex min-w-0 flex-col gap-1.5 self-center sm:self-start">
+                <p className="font-heading text-[1.0625rem] leading-[1.7] font-extrabold text-balance text-foreground lg:text-article-h3-lg">
                     <ShopLink
                         href={href}
                         className={cn(
@@ -373,28 +395,35 @@ export function PostPick({ product, note, pick }: { product: CardProduct; note?:
                     >
                         <bdi>{name}</bdi>
                     </ShopLink>
-                </h3>
+                </p>
                 {rating ? <Rating average={rating.average} count={rating.count} className="text-meta" /> : null}
-                {note ? (
-                    <p className={cn(START_BAR, "text-article text-pretty text-foreground before:bg-accent lg:text-article-lg")}>
-                        {note}
-                    </p>
-                ) : null}
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-divider pt-4">
-                    <div className="flex flex-col gap-1">
-                        <PriceBlock
-                            effective={product.effective_price}
-                            regular={product.regular_price}
-                            onSale={product.on_sale}
-                            soldOut={isSoldOut(product)}
-                            size="lg"
-                            layout="inline"
-                            align="start"
-                            readable
-                        />
-                        <StockLine product={product} />
-                    </div>
-                    <PickActions product={product} />
+            </div>
+            {note ? (
+                <p
+                    className={cn(
+                        START_BAR,
+                        "col-span-2 text-[0.9375rem] leading-[1.9] text-pretty text-foreground before:bg-accent sm:col-span-1 sm:col-start-2 lg:text-article",
+                    )}
+                >
+                    {note}
+                </p>
+            ) : null}
+            <div className="col-span-2 flex items-center justify-between gap-x-4 gap-y-3 border-t border-divider pt-4 sm:col-span-1 sm:col-start-2 sm:self-end">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    <PriceBlock
+                        effective={product.effective_price}
+                        regular={product.regular_price}
+                        onSale={product.on_sale}
+                        soldOut={isSoldOut(product)}
+                        size="lg"
+                        layout="inline"
+                        align="start"
+                        readable
+                    />
+                    <StockLine product={product} />
+                </div>
+                <div className="shrink-0">
+                    <PickAction product={product} />
                 </div>
             </div>
         </article>
@@ -406,8 +435,7 @@ export function PostPick({ product, note, pick }: { product: CardProduct; note?:
  * one round action). The whole row links to the product; the `+` adds a simple product in stock.
  */
 export function PostCompactPick({ product, note, pick }: { product: CardProduct; note?: string; pick?: PostBodyPick }) {
-    const t = useTranslations("bazaar.blog.body.pick");
-    const locale = useLocale();
+    const label = useRankLabel();
     const href = productHref(product);
     const name = product.name ?? "";
     return (
@@ -427,11 +455,7 @@ export function PostCompactPick({ product, note, pick }: { product: CardProduct;
                 />
             </div>
             <div className="flex min-w-0 flex-col gap-1">
-                {pick && pick.count >= 2 ? (
-                    <span className="text-meta font-bold text-accent-ink">
-                        {pick.rank === 1 ? t("top") : t("rank", { ordinal: rankOrdinal(pick.rank, locale) })}
-                    </span>
-                ) : null}
+                {pick && pick.count >= 2 ? <span className="text-meta font-bold text-accent-ink">{label(pick.rank)}</span> : null}
                 <p className="line-clamp-2 text-[0.9375rem] leading-7 font-bold text-foreground">
                     <ShopLink href={href} className={cn("rounded-control after:absolute after:inset-0", FOCUS_RING)}>
                         <bdi>{name}</bdi>
@@ -483,8 +507,8 @@ export function PostProductTile({ product, sizes }: { product: CardProduct; size
     const rating = cardRating(product);
     const soldOut = isSoldOut(product);
     return (
-        <article className="group relative flex h-full flex-col gap-2.5">
-            <div className="relative aspect-square overflow-hidden rounded-card bg-surface ring-1 ring-divider">
+        <article className="group relative flex h-full flex-col gap-2.5 rounded-card bg-surface p-2.5 pb-3.5 ring-1 ring-divider ring-inset">
+            <div className="relative aspect-square overflow-hidden rounded-control bg-surface">
                 <ProductImage
                     src={productImageSrc(product)}
                     alt=""
@@ -515,6 +539,7 @@ export function PostProductTile({ product, sizes }: { product: CardProduct; size
                 size="md"
                 align="start"
                 readable
+                reserveWas
                 className="mt-auto"
             />
         </article>
@@ -525,18 +550,17 @@ export function PostProductTile({ product, sizes }: { product: CardProduct; size
 const TILE_SIZES = "(min-width: 1280px) 13rem, (min-width: 640px) 30vw, 45vw";
 
 /**
- * A shelf's title row: the magazine's ink rule with the title in the heading face (a `<p>`, not a
- * heading, so it never breaks the post's outline) and the collection's «مشاهدهٔ همه» at the end.
+ * A shelf's title row inside its panel: the title (a `<p>`, not a heading, so it never breaks the
+ * post's outline; no page-level rule, so it never competes with the writer's H2s) and the
+ * collection's «مشاهدهٔ همه» at the end.
  */
 function ShelfTitle({ title, collection }: { title?: string; collection?: { slug: string; title: string } }) {
     const t = useTranslations("bazaar.blog.body");
     const label = title ?? collection?.title;
     if (!label && !collection) return null;
     return (
-        <div className="mb-5 flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-3">
-            <p className="font-heading text-article-h3 font-extrabold text-balance text-foreground lg:text-article-h3-lg">
-                {label}
-            </p>
+        <div className="mb-4 flex items-baseline justify-between gap-4">
+            <p className="font-heading text-[1.0625rem] leading-8 font-extrabold text-balance text-foreground">{label}</p>
             {collection ? (
                 <ShopLink
                     href={routes.collection.generate({ slug: collection.slug })}
@@ -553,8 +577,11 @@ function ShelfTitle({ title, collection }: { title?: string; collection?: { slug
     );
 }
 
+/** A shelf's panel: a quiet muted ground that reads as a shop block, not a section of the article. */
+const SHELF = cn(BLOCK, "rounded-tile bg-muted/60 p-4 sm:p-5");
+
 /**
- * A product shelf whose layout follows how many products it holds, so a row never ends half empty:
+ * A product shelf on its muted panel, whose layout follows how many products it holds, so a row never ends half empty:
  * one is a pick card; two sit side by side; three are a row from `sm` (a swipeable row on phones);
  * four or more are a rail that may grow into the gutters. The stored `columns` is only a maximum.
  */
@@ -573,14 +600,14 @@ export function PostProductShelf({
         return (
             <section aria-label={label} className={BLOCK}>
                 <ShelfTitle title={title} collection={collection} />
-                <PostPick product={products[0]!} />
+                <PostPick product={products[0]!} className="my-0 lg:my-0" />
             </section>
         );
     }
     const tile = (product: CardProduct) => <PostProductTile product={product} sizes={TILE_SIZES} />;
     if (products.length >= 4) {
         return (
-            <section aria-label={label} className={BLOCK} data-wide="">
+            <section aria-label={label} className={SHELF} data-wide="">
                 <ShelfTitle title={title} collection={collection} />
                 <Rail label={label} itemClassName="w-[42%] sm:w-[30%] lg:w-[11.5rem] xl:w-[12.25rem]" className="gap-4 lg:gap-5">
                     {products.map((product, index) => (
@@ -593,14 +620,14 @@ export function PostProductShelf({
         );
     }
     return (
-        <section aria-label={label} className={BLOCK}>
+        <section aria-label={label} className={SHELF}>
             <ShelfTitle title={title} collection={collection} />
             <ul
                 className={cn(
                     "grid gap-x-4 gap-y-8",
                     products.length === 2
                         ? "grid-cols-2"
-                        : "-mx-4 flex snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain px-4 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0",
+                        : "-mx-4 flex snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain px-4 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:gap-x-5",
                 )}
             >
                 {products.map((product, index) => (
@@ -661,71 +688,85 @@ export function PostInlineToc({ entries, title }: { entries: PostTocEntry[]; tit
     return <PostTocDisclosure entries={entries} title={title} className={cn(BLOCK, "xl:hidden")} />;
 }
 
-/** The «بررسی» jump of the picks summary: an anchor to the pick's card. */
-function JumpLink({ href, children }: { href: string; children: ReactNode }) {
-    return (
-        <a
-            href={href}
-            className={cn(
-                "inline-flex items-center gap-0.5 rounded-control text-meta font-bold text-accent-ink hover:underline hover:underline-offset-[0.4em]",
-                FOCUS_RING,
-            )}
-        >
-            {children}
-            <ArrowDown aria-hidden="true" className="size-3.5" />
-        </a>
-    );
-}
-
 /**
- * «انتخاب‌های ما در یک نگاه»: the post's live picks summed up above the fold (rank, name, the note as
- * a one-line verdict, the price), each jumping to its card. Only with two picks or more.
+ * «انتخاب‌های ما در یک نگاه»: the post's live picks summed up above the fold, each row a jump to its
+ * card: the rank disc, the name (two lines at most, never cut mid-word on a phone), the note as the
+ * one-line verdict, then the price and «بررسی». The price sits at the row's end from `sm`, under the
+ * name on a phone. Only with two picks or more.
  */
 export function QuickPicks({ picks }: { picks: readonly { rank: number; id: string; product: CardProduct; note: string }[] }) {
     const t = useTranslations("bazaar.blog.body.pick");
     const locale = useLocale();
+    const label = useRankLabel();
     if (picks.length < 2) return null;
     return (
-        <aside aria-labelledby="quick-picks" className={cn(BLOCK, "rounded-card bg-surface p-5 ring-1 ring-divider lg:p-6")}>
-            <p id="quick-picks" className="text-meta font-bold text-accent-ink">
+        <aside
+            aria-labelledby="quick-picks"
+            className={cn(BLOCK, "rounded-tile bg-surface p-4 ring-1 ring-divider sm:p-5 lg:p-6")}
+        >
+            <p id="quick-picks" className="font-heading text-[1.0625rem] font-extrabold text-foreground">
                 {t("summary")}
             </p>
             <ol className="mt-2 divide-y divide-divider">
                 {picks.map((pick) => (
-                    <li
-                        key={pick.id}
-                        className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 py-3.5 last:pb-0"
-                    >
-                        <span
-                            aria-hidden="true"
-                            className="grid size-8 place-items-center rounded-full bg-accent-soft text-[0.9375rem] font-black text-accent-ink tabular-nums"
+                    <li key={pick.id}>
+                        <a
+                            href={`#${pick.id}`}
+                            className={cn(
+                                "group grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-x-3 rounded-control py-3.5 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:items-center",
+                                FOCUS_RING,
+                            )}
                         >
-                            {formatNumber(pick.rank, locale)}
-                        </span>
-                        <div className="flex min-w-0 flex-col">
-                            <span className="sr-only">
-                                {pick.rank === 1 ? t("top") : t("rank", { ordinal: rankOrdinal(pick.rank, locale) })}:{" "}
+                            <span
+                                aria-hidden="true"
+                                className="mt-0.5 grid size-8 place-items-center rounded-full bg-foreground text-[0.9375rem] font-black text-surface sm:mt-0"
+                            >
+                                {formatNumber(pick.rank, locale)}
                             </span>
-                            <span className="line-clamp-1 text-[0.9375rem] leading-7 font-bold text-foreground">
-                                <bdi>{pick.product.name ?? ""}</bdi>
-                            </span>
-                            <span className="line-clamp-1 text-meta text-muted-foreground">{pick.note}</span>
-                        </div>
-                        <div className="flex flex-col items-end gap-0.5">
-                            <PriceBlock
-                                effective={pick.product.effective_price}
-                                regular={pick.product.regular_price}
-                                onSale={false}
-                                soldOut={isSoldOut(pick.product)}
-                                size="sm"
-                                layout="inline"
-                                readable
-                            />
-                            <JumpLink href={`#${pick.id}`}>{t("review")}</JumpLink>
-                        </div>
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                                <span className="sr-only">{label(pick.rank)}: </span>
+                                <span className="line-clamp-2 text-[0.9375rem] leading-7 font-bold text-foreground group-hover:underline group-hover:decoration-accent group-hover:decoration-2 group-hover:underline-offset-[0.4em]">
+                                    <bdi>{pick.product.name ?? ""}</bdi>
+                                </span>
+                                {pick.note ? (
+                                    <span className="line-clamp-2 text-meta text-pretty text-muted-foreground sm:line-clamp-1">
+                                        {pick.note}
+                                    </span>
+                                ) : null}
+                                <div className="mt-1 flex items-center gap-3 sm:hidden">
+                                    <QuickPrice product={pick.product} />
+                                    <span className="inline-flex items-center gap-0.5 text-meta font-bold text-accent-ink">
+                                        {t("review")}
+                                        <ArrowDown aria-hidden="true" className="size-3.5" />
+                                    </span>
+                                </div>
+                            </div>
+                            <div className="hidden flex-col items-end gap-0.5 sm:flex">
+                                <QuickPrice product={pick.product} />
+                                <span className="inline-flex items-center gap-0.5 text-meta font-bold text-accent-ink">
+                                    {t("review")}
+                                    <ArrowDown aria-hidden="true" className="size-3.5" />
+                                </span>
+                            </div>
+                        </a>
                     </li>
                 ))}
             </ol>
         </aside>
+    );
+}
+
+/** A picks summary row's price. */
+function QuickPrice({ product }: { product: CardProduct }) {
+    return (
+        <PriceBlock
+            effective={product.effective_price}
+            regular={product.regular_price}
+            onSale={false}
+            soldOut={isSoldOut(product)}
+            size="sm"
+            layout="inline"
+            readable
+        />
     );
 }

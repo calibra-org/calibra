@@ -81,7 +81,7 @@ export function PriceBlock({
         <span className={cn("font-medium text-muted-foreground", readable ? "text-meta" : "text-caption")}>{config.symbol}</span>
     );
     const current = (
-        <span className={cn("inline-flex items-baseline gap-1 font-bold text-foreground tabular-nums", sizes.price)}>
+        <span className={cn("inline-flex items-baseline gap-1 font-bold text-foreground price-nums", sizes.price)}>
             {symbolFirst ? symbol : null}
             <span>{number(effective)}</span>
             {symbolFirst ? null : symbol}
@@ -90,7 +90,7 @@ export function PriceBlock({
     const was =
         percent !== null && regular ? (
             <span className="inline-flex items-center gap-1.5">
-                <del className={cn("text-muted-foreground tabular-nums", sizes.old)}>
+                <del className={cn("text-muted-foreground price-nums", sizes.old)}>
                     <span className="sr-only">{t("regularPrice")} </span>
                     {number(regular)}
                 </del>
