@@ -15,20 +15,25 @@ export const WIDE_BLOCK = "xl:group-data-[aside=no]/post:[&>[data-wide]]:-mx-16"
 /**
  * The bazaar post body's reading recipe (blog spec §5): a 40rem column, 17/18px type on a 2× line
  * height, headings in the shop's heading face with a rhythm that clears the sticky header, a lede,
- * no Persian italic (emphasis is weight), accent-ink links with a quiet underline, localized list
+ * no Persian italic (emphasis is weight; English keeps its italic), accent-ink links with a quiet underline, localized list
  * markers, scrollable tables with numeric cells set tabular, and LTR code. Class strings only
  * (Tailwind scans this folder), light only.
  */
 export function postProseClasses(locale: string): PostBodyClasses {
-    const heading = "scroll-mt-[calc(var(--sticky-top)+2rem)] font-heading text-balance text-foreground first:mt-0";
+    /**
+     * No `first:mt-0` here: an anchored heading sits alone in its `headingWrap`, where it is always
+     * the first child. The body's first block loses its top margin through the root instead.
+     */
+    const heading = "scroll-mt-[calc(var(--sticky-top)+2rem)] font-heading text-balance text-foreground";
     return {
         root: cn(
-            "w-full text-article text-foreground [font-synthesis-style:none] lg:text-article-lg",
-            "[&>*:last-child]:mb-0",
+            "w-full text-article text-foreground lg:text-article-lg",
+            locale === "fa" && "[font-synthesis-style:none]",
+            "[&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
             WIDE_BLOCK,
         ),
         p: "mb-6 text-pretty",
-        lede: "mb-8 text-lede font-medium text-pretty text-foreground/85 lg:text-lede-lg",
+        lede: "mb-6 text-[1.125rem] leading-[1.95] text-pretty text-foreground lg:text-[1.1875rem]",
         headingWrap: "group/heading relative first:*:mt-0",
         h2: cn(heading, "mt-14 mb-4 text-article-h2 font-extrabold lg:mt-16 lg:text-article-h2-lg"),
         h3: cn(heading, "mt-10 mb-3 text-article-h3 font-bold lg:text-article-h3-lg"),
@@ -62,17 +67,17 @@ export function postProseClasses(locale: string): PostBodyClasses {
         table: "w-full border-collapse text-[0.9375rem] leading-7",
         th: "min-w-[7rem] border-b border-divider bg-muted px-4 py-3 text-start align-bottom font-bold whitespace-nowrap text-foreground [&>p]:mb-0",
         td: cn(
-            "min-w-[7rem] border-b border-divider px-4 py-3 align-top first:font-bold [tr:last-child>&]:border-b-0",
+            "min-w-[7rem] border-b border-divider px-4 py-3 align-top first:min-w-[9.5rem] first:font-bold [tr:last-child>&]:border-b-0",
             "[&>p]:mb-1 [&>p:last-child]:mb-0",
         ),
-        tdNumeric: "text-end whitespace-nowrap tabular-nums",
-        thNumeric: "text-end",
+        tdNumeric: "text-end whitespace-nowrap price-nums [&>p]:whitespace-nowrap",
+        thNumeric: "text-end!",
         link: cn(
             "rounded-control font-medium text-accent-ink underline decoration-accent/40 decoration-[1.5px] underline-offset-[0.4em] transition-colors [text-decoration-skip-ink:none] hover:decoration-accent",
             FOCUS_RING,
         ),
         strong: "font-bold text-foreground",
-        em: "font-semibold text-foreground not-italic",
+        em: locale === "fa" ? "font-semibold text-foreground not-italic" : "italic",
         u: "underline decoration-foreground/50 decoration-1 underline-offset-[0.45em] [text-decoration-skip-ink:none]",
         s: "line-through decoration-foreground/60",
         alignCenter: "text-center",

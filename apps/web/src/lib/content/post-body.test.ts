@@ -15,6 +15,7 @@ import {
     postProductNeeds,
     type PostProducts,
     postToc,
+    tableCellColumns,
 } from "./post-body";
 
 interface Card {
@@ -322,6 +323,28 @@ describe("post body", () => {
             ],
             [1],
         );
+    });
+
+    it("reads columns after a rowspan from the table's real layout", () => {
+        const c = (text: string, header = false, span = 1, rowSpan = 1) => ({ header, text, span, rowSpan });
+        const rows = [
+            [c("برند", true), c("مدل", true), c("قیمت", true)],
+            [c("Flint", false, 1, 2), c("A"), c("۱۲ میلیون تومان")],
+            [c("B"), c("۹٬۹۰۰٬۰۰۰ تومان")],
+            [c("Haze"), c("C"), c("۸ میلیون تومان")],
+        ];
+        assert.deepEqual(tableCellColumns(rows), [
+            [0, 1, 2],
+            [0, 1, 2],
+            [1, 2],
+            [0, 1, 2],
+        ]);
+        assert.deepEqual([...numericColumns(rows)], [2]);
+    });
+
+    it("holds every column a tall wide cell covers", () => {
+        const c = (span = 1, rowSpan = 1) => ({ span, rowSpan });
+        assert.deepEqual(tableCellColumns([[c(2, 2), c()], [c()], [c(), c(), c()]]), [[0, 2], [2], [0, 1, 2]]);
     });
 
     it("tells numbers, prices and measures from words", () => {

@@ -287,27 +287,58 @@ export interface TableCellText {
     text: string;
     /** Columns the cell spans (`colspan`, at least 1). */
     span: number;
+    /** Rows the cell spans (`rowspan`, at least 1; absent = 1). */
+    rowSpan?: number;
 }
 
 /** A cell that says nothing either way (empty, or a dash for "none"): it neither makes nor breaks a numeric column. */
 const NEUTRAL_CELL = /^[\s—–-]*$/u;
 
 /**
+ * The column each cell starts in, by row: a cell takes the first column not already held by a cell
+ * above it (`rowspan`) and holds `span` columns, so a row under a tall cell is read from the right
+ * column, the way the browser lays the table out.
+ */
+export function tableCellColumns(rows: readonly (readonly Pick<TableCellText, "span" | "rowSpan">[])[]): number[][] {
+    /** Columns still held by a cell from a row above: column → rows left. */
+    const held = new Map<number, number>();
+    return rows.map((row) => {
+        const taken = new Set([...held].flatMap(([column, left]) => (left > 0 ? [column] : [])));
+        let column = 0;
+        const starts = row.map((cell) => {
+            while (taken.has(column)) column += 1;
+            const start = column;
+            const span = Math.max(1, cell.span);
+            const rowSpan = Math.max(1, cell.rowSpan ?? 1);
+            for (let index = 0; index < span; index += 1) {
+                if (rowSpan > 1) held.set(start + index, rowSpan);
+                taken.add(start + index);
+            }
+            column = start + span;
+            return start;
+        });
+        for (const [key, left] of held) held.set(key, left - 1);
+        return starts;
+    });
+}
+
+/**
  * The columns of a table whose body cells are all numbers, prices or measures ({@link isNumericCell}),
  * by index; empty and dash cells are ignored, cells spanning several columns never count, and a
  * column needs at least one number. Such a column is set tabular and end-aligned, its header too.
+ * Column indexes follow the table's real layout ({@link tableCellColumns}), `rowspan` included.
  */
 export function numericColumns(rows: readonly (readonly TableCellText[])[]): Set<number> {
     const verdict = new Map<number, boolean>();
-    for (const row of rows) {
-        let column = 0;
-        for (const cell of row) {
+    const columns = tableCellColumns(rows);
+    rows.forEach((row, rowIndex) => {
+        row.forEach((cell, cellIndex) => {
             if (!cell.header && cell.span === 1 && !NEUTRAL_CELL.test(cell.text)) {
+                const column = columns[rowIndex]![cellIndex]!;
                 verdict.set(column, (verdict.get(column) ?? true) && isNumericCell(cell.text));
             }
-            column += Math.max(1, cell.span);
-        }
-    }
+        });
+    });
     return new Set([...verdict].flatMap(([column, numeric]) => (numeric ? [column] : [])));
 }
 
@@ -489,25 +520,24 @@ class Renderer<P> {
     private rows(rows: readonly PostTableRow[] | undefined, key: string): ReactNode[] {
         const { classes } = this.props;
         const span = (cell: PostTableRow["content"][number]) => Math.max(1, cell.attrs?.colspan ?? 1);
-        const numeric = numericColumns(
-            (rows ?? []).map((row) =>
-                (row.content ?? []).map((cell) => ({
-                    header: cell.type === "tableHeader",
-                    text: flowText(cell.content),
-                    span: span(cell),
-                })),
-            ),
+        const cells = (rows ?? []).map((row) =>
+            (row.content ?? []).map((cell) => ({
+                header: cell.type === "tableHeader",
+                text: flowText(cell.content),
+                span: span(cell),
+                rowSpan: Math.max(1, cell.attrs?.rowspan ?? 1),
+            })),
         );
-        return (rows ?? []).map((row, rowIndex) => {
-            let column = 0;
-            return h(
+        const numeric = numericColumns(cells);
+        const columns = tableCellColumns(cells);
+        return (rows ?? []).map((row, rowIndex) =>
+            h(
                 "tr",
                 { key: `${key}.${rowIndex}` },
                 ...(row.content ?? []).map((cell, cellIndex) => {
                     const cellKey = `${key}.${rowIndex}.${cellIndex}`;
                     const header = cell.type === "tableHeader";
-                    const inNumeric = span(cell) === 1 && numeric.has(column);
-                    column += span(cell);
+                    const inNumeric = span(cell) === 1 && numeric.has(columns[rowIndex]![cellIndex]!);
                     return h(
                         header ? "th" : "td",
                         {
@@ -522,8 +552,8 @@ class Renderer<P> {
                         ...this.flow(cell.content, cellKey),
                     );
                 }),
-            );
-        });
+            ),
+        );
     }
 
     block(block: PostBlock, position: number): ReactNode {
