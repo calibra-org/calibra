@@ -54,6 +54,7 @@ export type PostMetaField =
     | "primary_category_id"
     | "category_ids"
     | "tag_ids"
+    | "related_post_ids"
     | "pinned"
     | "published_at";
 
@@ -73,6 +74,7 @@ export const LIVE_AFFECTING_CHANGES: ReadonlySet<PostLiveChange> = new Set<PostL
     "primary_category_id",
     "category_ids",
     "tag_ids",
+    "related_post_ids",
     "trash",
 ]);
 
@@ -286,6 +288,18 @@ export function tagNotFound(ctx: HttpContext | null, field = "tag_ids"): PageFie
         "E_POST_TAG_NOT_FOUND",
         field,
         message(ctx, "tag_not_found", "Choose a tag of this shop's blog."),
+    );
+}
+
+/**
+ * 422 on `related_post_ids`: the post itself, or an id that is not a post of this shop (another
+ * shop's post is indistinguishable from a missing one).
+ */
+export function relatedPostInvalid(ctx: HttpContext | null): PageFieldException {
+    return new PageFieldException(
+        "E_POST_RELATED_INVALID",
+        "related_post_ids",
+        message(ctx, "related_invalid", "Choose other posts of this shop's blog."),
     );
 }
 

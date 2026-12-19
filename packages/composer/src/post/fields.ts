@@ -33,6 +33,9 @@ export const MAX_CATEGORIES_PER_POST = 5;
 /** Tags one post may carry. */
 export const MAX_TAGS_PER_POST = 20;
 
+/** Posts an editor may pick to show under a post (the storefront fills the rest automatically). */
+export const MAX_RELATED_POSTS = 3;
+
 /** Pinned posts per shop (the `pins/reorder` cap too); the admin's pinned tab asks for this many. */
 export const MAX_PINNED_POSTS = 50;
 

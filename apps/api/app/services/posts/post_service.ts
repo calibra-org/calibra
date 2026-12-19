@@ -47,6 +47,7 @@ import {
     postTitleRequired,
     postTrashed,
     publishedAtInvalid,
+    relatedPostInvalid,
     tagNotFound,
     tooManyCategories,
     tooManyTags,
@@ -289,6 +290,33 @@ export async function taxonomyOf(postIds: readonly number[]): Promise<Map<number
     return out;
 }
 
+/** Each post's manual related posts, in display order (`position`). */
+export async function relatedOf(postIds: readonly number[]): Promise<Map<number, number[]>> {
+    const out = new Map<number, number[]>(postIds.map((id) => [id, []]));
+    if (postIds.length === 0) return out;
+    const rows = (await currentTrx()
+        .from("shop_post_related")
+        .where("tenant_id", tenant())
+        .whereIn("post_id", [...postIds])
+        .orderBy("position", "asc")
+        .orderBy("related_post_id", "asc")
+        .select("post_id", "related_post_id")) as Array<{ post_id: number | string; related_post_id: number | string }>;
+    for (const row of rows) out.get(Number(row.post_id))?.push(Number(row.related_post_id));
+    return out;
+}
+
+/** Replaces a post's manual related posts with `ids`, in that order. */
+async function writeRelated(postId: number, ids: readonly number[]): Promise<void> {
+    const trx = currentTrx();
+    await trx.from("shop_post_related").where("tenant_id", tenant()).where("post_id", postId).delete();
+    if (ids.length === 0) return;
+    await trx
+        .table("shop_post_related")
+        .insert(
+            ids.map((relatedId, position) => ({ tenant_id: tenant(), post_id: postId, related_post_id: relatedId, position })),
+        );
+}
+
 /** URLs of media rows of this shop by id. */
 export async function mediaUrls(ids: ReadonlyArray<number | null>): Promise<Map<number, string>> {
     const wanted = [...new Set(ids.filter((id): id is number => id !== null))];
@@ -458,6 +486,7 @@ export interface UpdatePostInput {
     primary_category_id?: number | null;
     category_ids?: number[];
     tag_ids?: number[];
+    related_post_ids?: number[];
     pinned?: boolean;
     published_at?: string;
 }
@@ -485,6 +514,7 @@ function translationMeta(row: ShopPostTranslation | undefined): TranslationMeta 
 export function postMetaSnapshot(
     post: ShopPost,
     taxonomy: { categoryIds: number[]; tagIds: number[] },
+    relatedIds: readonly number[] = [],
 ): Record<PostMetaField, unknown> {
     const fa = translationMeta(translationOf(post, "fa"));
     const en = translationOf(post, "en") ? translationMeta(translationOf(post, "en")) : null;
@@ -505,6 +535,7 @@ export function postMetaSnapshot(
         primary_category_id: id(post.primaryCategoryId),
         category_ids: taxonomy.categoryIds,
         tag_ids: taxonomy.tagIds,
+        related_post_ids: [...relatedIds],
         pinned: post.pinned,
         published_at: post.publishedAt?.toUTC().toISO() ?? null,
     };
@@ -535,7 +566,8 @@ export async function updatePostMeta(
     const changes = new Set<PostMetaField>();
     const postId = Number(post.id);
     const taxonomy = (await taxonomyOf([postId])).get(postId)!;
-    const before = postMetaSnapshot(post, taxonomy);
+    const related = (await relatedOf([postId])).get(postId) ?? [];
+    const before = postMetaSnapshot(post, taxonomy, related);
 
     let nextSlug: string | null = null;
     if (input.slug !== undefined) {
@@ -623,6 +655,14 @@ export async function updatePostMeta(
         changes.add("tag_ids");
     }
 
+    const nextRelated = input.related_post_ids ?? related;
+    const sameOrder = nextRelated.length === related.length && nextRelated.every((id, index) => id === related[index]);
+    if (!sameOrder) {
+        if (nextRelated.includes(postId)) throw relatedPostInvalid(ctx);
+        await assertRows("shop_posts", nextRelated, () => relatedPostInvalid(ctx));
+        changes.add("related_post_ids");
+    }
+
     if (input.pinned !== undefined && input.pinned !== post.pinned) {
         changes.add("pinned");
         if (input.pinned) {
@@ -687,6 +727,8 @@ export async function updatePostMeta(
         );
     }
 
+    if (changes.has("related_post_ids")) await writeRelated(postId, nextRelated);
+
     if (nextPublishedAt !== null) post.publishedAt = nextPublishedAt;
 
     if (changes.has("pinned")) {
@@ -698,10 +740,14 @@ export async function updatePostMeta(
     post.updatedAt = DateTime.utc();
     await post.save();
     await loadPostDetail(post);
-    const after = postMetaSnapshot(post, {
-        categoryIds: [...nextCategories].sort((a, b) => a - b),
-        tagIds: [...nextTags].sort((a, b) => a - b),
-    });
+    const after = postMetaSnapshot(
+        post,
+        {
+            categoryIds: [...nextCategories].sort((a, b) => a - b),
+            tagIds: [...nextTags].sort((a, b) => a - b),
+        },
+        nextRelated,
+    );
     return { changes, previousSlug, before, after };
 }
 
@@ -1118,6 +1164,8 @@ export async function duplicatePost(ctx: HttpContext | null, source: ShopPost, a
     }
     const taxonomy = (await taxonomyOf([Number(source.id)])).get(Number(source.id))!;
     await linkTaxonomy(Number(post.id), taxonomy.categoryIds, taxonomy.tagIds);
+    const related = (await relatedOf([Number(source.id)])).get(Number(source.id)) ?? [];
+    await writeRelated(Number(post.id), related);
     await loadPostDetail(post);
     return post;
 }

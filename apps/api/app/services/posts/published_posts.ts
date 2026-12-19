@@ -21,7 +21,7 @@ import ShopPostVersion from "#models/shop_post_version";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
 import { type ResolvedRefs, resolveRefs } from "#services/composer/ref_resolver";
 import { shopIdentity, storefrontUrlFor } from "#services/messaging/shop_urls";
-import { publicAuthorNames } from "#services/posts/post_service";
+import { publicAuthorNames, relatedOf } from "#services/posts/post_service";
 import { categoryTranslation, loadCategories, tagTranslation } from "#services/posts/post_taxonomy_service";
 import { loadTenantBranding } from "#services/storefront_branding_service";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
@@ -565,7 +565,10 @@ export async function loadPostList(query: PostListQuery, locale: string): Promis
     return value ?? null;
 }
 
-/** Cards for prev (older), next (newer) and related posts of `post` (live ones only, never itself). */
+/**
+ * Cards for prev (older), next (newer) and related posts of `post` (live ones only, never itself).
+ * Related: the editor's manual picks first, in their order, then the automatic rule fills the rest.
+ */
 async function neighbours(
     post: ShopPost,
     locale: Locale,
@@ -609,6 +612,14 @@ async function neighbours(
             .select("shop_posts.id")) as ShopPost[];
         for (const row of rows) picked.push(Number(row.id));
     };
+    const manual = (await relatedOf([id])).get(id) ?? [];
+    if (manual.length > 0) {
+        const live = (await liveQuery().whereIn("shop_posts.id", manual).select("shop_posts.id")) as ShopPost[];
+        const liveIds = new Set(live.map((row) => Number(row.id)));
+        for (const manualId of manual) {
+            if (picked.length < POSTS_RELATED_SIZE && liveIds.has(manualId)) picked.push(manualId);
+        }
+    }
     if (post.primaryCategoryId !== null) {
         await take(
             ordered(

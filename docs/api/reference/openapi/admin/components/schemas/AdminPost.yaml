@@ -1,13 +1,13 @@
 title: AdminPost
 description: >
     A post for the editor: the summary plus the draft body and its revision, the meta (excerpt, SEO,
-    focus keyword, cover alt, OG image), the author, old slugs, the live version's summary and the
-    shop's limit.
+    focus keyword, cover alt, OG image), the author, old slugs, the manual related posts, the live
+    version's summary and the shop's limit.
 allOf:
     - $ref: "./AdminPostSummary.yaml"
     - type: object
       required:
-          [document, revision, excerpt, seo, focus_keyword, cover_alt, og_image_id, og_image_url, author, old_slugs, live, limits]
+          [document, revision, excerpt, seo, focus_keyword, cover_alt, og_image_id, og_image_url, author, old_slugs, related_posts, live, limits]
       properties:
           document: { $ref: "../../../storefront/components/schemas/PostDocument.yaml" }
           revision: { type: integer, description: "The draft revision (optimistic concurrency for draft saves)." }
@@ -27,6 +27,13 @@ allOf:
               type: array
               description: Old slugs, newest first (each redirects to the post; at most 3).
               items: { type: string }
+          related_posts:
+              type: array
+              maxItems: 3
+              description: >
+                  The posts picked to show under this one, in display order. The storefront shows the
+                  live ones first, then fills the rest automatically.
+              items: { $ref: "./AdminPostRelated.yaml" }
           live:
               type: [object, "null"]
               description: The live version, when the post was ever published.

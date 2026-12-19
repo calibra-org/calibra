@@ -58,18 +58,35 @@ export function toAdminPostSummary(post: ShopPost, extra: PostSummaryExtra) {
     };
 }
 
+/** `AdminRelatedPost`: a manual related pick as the editor lists it. Needs `translations` loaded. */
+export function toAdminRelatedPost(post: ShopPost, coverUrl: string | null) {
+    return {
+        id: Number(post.id),
+        title: titleOf(post),
+        slug: post.slug,
+        cover_url: coverUrl,
+        display_status: post.displayStatus,
+    };
+}
+
+export type AdminRelatedPost = ReturnType<typeof toAdminRelatedPost>;
+
 function localeTexts(post: ShopPost, pick: (row: NonNullable<ReturnType<typeof translationOf>>) => string | null) {
     const fa = translationOf(post, "fa");
     const en = translationOf(post, "en");
     return { fa: fa ? pick(fa) : null, en: en ? pick(en) : null };
 }
 
-/** `AdminPost`: the summary plus the draft, meta, author, old slugs, live summary and the shop's limits. */
+/**
+ * `AdminPost`: the summary plus the draft, meta, author, old slugs, the manual related posts, live
+ * summary and the shop's limits.
+ */
 export function toAdminPost(
     post: ShopPost,
     extra: PostSummaryExtra & {
         ogImageUrl: string | null;
         oldSlugs: string[];
+        relatedPosts: AdminRelatedPost[];
         used: number;
         maxPosts: number;
     },
@@ -93,6 +110,7 @@ export function toAdminPost(
         og_image_url: extra.ogImageUrl,
         author: post.authorUserId === null ? null : { id: Number(post.authorUserId), name: extra.authorName ?? "" },
         old_slugs: extra.oldSlugs,
+        related_posts: extra.relatedPosts,
         live: live
             ? {
                   version_id: Number(live.id),

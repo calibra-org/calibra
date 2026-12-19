@@ -330,6 +330,34 @@ test.group("Storefront blog", (group) => {
         assert.isNull(oldest.prev);
     });
 
+    test("related: the editor's live picks come first in their order, then the automatic rule fills to three", async ({
+        client,
+        assert,
+    }) => {
+        const admin = await adminMember();
+        const ids: number[] = [];
+        for (const title of ["یک", "دو", "سه", "چهار", "پنج", "شش"]) ids.push(await livePost(client, admin, title));
+        await stagger(ids);
+        const hidden = ids[1]!;
+        await client
+            .post(`/api/v1/admin/posts/${hidden}/visibility`)
+            .loginAs(admin)
+            .json({ visible: false } as never);
+        await patchPost(client, admin, ids[5]!, { related_post_ids: [ids[0]!, hidden, ids[3]!] });
+        const related = async () =>
+            dataOf<{ related: Array<{ id: number }> }>(
+                (await get(client, `/api/v1/storefront/posts/${ids[5]}`)).body(),
+            ).related.map((card) => card.id);
+        const first = await related();
+        assert.lengthOf(first, 3);
+        assert.deepEqual(first.slice(0, 2), [ids[0], ids[3]], "live picks first, in order; the hidden pick is left out");
+        assert.notInclude(first, hidden);
+        assert.notInclude(first, ids[5]);
+
+        await patchPost(client, admin, ids[5]!, { related_post_ids: [ids[3]!, ids[0]!] });
+        assert.deepEqual((await related()).slice(0, 2), [ids[3], ids[0]], "a reorder busts the post's cached payload");
+    });
+
     test("busts: a republish refreshes the post and the lists but not the index; a rename, a hide and a taxonomy edit bust the index", async ({
         client,
         assert,

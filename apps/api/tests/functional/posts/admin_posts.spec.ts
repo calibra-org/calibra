@@ -467,6 +467,75 @@ test.group("Admin posts", (group) => {
         assert.equal(errorCode(never.body()), "E_POST_NEVER_PUBLISHED");
     });
 
+    test("related posts: set, reorder and clear; at most 3, never itself or another shop's; staff locked on live posts; duplicate copies them", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createOwner();
+        const staff = await staffMember();
+        const main = await createPostApi(client, owner, { title: { fa: "اصلی" } });
+        const a = await createPostApi(client, owner, { title: { fa: "الف" } });
+        const b = await createPostApi(client, owner, { title: { fa: "ب" } });
+        const c = await createPostApi(client, owner, { title: { fa: "ج" } });
+        const d = await createPostApi(client, owner, { title: { fa: "د" } });
+        const url = `/api/v1/admin/posts/${main.id}`;
+
+        const set = await patch(client, owner, url, { related_post_ids: [b.id, a.id] });
+        set.assertStatus(200);
+        set.assertAgainstApiSpec();
+        const picked = (body: unknown) =>
+            (body as { data: { related_posts: Array<{ id: number; title: { fa: string } }> } }).data.related_posts;
+        assert.deepEqual(
+            picked(set.body()).map((row) => row.id),
+            [b.id, a.id],
+        );
+        assert.equal(picked(set.body())[0]!.title.fa, "ب");
+        assert.equal(await postAuditCount("posts.update"), 1);
+
+        (await patch(client, owner, url, { related_post_ids: [b.id, a.id] })).assertStatus(200);
+        assert.equal(await postAuditCount("posts.update"), 1, "the same order: no audit row");
+
+        const reordered = await patch(client, owner, url, { related_post_ids: [a.id, b.id, c.id] });
+        assert.deepEqual(
+            picked(reordered.body()).map((row) => row.id),
+            [a.id, b.id, c.id],
+        );
+        assert.deepEqual(
+            picked((await get(client, owner, url)).body()).map((row) => row.id),
+            [a.id, b.id, c.id],
+            "the order is stored",
+        );
+
+        (await patch(client, owner, url, { related_post_ids: [a.id, b.id, c.id, d.id] })).assertStatus(422);
+        const self = await patch(client, owner, url, { related_post_ids: [main.id] });
+        self.assertStatus(422);
+        assert.equal(errorCode(self.body()), "E_POST_RELATED_INVALID");
+        const foreign = await patch(client, owner, url, { related_post_ids: [await insertForeignPost()] });
+        foreign.assertStatus(422);
+        assert.equal(errorCode(foreign.body()), "E_POST_RELATED_INVALID");
+
+        const copy = await post(client, owner, `${url}/duplicate`);
+        copy.assertStatus(201);
+        assert.deepEqual(
+            picked(copy.body()).map((row) => row.id),
+            [a.id, b.id, c.id],
+        );
+
+        (await patch(client, staff, url, { related_post_ids: [c.id] })).assertStatus(200);
+        await markPostPublished(main.id);
+        const locked = await patch(client, staff, url, { related_post_ids: [] });
+        locked.assertStatus(403);
+        assert.equal(errorCode(locked.body()), "E_FORBIDDEN_CAPABILITY");
+
+        const cleared = await patch(client, owner, url, { related_post_ids: [] });
+        assert.deepEqual(picked(cleared.body()), []);
+
+        await patch(client, owner, url, { related_post_ids: [d.id] });
+        await del(client, owner, `/api/v1/admin/posts/${d.id}`).then((res) => res.assertStatus(204));
+        (await del(client, owner, `/api/v1/admin/posts/${d.id}/permanent`)).assertStatus(204);
+        assert.deepEqual(picked((await get(client, owner, url)).body()), [], "a permanent delete drops the pick");
+    });
+
     test("pins: two concurrent pins at 49 pinned posts never pass the cap of 50", async ({ client, assert }) => {
         const admin = await adminMember();
         const first = await createPostApi(client, admin, { title: { fa: "یکم" } });

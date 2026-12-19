@@ -4711,6 +4711,19 @@ export class ShopPostCategoryTranslationSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class ShopPostRelatedSchema extends BaseModel {
+  static $columns = ['position', 'postId', 'relatedPostId', 'tenantId'] as const
+  $columns = ShopPostRelatedSchema.$columns
+  @column()
+  declare position: number
+  @column({ isPrimary: true })
+  declare postId: bigint | number
+  @column()
+  declare relatedPostId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+}
+
 export class ShopPostSlugSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'postId', 'slug', 'tenantId'] as const
   $columns = ShopPostSlugSchema.$columns

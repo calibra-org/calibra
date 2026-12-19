@@ -18,8 +18,8 @@ export type PostDisplayStatus = "draft" | "published" | "hidden" | "scheduled" |
 /**
  * A blog post «نوشته». Its body is a `PostDocument` (`@raayti/composer/post`): the private `draft`,
  * versioned in `shop_post_versions` with its title. The draft title, excerpt and SEO live per locale
- * in `shop_post_translations`; every slug it has had lives in `shop_post_slugs`; categories and tags
- * are live meta through the link tables.
+ * in `shop_post_translations`; every slug it has had lives in `shop_post_slugs`; categories, tags
+ * and the manual related posts are live meta through the link tables.
  */
 export default class ShopPost extends ShopPostSchema {
     static table = "shop_posts";
@@ -66,6 +66,17 @@ export default class ShopPost extends ShopPostSchema {
         pivotRelatedForeignKey: "tag_id",
     })
     declare tags: ManyToMany<typeof ShopPostTag>;
+
+    /** The editor's manual related posts (`shop_post_related`); order them by the pivot's `position`. */
+    @manyToMany(() => ShopPost, {
+        pivotTable: "shop_post_related",
+        localKey: "id",
+        pivotForeignKey: "post_id",
+        relatedKey: "id",
+        pivotRelatedForeignKey: "related_post_id",
+        pivotColumns: ["position"],
+    })
+    declare relatedPosts: ManyToMany<typeof ShopPost>;
 
     /** Shoppers can open it: visible, published once, not in the trash. */
     get isLive(): boolean {

@@ -587,6 +587,7 @@
         "category_limit": "A shop can have at most {max} post categories.",
         "category_referenced": "Other parts of your store still link to this category. Remove those links first.",
         "category_slug_taken": "Another category uses this address (now or before). Choose another one.",
+        "related_invalid": "Choose other posts of this shop's blog.",
         "tag_not_found": "Choose a tag of this shop's blog.",
         "tag_limit": "A shop can have at most {max} post tags.",
         "tag_slug_taken": "Another tag uses this address. Choose another one.",

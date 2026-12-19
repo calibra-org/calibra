@@ -15072,8 +15072,19 @@ export interface components {
             };
         };
         /**
+         * AdminPostRelated
+         * @description A post the editor picked to show under another post (manual related posts).
+         */
+        AdminPostRelated: {
+            id: number;
+            title: components["schemas"]["ComposerLocalizedText"];
+            slug: string;
+            cover_url: string | null;
+            display_status: components["schemas"]["AdminPostDisplayStatus"];
+        };
+        /**
          * AdminPost
-         * @description A post for the editor: the summary plus the draft body and its revision, the meta (excerpt, SEO, focus keyword, cover alt, OG image), the author, old slugs, the live version's summary and the shop's limit.
+         * @description A post for the editor: the summary plus the draft body and its revision, the meta (excerpt, SEO, focus keyword, cover alt, OG image), the author, old slugs, the manual related posts, the live version's summary and the shop's limit.
          */
         AdminPost: components["schemas"]["AdminPostSummary"] & {
             document: components["schemas"]["PostDocument"];
@@ -15091,6 +15102,8 @@ export interface components {
             } | null;
             /** @description Old slugs, newest first (each redirects to the post; at most 3). */
             old_slugs: string[];
+            /** @description The posts picked to show under this one, in display order. The storefront shows the live ones first, then fills the rest automatically. */
+            related_posts: components["schemas"]["AdminPostRelated"][];
             /** @description The live version, when the post was ever published. */
             live: {
                 version_id: number;
@@ -15230,6 +15243,8 @@ export interface components {
             primary_category_id?: number | null;
             category_ids?: number[];
             tag_ids?: number[];
+            /** @description Posts to show under this one, in display order (replaces the list; `[]` clears it). Other posts of this shop only (422 `E_POST_RELATED_INVALID`). */
+            related_post_ids?: number[];
             /** @description A newly pinned post goes last; at most 50 (422 `E_POSTS_PIN_LIMIT`). */
             pinned?: boolean;
             /**

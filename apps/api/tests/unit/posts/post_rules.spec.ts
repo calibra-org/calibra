@@ -19,6 +19,7 @@ const LIVE_FIELDS: PostLiveChange[] = [
     "primary_category_id",
     "category_ids",
     "tag_ids",
+    "related_post_ids",
     "trash",
 ];
 

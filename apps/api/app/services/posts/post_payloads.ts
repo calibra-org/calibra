@@ -1,9 +1,10 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
-import type ShopPost from "#models/shop_post";
+import ShopPost from "#models/shop_post";
 import { MAX_SHOP_POSTS } from "#services/posts/post_rules";
-import { authorNames, mediaUrls, oldSlugsOf, postCount, taxonomyOf } from "#services/posts/post_service";
-import { toAdminPost, toAdminPostSummary } from "#transformers/posts_transformer";
+import { authorNames, mediaUrls, oldSlugsOf, postCount, relatedOf, taxonomyOf } from "#services/posts/post_service";
+import { currentTenantId } from "#services/tenant_context";
+import { type AdminRelatedPost, toAdminPost, toAdminPostSummary, toAdminRelatedPost } from "#transformers/posts_transformer";
 
 /**
  * The admin Posts payloads with what the post rows alone do not hold (taxonomy ids, media URLs, the
@@ -44,6 +45,21 @@ export async function adminPostSummaries(posts: ShopPost[], audience: PostPayloa
     });
 }
 
+/** The manual related posts of a post, in display order (a pick that no longer resolves is left out). */
+async function relatedPostsOf(postId: number): Promise<AdminRelatedPost[]> {
+    const ids = (await relatedOf([postId])).get(postId) ?? [];
+    if (ids.length === 0) return [];
+    const rows = await ShopPost.query().where("tenant_id", String(currentTenantId())).whereIn("id", ids).preload("translations");
+    const covers = await mediaUrls(rows.map((row) => (row.coverMediaId === null ? null : Number(row.coverMediaId))));
+    const byId = new Map(rows.map((row) => [Number(row.id), row]));
+    return ids.flatMap((id) => {
+        const row = byId.get(id);
+        if (!row) return [];
+        const cover = row.coverMediaId === null ? null : (covers.get(Number(row.coverMediaId)) ?? null);
+        return [toAdminRelatedPost(row, cover)];
+    });
+}
+
 /** `AdminPost` (needs `loadPostDetail`). */
 export async function adminPostDetail(post: ShopPost, audience: PostPayloadAudience = {}) {
     const postId = Number(post.id);
@@ -55,12 +71,14 @@ export async function adminPostDetail(post: ShopPost, audience: PostPayloadAudie
     const names = await namesFor([authorId], audience);
     const oldSlugs = await oldSlugsOf(post);
     const used = await postCount();
+    const relatedPosts = await relatedPostsOf(postId);
     return toAdminPost(post, {
         ...(taxonomy.get(postId) ?? { categoryIds: [], tagIds: [] }),
         coverUrl: coverId === null ? null : (urls.get(coverId) ?? null),
         ogImageUrl: ogId === null ? null : (urls.get(ogId) ?? null),
         authorName: authorId === null ? null : (names.get(authorId) ?? null),
         oldSlugs,
+        relatedPosts,
         used,
         maxPosts: MAX_SHOP_POSTS,
     });

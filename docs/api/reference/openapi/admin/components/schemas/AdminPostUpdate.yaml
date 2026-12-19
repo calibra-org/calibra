@@ -44,6 +44,14 @@ properties:
     primary_category_id: { type: [integer, "null"] }
     category_ids: { type: array, maxItems: 5, uniqueItems: true, items: { type: integer } }
     tag_ids: { type: array, maxItems: 20, uniqueItems: true, items: { type: integer } }
+    related_post_ids:
+        type: array
+        maxItems: 3
+        uniqueItems: true
+        items: { type: integer }
+        description: >
+            Posts to show under this one, in display order (replaces the list; `[]` clears it). Other
+            posts of this shop only (422 `E_POST_RELATED_INVALID`).
     pinned: { type: boolean, description: "A newly pinned post goes last; at most 50 (422 `E_POSTS_PIN_LIMIT`)." }
     published_at:
         type: string

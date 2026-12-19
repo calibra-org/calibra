@@ -1,6 +1,7 @@
 import {
     MAX_CATEGORIES_PER_POST,
     MAX_PINNED_POSTS,
+    MAX_RELATED_POSTS,
     MAX_TAGS_PER_POST,
     POST_BULK_MAX,
     POST_FIELD_MAX,
@@ -37,6 +38,7 @@ export const adminPostsListValidator = adminPostsView.compileStrict({
 
 const categoryIds = vine.array(id()).maxLength(MAX_CATEGORIES_PER_POST).distinct();
 const tagIds = vine.array(id()).maxLength(MAX_TAGS_PER_POST).distinct();
+const relatedPostIds = vine.array(id()).maxLength(MAX_RELATED_POSTS).distinct();
 
 /** `POST /admin/posts` (`AdminPostCreate`). */
 export const createPostValidator = vine.compile(
@@ -78,6 +80,8 @@ export const updatePostValidator = vine.compile(
         primary_category_id: id().optional().nullable(),
         category_ids: categoryIds.clone().optional(),
         tag_ids: tagIds.clone().optional(),
+        /** Manual related posts, in display order (same shop, never the post itself; checked in the service). */
+        related_post_ids: relatedPostIds.clone().optional(),
         pinned: vine.boolean().optional(),
         /** The first-publish date of a published post: an ISO instant, now or earlier (checked in the service). */
         published_at: vine.string().trim().maxLength(40).optional(),

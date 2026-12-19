@@ -1,0 +1,10 @@
+title: AdminPostRelated
+type: object
+description: A post the editor picked to show under another post (manual related posts).
+required: [id, title, slug, cover_url, display_status]
+properties:
+    id: { type: integer }
+    title: { $ref: "../../../storefront/components/schemas/ComposerLocalizedText.yaml" }
+    slug: { type: string }
+    cover_url: { type: [string, "null"] }
+    display_status: { $ref: "./AdminPostDisplayStatus.yaml" }
