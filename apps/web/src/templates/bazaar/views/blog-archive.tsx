@@ -93,7 +93,8 @@ export function BlogArchiveView(
         ...(pageLabel ? [{ label: title, href: archiveHref(kind, archive.slug, 1) }, { label: pageLabel }] : [{ label: title }]),
     ];
     const empty = list.data.length === 0;
-    const lead = kind === "category" && page === 1 && list.data.length > 1 ? list.data[0]! : null;
+    /** A category's first page leads with its newest post; an archive of one post shows it as that lead too, never a lone grid card. */
+    const lead = page === 1 && (list.data.length === 1 || (kind === "category" && list.data.length > 1)) ? list.data[0]! : null;
     const grid = lead ? list.data.slice(1) : list.data;
     const count = archive.post_count > 0 ? t("archive.postCount", { count: formatNumber(archive.post_count, locale) }) : null;
     const name =
