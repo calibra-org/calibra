@@ -32,7 +32,7 @@ export function OrderCounters({ counts, className }: { counts: OrderTabCounts | 
     const t = useTranslations("accountOrders");
     const locale = useLocale();
     return (
-        <ul className={cn("grid grid-cols-4 divide-x divide-divider rtl:divide-x-reverse", className)}>
+        <ul className={cn("grid grid-cols-4 divide-x divide-divider", className)}>
             {ORDER_TABS.map((tab) => {
                 const Icon = ORDER_TAB_ICONS[tab];
                 const count = counts?.[tab];
