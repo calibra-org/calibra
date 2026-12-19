@@ -341,7 +341,7 @@ export function MediaPickerBody({ mode, value, onOpenChange, onSelect, accept = 
                     {...dropHandlers}
                 >
                     {reviewing ? (
-                        <div className="flex min-h-11 shrink-0 items-center gap-2 px-3 pt-3">
+                        <div className="flex min-h-11 shrink-0 items-center gap-2 border-border-subtle border-b px-3 py-3">
                             <Button type="button" variant="ghost" size="sm" onClick={() => setReviewing(false)}>
                                 <ArrowStart aria-hidden="true" />
                                 <span className="max-sm:sr-only">{t("back")}</span>
@@ -362,7 +362,7 @@ export function MediaPickerBody({ mode, value, onOpenChange, onSelect, accept = 
                             ) : null}
                         </div>
                     ) : (
-                        <div className="flex shrink-0 flex-col gap-2 px-3 pt-3">
+                        <div className="flex shrink-0 flex-col gap-2 border-border-subtle border-b px-3 py-3">
                             <MediaToolbar
                                 search={search}
                                 onSearchChange={setSearch}
