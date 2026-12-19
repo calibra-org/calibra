@@ -42,6 +42,7 @@ const post = (over: Partial<SeoPost> = {}): SeoPost => ({
         { id: 2, slug: "battery", name: "باتری" },
     ],
     word_count: 640,
+    comment_count: 0,
     ...over,
 });
 
@@ -141,6 +142,19 @@ describe("post share images", () => {
 });
 
 describe("blog JSON-LD", () => {
+    it("counts the post's public comments", () => {
+        const [posting] = postStructuredData({
+            post: post({ comment_count: 7 }),
+            locale: "fa",
+            baseUrl: BASE,
+            shopName: "ولتا",
+            shopLogo: null,
+            labels,
+            images: [],
+        });
+        assert.equal(posting!.commentCount, 7);
+    });
+
     it("describes a post as a BlogPosting with a breadcrumb through the blog", () => {
         const [posting, crumbs] = postStructuredData({
             post: post(),
@@ -166,6 +180,7 @@ describe("blog JSON-LD", () => {
             logo: { "@type": "ImageObject", url: "https://cdn/logo.png" },
         });
         assert.equal(posting!.mentions, undefined, "no products named, no mentions");
+        assert.equal(posting!.commentCount, undefined, "no public comments, no count");
         assert.equal(crumbs!["@type"], "BreadcrumbList");
         const items = crumbs!.itemListElement as Array<{ name: string; item: string }>;
         assert.deepEqual(

@@ -14,6 +14,7 @@ import { encodedHref, routes } from "#/lib/routes";
 import { QuickPicks } from "../blog/body/blocks";
 import { BazaarPostBody } from "../blog/body/post-body";
 import { PostCard } from "../blog/post-card";
+import { type CommentsCopy, PostComments } from "../blog/post-comments";
 import { PostCover } from "../blog/post-cover";
 import { PostHeader } from "../blog/post-header";
 import { PostNav } from "../blog/post-nav";
@@ -52,8 +53,8 @@ function AsideBox({ title, id, children }: { title: string; id: string; children
  * (the writer's marker block when there is one, otherwise under the cover) and the related posts
  * follow the article as cards. A guide with two picks or more opens with the picks summary after its
  * lede. The end matter: tags, the products the post names, sharing and the RSS line; then the
- * previous / next posts. An English URL of a post written only in Persian shows it in a
- * `lang="fa" dir="rtl"` region. `preview` is the admin's draft preview: a notice instead of the
+ * comments (read in the browser, so the shell stays cached); then the previous / next posts. An
+ * English URL of a post written only in Persian shows it in a `lang="fa" dir="rtl"` region. `preview` is the admin's draft preview: a notice instead of the
  * JSON-LD and the share controls.
  */
 export function PostView({
@@ -156,6 +157,7 @@ export function PostView({
                             post={post}
                             brand={shell.brand}
                             share={preview ? undefined : <PostShareTrigger url={url} title={post.title} />}
+                            withComments={!preview}
                         />
                         {post.cover ? (
                             <div className="mt-6">
@@ -192,6 +194,17 @@ export function PostView({
                                 </p>
                             ) : null}
                         </div>
+                        {preview ? null : (
+                            <div className="mt-10">
+                                <PostComments
+                                    postId={post.id}
+                                    enabled={post.comments_enabled}
+                                    initialCount={post.comment_count}
+                                    copy={t.raw("comments") as CommentsCopy}
+                                    shopName={shell.brand.name}
+                                />
+                            </div>
+                        )}
                     </article>
                     {aside ? (
                         <aside

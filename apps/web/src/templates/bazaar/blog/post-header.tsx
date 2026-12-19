@@ -50,9 +50,20 @@ function BylineAvatar({ kind, name, brand }: { kind: "person" | "shop"; name: st
  * A post's head on the reading axis: the category as an ink kicker (with a quiet «به‌روز شده» when
  * the content changed more than a day after publishing), the title, the excerpt as a standfirst, and
  * the byline row between two hairlines: the avatar, the public byline (a login name or role word
- * reads as the shop's editorial desk), the date and reading time, and the share button at the end.
+ * reads as the shop's editorial desk), the date, reading time and comment count, and the share button at the end.
  */
-export function PostHeader({ post, brand, share }: { post: StorefrontPost; brand: ShopBrand; share?: ReactNode }) {
+export function PostHeader({
+    post,
+    brand,
+    share,
+    withComments = false,
+}: {
+    post: StorefrontPost;
+    brand: ShopBrand;
+    share?: ReactNode;
+    /** Show the comment count link (not in the draft preview, nor on a closed post with none). */
+    withComments?: boolean;
+}) {
     const t = useTranslations("bazaar.blog");
     const locale = useLocale();
     const byline = publicByline(post.author_name, brand.name);
@@ -95,7 +106,13 @@ export function PostHeader({ post, brand, share }: { post: StorefrontPost; brand
                     <p className="truncate text-[0.9375rem] leading-6 font-bold text-foreground">
                         {byline.kind === "shop" ? t("shopByline", { shop: byline.name }) : byline.name}
                     </p>
-                    <PostMeta publishedAt={post.published_at} minutes={post.reading_minutes} />
+                    <PostMeta
+                        publishedAt={post.published_at}
+                        minutes={post.reading_minutes}
+                        comments={
+                            withComments && (post.comments_enabled || post.comment_count > 0) ? post.comment_count : undefined
+                        }
+                    />
                 </div>
                 {share ? <div className="ms-auto shrink-0">{share}</div> : null}
             </div>
