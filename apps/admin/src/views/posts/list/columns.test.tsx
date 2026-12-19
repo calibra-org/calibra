@@ -12,6 +12,11 @@ vi.mock("#/lib/i18n/navigation", () => ({
     ),
 }));
 
+vi.mock("next-intl", () => ({
+    useTranslations: () => (key: string) => key,
+    useLocale: () => "en",
+}));
+
 const { buildPostColumns } = await import("./columns");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -37,7 +42,17 @@ afterEach(() => {
 });
 
 const row = (overrides: Partial<AdminPostSummary> = {}) =>
-    ({ id: 5, slug: "guide", display_status: "published", deleted_at: null, pinned: false, ...overrides }) as AdminPostSummary;
+    ({
+        id: 5,
+        slug: "guide",
+        display_status: "published",
+        deleted_at: null,
+        pinned: false,
+        reading_minutes: 4,
+        scheduled_publish_at: null,
+        readiness: { passed: 6, total: 6, missing: [] },
+        ...overrides,
+    }) as AdminPostSummary;
 
 function columnsWith(onPreview = vi.fn(), storefrontUrl: (row: AdminPostSummary) => string | null = () => null) {
     return buildPostColumns({
@@ -51,6 +66,8 @@ function columnsWith(onPreview = vi.fn(), storefrontUrl: (row: AdminPostSummary)
         canPublish: true,
         categoryName: () => undefined,
         storefrontUrl,
+        addressUrl: (post) => `https://shop.example/blog/${post.slug}`,
+        authorAvatar: () => null,
         onPreview,
         onDuplicate: vi.fn(),
         onPin: vi.fn(),
@@ -115,12 +132,78 @@ describe("the posts author column", () => {
         return container.textContent;
     };
 
-    it("shows the row's own author name, for staff too (no team list needed)", () => {
-        expect(renderAuthor(row({ author_user_id: 3, author_name: "سارا" }))).toBe("سارا");
+    it("shows the row's own author name beside an initials avatar, for staff too (no team list needed)", () => {
+        expect(renderAuthor(row({ author_user_id: 3, author_name: "سارا" }))).toMatch(/سارا$/);
+        expect(container.querySelector("bdi")?.textContent).toBe("سارا");
     });
 
     it("is blank without an author or a name", () => {
         expect(renderAuthor(row({ author_user_id: null, author_name: null }))).toBe("");
         expect(renderAuthor(row({ author_user_id: 3, author_name: "" }))).toBe("");
+    });
+});
+
+function renderCell(columnId: string, post: AdminPostSummary) {
+    const column = columnsWith(vi.fn(), (target) =>
+        target.display_status === "published" ? "https://shop.example/blog/guide" : null,
+    ).find((candidate) => candidate.id === columnId)!;
+    const Cell = column.cell as (props: { row: { original: AdminPostSummary } }) => ReactNode;
+    act(() => root.render(<>{Cell({ row: { original: post } })}</>));
+}
+
+describe("the posts readiness column", () => {
+    it("fills one cell per passing check and names the meter's count", () => {
+        renderCell("readiness", row({ readiness: { passed: 4, total: 6, missing: ["noCategory", "noCover"] } }));
+        const meter = container.querySelector<HTMLElement>("[data-testid=post-row-readiness]")!;
+        expect(meter.dataset.passed).toBe("4");
+        expect(meter.getAttribute("aria-label")).toBe("readiness.summary");
+        expect(meter.querySelectorAll(".bg-success")).toHaveLength(4);
+        expect(meter.querySelectorAll(".bg-border")).toHaveLength(2);
+    });
+
+    it("is hidden by default and lists the failing checks in the meter's order", async () => {
+        const { readinessMissing } = await import("./columns");
+        expect(readinessMissing(row({ readiness: { passed: 4, total: 6, missing: ["noCategory", "noCover"] } }))).toEqual([
+            "noCover",
+            "noCategory",
+        ]);
+    });
+});
+
+describe("the posts reading-time column", () => {
+    it("shows the live version's minutes, or a dash before the first publish", () => {
+        renderCell("reading", row({ reading_minutes: 4 }));
+        expect(container.textContent).toBe("table.readingMinutes");
+        renderCell("reading", row({ reading_minutes: null, display_status: "draft" }));
+        expect(container.textContent).toBe("—");
+    });
+});
+
+describe("the posts row quick actions", () => {
+    it("offers preview, view on store and copy on a live row", () => {
+        renderCell("actions", row());
+        expect(item("post-row-quick-preview")).not.toBeNull();
+        expect(item("post-row-quick-view")?.getAttribute("href")).toBe("https://shop.example/blog/guide");
+        expect(item("post-row-quick-copy")).not.toBeNull();
+    });
+
+    it("drops view on store on a draft and shows nothing in the trash", () => {
+        renderCell("actions", row({ display_status: "draft" }));
+        expect(item("post-row-quick-preview")).not.toBeNull();
+        expect(item("post-row-quick-view")).toBeNull();
+        renderCell("actions", row({ display_status: "trashed", deleted_at: "2026-12-01T00:00:00Z" }));
+        expect(item("post-row-quick")).toBeNull();
+    });
+});
+
+describe("the posts status column", () => {
+    it("adds how soon a scheduled post goes live", () => {
+        renderCell(
+            "status",
+            row({ display_status: "scheduled", scheduled_publish_at: new Date(Date.now() + 2 * 86_400_000).toISOString() }),
+        );
+        expect(item("post-row-scheduled-in")?.textContent).toMatch(/2 days|in 2/);
+        renderCell("status", row());
+        expect(item("post-row-scheduled-in")).toBeNull();
     });
 });

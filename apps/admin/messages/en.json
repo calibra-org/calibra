@@ -8759,7 +8759,11 @@
             "published": "Published",
             "updated": "Updated",
             "actions": "Actions",
-            "actionsFor": "Actions for “{title}”"
+            "actionsFor": "Actions for “{title}”",
+            "reading": "Reading time",
+            "readingMinutes": "{count} min",
+            "readingNone": "Not published yet",
+            "readiness": "Readiness"
         },
         "filters": {
             "category": "Category",
@@ -8776,7 +8780,8 @@
             "unpin": "Unpin",
             "trash": "Move to trash",
             "restore": "Restore",
-            "deletePermanently": "Delete permanently"
+            "deletePermanently": "Delete permanently",
+            "copyAddress": "Copy address"
         },
         "sort": {
             "asc": "Ascending",
@@ -8872,7 +8877,15 @@
             "filteredTitle": "No posts found.",
             "filteredBody": "Try another search, filter or tab.",
             "trashTitle": "The trash is empty",
-            "trashBody": "Posts you move to the trash stay here until you restore or delete them permanently."
+            "trashBody": "Posts you move to the trash stay here until you restore or delete them permanently.",
+            "draftTitle": "No drafts",
+            "draftBody": "Posts you have not published yet wait here until they are ready.",
+            "scheduledTitle": "No scheduled posts",
+            "scheduledBody": "Pick a publish time in a post's publish dialog to schedule it.",
+            "publishedTitle": "Nothing published yet",
+            "publishedBody": "Published posts show on the shop's blog.",
+            "hiddenTitle": "No hidden posts",
+            "hiddenBody": "Posts you hide from the shop show up here."
         },
         "dialogs": {
             "trashTitle": "Move “{title}” to the trash?",
@@ -8894,7 +8907,8 @@
             "deleteFailed": "Couldn't delete the post",
             "pinned": "Post pinned",
             "unpinned": "Post unpinned",
-            "pinFailed": "The pin didn't change"
+            "pinFailed": "The pin didn't change",
+            "addressCopied": "Address copied"
         },
         "errorTitle": "Couldn't load posts.",
         "errorRetry": "Try again",
@@ -8910,6 +8924,18 @@
                 "reserved": "The blog itself uses this address (like page or category). Choose another one.",
                 "taken": "Another post uses this address.",
                 "history": "Another post used this address before and it still redirects there."
+            }
+        },
+        "readiness": {
+            "summary": "{passed} of {total}",
+            "allGood": "Everything is ready to publish",
+            "items": {
+                "noCover": "No featured image",
+                "shortExcerpt": "Short excerpt",
+                "noCategory": "No category",
+                "noSeoDescription": "No search description",
+                "imagesWithoutAlt": "Images without alt text",
+                "headingOrder": "Headings out of order"
             }
         }
     },

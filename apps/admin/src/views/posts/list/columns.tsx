@@ -1,11 +1,13 @@
 "use client";
 
+import { READINESS_CHECKS } from "@raayti/composer/post";
 import type { Locale } from "@raayti/shared/i18n";
 
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef } from "#/components/ui/data-grid";
 import { DataGridCellDate, DataGridCellEntity, DataGridCellImage } from "#/components/ui/data-grid/cells";
+import { useCopyToClipboard } from "#/components/ui/data-grid/cells/copy-button";
 import { DataTableColumnHeader } from "#/components/ui/data-grid/data-table-column-header";
 import type { SortState } from "#/components/ui/data-grid/types";
 import {
@@ -15,7 +17,22 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { ArchiveRestore, CopyPlus, Eye, ExternalLink, FileText, MoreHorizontal, Pencil, Pin, PinOff, Trash2 } from "#/icons";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
+import { UserAvatar, type UserAvatarImage } from "#/components/UserAvatar";
+import {
+    ArchiveRestore,
+    Copy,
+    CopyPlus,
+    Eye,
+    ExternalLink,
+    FileText,
+    MoreHorizontal,
+    Pencil,
+    Pin,
+    PinOff,
+    Trash2,
+} from "#/icons";
+import { formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { isLiveAffecting, postPath, postTitle, restoresLive } from "#/lib/posts/post-helpers";
 import type { AdminPostSummary } from "#/lib/queries/posts";
@@ -37,6 +54,10 @@ export interface PostColumnContext {
     categoryName: (id: number) => string | undefined;
     /** The post's live address on the shop, or `null` (not published, or no usable storefront origin). */
     storefrontUrl: (row: AdminPostSummary) => string | null;
+    /** The post's full address on the shop whether or not it is live yet, or `null` with no storefront origin. */
+    addressUrl: (row: AdminPostSummary) => string | null;
+    /** The author's photo, when the team list is loaded (admins only); initials otherwise. */
+    authorAvatar: (authorId: number) => UserAvatarImage | null | undefined;
     /** Opens the storefront preview of the row's draft in a new tab (a fresh link each time). */
     onPreview: (row: AdminPostSummary) => void;
     onDuplicate: (row: AdminPostSummary) => void;
@@ -54,12 +75,19 @@ export function categoryLabels(row: AdminPostSummary, categoryName: (id: number)
     return ids.map(categoryName).filter((name): name is string => name !== undefined && name !== "");
 }
 
+/** The readiness labels a row's meter names, in the meter's order. */
+export function readinessMissing(row: AdminPostSummary): AdminPostSummary["readiness"]["missing"] {
+    const missing = new Set(row.readiness.missing);
+    return READINESS_CHECKS.filter((code) => missing.has(code));
+}
+
 /**
  * The Posts list columns (blog spec §5.2): the selection checkbox, the cover thumbnail with the
- * title over its `/blog/…` address, the display status (scheduled time, unpublished-changes dot),
- * the categories (the first, then «+n»), the author, when it was first published and last updated,
- * and the row menu. Rows are one fixed height. There is no order column: the pin order is set by
- * dragging in the pinned tab.
+ * title over its `/blog/…` address, the display status (a scheduled post adds how soon), the
+ * categories (the first, then «+n»), the reading time, the author with their avatar, the draft's
+ * publish readiness (hidden by default), when it was first published and last updated, and the
+ * row's quick actions (on hover or focus) before its menu. Rows are one fixed height. There is no
+ * order column: the pin order is set by dragging in the pinned tab.
  */
 export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSummary>[] {
     const { locale, t } = ctx;
@@ -123,13 +151,23 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
             id: "status",
             header: t("table.status"),
             size: 160,
-            cell: ({ row }) => (
-                <PostStatus
-                    status={row.original.display_status}
-                    unpublished={row.original.has_unpublished_changes}
-                    scheduledAt={row.original.scheduled_publish_at}
-                />
-            ),
+            cell: ({ row }) => {
+                const at = row.original.display_status === "scheduled" ? row.original.scheduled_publish_at : null;
+                return (
+                    <span className="flex min-w-0 flex-col items-start">
+                        <PostStatus
+                            status={row.original.display_status}
+                            unpublished={row.original.has_unpublished_changes}
+                            scheduledAt={row.original.scheduled_publish_at}
+                        />
+                        {at === null ? null : (
+                            <span className="truncate text-meta text-muted-foreground" data-testid="post-row-scheduled-in">
+                                {formatRelativeTime(at, locale)}
+                            </span>
+                        )}
+                    </span>
+                );
+            },
         },
         {
             id: "categories",
@@ -153,17 +191,49 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
             },
         },
         {
+            id: "reading",
+            header: t("table.reading"),
+            size: 120,
+            cell: ({ row }) =>
+                row.original.reading_minutes === null ? (
+                    <span className="text-muted-foreground" aria-label={t("table.readingNone")}>
+                        —
+                    </span>
+                ) : (
+                    <span className="tabular-nums">
+                        {t("table.readingMinutes", { count: formatNumber(row.original.reading_minutes, locale) })}
+                    </span>
+                ),
+        },
+        {
             id: "author",
             header: t("table.author"),
-            size: 160,
+            size: 170,
             cell: ({ row }) => {
                 const name = row.original.author_name;
-                return !name ? null : (
-                    <span className="block truncate" title={name}>
-                        <bdi>{name}</bdi>
+                const id = row.original.author_user_id;
+                return !name || id === null ? null : (
+                    <span className="flex min-w-0 items-center gap-2" title={name}>
+                        <UserAvatar
+                            image={ctx.authorAvatar(id)}
+                            displayName={name}
+                            email=""
+                            px={20}
+                            letters={1}
+                            className="size-5 shrink-0 text-[0.625rem]"
+                        />
+                        <span className="truncate">
+                            <bdi>{name}</bdi>
+                        </span>
                     </span>
                 );
             },
+        },
+        {
+            id: "readiness",
+            header: t("table.readiness"),
+            size: 120,
+            cell: ({ row }) => <ReadinessCell row={row.original} t={t} locale={locale} />,
         },
         {
             id: "published",
@@ -184,12 +254,131 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
         {
             id: "actions",
             header: () => <span className="sr-only">{t("table.actions")}</span>,
-            cell: ({ row }) => <RowMenu row={row.original} ctx={ctx} title={title(row.original)} />,
+            cell: ({ row }) => (
+                <div className="flex items-center justify-end gap-0.5">
+                    <QuickActions row={row.original} ctx={ctx} />
+                    <RowMenu row={row.original} ctx={ctx} title={title(row.original)} />
+                </div>
+            ),
             enableSorting: false,
             enableHiding: false,
-            size: 64,
+            size: 136,
         },
     ];
+}
+
+/**
+ * A row's draft readiness: six small cells (passed ones filled), with the failing checks named in a
+ * tooltip. Computed by the API from the draft with the editor's own checks.
+ */
+function ReadinessCell({ row, t, locale }: { row: AdminPostSummary; t: PostColumnContext["t"]; locale: Locale }) {
+    const { passed, total } = row.readiness;
+    const missing = readinessMissing(row);
+    const label = t("readiness.summary", { passed: formatNumber(passed, locale), total: formatNumber(total, locale) });
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <span
+                        className="flex items-center gap-2"
+                        aria-label={label}
+                        data-testid="post-row-readiness"
+                        data-passed={passed}
+                    />
+                }
+            >
+                <span className="flex w-12 gap-0.5" aria-hidden="true">
+                    {Array.from({ length: total }, (_, index) => (
+                        <span
+                            key={index}
+                            className={
+                                index < passed ? "h-1 flex-1 rounded-full bg-success" : "h-1 flex-1 rounded-full bg-border"
+                            }
+                        />
+                    ))}
+                </span>
+                <span className="text-meta text-muted-foreground tabular-nums">{label}</span>
+            </TooltipTrigger>
+            <TooltipContent>
+                {missing.length === 0 ? (
+                    t("readiness.allGood")
+                ) : (
+                    <ul className="flex flex-col gap-0.5">
+                        {missing.map((code) => (
+                            <li key={code}>{t(`readiness.items.${code}`)}</li>
+                        ))}
+                    </ul>
+                )}
+            </TooltipContent>
+        </Tooltip>
+    );
+}
+
+/**
+ * The row's quick actions, shown while the row is hovered or holds focus (always on touch): preview
+ * the draft, open the live post on the shop (live posts only) and copy its address. A trashed row
+ * has none. Each button stops its click from opening the row.
+ */
+function QuickActions({ row, ctx }: { row: AdminPostSummary; ctx: PostColumnContext }) {
+    const { t } = ctx;
+    const copy = useCopyToClipboard(t("feedback.addressCopied"));
+    if (row.deleted_at !== null) return null;
+    const liveUrl = ctx.storefrontUrl(row);
+    const address = ctx.addressUrl(row);
+    return (
+        <div
+            className="flex items-center gap-0.5 opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
+            data-testid="post-row-quick"
+        >
+            <IconButton
+                type="button"
+                variant="ghost"
+                size="xs"
+                aria-label={t("actions.preview")}
+                onClick={(event) => {
+                    event.stopPropagation();
+                    ctx.onPreview(row);
+                }}
+                data-testid="post-row-quick-preview"
+            >
+                <Eye aria-hidden="true" />
+            </IconButton>
+            {liveUrl === null ? null : (
+                <IconButton
+                    variant="ghost"
+                    size="xs"
+                    aria-label={t("actions.viewOnStore")}
+                    render={
+                        <a
+                            href={liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={t("actions.viewOnStore")}
+                            onClick={(event) => event.stopPropagation()}
+                        />
+                    }
+                    data-testid="post-row-quick-view"
+                >
+                    <ExternalLink aria-hidden="true" />
+                </IconButton>
+            )}
+            {address === null ? null : (
+                <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    aria-label={t("actions.copyAddress")}
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        copy(address);
+                    }}
+                    data-testid="post-row-quick-copy"
+                >
+                    <Copy aria-hidden="true" />
+                </IconButton>
+            )}
+        </div>
+    );
 }
 
 /**
@@ -205,7 +394,7 @@ function RowMenu({ row, ctx, title }: { row: AdminPostSummary; ctx: PostColumnCo
     const canRestore = ctx.canPublish || !restoresLive(row);
     const liveUrl = trashed ? null : ctx.storefrontUrl(row);
     return (
-        <div className="flex items-center justify-end">
+        <div className="flex items-center">
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={(props) => (

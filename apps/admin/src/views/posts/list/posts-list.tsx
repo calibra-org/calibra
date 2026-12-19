@@ -44,7 +44,7 @@ import { PostStatusTabs } from "./status-tabs";
 
 const TABLE_ID = "admin.posts.list";
 const POSTS_DEFAULT_PINNING = { start: ["select"], end: ["actions"] };
-const DEFAULT_VISIBILITY = { updated: false };
+const DEFAULT_VISIBILITY = { updated: false, readiness: false };
 
 /** Stable {@link useTableView} options (an inline literal would rebuild every setter each render). */
 const TABLE_VIEW_OPTIONS = {
@@ -116,6 +116,8 @@ export function PostsList() {
         [members.data],
     );
     const categoryName = useCallback((id: number) => categoryNames.get(id), [categoryNames]);
+    const avatars = useMemo(() => new Map((members.data ?? []).map((member) => [member.id, member.avatar])), [members.data]);
+    const authorAvatar = useCallback((id: number) => avatars.get(id), [avatars]);
 
     /** A selection never crosses tabs: the actions differ, and a trashed post has no business in All. */
     const setStatus = tv.setStatus;
@@ -153,6 +155,8 @@ export function PostsList() {
                 categoryName,
                 storefrontUrl: (row) =>
                     isLivePost(row) ? storefrontPostUrl(storefrontOrigin, row.slug, mainLocale === "en" ? "en" : "fa") : null,
+                addressUrl: (row) => storefrontPostUrl(storefrontOrigin, row.slug, mainLocale === "en" ? "en" : "fa"),
+                authorAvatar,
                 onPreview: (row) => void openPreview(row.id),
                 onDuplicate: (row) => void actions.duplicatePost(row.id),
                 onPin: (row, pinned) => void actions.setPinned(row.id, pinned),
@@ -160,7 +164,20 @@ export function PostsList() {
                 onRestore: (row) => void actions.restorePost(row.id),
                 onDelete: (row) => setDeleteRow(row),
             }),
-        [locale, mainLocale, sort, setSort, ui, t, canPublish, categoryName, actions, openPreview, storefrontOrigin],
+        [
+            locale,
+            mainLocale,
+            sort,
+            setSort,
+            ui,
+            t,
+            canPublish,
+            categoryName,
+            authorAvatar,
+            actions,
+            openPreview,
+            storefrontOrigin,
+        ],
     );
 
     const columnVisibilityItems = useMemo(
@@ -168,7 +185,9 @@ export function PostsList() {
             { id: "title", label: t("table.title"), canHide: false },
             { id: "status", label: t("table.status"), canHide: true },
             { id: "categories", label: t("table.categories"), canHide: true },
+            { id: "reading", label: t("table.reading"), canHide: true },
             { id: "author", label: t("table.author"), canHide: true },
+            { id: "readiness", label: t("table.readiness"), canHide: true },
             { id: "published", label: t("table.published"), canHide: true },
             { id: "updated", label: t("table.updated"), canHide: true },
         ],
@@ -223,10 +242,14 @@ export function PostsList() {
         [tv],
     );
 
-    /** The trash is a place, not a filter: an empty trash reads "Trash is empty", not "no matches". */
+    /**
+     * A status tab is a place, not a filter: an empty tab says what it holds («پیش‌نویسی ندارید»),
+     * and only a search or a facet reads "no matches".
+     */
     const inTrash = tv.status === "trash";
     const narrowed = tv.q.length > 0 || tv.category !== "" || tv.tag !== "" || tv.author !== "";
-    const hasActiveFilters = narrowed || (tv.status !== "all" && !inTrash);
+    const hasActiveFilters = narrowed;
+    const emptyLabels = useMemo(() => tabEmptyLabels(tv.status, t), [tv.status, t]);
     const clearFilters = useCallback(
         () => tv.resetFilters({ q: "", status: inTrash ? "trash" : "all", category: "", tag: "", author: "" }),
         [tv, inTrash],
@@ -295,7 +318,7 @@ export function PostsList() {
                     emptyIllustration="posts"
                     onRowOpen={openRow}
                     emptyAction={
-                        !inTrash && !hasActiveFilters
+                        !inTrash && tv.status !== "hidden" && !hasActiveFilters
                             ? { label: t("newPost"), onClick: () => router.push(routes.posts.create.generate() as never) }
                             : undefined
                     }
@@ -330,9 +353,7 @@ export function PostsList() {
                         />
                     }
                     labels={{
-                        empty: inTrash
-                            ? { title: t("empty.trashTitle"), description: t("empty.trashBody") }
-                            : { title: t("empty.title"), description: t("empty.body") },
+                        empty: emptyLabels,
                         filtered: { title: t("empty.filteredTitle"), description: t("empty.filteredBody") },
                         clearFiltersLabel: t("toolbar.clearAll"),
                         errorTitle: t("errorTitle"),
@@ -395,6 +416,20 @@ export function PostsList() {
             </OverlayTarget>
         </FillPage>
     );
+}
+
+/** What an empty status tab says: what it holds and how a post gets there. */
+function tabEmptyLabels(tab: PostTab, t: (key: string) => string): { title: string; description: string } {
+    const keys: Partial<Record<PostTab, string>> = {
+        draft: "draft",
+        scheduled: "scheduled",
+        published: "published",
+        hidden: "hidden",
+        trash: "trash",
+    };
+    const key = keys[tab];
+    if (key === undefined) return { title: t("empty.title"), description: t("empty.body") };
+    return { title: t(`empty.${key}Title`), description: t(`empty.${key}Body`) };
 }
 
 /** The phone card for one post: cover, title, address, status, categories and the last update. */
