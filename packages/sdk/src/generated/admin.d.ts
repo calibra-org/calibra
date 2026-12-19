@@ -15297,6 +15297,8 @@ export interface components {
             changed: boolean;
             document: components["schemas"]["PostDocument"];
             title: components["schemas"]["AdminPostTitle"];
+            /** @description The post's slug after the save: a never-published post whose slug still follows its Persian title takes the new title's slug. */
+            slug: string;
             has_unpublished_changes: boolean;
             warnings: components["schemas"]["AdminPostDraftWarning"][];
         };
