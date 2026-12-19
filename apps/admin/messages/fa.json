@@ -6475,7 +6475,7 @@
         "pastePlainBlocked": "مرورگر اجازه‌ی خواندن کلیپ‌بورد را نداد. میان‌بر چسباندن متن ساده را بزنید.",
         "fullscreen": "تمام‌صفحه",
         "exitFullscreen": "خروج از تمام‌صفحه",
-        "count": "{words} واژه · {characters} نویسه",
+        "count": "{words} واژه، {characters} نویسه",
         "uploadingCount": "در حال بارگذاری {number} تصویر…",
         "dropHint": "تصویر را بکشید و رها کنید یا بچسبانید.",
         "textBubble": "قالب‌بندی متن انتخاب‌شده",
@@ -8968,7 +8968,7 @@
             "dirty": "تغییرات ذخیره‌نشده",
             "saving": "در حال ذخیره…",
             "saved": "ذخیره شد",
-            "savedAgo": "ذخیره شد · {when}",
+            "savedAgo": "{when} ذخیره شد",
             "offline": "آفلاین؛ تغییرات روی این دستگاه نگه داشته می‌شود",
             "conflict": "این نوشته جای دیگری ویرایش شده",
             "error": "ذخیره نشد",
@@ -9122,16 +9122,7 @@
             "preflight": "پیش از انتشار",
             "appearsAt": "نشانی در فروشگاه:",
             "inCategories": "در دسته‌های {names}",
-            "noCategories": "بدون دسته",
             "ready": "همه چیز آماده است.",
-            "warnings": {
-                "noCover": "تصویر شاخص ندارد.",
-                "shortExcerpt": "خلاصه ندارد و متن برای ساختن خلاصه کوتاه است.",
-                "imagesWithoutAlt": "{count, plural, one {# تصویر متن جایگزین ندارد.} other {# تصویر متن جایگزین ندارند.}}",
-                "noCategory": "در هیچ دسته‌ای نیست.",
-                "noSeoDescription": "توضیح متا ندارد.",
-                "headingOrder": "{count, plural, one {# تیتر سطحی را جا انداخته است.} other {# تیتر سطحی را جا انداخته‌اند.}}"
-            },
             "cancel": "انصراف",
             "confirm": "انتشار",
             "confirmUpdate": "به‌روزرسانی",
@@ -9139,7 +9130,9 @@
             "published": "نوشته منتشر شد",
             "scheduled": "انتشار نوشته زمان‌بندی شد",
             "failed": "نوشته منتشر نشد",
-            "flushFailed": "پیش‌نویس ذخیره نشد؛ نوشته منتشر نشد."
+            "flushFailed": "پیش‌نویس ذخیره نشد؛ نوشته منتشر نشد.",
+            "scheduleFailed": "زمان‌بندی نوشته انجام نشد",
+            "blocked": "پیش از انتشار این موارد را کامل کنید."
         },
         "conflict": {
             "title": "این نوشته در جای دیگری تغییر کرده است.",
@@ -9293,7 +9286,8 @@
             "oldSlugs": "نشانی‌های قبلی (هدایت می‌شوند)",
             "authorSearch": "جست‌وجوی نام، ایمیل یا تلفن…",
             "authorEmpty": "عضوی پیدا نشد",
-            "changeAuthor": "نویسنده: {name}، تغییر"
+            "changeAuthor": "نویسنده: {name}، تغییر",
+            "separator": "، "
         },
         "health": {
             "title": "آمادگی انتشار",
@@ -9306,7 +9300,14 @@
                 "noSeoDescription": "توضیح جست‌وجو ندارد",
                 "imagesWithoutAlt": "{shown} تصویر بدون متن جایگزین",
                 "headingOrder": "ترتیب سرتیترها به‌هم ریخته"
-            }
+            },
+            "blockers": {
+                "noTitle": "عنوان ندارد",
+                "emptyBody": "متن نوشته خالی است"
+            },
+            "more": "{shown} مورد دیگر",
+            "less": "کمتر",
+            "seoSuggestions": "{shown} پیشنهاد سئو"
         },
         "cover": {
             "label": "تصویر شاخص",
@@ -9324,7 +9325,6 @@
         "related": {
             "title": "نوشته‌های مرتبط",
             "hint": "تا سه نوشته انتخاب کنید که زیر این نوشته نشان داده شوند. جای خالی را فروشگاه خودش با نوشته‌های هم‌دسته پر می‌کند.",
-            "automatic": "خودکار",
             "count": "{count} از {max}",
             "add": "افزودن نوشتهٔ مرتبط",
             "search": "جست‌وجوی نوشته‌ها…",
@@ -9333,7 +9333,7 @@
         },
         "organize": {
             "title": "دسته‌بندی",
-            "summary": "{categories} دسته · {tags} برچسب",
+            "summary": "{categories} دسته، {tags} برچسب",
             "empty": "بدون دسته و برچسب"
         },
         "products": {
@@ -9349,10 +9349,10 @@
         },
         "advanced": {
             "title": "پیشرفته",
-            "summary": "{words} واژه · {minutes}",
+            "summary": "{words} واژه، {minutes}",
             "headings": "سرتیترها",
             "links": "پیوندها",
-            "linksValue": "{internal} داخلی · {external} بیرونی",
+            "linksValue": "{internal} داخلی، {external} بیرونی",
             "images": "تصاویر",
             "imagesWithoutAlt": "بدون متن جایگزین",
             "showAll": "همه ({count})",

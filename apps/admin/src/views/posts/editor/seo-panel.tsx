@@ -8,7 +8,7 @@ import { Disclosure } from "#/components/record/disclosure";
 import { Button } from "#/components/ui/button";
 import { AlertTriangle, CheckCircle2, Info, Wand2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
-import { type SeoCheck, type SeoCheckInput, seoChecks, seoScore } from "#/lib/posts/seo-checks";
+import { type SeoCheck, type SeoCheckId, type SeoCheckInput, seoChecks, seoScore } from "#/lib/posts/seo-checks";
 import type { Serp } from "#/lib/posts/serp";
 import { cn } from "#/lib/utils";
 
@@ -99,9 +99,9 @@ export function SocialCardPreview({
                 {t("socialPreview")}
             </figcaption>
             <div className="flex gap-2 rounded-md bg-inset p-2.5" dir={dir} lang={lang}>
-                <span className="w-0.5 shrink-0 rounded-full bg-link" aria-hidden="true" />
+                <span className="w-0.5 shrink-0 rounded-full bg-border-strong" aria-hidden="true" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate font-medium text-link text-meta">{siteName}</span>
+                    <span className="truncate font-medium text-meta text-muted-foreground">{siteName}</span>
                     <span className="line-clamp-2 font-medium text-ui">{title || t("snippetNoTitle")}</span>
                     {description ? <span className="line-clamp-3 text-muted-foreground text-meta">{description}</span> : null}
                     {imageUrl ? (
@@ -121,6 +121,18 @@ export function SocialCardPreview({
         </figure>
     );
 }
+
+/** The checks a click can fix: a field (keyword, search title and description, the address) or a block of the body. */
+export const SEO_CHECK_TARGETS: ReadonlySet<SeoCheckId> = new Set<SeoCheckId>([
+    "keywordSet",
+    "keywordInTitle",
+    "keywordInSlug",
+    "keywordInIntro",
+    "metaDescription",
+    "imageAlt",
+    "headingSkipped",
+    "headingH2First",
+]);
 
 const ICONS = { pass: CheckCircle2, warn: AlertTriangle, info: Info } as const;
 const TONES = { pass: "text-success", warn: "text-warning", info: "text-muted-foreground" } as const;
@@ -153,6 +165,7 @@ export function SeoChecklist({
     canFix,
     checks: given,
     split = false,
+    onCheck,
 }: SeoCheckInput & {
     onFixTypography: () => void;
     canFix: boolean;
@@ -163,6 +176,8 @@ export function SeoChecklist({
      * the score itself, so the line above the list is left out.
      */
     split?: boolean;
+    /** Goes to what fixes a failing check in {@link SEO_CHECK_TARGETS} (its field, or its block); other rows stay text. */
+    onCheck?: (id: SeoCheckId) => void;
 }) {
     const t = useTranslations("PostEditor.seo");
     const locale = useLocale() as Locale;
@@ -179,7 +194,18 @@ export function SeoChecklist({
             <li key={check.id} className="flex items-start gap-2 text-ui" data-check={check.id} data-status={check.status}>
                 <Icon className={cn("mt-0.5 size-3.5 shrink-0", TONES[check.status])} aria-hidden="true" />
                 <span className="sr-only">{t(`status.${check.status}`)}</span>
-                <span className="min-w-0 flex-1">{message(check)}</span>
+                {check.status !== "pass" && onCheck !== undefined && SEO_CHECK_TARGETS.has(check.id) ? (
+                    <button
+                        type="button"
+                        onClick={() => onCheck(check.id)}
+                        data-testid={`post-seo-check-${check.id}`}
+                        className="min-w-0 flex-1 rounded-sm text-start outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                        {message(check)}
+                    </button>
+                ) : (
+                    <span className="min-w-0 flex-1">{message(check)}</span>
+                )}
                 {check.id === "typography" && check.status === "warn" && canFix ? (
                     <Button
                         type="button"

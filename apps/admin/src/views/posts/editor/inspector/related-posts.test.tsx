@@ -90,9 +90,9 @@ describe("relatedCandidates", () => {
 });
 
 describe("RelatedPostsField", () => {
-    it("reads «خودکار» while empty and offers the add button", () => {
+    it("shows no count while empty and offers the add button", () => {
         render([]);
-        expect(container.textContent).toContain("خودکار");
+        expect(container.textContent).not.toContain("۳");
         expect(container.querySelector("[data-testid='post-related-add']")).not.toBeNull();
     });
 

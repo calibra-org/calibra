@@ -1,7 +1,7 @@
 "use client";
 
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
-import { type ComponentProps, type ReactElement, type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ComponentProps, type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import {
@@ -103,7 +103,14 @@ export function Combobox({
     const triggerLabel =
         renderTrigger !== undefined ? renderTrigger(selectedOption) : (selectedOption?.label ?? labels.placeholder);
 
+    /** One pick per opening: a row's pointer-down and Base UI's own selection must not both report it. */
+    const pickedRef = useRef(false);
+    useEffect(() => {
+        if (open) pickedRef.current = false;
+    }, [open]);
     const pick = (entityId: number | string) => {
+        if (pickedRef.current) return;
+        pickedRef.current = true;
         onValueChange(entityId);
         setOpen(false);
     };
@@ -115,7 +122,13 @@ export function Combobox({
             inputValue={query}
             onInputValueChange={(next) => setQuery(next)}
             value=""
-            onValueChange={() => undefined}
+            onValueChange={(next: unknown) => {
+                /** Enter on the highlighted row: focus stays in the search input, so Base UI reports the pick here. */
+                if (next !== null && typeof next === "object" && "id" in next) {
+                    const option = next as ComboboxOption;
+                    if (!option.disabled) pick(option.id);
+                }
+            }}
         >
             <BaseCombobox.Trigger
                 render={(props) =>

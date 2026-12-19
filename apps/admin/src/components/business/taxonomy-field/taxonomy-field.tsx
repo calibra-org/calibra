@@ -53,6 +53,11 @@ export interface TaxonomyFieldCommon {
     label: ReactNode;
     /** The host already titles the field (a card named «برچسب‌ها»): keep the label for screen readers only. */
     labelHidden?: boolean;
+    /**
+     * With `labelHidden`: no header at all, never the count or «پاک کردن همه» (a dense inspector whose
+     * group summary already counts the terms; each chip still removes itself).
+     */
+    quiet?: boolean;
     /** The muted line shown while nothing is chosen; defaults to the kind's helper. Pass `null` for none. */
     emptyHint?: ReactNode;
     /** A filter-like value (a coupon or collection rule) where empty means "all": the hint says so. */
@@ -99,6 +104,7 @@ export function TaxonomyField(props: TaxonomyFieldProps) {
         source,
         label,
         labelHidden = false,
+        quiet = false,
         emptyHint,
         emptyMeansAll = false,
         addLabel,
@@ -247,7 +253,7 @@ export function TaxonomyField(props: TaxonomyFieldProps) {
     );
 
     /** A hidden label with at most one term leaves the header nothing to show: no count, no «پاک کردن همه». */
-    const headerHidden = labelHidden && ids.length < 2;
+    const headerHidden = labelHidden && (quiet || ids.length < 2);
 
     return (
         <fieldset
@@ -266,7 +272,7 @@ export function TaxonomyField(props: TaxonomyFieldProps) {
                         <span className="sr-only">{t("count", { count: ids.length })}</span>
                     </span>
                 ) : null}
-                {multi && ids.length > 1 && !disabled ? (
+                {multi && ids.length > 1 && !disabled && !headerHidden ? (
                     <button
                         type="button"
                         onClick={() => {

@@ -10,6 +10,7 @@ import { Spinner } from "#/components/ui/spinner";
 import { AlertTriangle, Check } from "#/icons";
 import { slugState, type SlugState, typingSlug } from "#/lib/pages/page-helpers";
 import { useSlugCheck } from "#/lib/queries/pages";
+import { textDirection } from "#/lib/text-direction";
 import { cn } from "#/lib/utils";
 
 /** How long the slug must stay still before the server is asked about it. */
@@ -126,7 +127,7 @@ export function SlugField({
                 <Input
                     ref={inputRef}
                     id={id}
-                    dir="auto"
+                    dir={textDirection(value)}
                     value={value}
                     disabled={disabled}
                     maxLength={PAGE_SLUG_MAX + 1}
@@ -134,7 +135,11 @@ export function SlugField({
                     spellCheck={false}
                     aria-invalid={bad || undefined}
                     aria-describedby={`${id}-hint`}
-                    className="rounded-none border-0 shadow-none focus-visible:ring-0"
+                    className={cn(
+                        "rounded-none border-0 shadow-none focus-visible:ring-0",
+                        /** A right-to-left slug still starts against the prefix: its end edge is the left. */
+                        textDirection(value) === "rtl" && "text-end",
+                    )}
                     onChange={(event) => {
                         onManualEdit?.();
                         onChange(typingSlug(event.target.value));

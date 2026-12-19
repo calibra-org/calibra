@@ -18,6 +18,10 @@ export function ScheduleField({
     label,
     value,
     invalid = false,
+    labelHidden = false,
+    min,
+    max,
+    defaultTime,
     onChange,
 }: {
     id: string;
@@ -26,6 +30,13 @@ export function ScheduleField({
     label: string;
     value: ScheduleValue;
     invalid?: boolean;
+    /** The day picker shows no label of its own (the host names it with a `<label htmlFor={dateId}>`). */
+    labelHidden?: boolean;
+    /** Inclusive Gregorian `YYYY-MM-DD` bounds for the day (a publish time cannot be in the past). */
+    min?: string;
+    max?: string;
+    /** The time a newly picked day starts with while none is set (`00:00` when left out). */
+    defaultTime?: (date: string) => string;
     onChange: (next: ScheduleValue) => void;
 }) {
     const t = useTranslations("Marketing.schedule");
@@ -33,16 +44,21 @@ export function ScheduleField({
         <div className="grid grid-cols-[1fr_auto] items-end gap-2">
             <IsoDateField
                 id={dateId}
-                label={label}
+                label={labelHidden ? undefined : label}
                 value={value.date}
                 placeholder={t("pickDay")}
+                min={min}
+                max={max}
                 aria-invalid={invalid || undefined}
-                onChange={(date) => onChange({ date, time: date === "" ? "" : value.time || "00:00" })}
+                onChange={(date) => {
+                    if (date === "") return onChange({ date, time: "" });
+                    onChange({ date, time: value.time || (defaultTime?.(date) ?? "00:00") });
+                }}
             />
             <TimePicker
                 id={id}
                 label={t("time", { label })}
-                className="w-28"
+                className="w-32"
                 value={value.time || null}
                 clearable={false}
                 disabled={value.date === ""}

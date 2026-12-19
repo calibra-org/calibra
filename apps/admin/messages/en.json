@@ -9122,16 +9122,7 @@
             "preflight": "Before publishing",
             "appearsAt": "Address on the store:",
             "inCategories": "In {names}",
-            "noCategories": "No category",
             "ready": "Everything is ready.",
-            "warnings": {
-                "noCover": "No featured image.",
-                "shortExcerpt": "No excerpt, and the text is too short to build one.",
-                "imagesWithoutAlt": "{count, plural, one {# image has no alt text.} other {# images have no alt text.}}",
-                "noCategory": "Not in any category.",
-                "noSeoDescription": "No meta description.",
-                "headingOrder": "{count, plural, one {# heading skips a level.} other {# headings skip a level.}}"
-            },
             "cancel": "Cancel",
             "confirm": "Publish",
             "confirmUpdate": "Update",
@@ -9139,7 +9130,9 @@
             "published": "Post published",
             "scheduled": "Post scheduled",
             "failed": "The post wasn't published",
-            "flushFailed": "The draft wasn't saved, so the post wasn't published."
+            "flushFailed": "The draft wasn't saved, so the post wasn't published.",
+            "scheduleFailed": "The post wasn't scheduled",
+            "blocked": "Finish these before publishing."
         },
         "conflict": {
             "title": "This post was changed somewhere else.",
@@ -9293,7 +9286,8 @@
             "oldSlugs": "Previous addresses (redirected)",
             "authorSearch": "Search name, email or phone…",
             "authorEmpty": "No member found",
-            "changeAuthor": "Author: {name}, change"
+            "changeAuthor": "Author: {name}, change",
+            "separator": " · "
         },
         "health": {
             "title": "Ready to publish",
@@ -9306,7 +9300,14 @@
                 "noSeoDescription": "No search description",
                 "imagesWithoutAlt": "{count, plural, one {# image} other {# images}} without alt text",
                 "headingOrder": "Headings are out of order"
-            }
+            },
+            "blockers": {
+                "noTitle": "No title",
+                "emptyBody": "The post has no text"
+            },
+            "more": "{shown} more",
+            "less": "Less",
+            "seoSuggestions": "{count, plural, one {# SEO suggestion} other {# SEO suggestions}}"
         },
         "cover": {
             "label": "Featured image",
@@ -9324,7 +9325,6 @@
         "related": {
             "title": "Related posts",
             "hint": "Pick up to three posts to show under this one. Any empty slot is filled automatically from posts in the same category.",
-            "automatic": "Automatic",
             "count": "{count} of {max}",
             "add": "Add a related post",
             "search": "Search posts…",

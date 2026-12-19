@@ -2,7 +2,6 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
 
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatNumber } from "#/lib/format";
@@ -14,14 +13,14 @@ import { InspectorGroup } from "../inspector-section";
 
 /**
  * «لینک‌های ورودی» (feature F5): every place that links to this post (other posts, content pages,
- * the shop design), one row per place, each opening where the link can be edited. Closed by default
- * and lazy: nothing is fetched until the group opens.
+ * the shop design), one row per place, each opening where the link can be edited. Closed by default;
+ * its header says how many places (or «هیچ‌جا») while closed.
  */
 export function LinkedFrom({ postId }: { postId: number }) {
     const t = useTranslations("PostEditor.linkedFrom");
     const locale = useLocale() as Locale;
-    const [open, setOpen] = useState(false);
-    const references = usePostReferences(postId, open);
+    /** One small request, so the closed header can say «۳ صفحه» / «هیچ‌جا» before the group opens. */
+    const references = usePostReferences(postId, true);
     const places = references.data === undefined ? null : groupReferences(references.data).length;
 
     let summary: string | undefined;
@@ -29,15 +28,8 @@ export function LinkedFrom({ postId }: { postId: number }) {
         summary = places === 0 ? t("none") : t("summary", { count: places, shown: formatNumber(places, locale) });
 
     return (
-        <InspectorGroup
-            id="linked-from"
-            collapsible
-            title={t("title")}
-            summary={summary}
-            onOpenChange={setOpen}
-            testId="post-linked-from"
-        >
-            {references.isPending && open ? (
+        <InspectorGroup id="linked-from" collapsible title={t("title")} summary={summary} testId="post-linked-from">
+            {references.isPending ? (
                 <div className="flex flex-col gap-2" aria-busy="true">
                     <Skeleton className="h-8" />
                     <Skeleton className="h-8" />

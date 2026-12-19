@@ -122,11 +122,11 @@ export function RelatedPostsField({ postId, value, onChange, disabled = false }:
             <div className="flex items-center gap-1">
                 <SubLabel>{t("title")}</SubLabel>
                 <HelperTooltip>{t("hint")}</HelperTooltip>
-                <span className="ms-auto text-meta text-muted-foreground tabular-nums">
-                    {value.length === 0
-                        ? t("automatic")
-                        : t("count", { count: formatNumber(value.length, locale), max: formatNumber(MAX_RELATED_POSTS, locale) })}
-                </span>
+                {value.length === 0 ? null : (
+                    <span className="ms-auto text-meta text-muted-foreground tabular-nums">
+                        {t("count", { count: formatNumber(value.length, locale), max: formatNumber(MAX_RELATED_POSTS, locale) })}
+                    </span>
+                )}
             </div>
             {value.length === 0 ? null : (
                 <SortableList

@@ -15,7 +15,7 @@ import { Progress } from "#/components/ui/progress";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { formatNumber } from "#/lib/format";
-import { seoChecks, seoScore } from "#/lib/posts/seo-checks";
+import { type SeoCheck, type SeoCheckId, seoChecks, seoScore } from "#/lib/posts/seo-checks";
 import { buildSerp, serpFullDescription } from "#/lib/posts/serp";
 import type { AdminPost } from "#/lib/queries/posts";
 import { SEO_DESCRIPTION_SOFT_MAX, SEO_DESCRIPTION_SOFT_MIN, shopHost } from "#/lib/seo";
@@ -26,6 +26,36 @@ import { FieldCounter, InspectorGroup, SummaryRow, useCounterVisibility } from "
 import { SeoChecklist, SerpPreview, SocialCardPreview } from "../seo-panel";
 
 import type { InspectorAccess } from "./access";
+
+/**
+ * The SEO checklist over the meta form as typed and the body (the editing language), for the
+ * «جست‌وجو و اشتراک» tab and the readiness line's «n پیشنهاد سئو».
+ */
+export function usePostSeoChecks(post: AdminPost, document: PostDocument, title: string): SeoCheck[] {
+    const form = useFormContext<PostMetaValues>();
+    const { editingLocale } = useEditingLocale();
+    const [seoTitle, seoDescription, focusKeyword, slug] = useWatch({
+        control: form.control,
+        name: [
+            localizedName("seoTitle", editingLocale) as FieldPath<PostMetaValues>,
+            localizedName("seoDescription", editingLocale) as FieldPath<PostMetaValues>,
+            localizedName("focusKeyword", editingLocale) as FieldPath<PostMetaValues>,
+            "slug",
+        ],
+    }) as [string | undefined, string | undefined, string | undefined, string | undefined];
+    return useMemo(
+        () =>
+            seoChecks({
+                document,
+                title,
+                seoTitle: seoTitle ?? "",
+                slug: slug ?? post.slug,
+                seoDescription: seoDescription ?? "",
+                focusKeyword: focusKeyword ?? "",
+            }),
+        [document, title, seoTitle, slug, post.slug, seoDescription, focusKeyword],
+    );
+}
 
 /** Focuses a form control by id (a click on the search preview's title or description). */
 function focusById(id: string) {
@@ -43,6 +73,8 @@ export function ShareTab({
     errors,
     document,
     title,
+    checks,
+    onCheck,
     onFixTypography,
 }: {
     post: AdminPost;
@@ -51,6 +83,9 @@ export function ShareTab({
     document: PostDocument;
     /** The post title in the editing language, as typed. */
     title: string;
+    /** The SEO checks ({@link usePostSeoChecks}, run once by the inspector for this tab and the readiness line). */
+    checks: readonly SeoCheck[];
+    onCheck: (id: SeoCheckId) => void;
     onFixTypography: () => void;
 }) {
     const t = useTranslations("PostEditor");
@@ -84,7 +119,6 @@ export function ShareTab({
         slug,
         localePrefix: editingLocale === mainLocale ? "" : `/${editingLocale}`,
     });
-    const checks = seoChecks({ document, title, seoTitle, slug, seoDescription, focusKeyword });
     const score = seoScore(checks);
     const inRange = seoDescription.length >= SEO_DESCRIPTION_SOFT_MIN && seoDescription.length <= SEO_DESCRIPTION_SOFT_MAX;
 
@@ -144,7 +178,7 @@ export function ShareTab({
                                 rows={3}
                                 maxLength={POST_FIELD_MAX.seoDescription}
                                 placeholder={excerpt.trim() || auto || undefined}
-                                className="max-h-48 [field-sizing:content]"
+                                className="max-h-48 resize-none [field-sizing:content]"
                                 {...form.register(name("seoDescription"))}
                             />
                             <Progress
@@ -223,6 +257,7 @@ export function ShareTab({
                             <SummaryRow
                                 label={<label htmlFor={ids.noindex}>{t("share.engines")}</label>}
                                 hint={t("seo.noindexHint")}
+                                labelWidth="wide"
                                 value={
                                     <span className={field.value ? "text-warning" : undefined}>
                                         {field.value ? t("share.notIndexed") : t("share.indexed")}
@@ -272,6 +307,7 @@ export function ShareTab({
                     onFixTypography={onFixTypography}
                     canFix={!access.trashed}
                     checks={checks}
+                    onCheck={locked ? undefined : onCheck}
                     split
                 />
             </InspectorGroup>

@@ -227,7 +227,7 @@ export function useUpdatePost(id: number) {
 
 /**
  * The draft autosave (`PUT posts/:id/draft`). No refetch per save: the detail entry takes the new
- * revision, save time and titles in place, and the lists are only marked stale (they refetch when
+ * revision, save time, titles and slug (an unpublished post's slug follows its title) in place, and the lists are only marked stale (they refetch when
  * shown again).
  */
 export function useSaveDraft(id: number) {
@@ -248,6 +248,7 @@ export function useSaveDraft(id: number) {
                               draft_saved_at: result.saved_at,
                               has_unpublished_changes: result.has_unpublished_changes,
                               title: { ...previous.data.title, ...result.title },
+                              slug: result.slug,
                           },
                       },
             );

@@ -35,9 +35,11 @@ import { isoToSchedule, type ScheduleValue, scheduleToIso } from "#/views/market
 import { ScheduleField } from "#/views/marketing/shared/schedule-field";
 import { SlugField, type SlugCheckHook } from "#/views/pages/shared/slug-field";
 import { PostStatus } from "#/views/posts/shared/post-status";
+import { UrlPath } from "#/views/posts/shared/url-path";
 
 import type { PostMetaValues } from "../form";
 import { SummaryRow } from "../inspector-section";
+import type { PublishChoice } from "../publish-dialog";
 
 import { type InspectorAccess, LockedNote } from "./access";
 
@@ -55,10 +57,10 @@ export interface PublishZoneProps {
     errors: Record<string, string>;
     slugState: SlugState;
     onSlugState: (state: SlugState) => void;
-    /** A publish time picked in the zone and not yet confirmed (`null`: publish now). */
-    pendingPublishAt: string | null;
-    onPendingPublishAtChange: (at: string | null) => void;
-    /** Opens the publish dialog, seeded with `pendingPublishAt`. */
+    /** «همین حالا» or a time picked in the zone and not yet confirmed (`null`: nothing picked). */
+    pendingPublish: PublishChoice | null;
+    onPendingPublishChange: (choice: PublishChoice | null) => void;
+    /** Opens the publish dialog, seeded with `pendingPublish`. */
     onOpenPublish: () => void;
     /** The post's address on the shop (copied by the address row), `null` without a storefront. */
     addressUrl: string | null;
@@ -80,8 +82,8 @@ export function PublishZone({
     errors,
     slugState,
     onSlugState,
-    pendingPublishAt,
-    onPendingPublishAtChange,
+    pendingPublish,
+    onPendingPublishChange,
     onOpenPublish,
     addressUrl,
     liveUrl,
@@ -90,7 +92,11 @@ export function PublishZone({
     const t = useTranslations("PostEditor.zone");
     const tFields = useTranslations("PostEditor.fields");
     const locale = useLocale() as Locale;
-    const savedAt = post.draft_saved_at ?? post.updated_at;
+    /** The latest write of either kind: a draft save, or a settings / schedule change. */
+    const savedAt =
+        post.draft_saved_at !== null && Date.parse(post.draft_saved_at) > Date.parse(post.updated_at)
+            ? post.draft_saved_at
+            : post.updated_at;
     const locked = !access.canPublish || access.trashed;
 
     return (
@@ -111,7 +117,7 @@ export function PublishZone({
                         t("savedAgo", { when: formatRelativeTime(savedAt, locale) }),
                     ]
                         .filter((part) => part !== null)
-                        .join(" · ")}
+                        .join(t("separator"))}
                 </span>
             </div>
 
@@ -119,8 +125,8 @@ export function PublishZone({
                 <PublishRow
                     post={post}
                     readOnly={locked}
-                    pendingPublishAt={pendingPublishAt}
-                    onPendingPublishAtChange={onPendingPublishAtChange}
+                    pendingPublish={pendingPublish}
+                    onPendingPublishChange={onPendingPublishChange}
                     onOpenPublish={onOpenPublish}
                 />
                 <VisibilityRow post={post} locked={locked} />
@@ -153,45 +159,71 @@ export function PublishZone({
     );
 }
 
-/** «همین حالا» or a scheduled time with the calendar-clock mark. */
+/** A scheduled time with the calendar-clock mark (red when it has already passed). */
 function ScheduledValue({ at }: { at: string }) {
     const locale = useLocale() as Locale;
+    const [now] = useState(Date.now);
+    const past = Date.parse(at) <= now;
     return (
         <>
-            <CalendarClock className="size-3.5 shrink-0 text-info" aria-hidden="true" />
-            <span className="truncate">{formatDateTime(at, locale)}</span>
+            <CalendarClock className={cn("size-3.5 shrink-0", past ? "text-danger" : "text-info")} aria-hidden="true" />
+            <span className={cn("truncate", past && "text-danger")}>{formatDateTime(at, locale)}</span>
         </>
     );
 }
 
+/** The time a newly picked publish day starts with: the next full hour today, else 09:00. */
+export function defaultPublishTime(date: string, now: Date = new Date()): string {
+    const wall = isoToSchedule(now.toISOString());
+    if (date !== wall.date) return "09:00";
+    const hour = Number(wall.time.slice(0, 2)) + 1;
+    return hour > 23 ? "23:59" : `${String(hour).padStart(2, "0")}:00`;
+}
+
+/**
+ * What the «انتشار» row shows for a draft or a scheduled post: the choice picked in the zone
+ * first («همین حالا», or the time last entered, even a past one, which reads red), else the saved
+ * schedule, else «همین حالا».
+ */
+export function pendingTime(
+    choice: PublishChoice | null,
+    scheduledAt: string | null,
+): { when: "now" | "later"; at: string | null } {
+    if (choice?.when === "now") return { when: "now", at: null };
+    if (choice?.when === "later") return { when: "later", at: choice.at };
+    return scheduledAt === null ? { when: "now", at: null } : { when: "later", at: scheduledAt };
+}
+
 /**
  * «انتشار»: when the post goes live. A draft or a scheduled post picks «همین حالا» or a time (the
- * header's primary then reads «زمان‌بندی…» and the dialog opens on it); a scheduled one can also be
- * unscheduled here. A published post can move its first-publish date into the past (it orders the
- * blog). Staff see the value only.
+ * header's primary then follows the choice, and the dialog opens on it); a scheduled one can also
+ * be unscheduled here. A published post can move its first-publish date into the past (it orders
+ * the blog). Staff see the value only.
  */
 function PublishRow({
     post,
     readOnly,
-    pendingPublishAt,
-    onPendingPublishAtChange,
+    pendingPublish,
+    onPendingPublishChange,
     onOpenPublish,
 }: {
     post: AdminPost;
     readOnly: boolean;
-    pendingPublishAt: string | null;
-    onPendingPublishAtChange: (at: string | null) => void;
+    pendingPublish: PublishChoice | null;
+    onPendingPublishChange: (choice: PublishChoice | null) => void;
     onOpenPublish: () => void;
 }) {
     const t = useTranslations("PostEditor.zone");
+    const tPublish = useTranslations("PostEditor.publish");
     const locale = useLocale() as Locale;
     const [open, setOpen] = useState(false);
     const published = post.published_at !== null && post.scheduled_publish_at === null && post.live !== null;
-    const at = pendingPublishAt ?? post.scheduled_publish_at;
+    const shown = pendingTime(pendingPublish, post.scheduled_publish_at);
 
     let value: ReactNode;
     if (published) value = <span className="truncate">{formatDate(post.published_at!, locale)}</span>;
-    else if (at !== null) value = <ScheduledValue at={at} />;
+    else if (shown.at !== null) value = <ScheduledValue at={shown.at} />;
+    else if (shown.when === "later") value = <span className="truncate text-muted-foreground">{tPublish("later")}</span>;
     else value = <span className="truncate">{t("now")}</span>;
 
     return (
@@ -202,6 +234,7 @@ function PublishRow({
             open={open}
             onOpenChange={setOpen}
             popoverLabel={t("publishEdit")}
+            popoverClassName="w-80"
             testId="post-publish-time"
             popover={
                 published ? (
@@ -209,8 +242,8 @@ function PublishRow({
                 ) : (
                     <ScheduleEditor
                         post={post}
-                        pendingPublishAt={pendingPublishAt}
-                        onPendingPublishAtChange={onPendingPublishAtChange}
+                        pendingPublish={pendingPublish}
+                        onPendingPublishChange={onPendingPublishChange}
                         onOpenPublish={() => {
                             setOpen(false);
                             onOpenPublish();
@@ -226,14 +259,14 @@ function PublishRow({
 /** A draft's or a scheduled post's «همین حالا | زمان‌بندی» with the time, unschedule and the publish button. */
 function ScheduleEditor({
     post,
-    pendingPublishAt,
-    onPendingPublishAtChange,
+    pendingPublish,
+    onPendingPublishChange,
     onOpenPublish,
     onUnscheduled,
 }: {
     post: AdminPost;
-    pendingPublishAt: string | null;
-    onPendingPublishAtChange: (at: string | null) => void;
+    pendingPublish: PublishChoice | null;
+    onPendingPublishChange: (choice: PublishChoice | null) => void;
     onOpenPublish: () => void;
     onUnscheduled: () => void;
 }) {
@@ -242,21 +275,20 @@ function ScheduleEditor({
     const tFields = useTranslations("PostEditor.fields");
     const scheduleId = useId();
     const unschedule = useUnschedulePost(post.id);
-    const seed = pendingPublishAt ?? post.scheduled_publish_at;
-    const [when, setWhen] = useState<"now" | "later">(seed === null ? "now" : "later");
-    const [schedule, setSchedule] = useState<ScheduleValue>(() => isoToSchedule(seed));
-    const [error, setError] = useState<string | null>(null);
+    const seed = pendingTime(pendingPublish, post.scheduled_publish_at);
+    const [when, setWhen] = useState<"now" | "later">(seed.when);
+    const [schedule, setSchedule] = useState<ScheduleValue>(() => isoToSchedule(seed.at));
+    const [error, setError] = useState<string | null>(() =>
+        seed.at !== null && Date.parse(seed.at) <= Date.now() ? tPublish("schedulePast") : null,
+    );
+    const [today] = useState(() => isoToSchedule(new Date().toISOString()).date);
 
+    /** Every edit is the choice the dialog opens with, a past time included (the row reads it red). */
     const pick = (next: ScheduleValue) => {
         setSchedule(next);
         const iso = next.date === "" ? null : scheduleToIso(next);
-        if (iso === null) return;
-        if (Date.parse(iso) <= Date.now()) {
-            setError(tPublish("schedulePast"));
-            return;
-        }
-        setError(null);
-        onPendingPublishAtChange(iso);
+        onPendingPublishChange({ when: "later", at: iso });
+        setError(iso !== null && Date.parse(iso) <= Date.now() ? tPublish("schedulePast") : null);
     };
 
     return (
@@ -267,9 +299,10 @@ function ScheduleEditor({
                 value={when}
                 onValueChange={(next) => {
                     setWhen(next);
-                    setError(null);
-                    if (next === "now") onPendingPublishAtChange(null);
-                    else pick(schedule);
+                    if (next === "now") {
+                        setError(null);
+                        onPendingPublishChange({ when: "now" });
+                    } else pick(schedule);
                 }}
                 className="w-full"
             >
@@ -287,12 +320,12 @@ function ScheduleEditor({
                         label={tPublish("scheduleLabel")}
                         value={schedule}
                         invalid={error !== null}
+                        min={today}
+                        defaultTime={defaultPublishTime}
                         onChange={pick}
                     />
-                    {error === null ? (
-                        <p className="text-meta text-muted-foreground">{tPublish("scheduleHint")}</p>
-                    ) : (
-                        <p role="alert" className="text-danger text-meta">
+                    {error === null ? null : (
+                        <p role="alert" className="text-danger text-meta" data-testid="post-schedule-error">
                             {error}
                         </p>
                     )}
@@ -311,7 +344,7 @@ function ScheduleEditor({
                             void runWithToast(
                                 async () => {
                                     await unschedule.mutateAsync();
-                                    onPendingPublishAtChange(null);
+                                    onPendingPublishChange(null);
                                     onUnscheduled();
                                 },
                                 { success: tFields("unscheduled"), error: tFields("unscheduleFailed") },
@@ -330,15 +363,27 @@ function ScheduleEditor({
     );
 }
 
-/** A published post's first-publish date: any moment up to now; a future one is a schedule instead. */
+/**
+ * A published post's first-publish date: any moment up to now; a future one is a schedule instead.
+ * The editor works in whole minutes, so a value left as it opened sends nothing (the stored instant
+ * keeps its seconds, and no audit row is written).
+ */
 function PublishedAtEditor({ post, onDone }: { post: AdminPost; onDone: () => void }) {
     const t = useTranslations("PostEditor.zone");
     const id = useId();
+    const dateId = useId();
     const update = useUpdatePost(post.id);
-    const [value, setValue] = useState<ScheduleValue>(() => isoToSchedule(post.published_at));
+    const initial = useMemo(() => isoToSchedule(post.published_at), [post.published_at]);
+    const [value, setValue] = useState<ScheduleValue>(initial);
     const [error, setError] = useState<string | null>(null);
+    const [today] = useState(() => isoToSchedule(new Date().toISOString()).date);
+    const unchanged = value.date === initial.date && value.time === initial.time;
 
     const save = async () => {
+        if (unchanged) {
+            onDone();
+            return;
+        }
         const iso = scheduleToIso(value);
         if (iso === null) return;
         if (Date.parse(iso) > Date.now()) {
@@ -355,14 +400,17 @@ function PublishedAtEditor({ post, onDone }: { post: AdminPost; onDone: () => vo
     return (
         <>
             <div className="flex items-center gap-1 font-medium text-ui">
-                {t("publishedAtLabel")}
+                <label htmlFor={dateId}>{t("publishedAtLabel")}</label>
                 <HelperTooltip>{t("publishedAtHint")}</HelperTooltip>
             </div>
             <ScheduleField
                 id={id}
+                dateId={dateId}
                 label={t("publishedAtLabel")}
+                labelHidden
                 value={value}
                 invalid={error !== null}
+                max={today}
                 onChange={(next) => {
                     setValue(next);
                     setError(null);
@@ -379,7 +427,7 @@ function PublishedAtEditor({ post, onDone }: { post: AdminPost; onDone: () => vo
                     variant="outline"
                     size="xs"
                     isLoading={update.isPending}
-                    disabled={value.date === ""}
+                    disabled={value.date === "" || unchanged}
                     onClick={() => void save()}
                     data-testid="post-published-at-save"
                 >
@@ -508,12 +556,7 @@ function AddressRow({
                 readOnly={access.trashed}
                 popoverLabel={t("editAddress")}
                 testId="post-address"
-                value={
-                    <bdi dir="ltr" className="min-w-0 truncate" title={postPath(shown)}>
-                        <span className={bad ? undefined : "text-muted-foreground"}>{BLOG_PREFIX}</span>
-                        {shown}
-                    </bdi>
-                }
+                value={<UrlPath path={postPath(shown)} prefixClassName={bad ? undefined : "text-muted-foreground"} />}
                 action={
                     <>
                         {addressUrl === null ? null : (
@@ -580,9 +623,11 @@ function AddressRow({
                                 <ul className="flex flex-wrap gap-1.5">
                                     {post.old_slugs.map((old) => (
                                         <li key={old}>
-                                            <bdi dir="ltr" className="rounded-sm bg-inset px-1.5 py-0.5 text-meta">
-                                                {postPath(old)}
-                                            </bdi>
+                                            <UrlPath
+                                                path={postPath(old)}
+                                                prefixClassName=""
+                                                className="rounded-sm bg-inset px-1.5 py-0.5 text-meta"
+                                            />
                                         </li>
                                     ))}
                                 </ul>

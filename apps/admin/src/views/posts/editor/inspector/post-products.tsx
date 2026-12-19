@@ -11,12 +11,14 @@ import { formatMoney, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useProductPickerRows } from "#/lib/queries/product-picker";
 import { routes } from "#/lib/routes";
+import { textDirection } from "#/lib/text-direction";
 
 import { InspectorGroup } from "../inspector-section";
 
 /**
  * «محصولات این نوشته» (feature F4): the products the body shows (product cards and hand-picked
- * grids), each a row with its thumbnail, name and price that opens the product in a new tab. A
+ * grids), each a row with its thumbnail, name (up to two lines: a name that mixes Persian and Latin
+ * cannot be cut cleanly on one) and price that opens the product in a new tab. A
  * product deleted since says so. Hidden while the body shows none.
  */
 export function PostProducts({ document }: { document: PostDocument }) {
@@ -32,7 +34,7 @@ export function PostProducts({ document }: { document: PostDocument }) {
             collapsible
             defaultOpen
             title={t("title")}
-            summary={formatNumber(ids.length, locale)}
+            count={formatNumber(ids.length, locale)}
             testId="post-products"
         >
             <ul className="-mx-2 flex flex-col">
@@ -66,7 +68,7 @@ export function PostProducts({ document }: { document: PostDocument }) {
                                 href={routes.products.detail.generate({ id: product.id }) as never}
                                 target="_blank"
                                 rel="noopener"
-                                className="flex h-9 items-center gap-2 rounded-md px-2 outline-none transition-colors duration-150 hover:bg-accent hover:duration-0 focus-visible:outline-2 focus-visible:outline-ring"
+                                className="flex min-h-9 items-center gap-2 rounded-md px-2 py-1 outline-none transition-colors duration-150 hover:bg-accent hover:duration-0 focus-visible:outline-2 focus-visible:outline-ring"
                                 data-testid="post-product"
                             >
                                 {product.thumbnailUrl ? (
@@ -82,7 +84,13 @@ export function PostProducts({ document }: { document: PostDocument }) {
                                         <Package className="size-3.5" aria-hidden="true" />
                                     </span>
                                 )}
-                                <span className="min-w-0 flex-1 truncate text-foreground text-ui">{product.name}</span>
+                                <span
+                                    dir={textDirection(product.name)}
+                                    className="line-clamp-2 min-w-0 flex-1 text-start text-foreground text-ui leading-snug"
+                                    title={product.name}
+                                >
+                                    {product.name}
+                                </span>
                                 {product.price === null ? null : (
                                     <span className="shrink-0 text-meta text-muted-foreground tabular-nums">
                                         {formatMoney(product.price, locale)}

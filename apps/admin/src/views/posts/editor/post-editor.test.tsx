@@ -177,7 +177,10 @@ function post(overrides: Partial<AdminPost> = {}): AdminPost {
         draft_saved_at: "2026-12-14T08:00:00Z",
         updated_at: "2026-12-14T08:00:00Z",
         deleted_at: null,
-        document: { type: "doc", content: [{ type: "paragraph" }] } as unknown as AdminPost["document"],
+        document: {
+            type: "doc",
+            content: [{ type: "paragraph", content: [{ type: "text", text: "متن نوشته" }] }],
+        } as unknown as AdminPost["document"],
         revision: 3,
         excerpt: { fa: "خلاصه", en: "English excerpt" },
         seo: { fa: { title: null, description: null }, en: { title: "EN SEO", description: "EN description" } },
@@ -660,6 +663,51 @@ describe("PostEditor", () => {
         expect(checked?.textContent).toBe(fa.PostEditor.publish.later);
     });
 
+    it("«همین حالا» on a scheduled post opens the dialog on now, and the primary publishes", async () => {
+        state.post = post({ display_status: "scheduled", scheduled_publish_at: "2099-01-02T08:00:00Z" });
+        await render();
+        expect(byTestId("post-publish")?.textContent).toBe(fa.PostEditor.primary.editSchedule);
+        await openRow("post-publish-time");
+        const now = [...document.querySelectorAll<HTMLElement>("[role=radio]")].find(
+            (radio) => radio.textContent === fa.PostEditor.publish.now,
+        );
+        await act(async () => now?.click());
+        await settle();
+        expect(byTestId("post-publish-time")?.textContent).toContain(fa.PostEditor.zone.now);
+        expect(byTestId("post-publish")?.textContent).toBe(fa.PostEditor.primary.publish);
+        const zonePublish = document.querySelector<HTMLButtonElement>("[data-testid=post-zone-publish]");
+        expect(zonePublish?.textContent).toBe(fa.PostEditor.zone.publishAction);
+        await act(async () => zonePublish?.click());
+        for (let tick = 0; tick < 20 && !document.querySelector("[data-testid=post-publish-confirm]"); tick += 1) await settle();
+        const checked = document.querySelector("[role=dialog] [aria-checked=true], [role=dialog] [data-checked]");
+        expect(checked?.textContent).toBe(fa.PostEditor.publish.now);
+    });
+
+    it("a post with an empty body lists the blocker and cannot be confirmed", async () => {
+        state.post = post({ document: { type: "doc", content: [{ type: "paragraph" }] } as unknown as AdminPost["document"] });
+        await render();
+        expect(byTestId("post-health-blocker-emptyBody")).not.toBeNull();
+        await act(async () => byTestId<HTMLButtonElement>("post-publish")?.click());
+        for (let tick = 0; tick < 20 && !document.querySelector("[data-testid=post-publish-confirm]"); tick += 1) await settle();
+        expect(document.querySelector("[data-testid=post-publish-blockers]")?.textContent).toContain(
+            fa.PostEditor.health.blockers.emptyBody,
+        );
+        const confirm = document.querySelector<HTMLButtonElement>("[data-testid=post-publish-confirm]");
+        expect(confirm?.disabled).toBe(true);
+        await act(async () => confirm?.click());
+        expect(state.publish).not.toHaveBeenCalled();
+    });
+
+    it("saving a published post's first-publish date unchanged sends nothing", async () => {
+        state.post = post({ ...LIVE, published_at: "2026-12-10T08:15:37Z" });
+        await render();
+        await openRow("post-publish-time");
+        const save = document.querySelector<HTMLButtonElement>("[data-testid=post-published-at-save]");
+        expect(save?.disabled).toBe(true);
+        await act(async () => save?.click());
+        expect(state.update).not.toHaveBeenCalled();
+    });
+
     it("unschedules a scheduled post from the publish row", async () => {
         state.post = post({ display_status: "scheduled", scheduled_publish_at: "2099-01-02T08:00:00Z" });
         await render();
@@ -719,7 +767,7 @@ describe("PostEditor", () => {
         expect(byTestId("post-products")).toBeNull();
     });
 
-    it("fetches the places that link here only once the group opens", async () => {
+    it("counts the places that link here in the closed header, and lists them once opened", async () => {
         state.references = [
             {
                 surface: "post_published",
@@ -731,9 +779,11 @@ describe("PostEditor", () => {
             },
         ];
         await render();
+        await settle();
+        const trigger = byTestId<HTMLButtonElement>("post-linked-from-trigger")!;
+        expect(trigger.textContent).toContain("۱");
         const group = byTestId("post-linked-from")!;
-        expect(group.textContent).not.toContain("نوشتهٔ دیگر");
-        await act(async () => byTestId<HTMLButtonElement>("post-linked-from-trigger")?.click());
+        await act(async () => trigger.click());
         await settle();
         expect(group.textContent).toContain("نوشتهٔ دیگر");
     });

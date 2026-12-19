@@ -51,7 +51,7 @@ export function ExcerptGroup({
                     placeholder={t("excerpt.placeholder")}
                     aria-label={t("fields.excerpt")}
                     aria-invalid={error === undefined ? undefined : true}
-                    className="max-h-40 min-h-0 [field-sizing:content]"
+                    className="max-h-40 min-h-0 resize-none [field-sizing:content]"
                     {...form.register(name)}
                 />
                 {error === undefined ? null : (

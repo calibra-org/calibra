@@ -111,8 +111,10 @@ interface StaticGroupProps extends InspectorGroupBase {
 interface CollapsibleGroupProps extends InspectorGroupBase {
     collapsible: true;
     defaultOpen?: boolean;
-    /** What the group holds, shown in its header while it is closed («۲ دسته · ۳ برچسب»). */
+    /** What the group holds, shown in its header while it is closed («۲ دسته، ۳ برچسب»). */
     summary?: ReactNode;
+    /** A count shown in the header open or closed («محصولات این نوشته ۳»), in place of a summary. */
+    count?: ReactNode;
     /** Tone of the closed summary (a hidden-from-Google summary reads as a warning). */
     summaryTone?: "muted" | "warning";
     /** A small amber dot at the header's end: something inside needs a look. */
@@ -168,6 +170,7 @@ function CollapsibleGroup({
     title,
     hint,
     summary,
+    count,
     summaryTone = "muted",
     attention = false,
     defaultOpen = false,
@@ -213,6 +216,11 @@ function CollapsibleGroup({
                 )}
             >
                 <span className="shrink-0 font-medium text-foreground text-ui">{title}</span>
+                {count === undefined ? null : (
+                    <span className="inline-flex h-4.5 min-w-5 shrink-0 items-center justify-center rounded-full bg-inset px-1.5 text-micro text-muted-foreground tabular-nums">
+                        {count}
+                    </span>
+                )}
                 {!open && summary !== undefined && summary !== null ? (
                     <span
                         className={cn(
@@ -254,6 +262,10 @@ export interface SummaryRowProps {
     popover?: ReactNode;
     /** The trigger's accessible name («تغییر نشانی»). */
     popoverLabel?: string;
+    /** `wide`: an 8.5rem label column for a label that cannot fit 6rem with its ⓘ («موتورهای جست‌وجو»). */
+    labelWidth?: "default" | "wide";
+    /** Classes for the popover panel (a wider editor: `w-80`). */
+    popoverClassName?: string;
     /** Show the value as text even when a popover is given (no permission, a trashed post). */
     readOnly?: boolean;
     /** `danger`: the value is invalid (a slug that is taken). */
@@ -280,6 +292,8 @@ export function SummaryRow({
     action,
     popover,
     popoverLabel,
+    popoverClassName,
+    labelWidth = "default",
     readOnly = false,
     tone = "default",
     open,
@@ -293,7 +307,11 @@ export function SummaryRow({
         <div
             data-slot="summary-row"
             data-field={field}
-            className={cn("grid min-h-8 grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-2", className)}
+            className={cn(
+                "grid min-h-8 items-center gap-2",
+                labelWidth === "wide" ? "grid-cols-[8.5rem_minmax(0,1fr)_auto]" : "grid-cols-[6rem_minmax(0,1fr)_auto]",
+                className,
+            )}
         >
             <span className="flex min-w-0 items-center text-muted-foreground text-ui">
                 <span className="truncate">{label}</span>
@@ -314,7 +332,7 @@ export function SummaryRow({
                         <span className="flex min-w-0 items-center gap-1.5 truncate">{value}</span>
                         <ChevronDown className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
                     </PopoverTrigger>
-                    <PopoverContent side="bottom" align="end" className="flex w-72 flex-col gap-3 p-3">
+                    <PopoverContent side="bottom" align="end" className={cn("flex w-72 flex-col gap-3 p-3", popoverClassName)}>
                         {popover}
                     </PopoverContent>
                 </Popover>

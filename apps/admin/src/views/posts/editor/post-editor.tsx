@@ -50,7 +50,13 @@ import {
     storefrontPostUrl,
 } from "#/lib/posts/post-helpers";
 import { outlineHeadings } from "#/lib/posts/post-text";
-import { type PublishWarning, publishWarnings, readinessInput } from "#/lib/posts/publish-warnings";
+import {
+    type PublishBlockerCode,
+    publishBlockers,
+    type PublishWarning,
+    publishWarnings,
+    readinessInput,
+} from "#/lib/posts/publish-warnings";
 import { crashBufferKey, type DraftSnapshot, hasUnsavedWork } from "#/lib/posts/save-state";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
 import { usePostCategories } from "#/lib/queries/post-taxonomy";
@@ -70,13 +76,14 @@ import { useCan, useShopSlug } from "#/lib/shop/shop-context";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { cn } from "#/lib/utils";
 import { PostStatus } from "#/views/posts/shared/post-status";
+import { UrlPath } from "#/views/posts/shared/url-path";
 import { usePostActions } from "#/views/posts/shared/use-post-actions";
 
 import { EditorSkeleton } from "./editor-skeleton";
 import { hasChanges, metaFieldOf, postMetaValues, type PostMetaValues, postUpdateBody } from "./form";
 import { type InspectorAccess, PostInspector, type InspectorTab } from "./post-inspector";
 import { PostOutline } from "./post-outline";
-import { type PublishMode, PublishDialog, type PublishRequest } from "./publish-dialog";
+import { type PublishChoice, type PublishMode, PublishDialog, type PublishRequest } from "./publish-dialog";
 import { SaveStatePill } from "./save-state-pill";
 import { isHelpKey, ShortcutsDialog } from "./shortcuts-dialog";
 import { TitleField, type TitleFieldHandle } from "./title-field";
@@ -153,8 +160,9 @@ function asideClass(inspectorOpen: boolean, focusMode: boolean): string | undefi
 }
 
 /** The header primary's label: «زمان‌بندی…» once a time is picked in the inspector, else by the publish mode. */
-function primaryLabel(mode: PublishMode, timePicked: boolean, t: (key: string) => string): string {
-    if (timePicked) return t("primary.schedule");
+function primaryLabel(mode: PublishMode, choice: PublishChoice | null, t: (key: string) => string): string {
+    if (choice?.when === "later") return t("primary.schedule");
+    if (choice?.when === "now" && mode === "schedule") return t("primary.publish");
     if (mode === "schedule") return t("primary.editSchedule");
     if (mode === "update") return t("primary.update");
     return t("primary.publish");
@@ -323,6 +331,10 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     useEffect(() => {
         if (!form.formState.isDirty) form.reset(saved);
     }, [saved, form]);
+    /** An unpublished post's slug follows its title on the server: an untouched slug field follows too. */
+    useEffect(() => {
+        if (form.formState.isDirty && !form.getFieldState("slug").isDirty) form.resetField("slug", { defaultValue: post.slug });
+    }, [post.slug, form]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [slugCheck, setSlugCheck] = useState<SlugState>({ kind: "unchanged" });
     const slugReason =
@@ -410,11 +422,12 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
      */
     const [publishTarget, setPublishTarget] = useState<{
         warnings: PublishWarning[];
+        blockers: PublishBlockerCode[];
         path: string;
-        publishAt: string | null;
+        choice: PublishChoice | null;
     } | null>(null);
-    /** A publish time picked in the inspector and not yet confirmed: the primary reads «زمان‌بندی…». */
-    const [pendingPublishAt, setPendingPublishAt] = useState<string | null>(null);
+    /** «همین حالا» or a time picked in the inspector and not yet confirmed: the primary follows it. */
+    const [pendingPublish, setPendingPublish] = useState<PublishChoice | null>(null);
     const [confirm, setConfirm] = useState<"trash" | "discard" | "reload" | null>(null);
 
     const neverPublished = post.live === null;
@@ -425,8 +438,14 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
         canPublish &&
         !trashed &&
         autosave.state.status !== "conflict" &&
-        (changed || scheduled || neverPublished || pendingPublishAt !== null);
+        (changed || scheduled || neverPublished || pendingPublish !== null);
 
+    /** The Persian (main-language) title as it stands: the one the API requires to publish. */
+    const mainTitle = editingLocale === mainLocale ? title : readLocalized(post.title, mainLocale);
+    const mainTitleRef = useRef(mainTitle);
+    useLayoutEffect(() => {
+        mainTitleRef.current = mainTitle;
+    }, [mainTitle]);
     /** The dialog's pre-flight and the inspector's readiness meter read the same input. */
     const openPublish = useCallback(() => {
         const values = form.getValues();
@@ -434,14 +453,16 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
         setPublishTarget({
             path: postPath(values.slug || post.slug),
             warnings: publishWarnings(readinessInput(values, document, mainLocale)),
-            publishAt: pendingPublishAt,
+            blockers: publishBlockers({ document, title: mainTitleRef.current }),
+            choice: pendingPublish,
         });
-    }, [form, post.slug, mainLocale, pendingPublishAt]);
+    }, [form, post.slug, mainLocale, pendingPublish]);
     const watched = useWatch({ control: form.control });
     const warnings = useMemo(
         () => publishWarnings(readinessInput(watched, snapshot, mainLocale)),
         [watched, snapshot, mainLocale],
     );
+    const blockers = useMemo(() => publishBlockers({ document: snapshot, title: mainTitle }), [snapshot, mainTitle]);
 
     /** ⌘⏎ opens the publish dialog; ⌘⇧\ shows or hides the inspector. */
     const canOpenRef = useRef(canOpenPublish);
@@ -490,7 +511,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                 note: request.note,
                 publish_at: request.publishAt,
             });
-            setPendingPublishAt(null);
+            setPendingPublish(null);
             const url = request.publishAt === null ? liveUrlOf(result.post) : null;
             toast.add({
                 title: request.publishAt !== null ? t("publish.scheduled") : t("publish.published"),
@@ -511,7 +532,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                 return false;
             }
             toast.add({
-                title: t("publish.failed"),
+                title: request.publishAt === null ? t("publish.failed") : t("publish.scheduleFailed"),
                 description: apiErrorMessage(error),
                 timeout: 6000,
                 data: { tone: "error" },
@@ -592,6 +613,10 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     };
     const jumpTo = useCallback((block: number) => editorRef.current?.scrollToBlock(block), []);
     const focusTitle = useCallback(() => titleFieldRef.current?.focus("end"), []);
+    const fixBlocker = useCallback(
+        (code: PublishBlockerCode) => (code === "noTitle" ? focusTitle() : editorRef.current?.focus("start")),
+        [focusTitle],
+    );
     /** A press in the empty canvas under the text keeps writing at the end (the click must not land on nothing). */
     const continueAtEnd = (event: MouseEvent) => {
         if (trashed || event.button !== 0) return;
@@ -694,7 +719,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
             );
         }
         /** A live post with nothing new to publish: the header offers the shop instead of a dead primary. */
-        if (publishMode === "update" && !changed && pendingPublishAt === null && liveUrl !== null) {
+        if (publishMode === "update" && !changed && pendingPublish === null && liveUrl !== null) {
             return (
                 <Button
                     variant="outline"
@@ -704,11 +729,12 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                     data-testid="post-view-on-store"
                 >
                     <ExternalLink aria-hidden="true" />
-                    {tp("actions.viewOnStore")}
+                    {/** A phone keeps the title room: the button shows its icon, the label stays its name. */}
+                    <span className="max-sm:sr-only">{tp("actions.viewOnStore")}</span>
                 </Button>
             );
         }
-        const label = primaryLabel(publishMode, pendingPublishAt !== null, t);
+        const label = primaryLabel(publishMode, pendingPublish, t);
         const button = (
             // oxlint-disable-next-line raayti/single-primary-action -- one of two exclusive branches: staff get the disabled primary above, admins this one
             <Button
@@ -837,9 +863,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                     ),
                     subtitle: (
                         <span className="flex min-w-0 items-center gap-x-3 whitespace-nowrap">
-                            <bdi dir="ltr" className="min-w-0 shrink truncate">
-                                {postPath(post.slug)}
-                            </bdi>
+                            <UrlPath path={postPath(post.slug)} prefixClassName="" className="shrink" />
                             {trashed ? null : (
                                 <span className="inline-flex shrink-0">
                                     <SaveStatePill state={autosave.state} onRetry={autosave.retry} />
@@ -993,8 +1017,10 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                         onJump={jumpTo}
                         onFixTypography={fixTypography}
                         warnings={warnings}
-                        pendingPublishAt={pendingPublishAt}
-                        onPendingPublishAtChange={setPendingPublishAt}
+                        blockers={blockers}
+                        onFixBlocker={fixBlocker}
+                        pendingPublish={pendingPublish}
+                        onPendingPublishChange={setPendingPublish}
                         onOpenPublish={openPublish}
                         addressUrl={addressUrl}
                         liveUrl={liveUrl}
@@ -1010,9 +1036,10 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                             path={target.path}
                             categories={categoryNames}
                             scheduledAt={post.scheduled_publish_at}
-                            initialWhen={target.publishAt === null ? undefined : "later"}
-                            initialAt={target.publishAt}
+                            initialWhen={target.choice?.when}
+                            initialAt={target.choice?.when === "later" ? target.choice.at : undefined}
                             warnings={target.warnings}
+                            blockers={target.blockers}
                             onConfirm={runPublish}
                         />
                     )}

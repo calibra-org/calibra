@@ -59,6 +59,8 @@ export function OrganizeGroup({ postId, locked, errors }: { postId: number; lock
                                 source={categorySource}
                                 label={t("fields.categories")}
                                 labelHidden
+                                quiet
+                                emptyHint={null}
                                 disabled={locked}
                                 value={field.value}
                                 primaryId={primaryAmong(field.value, primaryCategoryId)}
@@ -97,6 +99,8 @@ export function OrganizeGroup({ postId, locked, errors }: { postId: number; lock
                                 source={tagSource}
                                 label={t("fields.tags")}
                                 labelHidden
+                                quiet
+                                emptyHint={null}
                                 disabled={locked}
                                 value={field.value}
                                 onChange={(next: TaxonomyId[]) => field.onChange(next.map(Number))}
