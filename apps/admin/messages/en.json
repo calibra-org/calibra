@@ -8980,7 +8980,6 @@
             "staffNote": "Publishing, scheduling and pinning are up to a shop admin.",
             "liveLockedHint": "This post is published or scheduled; only a shop admin changes what shoppers see.",
             "counter": "{count} of {max} characters",
-            "url": "Address",
             "renameNotice": "The old address will redirect to the new one.",
             "oldSlugs": "Earlier addresses (redirect)",
             "cover": "Featured image",

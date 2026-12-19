@@ -103,57 +103,51 @@ function isFocusShortcut(event: KeyboardEvent): boolean {
 }
 
 /**
- * The post canvas: the main column is the document itself, with no box. It fills the viewport under
- * the header (so a press anywhere below the text keeps writing) and sets the reading measure the
- * title, the body and the formatting bar share (`--doc-measure`, read by the editor frame too).
+ * The post canvas: the document pane's content is the document itself, with no box. It fills the
+ * pane (below `xl`, the window under the shell's top bar and the editor bar), so a press anywhere
+ * below the text keeps writing, and sets the reading measure the title, the body and the formatting
+ * bar share (`--doc-measure`, read by the editor frame too).
  */
-const CANVAS = "flex min-h-[calc(100dvh-var(--record-header-height,5rem)-4.5rem)] flex-col [--doc-measure:44rem]";
+const CANVAS =
+    "flex shrink-0 grow flex-col [--doc-measure:44rem] min-h-[calc(100dvh-var(--record-header-height,5rem)-3.25rem)] xl:min-h-full";
 
 /**
- * The slim formatting bar the body editor renders its toolbar into: sticky under the record header
- * (whose sticky offset counts from `<main>`'s padding), a hairline under it, and gone while the
- * toolbar is (focus mode).
+ * The slim formatting bar the body editor renders its toolbar into: the top of the document pane,
+ * its hairline running across the pane to the inspector's divider. It sticks under the editor bar
+ * while `<main>` scrolls (below `xl`) and to the top of the pane from `xl`, and is gone while the
+ * toolbar is (focus mode). Its inline padding matches the reading column's, so the toolbar (capped
+ * at the measure and centred) sits on the column's edges.
  */
 const TOOLBAR_BAR = cn(
-    "sticky top-[calc(var(--record-header-height,1rem)-1rem)] z-10 min-h-11 md:top-[calc(var(--record-header-height,1.25rem)-1.25rem)]",
-    "border-border-subtle border-b bg-background md:ps-14 md:pe-6 has-[>.hidden]:hidden",
+    "sticky top-(--record-header-height) z-10 min-h-11 shrink-0 xl:top-0",
+    "border-border-subtle border-b bg-background px-4 md:px-14 has-[>.hidden]:hidden",
 );
 
 /**
- * The reading column, centred in the main column. From `md` its start holds the block gutter's room
- * (the body's text hangs it into this margin) so the title and the text share one edge; below `md`
- * the body keeps that room inside and the title steps in to match.
+ * The reading column, centred in the document pane. From `md` it holds the block gutter's room on
+ * both sides (the body's text hangs the gutter into the start margin), so the text column is the
+ * measure, centred; below `md` the body keeps that room inside and the title steps in to match.
  */
-const READING_COLUMN =
-    "mx-auto flex w-full max-w-[calc(var(--doc-measure)+5rem)] flex-1 flex-col pt-10 md:ps-14 md:pe-6 md:pt-14";
+const READING_COLUMN = "mx-auto flex w-full max-w-[calc(var(--doc-measure)+7rem)] flex-1 flex-col px-4 pt-10 md:px-14 md:pt-14";
 
 /**
  * Focus mode from `xl`: the outline in the margin (at least 13rem, its entries wrap to two lines),
- * the reading column in the middle. The reading column's own start padding already holds the gutter,
- * so the tracks need only a small gap.
+ * the reading column in the middle. The reading column's own padding already holds the gutter, so
+ * the tracks need only a small gap.
  */
-const FOCUS_GRID = "xl:grid xl:grid-cols-[minmax(13rem,1fr)_minmax(0,calc(var(--doc-measure)+5rem))_minmax(0,1fr)] xl:gap-2";
+const FOCUS_GRID = "xl:grid xl:grid-cols-[minmax(13rem,1fr)_minmax(0,calc(var(--doc-measure)+7rem))_minmax(0,1fr)] xl:gap-2";
 
 /**
- * Hides the inspector column: in focus mode at every width (below `xl` it would otherwise stack
- * under the text), and from `xl` when the operator closed it with the header toggle (which only
- * shows there).
+ * Hides the inspector pane (and with it the frame's vertical hairline, its inline-start border): in
+ * focus mode at every width (below `xl` it would otherwise stack under the text), and from `xl`
+ * when the operator closed it with the header toggle (which only shows there). The document pane
+ * then takes the whole width.
  */
-function asideClass(inspectorOpen: boolean, focusMode: boolean): string {
-    if (focusMode) return "[&_[data-slot=record-aside]]:hidden xl:[&_[data-slot=record-main]]:col-span-full";
-    if (!inspectorOpen) return "xl:[&_[data-slot=record-aside]]:hidden xl:[&_[data-slot=record-main]]:col-span-full";
-    return INSPECTOR_EDGE;
+function asideClass(inspectorOpen: boolean, focusMode: boolean): string | undefined {
+    if (focusMode) return "[&_[data-slot=record-aside]]:hidden";
+    if (!inspectorOpen) return "xl:[&_[data-slot=record-aside]]:hidden";
+    return undefined;
 }
-
-/**
- * The open inspector is the editor's sidebar, not a stack of cards: one hairline down the canvas's
- * inline end (the full height of the document, not just the sidebar's) parts the two, and the
- * sidebar's sections sit flush against each other.
- */
-const INSPECTOR_EDGE = cn(
-    "xl:[&_[data-slot=record-main]]:border-border-subtle xl:[&_[data-slot=record-main]]:border-e",
-    "xl:[&_[data-slot=record-aside]]:gap-0",
-);
 
 /** The body the side panels read waits this long after the last change (the checks walk the whole post). */
 const SNAPSHOT_DELAY_MS = 800;
@@ -775,7 +769,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     return (
         <FormProvider {...form}>
             <RecordPage
-                archetype="split"
+                archetype="editor"
                 form={record}
                 className={asideClass(inspectorOpen, focusMode)}
                 header={{
@@ -892,7 +886,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                         <div className={cn("flex flex-1 flex-col", focusMode && FOCUS_GRID)}>
                             {focusMode ? (
                                 <aside className="hidden xl:block" aria-label={t("outline.title")}>
-                                    <div className="sticky top-[calc(var(--record-header-height,4rem)+1rem)] mt-14 flex max-h-[70vh] flex-col gap-2 overflow-y-auto">
+                                    <div className="sticky top-6 mt-14 flex max-h-[70vh] flex-col gap-2 overflow-y-auto">
                                         <span className="px-1.5 font-medium text-muted-foreground text-meta">
                                             {t("outline.title")}
                                         </span>

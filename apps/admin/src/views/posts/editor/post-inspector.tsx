@@ -83,10 +83,7 @@ export function PostStatusCard({ post, access }: { post: AdminPost; access: Insp
     const locked = !access.canPublish || access.trashed;
 
     return (
-        <div
-            className={cn(INSPECTOR_PANEL, "border-border-subtle border-t border-b xl:border-t-0")}
-            data-testid="post-status-section"
-        >
+        <div className={cn(INSPECTOR_PANEL, "border-border-subtle border-b")} data-testid="post-status-section">
             <InspectorSection title={t("status")}>
                 <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
@@ -271,7 +268,7 @@ export function PostInspector({
             onValueChange={(next) => onTabChange(next as "post" | "seo")}
             className={cn(INSPECTOR_PANEL, "flex flex-col")}
         >
-            <TabsList aria-label={t("inspector.label")} className="w-full border-border-subtle border-b px-2">
+            <TabsList aria-label={t("inspector.label")} className="w-full px-5">
                 <TabsTrigger value="post" className="flex-1">
                     {t("inspector.post")}
                 </TabsTrigger>
@@ -281,7 +278,7 @@ export function PostInspector({
             </TabsList>
 
             <TabsContent value="post" className="flex flex-col">
-                <InspectorSection title={t("fields.url")}>
+                <InspectorSection>
                     <fieldset disabled={locked} className="flex min-w-0 flex-col gap-2" data-field="slug">
                         <Controller
                             control={form.control}

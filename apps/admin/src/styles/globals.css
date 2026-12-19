@@ -16,6 +16,23 @@
 @import "../../../../packages/panel-kit/src/table-head.css";
 
 /**
+ * The editor frame (`RecordPage` archetype `editor`, `record-layout.ts`): the page owns the whole
+ * content pane, so `<main>` drops its padding (this beats the content column's padding: same layer,
+ * higher specificity). From `xl` it also stops scrolling and hands the frame its height, so the
+ * document and the inspector scroll in their own panes.
+ */
+[data-content-shell]:has([data-slot="record-page"][data-archetype="editor"]) {
+    padding: 0;
+}
+@media (min-width: 80rem) {
+    [data-content-shell]:has([data-slot="record-page"][data-archetype="editor"]) {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+}
+
+/**
  * Scan the shared `@raayti/panel-kit` source so Tailwind picks up classes used *only* inside its
  * primitives (e.g. the checkbox's `size-4 min-w-4 basis-4`, the tabs indicator). `transpilePackages`
  * runs the package's code, but Tailwind v4 doesn't scan the workspace package (symlinked under

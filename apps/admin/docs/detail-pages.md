@@ -35,7 +35,7 @@ The taxonomy workbenches (tags, brands, categories, attributes, attribute terms)
 
 ### 1.2 Layout archetypes
 
-There are two archetypes. Both are drawn from constants in `components/record/record-layout.ts`, which the route skeleton uses too, so nothing jumps when the data arrives.
+There are two archetypes, plus the editor frame for a writing surface. All are drawn from constants in `components/record/record-layout.ts`, which the route skeleton uses too, so nothing jumps when the data arrives.
 
 **A: Split (main + aside).** Use it for a record that has properties to set or read beside its content: status, relations, stats or activity.
 
@@ -67,6 +67,23 @@ There are two archetypes. Both are drawn from constants in `components/record/re
 - Width: `max-w-[48rem] mx-auto`.
 - Cards stack with `gap-4`, and status sits in the header badges plus the first card.
 - There is no half-empty side column.
+
+**Editor frame.** Only for a record whose main content is a long document written in place (the blog post). The page owns the whole content pane: `<main>` drops its padding and, from `xl`, its scroll (`globals.css`, "The editor frame").
+
+```
+┌───────────── the full content pane, no cap ─────────────┐
+│ bar: RecordHeader (not sticky) + banner?, px-5           │
+├─────────────────────────────────┬────────────────────────┤ ← one hairline
+│ document pane (own scroll)      │ inspector 21rem        │
+│ toolbar bar (sticky, hairline)  │ (own scroll, sections  │
+│      title + body, centred      │  edge to edge, p-5)    │
+└─────────────────────────────────┴────────────────────────┘
+                                  ↑ one vertical hairline, bar to bottom
+```
+
+- From `xl` the panes sit side by side, the inspector at the inline end; below it they stack under the sticky bar and `<main>` scrolls.
+- The bar reports a scrolled document (`data-stuck`) without changing height, so a view can swap its label for the record's name.
+- Hiding the inspector (`[data-slot=record-aside]`) removes the vertical hairline with it and the document pane takes the width.
 
 **Choosing.** Use A when the record has at least two of these: a status or visibility control, a relation to other records, performance numbers, or an activity history. Otherwise use B. Each page's archetype is fixed in §2–§4; a new page states its archetype in its view file's JSDoc.
 
@@ -716,11 +733,11 @@ A sheet, not a record page: the owner browses the library and opens item after i
 - The «نمایش در فروشگاه» switch stays settle-then-persist, outside the form.
 - `/pages/new` moves from its 56rem cap to archetype B (48rem, centred).
 
-#### Blog post (`/posts/[id]`: archetype A; `/posts/new`: archetype B)
+#### Blog post (`/posts/[id]`: editor frame; `/posts/new`: archetype B)
 
 Reference: [`apps/web/docs/blog.md`](../../web/docs/blog.md) §6. The editor is a `RecordPage` like every other record, with no custom shell (`views/posts/editor/post-editor.tsx`, in `record-pages.test.ts` `MIGRATED`).
 
-- **Main** is the writing canvas: a centred column (about 680px) with the title field (a large auto-growing textarea; Enter moves into the body) and the lazy body editor. **Aside** is the inspector, in tabs «نوشته» (status and visibility, schedule, pin, address, categories with the primary category, tags, featured image, excerpt, author, details) and «سئو» (search and Telegram previews, fields, the checklist). The inspector toggle (`Mod+Shift+\`) and focus mode hide the aside on `xl` and give the canvas the full width; focus mode also floats the outline at the logical start.
+- **Main** is the writing canvas: a column centred in the document pane (the 44rem measure) with the title field (a large auto-growing textarea; Enter moves into the body) and the lazy body editor. **Aside** is the inspector, in tabs «نوشته» (status and visibility, schedule, pin, address, categories with the primary category, tags, featured image, excerpt, author, details) and «سئو» (search and Telegram previews, fields, the checklist). The inspector toggle (`Mod+Shift+\`) and focus mode hide the aside on `xl` and give the canvas the full width; focus mode also floats the outline at the logical start.
 - **Header.** Back «نوشته‌ها», the status badge, the autosave pill (`aria-live="polite"`), outline «پیش‌نمایش» and «نسخه‌ها», the overflow menu. One primary: «انتشار…» (never published), «به‌روزرسانی…» (live with changes), «ویرایش زمان‌بندی…» (scheduled), disabled with a reason when nothing changed. Staff have no publish: their primary is a disabled «انتشار با مدیر فروشگاه است».
 - **Save model.** The body and the title autosave (the §1.4 (3) exception). The inspector is the record form: dirty count, «انصراف», ⌘S, the leave guard, which also holds while autosave has unflushed changes. The publish dialog (⌘⏎) saves both before publishing. A 409 from autosave is a `RecordBanner` with «بارگذاری نسخهٔ تازه» / «جایگزینی با نسخهٔ من», not the §1.4 (9) conflict dialog; a crash copy found on load is a banner with «بازیابی».
 - **States.** Trashed: a banner with «بازیابی» and a read-only canvas. Not found: `RecordNotFound`.

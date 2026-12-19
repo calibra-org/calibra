@@ -25,7 +25,7 @@ export interface RecordHeaderProps extends Omit<PageHeaderProps, "className"> {
 }
 
 /** The nearest scrolling ancestor: the shell's `<main>` in the admin, the document elsewhere. */
-function scrollParent(element: HTMLElement): HTMLElement | null {
+export function scrollParent(element: HTMLElement): HTMLElement | null {
     let node = element.parentElement;
     while (node !== null) {
         const { overflowY } = getComputedStyle(node);

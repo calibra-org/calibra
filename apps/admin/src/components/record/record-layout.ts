@@ -6,13 +6,21 @@ import { cn } from "#/lib/utils";
  * replaces the `loading.tsx` boundary.
  */
 
-/** The two archetypes: A (main + a 20rem aside) and B (one centred column). */
-export type RecordArchetype = "split" | "single";
+/**
+ * The three archetypes: A (main + a 20rem aside), B (one centred column) and the editor frame (a
+ * document pane and an inspector pane filling the whole content pane, edge to edge).
+ */
+export type RecordArchetype = "split" | "single" | "editor";
 
-/** Page width per archetype, centred: 80rem for the split page, 48rem for the single column. */
+/**
+ * Page width per archetype, centred: 80rem for the split page, 48rem for the single column. The
+ * editor frame has no cap: the shell's `<main>` drops its padding for it (`globals.css`, "The editor
+ * frame") and the frame spans the pane.
+ */
 export const RECORD_WIDTH: Record<RecordArchetype, string> = {
     split: "mx-auto w-full max-w-[80rem]",
     single: "mx-auto w-full max-w-[48rem]",
+    editor: "w-full",
 };
 
 /** The page's vertical rhythm: header, banner and body are 16px apart. */
@@ -49,3 +57,31 @@ export const RECORD_ACTIVITY = "order-last xl:order-none";
 
 /** The single-column body. */
 export const RECORD_SINGLE = "flex flex-col gap-4";
+
+/**
+ * The editor frame (archetype `editor`, the blog post editor): a top bar across the whole pane with
+ * one hairline under it, then the document pane and the inspector pane side by side from `xl`, each
+ * scrolling on its own, parted by one vertical hairline that runs from the bar's hairline to the
+ * bottom of the window. Below `xl` the panes stack and `<main>` scrolls (the bar sticks to its top).
+ * The frame takes `<main>`'s height through the shell rule in `globals.css`.
+ */
+export const RECORD_EDITOR_FRAME = "flex min-w-0 flex-col xl:min-h-0 xl:flex-1";
+
+/** The top bar: the header (and a banner under it) on the inspector's 20px inset, the frame's one horizontal hairline. */
+export const RECORD_EDITOR_BAR =
+    "sticky top-0 z-20 flex shrink-0 flex-col gap-3 border-border-subtle border-b bg-background px-4 py-3 md:px-5 xl:static";
+
+/** The two panes: stacked below `xl`, side by side (document first, so the inspector sits at the inline end) from it. */
+export const RECORD_EDITOR_BODY = "flex min-w-0 flex-col xl:min-h-0 xl:flex-1 xl:flex-row";
+
+/** The document pane: the rest of the width, its own scroll. */
+export const RECORD_EDITOR_MAIN = "flex min-w-0 flex-col xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overflow-x-hidden";
+
+/**
+ * The inspector pane: fixed width at the inline end, its own scroll, the frame's vertical hairline on
+ * its inline start. Below `xl` it follows the document under a horizontal hairline.
+ */
+export const RECORD_EDITOR_ASIDE = cn(
+    "flex min-w-0 flex-col border-border-subtle border-t",
+    "xl:w-[21rem] xl:shrink-0 xl:overflow-y-auto xl:overflow-x-hidden xl:border-s xl:border-t-0",
+);
