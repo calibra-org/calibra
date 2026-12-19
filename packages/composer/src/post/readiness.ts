@@ -1,5 +1,5 @@
 import type { PostDocument } from "./model";
-import { postExcerpt } from "./text";
+import { postExcerpt, postWordCount } from "./text";
 import { walkPost } from "./walk";
 
 /**
@@ -126,4 +126,28 @@ export function readiness(warnings: readonly PublishWarning[]): Readiness {
     const byCode = new Map(warnings.map((warning) => [warning.code, warning]));
     const checks = READINESS_CHECKS.map((code) => ({ code, warning: byCode.get(code) ?? null }));
     return { passed: checks.filter((check) => check.warning === null).length, total: checks.length, checks };
+}
+
+/** The node types that are content on their own (a body of only empty paragraphs is "empty"). */
+const CONTENT_BLOCKS = new Set(["image", "gallery", "embed", "productCard", "productGrid", "table", "codeBlock"]);
+
+/** Whether a body holds anything a reader would see (the API refuses to publish one that does not). */
+export function postHasContent(document: PostDocument | null | undefined): boolean {
+    if (postWordCount(document) > 0) return true;
+    return (document?.content ?? []).some((block) => CONTENT_BLOCKS.has((block as { type?: string })?.type ?? ""));
+}
+
+/** What the API refuses to publish: no Persian title, or a body with nothing in it. */
+export type PublishBlockerCode = "noTitle" | "emptyBody";
+
+/**
+ * The hard stops before publishing or scheduling, in the order the editor lists them: the same two
+ * rules the API enforces (`assertPostPublishable`), so the editor can disable the confirm button
+ * instead of letting the request fail.
+ */
+export function publishBlockers(input: { document: PostDocument; title: string }): PublishBlockerCode[] {
+    const out: PublishBlockerCode[] = [];
+    if (input.title.trim() === "") out.push("noTitle");
+    if (!postHasContent(input.document)) out.push("emptyBody");
+    return out;
 }

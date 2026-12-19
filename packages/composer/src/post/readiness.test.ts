@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import type { PostDocument } from "./model";
-import { headingOrderIssues, headingSkips, imagesWithoutAlt, publishWarnings, readiness, READINESS_CHECKS } from "./readiness";
+import {
+    headingOrderIssues,
+    headingSkips,
+    imagesWithoutAlt,
+    postHasContent,
+    publishBlockers,
+    publishWarnings,
+    readiness,
+    READINESS_CHECKS,
+} from "./readiness";
 
 const para = (text: string) => ({ type: "paragraph" as const, content: [{ type: "text" as const, text }] });
 const heading = (level: 2 | 3 | 4) => ({
@@ -110,5 +119,20 @@ describe("headingSkips", () => {
     it("marks each top-level heading that skips a level", () => {
         const doc = { type: "doc", content: [heading(3), para("x"), heading(2), heading(4)] } as PostDocument;
         expect(headingSkips(doc)).toEqual([true, false, true]);
+    });
+});
+
+describe("publishBlockers", () => {
+    it("is empty for a titled post with text", () => {
+        expect(publishBlockers({ document: complete.document, title: "عنوان" })).toEqual([]);
+    });
+
+    it("stops a post with no title and a body of empty paragraphs", () => {
+        const doc = { type: "doc", content: [{ type: "paragraph" }, para("  ")] } as PostDocument;
+        expect(publishBlockers({ document: doc, title: " " })).toEqual(["noTitle", "emptyBody"]);
+    });
+
+    it("counts a lone image as content", () => {
+        expect(postHasContent({ type: "doc", content: [image("")] } as PostDocument)).toBe(true);
     });
 });
