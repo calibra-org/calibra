@@ -1,0 +1,19 @@
+title: AdminPostCommentBulkResult
+type: object
+additionalProperties: false
+required: [action, results, succeeded, failed]
+properties:
+    action: { type: string, enum: [approve, reject, spam, delete] }
+    results:
+        type: array
+        items:
+            type: object
+            additionalProperties: false
+            required: [id, ok, changed]
+            properties:
+                id: { type: integer }
+                ok: { type: boolean }
+                changed: { type: boolean }
+                code: { type: string }
+    succeeded: { type: integer, minimum: 0 }
+    failed: { type: integer, minimum: 0 }

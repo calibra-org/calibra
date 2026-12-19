@@ -1,0 +1,32 @@
+title: StorefrontPostCommentReply
+type: object
+description: A reply under a thread (one reply level, so it carries no replies of its own).
+additionalProperties: false
+required:
+    - id
+    - parent_id
+    - author_name
+    - is_shop_reply
+    - body
+    - status
+    - likes_count
+    - dislikes_count
+    - my_vote
+    - mine
+    - can_edit
+    - edited
+    - created_at
+properties:
+    id: { type: integer }
+    parent_id: { type: [integer, "null"], description: "The thread root of a reply; `null` on a thread." }
+    author_name: { type: [string, "null"], description: "The shopper's name; `null` on the shop's reply (the storefront names the shop)." }
+    is_shop_reply: { type: boolean, description: "The shop's own reply, shown with the shop badge." }
+    body: { type: string, description: Plain text; line breaks are kept. }
+    status: { type: string, enum: [approved, pending] }
+    likes_count: { type: integer, minimum: 0 }
+    dislikes_count: { type: integer, minimum: 0 }
+    my_vote: { type: [integer, "null"], enum: [1, -1, null] }
+    mine: { type: boolean }
+    can_edit: { type: boolean, description: "The viewer may still edit or delete it (their own, within 15 minutes of posting)." }
+    edited: { type: boolean }
+    created_at: { type: string, format: date-time }

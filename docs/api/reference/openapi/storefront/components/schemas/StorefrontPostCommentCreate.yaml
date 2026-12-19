@@ -1,0 +1,11 @@
+title: StorefrontPostCommentCreate
+type: object
+description: >
+    A new comment, or (`parent_id`) a reply. A reply always lands under the thread root of the comment
+    it answers (one reply level). `author_name` is read only when the shopper's profile has no name.
+additionalProperties: false
+required: [body]
+properties:
+    body: { type: string, description: "Plain text, 2–2,000 characters, at most 20 line breaks; markup is refused (422 `E_COMMENT_TEXT_INVALID`)." }
+    parent_id: { type: integer, minimum: 1 }
+    author_name: { type: string, maxLength: 120 }

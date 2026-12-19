@@ -39,6 +39,7 @@ export type NavLabelKey =
     | "posts"
     | "postCategories"
     | "postTags"
+    | "postComments"
     | "postCategoriesPalette"
     | "postTagsPalette"
     | "onlineStore"
@@ -68,7 +69,7 @@ export type NavLabelKey =
     | "reportMap";
 
 /** The sub-items that carry an action count (spec §6.11.2). */
-export type NavCountKey = "ordersProcessing" | "returnsRequested" | "reviewsPending";
+export type NavCountKey = "ordersProcessing" | "returnsRequested" | "reviewsPending" | "postCommentsPending";
 
 /** The five collapsible groups. Persisted closed sets hold these ids. */
 export type NavGroupId = "sales" | "catalog" | "marketing" | "blog" | "onlineStore";
@@ -146,7 +147,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         ],
     },
     {
-        /** The shop's blog «نوشته‌ها» (blog spec §5.1): the posts, their categories and their tags. */
+        /** The shop's blog «نوشته‌ها» (blog spec §5.1): the posts, their categories, their tags and the comments queue. */
         id: "blog",
         labelKey: "blog",
         icon: Newspaper,
@@ -165,6 +166,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
                 labelKey: "postTags",
                 paletteLabelKey: "postTagsPalette",
                 capability: "content.manage",
+            },
+            {
+                id: "postComments",
+                href: routes.posts.comments.generate(),
+                labelKey: "postComments",
+                capability: "content.manage",
+                count: "postCommentsPending",
             },
         ],
     },

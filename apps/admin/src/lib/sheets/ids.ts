@@ -22,6 +22,7 @@ export const SHEET_IDS = [
     "posts.versions",
     "posts.category",
     "posts.tag",
+    "posts.comment",
 ] as const;
 
 export type SheetId = (typeof SHEET_IDS)[number];

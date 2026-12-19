@@ -64,6 +64,9 @@ export function toAdminPostSummary(post: ShopPost, extra: PostSummaryExtra) {
         noindex: post.noindex,
         pinned: post.pinned,
         pin_position: post.pinPosition,
+        /** A post created in this request has no column defaults loaded yet. */
+        comments_enabled: post.commentsEnabled ?? true,
+        comments_count: Number(post.commentsCount ?? 0),
         author_user_id: id(post.authorUserId),
         author_name: post.authorUserId === null ? null : extra.authorName,
         primary_category_id: id(post.primaryCategoryId),

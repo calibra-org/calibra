@@ -1,0 +1,36 @@
+operationId: storefrontPostCommentsStore
+summary: Comment on a post (shopper)
+description: >
+    Members only. Lands `pending` (the shop holds comments for approval, the default) or `approved`
+    (the shop publishes at once). 403 `E_COMMENTS_CLOSED` when the post takes no comments; 404
+    `E_COMMENT_NOT_FOUND` for a `parent_id` that is not an approved comment of this post; 422
+    `E_COMMENT_NAME_REQUIRED` when neither the profile nor the request names the author; 429
+    `E_COMMENT_PENDING_LIMIT` with five comments already waiting, or the per-shopper rate limit.
+tags: [Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/StorefrontPostCommentCreate.yaml" }
+responses:
+    "201":
+        description: Created
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontPostComment.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

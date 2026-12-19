@@ -83,6 +83,8 @@ export const updatePostValidator = vine.compile(
         /** Manual related posts, in display order (same shop, never the post itself; checked in the service). */
         related_post_ids: relatedPostIds.clone().optional(),
         pinned: vine.boolean().optional(),
+        /** Whether shoppers may comment on the post (a closed post keeps its approved comments readable). */
+        comments_enabled: vine.boolean().optional(),
         /** The first-publish date of a published post: an ISO instant, now or earlier (checked in the service). */
         published_at: vine.string().trim().maxLength(40).optional(),
     }),

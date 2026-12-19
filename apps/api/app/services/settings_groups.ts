@@ -6,6 +6,7 @@ import { CHECKOUT_SETTINGS_DEFAULTS, CHECKOUT_SETTINGS_GROUP } from "#services/c
 import { MERCHANDISING_DEFAULTS, MERCHANDISING_SETTINGS_GROUP } from "#services/merchandising/merchandising_settings";
 import { NOTIFICATION_TOGGLES, NOTIFICATIONS_SETTINGS_GROUP, toggleKey } from "#services/messaging/notification_settings";
 import { HH_MM_RE, QUIET_HOURS_DEFAULTS, QUIET_HOURS_KEYS } from "#services/messaging/quiet_hours";
+import { BLOG_SETTINGS_DEFAULTS, BLOG_SETTINGS_GROUP, COMMENT_MODERATION_MODES } from "#services/posts/comment_settings";
 import { RECOMMENDATIONS_DEFAULTS, RECOMMENDATIONS_SETTINGS_GROUP } from "#services/recs/settings";
 import { RETURN_POLICY_DEFAULTS, RETURNS_SETTINGS_GROUP } from "#services/return_policy";
 
@@ -61,6 +62,8 @@ function defineGroup(fields: Record<string, SettingField>): SettingsGroupDefinit
  * - `recommendations.personalization` → whether the shop's personal recommendations ("Deals for
  *   you" and later the personal cards) may run; default on (D-Q3), still subject to the platform
  *   rollout (`isPersonalizationActive`).
+ * - `blog.comments_moderation` → whether a shopper's new blog comment waits for a moderator (`hold`,
+ *   the default) or shows at once (`publish`) (`readCommentModeration`).
  *
  * The shop's SMS account (provider, API key, sender line, OTP template) has its own screen and
  * endpoint (`/admin/settings/sms`) because the API key is a secret.
@@ -155,6 +158,14 @@ export const SETTINGS_GROUPS = {
             type: "boolean",
             fallback: RECOMMENDATIONS_DEFAULTS.personalization,
             schema: vine.boolean(),
+        },
+    }),
+    blog: defineGroup({
+        comments_moderation: {
+            storage: { group: BLOG_SETTINGS_GROUP, key: "comments_moderation" },
+            type: "string",
+            fallback: BLOG_SETTINGS_DEFAULTS.commentsModeration,
+            schema: vine.enum(COMMENT_MODERATION_MODES),
         },
     }),
 } satisfies Record<string, SettingsGroupDefinition>;

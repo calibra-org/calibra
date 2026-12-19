@@ -1,0 +1,28 @@
+operationId: adminPostCommentsBulk
+summary: Bulk moderation of blog comments (admin)
+description: >
+    Approves, rejects, marks as spam or deletes up to 100 comments. Each runs its single-comment rules
+    and audit row; an id that is not this shop's is reported `ok: false` (`E_COMMENT_NOT_FOUND`).
+tags: [Admin / Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPostCommentBulk.yaml" }
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPostCommentBulkResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

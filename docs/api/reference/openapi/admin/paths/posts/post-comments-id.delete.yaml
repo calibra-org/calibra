@@ -1,0 +1,13 @@
+operationId: adminPostCommentsDestroy
+summary: Delete a blog comment (admin)
+description: Deletes the comment and the replies under it for good (audited).
+tags: [Admin / Posts]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+responses:
+    "204": { description: Deleted }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

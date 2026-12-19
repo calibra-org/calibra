@@ -8,6 +8,7 @@ const AdminPostsController = () => import("#controllers/admin/posts_controller")
 const AdminPostDraftsController = () => import("#controllers/admin/post_drafts_controller");
 const AdminPostCategoriesController = () => import("#controllers/admin/post_categories_controller");
 const AdminPostTagsController = () => import("#controllers/admin/post_tags_controller");
+const AdminPostCommentsController = () => import("#controllers/admin/post_comments_controller");
 
 /** A post id in a path: a positive integer without leading zeros (blog spec §3.2.2). */
 const POST_ID = /^[1-9]\d{0,17}$/;
@@ -144,6 +145,33 @@ router
         router
             .post("/post-tags/:id/merge", [AdminPostTagsController, "merge"])
             .as("admin.post_tags.merge")
+            .where("id", POST_ID)
+            .use(adminWriteLimiter);
+
+        /** Comments «دیدگاه‌ها»: moderation queue, thread, moderation, the shop's reply (staff and up). */
+        router.get("/post-comments", [AdminPostCommentsController, "index"]).as("admin.post_comments.index");
+        router.get("/post-comments/counts", [AdminPostCommentsController, "counts"]).as("admin.post_comments.counts");
+        router
+            .post("/post-comments/bulk", [AdminPostCommentsController, "bulk"])
+            .as("admin.post_comments.bulk")
+            .use(adminWriteLimiter);
+        router
+            .get("/post-comments/:id", [AdminPostCommentsController, "show"])
+            .as("admin.post_comments.show")
+            .where("id", POST_ID);
+        router
+            .patch("/post-comments/:id", [AdminPostCommentsController, "update"])
+            .as("admin.post_comments.update")
+            .where("id", POST_ID)
+            .use(adminWriteLimiter);
+        router
+            .delete("/post-comments/:id", [AdminPostCommentsController, "destroy"])
+            .as("admin.post_comments.destroy")
+            .where("id", POST_ID)
+            .use(adminWriteLimiter);
+        router
+            .post("/post-comments/:id/reply", [AdminPostCommentsController, "reply"])
+            .as("admin.post_comments.reply")
             .where("id", POST_ID)
             .use(adminWriteLimiter);
     })

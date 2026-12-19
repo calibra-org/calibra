@@ -4711,6 +4711,60 @@ export class ShopPostCategoryTranslationSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class ShopPostCommentVoteSchema extends BaseModel {
+  static $columns = ['commentId', 'createdAt', 'customerId', 'id', 'tenantId', 'updatedAt', 'value'] as const
+  $columns = ShopPostCommentVoteSchema.$columns
+  @column()
+  declare commentId: bigint | number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare value: number
+}
+
+export class ShopPostCommentSchema extends BaseModel {
+  static $columns = ['authorName', 'authorUserId', 'body', 'createdAt', 'customerId', 'dislikesCount', 'editedAt', 'id', 'isShopReply', 'likesCount', 'parentId', 'postId', 'status', 'tenantId', 'updatedAt'] as const
+  $columns = ShopPostCommentSchema.$columns
+  @column()
+  declare authorName: string
+  @column()
+  declare authorUserId: bigint | number | null
+  @column()
+  declare body: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: bigint | number | null
+  @column()
+  declare dislikesCount: number
+  @column.dateTime()
+  declare editedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare isShopReply: boolean
+  @column()
+  declare likesCount: number
+  @column()
+  declare parentId: bigint | number | null
+  @column()
+  declare postId: bigint | number
+  @column()
+  declare status: string
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class ShopPostRelatedSchema extends BaseModel {
   static $columns = ['position', 'postId', 'relatedPostId', 'tenantId'] as const
   $columns = ShopPostRelatedSchema.$columns
@@ -4859,10 +4913,14 @@ export class ShopPostVersionSchema extends BaseModel {
 }
 
 export class ShopPostSchema extends BaseModel {
-  static $columns = ['authorUserId', 'contentUpdatedAt', 'coverMediaId', 'createdAt', 'createdBy', 'deletedAt', 'draft', 'draftHash', 'draftRevision', 'draftSavedAt', 'id', 'noindex', 'ogImageId', 'pinPosition', 'pinned', 'primaryCategoryId', 'publishedAt', 'publishedVersionId', 'readingMinutes', 'scheduledBy', 'scheduledDocument', 'scheduledPublishAt', 'scheduledTitles', 'slug', 'tenantId', 'updatedAt', 'updatedBy', 'visible', 'wordCount'] as const
+  static $columns = ['authorUserId', 'commentsCount', 'commentsEnabled', 'contentUpdatedAt', 'coverMediaId', 'createdAt', 'createdBy', 'deletedAt', 'draft', 'draftHash', 'draftRevision', 'draftSavedAt', 'id', 'noindex', 'ogImageId', 'pinPosition', 'pinned', 'primaryCategoryId', 'publishedAt', 'publishedVersionId', 'readingMinutes', 'scheduledBy', 'scheduledDocument', 'scheduledPublishAt', 'scheduledTitles', 'slug', 'tenantId', 'updatedAt', 'updatedBy', 'visible', 'wordCount'] as const
   $columns = ShopPostSchema.$columns
   @column()
   declare authorUserId: bigint | number | null
+  @column()
+  declare commentsCount: number
+  @column()
+  declare commentsEnabled: boolean
   @column.dateTime()
   declare contentUpdatedAt: DateTime | null
   @column()

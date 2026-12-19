@@ -31,6 +31,7 @@ export type SeoPost = Pick<
     | "primary_category"
     | "tags"
     | "word_count"
+    | "comment_count"
 >;
 
 /** What `generateMetadata` returns for a blog page (a subset of Next's `Metadata`, kept plain for tests). */
@@ -344,6 +345,7 @@ export function postStructuredData(input: {
         mainEntityOfPage: { "@type": "WebPage", "@id": postUrl },
         url: postUrl,
         wordCount: post.word_count,
+        ...(post.comment_count > 0 ? { commentCount: post.comment_count } : {}),
         inLanguage: shown,
         ...(post.primary_category ? { articleSection: post.primary_category.name } : {}),
         ...(keywords.length > 0 ? { keywords: keywords.join(", ") } : {}),

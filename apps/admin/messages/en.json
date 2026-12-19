@@ -124,6 +124,7 @@
         "postCategoriesPalette": "Post categories",
         "postTags": "Tags",
         "postTagsPalette": "Post tags",
+        "postComments": "Comments",
         "onlineStore": "Online store",
         "pages": "Pages",
         "design": "Shop design",
@@ -140,7 +141,8 @@
         "counts": {
             "ordersProcessing": "{count} orders processing",
             "returnsRequested": "{count} return requests",
-            "reviewsPending": "{count} reviews awaiting moderation"
+            "reviewsPending": "{count} reviews awaiting moderation",
+            "postCommentsPending": "{count} comments awaiting review"
         },
         "analyticsMap": "Orders map",
         "reportMap": "Orders map",
@@ -9379,6 +9381,14 @@
             "fullscreen": "Full screen",
             "exitFullscreen": "Exit full screen",
             "exit": "Exit"
+        },
+        "comments": {
+            "title": "Comments",
+            "open": "Open",
+            "closed": "Closed",
+            "allow": "Shopper comments",
+            "hint": "Closing stops new comments; approved ones stay visible.",
+            "manage": "Manage {count} comments"
         }
     },
     "PostCategories": {
@@ -9524,6 +9534,140 @@
             "mergeInto": "Merge into that tag",
             "slug": "Address",
             "slugHint": "The tag archive's address in the shop magazine."
+        }
+    },
+    "PostComments": {
+        "title": "Comments",
+        "subtitle": "Shoppers' comments on your blog posts; approve, reject or answer them here.",
+        "total": "{count} comments",
+        "search": "Search text or author…",
+        "refresh": "Refresh view",
+        "sort": {
+            "asc": "Ascending",
+            "desc": "Descending",
+            "hide": "Hide column"
+        },
+        "status": {
+            "any": "All",
+            "pending": "Pending",
+            "approved": "Approved",
+            "rejected": "Rejected",
+            "spam": "Spam"
+        },
+        "table": {
+            "comment": "Comment",
+            "post": "Post",
+            "status": "Status",
+            "votes": "Reactions",
+            "likes": "Likes",
+            "dislikes": "Dislikes",
+            "created": "Date",
+            "actions": "Actions",
+            "actionsFor": "Actions for {name}'s comment",
+            "reply": "Reply",
+            "shopReply": "Shop reply",
+            "postGone": "Deleted post",
+            "untitledPost": "Untitled post"
+        },
+        "toolbar": {
+            "post": "Post",
+            "clearAll": "Clear all",
+            "clearFilter": "Remove",
+            "viewOptions": "View",
+            "columns": "Columns",
+            "density": "Density",
+            "densityComfortable": "Comfortable",
+            "densityCozy": "Cozy",
+            "densityCompact": "Compact"
+        },
+        "actions": {
+            "approve": "Approve",
+            "reject": "Reject",
+            "spam": "Spam",
+            "reply": "Reply",
+            "delete": "Delete"
+        },
+        "bulk": {
+            "selectAll": "Select every comment on this page",
+            "selectRow": "Select {name}'s comment",
+            "selectedCount": "{count} selected",
+            "approve": "Approve",
+            "reject": "Reject",
+            "spam": "Spam",
+            "delete": "Delete",
+            "done": "{count, plural, one {1 comment updated} other {{formatted} comments updated}}",
+            "failed": "{count} could not be changed."
+        },
+        "toast": {
+            "approved": "Comment approved",
+            "rejected": "Comment rejected",
+            "spam": "Comment marked as spam",
+            "pending": "Comment back in the queue",
+            "failed": "That didn't work. Try again."
+        },
+        "delete": {
+            "title": "Delete {name}'s comment?",
+            "titleMany": "Delete {count} comments?",
+            "body": "This can't be undone. A comment's replies are deleted with it.",
+            "confirm": "Delete",
+            "done": "Comment deleted"
+        },
+        "empty": {
+            "title": "No comments yet",
+            "body": "When shoppers comment on your posts, they show up here.",
+            "filteredTitle": "No comments found",
+            "filteredBody": "Try another search or filter.",
+            "pendingTitle": "Nothing waiting",
+            "pendingBody": "Every comment has been reviewed.",
+            "spamTitle": "No spam",
+            "spamBody": "No comment is marked as spam."
+        },
+        "scope": {
+            "title": "Post comments",
+            "kind": "Comments on",
+            "back": "Back to the post",
+            "showAll": "Show all",
+            "emptyTitle": "This post has no comments yet",
+            "emptyBody": "Shoppers' comments on this post show up here."
+        },
+        "sheet": {
+            "on": "On",
+            "viewLive": "View on shop",
+            "commentsClosed": "Comments are closed on this post",
+            "thread": "Thread",
+            "edited": "edited",
+            "replyLabel": "Reply as the shop",
+            "replyPlaceholder": "Your reply is published with the shop's name and a «Shop reply» badge…",
+            "replyHint": "Published at once; a pending comment is approved with it.",
+            "send": "Publish reply",
+            "replied": "Reply published"
+        },
+        "settings": {
+            "open": "Comment settings",
+            "title": "Comment settings",
+            "description": "How should shoppers' new comments go live?",
+            "save": "Save",
+            "saved": "Comment settings saved",
+            "hold": {
+                "label": "After approval",
+                "hint": "A new comment is shown only to its author until you approve it (recommended)."
+            },
+            "publish": {
+                "label": "Immediately",
+                "hint": "Comments go live at once; reject them whenever needed."
+            }
+        },
+        "errorTitle": "Couldn't load comments.",
+        "errorRetry": "Try again",
+        "pagination": {
+            "rowsPerPage": "Rows per page",
+            "showing": "Showing {from}–{to} of {total}",
+            "selectedOf": "{selected} of {total} selected",
+            "first": "First",
+            "previous": "Previous",
+            "next": "Next",
+            "last": "Last",
+            "pageOf": "Page {page} of {lastPage}"
         }
     },
     "OrdersMap": {

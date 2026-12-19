@@ -147,6 +147,31 @@ export const reviewVoteLimiter = limiter.define("review_votes", (ctx) => {
 });
 
 /**
+ * Blog comment writes (post, reply, edit, delete) per shopper: 6 a minute keeps a person typing
+ * replies comfortably under it while a script posting in a loop stops at once. Votes get their
+ * own, looser budget (`post_comment_votes`, 60 a minute) like review votes.
+ */
+export const postCommentLimiter = limiter.define("post_comments", (ctx) => {
+    const tenantId = maybeTenantId() ?? "none";
+    const subject = ctx.auth.user?.id ?? `ip:${ctx.request.ip()}`;
+    return limiter
+        .allowRequests(6)
+        .every("1 minute")
+        .usingKey(`post_comments:tenant:${tenantId}:user:${subject}`)
+        .limitExceeded(() => recordRateLimitThrottled("post_comments"));
+});
+
+export const postCommentVoteLimiter = limiter.define("post_comment_votes", (ctx) => {
+    const tenantId = maybeTenantId() ?? "none";
+    const subject = ctx.auth.user?.id ?? `ip:${ctx.request.ip()}`;
+    return limiter
+        .allowRequests(60)
+        .every("1 minute")
+        .usingKey(`post_comment_votes:tenant:${tenantId}:user:${subject}`)
+        .limitExceeded(() => recordRateLimitThrottled("post_comment_votes"));
+});
+
+/**
  * Composer (storefront customizer) budgets. The handoff mint is per admin (10/min), the exchange
  * per IP (10/min: a token is useless after 60 seconds and one use, this only caps guessing noise),
  * editor writes per session (120/min — autosave is debounced, so a person never gets near it),

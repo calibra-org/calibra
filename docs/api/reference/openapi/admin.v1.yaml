@@ -1466,6 +1466,31 @@ paths:
             $ref: "./admin/paths/pages/pages-id-references.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/post-comments:
+        get:
+            $ref: "./admin/paths/posts/post-comments.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/post-comments/counts:
+        get:
+            $ref: "./admin/paths/posts/post-comments-counts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/post-comments/bulk:
+        post:
+            $ref: "./admin/paths/posts/post-comments-bulk.post.yaml"
+    /api/v1/admin/post-comments/{id}:
+        get:
+            $ref: "./admin/paths/posts/post-comments-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/posts/post-comments-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/posts/post-comments-id.delete.yaml"
+    /api/v1/admin/post-comments/{id}/reply:
+        post:
+            $ref: "./admin/paths/posts/post-comments-id-reply.post.yaml"
     /api/v1/admin/posts:
         get:
             $ref: "./admin/paths/posts/posts.get.yaml"

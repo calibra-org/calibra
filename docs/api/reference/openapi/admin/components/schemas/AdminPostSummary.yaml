@@ -16,6 +16,8 @@ required:
         noindex,
         pinned,
         pin_position,
+        comments_enabled,
+        comments_count,
         author_user_id,
         author_name,
         primary_category_id,
@@ -43,6 +45,8 @@ properties:
     noindex: { type: boolean }
     pinned: { type: boolean }
     pin_position: { type: [integer, "null"], description: "Rank among pinned posts (set by drag-and-drop pin reorder)." }
+    comments_enabled: { type: boolean, description: "Shoppers may comment (off keeps the approved comments readable)." }
+    comments_count: { type: integer, minimum: 0, description: "Public comments: approved, under an approved thread." }
     author_user_id: { type: [integer, "null"], description: "The author's shop membership id." }
     author_name: { type: [string, "null"], description: "The author's display name (null without an author or when the member is gone)." }
     primary_category_id: { type: [integer, "null"] }

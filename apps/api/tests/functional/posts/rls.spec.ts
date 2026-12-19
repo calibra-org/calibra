@@ -30,6 +30,8 @@ const TABLES = [
     "shop_post_category_links",
     "shop_post_tag_links",
     "shop_post_related",
+    "shop_post_comments",
+    "shop_post_comment_votes",
 ] as const;
 
 interface Seeded {
@@ -37,6 +39,7 @@ interface Seeded {
     tagId: number;
     postId: number;
     versionId: number;
+    commentId: number;
 }
 
 /** One full post graph for `tenantId` (as the suite superuser, which bypasses RLS). */
@@ -106,7 +109,33 @@ async function seedPost(tenantId: number, key: string): Promise<Seeded> {
     await su.from("shop_posts").where("id", postId).update({ published_version_id: versionId, visible: true, published_at: now });
     await su.table("shop_post_category_links").insert({ tenant_id: tenantId, post_id: postId, category_id: categoryId });
     await su.table("shop_post_tag_links").insert({ tenant_id: tenantId, post_id: postId, tag_id: tagId });
-    return { categoryId, tagId, postId, versionId };
+    const [customer] = await su
+        .table("customers")
+        .insert({
+            tenant_id: tenantId,
+            first_name: "RLS",
+            last_name: key,
+            country_default: "IR",
+            created_at: now,
+            updated_at: now,
+        })
+        .returning("id");
+    const [comment] = await su
+        .table("shop_post_comments")
+        .insert({
+            tenant_id: tenantId,
+            post_id: postId,
+            customer_id: Number(customer.id),
+            author_name: `RLS ${key}`,
+            body: `دیدگاه ${key}`,
+            status: "approved",
+        })
+        .returning("id");
+    const commentId = Number(comment.id);
+    await su
+        .table("shop_post_comment_votes")
+        .insert({ tenant_id: tenantId, comment_id: commentId, customer_id: Number(customer.id), value: 1 });
+    return { categoryId, tagId, postId, versionId, commentId };
 }
 
 /** A hand-picked related post (`post` shows `related` first), as the suite superuser. */
@@ -126,6 +155,7 @@ async function clearPosts(): Promise<void> {
     await su.from("shop_post_tags").whereIn("tenant_id", tenants).delete();
     await su.from("shop_post_categories").whereIn("tenant_id", tenants).whereNotNull("parent_id").delete();
     await su.from("shop_post_categories").whereIn("tenant_id", tenants).delete();
+    await su.from("customers").whereIn("tenant_id", tenants).where("first_name", "RLS").delete();
 }
 
 /** Runs `sql` and answers the Postgres error code it failed with, or `null` when it succeeded. */
@@ -257,6 +287,24 @@ test.group("Posts tables: tenant isolation (raayti_app)", (group) => {
                     su
                         .table("shop_post_category_links")
                         .insert({ tenant_id: TEST_TENANT_ID, post_id: a.postId, category_id: theirs.categoryId }),
+            ],
+            [
+                "comment on a foreign post",
+                () =>
+                    su
+                        .table("shop_post_comments")
+                        .insert({ tenant_id: TEST_TENANT_ID, post_id: theirs.postId, author_name: "x", body: "xx" }),
+            ],
+            [
+                "reply under a foreign comment",
+                () =>
+                    su.table("shop_post_comments").insert({
+                        tenant_id: TEST_TENANT_ID,
+                        post_id: a.postId,
+                        parent_id: theirs.commentId,
+                        author_name: "x",
+                        body: "xx",
+                    }),
             ],
             [
                 "link to a foreign tag",

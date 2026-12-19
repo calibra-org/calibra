@@ -160,6 +160,8 @@ function post(overrides: Partial<AdminPost> = {}): AdminPost {
         display_status: "draft",
         has_unpublished_changes: true,
         noindex: false,
+        comments_enabled: true,
+        comments_count: 0,
         pinned: false,
         pin_position: null,
         author_user_id: null,

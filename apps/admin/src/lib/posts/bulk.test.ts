@@ -13,6 +13,8 @@ const row = (id: number, overrides: Partial<AdminPostSummary> = {}): AdminPostSu
     display_status: "published",
     has_unpublished_changes: false,
     noindex: false,
+    comments_enabled: true,
+    comments_count: 0,
     pinned: false,
     pin_position: null,
     author_user_id: null,

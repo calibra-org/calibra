@@ -599,7 +599,21 @@
         "pin_limit": "At most {max} posts can be pinned.",
         "capability_publish": "Only a shop admin can change this on a published post.",
         "preview_unavailable": "Post preview isn't available for this shop.",
-        "version_not_found": "This version of the post wasn't found."
+        "version_not_found": "This version of the post wasn't found.",
+        "comments": {
+            "not_found": "Comment not found.",
+            "closed": "Comments are closed for this post.",
+            "not_own": "You can only change your own comment.",
+            "edit_window": "This comment can no longer be changed. A comment can be edited or deleted for {minutes} minutes after posting.",
+            "vote_own": "You can't vote on your own comment.",
+            "pending_limit": "Some of your comments are still waiting for review. Try again once they are reviewed.",
+            "name_required": "Enter the name to show with your comment.",
+            "not_shop_reply": "Only the shop's replies can be edited; shoppers' comments are never rewritten.",
+            "text_html": "Write plain text, without code or tags.",
+            "text_control_chars": "Remove the special characters from the text.",
+            "text_too_long": "A comment can be at most {max} characters.",
+            "text_too_short": "This comment is too short."
+        }
     },
     "templates": {
         "bazaar": {

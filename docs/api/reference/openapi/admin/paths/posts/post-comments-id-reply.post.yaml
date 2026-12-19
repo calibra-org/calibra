@@ -1,0 +1,35 @@
+operationId: adminPostCommentsReply
+summary: Reply to a blog comment as the shop (admin)
+description: >
+    The shop's public reply under the comment's thread (one reply level: answering a reply lands under
+    its root), published at once with the shop badge. A thread root still pending is approved first.
+tags: [Admin / Posts]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                additionalProperties: false
+                required: [body]
+                properties:
+                    body: { type: string }
+responses:
+    "201":
+        description: The reply.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPostComment.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

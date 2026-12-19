@@ -56,7 +56,8 @@ export type PostMetaField =
     | "tag_ids"
     | "related_post_ids"
     | "pinned"
-    | "published_at";
+    | "published_at"
+    | "comments_enabled";
 
 /** What {@link assertCanAffectLive} checks: the changed meta fields and the trash action. */
 export type PostLiveChange = PostMetaField | "trash";

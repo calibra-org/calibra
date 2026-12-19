@@ -1,0 +1,25 @@
+operationId: storefrontPostCommentsIndex
+summary: A post's comments (public)
+description: >
+    One page (10) of a live post's threads, newest first or (`sort=top`) most liked first, each with
+    its approved replies (oldest first, at most 50). A signed-in shopper also sees their own votes,
+    their own pending comments and which of theirs they may still change. Never cached
+    (`Cache-Control: private, no-store`). 404 for a post that is not live.
+tags: [Posts]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    - { name: sort, in: query, required: false, schema: { type: string, enum: [newest, top] } }
+    - { name: page, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 10000 } }
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/StorefrontPostCommentList.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

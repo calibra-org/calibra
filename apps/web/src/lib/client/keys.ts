@@ -15,6 +15,12 @@ export const keys = {
     suggest: (q: string, locale: string) => ["suggest", locale, q.trim().toLowerCase()] as const,
     recentlyViewed: (ids: readonly number[], locale: string) => ["recently-viewed", locale, ids.join(",")] as const,
     provinces: (locale: string) => ["provinces", locale] as const,
+    /** A post's comments («دیدگاه‌ها»): one infinite list per sort, viewer (votes, own pending) and locale. */
+    postComments: {
+        all: (postId: number) => ["post-comments", postId] as const,
+        list: (postId: number, sort: string, viewer: string, locale: string) =>
+            ["post-comments", postId, sort, viewer, locale] as const,
+    },
     products: {
         all: ["products"] as const,
         list: (query: Readonly<Record<string, string>>, locale: string) => ["products", locale, canonicalQuery(query)] as const,
