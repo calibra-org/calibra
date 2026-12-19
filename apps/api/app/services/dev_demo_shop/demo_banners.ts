@@ -10,7 +10,7 @@ import {
     validateDesign,
 } from "@raayti/composer";
 import type { TemplateManifest } from "@raayti/composer";
-import { HERO, PROMO_TILES } from "@raayti/composer/bazaar";
+import { BANNER_PAIR, HERO, PROMO_TILES } from "@raayti/composer/bazaar";
 import { manifestFor } from "@raayti/composer/registry";
 import { coerceLink, type LinkValue } from "@raayti/links";
 import { DateTime } from "luxon";
@@ -201,7 +201,7 @@ function coerceLinkOrNull(raw: string): LinkValue | null {
 }
 
 interface BannerSpec {
-    section: "hero" | "promo";
+    section: "hero" | "promo" | "pair";
     desktop: Media;
     mobile: Media | null;
     link: string;
@@ -245,8 +245,8 @@ function slideOf(spec: BannerSpec): Slide {
     return slide;
 }
 
-/** The section types the demo fills, by spec section. */
-const SECTION_TYPES = { hero: HERO.type, promo: PROMO_TILES.type } as const;
+/** The section types the demo fills, by spec section (the banner pair only from an artwork pack). */
+const SECTION_TYPES = { hero: HERO.type, promo: PROMO_TILES.type, pair: BANNER_PAIR.type } as const;
 
 /** The home's first section of `type` (the one the demo fills), or `undefined`. */
 function homeSection(document: DesignDocument, type: string) {
@@ -261,11 +261,13 @@ function hasSlides(document: DesignDocument): boolean {
     });
 }
 
-/** `document` with the specs' slides in the hero and the promo tiles (a section the home lacks is skipped). */
+/** `document` with the specs' slides in the hero, the promo tiles and the banner pair (a section the home lacks is skipped). */
 function withSlides(document: DesignDocument, specs: readonly BannerSpec[]): DesignDocument {
     const next = structuredClone(document);
     for (const [key, type] of Object.entries(SECTION_TYPES)) {
         const section = homeSection(next, type);
+        /** Generated art has no banner pair: its automatic category offers (or the merchant's slides) stay. */
+        if (key === "pair" && !specs.some((spec) => spec.section === "pair")) continue;
         if (section)
             section.settings = { ...section.settings, slides: specs.filter((spec) => spec.section === key).map(slideOf) };
     }
@@ -313,8 +315,14 @@ function normalizedPublished(document: DesignDocument, manifest: TemplateManifes
     return normalizeDesign(document, manifest);
 }
 
-/** Display sizes of the sections' artwork (desktop hero, mobile hero, promo tile). */
-const PACK_SIZES = { hero: [1800, 500], heroMobile: [1200, 600], promo: [900, 450] } as const;
+/** Display sizes of the sections' artwork (desktop / mobile hero, promo tile, desktop / mobile banner pair). */
+const PACK_SIZES = {
+    hero: [1800, 500],
+    heroMobile: [1200, 600],
+    promo: [900, 450],
+    pair: [1200, 400],
+    pairMobile: [1200, 600],
+} as const;
 
 /** One banner of an artwork pack: a source image, the category it links to, and its overlay copy. */
 interface PackEntry {
@@ -345,6 +353,8 @@ function overlayOf(entry: PackEntry): { fa: BannerCopy; en: BannerCopy } {
 interface ArtworkPack {
     hero: PackEntry[];
     promo: PackEntry[];
+    /** The two banners beside each other under the offers (optional; without it the automatic offers show). */
+    pair?: PackEntry[];
 }
 
 /**
@@ -426,6 +436,28 @@ async function specsFromPack(source: { dir: string; pack: ArtworkPack }, log: (m
             section: "promo",
             desktop,
             mobile: null,
+            link: linkFor(entry),
+            alt: { fa: entry.fa.headline, en: entry.en.headline },
+            overlay: overlayOf(entry),
+        });
+    }
+    for (const [index, entry] of (source.pack.pair ?? []).slice(0, 2).entries()) {
+        const file = path.join(source.dir, entry.file);
+        log(`  pair ${index + 1}: ${entry.fa.headline}`);
+        const desktop = await ingestArtwork(
+            await fitPackImage(file, PACK_SIZES.pair),
+            `demo-pair-${index + 1}`,
+            entry.fa.headline,
+        );
+        const mobile = await ingestArtwork(
+            await fitPackImage(file, PACK_SIZES.pairMobile, true),
+            `demo-pair-${index + 1}-mobile`,
+            entry.fa.headline,
+        );
+        specs.push({
+            section: "pair",
+            desktop,
+            mobile,
             link: linkFor(entry),
             alt: { fa: entry.fa.headline, en: entry.en.headline },
             overlay: overlayOf(entry),
