@@ -67,15 +67,8 @@ describe("the blog RSS feed", () => {
     it("leaves out what a post does not have", () => {
         const second = xml.slice(xml.lastIndexOf("<item>"));
         assert.ok(!second.includes("<description>"));
+        assert.ok(!second.includes("<dc:creator>"));
         assert.ok(!second.includes("<enclosure"));
-    });
-
-    it("credits the shop, never a login handle, when the author has no public name", () => {
-        const second = xml.slice(xml.lastIndexOf("<item>"));
-        assert.ok(second.includes("<dc:creator>ولتا &amp; شرکا</dc:creator>"));
-        const handle = feedXml({ ...feed, items: [{ ...feed.items[0]!, author_name: "admin" }] }, { title: "مجله" });
-        assert.ok(!handle.includes("<dc:creator>admin</dc:creator>"));
-        assert.ok(handle.includes("<dc:creator>ولتا &amp; شرکا</dc:creator>"));
     });
 
     it("answers an empty channel for a shop without posts", () => {

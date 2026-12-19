@@ -16,13 +16,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     const post = postId === null ? null : await getPublishedPost(postId);
     if (!post) return {};
     const [baseUrl, shell] = await Promise.all([getShopOrigin(), getBazaarShell()]);
-    return postMetadata({
-        post,
-        locale,
-        baseUrl,
-        image: postImages(post, shell.brand.logoUrl)[0] ?? null,
-        shopName: shell.brand.name,
-    });
+    return postMetadata({ post, locale, baseUrl, image: postImages(post, shell.brand.logoUrl)[0] ?? null });
 }
 
 /**

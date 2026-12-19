@@ -212,13 +212,12 @@ export function resolvePostRequest(input: Input): PostDecision {
 }
 
 /**
- * The internal localized path a decision renders: `/{locale}{path}` for a rewrite, the reserved
- * not-found segment under the blog for a miss (so the template's blog 404 answers it, with the way
- * back to the magazine), `null` when the proxy carries on unchanged.
+ * The internal localized path a decision renders: `/{locale}{path}` for a rewrite, the template's
+ * not-found segment for a miss, `null` when the proxy carries on unchanged.
  */
 export function internalPostPath(decision: PostDecision, notFoundSegment: string): string | null {
     if (decision.kind === "rewrite") return `/${decision.locale}${decision.path}`;
-    if (decision.kind === "not-found") return `/${decision.locale}/${BLOG_SEGMENT}/${notFoundSegment}`;
+    if (decision.kind === "not-found") return `/${decision.locale}/${notFoundSegment}`;
     return null;
 }
 

@@ -37,21 +37,7 @@ export default async function BlogListPage({ params }: { params: Params }) {
     setRequestLocale(locale);
     const page = blogPageParam(raw);
     if (page === null) notFound();
-    const [list, categories, baseUrl, shell] = await Promise.all([
-        getPostList(page),
-        getPostTaxonomy(),
-        getShopOrigin(),
-        getBazaarShell(),
-    ]);
+    const [list, categories, baseUrl] = await Promise.all([getPostList(page), getPostTaxonomy(), getShopOrigin()]);
     if (!list) notFound();
-    return (
-        <BlogIndexView
-            page={page}
-            list={list}
-            front={null}
-            categories={categories}
-            shopName={shell.brand.name}
-            baseUrl={baseUrl}
-        />
-    );
+    return <BlogIndexView page={page} list={list} hero={null} categories={categories} baseUrl={baseUrl} />;
 }

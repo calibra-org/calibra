@@ -35,7 +35,7 @@ export function Amount({
     const sign = negative ? "−" : null;
     if (!split && size === undefined) {
         return (
-            <span className={cn("price-nums", className)}>
+            <span className={cn("tabular-nums", className)}>
                 {sign}
                 {format(value)}
             </span>
@@ -44,7 +44,7 @@ export function Amount({
     const symbolFirst = config.position === "left" || config.position === "left_space";
     const symbol = <span className="text-caption font-medium text-muted-foreground">{config.symbol}</span>;
     return (
-        <span className={cn("inline-flex items-baseline gap-1 price-nums", size ? SIZE[size] : undefined, className)}>
+        <span className={cn("inline-flex items-baseline gap-1 tabular-nums", size ? SIZE[size] : undefined, className)}>
             {symbolFirst ? symbol : null}
             <span>
                 {sign}

@@ -44,7 +44,6 @@ export function PriceBlock({
     layout = "stacked",
     align = "end",
     reserveWas = false,
-    readable = false,
     className,
 }: {
     effective: number | null | undefined;
@@ -60,16 +59,11 @@ export function PriceBlock({
      * a row of cards sit on one line whether or not their neighbours are discounted.
      */
     reserveWas?: boolean;
-    /**
-     * The blog's reading scale, where nothing is set under 13px: the currency label, the struck
-     * price and the discount pill step up to `text-meta`.
-     */
-    readable?: boolean;
     className?: string;
 }) {
     const t = useTranslations("bazaar.common");
     const { number, config } = useMoney();
-    const sizes = readable ? { price: SIZE[size].price, old: "text-meta" } : SIZE[size];
+    const sizes = SIZE[size];
 
     if (soldOut || effective === null || effective === undefined) {
         return <p className={cn("font-bold text-muted-foreground", sizes.price, className)}>{t("soldOut")}</p>;
@@ -77,11 +71,9 @@ export function PriceBlock({
 
     const percent = onSale ? discountPercent(regular, effective) : null;
     const symbolFirst = config.position === "left" || config.position === "left_space";
-    const symbol = (
-        <span className={cn("font-medium text-muted-foreground", readable ? "text-meta" : "text-caption")}>{config.symbol}</span>
-    );
+    const symbol = <span className="text-caption font-medium text-muted-foreground">{config.symbol}</span>;
     const current = (
-        <span className={cn("inline-flex items-baseline gap-1 font-bold text-foreground price-nums", sizes.price)}>
+        <span className={cn("inline-flex items-baseline gap-1 font-bold text-foreground tabular-nums", sizes.price)}>
             {symbolFirst ? symbol : null}
             <span>{number(effective)}</span>
             {symbolFirst ? null : symbol}
@@ -90,11 +82,11 @@ export function PriceBlock({
     const was =
         percent !== null && regular ? (
             <span className="inline-flex items-center gap-1.5">
-                <del className={cn("text-muted-foreground price-nums", sizes.old)}>
+                <del className={cn("text-muted-foreground tabular-nums", sizes.old)}>
                     <span className="sr-only">{t("regularPrice")} </span>
                     {number(regular)}
                 </del>
-                <DiscountBadge percent={percent} className={readable ? "h-6 px-2 text-meta" : undefined} />
+                <DiscountBadge percent={percent} />
             </span>
         ) : null;
 

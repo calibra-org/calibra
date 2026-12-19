@@ -5,9 +5,12 @@
     "pinned": "برگزیده",
     "readMore": "ادامهٔ مطلب",
     "readingTime": "{minutes} دقیقه مطالعه",
-    "toc": "فهرست مطالب",
+    "by": "نوشتهٔ {name}",
+    "published": "انتشار: {date}",
+    "updated": "به‌روزرسانی: {date}",
+    "toc": "در این نوشته",
     "tags": "برچسب‌ها",
-    "related": "بیشتر بخوانید",
+    "related": "نوشته‌های مرتبط",
     "postNav": "نوشته‌های دیگر",
     "prev": "نوشتهٔ قبلی",
     "next": "نوشتهٔ بعدی",
@@ -20,12 +23,7 @@
         "x": "اشتراک در ایکس",
         "copyLink": "کپی پیوند",
         "copied": "پیوند کپی شد",
-        "copyFailed": "کپی نشد؛ پیوند را از نوار نشانی بردارید.",
-        "more": "گزینه‌های بیشتر"
-    },
-    "notFound": {
-        "title": "این نوشته پیدا نشد",
-        "body": "شاید نشانی‌اش عوض شده یا دیگر منتشر نمی‌شود. تازه‌ترین نوشته‌های مجله را ببینید."
+        "copyFailed": "کپی نشد؛ پیوند را از نوار نشانی بردارید."
     },
     "empty": {
         "title": "هنوز نوشته‌ای منتشر نشده",
@@ -40,6 +38,7 @@
     "body": {
         "table": "جدول",
         "anchor": "پیوند به «{heading}»",
+        "toc": "در این نوشته",
         "playVideo": "پخش ویدیو",
         "videoOn": "ویدیو در {provider}",
         "openOn": "دیدن در {provider}",
@@ -54,27 +53,6 @@
             "tip": "ترفند",
             "warning": "هشدار",
             "danger": "مهم"
-        },
-        "image": "تصویر",
-        "counter": "{index} از {count}",
-        "slideCounter": "{index} / {count}",
-        "previousImage": "تصویر قبلی",
-        "nextImage": "تصویر بعدی",
-        "zoom": "بزرگ‌نمایی تصویر",
-        "copy": "کپی",
-        "copied": "کپی شد",
-        "code": "کد",
-        "codeIn": "کد {language}",
-        "products": "محصولات",
-        "pick": {
-            "top": "انتخاب اول",
-            "rank": "انتخاب {ordinal}",
-            "inStock": "موجود",
-            "outOfStock": "ناموجود",
-            "view": "مشاهدهٔ محصول",
-            "choose": "انتخاب و خرید",
-            "summary": "انتخاب‌های ما در یک نگاه",
-            "review": "بررسی"
         }
     },
     "categories": "دسته‌بندی‌های مجله",
@@ -85,21 +63,6 @@
         "postCount": "{count} نوشته",
         "emptyTitle": "هنوز نوشته‌ای اینجا منتشر نشده",
         "emptyBody": "نوشته‌های دیگر مجله را ببینید.",
-        "emptyAction": "همهٔ نوشته‌ها",
-        "categoryKicker": "دستهٔ مجله",
-        "tagKicker": "برچسب",
-        "otherPosts": "سایر نوشته‌ها",
-        "backToBlog": "بازگشت به مجله"
-    },
-    "latest": "تازه‌ها",
-    "newest": "تازه‌ترین‌ها",
-    "all": "همه",
-    "shopByline": "تحریریهٔ {shop}",
-    "pinnedKicker": "برگزیده",
-    "rssFollow": "دنبال کردن مجله با RSS",
-    "subcategories": "زیردسته‌ها",
-    "tocSections": "{count} بخش",
-    "updatedOn": "به‌روز شده {date}",
-    "postProducts": "محصولات این نوشته",
-    "rssLine": "نوشته‌های تازهٔ مجله را با RSS دنبال کنید"
+        "emptyAction": "همهٔ نوشته‌ها"
+    }
 }

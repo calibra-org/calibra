@@ -118,31 +118,15 @@ export interface Crumb {
 
 /**
  * Home › … › current. Scrolls horizontally on phones instead of wrapping; the last crumb carries
- * `aria-current="page"`. `size="meta"` is the magazine's 13px (nothing in the blog is smaller).
- * `currentClassName` styles the current crumb (a long post title truncated).
+ * `aria-current="page"`.
  */
-export function Breadcrumbs({
-    items,
-    size = "sm",
-    className,
-    currentClassName,
-}: {
-    items: Crumb[];
-    size?: "sm" | "meta";
-    className?: string;
-    currentClassName?: string;
-}) {
+export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: string }) {
     const t = useTranslations("bazaar.common");
     const locale = useLocale();
     const all: Crumb[] = [{ label: t("home"), href: routes.home.generate() }, ...items];
     return (
         <nav aria-label={t("breadcrumb")} className={cn("overflow-x-auto scrollbar-none", className)} lang={locale}>
-            <ol
-                className={cn(
-                    "flex items-center gap-1 whitespace-nowrap text-muted-foreground",
-                    size === "meta" ? "text-meta" : "text-body-sm",
-                )}
-            >
+            <ol className="flex items-center gap-1 text-body-sm whitespace-nowrap text-muted-foreground">
                 {all.map((crumb, index) => {
                     const last = index === all.length - 1;
                     return (
@@ -158,7 +142,7 @@ export function Breadcrumbs({
                             ) : (
                                 <span
                                     aria-current={last ? "page" : undefined}
-                                    className={last ? cn("font-medium text-foreground", currentClassName) : undefined}
+                                    className={last ? "font-medium text-foreground" : undefined}
                                 >
                                     {crumb.label}
                                 </span>

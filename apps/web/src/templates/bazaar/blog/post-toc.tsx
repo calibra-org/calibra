@@ -1,66 +1,54 @@
 import { ListTree } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import type { PostTocEntry } from "#/lib/content/post-body";
-import { formatNumber } from "#/lib/format";
 
-import { cn } from "../lib/cn";
-import { Collapsible } from "../ui/collapsible";
+import { Accordion } from "../ui/accordion";
 
 import { TocSpy } from "./toc-spy";
 
-/** A post shows a table of contents from three headings up (blog spec §4.4). */
+/** A post shows a table of contents from three headings up (blog spec §6.8). */
 export const TOC_MIN_HEADINGS = 3;
 
-/** Past this many entries the side outline lists only the H2s, so it fits one screen beside the text. */
-export const TOC_ASIDE_MAX = 9;
-
-/**
- * The side table of contents (from `xl`, in the sticky aside): «فهرست مطالب» over the entries on a
- * hairline, the reader's section marked as they scroll.
- */
+/** The sticky side table of contents (from `lg`), with scroll-spy. */
 export function PostTocAside({ entries }: { entries: PostTocEntry[] }) {
     const t = useTranslations("bazaar.blog");
     return (
-        <nav aria-label={t("toc")} className="flex flex-col">
-            <p className="mb-3 text-meta font-bold text-foreground">{t("toc")}</p>
+        <nav aria-label={t("toc")} className="sticky top-[calc(var(--sticky-top)+1.5rem)] flex flex-col gap-2">
+            <p className="flex items-center gap-1.5 text-body-sm font-bold text-foreground">
+                <ListTree aria-hidden="true" className="size-4 text-accent-ink" />
+                {t("toc")}
+            </p>
             <TocSpy entries={entries} />
         </nav>
     );
 }
 
-/**
- * The table of contents below `xl`: one closed disclosure on the muted ground, «فهرست مطالب · ۶
- * بخش», opening to the same entries. The writer's marker block renders it in place; without one the
- * page puts it under the header. `className` carries the caller's breakpoint (`xl:hidden`).
- */
-export function PostTocDisclosure({
-    entries,
-    title,
-    className,
-}: {
-    entries: PostTocEntry[];
-    title?: string;
-    className?: string;
-}) {
+/** The table of contents on phones and tablets: one closed disclosure row above the body. */
+export function PostTocDisclosure({ entries }: { entries: PostTocEntry[] }) {
     const t = useTranslations("bazaar.blog");
-    const locale = useLocale();
-    const label = title ?? t("toc");
     return (
-        <nav aria-label={label} className={cn("rounded-card bg-muted px-4", className)}>
-            <Collapsible
-                icon={<ListTree aria-hidden="true" className="size-4.5 shrink-0 text-accent-ink" />}
-                label={
-                    <span className="text-[0.9375rem] font-bold">
-                        {label}
-                        <span className="ms-2 text-meta font-normal text-muted-foreground before:me-2 before:content-['·']">
-                            {t("tocSections", { count: formatNumber(entries.length, locale) })}
-                        </span>
-                    </span>
-                }
-            >
-                <TocSpy entries={entries} />
-            </Collapsible>
+        <nav aria-label={t("toc")} className="rounded-card border border-divider bg-surface px-4">
+            <Accordion
+                headingLevel={2}
+                items={[
+                    {
+                        value: "toc",
+                        title: t("toc"),
+                        content: (
+                            <ol className="flex flex-col gap-0.5 pb-3 text-body">
+                                {entries.map((entry) => (
+                                    <li key={entry.id} className={entry.level === 3 ? "ps-4" : undefined}>
+                                        <a href={`#${entry.id}`} className="block py-1.5 text-foreground hover:text-accent-ink">
+                                            {entry.text}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ol>
+                        ),
+                    },
+                ]}
+            />
         </nav>
     );
 }

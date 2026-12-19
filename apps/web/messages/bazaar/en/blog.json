@@ -5,9 +5,12 @@
     "pinned": "Featured",
     "readMore": "Read more",
     "readingTime": "{minutes} min read",
-    "toc": "Contents",
+    "by": "By {name}",
+    "published": "Published {date}",
+    "updated": "Updated {date}",
+    "toc": "In this post",
     "tags": "Tags",
-    "related": "Read next",
+    "related": "Related posts",
     "postNav": "More posts",
     "prev": "Previous post",
     "next": "Next post",
@@ -20,12 +23,7 @@
         "x": "Share on X",
         "copyLink": "Copy link",
         "copied": "Link copied",
-        "copyFailed": "Could not copy; take the link from the address bar.",
-        "more": "More options"
-    },
-    "notFound": {
-        "title": "We couldn't find this post",
-        "body": "It may have moved or is no longer published. Here are the magazine's latest posts."
+        "copyFailed": "Could not copy; take the link from the address bar."
     },
     "empty": {
         "title": "No posts yet",
@@ -40,6 +38,7 @@
     "body": {
         "table": "Table",
         "anchor": "Link to “{heading}”",
+        "toc": "In this post",
         "playVideo": "Play video",
         "videoOn": "Video on {provider}",
         "openOn": "Watch on {provider}",
@@ -54,27 +53,6 @@
             "tip": "Tip",
             "warning": "Warning",
             "danger": "Important"
-        },
-        "image": "Image",
-        "counter": "{index} of {count}",
-        "slideCounter": "{index} / {count}",
-        "previousImage": "Previous image",
-        "nextImage": "Next image",
-        "zoom": "Enlarge image",
-        "copy": "Copy",
-        "copied": "Copied",
-        "code": "Code",
-        "codeIn": "{language} code",
-        "products": "Products",
-        "pick": {
-            "top": "Top pick",
-            "rank": "Pick #{ordinal}",
-            "inStock": "In stock",
-            "outOfStock": "Out of stock",
-            "view": "View product",
-            "choose": "Choose options",
-            "summary": "Our picks at a glance",
-            "review": "Review"
         }
     },
     "categories": "Blog categories",
@@ -85,21 +63,6 @@
         "postCount": "Posts: {count}",
         "emptyTitle": "No posts here yet",
         "emptyBody": "See the rest of the blog.",
-        "emptyAction": "All posts",
-        "categoryKicker": "Blog category",
-        "tagKicker": "Tag",
-        "otherPosts": "More posts",
-        "backToBlog": "Back to the blog"
-    },
-    "latest": "Latest",
-    "newest": "Newest posts",
-    "all": "All",
-    "shopByline": "{shop} editorial",
-    "pinnedKicker": "Featured",
-    "rssFollow": "Follow the blog by RSS",
-    "subcategories": "Subcategories",
-    "tocSections": "{count} sections",
-    "updatedOn": "Updated {date}",
-    "postProducts": "Products in this post",
-    "rssLine": "Follow new posts with RSS"
+        "emptyAction": "All posts"
+    }
 }

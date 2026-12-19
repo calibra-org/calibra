@@ -16,7 +16,6 @@
     "regularPrice": "Regular price:",
     "percentOff": "{percent}%",
     "specialOffer": "Special offer",
-    "addToCart": "Add to cart",
     "addNamedToCart": "Add {name} to cart",
     "addedToCart": "“{name}” was added to your cart",
     "ratingLabel": "Rated {average} out of 5, {count, plural, =0 {no reviews} one {# review} other {# reviews}}",
@@ -42,6 +41,5 @@
     },
     "soldPercent": "{percent}% sold",
     "dealRemaining": "Only {count} left at this price",
-    "perOrderLimit": "At most {count} per order at the deal price",
-    "pageN": "Page {page}"
+    "perOrderLimit": "At most {count} per order at the deal price"
 }

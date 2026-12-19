@@ -16,7 +16,7 @@ import {
 import { formatNumber } from "#/lib/format";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 
-import { childCategories, topCategoryOf } from "../blog/category-tabs";
+import { childCategories } from "../blog/category-chips";
 
 import { BlogArchiveView } from "./blog-archive";
 
@@ -31,12 +31,6 @@ import { BlogArchiveView } from "./blog-archive";
 /** The route's page number: `undefined` (no `[page]` segment) is page 1; a malformed one is `null`. */
 function pageOf(raw: string | undefined): number | null {
     return raw === undefined ? 1 : blogPageParam(raw);
-}
-
-/** The magazine's newest posts for an archive that has none of its own yet; `[]` on a failure (the empty state still renders). */
-async function latestPosts() {
-    const list = await getPostList(1).catch(() => null);
-    return list?.data.slice(0, 3) ?? [];
 }
 
 async function archiveOf(kind: ArchiveKind, id: number) {
@@ -86,21 +80,18 @@ export async function ArchiveRoute({
             getShopOrigin(),
         ]);
         if (!category || !list) notFound();
-        const latest = list.data.length === 0 ? await latestPosts() : [];
         return (
             <BlogArchiveView
                 kind="category"
                 archive={category}
-                nav={{ sections: tree, activeSection: topCategoryOf(tree, id), subcategories: childCategories(tree, id) }}
+                subcategories={childCategories(tree, id)}
                 page={page}
                 list={list}
-                latest={latest}
                 baseUrl={baseUrl}
             />
         );
     }
     const [tag, list, baseUrl] = await Promise.all([getPostTag(id), getPostList(page, { tag: id }), getShopOrigin()]);
     if (!tag || !list) notFound();
-    const latest = list.data.length === 0 ? await latestPosts() : [];
-    return <BlogArchiveView kind="tag" archive={tag} page={page} list={list} latest={latest} baseUrl={baseUrl} />;
+    return <BlogArchiveView kind="tag" archive={tag} page={page} list={list} baseUrl={baseUrl} />;
 }

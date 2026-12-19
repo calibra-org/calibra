@@ -1,106 +1,58 @@
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
 
-import { publicByline } from "#/lib/blog/author";
-import { meaningfulUpdate } from "#/lib/blog/updated";
 import type { StorefrontPost } from "#/lib/data";
-import { formatDate } from "#/lib/format";
+import { formatDate, formatNumber } from "#/lib/format";
 import { routes } from "#/lib/routes";
-import { brandMonogram } from "#/lib/tenant/branding";
 
 import { cn } from "../lib/cn";
-import type { ShopBrand } from "../shell/brand";
 import { ShopLink } from "../ui/link";
-import { FOCUS_RING } from "../ui/styles";
-
-import { PostMeta } from "./post-meta";
-
-/** The first letter of a person's name for the byline avatar. */
-function initialOf(name: string): string {
-    const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-    return segmenter.segment(name.trim())[Symbol.iterator]().next().value?.segment ?? "";
-}
-
-/** The byline's round mark: the shop's logo (or its monogram) for the editorial desk, a person's initial otherwise. */
-function BylineAvatar({ kind, name, brand }: { kind: "person" | "shop"; name: string; brand: ShopBrand }) {
-    if (kind === "shop" && brand.logoUrl) {
-        return (
-            // oxlint-disable-next-line nextjs/no-img-element -- shop logos are often SVG on an arbitrary host (as BrandMark)
-            <img
-                src={brand.logoUrl}
-                alt=""
-                className="size-10 shrink-0 rounded-full bg-surface object-contain p-1.5 ring-1 ring-divider"
-            />
-        );
-    }
-    return (
-        <span
-            aria-hidden="true"
-            className={cn(
-                "grid size-10 shrink-0 place-items-center rounded-full text-[1rem] font-black",
-                kind === "shop" ? "bg-accent text-accent-foreground" : "bg-accent-soft text-accent-ink",
-            )}
-        >
-            {kind === "shop" ? brandMonogram(brand.name) : initialOf(name)}
-        </span>
-    );
-}
+import { badgeClasses, FOCUS_RING } from "../ui/styles";
 
 /**
- * A post's head on the reading axis: the category as an ink kicker (with a quiet «به‌روز شده» when
- * the content changed more than a day after publishing), the title, the excerpt as a standfirst, and
- * the byline row between two hairlines: the avatar, the public byline (a login name or role word
- * reads as the shop's editorial desk), the date and reading time, and the share button at the end.
+ * A post's head: the primary category (a link to its archive), the title (`h1`), the excerpt as a standfirst and the meta
+ * line (the author's public name as plain text, the publish date, the last content update when it is
+ * a later day, the reading time).
  */
-export function PostHeader({ post, brand, share }: { post: StorefrontPost; brand: ShopBrand; share?: ReactNode }) {
+export function PostHeader({ post }: { post: StorefrontPost }) {
     const t = useTranslations("bazaar.blog");
     const locale = useLocale();
-    const byline = publicByline(post.author_name, brand.name);
-    const updated = meaningfulUpdate(post.published_at, post.content_updated_at);
+    const published = formatDate(post.published_at, locale);
+    const updated = post.content_updated_at ? formatDate(post.content_updated_at, locale) : "";
     return (
-        <header className="flex flex-col">
-            {post.primary_category || updated ? (
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta">
-                    {post.primary_category ? (
-                        <ShopLink
-                            href={routes.blogCategory.generate({ id: post.primary_category.slug })}
-                            className={cn(
-                                "rounded-control font-bold text-accent-ink hover:underline hover:underline-offset-[0.4em]",
-                                FOCUS_RING,
-                            )}
-                        >
-                            {post.primary_category.name}
-                        </ShopLink>
-                    ) : null}
-                    {updated ? (
-                        <span
-                            className={cn(
-                                "inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-success-ink",
-                                post.primary_category && "before:me-0.5 before:text-border-strong before:content-['·']",
-                            )}
-                        >
-                            <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
-                            <time dateTime={updated}>{t("updatedOn", { date: formatDate(updated, locale) })}</time>
-                        </span>
-                    ) : null}
-                </p>
+        <header className="mx-auto flex w-full max-w-[68ch] flex-col gap-3">
+            {post.primary_category ? (
+                <ShopLink
+                    href={routes.blogCategory.generate({ id: post.primary_category.slug })}
+                    className={badgeClasses({
+                        tone: "accent",
+                        size: "sm",
+                        className: cn("self-start hover:underline hover:underline-offset-4", FOCUS_RING),
+                    })}
+                >
+                    {post.primary_category.name}
+                </ShopLink>
             ) : null}
-            <h1 className="mt-3 font-heading text-article-h1 font-black text-balance text-foreground lg:text-article-h1-lg xl:text-article-h1-xl">
-                {post.title}
-            </h1>
+            <h1 className="text-headline leading-9 font-black text-foreground lg:text-display lg:leading-[1.4]">{post.title}</h1>
             {post.excerpt ? (
-                <p className="mt-4 text-lede text-pretty text-muted-foreground lg:text-lede-lg">{post.excerpt}</p>
+                <p className="text-body leading-7 text-muted-foreground lg:text-title-sm lg:leading-8">{post.excerpt}</p>
             ) : null}
-            <div className="mt-6 flex items-center gap-3 border-y border-divider py-4">
-                <BylineAvatar kind={byline.kind} name={byline.name} brand={brand} />
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="truncate text-[0.9375rem] leading-6 font-bold text-foreground">
-                        {byline.kind === "shop" ? t("shopByline", { shop: byline.name }) : byline.name}
-                    </p>
-                    <PostMeta publishedAt={post.published_at} minutes={post.reading_minutes} />
-                </div>
-                {share ? <div className="ms-auto shrink-0">{share}</div> : null}
-            </div>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-muted-foreground">
+                {post.author_name ? (
+                    <>
+                        <span className="font-medium text-foreground">{t("by", { name: post.author_name })}</span>
+                        <span aria-hidden="true">·</span>
+                    </>
+                ) : null}
+                <time dateTime={post.published_at}>{t("published", { date: published })}</time>
+                {updated && updated !== published ? (
+                    <>
+                        <span aria-hidden="true">·</span>
+                        <time dateTime={post.content_updated_at!}>{t("updated", { date: updated })}</time>
+                    </>
+                ) : null}
+                <span aria-hidden="true">·</span>
+                <span>{t("readingTime", { minutes: formatNumber(post.reading_minutes, locale) })}</span>
+            </p>
         </header>
     );
 }
