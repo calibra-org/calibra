@@ -22,7 +22,7 @@ import { productImageSrc } from "#/lib/product-image";
 import { routes } from "#/lib/routes";
 
 import { cn } from "../../lib/cn";
-import { canQuickAdd, isSoldOut, productHref } from "../../lib/product";
+import { canQuickAdd, isSoldOut, productHref, splitProductName } from "../../lib/product";
 import { AddToCartButton } from "../../product/add-to-cart-button";
 import { PriceBlock } from "../../product/price-block";
 import { ProductImage } from "../../product/product-image";
@@ -516,42 +516,47 @@ export function PostProductCard({
 export function PostProductTile({ product, sizes }: { product: CardProduct; sizes: string }) {
     const rating = cardRating(product);
     const soldOut = isSoldOut(product);
+    const name = splitProductName(product.name ?? "");
     return (
-        <article className="group relative flex h-full flex-col gap-2.5 rounded-card bg-surface p-2.5 pb-3.5 ring-1 ring-divider ring-inset">
-            <div className="relative aspect-square overflow-hidden rounded-control bg-surface">
+        <article className="group relative flex h-full flex-col rounded-card bg-surface ring-1 ring-divider ring-inset transition-shadow hover:shadow-card-hover">
+            <div className="relative m-1.5 aspect-[4/3] overflow-hidden rounded-control bg-muted/60">
                 <ProductImage
                     src={productImageSrc(product)}
                     alt=""
                     sizes={sizes}
                     className={cn(
-                        "transition-transform duration-500 ease-out-expo group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:transform-none",
+                        "object-contain p-3 mix-blend-multiply transition-transform duration-500 ease-out-expo group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:transform-none",
                         soldOut && "opacity-55 grayscale",
                     )}
                 />
             </div>
-            <p className="line-clamp-2 min-h-14 text-[0.9375rem] leading-7 font-bold text-foreground">
-                <ShopLink
-                    href={productHref(product)}
-                    className={cn(
-                        "rounded-control decoration-accent decoration-2 underline-offset-[0.4em] after:absolute after:inset-0 group-hover:underline",
-                        FOCUS_RING,
-                    )}
-                >
-                    <bdi>{product.name ?? ""}</bdi>
-                </ShopLink>
-            </p>
-            {rating ? <Rating average={rating.average} count={rating.count} className="text-meta" /> : null}
-            <PriceBlock
-                effective={product.effective_price}
-                regular={product.regular_price}
-                onSale={product.on_sale}
-                soldOut={soldOut}
-                size="md"
-                align="start"
-                readable
-                reserveWas
-                className="mt-auto"
-            />
+            <div className="flex flex-1 flex-col gap-1 px-3 pt-1.5 pb-3">
+                {name.kind ? <p className="truncate text-caption leading-5 text-muted-foreground">{name.kind}</p> : null}
+                <p className="line-clamp-2 text-[0.875rem] leading-6 font-bold text-foreground">
+                    <ShopLink
+                        href={productHref(product)}
+                        title={product.name ?? undefined}
+                        className={cn("rounded-control after:absolute after:inset-0 group-hover:text-accent-ink", FOCUS_RING)}
+                    >
+                        <bdi>{name.model}</bdi>
+                    </ShopLink>
+                </p>
+                {rating ? <Rating average={rating.average} count={rating.count} className="text-caption" /> : null}
+                <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+                    <PriceBlock
+                        effective={product.effective_price}
+                        regular={product.regular_price}
+                        onSale={product.on_sale}
+                        soldOut={soldOut}
+                        size="sm"
+                        align="start"
+                        reserveWas
+                    />
+                    {canQuickAdd(product) ? (
+                        <AddToCartButton productId={product.id} name={product.name ?? ""} className="shrink-0" />
+                    ) : null}
+                </div>
+            </div>
         </article>
     );
 }

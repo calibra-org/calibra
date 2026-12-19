@@ -29,11 +29,8 @@ export function BlogSectionHeader({
 }) {
     const t = useTranslations("bazaar.blog");
     return (
-        <div className={cn("flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4", className)}>
-            <Heading
-                id={id}
-                className="font-heading text-article-h2 font-bold text-balance text-foreground lg:text-article-h2-lg"
-            >
+        <div className={cn("flex items-baseline justify-between gap-4 border-t border-divider pt-5", className)}>
+            <Heading id={id} className="font-heading text-[1rem] leading-7 font-bold text-balance text-foreground">
                 {title}
             </Heading>
             {href ? (

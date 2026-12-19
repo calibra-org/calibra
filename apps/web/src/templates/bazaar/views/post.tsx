@@ -118,7 +118,7 @@ export function PostView({
             {jsonLd.map((data, index) => (
                 <JsonLd key={index} data={data} />
             ))}
-            <ReadingProgress />
+            <ReadingProgress phoneOnly={withToc} />
             <div className="mx-auto w-full max-w-[72rem]">
                 {preview ? (
                     <Notice tone="warning" title={t("preview.title")} className="mb-4">
