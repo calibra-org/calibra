@@ -5,10 +5,12 @@ import { FOCUS_RING } from "../ui/styles";
 
 /**
  * Every block the body can let grow into the page's gutters from `xl` (`data-wide`: tables of four
- * columns or more, full-width pictures, three-column galleries, product rails): 4rem each side,
- * still inside the gutters (the table of contents sits 3rem past the column, behind a `1fr` track).
+ * columns or more, full-width pictures, three-column galleries, product rails): 4rem each side, but
+ * only when the post has no side panel (`data-aside="no"` on the `group/post` article). With the
+ * table of contents 3rem past the column's end edge a symmetric breakout would run under it, and a
+ * one-sided one would push titles off the column's start edge, so there every block keeps the column.
  */
-export const WIDE_BLOCK = "xl:[&>[data-wide]]:-mx-16";
+export const WIDE_BLOCK = "xl:group-data-[aside=no]/post:[&>[data-wide]]:-mx-16";
 
 /**
  * The bazaar post body's reading recipe (blog spec §5): a 40rem column, 17/18px type on a 2× line

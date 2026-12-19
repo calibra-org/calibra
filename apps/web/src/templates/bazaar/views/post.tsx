@@ -119,7 +119,8 @@ export function PostView({
                 ]}
             />
             <article
-                className="grid grid-cols-1 gap-x-12 [font-synthesis-style:none] xl:grid-cols-[minmax(0,1fr)_minmax(0,40rem)_minmax(0,1fr)]"
+                className="group/post grid grid-cols-1 gap-x-12 [font-synthesis-style:none] xl:grid-cols-[minmax(0,1fr)_minmax(0,40rem)_minmax(0,1fr)]"
+                data-aside={aside ? "yes" : "no"}
                 lang={fallback ? "fa" : undefined}
                 dir={fallback ? "rtl" : undefined}
             >

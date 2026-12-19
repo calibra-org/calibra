@@ -10,7 +10,7 @@ import { FOCUS_RING, iconButtonClasses } from "#/templates/bazaar/ui/styles";
 import { ImageLightbox, type LightboxLabels, ZoomHint } from "./image-lightbox";
 import { PostImage } from "./post-image";
 
-/** A tile's `sizes`: a third or a half of the 40rem column (48rem wide at `xl`), the whole phone width for a wide lead tile. */
+/** A tile's `sizes`: a third or a half of the 40rem column (48rem wide at `xl` without a side panel), the whole phone width for a wide lead tile. */
 function tileSizes(columns: 2 | 3, wide: boolean): string {
     const phone = wide ? "100vw" : "50vw";
     return columns === 3 ? `(min-width: 1280px) 16rem, (min-width: 768px) 30vw, ${phone}` : `(min-width: 768px) 20rem, ${phone}`;

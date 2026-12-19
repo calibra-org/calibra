@@ -58,7 +58,7 @@ const START_BAR = "relative ps-4 before:absolute before:inset-y-1 before:start-0
 /** Pictures narrower than this open no lightbox: there is nothing larger to see. */
 const ZOOM_MIN_WIDTH = 480;
 
-/** `sizes` per picture width in the 40rem column; a full picture grows to 48rem at `xl` (`data-wide`). */
+/** `sizes` per picture width in the 40rem column; a full picture grows to 48rem at `xl` on a post without a side panel (`data-wide`). */
 const IMAGE_SIZES: Record<PostImageSize, string> = {
     small: "(min-width: 768px) 213px, 100vw",
     medium: "(min-width: 768px) 427px, 100vw",
