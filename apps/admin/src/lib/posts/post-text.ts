@@ -1,4 +1,4 @@
-import { postLinks, type PostDocument, postReadingMinutes, postWordCount, walkPost } from "@raayti/composer/post";
+import { headingSkips, postLinks, type PostDocument, postReadingMinutes, postWordCount, walkPost } from "@raayti/composer/post";
 
 import { fixTypographyRuns, type TypographyRun } from "./typography";
 
@@ -57,13 +57,12 @@ export interface OutlineHeading {
 /** Every top-level heading, with the ones that skip a level marked. The post title is the page's H1. */
 export function outlineHeadings(document: PostDocument): OutlineHeading[] {
     const out: OutlineHeading[] = [];
-    let previous = 1;
+    const skips = headingSkips(document);
     (document.content as AnyNode[]).forEach((block, position) => {
         if (block.type !== "heading") return;
         const raw = Number(block.attrs?.level ?? 2);
         const level = (raw === 3 || raw === 4 ? raw : 2) as 2 | 3 | 4;
-        out.push({ level, text: squash(textOf(block)), block: position, skipped: level > previous + 1 });
-        previous = level;
+        out.push({ level, text: squash(textOf(block)), block: position, skipped: skips[out.length] ?? false });
     });
     return out;
 }
