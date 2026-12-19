@@ -752,6 +752,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/posts/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A post's comments (public)
+         * @description One page (10) of a live post's threads, newest first or (`sort=top`) most liked first, each with its approved replies (oldest first, at most 50). A signed-in shopper also sees their own votes, their own pending comments and which of theirs they may still change. Never cached (`Cache-Control: private, no-store`). 404 for a post that is not live.
+         */
+        get: operations["storefrontPostCommentsIndex"];
+        put?: never;
+        /**
+         * Comment on a post (shopper)
+         * @description Members only. Lands `pending` (the shop holds comments for approval, the default) or `approved` (the shop publishes at once). 403 `E_COMMENTS_CLOSED` when the post takes no comments; 404 `E_COMMENT_NOT_FOUND` for a `parent_id` that is not an approved comment of this post; 422 `E_COMMENT_NAME_REQUIRED` when neither the profile nor the request names the author; 429 `E_COMMENT_PENDING_LIMIT` with five comments already waiting, or the per-shopper rate limit.
+         */
+        post: operations["storefrontPostCommentsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/posts/{id}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete my comment (shopper)
+         * @description The author deletes their own comment (and the replies under it) within 15 minutes of posting.
+         */
+        delete: operations["storefrontPostCommentsDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit my comment (shopper)
+         * @description The author edits their own comment within 15 minutes of posting (409 `E_COMMENT_EDIT_WINDOW` after, or once a moderator rejected it; 403 `E_COMMENT_NOT_OWN` for someone else's). The same text is a no-op. When the shop holds comments for approval, an edited approved comment goes back to pending.
+         */
+        patch: operations["storefrontPostCommentsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/storefront/posts/{id}/comments/{commentId}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Like or dislike a comment (shopper)
+         * @description Sets or switches the shopper's vote; the same vote again is a no-op (no write). Only approved comments (404 otherwise), never the shopper's own (403 `E_COMMENT_VOTE_OWN`). Returns the comment with its counters and `my_vote`.
+         */
+        put: operations["storefrontPostCommentsVote"];
+        post?: never;
+        /**
+         * Take a comment vote back (shopper)
+         * @description Clears the shopper's vote; no vote is a no-op. Returns the comment with its counters and `my_vote`.
+         */
+        delete: operations["storefrontPostCommentsUnvote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/composer/sessions": {
         parameters: {
             query?: never;
@@ -4892,6 +4982,8 @@ export interface components {
              * @description The last publish that changed the body or a title.
              */
             content_updated_at: string | null;
+            /** @description Public comments (approved, under an approved thread). */
+            comment_count: number;
         };
         /**
          * StorefrontPostList
@@ -5002,6 +5094,10 @@ export interface components {
          * @description A live post's published body and meta (or, from the preview read, its draft). Never a draft on the public read. `refs` resolves the body's media, collections and link targets (links shoppers cannot open are left out); product data is not in it (product blocks read the catalog). `prev` is the post published just before, `next` the one just after; `related` holds up to three cards (same primary category, then shared tags, then the latest).
          */
         StorefrontPost: {
+            /** @description Public comments (approved, under an approved thread). */
+            comment_count: number;
+            /** @description Whether the post takes new comments; its approved ones stay readable either way. */
+            comments_enabled: boolean;
             id: number;
             slug: string;
             title: string;
@@ -5079,6 +5175,97 @@ export interface components {
             has_en: boolean;
             post_count: number;
             pages: number;
+        };
+        /**
+         * StorefrontPostCommentReply
+         * @description A reply under a thread (one reply level, so it carries no replies of its own).
+         */
+        StorefrontPostCommentReply: {
+            id: number;
+            /** @description The thread root of a reply; `null` on a thread. */
+            parent_id: number | null;
+            /** @description The shopper's name; `null` on the shop's reply (the storefront names the shop). */
+            author_name: string | null;
+            /** @description The shop's own reply, shown with the shop badge. */
+            is_shop_reply: boolean;
+            /** @description Plain text; line breaks are kept. */
+            body: string;
+            /** @enum {string} */
+            status: "approved" | "pending";
+            likes_count: number;
+            dislikes_count: number;
+            /** @enum {integer|null} */
+            my_vote: 1 | -1 | null;
+            mine: boolean;
+            /** @description The viewer may still edit or delete it (their own, within 15 minutes of posting). */
+            can_edit: boolean;
+            edited: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * StorefrontPostComment
+         * @description A blog comment or reply as a shopper reads it: approved, or the viewer's own still waiting for a moderator (`status: pending`, shown to its author only). `my_vote`, `mine` and `can_edit` are the viewer's (guests: `null` / `false`). A thread (top-level comment) carries its `replies`, oldest first; a reply never has its own.
+         */
+        StorefrontPostComment: {
+            id: number;
+            /** @description The thread root of a reply; `null` on a thread. */
+            parent_id: number | null;
+            /** @description The shopper's name; `null` on the shop's reply (the storefront names the shop). */
+            author_name: string | null;
+            /** @description The shop's own reply, shown with the shop badge. */
+            is_shop_reply: boolean;
+            /** @description Plain text; line breaks are kept. */
+            body: string;
+            /** @enum {string} */
+            status: "approved" | "pending";
+            likes_count: number;
+            dislikes_count: number;
+            /** @enum {integer|null} */
+            my_vote: 1 | -1 | null;
+            mine: boolean;
+            /** @description The viewer may still edit or delete it (their own, within 15 minutes of posting). */
+            can_edit: boolean;
+            edited: boolean;
+            /** Format: date-time */
+            created_at: string;
+            replies?: components["schemas"]["StorefrontPostCommentReply"][];
+        };
+        /**
+         * StorefrontPostCommentList
+         * @description One page of a post's threads. `pending` holds the viewer's own top-level comments that still wait for a moderator (page 1 only; empty for guests). `meta.total` counts threads, `meta.comment_count` every public comment (threads and their approved replies).
+         */
+        StorefrontPostCommentList: {
+            data: components["schemas"]["StorefrontPostComment"][];
+            pending: components["schemas"]["StorefrontPostComment"][];
+            meta: {
+                page: number;
+                per_page: number;
+                total: number;
+                last_page: number;
+                comment_count: number;
+                comments_enabled: boolean;
+                /** @enum {string} */
+                sort: "newest" | "top";
+            };
+        };
+        /**
+         * StorefrontPostCommentCreate
+         * @description A new comment, or (`parent_id`) a reply. A reply always lands under the thread root of the comment it answers (one reply level). `author_name` is read only when the shopper's profile has no name.
+         */
+        StorefrontPostCommentCreate: {
+            /** @description Plain text, 2–2,000 characters, at most 20 line breaks; markup is refused (422 `E_COMMENT_TEXT_INVALID`). */
+            body: string;
+            parent_id?: number;
+            author_name?: string;
+        };
+        /** StorefrontPostCommentVote */
+        StorefrontPostCommentVote: {
+            /**
+             * @description `1` like, `-1` dislike.
+             * @enum {integer}
+             */
+            value: 1 | -1;
         };
         /**
          * ComposerUser
@@ -8313,6 +8500,211 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    storefrontPostCommentsIndex: {
+        parameters: {
+            query?: {
+                sort?: "newest" | "top";
+                page?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontPostCommentList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    storefrontPostCommentsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorefrontPostCommentCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPostComment"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    storefrontPostCommentsDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                commentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    storefrontPostCommentsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                commentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPostComment"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    storefrontPostCommentsVote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                commentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorefrontPostCommentVote"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPostComment"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    storefrontPostCommentsUnvote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                commentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPostComment"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     composerSessionsStore: {

@@ -8460,6 +8460,167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/post-comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List blog comments (admin)
+         * @description The moderation queue: every comment and reply of the shop's posts. TableView grammar.
+         *
+         *     **Filterable**: `id`, `post_id` (scope to one post), `parent_id`, `customer_id`, `status` (`pending` / `approved` / `rejected` / `spam`: the tabs), `is_shop_reply`, `created_at`. **Orderable**: `id`, `likes_count`, `created_at` (default newest first). `q` searches the text and the author name (folded, every word must match).
+         */
+        get: operations["adminPostCommentsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/post-comments/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Blog comment counts per status (admin)
+         * @description Comments per status tab in one grouped query, with the list's filters and `q`; a `status` filter is ignored (the buckets are the statuses). `any` is every comment.
+         */
+        get: operations["adminPostCommentsCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/post-comments/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk moderation of blog comments (admin)
+         * @description Approves, rejects, marks as spam or deletes up to 100 comments. Each runs its single-comment rules and audit row; an id that is not this shop's is reported `ok: false` (`E_COMMENT_NOT_FOUND`).
+         */
+        post: operations["adminPostCommentsBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/post-comments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A blog comment with its thread (admin) */
+        get: operations["adminPostCommentsShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a blog comment (admin)
+         * @description Deletes the comment and the replies under it for good (audited).
+         */
+        delete: operations["adminPostCommentsDestroy"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Moderate a blog comment, or edit a shop reply (admin)
+         * @description `status` moves the comment between `pending`, `approved`, `rejected` and `spam` (audited; the post's public comment count follows). `body` edits a shop reply's text. The same values are a no-op.
+         */
+        patch: operations["adminPostCommentsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/post-comments/{id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply to a blog comment as the shop (admin)
+         * @description The shop's public reply under the comment's thread (one reply level: answering a reply lands under its root), published at once with the shop badge. A thread root still pending is approved first.
+         */
+        post: operations["adminPostCommentsReply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/posts": {
         parameters: {
             query?: never;
@@ -10613,9 +10774,14 @@ export interface components {
         };
         /**
          * AdminSettingsGroupValues
-         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `checkout`: `guest_auto_account`. `merchandising`: `deals_fallback`, `collections_fallback`. `recommendations`: `personalization`.
+         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `checkout`: `guest_auto_account`. `merchandising`: `deals_fallback`, `collections_fallback`. `recommendations`: `personalization`. `blog`: `comments_moderation`.
          */
         AdminSettingsGroupValues: {
+            /**
+             * @description How a shopper's new blog comment lands — `hold` waits for a moderator (default), `publish` shows it at once.
+             * @enum {string}
+             */
+            comments_moderation?: "hold" | "publish";
             /** @description Stock level at or below which a product without its own threshold is flagged low-stock. */
             low_stock_threshold_default?: number;
             /** @description Catalog prices are tax-inclusive; checkout extracts tax from them instead of adding it. */
@@ -10691,7 +10857,7 @@ export interface components {
          */
         AdminSettingsGroup: {
             /** @enum {string} */
-            group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising" | "recommendations";
+            group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising" | "recommendations" | "blog";
             values: components["schemas"]["AdminSettingsGroupValues"];
         };
         /**
@@ -14983,6 +15149,108 @@ export interface components {
         AdminPageVisibility: {
             visible: boolean;
         };
+        /** AdminPostCommentPost */
+        AdminPostCommentPost: {
+            id: number;
+            title: string;
+            slug: string;
+            /** @description The post's storefront path (`/blog/<slug>`). */
+            url_path: string;
+            comments_enabled: boolean;
+        };
+        /**
+         * AdminPostCommentStatus
+         * @enum {string}
+         */
+        AdminPostCommentStatus: "pending" | "approved" | "rejected" | "spam";
+        /**
+         * AdminPostComment
+         * @description A blog comment or reply in the moderation queue. `post` names its post (Persian draft title); `parent_excerpt` quotes the thread root of a reply. A shop reply has `author_user_id` and `is_shop_reply`; a shopper's comment `customer_id` (`null` once the customer is deleted).
+         */
+        AdminPostComment: {
+            id: number;
+            post_id: number;
+            post: null | components["schemas"]["AdminPostCommentPost"];
+            parent_id: number | null;
+            parent_excerpt: string | null;
+            customer_id: number | null;
+            author_user_id: number | null;
+            author_name: string;
+            is_shop_reply: boolean;
+            body: string;
+            status: components["schemas"]["AdminPostCommentStatus"];
+            likes_count: number;
+            dislikes_count: number;
+            reply_count: number;
+            /** Format: date-time */
+            edited_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** AdminPostCommentCounts */
+        AdminPostCommentCounts: {
+            any: number;
+            pending: number;
+            approved: number;
+            rejected: number;
+            spam: number;
+        };
+        /** AdminPostCommentBulk */
+        AdminPostCommentBulk: {
+            /** @enum {string} */
+            action: "approve" | "reject" | "spam" | "delete";
+            ids: number[];
+        };
+        /** AdminPostCommentBulkResult */
+        AdminPostCommentBulkResult: {
+            /** @enum {string} */
+            action: "approve" | "reject" | "spam" | "delete";
+            results: {
+                id: number;
+                ok: boolean;
+                changed: boolean;
+                code?: string;
+            }[];
+            succeeded: number;
+            failed: number;
+        };
+        /**
+         * AdminPostCommentDetail
+         * @description A blog comment with its whole thread (`thread`: the root first, then every reply oldest first, any status). Otherwise as in the moderation queue. `post` names its post (Persian draft title); `parent_excerpt` quotes the thread root of a reply. A shop reply has `author_user_id` and `is_shop_reply`; a shopper's comment `customer_id` (`null` once the customer is deleted).
+         */
+        AdminPostCommentDetail: {
+            id: number;
+            post_id: number;
+            post: null | components["schemas"]["AdminPostCommentPost"];
+            parent_id: number | null;
+            parent_excerpt: string | null;
+            customer_id: number | null;
+            author_user_id: number | null;
+            author_name: string;
+            is_shop_reply: boolean;
+            body: string;
+            status: components["schemas"]["AdminPostCommentStatus"];
+            likes_count: number;
+            dislikes_count: number;
+            reply_count: number;
+            /** Format: date-time */
+            edited_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            thread: components["schemas"]["AdminPostComment"][];
+        };
+        /**
+         * AdminPostCommentUpdate
+         * @description `status` moderates; `body` edits the text of a shop reply only (422 `E_COMMENT_NOT_SHOP_REPLY`). The same values are a no-op.
+         */
+        AdminPostCommentUpdate: {
+            status?: components["schemas"]["AdminPostCommentStatus"];
+            body?: string;
+        };
         /**
          * AdminPostDisplayStatus
          * @description A post's status, derived (first match wins): `trashed` (in the trash), `scheduled` (a publish is scheduled), `draft` (never published), `hidden` (published, not visible), `published` (live).
@@ -15025,6 +15293,10 @@ export interface components {
             pinned: boolean;
             /** @description Rank among pinned posts (set by drag-and-drop pin reorder). */
             pin_position: number | null;
+            /** @description Shoppers may comment (off keeps the approved comments readable). */
+            comments_enabled: boolean;
+            /** @description Public comments: approved, under an approved thread. */
+            comments_count: number;
             /** @description The author's shop membership id. */
             author_user_id: number | null;
             /** @description The author's display name (null without an author or when the member is gone). */
@@ -15254,6 +15526,8 @@ export interface components {
                 en?: string | null;
             };
             noindex?: boolean;
+            /** @description Whether shoppers may comment on the post (`content.manage`; a closed post keeps its approved comments readable). */
+            comments_enabled?: boolean;
             cover_media_id?: number | null;
             og_image_id?: number | null;
             /** @description A live member of this shop. */
@@ -18452,7 +18726,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising" | "recommendations";
+                group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising" | "recommendations" | "blog";
             };
             cookie?: never;
         };
@@ -18482,7 +18756,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising" | "recommendations";
+                group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising" | "recommendations" | "blog";
             };
             cookie?: never;
         };
@@ -28863,6 +29137,233 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    adminPostCommentsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated comment list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostComment"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminPostCommentsCounts: {
+        parameters: {
+            query?: {
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts per status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostCommentCounts"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminPostCommentsBulk: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostCommentBulk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostCommentBulkResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostCommentsShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostCommentDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminPostCommentsDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostCommentsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPostCommentUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostComment"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPostCommentsReply: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The reply. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPostComment"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     adminPostsIndex: {
