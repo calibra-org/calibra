@@ -74,8 +74,13 @@ export interface DemoPostSpec {
     state: "published" | "scheduled" | "draft";
     days: number;
     pinned?: boolean;
-    /** Where the cover photo comes from. */
-    cover: DemoTopic;
+    /**
+     * `shop`: the published versions keep a login handle as their author name (as a post published
+     * before its author set a display name would), so the storefront shows the shop's byline instead.
+     */
+    byline?: "shop";
+    /** Where the cover photo comes from; `null` publishes the post without a cover. */
+    cover: DemoTopic | null;
     body(kit: DemoPostKit): PostBlock[];
     /** The first published version of a post that shows a history (published, then updated). */
     earlier?(kit: DemoPostKit): PostBlock[];

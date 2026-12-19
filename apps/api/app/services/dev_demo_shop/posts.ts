@@ -1,4 +1,4 @@
-import { MAX_PINNED_POSTS, type PostDocument } from "@raayti/composer/post";
+import { isPublicAuthorName, MAX_PINNED_POSTS, type PostDocument } from "@raayti/composer/post";
 import type { LinkValue } from "@raayti/links";
 import { DateTime } from "luxon";
 
@@ -19,6 +19,7 @@ import {
     type DemoTopic,
 } from "#services/dev_demo_shop/posts_content/types";
 import { VOLTA_POST_CATEGORIES, VOLTA_POST_TAGS, VOLTA_POSTS } from "#services/dev_demo_shop/posts_content/volta";
+import { ActorDirectory } from "#services/members/actor_directory";
 import {
     assertPostPublishable,
     publishPostDocument,
@@ -305,6 +306,23 @@ async function demoAuthors(): Promise<{ owner: number | null; staff: number | nu
     return { owner: owner ? Number(owner.id) : null, staff: staff ? Number(staff.id) : null };
 }
 
+/** The display name a demo author gets when theirs would not print as a byline (a handle, a role word or none). */
+export const DEMO_AUTHOR_NAME = "سارا احمدی";
+
+/** The handle a `byline: "shop"` post keeps as its author name. */
+const DEMO_HANDLE_AUTHOR = "admin";
+
+/**
+ * Gives a demo author a Persian display name in this shop when their current one is not a public
+ * byline (`isPublicAuthorName`), so the demo posts print a person's name; a real name is kept.
+ */
+async function nameDemoAuthor(userId: number | null): Promise<void> {
+    if (userId === null) return;
+    const label = (await ActorDirectory.labels(currentTenantId(), [userId], currentTrx())).get(userId);
+    if (isPublicAuthorName(label?.name)) return;
+    await currentTrx().from("users").where("tenant_id", tenant()).where("id", userId).update({ display_name: DEMO_AUTHOR_NAME });
+}
+
 /**
  * Writes a post's meta as the spec says: excerpt, SEO, cover, author, taxonomy, pin. A shop that
  * already has {@link MAX_PINNED_POSTS} pinned posts keeps them, and the demo post stays unpinned.
@@ -316,7 +334,7 @@ async function applyMeta(
     taxonomy: { categoryIds: number[]; tagIds: number[] },
     authorId: number | null,
 ): Promise<void> {
-    const cover = kit.picture(spec.cover);
+    const cover = spec.cover === null ? null : kit.picture(spec.cover);
     const fa =
         translationOf(post, "fa") ?? (await ShopPostTranslation.create({ postId: post.id, locale: "fa", title: spec.title }));
     fa.merge({
@@ -453,6 +471,8 @@ export async function seedDemoPosts(
     const categoryIds = await upsertCategories(VOLTA_POST_CATEGORIES);
     const tagIds = await upsertTags();
     const authors = await demoAuthors();
+    await nameDemoAuthor(authors.owner);
+    if (authors.staff !== authors.owner) await nameDemoAuthor(authors.staff);
 
     const existing = new Map<string, ShopPost>();
     for (const [slug, id] of await demoPostsBySlug()) {
@@ -490,6 +510,13 @@ export async function seedDemoPosts(
     }
     for (const { spec, post, created, authorId } of rows) {
         await writeBody(post, spec, kit, authorId, created, now);
+        if (spec.byline === "shop" && spec.state === "published") {
+            await currentTrx()
+                .from("shop_post_versions")
+                .where("tenant_id", tenant())
+                .where("post_id", Number(post.id))
+                .update({ author_name: DEMO_HANDLE_AUTHOR });
+        }
         options.log?.(`${created ? "created" : "kept"} ${spec.slug} (${spec.state})`);
     }
 
