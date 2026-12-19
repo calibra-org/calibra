@@ -37,6 +37,11 @@ export interface TaxonomyChipProps {
     makePrimaryLabel?: string;
     /** `data-testid` on the star. */
     primaryTestId?: string;
+    /**
+     * Show the star and the × at rest, in faint ink, instead of only on hover or focus. For a dense
+     * panel (the post inspector), where an empty reserved slot made every chip look lopsided.
+     */
+    controlsVisible?: boolean;
 }
 
 /**
@@ -61,6 +66,7 @@ export function TaxonomyChip({
     primaryHint,
     makePrimaryLabel,
     primaryTestId,
+    controlsVisible = false,
 }: TaxonomyChipProps) {
     const path = [...ancestors, name].join(PATH_SEPARATOR);
     const body = (
@@ -127,7 +133,11 @@ export function TaxonomyChip({
                                     "hover:bg-card focus-visible:outline-2 focus-visible:outline-ring",
                                     primary
                                         ? "text-foreground"
-                                        : "text-faint opacity-0 hover:text-foreground focus-visible:opacity-100 group-focus-within/chip:opacity-100 group-hover/chip:opacity-100 pointer-coarse:opacity-100",
+                                        : cn(
+                                              "text-faint hover:text-foreground",
+                                              !controlsVisible &&
+                                                  "opacity-0 focus-visible:opacity-100 group-focus-within/chip:opacity-100 group-hover/chip:opacity-100 pointer-coarse:opacity-100",
+                                          ),
                                 )}
                             />
                         }
@@ -160,9 +170,11 @@ export function TaxonomyChip({
                     onKeyDown={href === undefined ? onKeyDown : undefined}
                     data-chip-focus={href === undefined ? "" : undefined}
                     className={cn(
-                        "me-0.5 grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none transition-opacity",
+                        "me-0.5 grid size-5 shrink-0 place-items-center rounded-sm outline-none transition-opacity",
                         "hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-                        "opacity-0 focus-visible:opacity-100 group-focus-within/chip:opacity-100 group-hover/chip:opacity-100 pointer-coarse:opacity-100",
+                        controlsVisible
+                            ? "text-faint"
+                            : "text-muted-foreground opacity-0 focus-visible:opacity-100 group-focus-within/chip:opacity-100 group-hover/chip:opacity-100 pointer-coarse:opacity-100",
                     )}
                 >
                     <X className="size-3" aria-hidden="true" />

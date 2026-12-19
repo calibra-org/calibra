@@ -210,8 +210,7 @@ function CollapsibleGroup({
                 data-slot="inspector-group-trigger"
                 data-testid={testId === undefined ? undefined : `${testId}-trigger`}
                 className={cn(
-                    "flex h-11 w-full items-center gap-2 px-5 text-start outline-none",
-                    "transition-colors duration-150 hover:bg-accent hover:duration-0 motion-reduce:transition-none",
+                    "group/trigger flex h-11 w-full items-center gap-2 px-5 text-start outline-none",
                     "focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 focus-visible:outline-solid",
                 )}
             >
@@ -237,7 +236,7 @@ function CollapsibleGroup({
                 <ChevronDown
                     aria-hidden="true"
                     className={cn(
-                        "size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none",
+                        "size-3.5 shrink-0 text-muted-foreground transition-[transform,color] duration-150 group-hover/trigger:text-foreground motion-reduce:transition-none",
                         open && "rotate-180",
                     )}
                 />

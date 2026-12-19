@@ -118,7 +118,7 @@ export function RelatedPostsField({ postId, value, onChange, disabled = false }:
     );
 
     return (
-        <div className="flex min-w-0 flex-col gap-1.5" data-field="relatedPosts" data-testid="post-related">
+        <div className="flex min-w-0 flex-col gap-2" data-field="relatedPosts" data-testid="post-related">
             <div className="flex items-center gap-1">
                 <SubLabel>{t("title")}</SubLabel>
                 <HelperTooltip>{t("hint")}</HelperTooltip>
@@ -183,12 +183,12 @@ export function RelatedPostsField({ postId, value, onChange, disabled = false }:
                             type="button"
                             data-testid="post-related-add"
                             className={cn(
-                                "-ms-2 flex h-7 items-center gap-1.5 self-start rounded-md px-2 text-muted-foreground text-ui outline-none",
-                                "transition-colors duration-150 hover:bg-accent hover:text-foreground hover:duration-0 data-[popup-open]:bg-accent motion-reduce:transition-none",
+                                "flex h-6 items-center gap-1 self-start rounded-md border border-border-strong border-dashed px-2 text-meta text-muted-foreground outline-none",
+                                "transition-colors duration-150 hover:border-solid hover:bg-accent hover:text-foreground hover:duration-0 data-[popup-open]:border-solid data-[popup-open]:bg-accent motion-reduce:transition-none",
                                 "focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid",
                             )}
                         >
-                            <Plus className="size-3.5" aria-hidden="true" />
+                            <Plus className="size-3" aria-hidden="true" />
                             {t("add")}
                         </button>
                     )}

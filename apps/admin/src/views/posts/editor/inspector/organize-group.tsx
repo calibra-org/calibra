@@ -28,7 +28,7 @@ export function OrganizeGroup({ postId, locked, errors }: { postId: number; lock
     const primaryCategoryId = useWatch({ control: form.control, name: "primaryCategoryId" }) ?? null;
     const categorySource = usePostCategorySource();
     const tagSource = usePostTagSource(tagIds);
-    const ids = { categories: useId(), tags: useId(), tagsLabel: useId() };
+    const ids = { categories: useId(), categoriesLabel: useId(), tags: useId(), tagsLabel: useId() };
     const categoryError = errors.categoryIds ?? errors.primaryCategoryId;
 
     const summary =
@@ -48,8 +48,9 @@ export function OrganizeGroup({ postId, locked, errors }: { postId: number; lock
             summary={summary}
             testId="post-organize"
         >
-            <fieldset disabled={locked} className="flex min-w-0 flex-col gap-4">
+            <fieldset disabled={locked} className="flex min-w-0 flex-col gap-5">
                 <div className="flex min-w-0 flex-col gap-2" data-field="categoryIds">
+                    <SubLabel id={ids.categoriesLabel}>{t("fields.categories")}</SubLabel>
                     <Controller
                         control={form.control}
                         name="categoryIds"
@@ -88,7 +89,7 @@ export function OrganizeGroup({ postId, locked, errors }: { postId: number; lock
                         </p>
                     )}
                 </div>
-                <div className="flex min-w-0 flex-col gap-1.5" data-field="tagIds">
+                <div className="flex min-w-0 flex-col gap-2" data-field="tagIds">
                     <SubLabel id={ids.tagsLabel}>{t("fields.tags")}</SubLabel>
                     <Controller
                         control={form.control}
@@ -113,7 +114,7 @@ export function OrganizeGroup({ postId, locked, errors }: { postId: number; lock
                         </p>
                     )}
                 </div>
-                <div className="flex min-w-0 flex-col gap-1.5">
+                <div className="flex min-w-0 flex-col gap-2">
                     <Controller
                         control={form.control}
                         name="relatedPosts"

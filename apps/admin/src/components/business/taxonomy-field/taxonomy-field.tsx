@@ -55,7 +55,8 @@ export interface TaxonomyFieldCommon {
     labelHidden?: boolean;
     /**
      * With `labelHidden`: no header at all, never the count or «پاک کردن همه» (a dense inspector whose
-     * group summary already counts the terms; each chip still removes itself).
+     * group summary already counts the terms; each chip still removes itself). The add button is
+     * then a dashed chip of the chips' own height, sitting in their row on the same start edge.
      */
     quiet?: boolean;
     /** The muted line shown while nothing is chosen; defaults to the kind's helper. Pass `null` for none. */
@@ -242,7 +243,11 @@ export function TaxonomyField(props: TaxonomyFieldProps) {
                     variant="ghost"
                     size="xs"
                     aria-describedby={labelId}
-                    className="text-muted-foreground hover:text-foreground data-[popup-open]:text-foreground"
+                    className={cn(
+                        "text-muted-foreground hover:text-foreground data-[popup-open]:text-foreground",
+                        quiet &&
+                            "h-6 gap-1 rounded-md border border-border-strong border-dashed px-2 text-meta hover:border-solid hover:bg-accent data-[popup-open]:border-solid data-[popup-open]:bg-accent [&_svg]:size-3",
+                    )}
                 >
                     {multi || ids.length === 0 ? <Plus aria-hidden="true" /> : null}
                     {triggerText}
@@ -316,6 +321,7 @@ export function TaxonomyField(props: TaxonomyFieldProps) {
                             onRemove: disabled ? undefined : () => remove(termId),
                             removeLabel: t("remove", { name }),
                             onKeyDown: onChipKey(position, visible.length),
+                            controlsVisible: quiet,
                             ...(onPrimaryChange !== undefined && ids.length > 1 && !disabled
                                 ? {
                                       primary: termId === primaryId,
