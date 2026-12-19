@@ -156,7 +156,8 @@ describe("the posts readiness column", () => {
         renderCell("readiness", row({ readiness: { passed: 4, total: 6, missing: ["noCategory", "noCover"] } }));
         const meter = container.querySelector<HTMLElement>("[data-testid=post-row-readiness]")!;
         expect(meter.dataset.passed).toBe("4");
-        expect(meter.getAttribute("aria-label")).toBe("readiness.summary");
+        expect(meter.getAttribute("aria-label")).toBe("readiness.summary: readiness.items.noCover، readiness.items.noCategory");
+        expect(meter.tabIndex).toBe(0);
         expect(meter.querySelectorAll(".bg-success")).toHaveLength(4);
         expect(meter.querySelectorAll(".bg-border")).toHaveLength(2);
     });

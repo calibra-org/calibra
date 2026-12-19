@@ -14,6 +14,7 @@ import { type AdminPostSummary, usePinnedPosts, useReorderPins } from "#/lib/que
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import { useCan } from "#/lib/shop/shop-context";
 import { PostStatus } from "#/views/posts/shared/post-status";
+import { UrlPath } from "#/views/posts/shared/url-path";
 
 /** Stable empty list so the order hook's committed ids don't change identity while loading. */
 const NO_POSTS: AdminPostSummary[] = [];
@@ -83,7 +84,7 @@ export function PinnedOrder({ contentLocale }: { contentLocale: string }) {
                                 <DataGridCellEntity
                                     media={<DataGridCellImage src={row.cover_url} size={8} fit="cover" icon={FileText} />}
                                     name={title(row)}
-                                    secondary={<bdi dir="ltr">{postPath(row.slug)}</bdi>}
+                                    secondary={<UrlPath path={postPath(row.slug)} prefixClassName="" />}
                                 />
                             </div>
                         ),

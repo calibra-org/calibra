@@ -38,6 +38,7 @@ import { isLiveAffecting, postPath, postTitle, restoresLive } from "#/lib/posts/
 import type { AdminPostSummary } from "#/lib/queries/posts";
 import { routes } from "#/lib/routes";
 import { PostStatus } from "#/views/posts/shared/post-status";
+import { UrlPath } from "#/views/posts/shared/url-path";
 
 export interface PostColumnContext {
     locale: Locale;
@@ -136,14 +137,14 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
             header: sortableHeader("title", t("table.title")),
             /** The cover over the title and its address. */
             meta: { lines: 2 },
-            size: 320,
+            size: 284,
             enableHiding: false,
             cell: ({ row }) => (
                 <DataGridCellEntity
                     media={<DataGridCellImage src={row.original.cover_url} size={8} fit="cover" icon={FileText} />}
                     name={title(row.original)}
                     href={routes.posts.detail.generate({ id: row.original.id })}
-                    secondary={<bdi dir="ltr">{postPath(row.original.slug)}</bdi>}
+                    secondary={<UrlPath path={postPath(row.original.slug)} prefixClassName="" />}
                 />
             ),
         },
@@ -262,14 +263,15 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
             ),
             enableSorting: false,
             enableHiding: false,
-            size: 112,
+            size: 148,
         },
     ];
 }
 
 /**
  * A row's draft readiness: six small cells (passed ones filled), with the failing checks named in a
- * tooltip. Computed by the API from the draft with the editor's own checks.
+ * tooltip (on hover or keyboard focus) and in its accessible name. Computed by the API from the
+ * draft with the editor's own checks.
  */
 function ReadinessCell({ row, t, locale }: { row: AdminPostSummary; t: PostColumnContext["t"]; locale: Locale }) {
     const { passed, total } = row.readiness;
@@ -279,9 +281,14 @@ function ReadinessCell({ row, t, locale }: { row: AdminPostSummary; t: PostColum
         <Tooltip>
             <TooltipTrigger
                 render={
-                    <span
-                        className="flex items-center gap-2"
-                        aria-label={label}
+                    <button
+                        type="button"
+                        className="flex cursor-default items-center gap-2 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-ring"
+                        aria-label={
+                            missing.length === 0
+                                ? label
+                                : `${label}: ${missing.map((code) => t(`readiness.items.${code}`)).join("، ")}`
+                        }
                         data-testid="post-row-readiness"
                         data-passed={passed}
                     />

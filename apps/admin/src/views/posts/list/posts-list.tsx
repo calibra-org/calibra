@@ -35,6 +35,7 @@ import { useListSort, useTableView } from "#/lib/table-view";
 import { memberLabel } from "#/lib/team/member-label";
 import { usePostPreviewOpener } from "#/views/posts/editor/use-post-preview";
 import { PostStatus } from "#/views/posts/shared/post-status";
+import { UrlPath } from "#/views/posts/shared/url-path";
 import { usePostActions } from "#/views/posts/shared/use-post-actions";
 
 import { PostBulkActions } from "./bulk-actions";
@@ -455,7 +456,7 @@ const PostCard = memo(function PostCard({
                     <bdi>{postTitle(post.title, contentLocale, untitled)}</bdi>
                 </span>
                 <span className="block truncate text-muted-foreground text-meta">
-                    <bdi dir="ltr">{postPath(post.slug)}</bdi>
+                    <UrlPath path={postPath(post.slug)} prefixClassName="" />
                 </span>
                 {categories.length > 0 ? (
                     <span className="block truncate text-muted-foreground text-meta">
