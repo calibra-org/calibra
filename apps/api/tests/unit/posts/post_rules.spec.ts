@@ -41,11 +41,12 @@ test.group("Posts | live-affecting gate (§3.2.1)", () => {
         assert.deepEqual(refusedLiveChanges("staff", { isLiveAffecting: true }, ["focus_keyword"]), []);
     });
 
-    test("staff on a draft or hidden post: only the pin is refused", ({ assert }) => {
+    test("staff on a draft or hidden post: only the pin and the first-publish date are refused", ({ assert }) => {
         for (const change of [...LIVE_FIELDS, "focus_keyword"] as PostLiveChange[]) {
             assert.deepEqual(refusedLiveChanges("staff", { isLiveAffecting: false }, [change]), [], change);
         }
         assert.deepEqual(refusedLiveChanges("staff", { isLiveAffecting: false }, ["pinned"]), ["pinned"]);
+        assert.deepEqual(refusedLiveChanges("staff", { isLiveAffecting: false }, ["published_at"]), ["published_at"]);
     });
 
     test("a shopper or unknown role holds no capability", ({ assert }) => {

@@ -46,6 +46,7 @@ import {
     postTextInvalid,
     postTitleRequired,
     postTrashed,
+    publishedAtInvalid,
     tagNotFound,
     tooManyCategories,
     tooManyTags,
@@ -458,6 +459,7 @@ export interface UpdatePostInput {
     category_ids?: number[];
     tag_ids?: number[];
     pinned?: boolean;
+    published_at?: string;
 }
 
 /** The per-locale columns a meta PATCH writes. */
@@ -504,6 +506,7 @@ export function postMetaSnapshot(
         category_ids: taxonomy.categoryIds,
         tag_ids: taxonomy.tagIds,
         pinned: post.pinned,
+        published_at: post.publishedAt?.toUTC().toISO() ?? null,
     };
 }
 
@@ -628,6 +631,9 @@ export async function updatePostMeta(
         }
     }
 
+    const nextPublishedAt = plannedPublishedAt(ctx, post, input.published_at);
+    if (nextPublishedAt !== null) changes.add("published_at");
+
     assertCanAffectLive(ctx, post, changes);
     if (changes.size === 0) return { changes, previousSlug: null, before, after: before };
 
@@ -681,6 +687,8 @@ export async function updatePostMeta(
         );
     }
 
+    if (nextPublishedAt !== null) post.publishedAt = nextPublishedAt;
+
     if (changes.has("pinned")) {
         post.pinned = input.pinned!;
         post.pinPosition = input.pinned ? await nextPinPosition() : null;
@@ -696,6 +704,25 @@ export async function updatePostMeta(
     });
     return { changes, previousSlug, before, after };
 }
+
+/**
+ * The new first-publish date a meta PATCH asks for, or `null` when it asks for none or repeats the
+ * stored one (to the second). Only a post that has been published has one to move (409
+ * `E_POST_NEVER_PUBLISHED`), and only to now or earlier: a future time is a schedule (422).
+ */
+function plannedPublishedAt(ctx: HttpContext, post: ShopPost, raw: string | undefined): DateTime | null {
+    if (raw === undefined) return null;
+    const next = DateTime.fromISO(raw, { setZone: true });
+    if (!next.isValid) throw publishedAtInvalid(ctx, "invalid");
+    if (post.publishedAt === null) throw postNeverPublished(ctx);
+    if (next.toMillis() > Date.now() + PUBLISHED_AT_CLOCK_SKEW_MS) throw publishedAtInvalid(ctx, "future");
+    const seconds = (value: DateTime) => Math.floor(value.toMillis() / 1000);
+    if (seconds(next) === seconds(post.publishedAt)) return null;
+    return next.toUTC().startOf("second");
+}
+
+/** How far ahead of the server's clock a "now" from the admin may be (its clock can run a little fast). */
+const PUBLISHED_AT_CLOCK_SKEW_MS = 60_000;
 
 /** The rank after the last pinned post (a newly pinned post goes last). */
 async function nextPinPosition(): Promise<number> {

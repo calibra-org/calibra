@@ -30,6 +30,7 @@ export interface AdminPostBody {
     cover_media_id: number | null;
     cover_url: string | null;
     old_slugs: string[];
+    published_at: string | null;
     excerpt: { fa: string | null; en: string | null };
     seo: Record<"fa" | "en", { title: string | null; description: string | null }>;
     focus_keyword: { fa: string | null; en: string | null };

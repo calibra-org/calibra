@@ -79,6 +79,8 @@ export const updatePostValidator = vine.compile(
         category_ids: categoryIds.clone().optional(),
         tag_ids: tagIds.clone().optional(),
         pinned: vine.boolean().optional(),
+        /** The first-publish date of a published post: an ISO instant, now or earlier (checked in the service). */
+        published_at: vine.string().trim().maxLength(40).optional(),
     }),
 );
 

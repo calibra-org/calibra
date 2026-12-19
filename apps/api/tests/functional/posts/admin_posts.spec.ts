@@ -419,6 +419,54 @@ test.group("Admin posts", (group) => {
         assert.equal(errorCode(cap.body()), "E_POSTS_PIN_LIMIT");
     });
 
+    test("published_at: an admin moves a published post's first-publish date into the past; the blog reorders", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createOwner();
+        const staff = await staffMember();
+        const older = await createPostApi(client, owner, { title: { fa: "اول" } });
+        const newer = await createPostApi(client, owner, { title: { fa: "دوم" } });
+        await markPostPublished(older.id);
+        await markPostPublished(newer.id);
+        const blog = async () =>
+            (
+                (await client.get("/api/v1/storefront/posts").header("Accept-Language", "fa")).body() as {
+                    data: Array<{ id: number }>;
+                }
+            ).data.map((card) => card.id);
+        assert.deepEqual(await blog(), [newer.id, older.id]);
+
+        const past = new Date(Date.now() - 10 * 86_400_000);
+        past.setUTCMilliseconds(0);
+        const moved = await patch(client, owner, `/api/v1/admin/posts/${newer.id}`, { published_at: past.toISOString() });
+        moved.assertStatus(200);
+        moved.assertAgainstApiSpec();
+        assert.equal(Date.parse(data(moved.body()).published_at!), past.getTime());
+        assert.deepEqual(await blog(), [older.id, newer.id], "the blog lists by the new date");
+        assert.equal(await postAuditCount("posts.update"), 1);
+
+        (await patch(client, owner, `/api/v1/admin/posts/${newer.id}`, { published_at: past.toISOString() })).assertStatus(200);
+        assert.equal(await postAuditCount("posts.update"), 1, "the same date: no audit row");
+
+        const future = await patch(client, owner, `/api/v1/admin/posts/${newer.id}`, {
+            published_at: new Date(Date.now() + 86_400_000).toISOString(),
+        });
+        future.assertStatus(422);
+        assert.equal(errorCode(future.body()), "E_POST_PUBLISHED_AT_INVALID");
+
+        const refused = await patch(client, staff, `/api/v1/admin/posts/${newer.id}`, {
+            published_at: new Date(past.getTime() - 86_400_000).toISOString(),
+        });
+        refused.assertStatus(403);
+        assert.equal(errorCode(refused.body()), "E_FORBIDDEN_CAPABILITY");
+
+        const draft = await createPostApi(client, owner, { title: { fa: "پیش‌نویس" } });
+        const never = await patch(client, owner, `/api/v1/admin/posts/${draft.id}`, { published_at: past.toISOString() });
+        never.assertStatus(409);
+        assert.equal(errorCode(never.body()), "E_POST_NEVER_PUBLISHED");
+    });
+
     test("pins: two concurrent pins at 49 pinned posts never pass the cap of 50", async ({ client, assert }) => {
         const admin = await adminMember();
         const first = await createPostApi(client, admin, { title: { fa: "یکم" } });

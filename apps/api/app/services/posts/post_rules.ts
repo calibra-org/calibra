@@ -54,7 +54,8 @@ export type PostMetaField =
     | "primary_category_id"
     | "category_ids"
     | "tag_ids"
-    | "pinned";
+    | "pinned"
+    | "published_at";
 
 /** What {@link assertCanAffectLive} checks: the changed meta fields and the trash action. */
 export type PostLiveChange = PostMetaField | "trash";
@@ -76,7 +77,7 @@ export const LIVE_AFFECTING_CHANGES: ReadonlySet<PostLiveChange> = new Set<PostL
 ]);
 
 /** Changes that need `posts.publish` on any post, live or not (pins matter only once live). */
-export const ALWAYS_PUBLISH_CHANGES: ReadonlySet<PostLiveChange> = new Set<PostLiveChange>(["pinned"]);
+export const ALWAYS_PUBLISH_CHANGES: ReadonlySet<PostLiveChange> = new Set<PostLiveChange>(["pinned", "published_at"]);
 
 /**
  * The changes in `changes` a member of `role` may not make on a post in this state, in the order
@@ -153,6 +154,24 @@ export function postNeverPublished(ctx: HttpContext | null): PageRuleException {
         message(ctx, "never_published", "Publish this post before showing it on your store."),
         409,
     );
+}
+
+/**
+ * 422 `E_POST_PUBLISHED_AT_INVALID` on `published_at`: not an instant, or one in the future (a
+ * future time is a schedule, set through publish).
+ */
+export function publishedAtInvalid(ctx: HttpContext | null, reason: "invalid" | "future"): PageFieldException {
+    return reason === "future"
+        ? new PageFieldException(
+              "E_POST_PUBLISHED_AT_INVALID",
+              "published_at",
+              message(ctx, "published_at_future", "Set a future time with scheduling."),
+          )
+        : new PageFieldException(
+              "E_POST_PUBLISHED_AT_INVALID",
+              "published_at",
+              message(ctx, "published_at_invalid", "Pick a valid date and time."),
+          );
 }
 
 /** 409 `E_POST_NOT_TRASHED`: delete permanently only from the trash. */

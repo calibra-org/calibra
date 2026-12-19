@@ -15232,6 +15232,11 @@ export interface components {
             tag_ids?: number[];
             /** @description A newly pinned post goes last; at most 50 (422 `E_POSTS_PIN_LIMIT`). */
             pinned?: boolean;
+            /**
+             * Format: date-time
+             * @description The first-publish date of a published post (it orders the blog and is the date shoppers see): now or earlier. Needs `posts.publish` on any post; 409 `E_POST_NEVER_PUBLISHED` before the first publish, 422 `E_POST_PUBLISHED_AT_INVALID` for a future time (schedule it instead) or an unreadable one.
+             */
+            published_at?: string;
         };
         /**
          * AdminPostDraftWrite

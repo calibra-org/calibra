@@ -561,6 +561,8 @@
         "not_found": "Post not found.",
         "trashed": "This post is in the trash. Restore it to edit it.",
         "never_published": "Publish this post before showing it on your store.",
+        "published_at_future": "Set a future time with scheduling.",
+        "published_at_invalid": "Pick a valid date and time.",
         "not_trashed": "Move this post to the trash before deleting it.",
         "referenced": "Other parts of your store still link to this post. Remove those links first.",
         "limit": "A shop can have at most {max} posts.",
