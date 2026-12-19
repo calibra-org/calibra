@@ -136,7 +136,7 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
             header: sortableHeader("title", t("table.title")),
             /** The cover over the title and its address. */
             meta: { lines: 2 },
-            size: 360,
+            size: 320,
             enableHiding: false,
             cell: ({ row }) => (
                 <DataGridCellEntity
@@ -150,7 +150,7 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
         {
             id: "status",
             header: t("table.status"),
-            size: 160,
+            size: 140,
             cell: ({ row }) => {
                 const at = row.original.display_status === "scheduled" ? row.original.scheduled_publish_at : null;
                 return (
@@ -172,7 +172,7 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
         {
             id: "categories",
             header: t("table.categories"),
-            size: 180,
+            size: 150,
             cell: ({ row }) => {
                 const names = categoryLabels(row.original, ctx.categoryName);
                 if (names.length === 0) return null;
@@ -193,7 +193,7 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
         {
             id: "reading",
             header: t("table.reading"),
-            size: 120,
+            size: 96,
             cell: ({ row }) =>
                 row.original.reading_minutes === null ? (
                     <span className="text-muted-foreground" aria-label={t("table.readingNone")}>
@@ -208,7 +208,7 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
         {
             id: "author",
             header: t("table.author"),
-            size: 170,
+            size: 150,
             cell: ({ row }) => {
                 const name = row.original.author_name;
                 const id = row.original.author_user_id;
@@ -238,7 +238,7 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
         {
             id: "published",
             header: sortableHeader("published_at", t("table.published")),
-            size: 160,
+            size: 140,
             /** Absolute: when a post went live is a fact to read, not a recency cue. Never published is blank. */
             cell: ({ row }) =>
                 row.original.published_at === null ? null : (
@@ -262,7 +262,7 @@ export function buildPostColumns(ctx: PostColumnContext): ColumnDef<AdminPostSum
             ),
             enableSorting: false,
             enableHiding: false,
-            size: 136,
+            size: 112,
         },
     ];
 }
