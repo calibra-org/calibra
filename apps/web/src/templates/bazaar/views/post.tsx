@@ -13,7 +13,6 @@ import { encodedHref, routes } from "#/lib/routes";
 
 import { QuickPicks } from "../blog/body/blocks";
 import { BazaarPostBody } from "../blog/body/post-body";
-import { PostCard } from "../blog/post-card";
 import { PostCover } from "../blog/post-cover";
 import { PostHeader } from "../blog/post-header";
 import { PostNav } from "../blog/post-nav";
@@ -31,11 +30,14 @@ import { Breadcrumbs, Container } from "../ui/layout";
 import { Notice } from "../ui/notice";
 import { FOCUS_RING } from "../ui/styles";
 
+/** Past this many outline entries the side column drops its products, so it never outgrows a screen. */
+const ASIDE_TOC_WITH_PRODUCTS = 8;
+
 /** A bordered box in the post's side column (from `lg`): a small bold title over its content. */
 function AsideBox({ title, id, children }: { title: string; id: string; children: ReactNode }) {
     return (
-        <section aria-labelledby={id} className="rounded-card border border-divider bg-surface p-4">
-            <p id={id} className="mb-3 border-b border-divider pb-3 text-meta font-bold text-foreground">
+        <section aria-labelledby={id} className="rounded-card border border-divider bg-surface p-2 pt-4">
+            <p id={id} className="mb-1 px-2 text-meta font-bold text-foreground">
                 {title}
             </p>
             {children}
@@ -108,7 +110,9 @@ export function PostView({
     const asideToc = toc.length > TOC_ASIDE_MAX ? toc.filter((entry) => entry.level === 2) : toc;
     const neighbours = new Set([post.prev?.slug, post.next?.slug].filter(Boolean));
     const related = post.related.filter((card) => !neighbours.has(card.slug));
-    const aside = withToc || mentioned.length >= POST_PRODUCTS_MIN || related.length > 0;
+    /** The side products stay only while they fit one screen under the outline. */
+    const asideProducts = asideToc.length <= ASIDE_TOC_WITH_PRODUCTS ? mentioned : [];
+    const aside = withToc || asideProducts.length >= POST_PRODUCTS_MIN;
     return (
         <Container className="pt-4 pb-4 lg:pt-6">
             {jsonLd.map((data, index) => (
@@ -194,42 +198,25 @@ export function PostView({
                         </div>
                     </article>
                     {aside ? (
-                        <aside
-                            aria-label={t("asideLabel")}
-                            className={cn(
-                                "hidden flex-col gap-4 self-start lg:flex",
-                                "sticky top-[calc(var(--sticky-top)+1rem)] max-h-[calc(100dvh-var(--sticky-top)-2rem)] overflow-y-auto overscroll-contain scrollbar-thin",
-                            )}
-                        >
-                            {withToc ? (
-                                <AsideBox title={t("toc")} id="aside-toc">
-                                    <TocSpy entries={asideToc} />
-                                </AsideBox>
-                            ) : null}
-                            {mentioned.length >= POST_PRODUCTS_MIN ? (
-                                <AsideBox title={t("postProducts")} id="aside-products">
-                                    <PostProductsList products={mentioned} />
-                                </AsideBox>
-                            ) : null}
-                            {related.length > 0 ? (
-                                <AsideBox title={t("related")} id="aside-related">
-                                    <ul className="-my-1 flex flex-col divide-y divide-divider">
-                                        {related.map((card) => (
-                                            <li key={card.id} className="py-1">
-                                                <PostCard post={card} variant="row" headingAs="h3" />
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </AsideBox>
-                            ) : null}
+                        <aside aria-label={t("asideLabel")} className="hidden lg:block">
+                            <div className="sticky top-[calc(var(--sticky-top)+1rem)] flex flex-col gap-4">
+                                {withToc ? (
+                                    <nav aria-label={t("toc")} className="rounded-card border border-divider bg-surface">
+                                        <TocSpy entries={asideToc} steps={{ title: t("toc"), locale }} />
+                                    </nav>
+                                ) : null}
+                                {asideProducts.length >= POST_PRODUCTS_MIN ? (
+                                    <AsideBox title={t("postProducts")} id="aside-products">
+                                        <PostProductsList products={asideProducts} />
+                                    </AsideBox>
+                                ) : null}
+                            </div>
                         </aside>
                     ) : null}
                 </div>
                 <div className="mt-8 flex flex-col gap-10 lg:mt-10">
                     <PostNav prev={post.prev} next={post.next} />
-                    <div className={cn(aside && "lg:hidden")}>
-                        <RelatedPosts posts={related} />
-                    </div>
+                    <RelatedPosts posts={related} />
                 </div>
             </div>
         </Container>

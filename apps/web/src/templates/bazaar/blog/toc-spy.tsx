@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { activeHeadingId, isAtBottom, READING_LINE_OFFSET } from "#/lib/blog/toc-spy";
@@ -17,8 +18,20 @@ const CLICK_HOLD_MS = 1200;
  * at the page bottom. A click marks its entry at once. Without JavaScript it is a plain list of
  * anchors. Takes no messages.
  */
-export function TocSpy({ entries }: { entries: { id: string; text: string; level: number }[] }) {
+export function TocSpy({
+    entries,
+    steps,
+}: {
+    entries: { id: string; text: string; level: number }[];
+    /**
+     * The side column's look: numbered steps (Persian digits from `steps.locale`), the sections already
+     * read ticked, the current one on a tinted row, and a header with `steps.title` over a reading
+     * progress bar («۴۲٪»), measured from the first heading to the end of the article.
+     */
+    steps?: { title: string; locale: string };
+}) {
     const [active, setActive] = useState<string | null>(null);
+    const [progress, setProgress] = useState(0);
     const holdUntil = useRef(0);
     useEffect(() => {
         const targets = entries.flatMap((entry) => {
@@ -39,6 +52,13 @@ export function TocSpy({ entries }: { entries: { id: string; text: string; level
             const bottom = isAtBottom(window.scrollY, window.innerHeight, document.documentElement.scrollHeight);
             const tops = targets.map(({ id, element }) => ({ id, top: element.getBoundingClientRect().top }));
             setActive(activeHeadingId(tops, line, bottom));
+            const article = targets[0].element.closest("article");
+            if (article) {
+                const box = article.getBoundingClientRect();
+                const span = box.height - window.innerHeight + line;
+                const read = span > 0 ? (line - box.top) / span : 1;
+                setProgress(bottom ? 1 : Math.min(1, Math.max(0, read)));
+            }
         };
         const schedule = () => {
             if (frame === 0) frame = requestAnimationFrame(measure);
@@ -59,6 +79,19 @@ export function TocSpy({ entries }: { entries: { id: string; text: string; level
             probe.remove();
         };
     }, [entries]);
+    if (steps)
+        return (
+            <TocSteps
+                entries={entries}
+                active={active}
+                progress={progress}
+                steps={steps}
+                onPick={(id) => {
+                    holdUntil.current = performance.now() + CLICK_HOLD_MS;
+                    setActive(id);
+                }}
+            />
+        );
     return (
         <ol className="relative flex flex-col before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-divider">
             {entries.map((entry) => (
@@ -83,5 +116,82 @@ export function TocSpy({ entries }: { entries: { id: string; text: string; level
                 </li>
             ))}
         </ol>
+    );
+}
+
+/** The side column's numbered outline (see `TocSpy`'s `steps`). */
+function TocSteps({
+    entries,
+    active,
+    progress,
+    steps,
+    onPick,
+}: {
+    entries: { id: string; text: string; level: number }[];
+    active: string | null;
+    progress: number;
+    steps: { title: string; locale: string };
+    onPick: (id: string) => void;
+}) {
+    const current = entries.findIndex((entry) => entry.id === active);
+    const digits = new Intl.NumberFormat(steps.locale === "fa" ? "fa-IR" : steps.locale);
+    const percent = Math.round(progress * 100);
+    return (
+        <div className="flex flex-col">
+            <div className="flex items-baseline justify-between gap-3 px-4 pt-4">
+                <p className="text-meta font-bold text-foreground">{steps.title}</p>
+                <p className="text-caption text-muted-foreground tabular-nums" aria-hidden="true">
+                    {digits.format(percent)}٪
+                </p>
+            </div>
+            <div className="mx-4 mt-3 h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                <div
+                    className="h-full origin-[inline-start] rounded-full bg-accent transition-transform duration-150 ease-out rtl:origin-right ltr:origin-left"
+                    style={{ transform: `scaleX(${progress})` }}
+                />
+            </div>
+            <ol className="flex flex-col p-2 pt-3">
+                {entries.map((entry, index) => {
+                    const isCurrent = index === current;
+                    const done = current > index;
+                    return (
+                        <li key={entry.id}>
+                            <a
+                                href={`#${entry.id}`}
+                                aria-current={isCurrent ? "location" : undefined}
+                                onClick={() => onPick(entry.id)}
+                                className={cn(
+                                    "group flex items-start gap-2.5 rounded-control px-2 py-1.5 text-[0.8125rem] leading-6 transition-colors hover:bg-muted",
+                                    isCurrent
+                                        ? "bg-muted font-bold text-foreground"
+                                        : done
+                                          ? "text-muted-foreground"
+                                          : "text-foreground/80",
+                                    entry.level === 3 && "ps-9 text-caption leading-5",
+                                    FOCUS_RING,
+                                )}
+                            >
+                                {entry.level === 3 ? null : (
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                            "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[0.6875rem] font-bold tabular-nums transition-colors",
+                                            isCurrent
+                                                ? "bg-accent text-accent-foreground"
+                                                : done
+                                                  ? "bg-accent-soft text-accent-ink"
+                                                  : "bg-surface text-muted-foreground ring-1 ring-divider",
+                                        )}
+                                    >
+                                        {done ? <Check className="size-3" strokeWidth={3} /> : digits.format(index + 1)}
+                                    </span>
+                                )}
+                                <span className="min-w-0 flex-1 text-pretty">{entry.text}</span>
+                            </a>
+                        </li>
+                    );
+                })}
+            </ol>
+        </div>
     );
 }

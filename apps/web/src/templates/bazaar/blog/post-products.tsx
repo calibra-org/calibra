@@ -4,7 +4,7 @@ import type { CardProduct } from "#/lib/client/card-product";
 import { productImageSrc } from "#/lib/product-image";
 
 import { cn } from "../lib/cn";
-import { isSoldOut, productHref } from "../lib/product";
+import { isSoldOut, productHref, splitProductName } from "../lib/product";
 import { PriceBlock } from "../product/price-block";
 import { ProductImage } from "../product/product-image";
 import { ShopLink } from "../ui/link";
@@ -36,49 +36,57 @@ export function PostProductsRail({ products }: { products: readonly CardProduct[
     );
 }
 
-/** How many products the side list shows, so the side column stays short beside a long outline. */
-const ASIDE_MAX = 4;
+/** How many products the side list shows, so the side column stays within one screen. */
+const ASIDE_MAX = 3;
 
 /**
- * The same products as rows for the post's side column (from `lg`): photo, name (two lines) and
- * price, up to four, so they stay a glance away while reading. The caller titles the box.
+ * The same products as rows for the post's side column (from `lg`): photo, the product type and
+ * brand on a muted line over the model name («گوشی موبایل سامسونگ» / «Galaxy A56», split from the
+ * catalog name, which stays the link's title) and the price, up to three.
  */
 export function PostProductsList({ products }: { products: readonly CardProduct[] }) {
     return (
-        <ul className="-my-1 flex flex-col divide-y divide-divider">
-            {products.slice(0, ASIDE_MAX).map((product) => (
-                <li key={product.id} className="py-1">
-                    <article
-                        className={cn(
-                            "group relative -mx-2 flex items-center gap-3 rounded-card p-2 hover:bg-muted",
-                            PRESSABLE.row,
-                        )}
-                    >
-                        <div className="relative size-14 shrink-0 overflow-hidden rounded-control bg-surface">
-                            <ProductImage src={productImageSrc(product)} alt="" sizes="56px" />
-                        </div>
-                        <div className="flex min-w-0 flex-1 flex-col gap-1">
-                            <p className="line-clamp-2 text-meta leading-6 font-medium text-foreground">
-                                <ShopLink
-                                    href={productHref(product)}
-                                    className={cn("rounded-control after:absolute after:inset-0", FOCUS_RING)}
-                                >
-                                    <bdi>{product.name ?? ""}</bdi>
-                                </ShopLink>
-                            </p>
-                            <PriceBlock
-                                effective={product.effective_price}
-                                regular={product.regular_price}
-                                onSale={false}
-                                soldOut={isSoldOut(product)}
-                                size="sm"
-                                layout="inline"
-                                align="start"
-                            />
-                        </div>
-                    </article>
-                </li>
-            ))}
+        <ul className="flex flex-col">
+            {products.slice(0, ASIDE_MAX).map((product) => {
+                const name = splitProductName(product.name ?? "");
+                return (
+                    <li key={product.id}>
+                        <article
+                            className={cn(
+                                "group relative flex items-center gap-3 rounded-control p-2 hover:bg-muted",
+                                PRESSABLE.row,
+                            )}
+                        >
+                            <div className="relative size-12 shrink-0 overflow-hidden rounded-control bg-surface ring-1 ring-divider">
+                                <ProductImage src={productImageSrc(product)} alt="" sizes="48px" />
+                            </div>
+                            <div className="flex min-w-0 flex-1 flex-col">
+                                {name.kind ? (
+                                    <p className="truncate text-caption leading-5 text-muted-foreground">{name.kind}</p>
+                                ) : null}
+                                <p className="truncate text-meta leading-6 font-bold text-foreground">
+                                    <ShopLink
+                                        href={productHref(product)}
+                                        title={product.name ?? undefined}
+                                        className={cn("rounded-control after:absolute after:inset-0", FOCUS_RING)}
+                                    >
+                                        <bdi>{name.model}</bdi>
+                                    </ShopLink>
+                                </p>
+                                <PriceBlock
+                                    effective={product.effective_price}
+                                    regular={product.regular_price}
+                                    onSale={false}
+                                    soldOut={isSoldOut(product)}
+                                    size="sm"
+                                    layout="inline"
+                                    align="start"
+                                />
+                            </div>
+                        </article>
+                    </li>
+                );
+            })}
         </ul>
     );
 }
