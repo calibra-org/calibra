@@ -1,6 +1,6 @@
 title: AdminPostDraftResult
 type: object
-required: [revision, hash, saved_at, changed, document, title, has_unpublished_changes, warnings]
+required: [revision, hash, saved_at, changed, document, title, slug, has_unpublished_changes, warnings]
 properties:
     revision: { type: integer, minimum: 1 }
     hash: { type: string, description: "sha256 of the canonical draft body." }
@@ -8,6 +8,9 @@ properties:
     changed: { type: boolean, description: "`false` when the body and titles equal the stored draft (revision kept)." }
     document: { $ref: "../../../storefront/components/schemas/PostDocument.yaml" }
     title: { $ref: "./AdminPostTitle.yaml" }
+    slug:
+        type: string
+        description: "The post's slug after the save: a never-published post whose slug still follows its Persian title takes the new title's slug."
     has_unpublished_changes: { type: boolean }
     warnings:
         type: array

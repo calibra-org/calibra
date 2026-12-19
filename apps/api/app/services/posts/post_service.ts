@@ -205,6 +205,37 @@ export async function freePostSlugFrom(base: string): Promise<string> {
     return nextFreePostSlug(start, new Set(rows.map((row) => row.slug)));
 }
 
+/**
+ * Whether `slug` is still the one made from `title` (`root` or `root-N`, the shape
+ * {@link freePostSlugFrom} gives): the slug was never chosen by hand, so it may follow the title.
+ */
+export function slugFollowsTitle(slug: string, title: string): boolean {
+    const root = normalizePostSlug(title).replace(/-+$/, "");
+    if (root === "") return false;
+    const shapes = [root, `post-${root}`.slice(0, 80)];
+    return shapes.some((base) => slug === base || (slug.startsWith(`${base}-`) && /^\d+$/.test(slug.slice(base.length + 1))));
+}
+
+/**
+ * A never-published post's slug follows its Persian title while it is still the one made from the
+ * previous title (a new post's «نوشتهٔ بی‌عنوان» slug becomes the real title's once it is typed). A
+ * slug chosen by hand, a published or a scheduled post keeps its address. The old slug row is
+ * dropped, not kept as a redirect: nothing ever linked to an unpublished address. The caller
+ * row-locks the post. Returns whether the slug changed.
+ */
+export async function followTitleWithSlug(post: ShopPost, previousTitle: string, nextTitle: string): Promise<boolean> {
+    if (post.publishedAt !== null || post.publishedVersionId !== null || post.scheduledPublishAt !== null) return false;
+    const nextRoot = normalizePostSlug(nextTitle).replace(/-+$/, "");
+    if (nextRoot === "" || nextRoot === normalizePostSlug(previousTitle).replace(/-+$/, "")) return false;
+    if (!slugFollowsTitle(post.slug, previousTitle)) return false;
+    const previous = post.slug;
+    await ShopPostSlug.query().where("tenant_id", tenant()).where("post_id", String(post.id)).where("slug", previous).delete();
+    const slug = await freePostSlugFrom(nextTitle);
+    await insertSlug(null, Number(post.id), slug);
+    post.slug = slug;
+    return slug !== previous;
+}
+
 /** Text a title, excerpt or SEO field may hold (no markup, no bidi overrides, one line). */
 function plain(ctx: HttpContext | null, raw: string, maxLength: number, field: string): string {
     const result = checkPlainText(raw, { maxLength });

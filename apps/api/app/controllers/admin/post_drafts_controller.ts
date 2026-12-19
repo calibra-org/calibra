@@ -77,6 +77,7 @@ export default class AdminPostDraftsController {
                 changed,
                 document,
                 title: titles.en ? { fa: titles.fa, en: titles.en } : { fa: titles.fa },
+                slug: post.slug,
                 has_unpublished_changes: post.hasUnpublishedChanges,
                 warnings,
             },

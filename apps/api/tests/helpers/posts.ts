@@ -200,6 +200,7 @@ export interface PostDraftResult {
     changed: boolean;
     document: { type: "doc"; content: Array<Record<string, unknown>> };
     title: { fa: string; en?: string };
+    slug: string;
     has_unpublished_changes: boolean;
     warnings: Array<{ code: string; path: string }>;
 }

@@ -4,6 +4,7 @@ import {
     checkPostDocument,
     POST_DOC_MAX_BYTES,
     postExcerpt,
+    postHasContent,
     postProductIds,
     postReadingMinutes,
     postWordCount,
@@ -35,6 +36,7 @@ import {
 } from "#services/posts/post_rules";
 import {
     authorNames,
+    followTitleWithSlug,
     liveVersionOf,
     loadPostDetail,
     postDocumentHash,
@@ -257,6 +259,7 @@ export async function writePostDraft(
     const current = draftTitles(post);
     const titleChanged = titles.fa !== current.fa || titles.en !== current.en;
     if (hash === post.draftHash && !titleChanged) return false;
+    if (titles.fa !== current.fa) await followTitleWithSlug(post, current.fa, titles.fa);
     if (titleChanged) {
         for (const locale of ["fa", "en"] as const) {
             const next = locale === "fa" ? titles.fa : (titles.en ?? "");
@@ -281,15 +284,6 @@ export async function writePostDraft(
     await post.save();
     await loadPostDetail(post);
     return true;
-}
-
-/** The node types that are content on their own (a body of only empty paragraphs is "empty"). */
-const CONTENT_BLOCKS = new Set(["image", "gallery", "embed", "productCard", "productGrid", "table", "codeBlock"]);
-
-/** Whether a body holds anything a reader would see. */
-export function postHasContent(document: PostDocument): boolean {
-    if (postWordCount(document) > 0) return true;
-    return document.content.some((block) => CONTENT_BLOCKS.has(block.type));
 }
 
 /**

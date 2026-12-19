@@ -183,6 +183,44 @@ test.group("Admin post drafts", (group) => {
         assert.deepEqual(draftOf(cleared.body()).title, { fa: "عنوان تازه" });
     });
 
+    test("a never-published post's slug follows its title until it is chosen by hand or the post is published", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await adminMember();
+        const created = await createPostApi(client, owner, { title: { fa: "نوشتهٔ بی‌عنوان" } });
+        const first = await savePostDraft(client, owner, created.id, {
+            base_revision: 1,
+            document: textDocument("متن"),
+            title: { fa: "راهنمای انتخاب هدفون" },
+        });
+        first.assertStatus(200);
+        first.assertAgainstApiSpec();
+        assert.equal(draftOf(first.body()).slug, "راهنمای-انتخاب-هدفون");
+        const rows = await db.from("shop_post_slugs").where("post_id", created.id).select("slug");
+        assert.deepEqual(
+            rows.map((row: { slug: string }) => row.slug),
+            ["راهنمای-انتخاب-هدفون"],
+            "the unpublished address is dropped, not kept as a redirect",
+        );
+
+        const other = await createPostApi(client, owner, { title: { fa: "بی‌نام" }, slug: "دستی" });
+        const manual = await savePostDraft(client, owner, other.id, {
+            base_revision: 1,
+            document: textDocument("متن"),
+            title: { fa: "عنوان واقعی" },
+        });
+        assert.equal(draftOf(manual.body()).slug, "دستی", "a hand-picked slug stays");
+
+        (await publishPostApi(client, owner, created.id, { base_revision: 2 })).assertStatus(200);
+        const after = await savePostDraft(client, owner, created.id, {
+            base_revision: 2,
+            document: textDocument("متن"),
+            title: { fa: "عنوانی دیگر" },
+        });
+        assert.equal(draftOf(after.body()).slug, "راهنمای-انتخاب-هدفون", "a published post keeps its address");
+    });
+
     test("the draft refuses invalid bodies with paths, oversized ones, markup titles and another shop's rows", async ({
         client,
         assert,
