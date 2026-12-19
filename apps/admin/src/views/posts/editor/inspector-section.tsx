@@ -32,7 +32,7 @@ export function InspectorSection({
         <section
             data-slot="inspector-section"
             aria-labelledby={title === undefined ? undefined : titleId}
-            className={cn("flex flex-col gap-3 border-border border-b p-5 last:border-b-0", className)}
+            className={cn("flex flex-col gap-3 border-sidebar-border border-b p-5 last:border-b-0", className)}
         >
             {title !== undefined && (
                 <header className="flex flex-col gap-0.5">

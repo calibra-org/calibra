@@ -84,7 +84,7 @@ There are two archetypes, plus the editor frame for a writing surface. All are d
 - From `xl` the panes sit side by side, the inspector at the inline end; below it they stack under the sticky bar and `<main>` scrolls.
 - The bar reports a scrolled document (`data-stuck`) without changing height, so a view can swap its label for the record's name.
 - Hiding the inspector (`[data-slot=record-aside]`) removes the vertical hairline with it and the document pane takes the width.
-- Every frame line (the bar, the divider, the toolbar bar, the inspector's section and tab rules) is `border-border`, the card-edge weight: they are the panes' edges, so `border-subtle` (rules inside a card) reads washed out here.
+- Every frame line (the bar, the divider, the toolbar bar, the inspector's section and tab rules) is `border-sidebar-border`, the shell's own frame weight (G7, white 11% in dark): they are the editor's frame, so it matches the top bar and sidebar edges. `border-subtle` and `border-border` read washed out here (owner review 2026-12-19).
 - The bar is the header alone (it renders without the sticky sentinel), so its 12px above and below stay equal; a view's stuck label stays on one line (`whitespace-nowrap`) so the bar keeps its height on a phone.
 
 **Choosing.** Use A when the record has at least two of these: a status or visibility control, a relation to other records, performance numbers, or an activity history. Otherwise use B. Each page's archetype is fixed in §2–§4; a new page states its archetype in its view file's JSDoc.

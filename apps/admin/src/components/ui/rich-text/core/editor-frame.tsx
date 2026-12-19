@@ -448,7 +448,7 @@ export function EditorFrame({
         return (
             <div
                 className={cn(
-                    "z-10 border-border border-b bg-background",
+                    "z-10 border-sidebar-border border-b bg-background",
                     fullscreen ? "shrink-0 px-6" : STICKY_TOOLBAR,
                     collapsed && "hidden",
                 )}
