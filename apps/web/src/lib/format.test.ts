@@ -54,6 +54,7 @@ describe("formatPrice", () => {
             base_ratio: 1,
         });
         assert.equal(formatPrice(1_250_000, rial, "en"), `1,250,000${NBSP}ریال`);
+        assert.equal(formatPrice(1_250_000, rial, "fa"), `۱٬۲۵۰٬۰۰۰${NBSP}ریال`);
     });
 
     it("returns an empty string for a missing value", () => {

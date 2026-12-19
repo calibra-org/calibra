@@ -45,12 +45,17 @@ function groupThousands(intDigits: string, sep: string): string {
 }
 
 /**
- * Arabic-script separators (`٬` U+066C, `٫` U+066B) only belong next to Persian digits. A store
- * configured with them still renders ASCII digits under a non-`fa` locale, so map them back to
- * `,` / `.` there instead of producing `232٬450`.
+ * Arabic-script separators (`٬` U+066C, `٫` U+066B) only belong next to Persian digits, and Latin
+ * ones only next to ASCII digits. A store configured with `,` / `.` renders `٬` / `٫` under `fa`
+ * (`۲٬۵۴۳٬۰۹۷`, never `۲,۵۴۳,۰۹۷`), and one configured with the Arabic pair maps them back to
+ * `,` / `.` under any other locale instead of producing `232٬450`.
  */
 function separatorForLocale(sep: string, locale: FormatMoneyOptions["locale"]): string {
-    if (locale === "fa") return sep;
+    if (locale === "fa") {
+        if (sep === ",") return "\u066c";
+        if (sep === ".") return "\u066b";
+        return sep;
+    }
     if (sep === "\u066c") return ",";
     if (sep === "\u066b") return ".";
     return sep;
