@@ -128,7 +128,7 @@ export function PostView({
                 <Breadcrumbs
                     size="meta"
                     className="mb-4 lg:mb-5"
-                    currentClassName="inline-block max-w-[8.5rem] truncate align-bottom sm:max-w-[22rem]"
+                    currentClassName="inline-block max-w-[11rem] truncate align-bottom sm:max-w-[30rem] lg:max-w-[46rem]"
                     items={[
                         { label: t("heading"), href: routes.blog.generate() },
                         ...(post.primary_category

@@ -14,6 +14,9 @@ import { FOCUS_RING, PRESSABLE } from "../ui/styles";
 import { PostProductTile } from "./body/blocks";
 import { BlogSectionHeader } from "./section-header";
 
+/** Up to this many products sit in a grid (four across from `sm`); more become a quiet rail. */
+const POST_PRODUCTS_GRID_MAX = 4;
+
 /** «محصولات این نوشته» shows only when the body names at least this many live products. */
 export const POST_PRODUCTS_MIN = 2;
 
@@ -27,11 +30,21 @@ export function PostProductsRail({ products }: { products: readonly CardProduct[
     return (
         <section aria-labelledby="post-products" className="flex flex-col gap-5">
             <BlogSectionHeader id="post-products" title={t("postProducts")} />
-            <Rail label={t("postProducts")} itemClassName="w-[42%] sm:w-[11rem]" className="gap-4">
-                {products.map((product) => (
-                    <PostProductTile key={product.id} product={product} sizes="(min-width: 640px) 11rem, 42vw" />
-                ))}
-            </Rail>
+            {products.length <= POST_PRODUCTS_GRID_MAX ? (
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {products.map((product) => (
+                        <li key={product.id}>
+                            <PostProductTile product={product} sizes="(min-width: 640px) 11rem, 45vw" />
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <Rail label={t("postProducts")} quiet itemClassName="w-[42%] sm:w-[11rem]" className="gap-3">
+                    {products.map((product) => (
+                        <PostProductTile key={product.id} product={product} sizes="(min-width: 640px) 11rem, 42vw" />
+                    ))}
+                </Rail>
+            )}
         </section>
     );
 }

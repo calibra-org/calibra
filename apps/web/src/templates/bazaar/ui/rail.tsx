@@ -22,6 +22,7 @@ export function Rail({
     itemClassName,
     className,
     arrows = true,
+    quiet = false,
 }: {
     /** Accessible name of the rail region. */
     label: string;
@@ -29,11 +30,13 @@ export function Rail({
     itemClassName?: string;
     className?: string;
     arrows?: boolean;
+    /** Arrows on hover / focus only, with an edge fade (see `RailViewport`). */
+    quiet?: boolean;
 }) {
     const items = Children.toArray(children);
     if (items.length === 0) return null;
     return (
-        <RailViewport label={label} className={className} arrows={arrows}>
+        <RailViewport label={label} className={className} arrows={arrows} quiet={quiet}>
             {items.map((child, index) => (
                 <li key={index} className={cn("shrink-0 snap-start", itemClassName)}>
                     {child}

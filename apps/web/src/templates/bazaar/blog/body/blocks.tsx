@@ -597,8 +597,10 @@ const SHELF = cn(BLOCK, "rounded-tile bg-muted/60 p-4 sm:p-5");
 
 /**
  * A product shelf on its muted panel, whose layout follows how many products it holds, so a row never ends half empty:
- * one is a pick card; two sit side by side; three are a row from `sm` (a swipeable row on phones);
- * four or more are a rail that may grow into the gutters. The stored `columns` is only a maximum.
+ * one is a pick card; two sit side by side; three or four are a row from `sm` (a swipeable row on
+ * phones), so the reading column never shows an arrow it does not need; five or more are a quiet rail
+ * (arrows on hover, the cut edge faded) that may grow into the gutters. The stored `columns` is only
+ * a maximum.
  */
 export function PostProductShelf({
     products,
@@ -620,11 +622,16 @@ export function PostProductShelf({
         );
     }
     const tile = (product: CardProduct) => <PostProductTile product={product} sizes={TILE_SIZES} />;
-    if (products.length >= 4) {
+    if (products.length >= 5) {
         return (
             <section aria-label={label} className={SHELF} data-wide="">
                 <ShelfTitle title={title} collection={collection} />
-                <Rail label={label} itemClassName="w-[42%] sm:w-[30%] lg:w-[11.5rem] xl:w-[12.25rem]" className="gap-4 lg:gap-5">
+                <Rail
+                    label={label}
+                    quiet
+                    itemClassName="w-[42%] sm:w-[30%] lg:w-[11.5rem] xl:w-[12.25rem]"
+                    className="gap-4 lg:gap-5"
+                >
                     {products.map((product, index) => (
                         <div key={`${product.id}-${index}`} className="h-full">
                             {tile(product)}
@@ -642,13 +649,16 @@ export function PostProductShelf({
                     "grid gap-x-4 gap-y-8",
                     products.length === 2
                         ? "grid-cols-2"
-                        : "-mx-4 flex snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain px-4 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:gap-x-5",
+                        : cn(
+                              "-mx-4 flex snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain px-4 scrollbar-none sm:mx-0 sm:grid sm:overflow-visible sm:px-0 sm:gap-x-4",
+                              products.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3",
+                          ),
                 )}
             >
                 {products.map((product, index) => (
                     <li
                         key={`${product.id}-${index}`}
-                        className={cn(products.length === 3 && "w-[44%] shrink-0 snap-start sm:w-auto")}
+                        className={cn(products.length >= 3 && "w-[44%] shrink-0 snap-start sm:w-auto")}
                     >
                         {tile(product)}
                     </li>

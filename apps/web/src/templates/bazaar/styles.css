@@ -513,6 +513,31 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
     }
 }
 
+/*
+ * A quiet rail's edge fade: the inline side that hides more cards (`data-more-start` / `-end`, set by
+ * the rail) fades over 3rem, so a cut card reads as "more this way" instead of as a broken card.
+ */
+@utility rail-fade {
+    --fade-start: 0rem;
+    --fade-end: 0rem;
+    &[data-more-start] {
+        --fade-start: 3rem;
+    }
+    &[data-more-end] {
+        --fade-end: 3rem;
+    }
+    mask-image: linear-gradient(
+        to var(--rail-end-side, left),
+        transparent,
+        black var(--fade-start),
+        black calc(100% - var(--fade-end)),
+        transparent
+    );
+    &:dir(ltr) {
+        --rail-end-side: right;
+    }
+}
+
 /* Fades both inline edges of a horizontal scroller so overflow reads as "more this way". */
 @utility edge-fade {
     mask-image: linear-gradient(to right, transparent, black 1rem, black calc(100% - 1rem), transparent);
