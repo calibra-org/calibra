@@ -78,8 +78,13 @@ export const RECORD_EDITOR_BAR =
 /** The two panes: stacked below `xl`, side by side (document first, so the inspector sits at the inline end) from it. */
 export const RECORD_EDITOR_BODY = "flex min-w-0 flex-col xl:min-h-0 xl:flex-1 xl:flex-row";
 
-/** The document pane: the rest of the width, its own scroll. */
-export const RECORD_EDITOR_MAIN = "flex min-w-0 flex-col xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overflow-x-hidden";
+/**
+ * The document pane: the rest of the width, its own scroll. Both panes are `relative` so absolutely
+ * positioned descendants (`sr-only` labels, block chrome) belong to the pane's scroll box, not to
+ * `<main>`: otherwise they gave `<main>` hidden scrollable overflow, and a focus move after deleting a
+ * block scrolled it, sliding the whole frame up out of view.
+ */
+export const RECORD_EDITOR_MAIN = "flex min-w-0 flex-col xl:relative xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overflow-x-hidden";
 
 /**
  * The inspector pane: fixed width at the inline end, its own scroll, the frame's vertical hairline on
@@ -87,5 +92,5 @@ export const RECORD_EDITOR_MAIN = "flex min-w-0 flex-col xl:min-h-0 xl:flex-1 xl
  */
 export const RECORD_EDITOR_ASIDE = cn(
     "flex min-w-0 flex-col border-sidebar-border border-t",
-    "xl:w-[21rem] xl:shrink-0 xl:overflow-y-auto xl:overflow-x-hidden xl:border-s xl:border-t-0",
+    "xl:relative xl:w-[21rem] xl:shrink-0 xl:overflow-y-auto xl:overflow-x-hidden xl:border-s xl:border-t-0",
 );
