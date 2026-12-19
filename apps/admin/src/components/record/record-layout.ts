@@ -84,7 +84,8 @@ export const RECORD_EDITOR_BODY = "flex min-w-0 flex-col xl:min-h-0 xl:flex-1 xl
  * `<main>`: otherwise they gave `<main>` hidden scrollable overflow, and a focus move after deleting a
  * block scrolled it, sliding the whole frame up out of view.
  */
-export const RECORD_EDITOR_MAIN = "flex min-w-0 flex-col xl:relative xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overflow-x-hidden";
+export const RECORD_EDITOR_MAIN =
+    "flex min-w-0 flex-col xl:relative xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overflow-x-hidden";
 
 /**
  * The inspector pane: fixed width at the inline end, its own scroll, the frame's vertical hairline on
