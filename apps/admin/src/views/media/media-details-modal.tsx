@@ -460,7 +460,7 @@ function FactsStrip({ row, locale, uploaderName }: { row: AdminMedia; locale: Lo
         },
     ];
     return (
-        <dl className="grid shrink-0 grid-cols-2 gap-y-3 rounded-lg border border-border-subtle py-2.5 sm:grid-cols-4 sm:divide-x sm:divide-border-subtle sm:rtl:divide-x-reverse">
+        <dl className="grid shrink-0 grid-cols-2 gap-y-3 rounded-lg border border-border-subtle py-2.5 sm:grid-cols-4 sm:divide-x sm:divide-border-subtle">
             {cells.map((cell) => (
                 <div key={cell.label} className="flex min-w-0 flex-col gap-0.5 px-3" title={cell.title}>
                     <dt className="text-meta text-muted-foreground">{cell.label}</dt>

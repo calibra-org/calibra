@@ -92,12 +92,7 @@ export function DateFilterChip({
 
     return (
         <>
-            <div
-                className={cn(
-                    "inline-flex h-7 items-center divide-x divide-border rounded-md border border-input bg-field text-ui",
-                    "rtl:divide-x-reverse",
-                )}
-            >
+            <div className="inline-flex h-7 items-center divide-x divide-border rounded-md border border-input bg-field text-ui">
                 <span className="inline-flex h-7 items-center gap-2 px-2.5 text-muted-foreground">
                     <CalendarDays className="size-3.5" aria-hidden="true" />
                     {fieldLabel}
