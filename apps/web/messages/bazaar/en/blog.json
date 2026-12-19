@@ -63,6 +63,17 @@
         "postCount": "Posts: {count}",
         "emptyTitle": "No posts here yet",
         "emptyBody": "See the rest of the blog.",
-        "emptyAction": "All posts"
-    }
+        "emptyAction": "All posts",
+        "categoryKicker": "Blog category",
+        "tagKicker": "Tag",
+        "otherPosts": "More posts",
+        "backToBlog": "Back to the blog"
+    },
+    "latest": "Latest",
+    "newest": "Newest posts",
+    "all": "All",
+    "shopByline": "{shop} editorial",
+    "pinnedKicker": "Featured",
+    "rssFollow": "Follow the blog by RSS",
+    "subcategories": "Subcategories"
 }

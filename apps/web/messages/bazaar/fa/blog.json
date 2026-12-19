@@ -63,6 +63,17 @@
         "postCount": "{count} نوشته",
         "emptyTitle": "هنوز نوشته‌ای اینجا منتشر نشده",
         "emptyBody": "نوشته‌های دیگر مجله را ببینید.",
-        "emptyAction": "همهٔ نوشته‌ها"
-    }
+        "emptyAction": "همهٔ نوشته‌ها",
+        "categoryKicker": "دستهٔ مجله",
+        "tagKicker": "برچسب",
+        "otherPosts": "سایر نوشته‌ها",
+        "backToBlog": "بازگشت به مجله"
+    },
+    "latest": "تازه‌ها",
+    "newest": "تازه‌ترین‌ها",
+    "all": "همه",
+    "shopByline": "تحریریهٔ {shop}",
+    "pinnedKicker": "برگزیده",
+    "rssFollow": "دنبال کردن مجله با RSS",
+    "subcategories": "زیردسته‌ها"
 }
