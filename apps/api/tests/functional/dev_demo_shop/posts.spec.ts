@@ -53,27 +53,66 @@ async function snapshot() {
     };
 }
 
+/** Products no post may pick: a case that names a phone, and something that is not electronics. */
+const NOT_PICKED = ["قاب گوشی Galaxy A56", "ماشین لباسشویی"] as const;
+
+/** Models the posts name (as Volta's catalog spells them), plus products none of them pick. */
 const CATALOG = [
-    "گوشی موبایل سامسونگ Galaxy A56",
-    "گوشی موبایل اپل iPhone 16",
-    "شارژر دیواری ۲۵ وات",
-    "پاوربانک ۱۰۰۰۰ میلی‌آمپر",
-    "هدفون بی‌سیم ورزشی",
-    "هندزفری بلوتوثی",
-    "لپ‌تاپ ۱۵ اینچی",
-    "دسته بازی موبایل",
-    "ساعت هوشمند",
+    "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 128 گیگابایت",
+    "گوشی موبایل شیائومی مدل Redmi Note 15 Pro 5G دو سیم کارت",
+    "گوشی موبایل اپل مدل iPhone 17 Pro Max تک سیم کارت",
+    "گوشی موبایل سامسونگ مدل Galaxy S26 Ultra دو سیم‌کارت",
+    "شارژر دیواری 25 وات سامسونگ مدل EP-T2510",
+    "پاوربانک 22.5 وات کیو سی وای مدل qcy pb10d ظرفیت 10000 میلی‌آمپرساعت",
+    "پاوربانک 45 وات کیو سی وای مدل PB20A ظرفیت 20000 میلی آمپر ساعت",
+    "هدفون بلوتوثی انکر مدل Soundcore Liberty 5 با نویز کنسلینگ فعال",
+    "هدفون بلوتوثی شیائومی مدل Redmi Buds 6 Active",
+    "لپ‌تاپ لنوو مدل IdeaPad Slim 3 15IRU8",
+    "کنسول بازی سونی مدل PlayStation 5 Slim ظرفیت یک ترابایت",
+    "ساعت هوشمند 44 میلی‌متری سامسونگ مدل Galaxy Watch 8 با بند پلاستیکی",
+    "گوشی موبایل شیائومی مدل Poco X8 Pro دو سیم‌کارت",
+    "گوشی موبایل سامسونگ مدل Galaxy A57 دو سیم‌کارت",
+    "گوشی موبایل اپل مدل iPhone 17 CH دو سیم کارت",
+    "شارژر دیواری 45 وات انکر مدل A121D",
+    "اسپیکر بلوتوثی قابل حمل جی بی ال مدل Charge 6",
+    NOT_PICKED[0],
+    NOT_PICKED[1],
 ];
 
-/** A small electronics catalog, one photo per product. */
+/** Photos per product: enough for a cover, an in-body image and a gallery tile each. */
+const PHOTOS = 3;
+
+/** A small electronics catalog with three photos per product. */
 async function seedCatalog(): Promise<void> {
     for (const [index, name] of CATALOG.entries()) {
         const productId = await createShopProduct(TEST_TENANT_ID, { regularPrice: 50_000_000 + index, name });
         await inTenant(TEST_TENANT_ID, async () => {
-            const media = await createImage(`demo-${index}`);
-            await ProductImage.create({ productId, mediaId: media.id, position: 0 });
+            for (let position = 0; position < PHOTOS; position += 1) {
+                const media = await createImage(`demo-${index}-${position}`);
+                await ProductImage.create({ productId, mediaId: media.id, position });
+            }
         });
     }
+}
+
+/** Every picture a post document shows (images and gallery tiles), in order. */
+function pictureIds(document: PostDocument): number[] {
+    const found: number[] = [];
+    for (const block of document.content) {
+        if (block.type === "image") found.push(block.attrs.media_id);
+        if (block.type === "gallery") found.push(...block.attrs.items.map((item) => item.media_id));
+    }
+    return found;
+}
+
+/** The ids of the products a post document shows (cards and hand-picked grids). */
+function productIds(document: PostDocument): number[] {
+    const found: number[] = [];
+    for (const block of document.content) {
+        if (block.type === "productCard") found.push(block.attrs.product_id);
+        if (block.type === "productGrid" && block.attrs.source === "manual") found.push(...(block.attrs.product_ids ?? []));
+    }
+    return found;
 }
 
 test.group("dev:demo-posts", (group) => {
@@ -112,7 +151,7 @@ test.group("dev:demo-posts", (group) => {
         const pinned = bySlug.get("phone-buying-guide-1405")!;
         assert.isTrue(pinned.pinned);
         assert.equal(Number(pinned.author_user_id), Number(owner.id));
-        assert.equal(Number(bySlug.get("iphone-17-pro-vs-galaxy-s26")!.author_user_id), Number(staff.id));
+        assert.equal(Number(bySlug.get("iphone-17-pro-max-vs-galaxy-s26-ultra")!.author_user_id), Number(staff.id));
         assert.isNotNull(pinned.cover_media_id);
 
         const scheduled = bySlug.get("volta-nowruz-festival")!;
@@ -132,6 +171,9 @@ test.group("dev:demo-posts", (group) => {
             for (const document of documents) {
                 assert.deepEqual(checkPostDocument(document).issues, [], post.slug);
                 for (const block of document.content) blockTypes.add(block.type);
+                const pictures = pictureIds(document);
+                assert.lengthOf(new Set(pictures), pictures.length, `${post.slug}: a photo shown twice`);
+                if (post.cover_media_id !== null) assert.notInclude(pictures, Number(post.cover_media_id), post.slug);
             }
             if (post.published_version_id !== null) {
                 const live = versions.find((version) => Number(version.id) === Number(post.published_version_id))!;
@@ -139,6 +181,26 @@ test.group("dev:demo-posts", (group) => {
                 assert.isTrue(DateTime.fromJSDate(post.published_at) < DateTime.utc().minus({ days: 2 }), post.slug);
             }
         }
+        const covers = posts.map((row) => row.cover_media_id as number | null);
+        assert.isTrue(
+            covers.every((id) => id !== null),
+            "a post without a cover",
+        );
+        assert.lengthOf(new Set(covers.map(Number)), covers.length, "two posts share a cover");
+        const names = new Map(
+            (await admin().from("product_translations").where("locale", "fa").select("product_id", "name")).map((row) => [
+                Number(row.product_id),
+                row.name as string,
+            ]),
+        );
+        const guide = (await versionsOf(Number(pinned.id))).at(-1)!.document as PostDocument;
+        const picked = productIds(guide).map((id) => names.get(id));
+        assert.includeMembers(picked, [CATALOG[0], CATALOG[1]]);
+        for (const post of posts) {
+            const shown = productIds(post.draft as PostDocument).map((id) => names.get(id));
+            for (const name of NOT_PICKED) assert.notInclude(shown, name, post.slug);
+        }
+
         for (const type of [
             "tocMarker",
             "table",
@@ -157,6 +219,24 @@ test.group("dev:demo-posts", (group) => {
         const second = await run();
         assert.equal(second.exitCode ?? 0, 0);
         assert.deepEqual(await snapshot(), before);
+    });
+
+    test("a shop that sells none of the models still gets full posts, without their cards", async ({ assert }) => {
+        await createOwner();
+        const command = await run();
+        assert.equal(command.exitCode ?? 0, 0);
+
+        const posts = await demoPosts();
+        assert.lengthOf(posts, DEMO_POST_SLUGS.length);
+        for (const post of posts) {
+            if (post.published_version_id === null) continue;
+            const live = (await versionsOf(Number(post.id))).find(
+                (version) => Number(version.id) === Number(post.published_version_id),
+            )!;
+            assert.deepEqual(checkPostDocument(live.document).issues, [], post.slug);
+            assert.isAtLeast(postWordCount(live.document), 500, post.slug);
+            assert.lengthOf(productIds(live.document), 0, post.slug);
+        }
     });
 
     test("leaves the demo post unpinned when the shop already pins the most posts it may", async ({ assert }) => {

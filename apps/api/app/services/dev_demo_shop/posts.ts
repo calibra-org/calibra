@@ -1,4 +1,4 @@
-import { isPublicAuthorName, MAX_PINNED_POSTS, type PostDocument } from "@raayti/composer/post";
+import { isPublicAuthorName, MAX_PINNED_POSTS, type PostBlock, type PostDocument } from "@raayti/composer/post";
 import type { LinkValue } from "@raayti/links";
 import { DateTime } from "luxon";
 
@@ -14,11 +14,18 @@ import type { DemoPicture } from "#services/dev_demo_shop/posts_content/blocks";
 import {
     DEMO_TOPICS,
     type DemoCategorySpec,
+    type DemoCover,
     type DemoPostKit,
+    type DemoProduct,
     type DemoPostSpec,
     type DemoTopic,
 } from "#services/dev_demo_shop/posts_content/types";
-import { VOLTA_POST_CATEGORIES, VOLTA_POST_TAGS, VOLTA_POSTS } from "#services/dev_demo_shop/posts_content/volta";
+import {
+    RETIRED_VOLTA_POST_SLUGS,
+    VOLTA_POST_CATEGORIES,
+    VOLTA_POST_TAGS,
+    VOLTA_POSTS,
+} from "#services/dev_demo_shop/posts_content/volta";
 import { ActorDirectory } from "#services/members/actor_directory";
 import {
     assertPostPublishable,
@@ -50,16 +57,15 @@ export const DEMO_POST_TAG_SLUGS: readonly string[] = VOLTA_POST_TAGS.map((tag) 
  * How each topic finds its products: `name` matches the product's Persian name, `category` (anchored,
  * so a «لوازم جانبی گوشی» category is not «گوشی») one of its categories' names, and `exclude` drops
  * names that only mention the topic (a phone case is not a phone, a Galaxy Tab is not a Galaxy
- * phone). POSIX regexes, case-insensitive; `maxPrice` is a ceiling in Rial. A topic the shop has
+ * phone). POSIX regexes, case-insensitive. A topic the shop has
  * nothing for finds nothing, and the blocks built on it drop out: a buying guide never recommends a
  * backpack or a washing machine.
  */
 const PHONE_NAME = "^(گوشی|موبایل)( هوشمند| موبایل)?[ ]|smartphone|iphone|آیفون";
 const PHONE_CATEGORY = "^(گوشی|گوشی هوشمند|گوشی موبایل|موبایل|smartphones?)$";
 const NOT_A_PHONE = "قاب|کاور|محافظ|گلس|تبلت|[^a-z]tab[^a-z]|شارژر|کابل|هولدر|پایه|کیف|case|cover";
-const TOPICS: Record<DemoTopic, { name: string; category?: string; exclude?: string; maxPrice?: number }> = {
+const TOPICS: Record<DemoTopic, { name: string; category?: string; exclude?: string }> = {
     phone: { name: PHONE_NAME, category: PHONE_CATEGORY, exclude: NOT_A_PHONE },
-    budgetPhone: { name: PHONE_NAME, category: PHONE_CATEGORY, exclude: NOT_A_PHONE, maxPrice: 300_000_000 },
     iphone: { name: "iphone|آیفون|^(گوشی|موبایل).*(apple|اپل)", exclude: NOT_A_PHONE },
     samsung: { name: "^(گوشی|موبایل).*(samsung|سامسونگ|galaxy|گلکسی)|galaxy s[0-9]", exclude: NOT_A_PHONE },
     charger: { name: "^(شارژر|کابل)|charger", category: "^(شارژر|شارژر و کابل|کابل)$", exclude: "پاوربانک|power ?bank" },
@@ -105,9 +111,19 @@ async function demoPostsBySlug(): Promise<Map<string, number>> {
     const rows = (await currentTrx()
         .from("shop_post_slugs")
         .where("tenant_id", tenant())
-        .whereIn("slug", [...DEMO_POST_SLUGS])
+        .whereIn("slug", [...DEMO_POST_SLUGS, ...RETIRED_VOLTA_POST_SLUGS])
         .select("slug", "post_id")) as Array<{ slug: string; post_id: number | string }>;
     return new Map(rows.map((row) => [row.slug, Number(row.post_id)]));
+}
+
+/** Deletes the posts of retired demo slugs (content the demo no longer carries); returns how many. */
+async function removeRetiredPosts(): Promise<number> {
+    const retired = new Set<string>(RETIRED_VOLTA_POST_SLUGS);
+    const entries = [...(await demoPostsBySlug()).entries()];
+    const live = new Set(entries.filter(([slug]) => !retired.has(slug)).map(([, id]) => id));
+    const doomed = [...new Set(entries.filter(([slug]) => retired.has(slug)).map(([, id]) => id))].filter((id) => !live.has(id));
+    if (doomed.length > 0) await ShopPost.query().whereIn("id", doomed).delete();
+    return doomed.length;
 }
 
 /** Ids of the demo posts (each once). */
@@ -162,13 +178,9 @@ export async function removeDemoPosts(): Promise<{ posts: number; tags: number; 
 }
 
 async function topicProducts(topic: DemoTopic): Promise<TopicProduct[]> {
-    const { name, category, exclude, maxPrice } = TOPICS[topic];
+    const { name, category, exclude } = TOPICS[topic];
     const bindings: Array<string | number> = [tenant()];
     let where = "";
-    if (maxPrice !== undefined) {
-        where += " AND COALESCE(p.sale_price, p.regular_price) <= ?";
-        bindings.push(maxPrice);
-    }
     if (category === undefined) {
         where += " AND t.name ~* ?";
         bindings.push(name);
@@ -228,8 +240,73 @@ async function demoCollectionId(): Promise<number | null> {
     return row ? Number(row.id) : null;
 }
 
+interface CatalogProduct extends DemoProduct {
+    inStock: boolean;
+    reviews: number;
+    price: number;
+}
+
+/**
+ * Every published product of the shop with all its photos (by position), for the content's exact
+ * picks (`kit.find`). Two statements; a demo catalog is a few hundred products.
+ */
+async function catalogProducts(): Promise<CatalogProduct[]> {
+    const products = (await currentTrx().rawQuery(
+        `SELECT p.id, t.name, p.stock_status = 'instock' AS in_stock,
+                COALESCE(p.sale_price, p.regular_price, 0) AS price,
+                (SELECT COUNT(*) FROM product_reviews r WHERE r.product_id = p.id) AS reviews
+           FROM products p
+           JOIN product_translations t ON t.product_id = p.id AND t.locale = 'fa'
+          WHERE p.tenant_id = ? AND p.status = 'publish' AND p.deleted_at IS NULL`,
+        [tenant()],
+    )) as { rows: Array<{ id: string; name: string; in_stock: boolean; price: string; reviews: string }> };
+    const images = (await currentTrx().rawQuery(
+        `SELECT pi.product_id, pi.media_id
+           FROM product_images pi
+           JOIN products p ON p.id = pi.product_id
+          WHERE p.tenant_id = ? AND p.status = 'publish' AND p.deleted_at IS NULL
+          ORDER BY pi.product_id, pi.position, pi.id`,
+        [tenant()],
+    )) as { rows: Array<{ product_id: string; media_id: string }> };
+    const photos = new Map<number, number[]>();
+    for (const row of images.rows) {
+        const list = photos.get(Number(row.product_id)) ?? [];
+        if (!list.includes(Number(row.media_id))) list.push(Number(row.media_id));
+        photos.set(Number(row.product_id), list);
+    }
+    return products.rows.map((row) => {
+        const name = row.name;
+        return {
+            id: Number(row.id),
+            name,
+            photos: (photos.get(Number(row.id)) ?? []).map((media_id) => ({ media_id, alt: name.slice(0, 200) })),
+            inStock: row.in_stock,
+            reviews: Number(row.reviews),
+            price: Number(row.price),
+        };
+    });
+}
+
+/** In stock first, then the most reviewed, then the cheapest (the base storage of a model), then the oldest. */
+function preferred(left: CatalogProduct, right: CatalogProduct): number {
+    if (left.inStock !== right.inStock) return left.inStock ? -1 : 1;
+    if (left.reviews !== right.reviews) return right.reviews - left.reviews;
+    if (left.price !== right.price) return left.price - right.price;
+    return left.id - right.id;
+}
+
 /** Reads the catalog once and answers the content's lookups from memory. */
 async function loadKit(postIds: Map<string, number>, categoryIds: Map<string, number>): Promise<DemoPostKit> {
+    const catalog = (await catalogProducts()).sort(preferred);
+    const found = new Map<string, DemoProduct | null>();
+    const find = (pattern: string): DemoProduct | null => {
+        if (!found.has(pattern)) {
+            const matcher = new RegExp(pattern, "iu");
+            const hit = catalog.find((row) => matcher.test(row.name));
+            found.set(pattern, hit ? { id: hit.id, name: hit.name, photos: hit.photos } : null);
+        }
+        return found.get(pattern) ?? null;
+    };
     const topics = new Map<DemoTopic, TopicProduct[]>();
     for (const topic of DEMO_TOPICS) topics.set(topic, await topicProducts(topic));
     const categories = new Map<DemoTopic, number | null>([
@@ -250,6 +327,7 @@ async function loadKit(postIds: Map<string, number>, categoryIds: Map<string, nu
         return [];
     };
     return {
+        find,
         products: (topic, count, skip = 0) => (topics.get(topic) ?? []).slice(skip, skip + count).map((row) => row.id),
         picture: (topic, index = 0) => pictureOf(photos(topic)[index]),
         pictures: (topic, count) =>
@@ -352,8 +430,10 @@ async function applyMeta(
     kit: DemoPostKit,
     taxonomy: { categoryIds: number[]; tagIds: number[] },
     authorId: number | null,
+    usedCovers: Set<number>,
 ): Promise<void> {
-    const cover = spec.cover === null ? null : kit.picture(spec.cover);
+    const cover = spec.cover === null ? null : coverFor(kit, spec.cover, usedCovers);
+    if (cover) usedCovers.add(cover.media_id);
     const fa =
         translationOf(post, "fa") ?? (await ShopPostTranslation.create({ postId: post.id, locale: "fa", title: spec.title }));
     fa.merge({
@@ -402,6 +482,43 @@ async function applyMeta(
     if (post.$isDirty) await post.save();
 }
 
+/**
+ * The cover a spec asks for: its product's `photo`-th picture, else that product's next ones, else
+ * the topic's photos, skipping any another post already took (no two posts share a cover).
+ */
+function coverFor(kit: DemoPostKit, spec: DemoCover, used: Set<number>): DemoPicture | null {
+    const own = kit.find(spec.find)?.photos ?? [];
+    const start = spec.photo ?? 0;
+    const candidates = [...own.slice(start), ...own.slice(0, start), ...kit.pictures(spec.topic, 12)];
+    return candidates.find((picture) => !used.has(picture.media_id)) ?? null;
+}
+
+/**
+ * Drops the pictures a post would show twice: an image or gallery tile that repeats the cover or a
+ * photo shown earlier in the body. A gallery left with fewer than two tiles goes.
+ */
+function withoutRepeatedPhotos(blocks: PostBlock[], coverMediaId: number | null): PostBlock[] {
+    const seen = new Set<number>(coverMediaId === null ? [] : [coverMediaId]);
+    const out: PostBlock[] = [];
+    for (const block of blocks) {
+        if (block.type === "image") {
+            if (seen.has(block.attrs.media_id)) continue;
+            seen.add(block.attrs.media_id);
+        } else if (block.type === "gallery") {
+            const items = block.attrs.items.filter((item) => !seen.has(item.media_id));
+            if (items.length < 2) continue;
+            for (const item of items) seen.add(item.media_id);
+            if (items.length !== block.attrs.items.length) {
+                const columns = block.attrs.layout === "grid" ? { columns: items.length % 3 === 0 ? 3 : 2 } : {};
+                out.push({ ...block, attrs: { ...block.attrs, items, ...columns } } as PostBlock);
+                continue;
+            }
+        }
+        out.push(block);
+    }
+    return out;
+}
+
 /** Moves a just-published post's dates `days` back, so the blog reads like it was written over weeks. */
 async function backdate(post: ShopPost, version: ShopPostVersion | null, days: number, now: DateTime): Promise<void> {
     const when = now.minus({ days });
@@ -427,8 +544,9 @@ async function writeBody(
     now: DateTime,
 ): Promise<void> {
     const titles = { fa: spec.title, en: null };
+    const cover = post.coverMediaId === null ? null : Number(post.coverMediaId);
     const build = async (blocks: ReturnType<DemoPostSpec["body"]>): Promise<PostDocument> =>
-        (await validateSubmittedPost(null, { type: "doc", content: blocks }, post.draft)).document;
+        (await validateSubmittedPost(null, { type: "doc", content: withoutRepeatedPhotos(blocks, cover) }, post.draft)).document;
     const document = await build(spec.body(kit));
 
     if (spec.state === "draft") {
@@ -484,6 +602,8 @@ export async function seedDemoPosts(
     options: { replace?: boolean; now?: DateTime; log?: (message: string) => void } = {},
 ): Promise<DemoPostsResult> {
     const now = options.now ?? DateTime.utc();
+    const retired = await removeRetiredPosts();
+    if (retired > 0) options.log?.(`removed ${retired} retired demo posts`);
     const removed = options.replace ? (await removeDemoPosts()).posts : 0;
     if (removed > 0) options.log?.(`removed ${removed} demo posts`);
 
@@ -524,8 +644,9 @@ export async function seedDemoPosts(
     }
 
     const kit = await loadKit(postIds, categoryIds);
+    const usedCovers = new Set<number>();
     for (const { spec, post, authorId, taxonomy } of rows) {
-        await applyMeta(post, spec, kit, taxonomy, authorId);
+        await applyMeta(post, spec, kit, taxonomy, authorId, usedCovers);
     }
     for (const { spec, post, created, authorId } of rows) {
         await writeBody(post, spec, kit, authorId, created, now);

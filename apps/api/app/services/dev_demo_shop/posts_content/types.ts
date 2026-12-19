@@ -12,7 +12,6 @@ import type { DemoPicture } from "#services/dev_demo_shop/posts_content/blocks";
 /** What a demo post draws products and pictures from (matched against product and category names). */
 export const DEMO_TOPICS = [
     "phone",
-    "budgetPhone",
     "iphone",
     "samsung",
     "charger",
@@ -38,8 +37,30 @@ export interface DemoTagSpec {
     name: string;
 }
 
+/** One exact product of the shop, with every photo it has (in gallery order). */
+export interface DemoProduct {
+    id: number;
+    name: string;
+    photos: DemoPicture[];
+}
+
+/**
+ * Where a post's cover comes from: the `photo`-th picture (default the first) of the product the
+ * `find` pattern names, else the first photo of `topic` the shop has. Covers never repeat across posts.
+ */
+export interface DemoCover {
+    find: string;
+    photo?: number;
+    topic: DemoTopic;
+}
+
 /** The shop's own catalog, read once, as the content needs it. Every lookup may come back short or empty. */
 export interface DemoPostKit {
+    /**
+     * The product whose Persian name matches `pattern` (a case-insensitive regex), preferring one in
+     * stock, then the most reviewed, then the cheapest; `null` when the shop does not sell it.
+     */
+    find(pattern: string): DemoProduct | null;
     /** Up to `count` product ids of a topic, skipping the first `skip`. */
     products(topic: DemoTopic, count: number, skip?: number): number[];
     /** The main photo of the topic's `index`-th product. */
@@ -80,7 +101,7 @@ export interface DemoPostSpec {
      */
     byline?: "shop";
     /** Where the cover photo comes from; `null` publishes the post without a cover. */
-    cover: DemoTopic | null;
+    cover: DemoCover | null;
     body(kit: DemoPostKit): PostBlock[];
     /** The first published version of a post that shows a history (published, then updated). */
     earlier?(kit: DemoPostKit): PostBlock[];
