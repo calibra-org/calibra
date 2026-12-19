@@ -38,9 +38,9 @@ export function ShareBar({ url, title }: { url: string | null; title: string }) 
     const t = useTranslations("bazaar.blog.share");
     return (
         <section aria-labelledby="post-share" className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="post-share" className="text-meta font-bold text-muted-foreground">
+            <p id="post-share" className="text-meta font-bold text-muted-foreground">
                 {t("title")}
-            </h2>
+            </p>
             <ShareButtons url={url} title={title} targets={useShareTargets()} labels={{ ...useShareLabels(), more: t("more") }} />
         </section>
     );

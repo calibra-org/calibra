@@ -15,9 +15,7 @@ import { Masthead } from "../blog/masthead";
 import { EAGER_POST_CARDS, PostCard, PostGrid } from "../blog/post-card";
 import { cn } from "../lib/cn";
 import { type Crumb, Breadcrumbs, Container } from "../ui/layout";
-import { ShopLink } from "../ui/link";
 import { Pager } from "../ui/pager";
-import { FOCUS_RING } from "../ui/styles";
 
 /** The heading an archive's metadata and breadcrumbs use: a category's name, a tag's name after «برچسب:». */
 export function useArchiveTitle(kind: ArchiveKind, name: string): string {
@@ -37,9 +35,11 @@ interface CategoryNav {
 /**
  * A category's or tag's archive (`/blog/category/{slug}`, `/blog/tag/{slug}` and their pages).
  * A category: breadcrumbs through its ancestors, its cover as a wide band when it has one, the
- * masthead (kicker, name, description, post count), the magazine's section tabs with its section
- * marked and its subcategories as quiet links; page 1 opens with its newest post as a lead beside its
- * cover. A tag: the masthead with «#name», no tabs, no lead. Then the grid and the numbered pager.
+ * masthead (kicker, name, description, post count) and ONE tab row: its subcategories («همه» = this
+ * category) when it has some, else the magazine's sections with its section marked; page 1 opens
+ * with its newest post as a lead beside its cover. Cards drop their category kicker here (a post
+ * filed in two categories would otherwise read as misfiled), and only the cover banner loads with
+ * priority when there is one. A tag: the masthead with «#name», no tabs, no lead. Then the grid and the numbered pager.
  * An archive with no live post yet shows an empty state with the magazine's newest posts. JSON-LD:
  * the page as a `CollectionPage` and its breadcrumbs. A name written only in Persian keeps
  * `lang="fa"` on English pages.
@@ -107,7 +107,7 @@ export function BlogArchiveView(
             archive.name
         );
     return (
-        <Container className="flex flex-col gap-8 py-6 pb-bottom-nav lg:gap-10 lg:py-8">
+        <Container className="flex flex-col gap-8 py-6 lg:gap-10 lg:py-8">
             {jsonLd.map((data, index) => (
                 <JsonLd key={index} data={data} />
             ))}
@@ -136,34 +136,32 @@ export function BlogArchiveView(
                 className={cn(!nav && "border-b border-divider pb-8")}
             >
                 {nav && nav.subcategories.length > 0 ? (
-                    <nav aria-label={t("subcategories")} className="-mt-2 flex flex-wrap items-center gap-2">
-                        <span className="text-meta text-muted-foreground">{t("subcategories")}:</span>
-                        {nav.subcategories.map((sub) => (
-                            <ShopLink
-                                key={sub.id}
-                                href={routes.blogCategory.generate({ id: sub.slug })}
-                                className={cn(
-                                    "rounded-pill bg-muted px-3 py-1 text-meta font-medium text-foreground transition-colors hover:bg-accent-soft hover:text-accent-ink",
-                                    FOCUS_RING,
-                                )}
-                            >
-                                {sub.name}
-                            </ShopLink>
-                        ))}
-                    </nav>
+                    <CategoryTabs categories={nav.subcategories} allHref={routes.blogCategory.generate({ id: archive.slug })} />
                 ) : null}
-                {nav ? <CategoryTabs categories={nav.sections} activeId={nav.activeSection ?? archive.id} /> : null}
+                {nav && nav.subcategories.length === 0 ? (
+                    <CategoryTabs categories={nav.sections} activeId={nav.activeSection ?? archive.id} />
+                ) : null}
             </Masthead>
             {empty ? (
                 <EmptyBlog variant="archive" others={latest} />
             ) : (
                 <>
-                    {lead ? <PostCard post={lead} variant="lead" layout="split" priority headingAs="h2" /> : null}
+                    {lead ? (
+                        <PostCard
+                            post={lead}
+                            variant="lead"
+                            layout="split"
+                            priority={!category?.cover || page > 1}
+                            headingAs="h2"
+                            kicker={kind === "tag"}
+                        />
+                    ) : null}
                     {grid.length > 0 ? (
                         <PostGrid
                             posts={grid}
-                            eager={lead ? 0 : EAGER_POST_CARDS}
+                            eager={lead || category?.cover ? 0 : EAGER_POST_CARDS}
                             headingAs="h2"
+                            kicker={kind === "tag"}
                             className={cn(lead && "mt-6")}
                         />
                     ) : null}

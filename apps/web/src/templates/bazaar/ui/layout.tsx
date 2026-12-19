@@ -119,8 +119,19 @@ export interface Crumb {
 /**
  * Home › … › current. Scrolls horizontally on phones instead of wrapping; the last crumb carries
  * `aria-current="page"`. `size="meta"` is the magazine's 13px (nothing in the blog is smaller).
+ * `currentClassName` styles the current crumb (a long post title truncated).
  */
-export function Breadcrumbs({ items, size = "sm", className }: { items: Crumb[]; size?: "sm" | "meta"; className?: string }) {
+export function Breadcrumbs({
+    items,
+    size = "sm",
+    className,
+    currentClassName,
+}: {
+    items: Crumb[];
+    size?: "sm" | "meta";
+    className?: string;
+    currentClassName?: string;
+}) {
     const t = useTranslations("bazaar.common");
     const locale = useLocale();
     const all: Crumb[] = [{ label: t("home"), href: routes.home.generate() }, ...items];
@@ -147,7 +158,7 @@ export function Breadcrumbs({ items, size = "sm", className }: { items: Crumb[];
                             ) : (
                                 <span
                                     aria-current={last ? "page" : undefined}
-                                    className={last ? "font-medium text-foreground" : undefined}
+                                    className={last ? cn("font-medium text-foreground", currentClassName) : undefined}
                                 >
                                     {crumb.label}
                                 </span>

@@ -27,8 +27,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * `/blog` (bazaar): the magazine's front page. The lead story is the pinned post (else the newest),
  * the next four sit beside it, and up to three category shelves follow, their lists read in parallel
  * once the lead row is known (each a cached `postList`; a shelf that fails or cannot fill three
- * fresh posts is left out, never the page). No post shows twice: a shelf skips what the lead row and
- * earlier shelves show, and «تازه‌ترین‌ها» lists only what no shelf took. Cached per shop and locale, tagged `posts` + `posttax`
+ * fresh posts is left out, never the page). No post shows twice: a shelf takes only posts this page
+ * does not already show, and «تازه‌ترین‌ها» lists the rest of the page whole, newest first. Cached per shop and locale, tagged `posts` + `posttax`
  * (blog spec §7.6).
  */
 export default async function BlogPage({ params }: { params: Params }) {

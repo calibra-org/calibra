@@ -17,7 +17,7 @@ import { cn } from "../lib/cn";
 import { Breadcrumbs, Container } from "../ui/layout";
 import { Pager } from "../ui/pager";
 
-/** A category shelf on the first page: the category and its three newest posts not in the lead row. */
+/** A category shelf on the first page: the category and its three newest posts the page does not already show. */
 export interface BlogShelf {
     category: CategoryTab;
     posts: StorefrontPostCard[];
@@ -28,7 +28,7 @@ export interface BlogFront {
     lead: StorefrontPostCard | null;
     /** Listed beside the lead («تازه‌ها»); empty on a small blog. */
     aside: StorefrontPostCard[];
-    /** The rest of the page, newest first («تازه‌ترین‌ها»). */
+    /** The rest of the page, newest first («تازه‌ترین‌ها»), whole: shelves never take from it. */
     rest: StorefrontPostCard[];
     shelves: BlogShelf[];
 }
@@ -75,7 +75,7 @@ export function BlogIndexView({
     if (page > 1 || !front) {
         const pageLabel = t("pageOf", { page: formatNumber(page, locale) });
         return (
-            <Container className="flex flex-col gap-8 py-6 pb-bottom-nav lg:gap-10 lg:py-8">
+            <Container className="flex flex-col gap-8 py-6 lg:gap-10 lg:py-8">
                 {jsonLd.map((data, index) => (
                     <JsonLd key={index} data={data} />
                 ))}
@@ -92,7 +92,7 @@ export function BlogIndexView({
     const { lead, aside, rest, shelves } = front;
     const byline = lead ? publicByline(lead.author_name, shopName) : null;
     return (
-        <Container className="flex flex-col gap-14 py-6 pb-bottom-nav lg:gap-20 lg:py-10">
+        <Container className="flex flex-col gap-14 py-6 lg:gap-20 lg:py-10">
             {jsonLd.map((data, index) => (
                 <JsonLd key={index} data={data} />
             ))}

@@ -78,33 +78,33 @@ describe("shelfPosts", () => {
 describe("arrangeShelves", () => {
     const shown = new Set([1, 2]);
 
-    test("a post filed in two categories sits on the first shelf only, and the grid drops shelved posts", () => {
+    test("shelves take only posts the page does not show, and the grid stays whole and in order", () => {
         const { shelves, rest } = arrangeShelves({
             categories: ["guides", "how-to"],
             lists: [
-                [post(3), post(4), post(5)],
-                [post(4), post(6), post(7), post(8)],
+                [post(3), post(10), post(11), post(12)],
+                [post(11), post(13), post(14), post(15)],
             ],
             shown,
-            rest: [post(3), post(4), post(5), post(6), post(7), post(8), post(9)],
+            rest: [post(3), post(4), post(5)],
         });
         assert.deepEqual(
             shelves.map((shelf) => [shelf.category, shelf.posts.map((p) => p.id)]),
             [
-                ["guides", [3, 4, 5]],
-                ["how-to", [6, 7, 8]],
+                ["guides", [10, 11, 12]],
+                ["how-to", [13, 14, 15]],
             ],
         );
         assert.deepEqual(
             rest.map((p) => p.id),
-            [9],
+            [3, 4, 5],
         );
     });
 
-    test("a shelf that cannot fill after earlier shelves is skipped and takes nothing", () => {
+    test("a shelf that cannot fill with unseen posts is skipped and takes nothing", () => {
         const { shelves, rest } = arrangeShelves({
             categories: ["a", "b", "c"],
-            lists: [[post(3), post(4), post(5)], [post(3), post(4), post(6)], null],
+            lists: [[post(7), post(8), post(9)], [post(7), post(8), post(6), post(10)], null],
             shown,
             rest: [post(3), post(6)],
         });
@@ -114,12 +114,14 @@ describe("arrangeShelves", () => {
         );
         assert.deepEqual(
             rest.map((p) => p.id),
-            [6],
+            [3, 6],
         );
     });
 
-    test("without shelves the grid is the page's rest unchanged", () => {
-        const all = [post(3), post(4)];
-        assert.deepEqual(arrangeShelves({ categories: [], lists: [], shown, rest: all }).rest, all);
+    test("a young blog whose posts all sit on page 1 gets no shelves", () => {
+        const all = [post(3), post(4), post(5)];
+        const result = arrangeShelves({ categories: ["a"], lists: [[post(3), post(4), post(5)]], shown, rest: all });
+        assert.deepEqual(result.shelves, []);
+        assert.deepEqual(result.rest, all);
     });
 });

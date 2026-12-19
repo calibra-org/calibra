@@ -39,18 +39,8 @@ const TITLE_LINK = cn(
 );
 
 /** The card's picture or, without one, its typographic cover; fills a positioned box. */
-function Cover({
-    post,
-    sizes,
-    priority,
-    initial = false,
-}: {
-    post: StorefrontPostCard;
-    sizes: string;
-    priority: boolean;
-    initial?: boolean;
-}) {
-    if (!post.cover) return <TypeCover title={post.title} category={post.primary_category?.name} initial={initial} />;
+function Cover({ post, sizes, priority }: { post: StorefrontPostCard; sizes: string; priority: boolean }) {
+    if (!post.cover) return <TypeCover seed={post.id} />;
     return (
         <PostImage
             src={post.cover.url}
@@ -90,7 +80,7 @@ function Kicker({ post, prefix }: { post: StorefrontPostCard; prefix?: string | 
 /**
  * A live post in a list. Borderless: the cover's rounded box and the type carry the card, space
  * separates cards. The whole card is one link (the title's, stretched), so it is one tab stop; the
- * category kicker is a second, separate link. A post without a cover gets its typographic cover.
+ * category kicker is a second, separate link. A post without a cover gets its editorial art cover.
  * `showPinned` (the index lead only) prefixes the kicker with «برگزیده».
  */
 export function PostCard({
@@ -100,6 +90,7 @@ export function PostCard({
     priority = false,
     showPinned = false,
     byline,
+    kicker = true,
     headingAs: Heading = "h3",
 }: {
     post: StorefrontPostCard;
@@ -110,6 +101,8 @@ export function PostCard({
     showPinned?: boolean;
     /** The lead's byline (`publicByline`), shown before the date. */
     byline?: ReactNode;
+    /** Show the category kicker (off in a category's own archive, where it would only repeat or confuse). */
+    kicker?: boolean;
     headingAs?: "h2" | "h3";
 }) {
     const t = useTranslations("bazaar.blog");
@@ -120,10 +113,10 @@ export function PostCard({
         return (
             <article className="group relative flex items-start gap-4">
                 <div className="relative isolate size-20 shrink-0 overflow-hidden rounded-card bg-muted media-shimmer lg:size-24">
-                    <Cover post={post} sizes={COVER_SIZES.list} priority={priority} initial />
+                    <Cover post={post} sizes={COVER_SIZES.list} priority={priority} />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <Kicker post={post} />
+                    {kicker ? <Kicker post={post} /> : null}
                     <Heading className="line-clamp-2 text-[1rem] leading-7 font-bold text-foreground lg:text-[1.0625rem]">
                         <ShopLink href={href} className={TITLE_LINK}>
                             {post.title}
@@ -150,7 +143,7 @@ export function PostCard({
                     <Cover post={post} sizes={split ? COVER_SIZES.split : COVER_SIZES.stacked} priority={priority} />
                 </div>
                 <div className={cn("flex flex-col pt-5", split && "lg:col-span-5 lg:pt-0")}>
-                    <Kicker post={post} prefix={pinnedPrefix} />
+                    {kicker ? <Kicker post={post} prefix={pinnedPrefix} /> : null}
                     <Heading
                         className={cn(
                             "mt-3 font-heading font-black text-balance text-foreground",
@@ -178,7 +171,7 @@ export function PostCard({
                 <Cover post={post} sizes={COVER_SIZES.default} priority={priority} />
             </div>
             <div className="flex flex-col gap-2 pt-4">
-                <Kicker post={post} />
+                {kicker ? <Kicker post={post} /> : null}
                 <Heading className="line-clamp-3 font-heading text-card-title font-extrabold text-balance text-foreground lg:text-card-title-lg">
                     <ShopLink href={href} className={TITLE_LINK}>
                         {post.title}
@@ -243,18 +236,20 @@ export function PostGrid({
     posts,
     eager = 0,
     headingAs = "h3",
+    kicker = true,
     className,
 }: {
     posts: readonly StorefrontPostCard[];
     eager?: number;
     headingAs?: "h2" | "h3";
+    kicker?: boolean;
     className?: string;
 }) {
     return (
         <ul className={cn("grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-12", className)}>
             {posts.map((post, index) => (
                 <li key={post.id}>
-                    <PostCard post={post} priority={index < eager} headingAs={headingAs} />
+                    <PostCard post={post} priority={index < eager} headingAs={headingAs} kicker={kicker} />
                 </li>
             ))}
         </ul>

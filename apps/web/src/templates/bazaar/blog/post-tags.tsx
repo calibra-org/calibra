@@ -13,9 +13,9 @@ export function PostTags({ tags }: { tags: StorefrontPost["tags"] }) {
     if (tags.length === 0) return null;
     return (
         <section aria-labelledby="post-tags" className="flex flex-col gap-3">
-            <h2 id="post-tags" className="text-meta font-bold text-muted-foreground">
+            <p id="post-tags" className="text-meta font-bold text-muted-foreground">
                 {t("tags")}
-            </h2>
+            </p>
             <ul className="flex flex-wrap gap-2">
                 {tags.map((tag) => (
                     <li key={tag.id}>

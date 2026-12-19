@@ -12,6 +12,9 @@ import { TocSpy } from "./toc-spy";
 /** A post shows a table of contents from three headings up (blog spec §4.4). */
 export const TOC_MIN_HEADINGS = 3;
 
+/** Past this many entries the side outline lists only the H2s, so it fits one screen beside the text. */
+export const TOC_ASIDE_MAX = 9;
+
 /**
  * The side table of contents (from `xl`, in the sticky aside): «فهرست مطالب» over the entries on a
  * hairline, the reader's section marked as they scroll.

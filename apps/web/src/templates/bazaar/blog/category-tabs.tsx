@@ -11,15 +11,18 @@ export type CategoryTab = Pick<StorefrontPostCategoryNode, "id" | "slug" | "name
 /**
  * The magazine's sections as an underline tab row (`LinkTabs` editorial): «همه» first, then the
  * top-level categories. `activeId` is the category being shown (its top ancestor on a subcategory's
- * archive); `null` marks «همه». Renders nothing without categories.
+ * archive); `null` marks «همه». `allHref` points «همه» somewhere else than the magazine (a parent
+ * category's archive, when the row lists its subcategories). Renders nothing without categories.
  */
 export function CategoryTabs({
     categories,
     activeId = null,
+    allHref,
     className,
 }: {
     categories: readonly CategoryTab[];
     activeId?: number | null;
+    allHref?: string;
     className?: string;
 }) {
     const t = useTranslations("bazaar.blog");
@@ -31,7 +34,7 @@ export function CategoryTabs({
             active={activeId === null ? "all" : String(activeId)}
             className={className}
             tabs={[
-                { value: "all", label: t("all"), href: routes.blog.generate(), count: null },
+                { value: "all", label: t("all"), href: allHref ?? routes.blog.generate(), count: null },
                 ...categories.map((category) => ({
                     value: String(category.id),
                     label: category.name,

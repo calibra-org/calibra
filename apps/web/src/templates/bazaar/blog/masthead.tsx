@@ -73,7 +73,7 @@ export function Masthead({
                         aria-label={t("rssFollow")}
                         title={t("rss")}
                         className={cn(
-                            "-me-2 grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                            "-me-2.5 -mt-1 grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                             FOCUS_RING,
                         )}
                     >

@@ -17,7 +17,7 @@ import { PostHeader } from "../blog/post-header";
 import { PostNav } from "../blog/post-nav";
 import { PostProductsAside, PostProductsRail } from "../blog/post-products";
 import { PostTags } from "../blog/post-tags";
-import { PostTocAside, PostTocDisclosure, TOC_MIN_HEADINGS } from "../blog/post-toc";
+import { PostTocAside, PostTocDisclosure, TOC_ASIDE_MAX, TOC_MIN_HEADINGS } from "../blog/post-toc";
 import { ReadingProgress } from "../blog/reading-progress";
 import { RelatedPosts } from "../blog/related-posts";
 import { PostShareTrigger, ShareBar } from "../blog/share-bar";
@@ -34,11 +34,13 @@ const COLUMN = "mx-auto w-full max-w-[40rem] min-w-0 xl:col-start-2";
 /**
  * A post (`/blog/{slug}`; blog spec §4). One centred axis: the header, the body and the end matter
  * share a 40rem column, the cover is wider (up to 64rem) on the same centre, and from `xl` the table
- * of contents (with the post's products under it) sits sticky in the end gutter, 3rem from the text.
+ * of contents (H2s only when the full one is long; the post's products under it when there is no
+ * picks summary) sits sticky in the end gutter, 3rem from the text. The breadcrumbs sit on the same
+ * axis, the post's title their current crumb.
  * Below `xl` the table of contents is one collapsible list: the writer's marker block when there is
  * one, otherwise under the cover. A guide with two picks or more opens with the picks summary after
  * its lede. The end matter: tags, the products the post names, sharing and the RSS line; then the
- * previous / next posts and «بیشتر بخوانید». An English URL of a post written only in Persian shows
+ * previous / next posts and «بیشتر بخوانید» (never repeating the previous / next post). An English URL of a post written only in Persian shows
  * it in a `lang="fa" dir="rtl"` region. `preview` is the admin's draft preview: a notice instead of
  * the JSON-LD and the share controls.
  */
@@ -82,7 +84,7 @@ export function PostView({
                       ? [
                             {
                                 name: product.name,
-                                url: localizedPath(encodedHref(productHref(product)), locale),
+                                url: localizedPath(encodedHref(productHref(product)), shown),
                                 image: productImageSrc(product),
                                 price: product.effective_price ?? null,
                                 inStock: !isSoldOut(product),
@@ -91,9 +93,15 @@ export function PostView({
                       : [],
               ),
           });
-    const aside = withToc || mentioned.length >= 2;
+    /** The side outline keeps to the H2s when the full one would not fit a screen beside the text. */
+    const asideToc = toc.length > TOC_ASIDE_MAX ? toc.filter((entry) => entry.level === 2) : toc;
+    /** The side product list repeats the picks summary when there is one, so it shows only without it. */
+    const asideProducts = picks.length >= 2 ? [] : mentioned;
+    const aside = withToc || asideProducts.length >= 2;
+    const neighbours = new Set([post.prev?.slug, post.next?.slug].filter(Boolean));
+    const related = post.related.filter((card) => !neighbours.has(card.slug));
     return (
-        <Container className="pt-4 pb-bottom-nav lg:pt-6">
+        <Container className="pt-4 lg:pt-6">
             {jsonLd.map((data, index) => (
                 <JsonLd key={index} data={data} />
             ))}
@@ -103,28 +111,33 @@ export function PostView({
                     {t("preview.notice")}
                 </Notice>
             ) : null}
-            <Breadcrumbs
-                size="meta"
-                className="[&_li>*]:max-w-[40vw] [&_li>*]:truncate sm:[&_li>*]:max-w-none"
-                items={[
-                    { label: t("heading"), href: routes.blog.generate() },
-                    ...(post.primary_category
-                        ? [
-                              {
-                                  label: post.primary_category.name,
-                                  href: routes.blogCategory.generate({ id: post.primary_category.slug }),
-                              },
-                          ]
-                        : []),
-                ]}
-            />
             <article
-                className="group/post grid grid-cols-1 gap-x-12 [font-synthesis-style:none] xl:grid-cols-[minmax(0,1fr)_minmax(0,40rem)_minmax(0,1fr)]"
+                className={cn(
+                    "group/post grid grid-cols-1 gap-x-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,40rem)_minmax(0,1fr)]",
+                    shown === "fa" && "[font-synthesis-style:none]",
+                )}
                 data-aside={aside ? "yes" : "no"}
                 lang={fallback ? "fa" : undefined}
                 dir={fallback ? "rtl" : undefined}
             >
-                <div className={cn(COLUMN, "pt-6 lg:pt-10")}>
+                <div className={cn(COLUMN, "pt-2 lg:pt-4")}>
+                    <Breadcrumbs
+                        size="meta"
+                        className="mb-8 lg:mb-10"
+                        currentClassName="inline-block max-w-[8.5rem] truncate align-bottom sm:max-w-[18rem]"
+                        items={[
+                            { label: t("heading"), href: routes.blog.generate() },
+                            ...(post.primary_category
+                                ? [
+                                      {
+                                          label: post.primary_category.name,
+                                          href: routes.blogCategory.generate({ id: post.primary_category.slug }),
+                                      },
+                                  ]
+                                : []),
+                            { label: post.title },
+                        ]}
+                    />
                     <PostHeader
                         post={post}
                         brand={shell.brand}
@@ -175,9 +188,9 @@ export function PostView({
                             "mt-10",
                         )}
                     >
-                        {withToc ? <PostTocAside entries={toc} /> : null}
+                        {withToc ? <PostTocAside entries={asideToc} /> : null}
                         <PostProductsAside
-                            products={mentioned}
+                            products={asideProducts}
                             className={withToc ? "border-t border-divider pt-6" : undefined}
                         />
                     </aside>
@@ -185,7 +198,7 @@ export function PostView({
             </article>
             <div className="mx-auto mt-16 flex w-full max-w-[64rem] flex-col gap-14 border-t border-divider pt-12 lg:mt-20">
                 <PostNav prev={post.prev} next={post.next} />
-                <RelatedPosts posts={post.related} />
+                <RelatedPosts posts={related} />
             </div>
         </Container>
     );

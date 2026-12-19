@@ -53,10 +53,19 @@ function Mark({ mask }: { mask?: string }) {
 }
 
 /**
- * The share button of a post's byline row: the system share sheet where the browser has one (phones),
+ * The share button of a post's byline row: the system share sheet on a touch-first device that has one,
  * otherwise a small Base UI popover with copy link and the networks. Copy and marks come in as props,
  * so this island ships no messages and loads nothing from the networks.
  */
+/**
+ * Whether the share button opens the system share sheet: only on a touch-first device that has one.
+ * Desktop Chrome, Edge and Safari have `navigator.share` too, but there the popover (copy link,
+ * Telegram, WhatsApp) is what a reader expects.
+ */
+function prefersSystemShare(): boolean {
+    return typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches;
+}
+
 export function ShareTrigger({
     url,
     title,
@@ -79,7 +88,7 @@ export function ShareTrigger({
         <Popover
             open={open}
             onOpenChange={(next) => {
-                if (next && typeof navigator.share === "function") {
+                if (next && prefersSystemShare()) {
                     navigator.share({ title, url: pageUrl(url) }).catch(() => undefined);
                     return;
                 }

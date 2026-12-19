@@ -72,10 +72,11 @@ export function shelfPosts<T extends MagazinePost>(posts: readonly T[], shown: R
 }
 
 /**
- * The first page's shelves and the «تازه‌ترین‌ها» grid under them, with no post shown twice: each
- * shelf takes its category's newest posts that the lead row and every earlier shelf have not shown
- * (a post filed in two categories sits on the first shelf only), a shelf that cannot fill
- * {@link SHELF_SIZE} is skipped, and the grid keeps only the page's posts no shelf took. `lists`
+ * The first page's shelves, with no post shown twice and «تازه‌ترین‌ها» kept whole and in order (the
+ * reader expects chronology there): a shelf takes its category's newest posts that the page does
+ * not already show (the lead row, the grid and every earlier shelf), so shelves surface the older
+ * stories a reader would otherwise only reach through the pager. A shelf that cannot fill
+ * {@link SHELF_SIZE} is skipped, so a young blog whose posts all fit on page 1 has no shelves. `lists`
  * pairs with `categories` by position (`null` for a list that failed).
  */
 export function arrangeShelves<C, T extends MagazinePost>(input: {
@@ -86,7 +87,7 @@ export function arrangeShelves<C, T extends MagazinePost>(input: {
     /** The page's posts after the lead row, newest first. */
     rest: readonly T[];
 }): { shelves: Array<{ category: C; posts: T[] }>; rest: T[] } {
-    const taken = new Set(input.shown);
+    const taken = new Set([...input.shown, ...input.rest.map((post) => post.id)]);
     const shelves: Array<{ category: C; posts: T[] }> = [];
     input.categories.forEach((category, index) => {
         const posts = shelfPosts(input.lists[index] ?? [], taken);
@@ -94,5 +95,5 @@ export function arrangeShelves<C, T extends MagazinePost>(input: {
         for (const post of posts) taken.add(post.id);
         shelves.push({ category, posts });
     });
-    return { shelves, rest: input.rest.filter((post) => !taken.has(post.id)) };
+    return { shelves, rest: [...input.rest] };
 }

@@ -8,7 +8,7 @@ describe("rankOrdinal", () => {
         assert.equal(rankOrdinal(1, "fa"), "اول");
         assert.equal(rankOrdinal(3, "fa"), "سوم");
         assert.equal(rankOrdinal(10, "fa"), "دهم");
-        assert.equal(rankOrdinal(11, "fa"), "۱۱م");
+        assert.equal(rankOrdinal(11, "fa"), "۱۱ام");
     });
 
     test("is the plain number in English", () => {

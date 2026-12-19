@@ -23,6 +23,10 @@
         "copyFailed": "Could not copy; take the link from the address bar.",
         "more": "More options"
     },
+    "notFound": {
+        "title": "We couldn't find this post",
+        "body": "It may have moved or is no longer published. Here are the magazine's latest posts."
+    },
     "empty": {
         "title": "No posts yet",
         "body": "Guides and news from the shop will appear here soon.",

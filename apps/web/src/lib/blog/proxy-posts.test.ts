@@ -212,7 +212,7 @@ describe("post resolution", () => {
 
     test("internal paths", () => {
         assert.equal(internalPostPath({ kind: "rewrite", locale: "en", path: "/blog/7", preview: false }, "_r"), "/en/blog/7");
-        assert.equal(internalPostPath({ kind: "not-found", locale: "fa" }, "_r"), "/fa/_r");
+        assert.equal(internalPostPath({ kind: "not-found", locale: "fa" }, "_r"), "/fa/blog/_r");
         assert.equal(internalPostPath({ kind: "pass" }, "_r"), null);
     });
 });
