@@ -46,19 +46,32 @@ export const DEMO_POST_SLUGS: readonly string[] = VOLTA_POSTS.map((post) => post
 export const DEMO_POST_CATEGORY_SLUGS: readonly string[] = VOLTA_POST_CATEGORIES.map((category) => category.slug);
 export const DEMO_POST_TAG_SLUGS: readonly string[] = VOLTA_POST_TAGS.map((tag) => tag.slug);
 
-/** Product and category names each topic matches (POSIX regex, case-insensitive), and an optional price ceiling in Rial. */
-const TOPICS: Record<DemoTopic, { pattern: string; maxPrice?: number }> = {
-    phone: { pattern: "گوشی|موبایل|smartphone|iphone|galaxy" },
-    budgetPhone: { pattern: "گوشی|موبایل|smartphone|galaxy", maxPrice: 300_000_000 },
-    iphone: { pattern: "iphone|آیفون|اپل|apple" },
-    samsung: { pattern: "samsung|سامسونگ|galaxy|گلکسی" },
-    charger: { pattern: "شارژر|charger|کابل" },
-    powerbank: { pattern: "پاوربانک|power ?bank|شارژر همراه" },
-    headphone: { pattern: "هدفون|هندزفری|ایرفون|ایرباد|earbud|headphone|airpods" },
-    laptop: { pattern: "لپ[ ‌]?تاپ|laptop|notebook|نوت[ ‌]?بوک" },
-    gaming: { pattern: "گیم|gaming|دسته بازی|کنسول|joystick|gamepad" },
-    watch: { pattern: "ساعت هوشمند|مچ[ ‌]?بند|smart ?watch|smartwatch" },
+/**
+ * How each topic finds its products: `name` matches the product's Persian name, `category` (anchored,
+ * so a «لوازم جانبی گوشی» category is not «گوشی») one of its categories' names, and `exclude` drops
+ * names that only mention the topic (a phone case is not a phone, a Galaxy Tab is not a Galaxy
+ * phone). POSIX regexes, case-insensitive; `maxPrice` is a ceiling in Rial. A topic the shop has
+ * nothing for finds nothing, and the blocks built on it drop out: a buying guide never recommends a
+ * backpack or a washing machine.
+ */
+const PHONE_NAME = "^(گوشی|موبایل)( هوشمند| موبایل)?[ ]|smartphone|iphone|آیفون";
+const PHONE_CATEGORY = "^(گوشی|گوشی هوشمند|گوشی موبایل|موبایل|smartphones?)$";
+const NOT_A_PHONE = "قاب|کاور|محافظ|گلس|تبلت|[^a-z]tab[^a-z]|شارژر|کابل|هولدر|پایه|کیف|case|cover";
+const TOPICS: Record<DemoTopic, { name: string; category?: string; exclude?: string; maxPrice?: number }> = {
+    phone: { name: PHONE_NAME, category: PHONE_CATEGORY, exclude: NOT_A_PHONE },
+    budgetPhone: { name: PHONE_NAME, category: PHONE_CATEGORY, exclude: NOT_A_PHONE, maxPrice: 300_000_000 },
+    iphone: { name: "iphone|آیفون|^(گوشی|موبایل).*(apple|اپل)", exclude: NOT_A_PHONE },
+    samsung: { name: "^(گوشی|موبایل).*(samsung|سامسونگ|galaxy|گلکسی)|galaxy s[0-9]", exclude: NOT_A_PHONE },
+    charger: { name: "^(شارژر|کابل)|charger", category: "^(شارژر|شارژر و کابل|کابل)$", exclude: "پاوربانک|power ?bank" },
+    powerbank: { name: "پاوربانک|power ?bank|شارژر همراه", category: "^پاوربانک$" },
+    headphone: { name: "^(هدفون|هندزفری|ایرفون|ایرباد)|earbud|headphone|airpods", category: "^(هدفون|هندزفری|هدفون و هندزفری)$" },
+    laptop: { name: "^(لپ[ ‌]?تاپ|نوت[ ‌]?بوک)|laptop|notebook", category: "^(لپ[ ‌]?تاپ|نوت[ ‌]?بوک)$" },
+    gaming: { name: "گیمینگ|gaming|دسته بازی|کنسول|joystick|gamepad", category: "^(کنسول بازی|لوازم گیمینگ|گیمینگ)$" },
+    watch: { name: "^(ساعت هوشمند|مچ[ ‌]?بند)|smart ?watch|smartwatch", category: "^(ساعت هوشمند|مچ‌بند هوشمند)$" },
 };
+
+/** The topics a picture falls back to when its own topic has nothing: electronics, never a fridge. */
+const PICTURE_FALLBACK: readonly DemoTopic[] = ["phone", "headphone", "powerbank", "charger", "laptop"];
 
 /** Products read per topic. */
 const TOPIC_DEPTH = 12;
@@ -149,41 +162,38 @@ export async function removeDemoPosts(): Promise<{ posts: number; tags: number; 
 }
 
 async function topicProducts(topic: DemoTopic): Promise<TopicProduct[]> {
-    const { pattern, maxPrice } = TOPICS[topic];
+    const { name, category, exclude, maxPrice } = TOPICS[topic];
+    const bindings: Array<string | number> = [tenant()];
+    let where = "";
+    if (maxPrice !== undefined) {
+        where += " AND COALESCE(p.sale_price, p.regular_price) <= ?";
+        bindings.push(maxPrice);
+    }
+    if (category === undefined) {
+        where += " AND t.name ~* ?";
+        bindings.push(name);
+    } else {
+        where += ` AND (t.name ~* ? OR EXISTS (
+                  SELECT 1 FROM product_category_links l
+                    JOIN product_category_translations ct ON ct.category_id = l.category_id AND ct.locale = 'fa'
+                   WHERE l.product_id = p.id AND ct.name ~* ?))`;
+        bindings.push(name, category);
+    }
+    if (exclude !== undefined) {
+        where += " AND t.name !~* ?";
+        bindings.push(exclude);
+    }
+    bindings.push(name, TOPIC_DEPTH);
     const rows = (await currentTrx().rawQuery(
         `SELECT p.id, t.name,
                 (SELECT pi.media_id FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.position LIMIT 1) AS media_id,
                 (SELECT COUNT(*) FROM product_reviews r WHERE r.product_id = p.id) AS reviews
            FROM products p
            JOIN product_translations t ON t.product_id = p.id AND t.locale = 'fa'
-          WHERE p.tenant_id = ? AND p.status = 'publish' AND p.deleted_at IS NULL
-            ${maxPrice === undefined ? "" : "AND COALESCE(p.sale_price, p.regular_price) <= ?"}
-            AND (t.name ~* ? OR EXISTS (
-                  SELECT 1 FROM product_category_links l
-                    JOIN product_category_translations ct ON ct.category_id = l.category_id AND ct.locale = 'fa'
-                   WHERE l.product_id = p.id AND ct.name ~* ?))
-          ORDER BY (p.stock_status = 'instock') DESC, reviews DESC, p.id
+          WHERE p.tenant_id = ? AND p.status = 'publish' AND p.deleted_at IS NULL${where}
+          ORDER BY (p.stock_status = 'instock') DESC, (t.name ~* ?) DESC, reviews DESC, p.id
           LIMIT ?`,
-        [tenant(), ...(maxPrice === undefined ? [] : [maxPrice]), pattern, pattern, TOPIC_DEPTH],
-    )) as { rows: Array<{ id: string; name: string; media_id: string | null }> };
-    return rows.rows.map((row) => ({
-        id: Number(row.id),
-        name: row.name,
-        mediaId: row.media_id === null ? null : Number(row.media_id),
-    }));
-}
-
-/** Any published products (a topic the shop has nothing for is filled from these). */
-async function anyProducts(): Promise<TopicProduct[]> {
-    const rows = (await currentTrx().rawQuery(
-        `SELECT p.id, t.name,
-                (SELECT pi.media_id FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.position LIMIT 1) AS media_id
-           FROM products p
-           JOIN product_translations t ON t.product_id = p.id AND t.locale = 'fa'
-          WHERE p.tenant_id = ? AND p.status = 'publish' AND p.deleted_at IS NULL
-          ORDER BY (p.stock_status = 'instock') DESC, p.id
-          LIMIT ?`,
-        [tenant(), TOPIC_DEPTH],
+        bindings,
     )) as { rows: Array<{ id: string; name: string; media_id: string | null }> };
     return rows.rows.map((row) => ({
         id: Number(row.id),
@@ -199,7 +209,7 @@ async function categoryIdFor(topic: DemoTopic): Promise<number | null> {
             join.on("t.category_id", "c.id").andOnVal("t.locale", "fa");
         })
         .where("c.tenant_id", tenant())
-        .whereRaw("t.name ~* ?", [TOPICS[topic].pattern])
+        .whereRaw("t.name ~* ?", [TOPICS[topic].category ?? TOPICS[topic].name])
         .orderBy("c.id")
         .select("c.id")
         .first()) as { id: number | string } | undefined;
@@ -220,21 +230,30 @@ async function demoCollectionId(): Promise<number | null> {
 
 /** Reads the catalog once and answers the content's lookups from memory. */
 async function loadKit(postIds: Map<string, number>, categoryIds: Map<string, number>): Promise<DemoPostKit> {
-    const fallback = await anyProducts();
     const topics = new Map<DemoTopic, TopicProduct[]>();
-    for (const topic of DEMO_TOPICS) {
-        const found = await topicProducts(topic);
-        topics.set(topic, found.length > 0 ? found : fallback);
-    }
-    const categories = new Map<DemoTopic, number | null>([["charger", await categoryIdFor("charger")]]);
+    for (const topic of DEMO_TOPICS) topics.set(topic, await topicProducts(topic));
+    const categories = new Map<DemoTopic, number | null>([
+        ["charger", await categoryIdFor("charger")],
+        ["phone", await categoryIdFor("phone")],
+    ]);
     const collectionId = await demoCollectionId();
     const pictureOf = (product: TopicProduct | undefined): DemoPicture | null =>
         product?.mediaId ? { media_id: product.mediaId, alt: product.name.slice(0, 200) } : null;
+    /** A topic's photos, or (when it has none) the first electronics topic that has some. */
+    const photos = (topic: DemoTopic): TopicProduct[] => {
+        const own = (topics.get(topic) ?? []).filter((row) => row.mediaId !== null);
+        if (own.length > 0) return own;
+        for (const other of PICTURE_FALLBACK) {
+            const found = (topics.get(other) ?? []).filter((row) => row.mediaId !== null);
+            if (found.length > 0) return found;
+        }
+        return [];
+    };
     return {
         products: (topic, count, skip = 0) => (topics.get(topic) ?? []).slice(skip, skip + count).map((row) => row.id),
-        picture: (topic, index = 0) => pictureOf((topics.get(topic) ?? [])[index]),
+        picture: (topic, index = 0) => pictureOf(photos(topic)[index]),
         pictures: (topic, count) =>
-            (topics.get(topic) ?? [])
+            photos(topic)
                 .map(pictureOf)
                 .filter((picture): picture is DemoPicture => picture !== null)
                 .slice(0, count),
@@ -306,21 +325,21 @@ async function demoAuthors(): Promise<{ owner: number | null; staff: number | nu
     return { owner: owner ? Number(owner.id) : null, staff: staff ? Number(staff.id) : null };
 }
 
-/** The display name a demo author gets when theirs would not print as a byline (a handle, a role word or none). */
+/** The byline a demo post prints when its author's name would not (a handle, a role word or none). */
 export const DEMO_AUTHOR_NAME = "سارا احمدی";
 
 /** The handle a `byline: "shop"` post keeps as its author name. */
 const DEMO_HANDLE_AUTHOR = "admin";
 
 /**
- * Gives a demo author a Persian display name in this shop when their current one is not a public
- * byline (`isPublicAuthorName`), so the demo posts print a person's name; a real name is kept.
+ * Whether a demo author's name would not print as a byline (a handle, a role word or none). The
+ * member's account is never renamed (on staging that is a real operator): their demo posts' published
+ * versions carry {@link DEMO_AUTHOR_NAME} as the public byline instead.
  */
-async function nameDemoAuthor(userId: number | null): Promise<void> {
-    if (userId === null) return;
+async function needsDemoByline(userId: number | null): Promise<boolean> {
+    if (userId === null) return false;
     const label = (await ActorDirectory.labels(currentTenantId(), [userId], currentTrx())).get(userId);
-    if (isPublicAuthorName(label?.name)) return;
-    await currentTrx().from("users").where("tenant_id", tenant()).where("id", userId).update({ display_name: DEMO_AUTHOR_NAME });
+    return !isPublicAuthorName(label?.name);
 }
 
 /**
@@ -471,8 +490,8 @@ export async function seedDemoPosts(
     const categoryIds = await upsertCategories(VOLTA_POST_CATEGORIES);
     const tagIds = await upsertTags();
     const authors = await demoAuthors();
-    await nameDemoAuthor(authors.owner);
-    if (authors.staff !== authors.owner) await nameDemoAuthor(authors.staff);
+    const demoByline = new Map<number | null, boolean>();
+    for (const id of [authors.owner, authors.staff]) demoByline.set(id, await needsDemoByline(id));
 
     const existing = new Map<string, ShopPost>();
     for (const [slug, id] of await demoPostsBySlug()) {
@@ -510,12 +529,13 @@ export async function seedDemoPosts(
     }
     for (const { spec, post, created, authorId } of rows) {
         await writeBody(post, spec, kit, authorId, created, now);
-        if (spec.byline === "shop" && spec.state === "published") {
+        const byline = spec.byline === "shop" ? DEMO_HANDLE_AUTHOR : demoByline.get(authorId) ? DEMO_AUTHOR_NAME : null;
+        if (byline !== null) {
             await currentTrx()
                 .from("shop_post_versions")
                 .where("tenant_id", tenant())
                 .where("post_id", Number(post.id))
-                .update({ author_name: DEMO_HANDLE_AUTHOR });
+                .update({ author_name: byline });
         }
         options.log?.(`${created ? "created" : "kept"} ${spec.slug} (${spec.state})`);
     }
