@@ -52,7 +52,7 @@ export function toStorefrontComment(comment: ShopPostComment, viewer: Storefront
         my_vote: viewer.myVote,
         mine,
         can_edit: mine && withinEditWindow(comment.createdAt.toMillis(), viewer.nowMs),
-        edited: comment.editedAt !== null,
+        edited: Boolean(comment.editedAt),
         created_at: iso(comment.createdAt)!,
     };
 }

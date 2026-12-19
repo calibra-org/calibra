@@ -131,8 +131,10 @@ describe("toShopSession", () => {
         assert.equal(toShopSession(null), null);
         assert.deepEqual(toShopSession({ customer: { first_name: " Sara ", last_name: "Ahmadi", phone: "0912" } }), {
             name: "Sara Ahmadi",
+            firstName: "Sara",
+            lastName: "Ahmadi",
             phone: "0912",
         });
-        assert.deepEqual(toShopSession({ customer: null }), { name: null, phone: null });
+        assert.deepEqual(toShopSession({ customer: null }), { name: null, firstName: "", lastName: "", phone: null });
     });
 });

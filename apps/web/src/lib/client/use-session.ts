@@ -1,6 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { updateProfileFields } from "#/actions/account-area";
 
 import { keys } from "./keys";
 import type { ShopSession } from "./session";
@@ -19,4 +21,35 @@ export function useSession(): { session: ShopSession | null; signedIn: boolean; 
     });
     const session = data ?? null;
     return { session, signedIn: session !== null, known: data !== undefined };
+}
+
+/**
+ * Saves the signed-in shopper's name to their profile (`PATCH /account/profile`, the same account
+ * every page reads) and updates the cached session, so every badge, menu and form shows it at once.
+ * An empty last name is left as it is (the API takes no blank part).
+ */
+export function useSaveProfileName(): (
+    firstName: string,
+    lastName: string,
+) => Promise<{ ok: true } | { ok: false; error: string }> {
+    const client = useQueryClient();
+    return async (firstName, lastName) => {
+        const first = firstName.trim();
+        const last = lastName.trim();
+        const result = await updateProfileFields(last ? { firstName: first, lastName: last } : { firstName: first });
+        if (!result.ok) return { ok: false, error: result.error };
+        const profileFirst = result.data.first_name.trim();
+        const profileLast = result.data.last_name.trim();
+        client.setQueryData<ShopSession | null>(keys.session(), (previous) =>
+            previous
+                ? {
+                      ...previous,
+                      firstName: profileFirst,
+                      lastName: profileLast,
+                      name: [profileFirst, profileLast].filter(Boolean).join(" ") || null,
+                  }
+                : previous,
+        );
+        return { ok: true };
+    };
 }

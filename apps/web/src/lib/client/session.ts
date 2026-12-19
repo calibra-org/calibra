@@ -1,6 +1,9 @@
 /** The signed-in shopper as the shell needs it (no tokens: the session cookie stays httpOnly). */
 export interface ShopSession {
     name: string | null;
+    /** The profile's two name parts (trimmed, `""` when unset), for forms that edit them. */
+    firstName: string;
+    lastName: string;
     phone: string | null;
 }
 
@@ -11,9 +14,8 @@ export function toShopSession(
     } | null,
 ): ShopSession | null {
     if (!me) return null;
-    const full = [me.customer?.first_name, me.customer?.last_name]
-        .map((part) => part?.trim())
-        .filter(Boolean)
-        .join(" ");
-    return { name: full || null, phone: me.customer?.phone ?? null };
+    const firstName = me.customer?.first_name?.trim() ?? "";
+    const lastName = me.customer?.last_name?.trim() ?? "";
+    const full = [firstName, lastName].filter(Boolean).join(" ");
+    return { name: full || null, firstName, lastName, phone: me.customer?.phone ?? null };
 }

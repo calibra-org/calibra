@@ -22,7 +22,7 @@ import {
     useNearViewport,
     usePostComments,
 } from "#/lib/client/use-post-comments";
-import { useSession } from "#/lib/client/use-session";
+import { useSaveProfileName, useSession } from "#/lib/client/use-session";
 import { formatNumber } from "#/lib/format";
 import { usePathname } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
@@ -55,6 +55,9 @@ interface Ctx {
     signInHref: string;
     open: boolean;
     needsName: boolean;
+    /** The signed-in shopper's profile name parts (`""` when unset). */
+    firstName: string;
+    lastName: string;
     writes: ReturnType<typeof useCommentWrites>;
     askDelete: (comment: AnyComment) => void;
 }
@@ -106,6 +109,8 @@ export function PostComments({
         signInHref: routes.login.generate(undefined, { next: `${pathname}#${COMMENTS_ANCHOR}` }),
         open,
         needsName: signedIn && !session?.name?.trim(),
+        firstName: session?.firstName ?? "",
+        lastName: session?.lastName ?? "",
         writes,
         askDelete: confirm.open,
     };
@@ -273,10 +278,168 @@ function ComposerArea({ ctx }: { ctx: Ctx }) {
             </div>
         );
     }
-    return <CommentForm ctx={ctx} parentId={null} />;
+    return (
+        <div className="flex flex-col gap-3">
+            {ctx.needsName ? null : <CommenterIdentity ctx={ctx} />}
+            <CommentForm ctx={ctx} parentId={null} />
+        </div>
+    );
 }
 
-/** A comment or reply form: the text with its counter, a name field for a nameless profile, send. */
+/**
+ * Who the comment is posted as: the signed-in shopper's profile name (one account across the shop)
+ * with «تغییر نام», which edits the profile itself, so every page and later comment shows the new
+ * name. Comments already posted keep the name they were written under.
+ */
+function CommenterIdentity({ ctx }: { ctx: Ctx }) {
+    const { copy } = ctx;
+    const toast = useToast();
+    const saveName = useSaveProfileName();
+    const [editing, setEditing] = useState(false);
+    const [first, setFirst] = useState(ctx.firstName);
+    const [last, setLast] = useState(ctx.lastName);
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const name = [ctx.firstName, ctx.lastName].filter(Boolean).join(" ");
+
+    if (!editing) {
+        const [before, after] = (copy.commentingAs ?? "{name}").split("{name}");
+        return (
+            <div className="flex items-center gap-2.5">
+                <span
+                    aria-hidden="true"
+                    className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-body-sm font-bold text-accent-ink"
+                >
+                    {commentInitial(name)}
+                </span>
+                <p className="min-w-0 flex-1 truncate text-body-sm text-muted-foreground">
+                    {before}
+                    <bdi className="font-bold text-foreground">{name}</bdi>
+                    {after}
+                </p>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                        setFirst(ctx.firstName);
+                        setLast(ctx.lastName);
+                        setError(null);
+                        setEditing(true);
+                    }}
+                >
+                    {copy.changeName}
+                </Button>
+            </div>
+        );
+    }
+
+    const submit = async (event: FormEvent) => {
+        event.preventDefault();
+        if (!first.trim()) {
+            setError(copy.nameRequired ?? "");
+            return;
+        }
+        setBusy(true);
+        const result = await saveName(first, last);
+        setBusy(false);
+        if (!result.ok) {
+            setError(result.error);
+            return;
+        }
+        setEditing(false);
+        toast({ title: copy.nameSaved, tone: "success" });
+    };
+
+    return (
+        <form
+            onSubmit={(event) => void submit(event)}
+            noValidate
+            className="flex flex-col gap-2 rounded-card border border-divider p-3"
+        >
+            <NameFields ctx={ctx} first={first} last={last} onFirst={setFirst} onLast={setLast} error={error} focusOnMount />
+            <div className="flex justify-end gap-2">
+                <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
+                    {copy.cancel}
+                </Button>
+                <Button type="submit" size="sm" variant="primary" loading={busy}>
+                    {copy.save}
+                </Button>
+            </div>
+        </form>
+    );
+}
+
+/** The profile's first and last name fields with the "saved to your account" hint and an error line. */
+function NameFields({
+    ctx,
+    first,
+    last,
+    onFirst,
+    onLast,
+    error,
+    focusOnMount = false,
+}: {
+    ctx: Ctx;
+    first: string;
+    last: string;
+    onFirst: (value: string) => void;
+    onLast: (value: string) => void;
+    error: string | null;
+    focusOnMount?: boolean;
+}) {
+    const { copy } = ctx;
+    const hintId = useId();
+    const firstId = useId();
+    const lastId = useId();
+    const firstRef = useRef<HTMLInputElement>(null);
+    useFocusOnMount(firstRef, focusOnMount);
+    return (
+        <div className="flex flex-col gap-1.5">
+            <div className="grid gap-2 sm:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                    <label htmlFor={firstId} className="text-caption font-bold text-foreground">
+                        {copy.firstNameLabel}
+                    </label>
+                    <Input
+                        id={firstId}
+                        value={first}
+                        onChange={(event) => onFirst(event.target.value)}
+                        maxLength={80}
+                        autoComplete="given-name"
+                        enterKeyHint="next"
+                        invalid={error !== null && !first.trim()}
+                        aria-describedby={hintId}
+                        ref={firstRef}
+                    />
+                </div>
+                <div className="flex flex-col gap-1">
+                    <label htmlFor={lastId} className="text-caption font-bold text-foreground">
+                        {copy.lastNameLabel}
+                    </label>
+                    <Input
+                        id={lastId}
+                        value={last}
+                        onChange={(event) => onLast(event.target.value)}
+                        maxLength={80}
+                        autoComplete="family-name"
+                        enterKeyHint="next"
+                        aria-describedby={hintId}
+                    />
+                </div>
+            </div>
+            <p
+                id={hintId}
+                className={cn("text-caption", error ? "text-danger-ink" : "text-muted-foreground")}
+                role={error ? "alert" : undefined}
+            >
+                {error ?? copy.nameHint}
+            </p>
+        </div>
+    );
+}
+
+/** A comment or reply form: the text with its counter, the name fields for a nameless profile (saved to the account first), send. */
 function CommentForm({
     ctx,
     parentId,
@@ -297,7 +460,10 @@ function CommentForm({
     useFocusOnMount(fieldRef, focusOnMount);
     const errorId = useId();
     const [text, setText] = useState("");
-    const [name, setName] = useState("");
+    const saveName = useSaveProfileName();
+    const [first, setFirst] = useState("");
+    const [last, setLast] = useState("");
+    const [nameError, setNameError] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const state = commentTextState(text);
@@ -309,8 +475,21 @@ function CommentForm({
             setError(state.over ? fill(copy.tooLong, { max: formatNumber(COMMENT_BODY_MAX, locale) }) : (copy.tooShort ?? ""));
             return;
         }
+        if (ctx.needsName && !first.trim()) {
+            setNameError(copy.nameRequired ?? "");
+            return;
+        }
         setBusy(true);
-        const result = await ctx.writes.create(text, parentId, ctx.needsName ? name : null);
+        if (ctx.needsName) {
+            /** A nameless profile names itself once, on the account, before its first comment. */
+            const saved = await saveName(first, last);
+            if (!saved.ok) {
+                setBusy(false);
+                setNameError(saved.error);
+                return;
+            }
+        }
+        const result = await ctx.writes.create(text, parentId, null);
         setBusy(false);
         if (!result.ok) {
             setError(result.error);
@@ -328,14 +507,16 @@ function CommentForm({
                 {replyTo ? fill(copy.replyTo, { name: replyTo }) : copy.composerLabel}
             </label>
             {ctx.needsName ? (
-                <Input
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder={copy.namePlaceholder}
-                    aria-label={copy.nameLabel}
-                    maxLength={60}
-                    autoComplete="name"
-                    enterKeyHint="next"
+                <NameFields
+                    ctx={ctx}
+                    first={first}
+                    last={last}
+                    onFirst={(value) => {
+                        setFirst(value);
+                        if (nameError) setNameError(null);
+                    }}
+                    onLast={setLast}
+                    error={nameError}
                 />
             ) : null}
             <Textarea
