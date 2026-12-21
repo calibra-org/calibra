@@ -1,0 +1,35 @@
+operationId: adminSupportPreferencesUpdate
+summary: Change the caller's Support notification switches (admin)
+description: >
+    Sets any of the per-channel switches. A value equal to the stored one writes nothing and
+    `meta.changed` is `false` (the dashboard settles toggles before it saves). Refused under a console
+    impersonation (403 `E_SUPPORT_IMPERSONATED`).
+tags: [Admin / Support]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                additionalProperties: false
+                properties:
+                    in_app: { type: boolean }
+                    email: { type: boolean }
+                    sms: { type: boolean }
+responses:
+    "200":
+        description: The switches.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSupportNotificationPrefs.yaml" }
+                        meta: { type: object, required: [changed], properties: { changed: { type: boolean } } }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

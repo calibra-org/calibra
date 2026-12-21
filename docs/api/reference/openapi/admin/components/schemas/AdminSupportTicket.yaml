@@ -43,6 +43,7 @@ required:
     - events
     - agent_typing
     - my_last_read_message_id
+    - my_muted
     - can
 properties:
     id: { type: integer }
@@ -150,6 +151,9 @@ properties:
         items: { $ref: "./AdminSupportEvent.yaml" }
     agent_typing: { anyOf: [{ $ref: "./AdminSupportAgent.yaml" }, { type: "null" }] }
     my_last_read_message_id: { type: [integer, "null"] }
+    my_muted:
+        type: [boolean, "null"]
+        description: Whether the caller muted this ticket's notifications; `null` when they are not a participant.
     can:
         type: object
         additionalProperties: false

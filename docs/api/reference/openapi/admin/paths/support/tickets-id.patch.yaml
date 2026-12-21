@@ -1,9 +1,10 @@
 operationId: adminSupportTicketsUpdate
-summary: Change sharing, CC or temporary access (admin)
+summary: Change sharing, CC, temporary access or the caller's mute (admin)
 description: >
     Sharing with the shop, the CC list and the temporary panel access. Only the requester grants
     access; the requester or an owner / admin changes sharing and CC or revokes access. A field equal to
     the stored value is skipped; `meta.changed` is `false` when nothing changed (nothing is written).
+    `muted` is the caller's own mute of this ticket's notices (a participant only; personal, not audited).
 tags: [Admin / Support]
 
 parameters:
@@ -20,6 +21,7 @@ requestBody:
                     shared_with_shop: { type: boolean }
                     cc_user_ids: { type: array, items: { type: integer, minimum: 1 } }
                     access_grant: { type: boolean }
+                    muted: { type: boolean }
 responses:
     "200":
         description: The ticket.

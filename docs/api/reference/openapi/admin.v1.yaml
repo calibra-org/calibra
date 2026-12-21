@@ -1473,6 +1473,13 @@ paths:
             $ref: "./admin/paths/support/meta.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/support/preferences:
+        get:
+            $ref: "./admin/paths/support/preferences.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/support/preferences.patch.yaml"
     /api/v1/admin/support/suggest:
         get:
             $ref: "./admin/paths/support/suggest.get.yaml"

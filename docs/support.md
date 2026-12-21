@@ -494,3 +494,12 @@ Plain text with light markdown (bold, lists, inline/code fences, autolinks), ren
 5. **Attachments:** a new private bucket (`SUPPORT_S3_*`; MinIO in spin, a new private Arvan bucket on staging and production), streamed through the API only.
 6. **AI:** none in v1 (keyword + route inference and curated snippets); triage, summaries and drafts in v1.5.
 7. **Scope:** the full v1 in §6.
+
+## 8. Implementation notes (v1 fix pass)
+
+These record how v1 reads the spec where it left room; §7 still wins.
+
+- **«منتظر پاسخ شما» SMS.** Texted at once only when a reply moves the ticket into waiting on the shop (or solves it). A further reply while it already waits is an ordinary reply under the 10-minute unread rule, so a member is never texted for every message. Such a reply also restarts the day-3 / day-7 clock.
+- **Notification switches.** Preferences are per shop, but the account profile has no shop context, so the in-app / email / SMS switches and the per-ticket mute live in the thread's «اعلان‌ها» card. They apply to every ticket in that shop.
+- **Signing in as the requester.** The console's support sidebar uses the consent-gated ticket route only. The tenant page's general "log in as" stays a separate, audited operator power.
+- **Response-time stats** are measured per ticket on its policy's clock (calendar for urgent), but are still grouped by priority only, not by plan.

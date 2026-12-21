@@ -1,0 +1,19 @@
+operationId: adminSupportPreferences
+summary: The caller's Support notification switches (admin)
+description: Per-channel switches (in-app, email, SMS) for Raayti Support notices, for the signed-in member in this shop.
+tags: [Admin / Support]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The switches.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSupportNotificationPrefs.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

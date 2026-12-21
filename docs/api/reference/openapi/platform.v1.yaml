@@ -374,6 +374,9 @@ paths:
     /api/v1/platform/support/tickets/{id}/presence:
         post:
             $ref: "./platform/paths/support/tickets-id-presence.post.yaml"
+    /api/v1/platform/support/tickets/{id}/impersonate:
+        post:
+            $ref: "./platform/paths/support/tickets-id-impersonate.post.yaml"
     /api/v1/platform/support/tickets/{id}/merge:
         post:
             $ref: "./platform/paths/support/tickets-id-merge.post.yaml"

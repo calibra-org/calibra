@@ -1,0 +1,37 @@
+operationId: platformSupportTicketsImpersonate
+summary: Sign in as the requester under the ticket's temporary access
+description: >
+    The ticket-scoped "log in as" (`docs/support.md` §2 step 9). Allowed only while the requester's
+    temporary-access consent on this ticket is live (`access_granted_until` in the future, checked with the
+    ticket row locked) and only as the ticket's requester, who must still be a live member of the shop.
+    The token lives `min(30 minutes, access_granted_until)` and is deleted when the requester revokes
+    access or the grant lapses. Audited on the platform log and `tenant_impersonation_events`. 403
+    `E_SUPPORT_ACCESS_NOT_GRANTED` without a live grant; 404 `E_NO_TARGET` when the requester is gone.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+responses:
+    '200':
+        description: Impersonation token minted and audited.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/ImpersonationGrant.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '403':
+        $ref: ../../../common/components/responses/Forbidden.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml

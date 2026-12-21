@@ -1,0 +1,11 @@
+title: AdminSupportNotificationPrefs
+type: object
+description: >
+    The caller's Raayti Support notification switches in this shop, one per channel (all on until the
+    member changes them). A muted ticket stays silent on every channel regardless.
+additionalProperties: false
+required: [in_app, email, sms]
+properties:
+    in_app: { type: boolean }
+    email: { type: boolean }
+    sms: { type: boolean }

@@ -3,9 +3,10 @@ type: object
 description: >
     A public message of a support thread (internal notes are never sent). `body` is light markdown.
     `via_ai` marks a message written through an AI assistant (MCP). `seen_by` lists the shop members
-    (other than the author) whose read position reached it.
+    (other than the author) whose read position reached it. `merged_from_number` is the source ticket's
+    number when the message came in by a merge (shown inline in the target thread).
 additionalProperties: false
-required: [id, author_kind, member, agent, mine, body, source, via_ai, attachments, seen_by, created_at]
+required: [id, author_kind, member, agent, mine, body, source, via_ai, attachments, seen_by, merged_from_number, created_at]
 properties:
     id: { type: integer }
     author_kind: { type: string, enum: [member, operator, system] }
@@ -21,4 +22,5 @@ properties:
     seen_by:
         type: array
         items: { $ref: "./AdminSupportPerson.yaml" }
+    merged_from_number: { type: [integer, "null"] }
     created_at: { type: [string, "null"], format: date-time }
