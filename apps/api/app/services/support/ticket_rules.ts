@@ -368,7 +368,7 @@ const SENTENCE_END = /[.!?؟。\n]/;
 
 /**
  * Strips the light-markdown markers the subject must not carry (bold stars, backticks, list
- * markers, fences). The full renderer lives in `@raayti/shared/light-markdown` (source-only, so the
+ * markers, quote markers, fences). The full renderer lives in `@raayti/shared/light-markdown` (source-only, so the
  * API cannot import it); this is the small text-only subset the API needs for subjects and search.
  */
 export function plainTextOf(body: string): string {
@@ -376,6 +376,7 @@ export function plainTextOf(body: string): string {
         body
             .replace(/\r\n?/g, "\n")
             .replace(/^\s{0,3}```.*$/gm, "")
+            .replace(/^\s{0,3}(?:>\s?)+/gm, "")
             .replace(/^\s{0,3}(?:[-*•]|[0-9۰-۹٠-٩]{1,3}[.)])\s+/gm, "")
             .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1")
             .replace(/`([^`]+)`/g, "$1")
