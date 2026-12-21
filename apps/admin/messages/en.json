@@ -151,7 +151,8 @@
         "analyticsRecommendations": "Recommendations report",
         "reportRecommendations": "Recommendations",
         "ai": "AI",
-        "support": "Support"
+        "support": "Support",
+        "salesInvoices": "Invoices"
     },
     "Topbar": {
         "search": "Search…",
@@ -3830,7 +3831,8 @@
                 "checkout": "Online checkout",
                 "admin": "Manual entry",
                 "api": "API",
-                "import": "Imported"
+                "import": "Imported",
+                "sales_invoice": "Invoice"
             },
             "tabs": {
                 "all": "All",
@@ -4039,7 +4041,8 @@
                     "emptyTitle": "No order has used this coupon yet",
                     "emptyDescription": "When a shopper applies this code at checkout, the order shows up here."
                 }
-            }
+            },
+            "invoiceHint": "To send a customer a payment link, <link>make an invoice</link>"
         },
         "detail": {
             "metaTitle": "Order",
@@ -4327,7 +4330,11 @@
                 "city": "City",
                 "postcode": "Postcode",
                 "country": "Country",
-                "email": "Email"
+                "email": "Email",
+                "province": "Province",
+                "pickProvince": "Pick a province",
+                "plaque": "Building no.",
+                "unit": "Unit"
             },
             "noItems": "No products yet. Search for a product to add it.",
             "backToOrders": "Back to orders",
@@ -4387,7 +4394,8 @@
             "shippingMethod": "Shipping method",
             "codDue": "Cash on delivery; collect {amount} on delivery",
             "customerNote": "Customer note",
-            "barcodeLabel": "Barcode for order {number}"
+            "barcodeLabel": "Barcode for order {number}",
+            "documentFailed": "The invoice PDF could not be made. Try again in a moment."
         },
         "markPaid": {
             "action": "Mark payment received",
@@ -4428,7 +4436,8 @@
                 "admin": "Admin",
                 "api": "API",
                 "import": "Import",
-                "unknown": "Unknown"
+                "unknown": "Unknown",
+                "sales_invoice": "Invoice"
             },
             "nextStep": {
                 "draft": "Draft; not placed for the customer yet",
@@ -4744,7 +4753,12 @@
                 "completed": "Completed",
                 "ip": "IP",
                 "browser": "Browser",
-                "referrer": "Referrer"
+                "referrer": "Referrer",
+                "salesInvoice": {
+                    "invoice": "From invoice",
+                    "proforma": "From proforma",
+                    "open": "View invoice"
+                }
             },
             "fields": {
                 "title": "Custom fields",
@@ -5480,7 +5494,8 @@
                 "web": "store sign-up",
                 "otp": "SMS code sign-in",
                 "admin": "created by the shop",
-                "import": "import"
+                "import": "import",
+                "sales_invoice": "Invoice"
             },
             "editProfile": "Edit details",
             "profileSaved": "Details saved",
@@ -5561,6 +5576,24 @@
                     "events": "Events"
                 },
                 "empty": "No activity yet"
+            },
+            "newSalesInvoice": "New invoice for this customer",
+            "invoicesCard": {
+                "title": "Invoices",
+                "all": "All ({count})",
+                "draft": "Draft",
+                "number": {
+                    "proforma": "Proforma {number}",
+                    "invoice": "Invoice {number}"
+                },
+                "status": {
+                    "draft": "Draft",
+                    "open": "Awaiting payment",
+                    "paying": "Paying",
+                    "expired": "Expired",
+                    "paid": "Paid",
+                    "cancelled": "Cancelled"
+                }
             }
         },
         "feedback": {
@@ -6010,7 +6043,8 @@
             "design": "Shop design",
             "checkout": "Checkout",
             "recommendations": "Recommendations",
-            "team": "Team"
+            "team": "Team",
+            "salesInvoices": "Invoices"
         },
         "general": {
             "comingSoon": "coming soon",
@@ -7537,7 +7571,10 @@
             "profile": "My profile",
             "newTicket": "New support ticket",
             "myTickets": "My support tickets",
-            "reportPage": "Report a problem on this page"
+            "reportPage": "Report a problem on this page",
+            "newOrderHint": "An order you take and settle yourself",
+            "newSalesInvoice": "New invoice",
+            "newSalesInvoiceHint": "Send the customer a payment link"
         },
         "entities": {
             "order": "Order #{number}"
@@ -7717,7 +7754,8 @@
             "files": "Imports and exports",
             "ai": "AI",
             "support": "Support",
-            "other": "Other"
+            "other": "Other",
+            "invoices": "Invoices"
         },
         "unreadMarker": "Unread",
         "table": {
@@ -11687,6 +11725,538 @@
             "copy": "Copy",
             "copied": "Copied",
             "copyFailed": "Copy failed"
+        }
+    },
+    "SalesInvoices": {
+        "kind": {
+            "proforma": "Proforma",
+            "invoice": "Invoice"
+        },
+        "title": {
+            "proforma": "Proforma {number}",
+            "invoice": "Invoice {number}"
+        },
+        "titleDraft": {
+            "proforma": "Draft proforma",
+            "invoice": "Draft invoice"
+        },
+        "noNumber": "No number",
+        "noCustomer": "No customer",
+        "aiDraft": "AI draft",
+        "status": {
+            "draft": "Draft",
+            "open": "Awaiting payment",
+            "paying": "Paying",
+            "expired": "Expired",
+            "paid": "Paid",
+            "cancelled": "Cancelled"
+        },
+        "seen": {
+            "tooltip": "Seen {count} times, last {at}",
+            "times": "Seen {count} times",
+            "never": "Not seen yet"
+        },
+        "deadline": {
+            "left": {
+                "minutes": "{count} min left",
+                "hours": "{count} h left",
+                "days": "{count} days left"
+            },
+            "past": {
+                "minutes": "Expired {count} min ago",
+                "hours": "Expired {count} h ago",
+                "days": "Expired {count} days ago"
+            }
+        },
+        "list": {
+            "title": "Invoices",
+            "new": "New invoice",
+            "settings": "Invoice settings",
+            "search": "Search number, name or mobile",
+            "tabsLabel": "Invoice status",
+            "error": "Could not load invoices",
+            "retry": "Try again",
+            "tabs": {
+                "all": "All",
+                "draft": "Draft",
+                "open": "Awaiting payment",
+                "expired": "Expired",
+                "paid": "Paid",
+                "cancelled": "Cancelled"
+            },
+            "columns": {
+                "number": "Number",
+                "customer": "Customer",
+                "amount": "Amount",
+                "status": "Status",
+                "deadline": "Valid until",
+                "creator": "Created by",
+                "date": "Date"
+            },
+            "filters": {
+                "kind": "Kind",
+                "creator": "Created by",
+                "amount": "Amount",
+                "via": "Made with",
+                "date": "Date"
+            },
+            "amount": {
+                "under1m": "Under {to}",
+                "1to5m": "{from} to {to}",
+                "5to20m": "{from} to {to}",
+                "over20m": "Over {from}"
+            },
+            "via": {
+                "admin": "Dashboard",
+                "mcp": "AI"
+            },
+            "sort": {
+                "asc": "Ascending",
+                "desc": "Descending",
+                "hide": "Hide column"
+            },
+            "scope": {
+                "label": "Customer",
+                "back": "Back to customer",
+                "open": "Open customer {name}",
+                "count": "{count} invoices",
+                "showAll": "Show all invoices"
+            },
+            "empty": {
+                "title": "No invoices yet",
+                "customerTitle": "This customer has no invoices yet",
+                "body": "For a phone sale, make an invoice and send the customer its payment link."
+            },
+            "filtered": {
+                "title": "No invoice matches",
+                "body": "Change the search or the filters."
+            },
+            "toolbar": {
+                "clearAll": "Clear all",
+                "refresh": "Refresh",
+                "clearFilter": "Remove",
+                "viewOptions": "View",
+                "columns": "Columns",
+                "density": "Density",
+                "densityComfortable": "Comfortable",
+                "densityCozy": "Cozy",
+                "densityCompact": "Compact"
+            },
+            "pagination": {
+                "rowsPerPage": "Rows per page",
+                "showing": "Showing {from}–{to} of {total}",
+                "first": "First",
+                "previous": "Previous",
+                "next": "Next",
+                "last": "Last",
+                "pageOf": "Page {page} of {lastPage}"
+            }
+        },
+        "pdf": {
+            "failed": "The PDF could not be made",
+            "failedHint": "Try again in a moment."
+        },
+        "editor": {
+            "newTitle": "New invoice",
+            "back": "Invoices",
+            "draftSaved": "Draft saved",
+            "saved": "Changes saved",
+            "recovered": "Unsaved draft restored",
+            "conflict": "A colleague changed this invoice",
+            "conflictParts": "The new version is loaded. Your changes here were not saved: {parts}",
+            "reapply": "Apply my changes again",
+            "saveFailed": "The invoice was not saved"
+        },
+        "parts": {
+            "kind": "Document kind",
+            "buyer": "Customer",
+            "lines": "Items",
+            "shipping": "Shipping",
+            "discount": "Discount",
+            "tax": "Tax",
+            "terms": "Deadline and reminder",
+            "notes": "Notes"
+        },
+        "changed": {
+            "kind": "document kind",
+            "buyer": "customer",
+            "address": "address",
+            "lines": "items",
+            "shipping": "shipping",
+            "discount": "discount",
+            "tax": "tax",
+            "notes": "customer note"
+        },
+        "actions": {
+            "send": "Send to customer",
+            "resend": "Send again",
+            "resendSms": "Text it again",
+            "saveDraft": "Save draft",
+            "saveChanges": "Save changes",
+            "discard": "Discard changes",
+            "previewPdf": "Preview PDF",
+            "downloadPdf": "Download PDF",
+            "copyLink": "Copy link",
+            "copyLinkFailed": "Could not copy the link",
+            "renew": "Renew",
+            "rotateLink": "Make a new link",
+            "duplicate": "Copy to a new draft",
+            "duplicated": "New draft created",
+            "duplicateFailed": "Could not copy it",
+            "cancelInvoice": "Cancel invoice",
+            "deleteDraft": "Delete draft",
+            "viewOrder": "View order",
+            "checkPayment": "Check payment",
+            "checkFailed": "Could not check the payment",
+            "checkPending": "The payment is still undecided",
+            "checked": {
+                "paid": "The invoice is paid",
+                "unpaid": "This payment did not go through"
+            }
+        },
+        "blocked": {
+            "paying": "The customer is paying",
+            "phone": "Enter the customer's mobile",
+            "buyer": "Correct the customer's details",
+            "noLines": "Add at least one item",
+            "lineName": "Name every item",
+            "unavailable": "“{name}” is unavailable",
+            "address": "Complete the address and recipient",
+            "amounts": "Correct the amounts",
+            "zeroTotal": "The payable amount is zero"
+        },
+        "issues": {
+            "E_SALES_INVOICE_AMOUNT_STEP": "The amount must be a whole toman",
+            "E_SALES_INVOICE_DISCOUNT_EXCEEDS": "The discount is more than the amount",
+            "E_SALES_INVOICE_EMPTY": "Add at least one item",
+            "E_SALES_INVOICE_INVALID_NUMBER": "Not a valid number",
+            "E_SALES_INVOICE_LINE_LIMIT": "Too many items",
+            "E_SALES_INVOICE_OUT_OF_RANGE": "Out of the allowed range",
+            "E_SALES_INVOICE_QUANTITY_FRACTION": "A product's quantity must be a whole number",
+            "E_SALES_INVOICE_TEXT_LENGTH": "The text is too long",
+            "E_SALES_INVOICE_TOTAL_TOO_LARGE": "The total is too large",
+            "E_SALES_INVOICE_TOTAL_ZERO": "The payable amount is zero"
+        },
+        "discount": {
+            "unit": "Discount type",
+            "percent": "Percent",
+            "amount": "Amount"
+        },
+        "customer": {
+            "title": "Customer",
+            "name": "Name",
+            "search": "Find customer",
+            "byPhone": "Enter a mobile",
+            "phone": "Mobile",
+            "newCustomer": "A new customer with this number is created on save",
+            "unnamed": "No name",
+            "change": "Change",
+            "orders": "{n, plural, one {{count} order} other {{count} orders}}",
+            "lastOrder": "last order {when}",
+            "firstName": "First name",
+            "lastName": "Last name",
+            "company": "Company",
+            "companyHint": "To invoice a company",
+            "companyName": "Company name",
+            "companyNationalId": "National ID",
+            "economicCode": "Economic code",
+            "registrationNumber": "Registration number",
+            "postalCode": "Postal code",
+            "nationalCode": "National code",
+            "errors": {
+                "phone": "Not a valid mobile",
+                "national_code": "Not a valid national code",
+                "company_national_id": "The national ID has 11 digits",
+                "postal_code": "The postal code has 10 digits",
+                "economic_code": "Not a valid economic code"
+            }
+        },
+        "lines": {
+            "title": "Items",
+            "addProduct": "Add product",
+            "addCustom": "Custom item",
+            "empty": "Add a product or a custom item.",
+            "customRow": "Custom item",
+            "name": "Item name",
+            "namePlaceholder": "Product or service name",
+            "menu": "Options for {name}",
+            "note": "Item note",
+            "notePlaceholder": "Printed under this item",
+            "toCustom": "Turn into a custom item",
+            "remove": "Remove item",
+            "quantity": "Quantity",
+            "unit": "Unit",
+            "unitPrice": "Unit price",
+            "discount": "Discount",
+            "tax": "Tax",
+            "taxCustom": "Custom",
+            "taxCustomRate": "Custom tax rate",
+            "sitePrice": "Site price: {price}",
+            "discountOf": "{amount} off",
+            "taxOf": "{rate} tax",
+            "stock": {
+                "in_stock": "In stock",
+                "on_backorder": "Backorder",
+                "out_of_stock": "Out of stock"
+            },
+            "warnings": {
+                "out_of_stock": "Out of stock: the customer cannot pay",
+                "insufficient_stock": "Not enough stock: the customer cannot pay",
+                "product_deleted": "This product was deleted",
+                "variation_deleted": "This version was deleted",
+                "unpublished": "This product is not published"
+            }
+        },
+        "shipping": {
+            "title": "Shipping",
+            "none": "No shipping (service)",
+            "amount": "Custom amount",
+            "method": "Store method",
+            "noneHint": "For services or pickup; no address needed.",
+            "methodLabel": "Shipping method",
+            "cost": "Shipping cost",
+            "rate": "Store rate for this province: {amount}",
+            "useRate": "Use it",
+            "address": "Address",
+            "recipient": "Recipient",
+            "addressByCustomer": "Customer enters it when paying",
+            "addressEntered": "I enter it",
+            "addressByCustomerHint": "The customer types the address on the invoice page before paying.",
+            "saved": "Customer's addresses",
+            "pickSaved": "Pick a saved address",
+            "newAddress": "New address",
+            "plaque": "No. {value}",
+            "unit": "Unit {value}"
+        },
+        "validity": {
+            "hours": "{count} hours",
+            "week": "One week",
+            "custom": "Custom",
+            "customHours": "Custom deadline in hours",
+            "unit": "h"
+        },
+        "document": {
+            "title": "Document",
+            "kind": "Document kind",
+            "validity": "Payment deadline",
+            "validityHint": "Counted from the moment it is sent",
+            "tax": "VAT",
+            "more": "More",
+            "taxIncluded": "Prices include tax",
+            "taxIncludedHint": "Tax is taken out of the prices, not added to the total.",
+            "reminder": "SMS reminder",
+            "reminderHint": "One text goes to the customer before the deadline."
+        },
+        "totals": {
+            "title": "Total",
+            "lines": "Items",
+            "lineDiscounts": "Item discounts",
+            "documentDiscount": "Invoice discount",
+            "tax": "Tax",
+            "taxIncluded": "Tax (included)",
+            "shipping": "Shipping",
+            "payable": "Amount due",
+            "unavailable": "The total shows once the amounts are corrected."
+        },
+        "notes": {
+            "title": "Notes",
+            "customer": "Note for the customer",
+            "customerHint": "Printed on the invoice",
+            "internal": "Internal note",
+            "internalHint": "Only your team sees it"
+        },
+        "send": {
+            "title": "Send to customer",
+            "sentTitle": "Invoice sent",
+            "recipient": "Recipient's mobile",
+            "recipientHint": "The reminder goes to this number too.",
+            "phoneInvalid": "Not a valid mobile",
+            "phoneNeeded": "Enter a valid recipient mobile",
+            "sms": "Send an SMS",
+            "smsUnavailable": "The shop's SMS is not set up",
+            "smsSettings": "Set up SMS",
+            "characters": "{count} characters",
+            "parts": "{count} SMS",
+            "notExact": "the link is made on sending",
+            "saveProfile": "Save to the customer's profile",
+            "saveProfileHint": "The name and company details are kept for next time.",
+            "cancel": "Cancel",
+            "submit": "Send",
+            "submitLinkOnly": "Make the link",
+            "failed": "The invoice was not sent",
+            "closed": {
+                "paid": "This invoice is paid",
+                "cancelled": "This invoice is cancelled",
+                "expired": "This invoice expired; renew it first"
+            },
+            "link": "Payment link",
+            "share": "Share another way",
+            "whatsapp": "WhatsApp",
+            "telegram": "Telegram",
+            "bale": "Bale",
+            "systemShare": "Share",
+            "baleHint": "For Bale, the text is copied for you to paste.",
+            "smsState": "SMS status",
+            "noSms": {
+                "not_requested": "No SMS was sent; share the link yourself.",
+                "duplicate": "The same text went out a moment ago.",
+                "no_recipient": "There is no recipient number.",
+                "no_sms_route": "SMS is not set up; share the link yourself."
+            },
+            "done": "Done"
+        },
+        "smsStatus": {
+            "queued": "Queued",
+            "sent": "Sent",
+            "delivered": "Delivered",
+            "failed": "Failed",
+            "suppressed": "Not sent; this number hit its limit",
+            "errors": {
+                "invalid_recipient": "The number is not valid",
+                "out_of_credit": "The SMS account is out of credit",
+                "unauthorized": "The SMS account key is not valid",
+                "invalid_sender": "The sender line is not valid",
+                "unknown": "The text did not reach the customer"
+            }
+        },
+        "version": {
+            "title": "Version {version}",
+            "body": "The document as the customer saw it",
+            "recordedAt": "Recorded {at}",
+            "isCurrent": "This is the current version.",
+            "compare": "Compare with the current version",
+            "same": "This version is the same as the current one.",
+            "fields": "Changed: {fields}",
+            "added": "Added",
+            "removed": "Removed",
+            "changed": "Changed"
+        },
+        "history": {
+            "title": "History",
+            "empty": "Nothing yet",
+            "ai": "AI",
+            "expired": "The deadline passed",
+            "total": "Total from {before} to {after}",
+            "openVersion": "See the earlier version",
+            "types": {
+                "created": "Created",
+                "updated": "Edited",
+                "kind_changed": "Kind changed",
+                "sent": "Sent to the customer",
+                "resent": "Sent again",
+                "viewed": "The customer opened it",
+                "address_added": "The customer entered the address",
+                "pay_started": "The customer went to pay",
+                "pay_failed": "Payment failed",
+                "pay_blocked_stock": "Payment stopped: out of stock",
+                "paid": "Paid",
+                "converted": "Proforma became an invoice",
+                "renewed": "Renewed",
+                "link_rotated": "New link made",
+                "reminder_sent": "Reminder texted",
+                "cancelled": "Cancelled",
+                "duplicated_from": "Copied from another document"
+            }
+        },
+        "payment": {
+            "title": "Payment",
+            "state": {
+                "waiting": "The customer has not paid yet.",
+                "failed": "The last attempt failed; the link still works.",
+                "paying": "The customer is at the gateway.",
+                "expired": "The deadline passed; the customer cannot pay.",
+                "paid": "Paid, and the order was placed.",
+                "cancelled": "This invoice is cancelled.",
+                "draft": "Not sent yet."
+            },
+            "lastAttempt": "Last attempt",
+            "gateway": "Gateway",
+            "paidAt": "Paid at",
+            "order": "Order",
+            "sms": "Last SMS",
+            "cancelReason": "Cancellation reason",
+            "reasons": {
+                "cancelled": "The customer cancelled",
+                "declined": "The bank declined",
+                "amount": "The amount did not match",
+                "gateway": "The gateway did not answer",
+                "setup": "The gateway is not set up",
+                "unknown": "The payment did not complete"
+            }
+        },
+        "detail": {
+            "resource": "Invoice",
+            "payingBanner": "The customer is paying; the invoice cannot change until that settles.",
+            "openBanner": "The customer has this invoice's link; changes show there at once",
+            "payingReason": "The customer is paying; check the payment first"
+        },
+        "dialogs": {
+            "cancel": "Cancel",
+            "failed": "That did not work",
+            "renew": {
+                "title": "Renew invoice",
+                "body": "The deadline starts again now and the same link works.",
+                "validity": "New deadline",
+                "sms": "Text the customer",
+                "smsUnavailable": "The shop's SMS is not set up",
+                "confirm": "Renew",
+                "done": "Invoice renewed"
+            },
+            "rotate": {
+                "title": "Make a new link?",
+                "body": "The old link stops working. You will need to send the new one.",
+                "confirm": "Make a new link",
+                "done": "New link made"
+            },
+            "cancelInvoice": {
+                "title": "Cancel this invoice?",
+                "body": "The customer can no longer pay it.",
+                "reason": "Reason (optional)",
+                "reasonHint": "Kept only in this invoice's history",
+                "confirm": "Cancel invoice",
+                "done": "Invoice cancelled"
+            },
+            "delete": {
+                "title": "Delete this draft?",
+                "body": "The draft is deleted for good.",
+                "confirm": "Delete",
+                "done": "Draft deleted"
+            }
+        },
+        "settings": {
+            "title": "Invoices",
+            "subtitle": "Defaults for new invoices and the details printed on them.",
+            "defaults": "Defaults",
+            "defaultsHint": "You can change them on each invoice.",
+            "validity": "Payment deadline",
+            "taxRate": "VAT rate",
+            "percent": "%",
+            "tax_enabled": "Charge tax",
+            "prices_include_tax": "Prices include tax",
+            "pricesIncludeTaxHint": "Tax is taken out of the prices, not added to the total.",
+            "reminder_enabled": "SMS reminder",
+            "reminderHint": "One text goes to the customer before the deadline.",
+            "sellerTitle": "Seller details",
+            "sellerHint": "All optional; whatever you enter is printed.",
+            "seller": {
+                "name": "Legal or trade name",
+                "phone": "Phone",
+                "national_id": "National ID",
+                "economic_code": "Economic code",
+                "registration_number": "Registration number",
+                "postal_code": "Postal code",
+                "address": "Address",
+                "footer_note": "Footer"
+            },
+            "show_logo": "Show the shop's logo",
+            "stampTitle": "Stamp and signature",
+            "stampHint": "A PNG with a transparent background works best",
+            "stamp": "Stamp",
+            "signature": "Signature",
+            "footerTitle": "Invoice footer",
+            "footerHint": "Sale terms, warranty or returns; printed at the bottom.",
+            "saved": "Invoice settings saved",
+            "saveError": "The settings were not saved"
         }
     }
 }

@@ -376,6 +376,7 @@ export function toAdminOrderDetail(o: SdkAdminOrderDetail): AdminOrder {
         metaHidden: extra.meta_hidden ?? {},
         feesTotal: Number(totals.fees_total ?? 0) as MoneyMinor,
         customerNote: typeof o.customer_note === "string" && o.customer_note.trim().length > 0 ? o.customer_note : null,
+        salesInvoice: o.sales_invoice ?? null,
         manualPayment: toManualPayment((o as { manual_payment?: SdkManualPayment | null }).manual_payment),
     };
 }

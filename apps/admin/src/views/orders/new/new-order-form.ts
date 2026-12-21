@@ -1,4 +1,7 @@
 import type { CreateOrderInput } from "#/lib/queries/orders";
+import type { NewOrderAddress } from "#/views/orders/shared/address-value";
+
+export { EMPTY_ADDRESS, type NewOrderAddress } from "#/views/orders/shared/address-value";
 
 /**
  * The pure rules of the new-order page (`docs/detail-pages.md` §4.B): what blocks placing the order,
@@ -21,17 +24,6 @@ export interface NewOrderLine {
     unitPriceMinor: number | null;
 }
 
-export interface NewOrderAddress {
-    first_name: string;
-    last_name: string;
-    phone: string;
-    address_line_1: string;
-    address_line_2: string;
-    city: string;
-    postcode: string;
-    country: string;
-}
-
 export interface NewOrderState {
     customerId: number | null;
     guest: boolean;
@@ -47,17 +39,6 @@ export interface NewOrderState {
     customerNote: string;
     internalNote: string;
 }
-
-export const EMPTY_ADDRESS: NewOrderAddress = {
-    first_name: "",
-    last_name: "",
-    phone: "",
-    address_line_1: "",
-    address_line_2: "",
-    city: "",
-    postcode: "",
-    country: "IR",
-};
 
 /** Why the order cannot be placed yet, as a message key under `Orders.new.blocked`, or `null`. */
 export type NewOrderBlocker = "noItems" | "pickVersion" | "noCustomer" | "noAddress" | "noPayment" | null;

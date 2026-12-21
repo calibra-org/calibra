@@ -158,6 +158,7 @@ export type NotificationTab = (typeof NOTIFICATION_TABS)[number];
  */
 export const NOTIFICATION_KINDS = {
     orders: ["order.placed"],
+    invoices: ["sales_invoice.paid", "sales_invoice.stock_blocked"],
     stock: ["product.low_stock"],
     reviews: ["review.pending"],
     returns: ["return.requested"],

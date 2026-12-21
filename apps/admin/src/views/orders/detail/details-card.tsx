@@ -13,9 +13,11 @@ import { Input } from "#/components/ui/input";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
 import { Check, Plus, Trash2 } from "#/icons";
-import { formatDateTime, formatNumber } from "#/lib/format";
+import { formatDateTime, formatNumber, formatOrderNumber } from "#/lib/format";
+import { Link } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
 import { useDeleteOrderMeta, useUpsertOrderMeta } from "#/lib/queries/orders";
+import { routes } from "#/lib/routes";
 import type { AdminOrder } from "#/lib/types";
 
 const BROWSER_MATCHERS: Array<{ name: string; pattern: RegExp }> = [
@@ -70,6 +72,22 @@ export function DetailsCard({ order }: { order: AdminOrder }) {
         <RecordCard title={t("title")} id="order-details">
             <KeyValueList>
                 <KeyValue label={t("channel")} value={channel(order)} />
+                {order.salesInvoice ? (
+                    <KeyValue
+                        label={t(`salesInvoice.${order.salesInvoice.kind}`)}
+                        value={
+                            <Link
+                                href={routes.salesInvoices.detail.generate({ id: order.salesInvoice.id }) as never}
+                                className="font-medium text-link underline-offset-4 hover:underline"
+                                data-testid="order-sales-invoice"
+                            >
+                                {order.salesInvoice.number === null
+                                    ? t("salesInvoice.open")
+                                    : `#${formatOrderNumber(order.salesInvoice.number, locale)}`}
+                            </Link>
+                        }
+                    />
+                ) : null}
                 <KeyValue label={t("placed")} value={formatDateTime(order.createdAt, locale)} />
                 {order.paidAt !== null && <KeyValue label={t("paid")} value={formatDateTime(order.paidAt, locale)} />}
                 {order.completedAt !== null && (

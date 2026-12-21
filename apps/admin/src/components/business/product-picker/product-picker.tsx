@@ -3,7 +3,7 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { type ComponentProps, useId, useState } from "react";
+import { type ComponentProps, useId, useRef, useState } from "react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { SheetContent, SheetRoot, SheetTitle } from "#/components/ui/sheet";
@@ -60,6 +60,11 @@ export interface ProductPickerAddProps extends CommonProps {
     variations?: boolean;
     /** How many times each product is already in the host (shown on its row). */
     added?: ReadonlyMap<number, number>;
+    /**
+     * Closes the panel after each pick and moves focus to the element this returns (the new row's
+     * quantity), for hosts filled in row by row. Default: the panel stays open for the next pick.
+     */
+    focusAfterAdd?: () => HTMLElement | null;
 }
 
 export type ProductPickerProps = ProductPickerSelectProps | ProductPickerAddProps;
@@ -87,6 +92,7 @@ export function ProductPicker(props: ProductPickerProps) {
     const desktop = useMediaQuery(MD_UP_QUERY);
     const [open, setOpenState] = useState(false);
     const [boxHeight, setBoxHeight] = useState(POPOVER_MAX_HEIGHT);
+    const justAdded = useRef(false);
     const autoId = useId();
     const seed = useSeedPickerRows();
 
@@ -117,7 +123,17 @@ export function ProductPicker(props: ProductPickerProps) {
         else props.onChange(adding ? [...value, product.id] : value.filter((entry) => entry !== product.id));
     };
     const onAdd = (pick: ProductPick) => {
-        if (props.mode === "add") props.onAdd(pick);
+        if (props.mode !== "add") return;
+        props.onAdd(pick);
+        if (props.focusAfterAdd === undefined) return;
+        justAdded.current = true;
+        setOpen(false);
+    };
+    /** Where focus lands when the panel closes: the host's new row after a pick, else the trigger. */
+    const finalFocus = () => {
+        const target = justAdded.current && props.mode === "add" ? props.focusAfterAdd?.() : null;
+        justAdded.current = false;
+        return target ?? true;
     };
 
     const placeholder = props.placeholder ?? (select ? t("addProducts") : t("addProduct"));
@@ -182,6 +198,7 @@ export function ProductPicker(props: ProductPickerProps) {
                     <PopoverContent
                         align="start"
                         collisionPadding={16}
+                        finalFocus={finalFocus}
                         style={{ height: boxHeight }}
                         className={cn(POPOVER_BOX_CLASS, "overflow-hidden p-0")}
                     >
@@ -192,7 +209,12 @@ export function ProductPicker(props: ProductPickerProps) {
                 <>
                     {trigger({ onClick: () => setOpen(true) })}
                     <SheetRoot open={open} onOpenChange={setOpen}>
-                        <SheetContent side="bottom" hideCloseButton className={cn(SHEET_BOX_CLASS, "flex flex-col p-0")}>
+                        <SheetContent
+                            side="bottom"
+                            hideCloseButton
+                            finalFocus={finalFocus}
+                            className={cn(SHEET_BOX_CLASS, "flex flex-col p-0")}
+                        >
                             <SheetTitle className="sr-only">{placeholder}</SheetTitle>
                             {panel}
                         </SheetContent>

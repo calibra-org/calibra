@@ -30,9 +30,10 @@ import { toast } from "#/components/ui/toast";
 import { BadgePercent, Keyboard, MoreHorizontal, Plus, User } from "#/icons";
 import { orderCustomerIdentity } from "#/lib/customer-display";
 import { formatDateTime, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
-import { useRouter } from "#/lib/i18n/navigation";
+import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useExportOrders, useMarkShipped, useOrderCounts, useOrdersList } from "#/lib/queries/orders";
 import { routes } from "#/lib/routes";
+import { useCan } from "#/lib/shop/shop-context";
 import {
     dateFilterValueToTableViewFilter,
     type FacetColumnMap,
@@ -141,6 +142,7 @@ export function OrdersList() {
     const paymentT = useTranslations("PaymentStatus");
     const locale = useLocale() as Locale;
     const router = useRouter();
+    const canInvoice = useCan("sales_invoices.manage");
     const queryClient = useQueryClient();
 
     const { facets } = useOrderFilters();
@@ -496,7 +498,28 @@ export function OrdersList() {
         <FillPage className="gap-3">
             <PageHeader
                 title={scopeTitle}
-                subtitle={headerSubtitle}
+                subtitle={
+                    canInvoice && !scoped ? (
+                        <span className="inline-flex flex-wrap gap-x-1.5">
+                            {headerSubtitle}
+                            <span aria-hidden="true">·</span>
+                            <span>
+                                {t.rich("invoiceHint", {
+                                    link: (chunks) => (
+                                        <Link
+                                            href={routes.salesInvoices.create.generate() as never}
+                                            className="text-link underline-offset-4 hover:underline"
+                                        >
+                                            {chunks}
+                                        </Link>
+                                    ),
+                                })}
+                            </span>
+                        </span>
+                    ) : (
+                        headerSubtitle
+                    )
+                }
                 back={scopeBack}
                 overflow={
                     <DropdownMenu>

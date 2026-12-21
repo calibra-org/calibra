@@ -9,6 +9,8 @@ export const SHEET_IDS = [
     "customers.create",
     "deals.detail",
     "deals.bulk",
+    "sales-invoices.send",
+    "sales-invoices.version",
     "coupons.test",
     "coupons.expiry",
     "products.quick-edit",

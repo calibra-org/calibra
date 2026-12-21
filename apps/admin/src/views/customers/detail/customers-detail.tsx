@@ -20,6 +20,7 @@ import { CustomerAddressesCard } from "./addresses-card";
 import { ContactCard } from "./contact-card";
 import { CustomerActions, useCustomerHeader } from "./customer-actions";
 import { CustomerDetailsCard } from "./details-card";
+import { CustomerInvoicesCard } from "./invoices-card";
 import { CustomerStats } from "./lifetime-stats-card";
 import { MarketingPrefsCard } from "./marketing-prefs-card";
 import { CustomerOrdersCard } from "./orders-card";
@@ -104,6 +105,7 @@ function CustomerRecord({ customer, locale }: { customer: AdminCustomer; locale:
                         <>
                             <CustomerStats customer={customer} locale={locale} />
                             <CustomerOrdersCard customer={customer} locale={locale} />
+                            <CustomerInvoicesCard customer={customer} locale={locale} />
                             <CustomerAddressesCard customer={customer} locale={locale} />
                         </>
                     }

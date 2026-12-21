@@ -1,5 +1,6 @@
 {
     "admin/orders": { "field": "created_at", "dir": "desc" },
+    "admin/sales_invoices": { "field": "created_at", "dir": "desc" },
     "admin/products": { "field": "created_at", "dir": "desc" },
     "admin/customers": { "field": "created_at", "dir": "desc" },
     "admin/coupons": { "field": "created_at", "dir": "desc" },

@@ -182,12 +182,13 @@ function pageCommands(tools: Tools, navT: ReturnType<typeof useTranslations<"Nav
 /** Create / jump actions. "New customer" opens the stacked create sheet in place. */
 function actionCommands(tools: Tools): Command[] {
     const { t } = tools;
-    const make = (id: string, title: string, icon: React.ReactNode, href: string, alt: string[]): Command => ({
+    const make = (id: string, title: string, icon: React.ReactNode, href: string, alt: string[], subtitle?: string): Command => ({
         id: `action:${id}`,
         title,
         alt,
         group: "actions",
         icon,
+        subtitle,
         remember: { kind: "action", id: `action:${id}`, title },
         perform: (ctx) => ctx.navigate(href),
     });
@@ -196,7 +197,26 @@ function actionCommands(tools: Tools): Command[] {
             "new product",
             "add product",
         ]),
-        make("new-order", t("actions.newOrder"), <Plus />, routes.orders.create.generate(), ["new order", "create order"]),
+        make(
+            "new-order",
+            t("actions.newOrder"),
+            <Plus />,
+            routes.orders.create.generate(),
+            ["new order", "create order"],
+            t("actions.newOrderHint"),
+        ),
+        ...(tools.can("sales_invoices.manage")
+            ? [
+                  make(
+                      "new-sales-invoice",
+                      t("actions.newSalesInvoice"),
+                      <ReceiptText />,
+                      routes.salesInvoices.create.generate(),
+                      ["invoice", "new invoice", "proforma", "payment link", "پیش‌فاکتور", "لینک پرداخت"],
+                      t("actions.newSalesInvoiceHint"),
+                  ),
+              ]
+            : []),
         {
             id: "action:new-customer",
             title: t("actions.newCustomer"),

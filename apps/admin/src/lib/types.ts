@@ -315,7 +315,7 @@ export type AdminOrderSource = "web" | "admin" | "api" | "import" | "checkout-bl
 
 export type OrderRiskFlag = "high_value" | "shipping_mismatch" | "failed_payment" | (string & {});
 
-export type OrderCreatedVia = "checkout" | "admin" | "api" | "import" | (string & {});
+export type OrderCreatedVia = "checkout" | "admin" | "api" | "import" | "sales_invoice" | (string & {});
 
 export interface AdminOrderShippingInfo {
     trackingNumber: string | null;
@@ -394,6 +394,8 @@ export interface AdminOrder {
     customerNote: string | null;
     /** The offline payment the shop confirmed by hand (reference + when the money arrived). */
     manualPayment: { reference: string | null; paidAt: string | null; recordedAt: string | null } | null;
+    /** The sales invoice this order was paid through (`docs/invoices.md` §4.7); absent for every other order. */
+    salesInvoice?: { id: number; kind: "invoice" | "proforma"; number: number | null } | null;
 }
 
 export interface AdminCustomerAddress {

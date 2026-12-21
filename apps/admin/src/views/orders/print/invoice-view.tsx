@@ -2,18 +2,53 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatPhone } from "#/lib/customer-display";
 import { formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
+import { useShopSlug } from "#/lib/shop/shop-context";
 import type { AdminOrder } from "#/lib/types";
 import { AddressLocality, AddressName, AddressPlaqueUnit, LtrValue, UserText } from "#/views/orders/shared/address-parts";
 import { paymentMethodName, shippingMethodName } from "#/views/orders/shared/order-labels";
+import { fetchInvoicePdf, InvoicePdfError } from "#/views/sales-invoices/shared/fetch-pdf";
 
 import { PrintToolbar, SellerBlock } from "./print-chrome";
+
+/**
+ * An order paid through a sales invoice prints that document (its frozen PDF with the seller block and
+ * stamp), never a second invoice drawn from the order. Every print path (the order page, a row, bulk,
+ * the palette) lands on this route, so the switch lives here once (`docs/invoices.md` §4.7).
+ */
+function SalesInvoiceDocument({ invoiceId }: { invoiceId: number }) {
+    const t = useTranslations("Orders.print");
+    const tCommon = useTranslations("Common");
+    const shop = useShopSlug();
+    const [failure, setFailure] = useState<string | null>(null);
+    const [attempt, setAttempt] = useState(0);
+    useEffect(() => {
+        fetchInvoicePdf(invoiceId, shop).then(
+            (url) => window.location.replace(url),
+            (error: unknown) =>
+                setFailure(error instanceof InvoicePdfError && error.message !== "" ? error.message : t("documentFailed")),
+        );
+    }, [invoiceId, shop, t, attempt]);
+    const retry = () => {
+        setFailure(null);
+        setAttempt((count) => count + 1);
+    };
+    if (failure === null) return <PrintSkeleton />;
+    return (
+        <section className="mx-auto flex max-w-3xl flex-col gap-3 p-10 text-center" data-testid="print-document-failed">
+            <p className="text-muted-foreground text-sm">{failure}</p>
+            <Button variant="outline" size="sm" onClick={retry} className="self-center">
+                {tCommon("retry")}
+            </Button>
+        </section>
+    );
+}
 
 interface InvoiceViewProps {
     orderId: number;
@@ -36,7 +71,7 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
     const { data: order, isPending, refetch } = useOrder(orderId);
 
     useEffect(() => {
-        if (!autoPrint || order === undefined) return;
+        if (!autoPrint || order === undefined || order.salesInvoice) return;
         const timer = window.setTimeout(() => window.print(), 200);
         return () => window.clearTimeout(timer);
     }, [autoPrint, order]);
@@ -53,6 +88,8 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
             </section>
         );
     }
+
+    if (order.salesInvoice) return <SalesInvoiceDocument invoiceId={order.salesInvoice.id} />;
 
     return (
         <div className="mx-auto flex max-w-3xl flex-col gap-3">

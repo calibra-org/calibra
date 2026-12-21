@@ -205,6 +205,7 @@ describe("active link", () => {
 
     it("names the group that holds the active link", () => {
         expect(activeGroupId("/returns/42")).toBe("sales");
+        expect(activeGroupId("/invoices/42")).toBe("sales");
         expect(activeGroupId("/products/tags")).toBe("catalog");
         expect(activeGroupId("/design")).toBe("onlineStore");
         expect(activeGroupId("/templates")).toBe("onlineStore");

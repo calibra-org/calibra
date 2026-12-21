@@ -18,7 +18,7 @@ import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { KeyRound, Pencil, Trash2, UserCheck, UserPlus, Users, UserX } from "#/icons";
+import { KeyRound, Pencil, ReceiptText, Trash2, UserCheck, UserPlus, Users, UserX } from "#/icons";
 import { customerRecordIdentity, formatPhone } from "#/lib/customer-display";
 import { formatMonthYear } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
@@ -34,7 +34,7 @@ import {
     useUpdateCustomerStatus,
 } from "#/lib/queries/customers";
 import { routes } from "#/lib/routes";
-import { useRefusal } from "#/lib/shop/shop-context";
+import { useCan, useRefusal } from "#/lib/shop/shop-context";
 import type { AdminCustomer } from "#/lib/types";
 import { useReportMenuItem } from "#/views/support/report-problem";
 
@@ -42,7 +42,7 @@ import { useReportMenuItem } from "#/views/support/report-problem";
 const STATUS_TONE: Record<string, StatusTone> = { active: "success", suspended: "danger" };
 
 /** Acquisition channels the API writes; anything else is a free-text campaign shown as typed. */
-const KNOWN_CHANNELS = new Set(["checkout", "web", "otp", "admin", "import"]);
+const KNOWN_CHANNELS = new Set(["checkout", "web", "otp", "admin", "import", "sales_invoice"]);
 
 /** The acquisition channel as words («پرداخت سفارش»), never the raw code; a free-text campaign stays as typed. */
 export function useChannelLabel(): (channel: string | null) => string | null {
@@ -157,6 +157,7 @@ export function CustomerActions({
     const reset = useSendPasswordReset(customer.id);
     const impersonate = useImpersonateCustomer(customer.id);
     /** "Sign in as the customer" needs `customers.impersonate` (admin and up); staff see why it is off. */
+    const canInvoice = useCan("sales_invoices.manage");
     const impersonateRefusal = useRefusal("customers.impersonate");
     const rolesT = useTranslations("Roles");
     const remove = useDeleteCustomer();
@@ -266,6 +267,14 @@ export function CustomerActions({
                       onSelect: () => void activate(),
                   },
         );
+    }
+    if (canInvoice) {
+        items.push({
+            id: "new-sales-invoice",
+            label: t("newSalesInvoice"),
+            icon: <ReceiptText aria-hidden="true" />,
+            onSelect: () => router.push(routes.salesInvoices.create.generate(undefined, { customer: customer.id }) as never),
+        });
     }
     items.push(reportItem);
     items.push({

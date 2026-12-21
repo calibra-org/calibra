@@ -8,7 +8,7 @@ import type { FacetedFilterDef } from "#/components/ui/data-grid";
 import { ProviderLogo } from "#/components/ui/provider-logo";
 
 const PAYMENT_METHODS = ["cod", "bank_transfer", "zarinpal", "idpay", "nextpay", "payir", "zibal"] as const;
-const SOURCES = ["checkout", "admin", "api", "import"] as const;
+const SOURCES = ["checkout", "sales_invoice", "admin", "api", "import"] as const;
 const COUNTRIES = ["IR", "TR", "AE", "DE"] as const;
 
 /**

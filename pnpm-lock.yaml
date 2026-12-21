@@ -293,6 +293,9 @@ importers:
       '@raayti/composer':
         specifier: workspace:*
         version: link:../../packages/composer
+      '@raayti/invoicing':
+        specifier: workspace:*
+        version: link:../../packages/invoicing
       '@raayti/links':
         specifier: workspace:*
         version: link:../../packages/links

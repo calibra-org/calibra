@@ -593,7 +593,7 @@ Write routes are **masked, not counted**: a write answers the full document, so 
 - Sidebar group «فروش» (`nav-config.ts` `NAV_GROUPS.sales`): `{ id: "salesInvoices", href: routes.salesInvoices.list.generate(), labelKey: "salesInvoices", capability: "sales_invoices.manage" }`, **second, after «سفارش‌ها»**. The owner's flow is phone sale → order.
 - **"New order" vs "new invoice".** Both stay. «سفارش جدید» (`/orders/new`) records an order the shop takes and settles itself, with no customer link and no payment page. «فاکتور جدید» sends the customer a link to review and pay. The orders list header gets a one-line hint under its «سفارش جدید» split action: «برای ارسال لینک پرداخت به مشتری، فاکتور بسازید» linking to `/invoices/new`, and the command palette lists both with those descriptions.
 - Command palette: «فاکتور جدید» and «فاکتورها». No global keyboard shortcut (the owner's 2026-12-21 note on the ticket send button applies: shortcuts for rare actions are noise).
-- Routes (`#/lib/routes`): `salesInvoices.list` (`/invoices`, `defineListRoute`), `salesInvoices.new` (`/invoices/new`, query `customer`, `from` = duplicate source), `salesInvoices.detail` (`/invoices/[id]`). Settings tab `/settings/invoices`.
+- Routes (`#/lib/routes`): `salesInvoices.list` (`/invoices`, `defineListRoute`), `salesInvoices.create` (`/invoices/new`, query `customer`; a duplicate goes through `POST /:id/duplicate` and opens the new draft), `salesInvoices.detail` (`/invoices/[id]`). Settings tab `/settings/invoices`.
 - Customer detail gets «فاکتور جدید برای این مشتری» (overflow) and a «فاکتورها» list scoped with `ListScopeBar`.
 - **Order detail for a document order** (`order.sales_invoice` set): «از فاکتور ۱۰۰۷» links to the document, and the order's «فاکتور» print action (`/orders/:id/invoice`, today an order-numbered print with no seller legal fields or per-row tax) opens the document's PDF instead (`GET /sales-invoices/:id/pdf`), so one sale never has two different «فاکتور» papers. The packing slip is unchanged. The orders list «منبع» facet shows «فاکتور» (§2.1).
 - Every section gets a `loading.tsx` (`ListPageSkeleton` / `DetailPageSkeleton`), and pages wrap in `<ClientMessages namespaces={["SalesInvoices", …]}>`.
@@ -644,7 +644,7 @@ Built for a person holding a phone. Focus order follows the conversation: who �
 3. **«ارسال»**
    - Segmented: بدون ارسال (خدمات) / مبلغ دلخواه / روش ارسال فروشگاه.
    - Amount: `MoneyInput`, prefilled from the method's rate when the address region is known.
-   - Address, for any mode other than none: one of the customer's saved addresses (`address-card`), «نشانی جدید» (`address-form`, «ذخیره در نشانی‌های مشتری» default on), or «مشتری هنگام پرداخت وارد کند».
+   - Address, for any mode other than none: «خودم وارد می‌کنم» (one of the customer's saved addresses, or typed fields) or «مشتری هنگام پرداخت وارد کند». A typed address is not offered for the customer's address book: the API has no admin write for it.
 4. **«یادداشت‌ها»**: «یادداشت برای مشتری» (printed) and «یادداشت داخلی» (only the team sees it).
 
 **Side column (sticky)**
@@ -675,7 +675,7 @@ Built for a person holding a phone. Focus order follows the conversation: who �
    - The exact SMS preview with its character and part count, «۲ پیامک», using the Unicode rule: one part holds 70 characters, a joined message 67 per part.
 3. On send, a result panel replaces the form:
    - the link in a read-only field with «کپی لینک»
-   - share row: WhatsApp (`https://wa.me/98912…?text=…`, targeted at the buyer), Telegram (`https://t.me/share/url?url=…&text=…`), Bale (the share-URL scheme is checked during the slice; without one the button copies the text and opens Bale), and «اشتراک‌گذاری» through `navigator.share` on phones, which covers Bale, Eitaa and Rubika through the system sheet
+   - share row: WhatsApp (`https://wa.me/98912…?text=…`, targeted at the buyer), Telegram (`https://t.me/share/url?url=…&text=…`), Bale (it has no share URL, so the button copies the text and opens Bale), and «اشتراک‌گذاری» through `navigator.share` on phones, which covers Bale, Eitaa and Rubika through the system sheet
    - «دانلود PDF»
    - the SMS delivery status from `message_deliveries`, polled every 3 s for one minute: «در صف» → «ارسال شد» → «تحویل شد» / «ناموفق: …», with «ارسال دوباره»
 4. Provider names show `ProviderLogo` (shop SMS driver vs platform).
@@ -693,7 +693,7 @@ Built for a person holding a phone. Focus order follows the conversation: who �
 - **Body:** the editor (§6.3); read-only when paid or cancelled.
 - **Cards:**
   - «وضعیت پرداخت»: the latest attempt and its reason, and the linked order with its status
-  - «تاریخچه»: the events timeline, newest first, plus a derived «منقضی شد» row when `expires_at` has passed. Each `updated` row says what changed and opens `?sheets=sales-invoices.version~<id>:<v>`, which renders that snapshot read-only with «مقایسه با نسخهٔ فعلی».
+  - «تاریخچه»: the events timeline, newest first, plus a derived «منقضی شد» row when `expires_at` has passed. Each `updated` row says what changed and opens the version before it (`?sheets=sales-invoices.version~<id>:<v>`), which renders that snapshot read-only with «مقایسه با نسخهٔ فعلی».
 - **Live state:** refetch on focus and every 20 s while open and visible, so «پرداخت شد» appears without a reload. A Transmit channel is a later item.
 
 ### 6.6 Settings (`/settings/invoices`, tab «فاکتور»; readable by staff, editable by admin+, with `useRefusal` reasons)

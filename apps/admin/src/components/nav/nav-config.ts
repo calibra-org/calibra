@@ -22,6 +22,7 @@ export type NavLabelKey =
     | "analytics"
     | "sales"
     | "orders"
+    | "salesInvoices"
     | "returns"
     | "customers"
     | "catalog"
@@ -127,6 +128,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: ShoppingBag,
         children: [
             { id: "orders", href: routes.orders.list.generate(), labelKey: "orders", count: "ordersProcessing" },
+            {
+                id: "salesInvoices",
+                href: routes.salesInvoices.list.generate(),
+                labelKey: "salesInvoices",
+                capability: "sales_invoices.manage",
+            },
             { id: "returns", href: routes.returns.list.generate(), labelKey: "returns", count: "returnsRequested" },
             { id: "customers", href: routes.customers.list.generate(), labelKey: "customers" },
         ],

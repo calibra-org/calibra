@@ -82,3 +82,9 @@ describe("support notification links", () => {
         );
     });
 });
+
+describe("sales invoice notification links", () => {
+    it.each(["sales_invoice.paid", "sales_invoice.stock_blocked"] as const)("opens the document for %s", (type) => {
+        expect(entityHref(notification({ type, entity_kind: "sales_invoice", entity_id: 9 }))).toBe("/invoices/9");
+    });
+});

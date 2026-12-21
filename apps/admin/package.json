@@ -23,6 +23,7 @@
         "@dnd-kit/utilities": "catalog:",
         "@hookform/resolvers": "catalog:",
         "@raayti/composer": "workspace:*",
+        "@raayti/invoicing": "workspace:*",
         "@raayti/links": "workspace:*",
         "@raayti/panel-kit": "workspace:*",
         "@raayti/sdk": "workspace:*",

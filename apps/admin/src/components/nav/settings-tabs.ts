@@ -6,6 +6,7 @@ import {
     Inbox,
     type LucideIcon,
     Package,
+    ReceiptText,
     RotateCcw,
     Settings2,
     ShoppingBag,
@@ -92,6 +93,14 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
         labelKey: "checkout",
         icon: ShoppingBag,
         capability: "settings.manage",
+    },
+    {
+        href: routes.settings.salesInvoices.generate(),
+        match: routes.settings.salesInvoices.generate(),
+        labelKey: "salesInvoices",
+        icon: ReceiptText,
+        /** Staff read the defaults (the page explains why they cannot save); `settings.manage` writes them. */
+        capability: "sales_invoices.manage",
     },
     {
         href: routes.settings.group.generate({ group: "recommendations" }),

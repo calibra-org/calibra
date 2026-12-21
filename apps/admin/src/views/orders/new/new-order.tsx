@@ -16,8 +16,6 @@ import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 import { RecordLoadError } from "#/components/record/record-states";
 import { SettingRow } from "#/components/record/setting-row";
 import { Button, IconButton } from "#/components/ui/button";
-import type { ComboboxOption } from "#/components/ui/combobox";
-import { MultiCombobox } from "#/components/ui/combobox/multi-combobox";
 import { Input } from "#/components/ui/input";
 import { MoneyInput } from "#/components/ui/money-input";
 import { NumberField } from "#/components/ui/number-field";
@@ -28,12 +26,11 @@ import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { Trash2 } from "#/icons";
-import { toAdminCustomer } from "#/lib/adapters/customers";
 import { formatPhone } from "#/lib/customer-display";
-import { formatCountry, formatMoney } from "#/lib/format";
+import { formatMoney } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useAttributeTermsMap, useProductVariations } from "#/lib/products/queries";
-import { apiGet, proxyErrorMessage } from "#/lib/queries/api-client";
+import { proxyErrorMessage } from "#/lib/queries/api-client";
 import {
     useAddOrderNote,
     useAddOrderShippingLine,
@@ -46,11 +43,12 @@ import { usePaymentGateways } from "#/lib/queries/payments";
 import { type AdminShippingMethod, useShippingMethods } from "#/lib/queries/shipping";
 import { routes } from "#/lib/routes";
 import type { MoneyMinor } from "#/lib/types";
+import { AddressFields } from "#/views/orders/shared/address-fields";
+import { CustomerChip, CustomerSearch, fetchCustomer } from "#/views/orders/shared/customer-search";
 import { methodLogoCode } from "#/views/store-config/shipping/method-delivery";
 
 import {
     EMPTY_ADDRESS,
-    type NewOrderAddress,
     type NewOrderLine,
     type NewOrderState,
     newOrderBlocker,
@@ -58,8 +56,6 @@ import {
     newOrderEstimate,
     newOrderFollowUps,
 } from "./new-order-form";
-
-const COUNTRY_OPTIONS = ["IR", "TR", "AE", "DE"] as const;
 
 interface PaymentMethod {
     id: number;
@@ -305,14 +301,6 @@ function NewOrderForm({ paymentMethods }: { paymentMethods: PaymentMethod[] }) {
     );
 }
 
-interface CustomerHit {
-    id: number | string;
-    first_name: string | null;
-    last_name: string | null;
-    phone: string | null;
-    user: { email: string | null } | null;
-}
-
 /**
  * «مشتری»: pick an existing customer (by name, phone or email), or switch to a guest and type their
  * contact. Picking a customer fills the shipping address from their default address.
@@ -325,27 +313,11 @@ function CustomerCard({ state, onChange }: { state: NewOrderState; onChange: (ne
         stateRef.current = state;
     });
 
-    const search = useCallback(
-        async (query: string): Promise<ComboboxOption[]> => {
-            const payload = await apiGet<{ data: CustomerHit[] }>("customers", {
-                locale,
-                query: { q: query.trim() || undefined, limit: 20 },
-            });
-            return (payload.data ?? []).map((row) => {
-                const name = [row.first_name, row.last_name].filter(Boolean).join(" ").trim();
-                const contact = row.phone ?? row.user?.email ?? "";
-                return { id: Number(row.id), label: name || contact || `#${row.id}`, sublabel: name ? contact : undefined };
-            });
-        },
-        [locale],
-    );
-
     /** Loads the picked customer: their contact for the order, their default address for shipping. */
     const adopt = useCallback(
         async (id: number) => {
             try {
-                const payload = await apiGet<{ data: Parameters<typeof toAdminCustomer>[0] }>(`customers/${id}`, { locale });
-                const customer = toAdminCustomer(payload.data);
+                const customer = await fetchCustomer(id, locale);
                 const address = customer.addresses.find((row) => row.isDefault) ?? customer.addresses[0];
                 const current = stateRef.current;
                 const emptyAddress = current.shipping.address_line_1.trim() === "" && current.shipping.city.trim() === "";
@@ -388,52 +360,29 @@ function CustomerCard({ state, onChange }: { state: NewOrderState; onChange: (ne
     return (
         <RecordCard title={t("customer.title")}>
             {!state.guest && state.customerId !== null && (
-                <div className="flex min-w-0 items-center gap-3 rounded-md bg-inset px-3 py-2.5" data-testid="new-order-customer">
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-ui">
-                        <span className="truncate font-medium text-foreground">
-                            {[state.contact.first_name, state.contact.last_name].filter(Boolean).join(" ") ||
-                                `#${state.customerId}`}
-                        </span>
-                        <span className="flex min-w-0 flex-wrap gap-x-2 text-meta text-muted-foreground">
-                            {state.contact.phone ? (
-                                <bdi dir="ltr" className="tabular-nums">
-                                    {formatPhone(state.contact.phone, locale)}
-                                </bdi>
-                            ) : null}
-                            {state.contact.email ? <bdi dir="ltr">{state.contact.email}</bdi> : null}
-                        </span>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                            onChange({ customerId: null, contact: { first_name: "", last_name: "", phone: "", email: "" } })
-                        }
-                    >
-                        {t("customer.change")}
-                    </Button>
-                </div>
+                <CustomerChip
+                    data-testid="new-order-customer"
+                    name={[state.contact.first_name, state.contact.last_name].filter(Boolean).join(" ") || `#${state.customerId}`}
+                    changeLabel={t("customer.change")}
+                    onChange={() =>
+                        onChange({ customerId: null, contact: { first_name: "", last_name: "", phone: "", email: "" } })
+                    }
+                >
+                    {state.contact.phone ? (
+                        <bdi dir="ltr" className="tabular-nums">
+                            {formatPhone(state.contact.phone, locale)}
+                        </bdi>
+                    ) : null}
+                    {state.contact.email ? <bdi dir="ltr">{state.contact.email}</bdi> : null}
+                </CustomerChip>
             )}
             {!state.guest && state.customerId === null && (
                 <Field label={t("customer.pick")} htmlFor="new-order-customer">
                     <div id="new-order-customer">
-                        <MultiCombobox
-                            selectedIds={[]}
-                            onSelectionChange={() => undefined}
-                            onAdd={(option) => {
-                                onChange({ customerId: Number(option.id) });
-                                void adopt(Number(option.id));
-                            }}
-                            onSearch={search}
-                            hideChips
-                            fullWidth
-                            labels={{
-                                placeholder: t("customer.search"),
-                                search: t("customer.search"),
-                                empty: t("customer.empty"),
-                                remove: t("remove"),
-                                clearAll: t("remove"),
+                        <CustomerSearch
+                            onPick={(id) => {
+                                onChange({ customerId: id });
+                                void adopt(id);
                             }}
                         />
                     </div>
@@ -792,88 +741,6 @@ function ShippingCard({
                 </div>
             )}
         </RecordCard>
-    );
-}
-
-/** Labelled address fields; the recipient's name and phone default (as placeholders) to the customer's. */
-function AddressFields({
-    idPrefix,
-    value,
-    locale,
-    fallback,
-    onChange,
-}: {
-    idPrefix: string;
-    value: NewOrderAddress;
-    locale: Locale;
-    fallback: NewOrderState["contact"];
-    onChange: (next: NewOrderAddress) => void;
-}) {
-    const t = useTranslations("Orders.new.address");
-    const set = (key: keyof NewOrderAddress, next: string) => onChange({ ...value, [key]: next });
-    const id = (key: string) => `${idPrefix}-${key}`;
-    return (
-        <FieldGrid>
-            <Field label={t("firstName")} htmlFor={id("first")}>
-                <Input
-                    id={id("first")}
-                    value={value.first_name}
-                    placeholder={fallback.first_name}
-                    onChange={(e) => set("first_name", e.target.value)}
-                />
-            </Field>
-            <Field label={t("lastName")} htmlFor={id("last")}>
-                <Input
-                    id={id("last")}
-                    value={value.last_name}
-                    placeholder={fallback.last_name}
-                    onChange={(e) => set("last_name", e.target.value)}
-                />
-            </Field>
-            <Field label={t("phone")} htmlFor={id("phone")}>
-                <Input
-                    id={id("phone")}
-                    type="tel"
-                    dir="ltr"
-                    className="text-start"
-                    value={value.phone}
-                    placeholder={fallback.phone}
-                    onChange={(e) => set("phone", e.target.value)}
-                />
-            </Field>
-            <Field label={t("country")} htmlFor={id("country")}>
-                <Select value={value.country} onValueChange={(v) => set("country", typeof v === "string" ? v : "IR")}>
-                    <SelectTrigger id={id("country")}>
-                        <SelectValue>{(v) => (typeof v === "string" ? formatCountry(v, locale) : null)}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                        {COUNTRY_OPTIONS.map((code) => (
-                            <SelectItem key={code} value={code}>
-                                {formatCountry(code, locale)}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </Field>
-            <Field label={t("addressLine1")} htmlFor={id("line1")} span="full" required>
-                <Input id={id("line1")} value={value.address_line_1} onChange={(e) => set("address_line_1", e.target.value)} />
-            </Field>
-            <Field label={t("addressLine2")} htmlFor={id("line2")} span="full">
-                <Input id={id("line2")} value={value.address_line_2} onChange={(e) => set("address_line_2", e.target.value)} />
-            </Field>
-            <Field label={t("city")} htmlFor={id("city")} required>
-                <Input id={id("city")} value={value.city} onChange={(e) => set("city", e.target.value)} />
-            </Field>
-            <Field label={t("postcode")} htmlFor={id("postcode")}>
-                <Input
-                    id={id("postcode")}
-                    dir="ltr"
-                    className="text-start"
-                    value={value.postcode}
-                    onChange={(e) => set("postcode", e.target.value)}
-                />
-            </Field>
-        </FieldGrid>
     );
 }
 

@@ -123,13 +123,14 @@ export function useDeleteShippingZone() {
 
 const zoneMethodsKey = (locale: string, zoneId: number) => [...ROOT, "zone-methods", zoneId, { locale }] as const;
 
-/** The methods a zone offers, in checkout display order. */
-export function useZoneMethods(zoneId: number) {
+/** The methods a zone offers, in checkout display order; `null` stays idle. */
+export function useZoneMethods(zoneId: number | null) {
     const locale = useLocale();
     return useQuery({
-        queryKey: zoneMethodsKey(locale, zoneId),
+        queryKey: zoneMethodsKey(locale, zoneId ?? 0),
         queryFn: ({ signal }) =>
             apiGet<ListEnvelope<AdminShippingZoneMethod>>(`shipping-zones/${zoneId}/methods`, { locale, signal }),
+        enabled: zoneId !== null,
         select: (res) => res.data ?? [],
     });
 }

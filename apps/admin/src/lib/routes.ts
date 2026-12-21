@@ -49,6 +49,13 @@ export const routes = {
         invoice: defineRoute("/orders/:id/invoice"),
         packingSlip: defineRoute("/orders/:id/packing-slip"),
     },
+    /** Sales invoices and proformas «فاکتورها» (`docs/invoices.md` §6). The shop's Raayti bills are `subscription`. */
+    salesInvoices: {
+        list: defineListRoute("/invoices"),
+        /** «فاکتور جدید»: `?customer=<id>` prefills the buyer. */
+        create: defineRoute("/invoices/new"),
+        detail: defineRoute("/invoices/:id"),
+    },
     returns: {
         list: defineListRoute("/returns"),
         detail: defineRoute("/returns/:id"),
@@ -117,6 +124,8 @@ export const routes = {
         overview: defineRoute("/settings"),
         /** One settings group (`general`, `checkout`, `notifications`, …). */
         group: defineRoute("/settings/:group"),
+        /** Sales-invoice defaults, the seller block, stamp and signature (`docs/invoices.md` §6.6). */
+        salesInvoices: defineRoute("/settings/invoices"),
         /** Members, roles and invitations. */
         team: defineRoute("/settings/team"),
     },

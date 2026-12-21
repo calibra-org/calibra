@@ -14,6 +14,7 @@ import {
     AlertTriangle,
     Bell,
     CheckCheck,
+    CheckCircle2,
     Download,
     KeyRound,
     MessageSquare,
@@ -41,6 +42,8 @@ import { orderPreviewSheet } from "#/views/orders/list/order-preview-sheet-defin
 
 const ICONS: Record<string, ReactNode> = {
     "order.placed": <ReceiptText />,
+    "sales_invoice.paid": <CheckCircle2 />,
+    "sales_invoice.stock_blocked": <AlertTriangle />,
     "product.low_stock": <AlertTriangle />,
     "import.finished": <Upload />,
     "export.finished": <Download />,
@@ -125,6 +128,8 @@ export function entityHref(item: AdminNotification): string | null {
     switch (item.entity_kind) {
         case "order":
             return id === null ? routes.orders.list.generate() : routes.orders.detail.generate({ id });
+        case "sales_invoice":
+            return id === null ? routes.salesInvoices.list.generate() : routes.salesInvoices.detail.generate({ id });
         case "product":
             return id === null ? routes.products.list.generate() : routes.products.detail.generate({ id });
         case "review":

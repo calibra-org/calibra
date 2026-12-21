@@ -1,0 +1,113 @@
+import type { SalesInvoice, SalesInvoiceSettings } from "#/lib/queries/sales-invoices";
+
+/** Raw API payloads for the sales-invoice tests. */
+export const SETTINGS: SalesInvoiceSettings = {
+    validity_hours: 48,
+    tax_rate_bp: 1000,
+    tax_enabled: true,
+    prices_include_tax: false,
+    reminder_enabled: true,
+    seller: {
+        name: null,
+        phone: null,
+        national_id: null,
+        economic_code: null,
+        registration_number: null,
+        postal_code: null,
+        address: null,
+        footer_note: null,
+        show_logo: true,
+        stamp: null,
+        signature: null,
+    },
+} as unknown as SalesInvoiceSettings;
+
+export function storedLine(overrides: Partial<SalesInvoice["lines"][number]> = {}): SalesInvoice["lines"][number] {
+    return {
+        id: 1,
+        position: 0,
+        kind: "product",
+        product_id: 42,
+        variation_id: null,
+        variation_id_snapshot: null,
+        name: "هدفون",
+        sku: "HP-1",
+        unit: "عدد",
+        quantity_milli: 2000,
+        unit_price: 1_500_000,
+        discount: { kind: "percent", value: 1000 },
+        tax_rate_bp: 1000,
+        catalog_price: 1_500_000,
+        note: null,
+        variant_terms: [],
+        ...overrides,
+    } as SalesInvoice["lines"][number];
+}
+
+/** The worked example of `docs/invoices.md` §3.3 (exclusive tax, 5,491,670 Rial) as the API answers it. */
+export function storedInvoice(overrides: Partial<SalesInvoice> = {}): SalesInvoice {
+    return {
+        id: 9,
+        kind: "proforma",
+        number: null,
+        proforma_number: 1007,
+        invoice_number: null,
+        status: "draft",
+        state: "draft",
+        version: 1,
+        customer_id: 7,
+        buyer: {
+            kind: "person",
+            first_name: "سارا",
+            last_name: "محمدی",
+            phone: "09125554433",
+            company_name: null,
+            national_code: null,
+            company_national_id: null,
+            economic_code: null,
+            registration_number: null,
+            postal_code: null,
+        },
+        address: null,
+        shipping: { mode: "amount", method_code: null, title: "پیک", amount: 400_000 },
+        discount: { kind: "fixed", value: 100_000 },
+        tax_enabled: true,
+        prices_include_tax: false,
+        validity_hours: 48,
+        reminder_enabled: true,
+        notes_customer: null,
+        notes_internal: null,
+        expires_at: null,
+        warnings: [],
+        lines: [
+            storedLine(),
+            storedLine({
+                id: 2,
+                position: 1,
+                kind: "custom",
+                product_id: null,
+                name: "کابل",
+                sku: null,
+                quantity_milli: 3000,
+                unit_price: 450_000,
+                discount: { kind: "fixed", value: 50_000 },
+                catalog_price: null,
+            }),
+            storedLine({
+                id: 3,
+                position: 2,
+                kind: "custom",
+                product_id: null,
+                name: "نصب",
+                sku: null,
+                quantity_milli: 1000,
+                unit_price: 800_000,
+                discount: { kind: "none", value: 0 },
+                tax_rate_bp: 0,
+                catalog_price: null,
+            }),
+        ],
+        totals: { grand_total: 5_491_670 },
+        ...overrides,
+    } as unknown as SalesInvoice;
+}

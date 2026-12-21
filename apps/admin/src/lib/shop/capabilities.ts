@@ -12,6 +12,7 @@ export type Capability =
     | "analytics.view"
     | "catalog.manage"
     | "orders.manage"
+    | "sales_invoices.manage"
     | "customers.manage"
     | "customers.impersonate"
     | "marketing.manage"
