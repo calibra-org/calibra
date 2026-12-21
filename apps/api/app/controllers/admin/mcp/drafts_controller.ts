@@ -38,7 +38,7 @@ import {
     validateSubmittedPost,
     writePostDraft,
 } from "#services/posts/post_document_service";
-import { findEditablePost } from "#services/posts/post_service";
+import { auditPost, findEditablePost } from "#services/posts/post_service";
 
 const draftWriteValidator = vine.compile(
     vine.object({ base_revision: vine.number().withoutDecimals().min(0), document: vine.any() }),
@@ -198,7 +198,8 @@ export default class AdminMcpDraftsController {
      * `PUT /api/v1/admin/mcp/drafts/posts/:id` — `{ base_revision, document, title? }`: the same
      * pipeline as the dashboard's draft autosave (`E_POST_STALE` on 409, `E_POST_INVALID`, 413), plus
      * the grant checks: no new external link and DLP on added text and changed titles. Never
-     * publishes: a person publishes in the dashboard.
+     * publishes: a person publishes in the dashboard. Audited `posts.draft_save` when it changed
+     * anything (the dashboard's own autosave is not audited; a grant write always is).
      */
     async updatePost(ctx: HttpContext) {
         const actorId = Number(ctx.auth.getUserOrFail().id);
@@ -210,6 +211,7 @@ export default class AdminMcpDraftsController {
         const titles = nextDraftTitles(ctx, post, payload.title);
         await assertPostDraftSafe({ document, title: titles }, { document: post.draft, title: before }, ctx.mcp);
         const changed = await writePostDraft(post, document, titles, actorId);
+        if (changed) await auditPost(ctx, "posts.draft_save", post.id, { revision: post.draftRevision }, actorId);
         return {
             data: {
                 revision: post.draftRevision,

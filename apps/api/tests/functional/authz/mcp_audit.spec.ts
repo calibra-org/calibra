@@ -15,6 +15,7 @@ const API_ROOT = resolve(import.meta.dirname, "../../..");
 export const AUDITED_SERVICES: Readonly<Record<string, string>> = {
     auditPage: "app/services/pages/page_service.ts",
     auditComposer: "app/services/composer/editor_context.ts",
+    auditPost: "app/services/posts/post_service.ts",
 };
 
 type Constructor = { prototype: Record<string, unknown>; name: string };

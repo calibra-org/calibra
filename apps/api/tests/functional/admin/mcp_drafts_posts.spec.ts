@@ -4,7 +4,7 @@ import { test } from "@japa/runner";
 import { dropOtherTenant, ensureOtherTenant, useTemplate } from "#tests/helpers/composer";
 import { createGrant, grantRequest, resetMcp } from "#tests/helpers/mcp";
 import { createMember } from "#tests/helpers/members";
-import { createWrittenPost, savePostDraft, textDocument } from "#tests/helpers/posts";
+import { createWrittenPost, postAuditCount, savePostDraft, textDocument } from "#tests/helpers/posts";
 
 /**
  * The AI connection's post drafts (`/admin/mcp/drafts/posts/:id`, blog spec §3.12): read, save with
@@ -77,6 +77,7 @@ test.group("mcp / post drafts", (group) => {
             document: textDocument("متن تازه از دستیار"),
         });
         assert.deepInclude((same.body() as { data: Record<string, unknown> }).data, { revision: 3, changed: false });
+        assert.equal(await postAuditCount("posts.draft_save"), 1, "a grant's draft write is audited once; the no-op is not");
 
         const detail = await client.get(`/api/v1/admin/posts/${id}`).loginAs(member);
         assert.equal((detail.body() as { data: { display_status: string } }).data.display_status, "draft");
