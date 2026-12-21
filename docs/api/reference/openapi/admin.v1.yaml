@@ -1286,6 +1286,8 @@ paths:
     /api/v1/admin/ai/approvals/{public_id}:
         get:
             $ref: "./admin/paths/ai/approvals-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/ai/approvals/{public_id}/approve:
         post:
             $ref: "./admin/paths/ai/approvals-id-approve.post.yaml"
@@ -1308,6 +1310,8 @@ paths:
     /api/v1/admin/mcp/plans/{public_id}:
         get:
             $ref: "./admin/paths/mcp/plans-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/mcp/plans/{public_id}/claim:
         post:
             $ref: "./admin/paths/mcp/plans-id-claim.post.yaml"
@@ -1320,14 +1324,20 @@ paths:
     /api/v1/admin/mcp/jobs/product-exports/{id}:
         get:
             $ref: "./admin/paths/mcp/jobs-product-exports-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/mcp/drafts/design:
         get:
             $ref: "./admin/paths/mcp/drafts-design.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
         put:
             $ref: "./admin/paths/mcp/drafts-design.put.yaml"
     /api/v1/admin/mcp/drafts/pages/{id}:
         get:
             $ref: "./admin/paths/mcp/drafts-pages-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
         put:
             $ref: "./admin/paths/mcp/drafts-pages-id.put.yaml"
     /api/v1/admin/mcp/drafts/posts/{id}:
