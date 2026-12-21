@@ -17,6 +17,7 @@ import {
     csatChangeableUntil,
     type SupportAgent,
     type SupportPerson,
+    shopSeesEvent,
     toAdminEvent,
     toAdminMessage,
     toAdminTicket,
@@ -251,7 +252,7 @@ export async function ticketDetail(ticket: SupportTicket, viewer: SupportViewer)
                     .map((r) => ({ user_id: r.userId, name: names.get(r.userId) ?? null })),
             });
         }),
-        events: events.map((event) =>
+        events: events.filter(shopSeesEvent).map((event) =>
             toAdminEvent(event, {
                 member:
                     event.actorKind === "member" ? person(event.actorId === null ? null : Number(event.actorId), names) : null,

@@ -5,7 +5,15 @@ import type SupportTicketAttachment from "#models/support_ticket_attachment";
 import type SupportTicketEvent from "#models/support_ticket_event";
 import type SupportTicketMessage from "#models/support_ticket_message";
 import type { ResolvedRef } from "#services/support/linked_refs";
-import { CSAT_SCORES, isOurTurn, shopStatusOf, type ShopStatus, SUPPORT_LIMITS } from "#services/support/ticket_rules";
+import {
+    CSAT_SCORES,
+    isOurTurn,
+    shopStatusOf,
+    type ShopStatus,
+    SUPPORT_LIMITS,
+    TICKET_STATUSES,
+    type TicketStatus,
+} from "#services/support/ticket_rules";
 
 /**
  * Raayti Support payloads for the shop (`docs/support.md` §5, the `forAdmin` shape). Plain functions
@@ -197,6 +205,24 @@ function scalarOrList(value: unknown): unknown {
     return null;
 }
 
+/** An internal status as the shop's label; anything else unchanged. */
+function shopStatusValue(value: unknown): unknown {
+    return typeof value === "string" && (TICKET_STATUSES as readonly string[]).includes(value)
+        ? shopStatusOf(value as TicketStatus)
+        : value;
+}
+
+/**
+ * Whether the shop sees an event: a status change shows only when the shop's label moves (new → open
+ * is «در صف پشتیبانی» on both sides, so it is noise to the shop).
+ */
+export function shopSeesEvent(event: SupportTicketEvent): boolean {
+    if (event.kind !== "status") return true;
+    const from = shopStatusValue(scalarOrList(event.fromValue));
+    const to = shopStatusValue(scalarOrList(event.toValue));
+    return from === null || from !== to;
+}
+
 export function toAdminEvent(
     event: SupportTicketEvent,
     extras: { member: SupportPerson | null; agent: SupportAgent | null },
@@ -207,8 +233,8 @@ export function toAdminEvent(
     return {
         id: Number(event.id),
         kind: event.kind,
-        from: scalarOrList(event.fromValue),
-        to: scalarOrList(event.toValue),
+        from: event.kind === "status" ? shopStatusValue(scalarOrList(event.fromValue)) : scalarOrList(event.fromValue),
+        to: event.kind === "status" ? shopStatusValue(scalarOrList(event.toValue)) : scalarOrList(event.toValue),
         actor_kind: event.actorKind,
         member: event.actorKind === "member" ? extras.member : null,
         agent: event.actorKind === "operator" ? extras.agent : null,

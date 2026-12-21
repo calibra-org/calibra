@@ -4,6 +4,7 @@ import { sanitizeContext } from "#services/support/context_capture";
 import { dedupeRefs, parseRef, storedRefs } from "#services/support/linked_refs";
 import { persianDigits, smsReleaseAt, supportSmsText } from "#services/support/ticket_notifier";
 import { inferTopic, normalizeRoute, rankSnippets, routeMatches } from "#services/support/topic_inference";
+import { shopSeesEvent, toAdminEvent } from "#transformers/support_ticket_transformer";
 
 /**
  * The pure helpers behind the shop-side support API (`docs/support.md` §2, §5): topic inference and
@@ -128,5 +129,27 @@ test.group("Support SMS", () => {
         const held = smsReleaseAt(new Date("2026-12-01T20:00:00Z"), false);
         assert.instanceOf(held, Date);
         assert.equal(held!.toISOString(), "2026-12-02T04:30:00.000Z");
+    });
+});
+
+test.group("Support events as the shop sees them", () => {
+    const event = (kind: string, from: unknown, to: unknown) =>
+        ({ id: 1, kind, fromValue: from, toValue: to, actorKind: "operator", payload: {}, createdAt: null }) as never;
+    const extras = { member: null, agent: null };
+
+    test("a status change shows only when the shop's label moves", ({ assert }) => {
+        assert.isFalse(shopSeesEvent(event("status", "new", "open")));
+        assert.isFalse(shopSeesEvent(event("status", "open", "new")));
+        assert.isTrue(shopSeesEvent(event("status", "open", "awaiting_customer")));
+        assert.isTrue(shopSeesEvent(event("status", null, "new")));
+        assert.isTrue(shopSeesEvent(event("priority", "normal", "normal")));
+    });
+
+    test("status values reach the shop as its own labels, never the internal ones", ({ assert }) => {
+        const shown = toAdminEvent(event("status", "open", "awaiting_customer"), extras);
+        assert.equal(shown.from, "awaiting_support");
+        assert.equal(shown.to, "awaiting_you");
+        assert.equal(toAdminEvent(event("status", "awaiting_customer", "on_hold"), extras).to, "in_progress");
+        assert.equal(toAdminEvent(event("priority", "normal", "urgent"), extras).to, "urgent");
     });
 });
