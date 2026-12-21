@@ -6,9 +6,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
-import { PageHeader } from "#/components/PageHeader";
 import { LeaveGuardBoundary, useLeaveGuardController } from "#/components/record/leave-guard";
+import { NextStepCallout } from "#/components/record/next-step";
+import { RecordCard } from "#/components/record/record-card";
+import { RecordPage } from "#/components/record/record-page";
 import { RecordPageSkeleton } from "#/components/record/record-skeleton";
+import { SettingRow, SettingRowGroup } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Kbd } from "#/components/ui/kbd";
@@ -16,7 +19,7 @@ import { LazySupportEditor, type SupportEditorHandle } from "#/components/ui/laz
 import { Spinner } from "#/components/ui/spinner";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
-import { AlertTriangle, Camera, Clock, List, Paperclip, PenLine } from "#/icons";
+import { AlertTriangle, Camera, Check, Clock, List, Paperclip, PenLine, Send } from "#/icons";
 import { usePathname, useRouter } from "#/lib/i18n/navigation";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import { recentFailedRequests } from "#/lib/queries/query-errors";
@@ -39,10 +42,10 @@ import { captureContext, type ContextKey, type SupportContext, withoutContextKey
 import { clearSupportDraft, readSupportDraft, writeSupportDraft } from "#/lib/support/draft";
 import { parseNewTicketSearch, type SupportEntry } from "#/lib/support/entry";
 import { deriveSubject } from "#/lib/support/subject";
-import { cn } from "#/lib/utils";
 
 import { AttachmentDropArea, AttachmentTray, useAttachmentPickers, useAttachmentQueue } from "../parts/attachments";
 import { ContextChips } from "../parts/context-chips";
+import { HoursCard } from "../parts/hours-card";
 import { type LinkedRef, LinkedRecordsField, useRefLabel } from "../parts/linked-records";
 import { SideRail } from "../parts/side-rail";
 import { ImpactCards, TopicChips, TopicFields, TopicSourceHint } from "../parts/start-fields";
@@ -314,252 +317,267 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
     const replyBy = impactCard?.expected_first_reply_at ?? null;
     const offHours = !meta.hours.open_now && effectiveImpact !== "shop_down";
 
+    const promise =
+        offHours && meta.hours.next_open_at
+            ? { label: t("promise.back"), when: moment(meta.hours.next_open_at) }
+            : replyBy
+              ? { label: t("promise.until"), when: moment(replyBy) }
+              : { label: null, when: t("footer.soon") };
+
+    const sendButton = (
+        <Button
+            variant="primary"
+            size="sm"
+            onClick={() => void submit()}
+            disabled={busy}
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+        >
+            {create.isPending ? <Spinner size="xs" /> : <Send className="size-4 rtl:-scale-x-100" aria-hidden="true" />}
+            {t("send")}
+            <Kbd keys="Mod+Enter" size="sm" className="max-sm:hidden" />
+        </Button>
+    );
+
+    const suggestions = (
+        <SideRail
+            suggest={suggest.data}
+            loading={suggest.isFetching}
+            typed={typed}
+            onSolved={solved}
+            onAddToTicket={(ticket) => void addToTicket(ticket)}
+            addingTo={addingTo}
+        />
+    );
+
     return (
         <LeaveGuardBoundary guard={guard}>
-            <section className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-                <PageHeader title={t("title")} subtitle={t("subtitle")} back={{ href: backHref, label: t("close") }} />
-                <div>
-                    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_19rem] md:gap-6">
-                        <div className="flex min-w-0 flex-col gap-4">
-                            {incident ? (
-                                <section className="flex flex-col gap-2 rounded-lg border border-warning-border bg-warning-subtle px-3 py-2.5">
-                                    <p className="flex items-start gap-2 font-medium text-ui text-warning">
-                                        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                                        <span>
-                                            {incident.title}
-                                            <span className="ms-2 font-normal text-meta">
-                                                {t(`incident.status.${incident.status}` as never)}
-                                            </span>
-                                        </span>
-                                    </p>
-                                    <p className="ps-6 text-foreground text-ui">
-                                        {incident.latest_update?.body ?? incident.body}
-                                    </p>
-                                    <div className="flex flex-wrap items-center gap-2 ps-6">
-                                        <Button
-                                            size="xs"
-                                            variant="outline"
-                                            disabled={incident.subscribed || subscribe.isPending}
-                                            onClick={() =>
-                                                void subscribe
-                                                    .mutateAsync({ id: incident.id })
-                                                    .then(() =>
-                                                        toast.add({
-                                                            title: t("incident.following"),
-                                                            timeout: 3000,
-                                                            data: { tone: "success" },
-                                                        }),
-                                                    )
-                                                    .catch(() =>
-                                                        toast.add({
-                                                            title: t("errors.generic"),
-                                                            timeout: 3000,
-                                                            data: { tone: "error" },
-                                                        }),
-                                                    )
-                                            }
-                                        >
-                                            {incident.subscribed ? t("incident.subscribed") : t("incident.follow")}
-                                        </Button>
-                                        <Button size="xs" variant="link" onClick={() => setIncidentHidden(true)}>
-                                            {t("incident.somethingElse")}
-                                        </Button>
-                                    </div>
-                                </section>
-                            ) : null}
-
-                            <section className="flex flex-col gap-2">
-                                <div className="flex items-end justify-between gap-2">
-                                    <label htmlFor="support-new-body" className="font-semibold text-heading">
-                                        {t("body.label")}
-                                    </label>
-                                    <Button
-                                        size="xs"
-                                        variant="ghost"
-                                        onClick={() =>
-                                            setBody((current) =>
-                                                current.trim().length === 0
-                                                    ? t("body.template")
-                                                    : `${current.trimEnd()}\n\n${t("body.template")}`,
-                                            )
-                                        }
-                                    >
-                                        <List className="size-3.5" aria-hidden="true" />
-                                        {t("body.templateChip")}
-                                    </Button>
-                                </div>
-                                <AttachmentDropArea queue={queue} className="rounded-lg">
-                                    <LazySupportEditor
-                                        id="support-new-body"
-                                        handleRef={editorRef}
-                                        value={body}
-                                        onChange={setBody}
-                                        // oxlint-disable-next-line jsx-a11y/no-autofocus -- describe-first: the page opens to write the problem, so the description takes focus
-                                        autoFocus
-                                        label={t("body.label")}
-                                        placeholder={t("body.placeholder")}
-                                        onSubmit={() => void submit()}
-                                        onFiles={queue.add}
-                                        invalid={error !== null && (tooShort || tooLong)}
-                                        describedBy="support-new-body-hint"
-                                    />
-                                </AttachmentDropArea>
-                                <div
-                                    id="support-new-body-hint"
-                                    className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted-foreground"
-                                >
-                                    <span>{t("body.hint")}</span>
-                                    <span className="ms-auto flex items-center gap-1">
-                                        <Button size="xs" variant="ghost" onClick={pickers.chooseFile}>
-                                            <Paperclip className="size-3.5" aria-hidden="true" />
-                                            {t("attach")}
-                                        </Button>
-                                        <Button
-                                            size="xs"
-                                            variant="ghost"
-                                            onClick={pickers.takePhoto}
-                                            className="pointer-fine:hidden"
-                                        >
-                                            <Camera className="size-3.5" aria-hidden="true" />
-                                            {t("camera")}
-                                        </Button>
-                                    </span>
-                                </div>
-                                {pickers.inputs}
-                                <AttachmentTray queue={queue} />
-                                <SubjectLine
-                                    derived={derived}
-                                    value={subject}
-                                    editing={editingSubject}
-                                    max={meta.limits.subject_max ?? 80}
-                                    onEdit={() => {
-                                        setSubject(derived);
-                                        setEditingSubject(true);
-                                    }}
-                                    onChange={setSubject}
-                                    onKeyDown={onKeyDown}
-                                />
-                            </section>
-
-                            <div className="md:hidden">
-                                <SideRail
-                                    suggest={suggest.data}
-                                    loading={suggest.isFetching}
-                                    typed={typed}
-                                    hours={undefined}
-                                    onSolved={solved}
-                                    onAddToTicket={(ticket) => void addToTicket(ticket)}
-                                    addingTo={addingTo}
-                                />
-                            </div>
-
-                            <section className="flex flex-col gap-2">
-                                <h3 className="font-medium text-ui">{t("topic.label")}</h3>
-                                <TopicChips topics={meta.topics} value={topicKey} inferred={inferred} onChange={setChosenTopic} />
-                                <TopicSourceHint source={topicSource} />
-                            </section>
-
-                            <section className="flex flex-col gap-2">
-                                <h3 className="font-medium text-ui">{t("impact.label")}</h3>
-                                <ImpactCards impacts={meta.impacts} value={effectiveImpact} onChange={setImpact} />
-                            </section>
-
-                            {topic && topic.fields.length > 0 ? (
-                                <TopicFields
-                                    topic={topic}
-                                    values={fields}
-                                    onChange={(key, value) => setFields((current) => ({ ...current, [key]: value }))}
-                                    domainHint={shopInfo?.storefrontUrl ? new URL(shopInfo.storefrontUrl).host : null}
-                                />
-                            ) : null}
-
-                            <section className="flex flex-col gap-2">
-                                <h3 className="font-medium text-ui">{t("refs.label")}</h3>
-                                <LinkedRecordsField
-                                    value={shownRefs}
-                                    onChange={setRefs}
-                                    max={meta.limits.linked_refs_max ?? 10}
-                                />
-                            </section>
-
-                            <ContextChips context={context} onRemove={removeContext} />
-
-                            <section className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border">
-                                <SwitchRow
-                                    id="support-new-shared"
-                                    checked={shared}
-                                    onChange={setShared}
-                                    label={t("shared.label")}
-                                    description={t("shared.description")}
-                                />
-                                <SwitchRow
-                                    id="support-new-access"
-                                    checked={access}
-                                    onChange={setAccess}
-                                    label={t("access.label")}
-                                    description={t("access.description", { hours: meta.limits.access_grant_hours ?? 72 })}
-                                />
-                            </section>
-                        </div>
-
-                        <div className="hidden md:block">
-                            <div className="sticky top-4 flex flex-col gap-3">
-                                <SideRail
-                                    suggest={suggest.data}
-                                    loading={suggest.isFetching}
-                                    typed={typed}
-                                    hours={meta.hours}
-                                    onSolved={solved}
-                                    onAddToTicket={(ticket) => void addToTicket(ticket)}
-                                    addingTo={addingTo}
-                                />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/** Sticks to the foot of the scrolling page, so «ارسال» is always in reach. */}
-                <footer className="sticky -bottom-4 z-10 -mx-1 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-card px-4 py-3 md:-bottom-5">
-                    <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
-                        {error ? (
-                            <p role="alert" className="flex items-center gap-1.5 text-danger text-meta">
-                                <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
-                                {error}
-                            </p>
-                        ) : (
-                            <p className="flex items-center gap-1.5 text-meta text-foreground">
-                                <Clock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                <span className="truncate">
-                                    {offHours && meta.hours.next_open_at
-                                        ? t("footer.offHours", { when: moment(meta.hours.next_open_at) })
-                                        : replyBy
-                                          ? t("footer.replyBy", { when: moment(replyBy) })
-                                          : t("footer.soon")}
-                                </span>
-                            </p>
-                        )}
-                        <p className="text-micro text-faint">
-                            {savedAt && body.trim().length > 0 ? t("footer.draftSaved") : t("footer.shortcut")}
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2">
+            <RecordPage
+                archetype="split"
+                header={{
+                    title: t("title"),
+                    subtitle: t("subtitle"),
+                    back: { href: backHref, label: t("close") },
+                    actions: (
                         <Button variant="ghost" size="sm" onClick={() => void close()}>
                             {t("cancel")}
                         </Button>
-                        <Button
-                            variant="primary"
-                            size="sm"
-                            onClick={() => void submit()}
-                            disabled={busy}
-                            aria-keyshortcuts="Control+Enter Meta+Enter"
+                    ),
+                    primaryAction: sendButton,
+                }}
+                banner={
+                    error || incident ? (
+                        <div className="flex flex-col gap-3">
+                            {error ? (
+                                <div role="alert">
+                                    <NextStepCallout tone="danger" title={error} />
+                                </div>
+                            ) : null}
+                            {incident ? (
+                                <NextStepCallout
+                                    tone="warning"
+                                    title={`${incident.title} · ${t(`incident.status.${incident.status}` as never)}`}
+                                    body={incident.latest_update?.body ?? incident.body}
+                                    action={
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <Button
+                                                size="xs"
+                                                variant="outline"
+                                                disabled={incident.subscribed || subscribe.isPending}
+                                                onClick={() =>
+                                                    void subscribe
+                                                        .mutateAsync({ id: incident.id })
+                                                        .then(() =>
+                                                            toast.add({
+                                                                title: t("incident.following"),
+                                                                timeout: 3000,
+                                                                data: { tone: "success" },
+                                                            }),
+                                                        )
+                                                        .catch(() =>
+                                                            toast.add({
+                                                                title: t("errors.generic"),
+                                                                timeout: 3000,
+                                                                data: { tone: "error" },
+                                                            }),
+                                                        )
+                                                }
+                                            >
+                                                {incident.subscribed ? t("incident.subscribed") : t("incident.follow")}
+                                            </Button>
+                                            <Button size="xs" variant="ghost" onClick={() => setIncidentHidden(true)}>
+                                                {t("incident.somethingElse")}
+                                            </Button>
+                                        </div>
+                                    }
+                                />
+                            ) : null}
+                        </div>
+                    ) : undefined
+                }
+                main={
+                    <>
+                        <RecordCard
+                            title={<label htmlFor="support-new-body">{t("body.label")}</label>}
+                            description={t("body.description")}
+                            action={
+                                <Button
+                                    size="xs"
+                                    variant="ghost"
+                                    onClick={() =>
+                                        setBody((current) =>
+                                            current.trim().length === 0
+                                                ? t("body.template")
+                                                : `${current.trimEnd()}\n\n${t("body.template")}`,
+                                        )
+                                    }
+                                >
+                                    <List className="size-3.5" aria-hidden="true" />
+                                    {t("body.templateChip")}
+                                </Button>
+                            }
+                            bodyClassName="gap-3"
                         >
-                            {create.isPending ? <Spinner size="xs" /> : null}
-                            {t("send")}
-                            <Kbd keys="Mod+Enter" size="sm" className="max-sm:hidden" />
-                        </Button>
-                    </div>
-                </footer>
-            </section>
+                            <AttachmentDropArea queue={queue} className="rounded-md">
+                                <LazySupportEditor
+                                    id="support-new-body"
+                                    handleRef={editorRef}
+                                    value={body}
+                                    onChange={setBody}
+                                    // oxlint-disable-next-line jsx-a11y/no-autofocus -- describe-first: the page opens to write the problem, so the description takes focus
+                                    autoFocus
+                                    label={t("body.label")}
+                                    placeholder={t("body.placeholder")}
+                                    onSubmit={() => void submit()}
+                                    onFiles={queue.add}
+                                    invalid={error !== null && (tooShort || tooLong)}
+                                    describedBy="support-new-body-hint"
+                                    toolbarEnd={
+                                        <>
+                                            <Button size="xs" variant="ghost" onClick={pickers.chooseFile}>
+                                                <Paperclip className="size-3.5" aria-hidden="true" />
+                                                {t("attach")}
+                                            </Button>
+                                            <Button
+                                                size="xs"
+                                                variant="ghost"
+                                                onClick={pickers.takePhoto}
+                                                className="pointer-fine:hidden"
+                                            >
+                                                <Camera className="size-3.5" aria-hidden="true" />
+                                                {t("camera")}
+                                            </Button>
+                                        </>
+                                    }
+                                />
+                            </AttachmentDropArea>
+                            <p
+                                id="support-new-body-hint"
+                                className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted-foreground"
+                            >
+                                <span>{t("body.hint")}</span>
+                                {savedAt && body.trim().length > 0 ? (
+                                    <span className="ms-auto inline-flex items-center gap-1 text-faint">
+                                        <Check className="size-3.5" aria-hidden="true" />
+                                        {t("footer.draftSaved")}
+                                    </span>
+                                ) : null}
+                            </p>
+                            {pickers.inputs}
+                            <AttachmentTray queue={queue} />
+                            <SubjectLine
+                                derived={derived}
+                                value={subject}
+                                editing={editingSubject}
+                                max={meta.limits.subject_max ?? 80}
+                                onEdit={() => {
+                                    setSubject(derived);
+                                    setEditingSubject(true);
+                                }}
+                                onChange={setSubject}
+                                onKeyDown={onKeyDown}
+                            />
+                        </RecordCard>
+
+                        <div className="xl:hidden">{suggestions}</div>
+
+                        <RecordCard
+                            title={t("topic.label")}
+                            description={topicSource ? <TopicSourceHint source={topicSource} /> : t("topic.hint")}
+                        >
+                            <TopicChips topics={meta.topics} value={topicKey} inferred={inferred} onChange={setChosenTopic} />
+                            {topic && topic.fields.length > 0 ? (
+                                <div className="border-border-subtle border-t pt-4">
+                                    <TopicFields
+                                        topic={topic}
+                                        values={fields}
+                                        onChange={(key, value) => setFields((current) => ({ ...current, [key]: value }))}
+                                        domainHint={shopInfo?.storefrontUrl ? new URL(shopInfo.storefrontUrl).host : null}
+                                    />
+                                </div>
+                            ) : null}
+                        </RecordCard>
+
+                        <RecordCard title={t("impact.label")} description={t("impact.hint")}>
+                            <ImpactCards impacts={meta.impacts} value={effectiveImpact} onChange={setImpact} />
+                        </RecordCard>
+
+                        <RecordCard title={t("refs.label")} description={t("refs.hint")}>
+                            <LinkedRecordsField value={shownRefs} onChange={setRefs} max={meta.limits.linked_refs_max ?? 10} />
+                            <ContextChips context={context} onRemove={removeContext} />
+                        </RecordCard>
+                    </>
+                }
+                aside={
+                    <>
+                        <RecordCard title={t("promise.title")}>
+                            <div className="flex items-start gap-3">
+                                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-inset text-muted-foreground">
+                                    <Clock className="size-4" aria-hidden="true" />
+                                </span>
+                                <div className="flex min-w-0 flex-col gap-0.5">
+                                    {promise.label ? <p className="text-meta text-muted-foreground">{promise.label}</p> : null}
+                                    <p className="font-semibold text-heading leading-6">{promise.when}</p>
+                                    <p className="text-meta text-muted-foreground">
+                                        {t("promise.basis", { impact: t(`impact.options.${effectiveImpact}` as never) })}
+                                    </p>
+                                </div>
+                            </div>
+                            <HoursCard hours={meta.hours} />
+                        </RecordCard>
+                        <div className="max-xl:hidden">{suggestions}</div>
+                        <RecordCard title={t("sharing.title")}>
+                            <SettingRowGroup>
+                                <SettingRow
+                                    htmlFor="support-new-shared"
+                                    control={
+                                        <Switch
+                                            id="support-new-shared"
+                                            checked={shared}
+                                            onCheckedChange={(next) => setShared(next === true)}
+                                            aria-describedby="support-new-shared-hint"
+                                        />
+                                    }
+                                    label={t("shared.label")}
+                                    hint={t("shared.description")}
+                                />
+                                <SettingRow
+                                    htmlFor="support-new-access"
+                                    control={
+                                        <Switch
+                                            id="support-new-access"
+                                            checked={access}
+                                            onCheckedChange={(next) => setAccess(next === true)}
+                                            aria-describedby="support-new-access-hint"
+                                        />
+                                    }
+                                    label={t("access.label")}
+                                    hint={t("access.description", { hours: meta.limits.access_grant_hours ?? 72 })}
+                                />
+                            </SettingRowGroup>
+                        </RecordCard>
+                    </>
+                }
+            />
         </LeaveGuardBoundary>
     );
 }
@@ -614,29 +632,5 @@ function SubjectLine({
                 {t("edit")}
             </Button>
         </p>
-    );
-}
-
-function SwitchRow({
-    id,
-    checked,
-    onChange,
-    label,
-    description,
-}: {
-    id: string;
-    checked: boolean;
-    onChange: (value: boolean) => void;
-    label: string;
-    description: string;
-}) {
-    return (
-        <div className={cn("flex items-start gap-3 px-3 py-2.5")}>
-            <Switch id={id} checked={checked} onCheckedChange={(next) => onChange(next === true)} className="mt-0.5" />
-            <label htmlFor={id} className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium text-ui">{label}</span>
-                <span className="text-meta text-muted-foreground">{description}</span>
-            </label>
-        </div>
     );
 }

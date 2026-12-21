@@ -11246,9 +11246,10 @@
             "body": {
                 "label": "What's going wrong?",
                 "placeholder": "For example: since this morning, Zarinpal payments fail and customers end up back at the shop.",
-                "hint": "Text copied from ChatGPT or another AI keeps its formatting. Paste or drop images here too.",
+                "hint": "Paste or drop images here; they're added as attachments.",
                 "templateChip": "Bug report template",
-                "template": "What I was doing:\nWhat I expected:\nWhat happened:\nWhen it started:"
+                "template": "What I was doing:\nWhat I expected:\nWhat happened:\nWhen it started:",
+                "description": "What you were doing, what you expected and what happened. Text copied from ChatGPT or another AI keeps its formatting."
             },
             "subject": {
                 "label": "Subject",
@@ -11262,7 +11263,8 @@
                     "keywords": "Guessed from your description.",
                     "both": "Guessed from your description and page.",
                     "entry": "From where you started the report."
-                }
+                },
+                "hint": "Pick a topic; we also guess it from your text."
             },
             "impact": {
                 "label": "How much does it affect you?",
@@ -11273,7 +11275,8 @@
                     "feature_broken": "Something doesn't work",
                     "workaround": "I have a workaround",
                     "question": "Question or request"
-                }
+                },
+                "hint": "This sets the ticket's priority and reply time."
             },
             "fields": {
                 "gatewayPlaceholder": "Choose a gateway",
@@ -11281,7 +11284,8 @@
                 "orderPlaceholder": "Order number"
             },
             "refs": {
-                "label": "Related records"
+                "label": "Related records",
+                "hint": "An order, product or any record the problem is about. Optional."
             },
             "context": {
                 "title": "Details sent with the ticket",
@@ -11359,6 +11363,15 @@
                 "undo": "Undo send ({seconds})",
                 "undone": "Sending cancelled.",
                 "undoTooLate": "Too late to cancel; the team already has it."
+            },
+            "promise": {
+                "title": "Reply time",
+                "until": "We'll reply by",
+                "back": "We're outside working hours; back",
+                "basis": "For the impact “{impact}”"
+            },
+            "sharing": {
+                "title": "Sharing and access"
             }
         },
         "list": {

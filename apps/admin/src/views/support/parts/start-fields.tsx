@@ -77,17 +77,25 @@ export function TopicChips({
     );
 }
 
-/** The topic line under the chips: where the guess came from, so the member knows it is a guess. */
+/** Where the topic guess came from (the topic card's description), so the member knows it is a guess. */
 export function TopicSourceHint({ source }: { source: "route" | "keywords" | "both" | "entry" | null }) {
     const t = useTranslations("Support.new.topic");
     if (source === null) return null;
     return (
-        <p className="flex items-center gap-1 text-meta text-muted-foreground">
-            <Sparkles className="size-3.5" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1">
+            <Sparkles className="size-3.5 text-link" aria-hidden="true" />
             {t(`source.${source}`)}
-        </p>
+        </span>
     );
 }
+
+/** How bad each impact is, as the dot before its name (danger → none). */
+const IMPACT_DOT: Record<SupportImpact, string> = {
+    shop_down: "bg-danger-dot",
+    feature_broken: "bg-warning-dot",
+    workaround: "bg-info-dot",
+    question: "bg-control",
+};
 
 /** The four impact cards; each names the first-reply target this plan gets for it. */
 export function ImpactCards({
@@ -119,9 +127,15 @@ export function ImpactCards({
                 return (
                     <RadioCard key={card.impact} value={card.impact} className="items-start py-2.5">
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="font-medium text-ui">{t(`options.${card.impact}`)}</span>
+                            <span className="flex items-center gap-1.5 font-medium text-ui">
+                                <span
+                                    aria-hidden="true"
+                                    className={cn("size-1.5 shrink-0 rounded-full", IMPACT_DOT[card.impact])}
+                                />
+                                {t(`options.${card.impact}`)}
+                            </span>
                             {target ? (
-                                <span className="text-meta text-muted-foreground">
+                                <span className="ps-3 text-meta text-muted-foreground">
                                     {target}
                                     {card.expected_first_reply_at ? ` · ${moment(card.expected_first_reply_at)}` : ""}
                                 </span>
