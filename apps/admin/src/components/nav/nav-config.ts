@@ -104,7 +104,14 @@ export interface NavGroup {
 /** The two links above the groups. */
 export const NAV_TOP: readonly NavTopLink[] = [
     { id: "dashboard", href: routes.dashboard.generate(), labelKey: "dashboard", icon: LayoutDashboard },
-    { id: "analytics", href: routes.analytics.overview.generate(), labelKey: "analytics", icon: BarChart3 },
+    /** Opens on the order map, the first report tab (owner, 2026-12-21); lit on every report. */
+    {
+        id: "analytics",
+        href: routes.analytics.map.generate(),
+        match: [routes.analytics.overview.generate()],
+        labelKey: "analytics",
+        icon: BarChart3,
+    },
 ];
 
 /**
