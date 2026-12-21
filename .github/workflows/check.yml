@@ -70,7 +70,7 @@ jobs:
             - name: Build the tested apps' workspace dependencies
               # Some workspace packages (e.g. @raayti/links) are imported from their built dist/.
               run: pnpm --filter "@raayti/admin^..." --filter "@raayti/spin^..." run build
-            - run: pnpm --filter @raayti/sdk --filter @raayti/admin --filter @raayti/spin --filter @raayti/marketing run test
+            - run: pnpm --filter @raayti/sdk --filter @raayti/admin --filter @raayti/spin --filter @raayti/marketing --filter @raayti/invoicing --filter @raayti/links --filter @raayti/composer run test
 
     test-api:
         runs-on: ubuntu-latest
