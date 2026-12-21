@@ -392,6 +392,17 @@ export function useSubscribeIncident() {
     });
 }
 
+/** Undo «خبرم کنید»: stop following an incident. */
+export function useUnsubscribeIncident() {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const queryClient = useQueryClient();
+    return useMutation<unknown, Error, { id: number }>({
+        mutationFn: ({ id }) => apiMutate("DELETE", `support/incidents/${id}/subscribe`, { shop, locale }),
+        onSuccess: () => void queryClient.invalidateQueries({ queryKey: [...ROOT, "meta"] }),
+    });
+}
+
 /** One pending upload with progress; the ticket or reply claims it by id. */
 export function useUploadSupportAttachment() {
     const locale = useLocale() as Locale;

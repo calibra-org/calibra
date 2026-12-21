@@ -11279,7 +11279,8 @@
                 "confirm": "This alerts the on-call team at once; only for a complete outage.",
                 "incident": "An incident is under way: “{title}”. If this is your problem, just follow it.",
                 "follow": "Follow the incident",
-                "subscribed": "Following"
+                "subscribed": "Following",
+                "unfollow": "Unfollow"
             },
             "extras": {
                 "label": "Attached information",
@@ -11325,6 +11326,8 @@
                 "follow": "Notify me",
                 "subscribed": "We'll notify you",
                 "following": "We'll let you know when the status changes.",
+                "unfollow": "Unfollow",
+                "unfollowed": "You won't get updates anymore.",
                 "somethingElse": "My problem is something else",
                 "status": {
                     "investigating": "Investigating",

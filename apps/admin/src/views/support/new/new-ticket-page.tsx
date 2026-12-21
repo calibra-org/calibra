@@ -34,6 +34,7 @@ import {
     useAddToSupportTicket,
     useCreateSupportTicket,
     useSubscribeIncident,
+    useUnsubscribeIncident,
     useSupportDeflect,
     useSupportMeta,
     useSupportSuggest,
@@ -230,6 +231,7 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
     const addTo = useAddToSupportTicket();
     const deflect = useSupportDeflect();
     const subscribe = useSubscribeIncident();
+    const unsubscribe = useUnsubscribeIncident();
 
     /** The checks both «ارسال» and «افزودن به همان تیکت» run first; an error string, or null to go on. */
     const blocked = (): string | null => {
@@ -306,10 +308,17 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
         leaveNow();
     };
 
-    const follow = (id: number) =>
-        void subscribe
+    /** «خبرم کنید» toggles: following again stops it. */
+    const follow = (id: number, subscribed: boolean) =>
+        void (subscribed ? unsubscribe : subscribe)
             .mutateAsync({ id })
-            .then(() => toast.add({ title: t("incident.following"), timeout: 3000, data: { tone: "success" } }))
+            .then(() =>
+                toast.add({
+                    title: t(subscribed ? "incident.unfollowed" : "incident.following"),
+                    timeout: 3000,
+                    data: { tone: "success" },
+                }),
+            )
             .catch(() => toast.add({ title: t("errors.generic"), timeout: 3000, data: { tone: "error" } }));
 
     if (sent !== null) {
@@ -382,8 +391,8 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
                             {incident ? (
                                 <IncidentBanner
                                     incident={incident}
-                                    following={subscribe.isPending}
-                                    onFollow={() => follow(incident.id)}
+                                    following={subscribe.isPending || unsubscribe.isPending}
+                                    onFollow={() => follow(incident.id, incident.subscribed)}
                                     onHide={() => setIncidentHidden(true)}
                                 />
                             ) : null}
@@ -507,8 +516,8 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
                                     checked={emergency}
                                     onChange={setEmergency}
                                     incident={activeIncident}
-                                    following={subscribe.isPending}
-                                    onFollow={() => activeIncident && follow(activeIncident.id)}
+                                    following={subscribe.isPending || unsubscribe.isPending}
+                                    onFollow={() => activeIncident && follow(activeIncident.id, activeIncident.subscribed)}
                                 />
                             ) : null}
 
@@ -671,12 +680,65 @@ function EmergencyRow({
             {checked && incident ? (
                 <div className="ms-7 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-inset px-3 py-2 text-meta">
                     <span className="min-w-0 flex-1">{t("incident", { title: incident.title })}</span>
-                    <Button size="xs" variant="outline" disabled={incident.subscribed || following} onClick={onFollow}>
-                        {incident.subscribed ? t("subscribed") : t("follow")}
-                    </Button>
+                    <FollowButton
+                        subscribed={incident.subscribed}
+                        pending={following}
+                        onClick={onFollow}
+                        label={t("follow")}
+                        subscribedLabel={t("subscribed")}
+                        unfollowLabel={t("unfollow")}
+                    />
                 </div>
             ) : null}
         </div>
+    );
+}
+
+/**
+ * Follow / unfollow an incident in one button. Once following it reads «✓ خبرتان می‌کنیم»; hover or
+ * focus turns it into «لغو پیگیری» (the GitHub "Following → Unfollow" pattern), and a click stops it.
+ */
+function FollowButton({
+    subscribed,
+    pending,
+    onClick,
+    label,
+    subscribedLabel,
+    unfollowLabel,
+}: {
+    subscribed: boolean;
+    pending: boolean;
+    onClick: () => void;
+    label: string;
+    subscribedLabel: string;
+    unfollowLabel: string;
+}) {
+    if (!subscribed) {
+        return (
+            <Button size="xs" variant="outline" disabled={pending} onClick={onClick}>
+                {label}
+            </Button>
+        );
+    }
+    return (
+        <Button
+            size="xs"
+            variant="ghost"
+            disabled={pending}
+            onClick={onClick}
+            aria-label={unfollowLabel}
+            title={unfollowLabel}
+            className="group/follow hover:text-danger focus-visible:text-danger"
+        >
+            <span className="inline-flex items-center gap-1 group-hover/follow:hidden group-focus-visible/follow:hidden">
+                <Check className="size-3.5" aria-hidden="true" />
+                {subscribedLabel}
+            </span>
+            <span className="hidden items-center gap-1 group-hover/follow:inline-flex group-focus-visible/follow:inline-flex">
+                <X className="size-3.5" aria-hidden="true" />
+                {unfollowLabel}
+            </span>
+        </Button>
     );
 }
 
@@ -706,9 +768,14 @@ function IncidentBanner({
                                 {open ? t("hideDetails") : t("details")}
                             </Button>
                         ) : null}
-                        <Button size="xs" variant="outline" disabled={incident.subscribed || following} onClick={onFollow}>
-                            {incident.subscribed ? t("subscribed") : t("follow")}
-                        </Button>
+                        <FollowButton
+                            subscribed={incident.subscribed}
+                            pending={following}
+                            onClick={onFollow}
+                            label={t("follow")}
+                            subscribedLabel={t("subscribed")}
+                            unfollowLabel={t("unfollow")}
+                        />
                         <IconButton
                             size="xs"
                             variant="ghost"
