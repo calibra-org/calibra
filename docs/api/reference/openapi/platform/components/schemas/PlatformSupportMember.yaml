@@ -5,6 +5,7 @@ required:
     - user_id
     - name
     - role
+    - avatar_url
 properties:
     user_id:
         type: integer
@@ -13,6 +14,11 @@ properties:
             - string
             - 'null'
     role:
+        type:
+            - string
+            - 'null'
+    avatar_url:
+        description: The member's profile photo (64px WebP), or `null` without one.
         type:
             - string
             - 'null'

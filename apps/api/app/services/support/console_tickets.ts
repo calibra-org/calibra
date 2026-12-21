@@ -7,6 +7,7 @@ import SupportTicketAttachment from "#models/support_ticket_attachment";
 import SupportTicketEvent from "#models/support_ticket_event";
 import SupportTicketMessage from "#models/support_ticket_message";
 import SupportTicketParticipant from "#models/support_ticket_participant";
+import { avatarUrls } from "#services/avatar_storage";
 import { ActorDirectory } from "#services/members/actor_directory";
 import { resolveRefs, storedRefs } from "#services/support/linked_refs";
 import { admin } from "#services/support/operator_context";
@@ -232,6 +233,29 @@ export async function operatorNames(
     return out;
 }
 
+/** Operator photos (the 64px rendition) by id; operators without one are left out. */
+export async function operatorPhotos(
+    client: QueryClientContract,
+    ids: Array<number | null | undefined>,
+): Promise<Map<number, string>> {
+    const wanted = [...new Set(ids.filter((id): id is number => typeof id === "number" && id > 0))];
+    const out = new Map<number, string>();
+    if (wanted.length === 0) return out;
+    const rows = (await client
+        .from("platform_users")
+        .whereIn("id", wanted)
+        .whereNotNull("avatar")
+        .select("id", "avatar")) as Array<{
+        id: number | string;
+        avatar: unknown;
+    }>;
+    for (const row of rows) {
+        const url = avatarUrls(row.avatar)?.small;
+        if (url) out.set(Number(row.id), url);
+    }
+    return out;
+}
+
 const num = (value: unknown): number | null => (value === null || value === undefined ? null : Number(value));
 
 /** Shop refs (name, slug, plan key) by tenant id. */
@@ -264,14 +288,26 @@ async function membersOf(
     const out = new Map<number, PlatformSupportMember>();
     if (ids.length === 0) return out;
     const labels = await ActorDirectory.labels(tenantId, ids, client);
-    const roles = (await client.from("users").where("tenant_id", tenantId).whereIn("id", ids).select("id", "role")) as Array<{
+    const roles = (await client
+        .from("users as u")
+        .leftJoin("accounts as a", "a.id", "u.account_id")
+        .where("u.tenant_id", tenantId)
+        .whereIn("u.id", ids)
+        .select("u.id", "u.role", client.raw("coalesce(u.avatar, a.avatar) as avatar"))) as Array<{
         id: number | string;
         role: string;
+        avatar: unknown;
     }>;
-    const roleOf = new Map(roles.map((row) => [Number(row.id), row.role]));
+    const roleOf = new Map(roles.map((row) => [Number(row.id), row]));
     for (const id of ids) {
         const label = labels.get(id);
-        out.set(id, { user_id: id, name: label?.name ?? label?.label ?? null, role: roleOf.get(id) ?? null });
+        const row = roleOf.get(id);
+        out.set(id, {
+            user_id: id,
+            name: label?.name ?? label?.label ?? null,
+            role: row?.role ?? null,
+            avatar_url: row ? (avatarUrls(row.avatar)?.small ?? null) : null,
+        });
     }
     return out;
 }
@@ -298,6 +334,10 @@ export async function consoleRows(tickets: SupportTicket[]): Promise<PlatformSup
         ...tickets.map((t) => num(t.assigneePlatformUserId)),
         ...presences.flat().map((p) => p.platform_user_id),
     ]);
+    const photos = await operatorPhotos(
+        client,
+        tickets.map((t) => num(t.assigneePlatformUserId)),
+    );
     return tickets.map((ticket, index) => {
         const tenantId = Number(ticket.tenantId);
         const assigneeId = num(ticket.assigneePlatformUserId);
@@ -305,7 +345,10 @@ export async function consoleRows(tickets: SupportTicket[]): Promise<PlatformSup
         return toPlatformTicketRow(ticket, {
             shop: shops.get(tenantId) ?? { id: tenantId, name: "", slug: "", plan_key: null },
             requester: requesterId === null ? null : (members.get(`${tenantId}:${requesterId}`) ?? null),
-            assignee: assigneeId === null ? null : { id: assigneeId, name: names.get(assigneeId) ?? "" },
+            assignee:
+                assigneeId === null
+                    ? null
+                    : { id: assigneeId, name: names.get(assigneeId) ?? "", avatar_url: photos.get(assigneeId) ?? null },
             presence: toPresence(presences[index] ?? [], names),
         });
     });
@@ -415,6 +458,10 @@ export async function consoleTicketDetail(ticket: SupportTicket): Promise<Platfo
         ...events.filter((e) => e.actorKind === "operator").map((e) => num(e.actorId)),
         ...presence.map((p) => p.platform_user_id),
     ]);
+    const photos = await operatorPhotos(trx, [
+        num(ticket.assigneePlatformUserId),
+        ...messages.map((m) => num(m.authorPlatformUserId)),
+    ]);
     const shops = await shopRefs(trx, [tenantId]);
     const refs = await resolveRefs(trx, tenantId, storedRefs(ticket.linkedRefs));
 
@@ -466,7 +513,10 @@ export async function consoleTicketDetail(ticket: SupportTicket): Promise<Platfo
     return toPlatformTicket(ticket, {
         shop: shops.get(tenantId) ?? { id: tenantId, name: "", slug: "", plan_key: null },
         requester: requesterId === null ? null : (members.get(requesterId) ?? null),
-        assignee: assigneeId === null ? null : { id: assigneeId, name: names.get(assigneeId) ?? "" },
+        assignee:
+            assigneeId === null
+                ? null
+                : { id: assigneeId, name: names.get(assigneeId) ?? "", avatar_url: photos.get(assigneeId) ?? null },
         presence: toPresence(presence, names),
         refs,
         followup_of: link(num(ticket.followupOfId)),
@@ -478,7 +528,7 @@ export async function consoleTicketDetail(ticket: SupportTicket): Promise<Platfo
             ? { id: Number(feature.id), title: feature.title, status: feature.status, votes_count: Number(feature.votes_count) }
             : null,
         participants: participants.map((p) => ({
-            ...(members.get(Number(p.userId)) ?? { user_id: Number(p.userId), name: null, role: null }),
+            ...(members.get(Number(p.userId)) ?? { user_id: Number(p.userId), name: null, role: null, avatar_url: null }),
             participant_role: p.role,
             last_read_message_id: num(p.lastReadMessageId),
         })),
@@ -486,9 +536,14 @@ export async function consoleTicketDetail(ticket: SupportTicket): Promise<Platfo
             const agentId = num(message.authorPlatformUserId);
             const memberId = num(message.authorUserId);
             const agent: PlatformSupportOperatorRef | null =
-                agentId === null ? null : { id: agentId, name: names.get(agentId) ?? "" };
+                agentId === null
+                    ? null
+                    : { id: agentId, name: names.get(agentId) ?? "", avatar_url: photos.get(agentId) ?? null };
             return toPlatformMessage(message, {
-                member: memberId === null ? null : (members.get(memberId) ?? { user_id: memberId, name: null, role: null }),
+                member:
+                    memberId === null
+                        ? null
+                        : (members.get(memberId) ?? { user_id: memberId, name: null, role: null, avatar_url: null }),
                 agent,
                 attachments: byMessage.get(Number(message.id)) ?? [],
                 mergedFromNumber: sourceNumber.get(Number(message.ticketId)) ?? null,

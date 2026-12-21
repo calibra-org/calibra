@@ -95,13 +95,16 @@ test.group("Platform support tickets", (group) => {
         const list = await client.get(`${BASE}/tickets`).headers(as(owner));
         list.assertStatus(200);
         list.assertAgainstApiSpec();
-        const rows = dataOf<Array<{ id: number; shop: { id: number }; requester: { name: string } | null }>>(list.body());
+        const rows = dataOf<
+            Array<{ id: number; shop: { id: number }; requester: { name: string; avatar_url: string | null } | null }>
+        >(list.body());
         assert.sameMembers(
             rows.map((r) => r.id),
             [a.id, b.id],
         );
         assert.equal(rows[0]!.shop.id, TEST_TENANT_ID);
         assert.equal(rows.find((r) => r.id === a.id)!.requester?.name, "نرگس");
+        assert.isNull(rows.find((r) => r.id === a.id)!.requester?.avatar_url);
 
         const byNumber = await client
             .get(`${BASE}/tickets`)
@@ -230,11 +233,14 @@ test.group("Platform support tickets", (group) => {
             .headers(as(owner))
             .json({ body: "سلام، بررسی شد.", visibility: "public", last_seen_message_id: latest, then_status: "on_hold" });
         sent.assertStatus(201);
-        const detail = dataOf<{ status: string; assignee: { id: number } | null; first_responded_at: string | null }>(
-            sent.body(),
-        );
+        const detail = dataOf<{
+            status: string;
+            assignee: { id: number; avatar_url: string | null } | null;
+            first_responded_at: string | null;
+        }>(sent.body());
         assert.equal(detail.status, "on_hold");
         assert.equal(detail.assignee?.id, ownerId);
+        assert.isNull(detail.assignee?.avatar_url);
         assert.isString(detail.first_responded_at);
 
         const shopView = await client.get(`${SHOP}/tickets/${ticket.id}`).loginAs(member);

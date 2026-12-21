@@ -4,8 +4,14 @@ type: object
 required:
     - id
     - name
+    - avatar_url
 properties:
     id:
         type: integer
     name:
         type: string
+    avatar_url:
+        description: The operator's profile photo (64px WebP), or `null` without one.
+        type:
+            - string
+            - 'null'

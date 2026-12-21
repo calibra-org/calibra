@@ -67,11 +67,15 @@ export interface PlatformSupportMember {
     user_id: number;
     name: string | null;
     role: string | null;
+    /** The member's profile photo (64px WebP), or `null`. */
+    avatar_url: string | null;
 }
 
 export interface PlatformSupportOperatorRef {
     id: number;
     name: string;
+    /** The operator's profile photo (64px WebP), or `null`. */
+    avatar_url: string | null;
 }
 
 export interface PlatformSupportPresence {
