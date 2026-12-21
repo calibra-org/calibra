@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { buildComposeOptions } from "../core/compose-assembly";
 import { SPIN_ENV_HEADER_MARKER } from "../core/env-render";
 import { printHandoffCard } from "../core/handoff";
-import { ensureMarketingPort, ensureMcpPort, loadOrInitLocalMeta } from "../core/meta";
+import { enablePdf, ensureMarketingPort, ensureMcpPort, loadOrInitLocalMeta } from "../core/meta";
 import { runPipeline } from "../core/pipeline";
 import { pipelineSteps } from "../core/pipeline-steps";
 import { LOCAL_SLUG } from "../core/slug";
@@ -27,7 +27,13 @@ const LEGACY_ENV_MARKERS = [
  * operators who want everything running locally, and for agents on a branch they're already on.
  * The slug is fixed to `local`, so one machine has at most one in-place spin.
  */
-async function localStart(opts: { web?: boolean; full?: boolean; withMarketing?: boolean; withMcp?: boolean }): Promise<void> {
+async function localStart(opts: {
+    web?: boolean;
+    full?: boolean;
+    withMarketing?: boolean;
+    withMcp?: boolean;
+    withPdf?: boolean;
+}): Promise<void> {
     const meta = await loadOrInitLocalMeta(opts.full ? { profile: "full" } : {});
 
     /** Guard: refuse to clobber an `apps/api/.env` that spin didn't generate. */
@@ -49,6 +55,7 @@ async function localStart(opts: { web?: boolean; full?: boolean; withMarketing?:
     if (withMarketing) await ensureMarketingPort(meta);
     const withMcp = Boolean(opts.withMcp);
     if (withMcp) await ensureMcpPort(meta);
+    if (opts.withPdf) await enablePdf(meta);
     printStartHeader(meta, "in-place (no worktree, no branch)");
     await runPipeline(pipelineSteps(), {
         meta,
@@ -70,6 +77,7 @@ export function registerLocal(program: Command): void {
         .option("--with-web", "no-op: the storefront starts by default (kept for old scripts)")
         .option("--with-marketing", "also run the raayti.com marketing site (next dev, off by default)")
         .option("--with-mcp", "also run the MCP server for AI apps (apps/mcp, off by default)")
+        .option("--with-pdf", "also run the PDF service for sales invoices (Gotenberg; stays on for this spin)")
         .option("--full", "also run observability + error tracking (default: lite)")
         .option("--purge", "on stop: also drop docker volumes")
         .option("--json", "on status/doctor: machine-readable output")
@@ -82,6 +90,7 @@ export function registerLocal(program: Command): void {
                     full?: boolean;
                     withMarketing?: boolean;
                     withMcp?: boolean;
+                    withPdf?: boolean;
                     purge?: boolean;
                     json?: boolean;
                 },

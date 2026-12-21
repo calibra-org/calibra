@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { ensureSharedCaddyCa } from "./caddy-ca";
-import { DB_ROLES, DEMO_TENANTS, MINIO, servicesForProfile, type ServiceDef } from "./catalog";
+import { DB_ROLES, DEMO_TENANTS, MINIO, servicesForSpin, type ServiceDef } from "./catalog";
 import type { SpinMeta } from "./meta";
 import { apiNdjsonLogFile, spinLogDir } from "./paths";
 import { effectivePort, requirePort } from "./ports";
@@ -162,6 +162,11 @@ function mcpApiEnv(meta: SpinMeta): string[] {
     ];
 }
 
+/** Where the api finds the PDF service. Without it the api answers that PDFs are unavailable. */
+function pdfApiEnv(meta: SpinMeta): string[] {
+    return meta.withPdf ? [`GOTENBERG_URL=http://${HOST_LOOPBACK}:${requirePort(meta, "gotenberg")}`] : [];
+}
+
 /** Render `apps/api/.env`. */
 export function renderApiEnv(meta: SpinMeta): string {
     const meiliPort = requirePort(meta, "meilisearch");
@@ -213,6 +218,7 @@ export function renderApiEnv(meta: SpinMeta): string {
         `STOREFRONT_INTERNAL_URL=http://localhost:${meta.ports.web}`,
         `STOREFRONT_REVALIDATE_SECRET=${storefrontRevalidateSecret(meta)}`,
         ...mcpApiEnv(meta),
+        ...pdfApiEnv(meta),
         ...mediaStorageEnv(meta),
         ...observabilityEnv(meta),
         `SPIN_API_LOG_PATH=${apiNdjsonLogFile(meta.worktreePath)}`,
@@ -357,9 +363,14 @@ function requireSecret(meta: SpinMeta, key: "appKey" | "meiliMasterKey" | "glitc
     return value;
 }
 
+/** Write the api's `.env` alone, for a change no other app reads. */
+export async function writeApiEnv(meta: SpinMeta): Promise<void> {
+    await writeFile(join(meta.worktreePath, "apps/api/.env"), renderApiEnv(meta));
+}
+
 /** Write every per-spin `.env` file into the worktree. */
 export async function renderEnvFiles(meta: SpinMeta): Promise<void> {
-    await writeFile(join(meta.worktreePath, "apps/api/.env"), renderApiEnv(meta));
+    await writeApiEnv(meta);
     await writeFile(join(meta.worktreePath, "apps/admin/.env.local"), renderAdminEnv(meta));
     await writeFile(join(meta.worktreePath, "apps/web/.env.local"), renderWebEnv(meta));
     const platformEnv = renderPlatformEnv(meta);
@@ -468,7 +479,7 @@ export function renderCaddyfile(meta: SpinMeta): string {
         "",
     ].join("\n");
 
-    const blocks = servicesForProfile(meta.profile).flatMap((service) => serviceCaddyBlocks(meta, service));
+    const blocks = servicesForSpin(meta).flatMap((service) => serviceCaddyBlocks(meta, service));
     return `${global}\n${blocks.join("\n")}`;
 }
 

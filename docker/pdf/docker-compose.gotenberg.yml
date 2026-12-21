@@ -1,0 +1,40 @@
+# The PDF service of a spin that opted in (`--with-pdf`): Gotenberg turns the sales-invoice HTML the
+# api uploads into a PDF (`docs/invoices.md` §8). Same image and flags as production
+# (`deploy/compose.yaml`); keep the two in step. The api runs on the host, so the port is published,
+# on loopback only: anyone who can reach it can make it render.
+#
+# Chromium starts with the first render and then holds 150–450 MB, which is why it is opt-in.
+
+services:
+    gotenberg:
+        image: gotenberg/gotenberg:8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:${GOTENBERG_PORT}:3000"
+        command:
+            - gotenberg
+            - --api-timeout=30s
+            - --api-disable-health-check-logging=true
+            - --api-disable-download-from=true
+            - --log-format=json
+            - --chromium-restart-after=50
+            - --chromium-max-queue-size=4
+            - --chromium-auto-start=false
+            - --chromium-allow-list=^file:///tmp/.*
+            - --chromium-disable-javascript=true
+            - --libreoffice-disable-routes=true
+            - --webhook-disable=true
+        environment:
+            # The root is read-only: without these Chromium cannot create its crash database and never starts.
+            XDG_CONFIG_HOME: /tmp/.config
+            XDG_CACHE_HOME: /tmp/.cache
+        mem_limit: 512m
+        read_only: true
+        tmpfs: ["/tmp:size=256m"]
+        cap_drop: [ALL]
+        security_opt: ["no-new-privileges:true"]
+        healthcheck:
+            test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/health"]
+            interval: 15s
+            timeout: 5s
+            retries: 5

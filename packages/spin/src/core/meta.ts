@@ -5,8 +5,17 @@ import { join } from "node:path";
 import { z } from "zod";
 
 import type { SpinProfile } from "./catalog";
+import { pdfComposeFile } from "./compose-assembly";
 import { MAIN_REPO_ROOT, metaPath, STATE_DIR, WORKTREES_DIR } from "./paths";
-import { allocatePorts, claimedPorts, layoutFromBase, NO_BACKFILL_ROLES, pickOverflowPort, type SpinPorts } from "./ports";
+import {
+    allocatePorts,
+    claimedPorts,
+    layoutFromBase,
+    NO_BACKFILL_ROLES,
+    type OVERFLOW_ROLES,
+    pickOverflowPort,
+    type SpinPorts,
+} from "./ports";
 import { backfillSecrets, generateSecrets } from "./secrets";
 import { composeProjectName, LOCAL_SLUG } from "./slug";
 
@@ -46,6 +55,7 @@ const PortsSchema = z
         minio: z.number().optional(),
         marketing: z.number().optional(),
         mcp: z.number().optional(),
+        gotenberg: z.number().optional(),
     })
     .passthrough();
 
@@ -70,6 +80,11 @@ export const MetaSchema = z.object({
      * persisted so teardown/status/compose all agree on which containers belong to the spin.
      */
     profile: z.enum(["lite", "full"]).default("lite"),
+    /**
+     * Whether the spin runs the PDF service (`--with-pdf`). Persisted, unlike the opt-in host apps,
+     * because it is a container: teardown must keep naming its compose file or it would be left behind.
+     */
+    withPdf: z.boolean().optional(),
     /** `--no-tls` clears this. */
     tls: z.boolean().default(true),
     /**
@@ -273,8 +288,22 @@ export async function ensureMcpPort(meta: SpinMeta): Promise<number> {
     return assignOverflowPort(meta, "mcp");
 }
 
+/**
+ * Opts a spin into the PDF service (`--with-pdf`) for good: gives it a port the first time, and stores
+ * both. Refused on a checkout that lacks the service's compose file: remembering a file that is not
+ * there would break every later command, `stop` included.
+ */
+export async function enablePdf(meta: SpinMeta): Promise<void> {
+    if (existsSync(meta.worktreePath) && !existsSync(pdfComposeFile(meta))) {
+        throw new Error(`${pdfComposeFile(meta)} is missing: update the spin's branch, then add --with-pdf again`);
+    }
+    meta.withPdf = true;
+    if (typeof meta.ports.gotenberg === "number") await writeMeta(meta);
+    else await assignOverflowPort(meta, "gotenberg");
+}
+
 /** A free overflow port no spin claims, stored on `meta.ports[role]` and persisted. */
-async function assignOverflowPort(meta: SpinMeta, role: "marketing" | "mcp"): Promise<number> {
+async function assignOverflowPort(meta: SpinMeta, role: "marketing" | (typeof OVERFLOW_ROLES)[number]): Promise<number> {
     const claimed = claimedPorts([...(await listMeta()).filter((other) => other.slug !== meta.slug), meta]);
     const port = await pickOverflowPort(claimed);
     meta.ports[role] = port;

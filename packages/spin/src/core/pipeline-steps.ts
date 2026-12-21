@@ -2,12 +2,18 @@ import { MINIO } from "./catalog";
 import { composeUp } from "./compose";
 import { renderEdgeAndObsConfig, renderEnvFiles } from "./env-render";
 import { ensureInstall, ensureWorkspaceBuild } from "./install";
+import type { SpinMeta } from "./meta";
 import { ensureMigrationsAndSeed } from "./migrate";
 import type { PipelineContext, PipelineStep } from "./pipeline";
 import { requirePort } from "./ports";
 import { waitForCaddyHttp, waitForHttp, waitForPort, waitForPostgresReady } from "./probes";
 import { startHostServers, waitForServersReady } from "./servers";
 import { ensureWorktree, worktreeExists } from "./worktree";
+
+/** Gate on the opt-in PDF service. */
+export async function waitForPdfService(meta: SpinMeta): Promise<void> {
+    await waitForHttp(`http://127.0.0.1:${requirePort(meta, "gotenberg")}/health`, 60_000, "gotenberg");
+}
 
 async function waitForInfraReady(ctx: PipelineContext): Promise<void> {
     const { meta, compose } = ctx;
@@ -23,6 +29,7 @@ async function waitForInfraReady(ctx: PipelineContext): Promise<void> {
      * anonymous GET of a missing key answers 404 (`NoSuchKey`) only once both exist, and 403 before.
      */
     await waitForHttp(`http://localhost:${minioPort}/${MINIO.bucket}/.spin-ready-probe`, 60_000, "minio bucket", [404]);
+    if (meta.withPdf) await waitForPdfService(meta);
     /**
      * Lite spins never start these, and GlitchTip alone can hold a bring-up for three minutes on a
      * cold image — which is most of why lite exists.

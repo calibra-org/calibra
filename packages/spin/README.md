@@ -14,6 +14,7 @@ pnpm spin <slug> --no-web        # skip the storefront (it starts by default)
 pnpm spin <slug> --full          # start with observability + error tracking too
 pnpm spin <slug> --with-marketing   # also run the raayti.com landing (off by default)
 pnpm spin <slug> --with-mcp      # also run the MCP server for AI apps (off by default)
+pnpm spin <slug> --with-pdf      # also run Gotenberg, which prints invoice PDFs (off by default, then remembered)
 pnpm spin upgrade <slug>         # add observability to a running lite spin (keeps data + ports)
 pnpm spin downgrade <slug>       # remove it again, back to lite
 pnpm spin stop <slug>            # stop containers + host processes (volumes survive)
@@ -22,6 +23,8 @@ pnpm spin stop <slug> --purge --remove   # wipe volumes + drop the worktree/bran
 just spin                        # in-place spin against the CURRENT checkout (slug = local)
 just spin --with-marketing       # … plus the marketing site at https://www.local.raayti.localhost:<caddy>
 just spin --with-mcp             # … plus the MCP server at https://mcp.local.raayti.localhost:<caddy>/mcp
+just spin --with-pdf             # … plus the PDF service for sales invoices
+just spin-upgrade --with-pdf     # add only that to a running spin, without restarting anything
 just spin-upgrade                # promote the in-place spin to full
 just spin-downgrade              # drop it back to lite
 just spin-down                   # tear the in-place spin down (--purge to wipe volumes)
@@ -168,6 +171,23 @@ from the spin's app key, so they stay the same across re-renders.
 `mcp` has no slot offset at all (`OVERFLOW_ROLES` in `core/ports.ts`): growing the stride again would
 push the layout past 13xxx. Every spin takes its MCP port from the overflow range the first time it
 opts in, and the meta keeps it.
+
+## PDF service (opt-in)
+
+`--with-pdf` on `local` and `start` also runs [Gotenberg](https://gotenberg.dev), the container that
+prints sales invoices as PDFs (`docs/invoices.md` §8), from `docker/pdf/docker-compose.gotenberg.yml`.
+It is off by default because it is a headless Chromium: a ~700 MB image, then 150 to 450 MB of RAM once
+the first PDF was rendered (capped at 512 MB). Without it the API answers `E_PDF_UNAVAILABLE` and the
+public invoice page hides its PDF button; everything else about invoices works.
+
+`spin upgrade <slug> --with-pdf` adds it to a running spin of either profile and touches nothing else:
+the profile stays, no other container is recreated and no host process restarts. It writes
+`GOTENBERG_URL` to `apps/api/.env`; **restart the API** (the panel's restart button) so it reads it.
+
+Unlike the other opt-ins the choice is remembered (`withPdf` in the meta): it is a container, so
+`spin stop` has to keep naming its compose file. To drop it, stop the spin, set `"withPdf": false` in
+`.claude/spin/<slug>.json` and start again. The port comes from the overflow range, like `mcp`'s, and is
+published on `127.0.0.1` only.
 
 ## Trusting the local CA
 

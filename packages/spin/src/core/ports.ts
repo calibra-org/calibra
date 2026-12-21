@@ -66,11 +66,11 @@ export const ROLES = [
 
 /**
  * Roles that are never part of a slot layout: no offset, no stride change. Each is taken from
- * {@link pickOverflowPort} the first time a spin opts in (`--with-mcp`), then persisted in the meta.
+ * {@link pickOverflowPort} the first time a spin opts in (`--with-mcp`, `--with-pdf`), then persisted in the meta.
  * Growing {@link ROLES} instead would widen every slot past the 13xxx range (41 × 25 > 1000) and move
  * every existing spin's later roles.
  */
-export const OVERFLOW_ROLES = ["mcp"] as const;
+export const OVERFLOW_ROLES = ["mcp", "gotenberg"] as const;
 
 export type PortRole = (typeof ROLES)[number] | (typeof OVERFLOW_ROLES)[number];
 

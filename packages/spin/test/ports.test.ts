@@ -70,7 +70,7 @@ describe("ports layout", () => {
     });
 
     it("keeps the overflow-only roles out of every slot layout", () => {
-        expect([...OVERFLOW_ROLES]).toEqual(["mcp"]);
+        expect([...OVERFLOW_ROLES]).toEqual(["mcp", "gotenberg"]);
         const layout = layoutFromBase(13044) as Record<string, number | undefined>;
         for (const role of OVERFLOW_ROLES) {
             expect((ROLES as readonly string[]).includes(role)).toBe(false);

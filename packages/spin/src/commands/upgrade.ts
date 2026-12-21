@@ -1,12 +1,13 @@
 import type { Command } from "commander";
 
 import { observabilityComposeServices } from "../core/catalog";
-import { composeRemove } from "../core/compose";
+import { composeRemove, composeUp } from "../core/compose";
 import { buildComposeOptions } from "../core/compose-assembly";
+import { writeApiEnv } from "../core/env-render";
 import { printHandoffCard } from "../core/handoff";
-import { ensureMarketingPort, ensureMcpPort, loadMetaOrFail, writeMeta } from "../core/meta";
+import { enablePdf, ensureMarketingPort, ensureMcpPort, loadMetaOrFail, writeMeta } from "../core/meta";
 import { runPipeline } from "../core/pipeline";
-import { pipelineSteps } from "../core/pipeline-steps";
+import { pipelineSteps, waitForPdfService } from "../core/pipeline-steps";
 import { LOCAL_SLUG } from "../core/slug";
 import { log } from "../log";
 
@@ -23,8 +24,14 @@ import { log } from "../log";
  */
 export async function runUpgrade(
     slug: string,
-    opts: { web?: boolean; withMarketing?: boolean; withMcp?: boolean },
+    opts: { web?: boolean; withMarketing?: boolean; withMcp?: boolean; withPdf?: boolean },
 ): Promise<void> {
+    if (opts.withPdf) {
+        if (opts.withMarketing || opts.withMcp) {
+            throw new Error("`--with-pdf` adds the PDF service alone: run the upgrade once with it, once with the other flags");
+        }
+        return addPdfService(slug);
+    }
     const meta = await loadMetaOrFail(slug);
     if (meta.profile === "full") {
         log.skip(`spin ${slug} already runs the full profile`);
@@ -48,6 +55,24 @@ export async function runUpgrade(
         withMcp,
     });
     printHandoffCard(meta, { withWeb: opts.web !== false, withMarketing, withMcp });
+}
+
+/**
+ * `upgrade --with-pdf`: adds the PDF service to a spin of either profile and touches nothing else. The
+ * profile stays, no other container is recreated and no host process restarts, so a spin somebody is
+ * using keeps running; the api reads its new `GOTENBERG_URL` when it is next restarted.
+ */
+async function addPdfService(slug: string): Promise<void> {
+    const meta = await loadMetaOrFail(slug);
+    await enablePdf(meta);
+    log.step(`spin ${slug} — adding the PDF service on :${meta.ports.gotenberg}`);
+    await composeUp(buildComposeOptions(meta), ["gotenberg"]);
+    await waitForPdfService(meta);
+    await writeApiEnv(meta);
+    log.success(`spin ${slug} runs the PDF service`);
+    log.info(
+        "restart the API to use it (the restart button of the spin panel, or the next `pnpm spin`): it reads GOTENBERG_URL at boot",
+    );
 }
 
 /**
@@ -82,7 +107,8 @@ export function registerUpgrade(program: Command): void {
         .option("--with-web", "no-op: the storefront restarts by default (kept for old scripts)")
         .option("--with-marketing", "also run the raayti.com marketing site (next dev, off by default)")
         .option("--with-mcp", "also run the MCP server for AI apps (apps/mcp, off by default)")
-        .action(async (slug: string, opts: { web?: boolean; withMarketing?: boolean; withMcp?: boolean }) => {
+        .option("--with-pdf", "only add the PDF service for sales invoices (Gotenberg); the profile stays as it is")
+        .action(async (slug: string, opts: { web?: boolean; withMarketing?: boolean; withMcp?: boolean; withPdf?: boolean }) => {
             await runUpgrade(slug, opts);
         });
 

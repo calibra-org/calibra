@@ -2,7 +2,7 @@ import type { Command } from "commander";
 
 import { buildComposeOptions } from "../core/compose-assembly";
 import { printHandoffCard } from "../core/handoff";
-import { ensureMarketingPort, ensureMcpPort, loadOrInitMeta, type SpinMeta } from "../core/meta";
+import { enablePdf, ensureMarketingPort, ensureMcpPort, loadOrInitMeta, type SpinMeta } from "../core/meta";
 import { runPipeline } from "../core/pipeline";
 import { pipelineSteps } from "../core/pipeline-steps";
 import { assertSlug } from "../core/slug";
@@ -17,6 +17,8 @@ interface StartOptions {
     withMarketing?: boolean;
     /** `--with-mcp`: also run the MCP server (off by default). */
     withMcp?: boolean;
+    /** `--with-pdf`: also run the PDF service. Remembered: later starts keep it. */
+    withPdf?: boolean;
 }
 
 /** Print the one-line provisioning header (slug, paths, key ports). */
@@ -28,6 +30,7 @@ export function printStartHeader(meta: SpinMeta, mode: string): void {
     log.info(`  ports    api=${meta.ports.api} admin=${meta.ports.admin} db=${meta.ports.db} pgadmin=${meta.ports.pgadmin}`);
     if (typeof meta.ports.marketing === "number") log.info(`           marketing=${meta.ports.marketing}`);
     if (typeof meta.ports.mcp === "number") log.info(`           mcp=${meta.ports.mcp}`);
+    if (meta.withPdf) log.info(`           gotenberg=${meta.ports.gotenberg}`);
 }
 
 /** Bring up (or resume) a worktree spin for `slug`, then print the handoff card. */
@@ -38,6 +41,7 @@ export async function runStart(slug: string, opts: StartOptions): Promise<void> 
     if (withMarketing) await ensureMarketingPort(meta);
     const withMcp = Boolean(opts.withMcp);
     if (withMcp) await ensureMcpPort(meta);
+    if (opts.withPdf) await enablePdf(meta);
     printStartHeader(meta, "worktree spin");
     await runPipeline(pipelineSteps(), {
         meta,
@@ -59,6 +63,7 @@ export function registerStart(program: Command): void {
         .option("--with-web", "no-op: the storefront starts by default (kept for old scripts)")
         .option("--with-marketing", "also run the raayti.com marketing site (next dev, off by default)")
         .option("--with-mcp", "also run the MCP server for AI apps (apps/mcp, off by default)")
+        .option("--with-pdf", "also run the PDF service for sales invoices (Gotenberg; stays on for this spin)")
         .option("--full", "also run observability + error tracking (default: lite)")
         .action(async (slug: string, opts: StartOptions) => {
             await runStart(slug, opts);

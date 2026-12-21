@@ -74,6 +74,12 @@ export interface ServiceDef {
     portRole?: PortRole;
     /** docker-compose service name (container kind only). */
     composeService?: string;
+    /**
+     * A container only spins that asked for it run, in either profile. The value names the `SpinMeta`
+     * switch: `pdf` is `meta.withPdf`. (The opt-in host apps need none: one that was never started
+     * reads "unknown".)
+     */
+    optIn?: "pdf";
     /** Whether the container publishes its host port (vs container-only, reached only via Caddy). */
     published?: boolean;
     caddy?: CaddyRoute;
@@ -352,17 +358,34 @@ export const SERVICES: ServiceDef[] = [
         caddy: { subdomain: "mail", upstream: { service: "mailpit", port: 8025 } },
         health: { kind: "tcp" },
     },
+    {
+        /**
+         * Renders the sales-invoice PDFs (`docs/invoices.md` §8). Opt-in (`--with-pdf`): it runs a
+         * headless Chromium. No Caddy route, because nothing but the api may talk to it.
+         */
+        id: "gotenberg",
+        label: "Gotenberg (PDF)",
+        category: "tooling",
+        kind: "container",
+        composeService: "gotenberg",
+        portRole: "gotenberg",
+        published: true,
+        optIn: "pdf",
+        health: { kind: "http", path: "/health", viaCaddy: false },
+    },
 ];
 
-/** Look up a service definition by id. */
 /**
- * The services a profile actually runs. `lite` drops every `observability` service; the categories
+ * The services a spin actually runs. `lite` drops every `observability` service; the categories
  * in {@link SERVICES} are the single source of truth for that split, so adding an observability
- * service to the catalog automatically keeps it out of lite spins.
+ * service to the catalog automatically keeps it out of lite spins. An `optIn` service is dropped
+ * from both profiles unless the spin's meta asked for it.
  */
-export function servicesForProfile(profile: SpinProfile): ServiceDef[] {
-    if (profile === "full") return SERVICES;
-    return SERVICES.filter((service) => service.category !== "observability");
+export function servicesForSpin(meta: { profile: SpinProfile; withPdf?: boolean }): ServiceDef[] {
+    return SERVICES.filter((service) => {
+        if (service.optIn === "pdf" && !meta.withPdf) return false;
+        return meta.profile === "full" || service.category !== "observability";
+    });
 }
 
 /**
@@ -373,6 +396,7 @@ export function observabilityComposeServices(): string[] {
     return SERVICES.filter((s) => s.category === "observability" && s.composeService).map((s) => s.composeService!);
 }
 
+/** Look up a service definition by id. */
 export function serviceById(id: string): ServiceDef | undefined {
     return SERVICES.find((service) => service.id === id);
 }

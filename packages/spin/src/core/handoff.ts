@@ -61,6 +61,8 @@ export function printHandoffCard(meta: SpinMeta, opts: { withWeb: boolean; withM
         `    s3      ${c.cyan(`http://localhost:${requirePort(meta, "minio")}/${MINIO.bucket}`)} ${c.dim(`(console ${base("storage")} · ${MINIO.user} / ${MINIO.password})`)}`,
     );
     print(`  ${c.bold("data + dev")}`);
+    if (meta.withPdf)
+        print(`    pdf     ${c.cyan(`http://127.0.0.1:${requirePort(meta, "gotenberg")}`)} ${c.dim("(Gotenberg)")}`);
     print(`    mail    ${c.cyan(base("mail"))} ${c.dim(`(smtp localhost:${requirePort(meta, "mailpitSmtp")})`)}`);
     print(`    redis   ${c.cyan(base("redis"))} ${c.dim(`(redis-cli on :${requirePort(meta, "redis")})`)}`);
     print(`    db      ${c.cyan(base("db"))} ${c.dim(`(psql on :${meta.ports.db})`)}`);

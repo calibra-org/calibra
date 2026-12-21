@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { servicesForProfile } from "../src/core/catalog";
+import { servicesForSpin } from "../src/core/catalog";
 import { composeFiles } from "../src/core/compose-assembly";
 import { renderApiEnv } from "../src/core/env-render";
 import type { SpinMeta } from "../src/core/meta";
@@ -43,12 +43,12 @@ describe("spin profiles", () => {
     });
 
     it("drops every observability service from the lite catalog but keeps the datastores", () => {
-        const lite = servicesForProfile("lite").map((s) => s.id);
+        const lite = servicesForSpin(meta()).map((s) => s.id);
         expect(lite).not.toContain("grafana");
         expect(lite).not.toContain("glitchtip");
         expect(lite).not.toContain("prometheus");
         expect(lite).toEqual(expect.arrayContaining(["api", "db", "redis", "meilisearch", "minio", "caddy", "mailpit"]));
-        expect(servicesForProfile("full").length).toBeGreaterThan(lite.length);
+        expect(servicesForSpin(meta({ profile: "full" })).length).toBeGreaterThan(lite.length);
     });
 
     /** A dead OTLP endpoint would make every span export retry against a port with nothing behind it. */

@@ -53,16 +53,22 @@ export function composeEnv(meta: SpinMeta): NodeJS.ProcessEnv {
         MINIO_ROOT_PASSWORD: MINIO.password,
         MEDIA_BUCKET: MINIO.bucket,
         SUPPORT_BUCKET: MINIO.supportBucket,
+        GOTENBERG_PORT: optionalPort(meta, "gotenberg"),
         TEMPO_OTLP_PORT: optionalPort(meta, "tempo"),
         GLITCHTIP_SECRET_KEY: meta.glitchtipSecretKey ?? "",
         GLITCHTIP_DEFAULT_FROM_EMAIL: "ops@raayti.local",
     };
 }
 
+/** The PDF service's compose file, for spins that opted in. */
+export function pdfComposeFile(meta: SpinMeta): string {
+    return join(meta.worktreePath, "docker/pdf/docker-compose.gotenberg.yml");
+}
+
 /**
- * Stacked `-f` flags — the api compose first (the relative-bind base), then caddy + meili, and on a
- * `full` spin the observability + glitchtip stacks on top. compose merges deep, so services extend
- * by name across files.
+ * Stacked `-f` flags — the api compose first (the relative-bind base), then caddy + meili, the PDF
+ * service when the spin opted in, and on a `full` spin the observability + glitchtip stacks on top.
+ * compose merges deep, so services extend by name across files.
  *
  * The file list is also what `compose down` sees, so it must describe every container the spin
  * owns. That is why a downgrade is a stop/start rather than an in-place flag flip: dropping the
@@ -77,6 +83,7 @@ export function composeFiles(meta: SpinMeta): string[] {
         join(obsDir, "docker-compose.caddy.yml"),
         join(obsDir, "docker-compose.meili.yml"),
     ];
+    if (meta.withPdf) files.push(pdfComposeFile(meta));
     if (meta.profile === "full") {
         files.push(join(obsDir, "docker-compose.observability.yml"), join(obsDir, "docker-compose.glitchtip.yml"));
     }

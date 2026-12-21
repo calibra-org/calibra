@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 
-import { DEMO_TENANTS, servicesForProfile, type ServiceDef } from "./catalog";
+import { DEMO_TENANTS, servicesForSpin, type ServiceDef } from "./catalog";
 import { type ComposePsRow, composePs } from "./compose";
 import { buildComposeOptions } from "./compose-assembly";
 import { isPidAlive, readPid, readSpawnManifest } from "./host-process";
@@ -128,7 +128,7 @@ export async function buildSnapshot(meta: SpinMeta): Promise<SandboxSnapshot> {
     for (const row of ps) psByService.set(row.Service, row);
 
     const [services, tenants, queuePid, activity] = await Promise.all([
-        Promise.all(servicesForProfile(meta.profile).map((service) => buildServiceRow(meta, service, psByService))),
+        Promise.all(servicesForSpin(meta).map((service) => buildServiceRow(meta, service, psByService))),
         buildTenantRows(meta),
         readPid(meta.worktreePath, "queue"),
         runActivity(meta.slug),
