@@ -12,7 +12,7 @@ import { refuseBodyFields, refuseChangeForGrant } from "#services/ai/field_refus
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { aggregateForCustomerIds, fetchCounts, forSingleCustomer } from "#services/customer_stats_service";
 import { ACCOUNT_INVITE_TTL_MINUTES, devEchoToken, sendAccountLink, unusablePassword } from "#services/messaging/account_emails";
-import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
+import { ORDER_LISTED_O_SQL, ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import phoneService from "#services/phone_service";
 import { currentTenantId, withTenantTransaction } from "#services/tenant_context";
 import { type AdminCustomersViewQuery, adminCustomersView } from "#table_views/admin/customers";
@@ -108,6 +108,7 @@ export default class AdminCustomersController {
                     .select(db.raw("1"))
                     .from("orders as o")
                     .whereRaw("o.customer_id = customers.id")
+                    .whereRaw(ORDER_LISTED_O_SQL)
                     .whereIn("o.status", PAID_ORDER_STATUSES)
                     .groupBy("o.customer_id")
                     .havingRaw(
@@ -117,6 +118,7 @@ export default class AdminCustomersController {
                                 SELECT COALESCE(SUM(grand_total), 0) AS spend
                                 FROM orders
                                 WHERE status IN (${PAID_ORDER_STATUSES.map(() => "?").join(",")})
+                                  AND ${ORDER_LISTED_SQL}
                                 GROUP BY customer_id
                             ) per_customer
                         ), 0)`,

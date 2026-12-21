@@ -2,7 +2,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import type { QueryClientContract } from "@adonisjs/lucid/types/database";
 
 import { SupportRuleException } from "#exceptions/domain_exceptions";
-import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
+import { ORDER_LISTED_O_SQL, ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import { SUPPORT_LIMITS } from "#services/support/ticket_rules";
 
 /**
@@ -103,7 +103,8 @@ async function labelsOf(
                 .leftJoin("orders as o", "o.id", "a.order_id")
                 .where("a.tenant_id", tenantId)
                 .whereIn("a.id", ids)
-                .select("a.id", client.raw("'#' || o.order_number as label"));
+                /** The payment of an unpaid sales invoice is a real record, but its order has no number to show yet. */
+                .select("a.id", client.raw(`CASE WHEN ${ORDER_LISTED_O_SQL} THEN '#' || o.order_number END as label`));
             break;
         case "domain":
             rows = await client

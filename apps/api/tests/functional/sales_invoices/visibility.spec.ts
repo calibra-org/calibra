@@ -102,6 +102,9 @@ test.group("Unpaid sales invoice orders stay out of sight", (group) => {
         await forEachTenant(async () => {
             const [ref] = await resolveRefs(currentTrx(), TEST_TENANT_ID, [{ kind: "order", id: hidden }]);
             assert.isFalse(ref!.exists);
+            const attempt = await currentTrx().from("payment_attempts").where("order_id", hidden).firstOrFail();
+            const [payment] = await resolveRefs(currentTrx(), TEST_TENANT_ID, [{ kind: "payment", id: Number(attempt.id) }]);
+            assert.deepInclude(payment, { exists: true, label: null });
         }, TEST_TENANT_ID);
 
         await db.from("payment_attempts").where("order_id", hidden).update({ status: "failed" });
