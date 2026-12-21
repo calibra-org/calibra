@@ -15,7 +15,6 @@ import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 import { SettingRow, SettingRowGroup } from "#/components/record/setting-row";
 import { Button, IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
-import { Kbd } from "#/components/ui/kbd";
 import { LazySupportEditor, type SupportEditorHandle } from "#/components/ui/lazy-support-editor";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
@@ -343,16 +342,9 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
         .join(" · ");
 
     const sendButton = (
-        <Button
-            variant="primary"
-            size="sm"
-            onClick={() => void submit()}
-            disabled={busy}
-            aria-keyshortcuts="Control+Enter Meta+Enter"
-        >
+        <Button variant="primary" size="sm" onClick={() => void submit()} disabled={busy}>
             {create.isPending ? <Spinner size="xs" /> : <Send className="size-4 rtl:-scale-x-100" aria-hidden="true" />}
             {t("send")}
-            <Kbd keys="Mod+Enter" size="sm" className="max-sm:hidden" />
         </Button>
     );
 
@@ -451,7 +443,6 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
                                     autoFocus
                                     label={t(`body.${intent}.label`)}
                                     placeholder={t(`body.${intent}.placeholder`)}
-                                    onSubmit={() => void submit()}
                                     onFiles={queue.add}
                                     invalid={error !== null && (tooShort || tooLong)}
                                     maxLength={bodyMax}

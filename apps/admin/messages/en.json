@@ -11516,6 +11516,7 @@
                 "followupHint": "This ticket is closed. A follow-up creates a new ticket linked to this one.",
                 "followupPlaceholder": "What's still not solved?",
                 "sendFollowup": "Send follow-up",
+                "emptyReason": "Write a reply or attach a file first.",
                 "followupCreated": "Follow-up created.",
                 "closedNoFollowup": "This ticket is closed.",
                 "closedNow": "This ticket was just closed. Send a follow-up instead.",
