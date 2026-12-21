@@ -11409,7 +11409,7 @@
             "events": {
                 "someone": "یک عضو",
                 "raayti": "پشتیبانی رایتی",
-                "status": "{actor}: وضعیت «{status}»",
+                "status": "{actor} وضعیت را «{status}» کرد",
                 "statusChanged": "{actor} وضعیت را تغییر داد",
                 "category": "{actor} موضوع را «{topic}» کرد",
                 "updated": "{actor} تیکت را به‌روز کرد",

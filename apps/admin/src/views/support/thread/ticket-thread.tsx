@@ -141,7 +141,8 @@ function TicketRecord({ ticket }: { ticket: SupportTicket }) {
             main={
                 <>
                     <ThreadTimeline ticket={ticket} />
-                    {ticket.can.rate || ticket.csat.face !== null ? (
+                    {ticket.can.rate ||
+                    (ticket.csat.face !== null && (ticket.status === "solved" || ticket.status === "closed")) ? (
                         <CsatCard ticket={ticket} onReplyInstead={() => composerRef.current?.focus()} />
                     ) : null}
                     <ThreadComposer ticket={ticket} textareaRef={composerRef} />

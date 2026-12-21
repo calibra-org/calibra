@@ -260,12 +260,17 @@ function EventLine({ event }: { event: SupportEvent }) {
     const common = useTranslations("Support.common");
     const locale = useLocale() as Locale;
     const meta = useSupportMeta();
-    const actor =
+    const actorName =
         event.actor_kind === "member"
             ? (event.member?.name ?? t("someone"))
             : event.actor_kind === "operator"
               ? (event.agent?.first_name ?? event.agent?.name ?? t("raayti"))
               : t("raayti");
+    /**
+     * Names are often Latin emails: wrapped in first-strong isolates (the plain-text form of `<bdi>`),
+     * so the rest of the Persian line never jumps around them.
+     */
+    const actor = `\u2068${actorName}\u2069`;
     const text = (() => {
         switch (event.kind) {
             case "status": {

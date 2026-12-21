@@ -11409,7 +11409,7 @@
             "events": {
                 "someone": "A member",
                 "raayti": "Raayti support",
-                "status": "{actor}: status “{status}”",
+                "status": "{actor} set the status to “{status}”",
                 "statusChanged": "{actor} changed the status",
                 "category": "{actor} set the topic to “{topic}”",
                 "updated": "{actor} updated the ticket",
