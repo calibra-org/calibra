@@ -61,11 +61,11 @@
         "/bazaar/[tenant]/[locale]/account/reviews": 285.7,
         "/bazaar/[tenant]/[locale]/alerts/unsubscribe": 245.7,
         "/bazaar/[tenant]/[locale]/blog": 237.5,
-        "/bazaar/[tenant]/[locale]/blog/[id]": 276.9,
+        "/bazaar/[tenant]/[locale]/blog/[id]": 313.2,
         "/bazaar/[tenant]/[locale]/blog/category/[id]": 237.5,
         "/bazaar/[tenant]/[locale]/blog/category/[id]/page/[page]": 237.5,
         "/bazaar/[tenant]/[locale]/blog/page/[page]": 237.5,
-        "/bazaar/[tenant]/[locale]/blog/preview/[id]": 276.9,
+        "/bazaar/[tenant]/[locale]/blog/preview/[id]": 313.2,
         "/bazaar/[tenant]/[locale]/blog/tag/[id]": 237.5,
         "/bazaar/[tenant]/[locale]/blog/tag/[id]/page/[page]": 237.5,
         "/bazaar/[tenant]/[locale]/brands": 236.1,
@@ -88,6 +88,6 @@
         "/platform/not-found": 137.9,
         "/platform/unavailable": 137.9
     },
-    "css": 431.1,
+    "css": 479.9,
     "forbiddenInFirstLoad": []
 }

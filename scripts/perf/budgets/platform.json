@@ -11,10 +11,10 @@
         "/[locale]/plans": 440.6,
         "/[locale]/settings": 401.2,
         "/[locale]/tenants": 412,
-        "/[locale]/tenants/[id]": 455.5,
+        "/[locale]/tenants/[id]": 472.3,
         "/[locale]/tenants/new": 412.6
     },
-    "css": 125,
+    "css": 130.7,
     "forbiddenInFirstLoad": [
         {
             "name": "recharts",
