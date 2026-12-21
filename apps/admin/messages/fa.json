@@ -3611,6 +3611,8 @@
                 "design_published": "منتشرشده",
                 "logo": "لوگو",
                 "favicon": "نمادک",
+                "invoice_stamp": "مهر فاکتور",
+                "invoice_signature": "امضای فاکتور",
                 "document": "فاکتور",
                 "cover": "تصویر شاخص"
             }
@@ -7847,6 +7849,8 @@
             "product_back_in_stock": "کالا موجود شد",
             "product_price_drop": "کاهش قیمت",
             "account_welcome": "خوشامد (حساب جدید)",
+            "sales_invoice_sent": "لینک فاکتور",
+            "sales_invoice_reminder": "یادآوری فاکتور",
             "email_verification": "تأیید ایمیل",
             "return_requested": "درخواست مرجوعی",
             "return_approved": "تأیید مرجوعی",

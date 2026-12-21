@@ -35,6 +35,8 @@ export type MediaReferenceRole =
     | "design_published"
     | "logo"
     | "favicon"
+    | "invoice_stamp"
+    | "invoice_signature"
     | "document";
 
 /** One place the file is used (the wire shape). */

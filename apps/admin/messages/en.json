@@ -3611,6 +3611,8 @@
                 "design_published": "Published",
                 "logo": "Logo",
                 "favicon": "Favicon",
+                "invoice_stamp": "Invoice stamp",
+                "invoice_signature": "Invoice signature",
                 "document": "Invoice",
                 "cover": "Cover image"
             }
@@ -7847,6 +7849,8 @@
             "product_back_in_stock": "Back in stock",
             "product_price_drop": "Price drop",
             "account_welcome": "Welcome (new account)",
+            "sales_invoice_sent": "Invoice link",
+            "sales_invoice_reminder": "Invoice reminder",
             "email_verification": "Email verification",
             "return_requested": "Return requested",
             "return_approved": "Return approved",
