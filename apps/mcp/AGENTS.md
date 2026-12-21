@@ -67,7 +67,7 @@ MCP coverage cannot drift silently: every `/api/v1/admin` route is decided once,
 
 1. **A new admin route** goes in exactly one place, unless its gates already refuse grants (a never-list capability or `mcp: "refuse"`; then list it nowhere):
    - `MCP_ROUTE_POLICY`: an existing tool calls it (with `access`, `pii` and the rest).
-   - `MCP_ROUTES_PLANNED` (`route → tool`): a `docs/mcp.md` §5 catalog tool that does not exist yet will call it. It may also be in the policy already. It has been empty since the blog's posts tools shipped.
+   - `MCP_ROUTES_PLANNED` (`route → tool`): a `docs/mcp.md` §5 catalog tool that does not exist yet will call it. It may also be in the policy already (the support and sales-invoice tools are planned this way).
    - `MCP_ROUTES_DASHBOARD_ONLY` (`route → reason`): never over AI, with a short reason.
 2. **A new or changed tool:** list every route it calls in `apiRoutes`, give each a `MCP_ROUTE_POLICY` entry, drop the tool's routes from `MCP_ROUTES_PLANNED`, then regenerate and commit the manifest: `pnpm --filter @raayti/mcp manifest` (writes `apps/mcp/tools.manifest.json`).
 3. **The tests that enforce it:**
