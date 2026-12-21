@@ -106,6 +106,12 @@ parameters:
         schema:
             type: boolean
         description: '`true` lists only spam.'
+    -   name: emergency
+        in: query
+        required: false
+        schema:
+            type: boolean
+        description: '`true` lists only tickets the shop flagged as an emergency (impact `shop_down`).'
 responses:
     '200':
         description: OK.

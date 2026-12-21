@@ -1,7 +1,8 @@
 operationId: adminSupportTicketsStore
 summary: Open a support ticket (admin)
 description: >
-    Opens a ticket for the caller: body, topic (inferred from the text and page when left out), impact,
+    Opens a ticket for the caller: body, topic (inferred from the text and page when left out), the
+    emergency flag,
     the topic's fields, linked records, captured context (allowlisted keys only), pending attachments,
     sharing, CC and temporary access. Operators are told after a 5-second undo window
     (`can.cancel_until`). At most 10 tickets per member and 30 per shop a day (429 `E_TICKET_LIMIT`).
@@ -21,7 +22,13 @@ requestBody:
                     body: { type: string, description: Light markdown. }
                     subject: { type: string, maxLength: 200 }
                     category_key: { type: string, maxLength: 32 }
-                    impact: { type: string, enum: [shop_down, feature_broken, workaround, question] }
+                    impact:
+                        type: string
+                        enum: [shop_down]
+                        description: >
+                            The emergency flag («the shop is down and customers cannot buy»): starts the ticket
+                            urgent and alerts the on-call operator. The only impact a member may send; any other
+                            priority comes from the topic and operators change it in the console.
                     fields: { type: object, additionalProperties: true }
                     linked_refs:
                         type: array

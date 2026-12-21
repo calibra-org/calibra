@@ -63,6 +63,7 @@ export const consoleTicketsListValidator = platformSupportTicketsView.compileStr
         tag: vine.string().trim().maxLength(SUPPORT_LIMITS.tagMaxLength).optional(),
         sla: vine.enum(["breached", "due_soon"] as const).optional(),
         spam: vine.boolean().optional(),
+        emergency: vine.boolean().optional(),
     },
 });
 

@@ -130,6 +130,21 @@ test.group("Platform support tickets", (group) => {
         assert.equal(views.mine, 0);
     });
 
+    test("«اضطراری از طرف فروشگاه»: the emergency filter lists only shop-flagged emergencies", async ({ client, assert }) => {
+        await login(client);
+        const member = await createMember({ role: "owner" });
+        await open(client, member);
+        const flagged = await open(client, member, { impact: "shop_down" });
+        const list = await client.get(`${BASE}/tickets`).headers(as(owner)).qs({ emergency: true });
+        list.assertStatus(200);
+        list.assertAgainstApiSpec();
+        const rows = dataOf<Array<{ id: number; impact: string | null; priority: string }>>(list.body());
+        assert.deepEqual(
+            rows.map((r) => [r.id, r.impact, r.priority]),
+            [[flagged.id, "shop_down", "urgent"]],
+        );
+    });
+
     test("the SLA-first order puts the nearest due first", async ({ client, assert }) => {
         await login(client);
         const member = await createMember({ role: "owner" });

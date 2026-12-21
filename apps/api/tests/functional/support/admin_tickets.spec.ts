@@ -135,7 +135,7 @@ test.group("Admin support tickets", (group) => {
         const res = await client
             .post(`${BASE}/tickets`)
             .loginAs(staff)
-            .json({ body: BODY, impact: "feature_broken", context: { page: "/fa/test/payments", secret: "x" } });
+            .json({ body: BODY, context: { page: "/fa/test/payments", secret: "x" } });
         res.assertStatus(201);
         res.assertAgainstApiSpec();
         const ticket = dataOf<Ticket>(res.body());
@@ -153,6 +153,27 @@ test.group("Admin support tickets", (group) => {
         assert.equal(row.channel, "dashboard");
         const audit = await db.from("admin_audit_log").where("action", "support.ticket.create").count("* as total");
         assert.equal(Number(audit[0]!.total), 1);
+    });
+
+    test("priority is ours: a member may only flag the emergency, nothing else", async ({ client, assert }) => {
+        const staff = await createMember({ role: "staff" });
+        for (const impact of ["feature_broken", "workaround", "question", "urgent"]) {
+            const refused = await client.post(`${BASE}/tickets`).loginAs(staff).json({ body: BODY, impact });
+            refused.assertStatus(422);
+        }
+        const question = await open(client, staff, { category_key: "feedback" });
+        assert.equal(question.priority, "low");
+        const res = await client.post(`${BASE}/tickets`).loginAs(staff).json({ body: BODY, impact: "shop_down" });
+        res.assertStatus(201);
+        res.assertAgainstApiSpec();
+        const ticket = dataOf<Ticket>(res.body());
+        assert.equal(ticket.priority, "urgent");
+        const audit = await db
+            .from("admin_audit_log")
+            .where("action", "support.ticket.create")
+            .where("entity_id", String(ticket.id))
+            .firstOrFail();
+        assert.isTrue((typeof audit.payload === "string" ? JSON.parse(audit.payload) : audit.payload).emergency);
     });
 
     test("the body is checked and unknown records are refused", async ({ client, assert }) => {
@@ -390,7 +411,7 @@ test.group("Admin support tickets", (group) => {
 
     test("escalate raises the priority once", async ({ client, assert }) => {
         const owner = await createMember({ role: "owner" });
-        const ticket = await open(client, owner, { impact: "workaround" });
+        const ticket = await open(client, owner, { category_key: "storefront" });
         const first = await client
             .post(`${BASE}/tickets/${ticket.id}/escalate`)
             .loginAs(owner)

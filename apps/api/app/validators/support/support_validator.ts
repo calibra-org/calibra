@@ -1,7 +1,7 @@
 import vine from "@vinejs/vine";
 
 import { LINKED_REF_KINDS } from "#services/support/linked_refs";
-import { SUPPORT_LIMITS, TICKET_IMPACTS } from "#services/support/ticket_rules";
+import { MEMBER_IMPACTS, SUPPORT_LIMITS } from "#services/support/ticket_rules";
 import { adminSupportTicketsView } from "#table_views/admin/support_tickets";
 
 /**
@@ -41,7 +41,8 @@ export const supportCreateValidator = vine.compile(
         body: rawBody(),
         subject: vine.string().trim().maxLength(200).optional(),
         category_key: vine.string().trim().maxLength(32).optional(),
-        impact: vine.enum(TICKET_IMPACTS).optional(),
+        /** Only the emergency flag; any other priority is derived on the server. */
+        impact: vine.enum(MEMBER_IMPACTS).optional(),
         fields: vine.record(vine.any()).optional(),
         linked_refs: vine.array(linkedRef()).maxLength(SUPPORT_LIMITS.linkedRefsMax).optional(),
         context: vine.record(vine.any()).optional(),

@@ -65,6 +65,12 @@ export interface DefaultMacro {
 /** The fallback topic every unclassified ticket gets. */
 export const FALLBACK_CATEGORY_KEY = "other";
 
+/**
+ * Where the start page's «پیشنهاد یا بازخورد» goes when the text is not a feature request (starter
+ * set 2): praise, a complaint about the product or the service, an idea that is not a feature.
+ */
+export const FEEDBACK_CATEGORY_KEY = "feedback";
+
 /** The fallback team for routing. */
 export const FALLBACK_TEAM_KEY = "general";
 
@@ -272,6 +278,16 @@ export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
                 required: false,
             },
         ],
+        defaultTeam: "general",
+        defaultPriority: "low",
+    },
+    {
+        key: FEEDBACK_CATEGORY_KEY,
+        name: { fa: "نظر و بازخورد", en: "Feedback" },
+        icon: "message-square",
+        keywords: ["بازخورد", "نظر", "انتقاد", "تشکر", "ممنون", "پیشنهاد بهبود", "feedback"],
+        routePrefixes: [],
+        fields: [],
         defaultTeam: "general",
         defaultPriority: "low",
     },

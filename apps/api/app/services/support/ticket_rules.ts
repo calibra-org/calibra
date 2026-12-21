@@ -21,6 +21,16 @@ export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 export const TICKET_IMPACTS = ["shop_down", "feature_broken", "workaround", "question"] as const;
 export type TicketImpact = (typeof TICKET_IMPACTS)[number];
 
+/**
+ * The only impact a member may send (owner, 2026-12-21: everyone would pick the fastest answer, so
+ * priority is Raayti's call). `shop_down` is the one honest emergency path: «the shop is down and
+ * customers cannot buy». Everything else is derived from the topic; operators change it in the console.
+ */
+export const MEMBER_IMPACTS = ["shop_down"] as const satisfies readonly TicketImpact[];
+
+/** How far back {@link MEMBER_IMPACTS} use is counted when a shop flags another emergency. */
+export const EMERGENCY_LOOKBACK_DAYS = 30;
+
 /** Where a ticket was filed from. */
 export const TICKET_CHANNELS = ["dashboard", "mcp", "console", "email"] as const;
 export type TicketChannel = (typeof TICKET_CHANNELS)[number];

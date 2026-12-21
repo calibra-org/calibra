@@ -344,7 +344,7 @@ test.group("Support control-plane seed", () => {
         assert.equal(calendar.timezone, "Asia/Tehran");
         assert.deepEqual(calendar.weekly.thu, [{ start: "09:00", end: "13:00" }]);
         assert.deepEqual(calendar.weekly.fri, []);
-        assert.equal(calendar.starter_seed_version, 1);
+        assert.equal(calendar.starter_seed_version, 2);
         assert.equal(calendar.holidays_seeded_through, 1406);
 
         const policies = await admin.from("support_sla_policies").where("plan_tier", "starter").orderBy("first_response_min");
@@ -359,7 +359,10 @@ test.group("Support control-plane seed", () => {
         );
         const categories = await admin.from("support_categories").orderBy("position").select("key", "default_team");
         assert.equal(categories[0]!.key, "payments");
-        assert.equal(categories.at(-1)!.key, "other");
+        assert.includeMembers(
+            categories.map((c) => c.key),
+            ["feedback", "feature_request", "other"],
+        );
         assert.isAtLeast(Number((await admin.from("support_holidays").count("* as n"))[0].n), 50);
 
         /** A re-run adds nothing back after an operator deletes a starter macro. */

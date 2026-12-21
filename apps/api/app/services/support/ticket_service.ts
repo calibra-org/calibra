@@ -1,4 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
+import logger from "@adonisjs/core/services/logger";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 
@@ -26,6 +27,7 @@ import {
     CSAT_SCORES,
     csatChangeable,
     deriveSubject,
+    EMERGENCY_LOOKBACK_DAYS,
     isOpenStatus,
     plainTextOf,
     priorityForImpact,
@@ -313,9 +315,17 @@ export async function createTicket(ctx: HttpContext, input: CreateTicketInput): 
         action: input.followupOf ? "support.ticket.followup" : "support.ticket.create",
         entityKind: "support_ticket",
         entityId: ticketId,
-        payload: { number, category: categoryKey, priority, attachments: pending.length, cc: cc.length },
+        payload: {
+            number,
+            category: categoryKey,
+            priority,
+            attachments: pending.length,
+            cc: cc.length,
+            ...(input.impact === "shop_down" ? { emergency: true } : {}),
+        },
         trx,
     });
+    if (input.impact === "shop_down" && !input.followupOf) await logEmergency(ticketId, number, userId);
     if (priority === "urgent") {
         dispatchSupportNotify(
             { kind: "operators", tenantId: Number(currentTenantId()), ticketId, reason: "urgent_ticket" },
@@ -324,6 +334,30 @@ export async function createTicket(ctx: HttpContext, input: CreateTicketInput): 
     }
     if (input.followupOf) nudgeTicket(Number(input.followupOf.id));
     return ticket;
+}
+
+/**
+ * A member flagged «the shop is down» (the one emergency path the start page offers): logged with
+ * how often this shop did so lately, so misuse shows up in the logs as well as in the console's
+ * «اضطراری از طرف فروشگاه» filter.
+ */
+async function logEmergency(ticketId: number, number: number, userId: number): Promise<void> {
+    const since = DateTime.utc().minus({ days: EMERGENCY_LOOKBACK_DAYS });
+    const row = await SupportTicket.query()
+        .where("impact", "shop_down")
+        .where("created_at", ">=", since.toSQL()!)
+        .count("* as total")
+        .first();
+    logger.warn(
+        {
+            tenant_id: Number(currentTenantId()),
+            ticket_id: ticketId,
+            ticket_number: number,
+            member_id: userId,
+            emergencies_last_30_days: Number(row?.$extras.total ?? 0),
+        },
+        "support: a shop flagged an emergency",
+    );
 }
 
 /** Opens a follow-up of a closed ticket, copying its topic, impact, fields, refs, context, sharing and CC. */

@@ -1,13 +1,19 @@
 import { BaseSeeder } from "@adonisjs/lucid/seeders";
 import { DateTime } from "luxon";
 
-import { DEFAULT_CATEGORIES, DEFAULT_MACROS, DEFAULT_SNIPPETS, DEFAULT_TEAMS } from "#services/support/defaults";
+import {
+    DEFAULT_CATEGORIES,
+    DEFAULT_MACROS,
+    DEFAULT_SNIPPETS,
+    DEFAULT_TEAMS,
+    FEEDBACK_CATEGORY_KEY,
+} from "#services/support/defaults";
 import { IRANIAN_HOLIDAYS_1405_1406 } from "#services/support/iranian_holidays";
 import { DEFAULT_BUSINESS_CALENDAR } from "#services/support/sla_calendar";
 import { defaultSlaMatrix } from "#services/support/sla_policy";
 
 /** Bump when a new starter set is added below (each set runs once per database). */
-const STARTER_SEED_VERSION = 1;
+const STARTER_SEED_VERSION = 2;
 
 /** The last Solar Hijri year whose holidays {@link IRANIAN_HOLIDAYS_1405_1406} carries. */
 const HOLIDAYS_THROUGH = 1406;
@@ -45,7 +51,8 @@ export default class SupportSeeder extends BaseSeeder {
         };
 
         if (state.starter_seed_version < STARTER_SEED_VERSION) {
-            await this.seedStarterCatalog(now);
+            if (state.starter_seed_version < 1) await this.seedStarterCatalog(now);
+            if (state.starter_seed_version < 2) await this.seedFeedbackTopic(now);
             await this.client
                 .from("support_business_calendar")
                 .where("id", 1)
@@ -67,6 +74,33 @@ export default class SupportSeeder extends BaseSeeder {
                 .where("id", 1)
                 .update({ holidays_seeded_through: HOLIDAYS_THROUGH });
         }
+    }
+
+    /**
+     * Starter set 2: the «نظر و بازخورد» topic the start page's feedback choice files into. A database
+     * that ran set 1 before it existed gets it after the operator's topics; a fresh one already has it
+     * from set 1 (in its place before «سایر»), so the insert is ignored.
+     */
+    private async seedFeedbackTopic(now: string) {
+        const topic = DEFAULT_CATEGORIES.find((category) => category.key === FEEDBACK_CATEGORY_KEY)!;
+        const last = (await this.client.from("support_categories").max("position as max").first()) as { max: number | null };
+        await this.client
+            .table("support_categories")
+            .insert({
+                key: topic.key,
+                name: JSON.stringify(topic.name),
+                icon: topic.icon,
+                keywords: topic.keywords,
+                route_prefixes: topic.routePrefixes,
+                fields: JSON.stringify(topic.fields),
+                default_team: topic.defaultTeam,
+                default_priority: topic.defaultPriority,
+                position: (last?.max ?? -1) + 1,
+                created_at: now,
+                updated_at: now,
+            })
+            .onConflict("key")
+            .ignore();
     }
 
     /** Teams, topics, the SLA matrix, snippets and macros (starter set 1). */

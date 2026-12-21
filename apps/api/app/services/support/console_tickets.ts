@@ -66,6 +66,8 @@ export interface ConsoleFilters {
     q?: string;
     /** `true` lists only spam; otherwise spam is left out. */
     spam?: boolean;
+    /** `true` lists only tickets the shop flagged «the shop is down» (impact `shop_down`). */
+    emergency?: boolean;
 }
 
 /** Keys a saved view may store (anything else in its JSON is ignored). */
@@ -82,6 +84,7 @@ export const SAVED_FILTER_KEYS = [
     "channel",
     "q",
     "spam",
+    "emergency",
 ] as const;
 
 /** The target a ticket is racing now, as SQL (null when it is not our turn). */
@@ -176,6 +179,7 @@ export function applyConsoleFilters(query: TicketQuery, filters: ConsoleFilters,
     }
     if (filters.tag) query.whereRaw("support_tickets.tags @> ARRAY[?]::text[]", [filters.tag]);
     if (filters.channel) query.where("support_tickets.channel", filters.channel);
+    if (filters.emergency === true) query.where("support_tickets.impact", "shop_down");
     if (filters.sla === "breached") query.whereRaw(`${ACTIVE_DUE_SQL} <= now()`);
     if (filters.sla === "due_soon") query.whereRaw(`${ACTIVE_DUE_SQL} > now() AND support_tickets.sla_warned_at IS NOT NULL`);
     applyConsoleSearch(query, filters.q);
@@ -208,6 +212,7 @@ export function savedFilters(raw: unknown): ConsoleFilters {
     if (typeof source.channel === "string") out.channel = source.channel;
     if (typeof source.q === "string") out.q = source.q;
     if (source.spam === true) out.spam = true;
+    if (source.emergency === true) out.emergency = true;
     return out;
 }
 

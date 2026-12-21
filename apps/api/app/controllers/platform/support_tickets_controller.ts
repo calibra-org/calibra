@@ -90,6 +90,7 @@ export default class PlatformSupportTicketsController {
             tag?: string;
             sla?: "breached" | "due_soon";
             spam?: boolean;
+            emergency?: boolean;
         };
         let filters: ConsoleFilters = {};
         if (extras.view_id) {
@@ -111,6 +112,7 @@ export default class PlatformSupportTicketsController {
             ...(extras.tag ? { tag: extras.tag } : {}),
             ...(extras.sla ? { sla: extras.sla } : {}),
             ...(extras.spam !== undefined ? { spam: extras.spam } : {}),
+            ...(extras.emergency ? { emergency: true } : {}),
         };
         const query = consoleTicketQuery();
         applyConsoleFilters(query, filters, operator.id);
