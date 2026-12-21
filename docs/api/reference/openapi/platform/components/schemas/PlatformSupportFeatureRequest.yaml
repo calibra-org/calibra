@@ -1,0 +1,49 @@
+title: PlatformSupportFeatureRequest
+description: A feature request; `votes_count` is the number of shops with a linked ticket.
+type: object
+required:
+    - id
+    - title
+    - body
+    - status
+    - category_key
+    - votes_count
+    - shipped_at
+    - created_at
+    - updated_at
+properties:
+    id:
+        type: integer
+    title:
+        type: string
+    body:
+        type: string
+    status:
+        type: string
+        enum:
+            - open
+            - planned
+            - in_progress
+            - shipped
+            - declined
+    category_key:
+        type:
+            - string
+            - 'null'
+    votes_count:
+        type: integer
+    shipped_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    created_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    updated_at:
+        type:
+            - string
+            - 'null'
+        format: date-time

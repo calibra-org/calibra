@@ -1,0 +1,23 @@
+operationId: platformSupportOperators
+summary: List operators
+description: Every live operator with teams and the away flag (assignee select, mentions).
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: ../../components/schemas/PlatformSupportOperator.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml

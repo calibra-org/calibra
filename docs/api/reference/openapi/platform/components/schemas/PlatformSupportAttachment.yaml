@@ -1,0 +1,36 @@
+title: PlatformSupportAttachment
+description: A file on a message (or a pending upload), downloaded through the API only.
+type: object
+required:
+    - id
+    - filename
+    - mime
+    - size
+    - width
+    - height
+    - created_at
+    - download_path
+properties:
+    id:
+        type: integer
+    filename:
+        type: string
+    mime:
+        type: string
+    size:
+        type: integer
+    width:
+        type:
+            - integer
+            - 'null'
+    height:
+        type:
+            - integer
+            - 'null'
+    created_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    download_path:
+        type: string

@@ -1,0 +1,66 @@
+title: PlatformSupportMessage
+description: A public reply or an internal note (merged tickets' messages carry `merged_from_number`).
+type: object
+required:
+    - id
+    - ticket_id
+    - merged_from_number
+    - author_kind
+    - visibility
+    - member
+    - agent
+    - body
+    - source
+    - mentions
+    - via_macro_id
+    - attachments
+    - created_at
+properties:
+    id:
+        type: integer
+    ticket_id:
+        type: integer
+    merged_from_number:
+        type:
+            - integer
+            - 'null'
+    author_kind:
+        type: string
+        enum:
+            - member
+            - operator
+            - system
+    visibility:
+        type: string
+        enum:
+            - public
+            - internal
+    member:
+        oneOf:
+            -   $ref: ./PlatformSupportMember.yaml
+            -   type: 'null'
+    agent:
+        oneOf:
+            -   $ref: ./PlatformSupportOperatorRef.yaml
+            -   type: 'null'
+    body:
+        type: string
+    source:
+        type: string
+    mentions:
+        type: array
+        items:
+            type: integer
+    via_macro_id:
+        type:
+            - integer
+            - 'null'
+    attachments:
+        type: array
+        items:
+            $ref: ./PlatformSupportAttachment.yaml
+    created_at:
+        type:
+            - string
+            - 'null'
+        format: date-time

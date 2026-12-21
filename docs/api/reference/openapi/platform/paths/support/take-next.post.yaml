@@ -1,0 +1,31 @@
+operationId: platformSupportTakeNext
+summary: Take the next ticket
+description: Assigns the caller the most urgent unassigned open ticket of their teams (any team when they have none).
+    `data` is null when empty.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties: {}
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            oneOf:
+                                -   $ref: ../../components/schemas/PlatformSupportTicket.yaml
+                                -   type: 'null'
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml

@@ -1,0 +1,111 @@
+title: PlatformSupportTicketRow
+description: One inbox row.
+type: object
+required:
+    - id
+    - number
+    - subject
+    - status
+    - shop_status
+    - priority
+    - impact
+    - category_key
+    - team_key
+    - channel
+    - tags
+    - spam
+    - snoozed_until
+    - escalated
+    - version
+    - shop
+    - requester
+    - assignee
+    - sla
+    - presence
+    - last_message_at
+    - last_customer_message_at
+    - created_at
+properties:
+    id:
+        type: integer
+    number:
+        type: integer
+    subject:
+        type: string
+    status:
+        type: string
+        enum:
+            - new
+            - open
+            - on_hold
+            - awaiting_customer
+            - solved
+            - closed
+    shop_status:
+        type: string
+        description: 'What the shop sees: `in_progress`, `awaiting_you` or `solved`.'
+    priority:
+        type: string
+        enum:
+            - low
+            - normal
+            - high
+            - urgent
+    impact:
+        type:
+            - string
+            - 'null'
+    category_key:
+        type: string
+    team_key:
+        type:
+            - string
+            - 'null'
+    channel:
+        type: string
+    tags:
+        type: array
+        items:
+            type: string
+    spam:
+        type: boolean
+    snoozed_until:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    escalated:
+        type: boolean
+    version:
+        type: integer
+    shop:
+        $ref: ./PlatformSupportShopRef.yaml
+    requester:
+        oneOf:
+            -   $ref: ./PlatformSupportMember.yaml
+            -   type: 'null'
+    assignee:
+        oneOf:
+            -   $ref: ./PlatformSupportOperatorRef.yaml
+            -   type: 'null'
+    sla:
+        $ref: ./PlatformSupportSla.yaml
+    presence:
+        type: array
+        items:
+            $ref: ./PlatformSupportPresence.yaml
+    last_message_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    last_customer_message_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    created_at:
+        type:
+            - string
+            - 'null'
+        format: date-time

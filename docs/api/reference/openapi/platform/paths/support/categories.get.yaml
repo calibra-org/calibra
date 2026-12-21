@@ -1,0 +1,23 @@
+operationId: platformSupportCategoriesIndex
+summary: List topics
+description: Every topic in drag order.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: ../../components/schemas/PlatformSupportCategory.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml

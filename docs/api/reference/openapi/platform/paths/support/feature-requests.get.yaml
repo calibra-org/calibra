@@ -1,0 +1,44 @@
+operationId: platformSupportFeaturesIndex
+summary: List feature requests
+description: Most +1s first.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: status
+        in: query
+        required: false
+        schema:
+            type: string
+            enum:
+                - open
+                - planned
+                - in_progress
+                - shipped
+                - declined
+        description: Status.
+    -   name: q
+        in: query
+        required: false
+        schema:
+            type: string
+        description: Title search.
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: ../../components/schemas/PlatformSupportFeatureRequest.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

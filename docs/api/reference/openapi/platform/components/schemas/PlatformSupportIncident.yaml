@@ -1,0 +1,82 @@
+title: PlatformSupportIncident
+description: An incident with its updates (newest first) and how many tickets and shops are linked.
+type: object
+required:
+    - id
+    - title
+    - body
+    - status
+    - affected_categories
+    - started_at
+    - resolved_at
+    - updated_at
+    - tickets
+    - open_tickets
+    - shops
+    - updates
+properties:
+    id:
+        type: integer
+    title:
+        type: string
+    body:
+        type: string
+    status:
+        type: string
+        enum: &id001
+            - investigating
+            - identified
+            - monitoring
+            - resolved
+    affected_categories:
+        type: array
+        items:
+            type: string
+    started_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    resolved_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    updated_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    tickets:
+        type: integer
+    open_tickets:
+        type: integer
+    shops:
+        type: integer
+    updates:
+        type: array
+        items:
+            type: object
+            required:
+                - id
+                - status
+                - body
+                - posted_by
+                - created_at
+            properties:
+                id:
+                    type: integer
+                status:
+                    type: string
+                    enum: *id001
+                body:
+                    type: string
+                posted_by:
+                    type:
+                        - string
+                        - 'null'
+                created_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time

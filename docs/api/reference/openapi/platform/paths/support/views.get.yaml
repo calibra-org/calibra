@@ -1,0 +1,23 @@
+operationId: platformSupportViewsIndex
+summary: List saved views
+description: Shared views and the caller's own.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: ../../components/schemas/PlatformSupportSavedView.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml

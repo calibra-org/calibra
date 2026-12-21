@@ -1,0 +1,43 @@
+operationId: platformSupportTicketsMerge
+summary: Merge into another ticket
+description: Closes this ticket into `target_id` (same shop, neither closed); its members join the target as CC.
+    Answers the target.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required:
+                    - target_id
+                properties:
+                    target_id:
+                        type: integer
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportTicket.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

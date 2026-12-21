@@ -1,0 +1,19 @@
+title: PlatformSupportResolvedRef
+description: A record linked to a ticket, with its current label (`exists` is `false` once it is gone).
+type: object
+required:
+    - kind
+    - id
+    - label
+    - exists
+properties:
+    kind:
+        type: string
+    id:
+        type: integer
+    label:
+        type:
+            - string
+            - 'null'
+    exists:
+        type: boolean

@@ -3,7 +3,8 @@ description: What needs an operator today. `flagged` lists every shop due for su
     `overdue` the top 10 other overdue shops by days; `trials_ending` trials ending within 7 days;
     `maintenance` shops in maintenance mode; `certs` custom domains with a certificate expiring within
     21 days (or expired), failed TLS or bad DNS, most urgent first; `going_quiet` the 10 lowest-scored
-    shops whose latest health snapshot carries the `going_quiet` flag.
+    shops whose latest health snapshot carries the `going_quiet` flag; `support` the Support desk's
+    open tickets past an SLA target, open urgent tickets and unassigned open tickets.
 type: object
 properties:
     flagged: { type: array, items: { $ref: "./PlatformAttentionShop.yaml" } }
@@ -12,4 +13,5 @@ properties:
     trials_ending: { type: array, items: { $ref: "./PlatformAttentionShop.yaml" } }
     going_quiet: { type: array, items: { $ref: "./PlatformAttentionShop.yaml" } }
     maintenance: { type: array, items: { $ref: "./PlatformAttentionShop.yaml" } }
-required: [flagged, overdue, certs, trials_ending, going_quiet, maintenance]
+    support: { $ref: "./PlatformSupportAttention.yaml" }
+required: [flagged, overdue, certs, trials_ending, going_quiet, maintenance, support]

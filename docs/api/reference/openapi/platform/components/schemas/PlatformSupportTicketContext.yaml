@@ -1,0 +1,281 @@
+title: PlatformSupportTicketContext
+description: The shop sidebar next to a ticket.
+type: object
+required:
+    - shop
+    - domains
+    - gateways
+    - orders_7d
+    - members
+    - previous_tickets
+    - audit
+    - errors_url
+    - actions
+properties:
+    shop:
+        type: object
+        required:
+            - id
+            - name
+            - slug
+            - status
+            - created_at
+            - plan
+            - subscription
+            - health
+            - storefront_url
+            - admin_url
+        properties:
+            id:
+                type: integer
+            name:
+                type: string
+            slug:
+                type: string
+            status:
+                type: string
+            created_at:
+                type:
+                    - string
+                    - 'null'
+                format: date-time
+            plan:
+                oneOf:
+                    -   type: object
+                        required:
+                            - key
+                            - name
+                        properties:
+                            key:
+                                type: string
+                            name:
+                                type: string
+                    -   type: 'null'
+            subscription:
+                oneOf:
+                    -   type: object
+                        required:
+                            - status
+                            - trial_ends_at
+                            - current_period_end
+                            - cancel_at_period_end
+                        properties:
+                            status:
+                                type: string
+                            trial_ends_at:
+                                type:
+                                    - string
+                                    - 'null'
+                                format: date-time
+                            current_period_end:
+                                type:
+                                    - string
+                                    - 'null'
+                                format: date-time
+                            cancel_at_period_end:
+                                type: boolean
+                    -   type: 'null'
+            health:
+                oneOf:
+                    -   type: object
+                        required:
+                            - score
+                            - band
+                        properties:
+                            score:
+                                type: number
+                            band:
+                                type:
+                                    - string
+                                    - 'null'
+                    -   type: 'null'
+            storefront_url:
+                type:
+                    - string
+                    - 'null'
+            admin_url:
+                type:
+                    - string
+                    - 'null'
+    domains:
+        type: array
+        items:
+            type: object
+            required:
+                - domain
+                - kind
+                - is_primary
+                - dns_status
+                - tls_status
+                - cert_expires_at
+                - last_check_error
+            properties:
+                domain:
+                    type: string
+                kind:
+                    type: string
+                is_primary:
+                    type: boolean
+                dns_status:
+                    type:
+                        - string
+                        - 'null'
+                tls_status:
+                    type:
+                        - string
+                        - 'null'
+                cert_expires_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                last_check_error:
+                    type:
+                        - string
+                        - 'null'
+    gateways:
+        type: array
+        items:
+            type: object
+            required:
+                - code
+                - enabled
+                - attempts_7d
+                - failed_7d
+            properties:
+                code:
+                    type: string
+                enabled:
+                    type: boolean
+                attempts_7d:
+                    type: integer
+                failed_7d:
+                    type: integer
+    orders_7d:
+        type: object
+        required:
+            - count
+            - gmv
+        properties:
+            count:
+                type: integer
+            gmv:
+                type: integer
+                description: Rial minor units.
+    members:
+        type: array
+        items:
+            type: object
+            required:
+                - user_id
+                - name
+                - role
+                - is_requester
+            properties:
+                user_id:
+                    type: integer
+                name:
+                    type:
+                        - string
+                        - 'null'
+                role:
+                    type: string
+                is_requester:
+                    type: boolean
+    previous_tickets:
+        type: array
+        items:
+            type: object
+            required:
+                - id
+                - number
+                - subject
+                - status
+                - csat_score
+                - created_at
+            properties:
+                id:
+                    type: integer
+                number:
+                    type: integer
+                subject:
+                    type: string
+                status:
+                    type: string
+                csat_score:
+                    type:
+                        - integer
+                        - 'null'
+                created_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+    audit:
+        type: array
+        items:
+            type: object
+            required:
+                - action
+                - entity_kind
+                - entity_id
+                - actor_user_id
+                - occurred_at
+            properties:
+                action:
+                    type: string
+                entity_kind:
+                    type: string
+                entity_id:
+                    type:
+                        - integer
+                        - 'null'
+                actor_user_id:
+                    type:
+                        - integer
+                        - 'null'
+                occurred_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+    errors_url:
+        type:
+            - string
+            - 'null'
+        description: The error tracker's home when configured.
+    actions:
+        type: object
+        required:
+            - impersonate
+            - extend_trial
+        properties:
+            impersonate:
+                type: object
+                required:
+                    - allowed
+                    - reason
+                    - target_user_id
+                    - until
+                properties:
+                    allowed:
+                        type: boolean
+                    reason:
+                        type:
+                            - string
+                            - 'null'
+                        enum:
+                            - no_grant
+                            - requester_gone
+                            - null
+                    target_user_id:
+                        type:
+                            - integer
+                            - 'null'
+                    until:
+                        type:
+                            - string
+                            - 'null'
+                        format: date-time
+            extend_trial:
+                type: boolean

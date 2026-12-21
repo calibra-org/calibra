@@ -1,0 +1,94 @@
+operationId: platformSupportTeamsUpdate
+summary: Update a team
+description: 'Console owner only. `members`, when sent, replaces the team''s members; the fallback team `general`
+    can''t be deleted. Values equal to the stored ones are a no-op (`changed: false`).'
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    key:
+                        type: string
+                        pattern: ^[a-z][a-z0-9_]{1,31}$
+                    name:
+                        type: object
+                        required:
+                            - fa
+                        properties:
+                            fa:
+                                type: string
+                            en:
+                                type: string
+                    active:
+                        type: boolean
+                    position:
+                        type: integer
+                    members:
+                        type: array
+                        items:
+                            type: object
+                            required:
+                                - platform_user_id
+                            properties:
+                                platform_user_id:
+                                    type: integer
+                                is_lead:
+                                    type: boolean
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                        - changed
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportTeam.yaml
+                        changed:
+                            type: boolean
+                            description: '`false` when nothing changed (no write, no audit row).'
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '403':
+        description: The console owner's role is required (`E_PLATFORM_ROLE`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - errors
+                    properties:
+                        errors:
+                            type: array
+                            items:
+                                type: object
+                                additionalProperties: true
+                                required:
+                                    - message
+                                    - code
+                                properties:
+                                    message:
+                                        type: string
+                                    code:
+                                        type: string
+                                        enum:
+                                            - E_PLATFORM_ROLE
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

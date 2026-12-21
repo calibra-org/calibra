@@ -1,0 +1,50 @@
+title: PlatformSupportMacro
+description: A canned reply with `{{variables}}`; `shared` ones belong to everyone (console owner edits).
+type: object
+required:
+    - id
+    - key
+    - title
+    - body
+    - category_key
+    - owner_platform_user_id
+    - shared
+    - actions
+    - usage_count
+    - position
+    - active
+    - updated_at
+properties:
+    id:
+        type: integer
+    key:
+        type:
+            - string
+            - 'null'
+    title:
+        type: string
+    body:
+        type: string
+    category_key:
+        type:
+            - string
+            - 'null'
+    owner_platform_user_id:
+        type:
+            - integer
+            - 'null'
+    shared:
+        type: boolean
+    actions:
+        $ref: ./PlatformSupportMacroActions.yaml
+    usage_count:
+        type: integer
+    position:
+        type: integer
+    active:
+        type: boolean
+    updated_at:
+        type:
+            - string
+            - 'null'
+        format: date-time

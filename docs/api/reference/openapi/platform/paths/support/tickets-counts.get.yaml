@@ -1,0 +1,21 @@
+operationId: platformSupportTicketsCounts
+summary: View counts and the unread badge
+description: 'Polled by the inbox: each system view''s count and the caller''s new mentions and new tickets.'
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportCounts.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml

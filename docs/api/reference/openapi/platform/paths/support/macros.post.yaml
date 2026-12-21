@@ -1,0 +1,73 @@
+operationId: platformSupportMacrosStore
+summary: Create a macro
+description: Personal macros are anyone's; shared ones need the console owner (403).
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required:
+                    - title
+                    - body
+                properties:
+                    title:
+                        type: string
+                    body:
+                        type: string
+                    category_key:
+                        type:
+                            - string
+                            - 'null'
+                    shared:
+                        type: boolean
+                    actions:
+                        $ref: ../../components/schemas/PlatformSupportMacroActions.yaml
+                    position:
+                        type: integer
+                    active:
+                        type: boolean
+responses:
+    '201':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportMacro.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '403':
+        description: The console owner's role is required (`E_PLATFORM_ROLE`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - errors
+                    properties:
+                        errors:
+                            type: array
+                            items:
+                                type: object
+                                additionalProperties: true
+                                required:
+                                    - message
+                                    - code
+                                properties:
+                                    message:
+                                        type: string
+                                    code:
+                                        type: string
+                                        enum:
+                                            - E_PLATFORM_ROLE
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

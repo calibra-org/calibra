@@ -1,0 +1,23 @@
+operationId: platformSupportTeamsIndex
+summary: List teams
+description: Teams with members.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: ../../components/schemas/PlatformSupportTeam.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml

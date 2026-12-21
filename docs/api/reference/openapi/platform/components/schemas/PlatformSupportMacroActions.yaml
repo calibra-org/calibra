@@ -1,0 +1,24 @@
+title: PlatformSupportMacroActions
+description: What a macro does besides inserting its text.
+type: object
+properties:
+    status:
+        type: string
+        enum:
+            - open
+            - on_hold
+            - awaiting_customer
+            - solved
+    priority:
+        type: string
+        enum:
+            - low
+            - normal
+            - high
+            - urgent
+    tags:
+        type: array
+        items:
+            type: string
+    team:
+        type: string

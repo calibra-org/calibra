@@ -1,0 +1,34 @@
+title: PlatformSupportSlaPolicy
+description: One cell of the SLA matrix (plan tier × priority), in minutes of its clock.
+type: object
+required:
+    - id
+    - plan_tier
+    - priority
+    - first_response_min
+    - next_response_min
+    - resolution_min
+    - clock
+properties:
+    id:
+        type: integer
+    plan_tier:
+        type: string
+    priority:
+        type: string
+        enum:
+            - low
+            - normal
+            - high
+            - urgent
+    first_response_min:
+        type: integer
+    next_response_min:
+        type: integer
+    resolution_min:
+        type: integer
+    clock:
+        type: string
+        enum:
+            - business
+            - calendar

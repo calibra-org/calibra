@@ -1,0 +1,31 @@
+operationId: platformSupportTicketsContext
+summary: The shop sidebar
+description: Plan, subscription, health, domains with TLS / DNS, payment gateways, orders of the last 7 days, members,
+    previous tickets, recent shop activity and the quick actions (sign in as the requester only while temporary
+    access is granted).
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportTicketContext.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml

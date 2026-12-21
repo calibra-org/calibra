@@ -1,0 +1,23 @@
+title: PlatformSupportPresence
+description: Another operator on the ticket right now.
+type: object
+required:
+    - platform_user_id
+    - name
+    - state
+    - at
+properties:
+    platform_user_id:
+        type: integer
+    name:
+        type:
+            - string
+            - 'null'
+    state:
+        type: string
+        enum:
+            - viewing
+            - typing
+    at:
+        type: string
+        format: date-time

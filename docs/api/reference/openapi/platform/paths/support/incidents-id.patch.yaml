@@ -1,0 +1,57 @@
+operationId: platformSupportIncidentsUpdate
+summary: Edit an incident
+description: Title, body and affected topics; the status moves through updates.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    title:
+                        type: string
+                    body:
+                        type: string
+                    status:
+                        type: string
+                        enum:
+                            - investigating
+                            - identified
+                            - monitoring
+                            - resolved
+                    affected_categories:
+                        type: array
+                        items:
+                            type: string
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                        - changed
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportIncident.yaml
+                        changed:
+                            type: boolean
+                            description: '`false` when nothing changed (no write, no audit row).'
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

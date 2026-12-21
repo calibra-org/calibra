@@ -1,0 +1,21 @@
+operationId: platformSupportCalendarShow
+summary: Business hours
+description: Support's business calendar.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportCalendar.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml

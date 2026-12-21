@@ -1,0 +1,47 @@
+title: PlatformSupportTeam
+description: A team and its members.
+type: object
+required:
+    - id
+    - key
+    - name
+    - position
+    - active
+    - members
+properties:
+    id:
+        type: integer
+    key:
+        type: string
+    name:
+        type: object
+        required:
+            - fa
+            - en
+        properties:
+            fa:
+                type: string
+            en:
+                type: string
+    position:
+        type: integer
+    active:
+        type: boolean
+    members:
+        type: array
+        items:
+            type: object
+            required:
+                - platform_user_id
+                - name
+                - is_lead
+                - away
+            properties:
+                platform_user_id:
+                    type: integer
+                name:
+                    type: string
+                is_lead:
+                    type: boolean
+                away:
+                    type: boolean

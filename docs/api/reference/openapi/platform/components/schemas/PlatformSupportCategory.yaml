@@ -1,0 +1,60 @@
+title: PlatformSupportCategory
+description: 'A topic: routing default team and priority, keywords and up to three questions.'
+type: object
+required:
+    - id
+    - key
+    - name
+    - icon
+    - keywords
+    - route_prefixes
+    - fields
+    - default_team
+    - default_priority
+    - position
+    - active
+properties:
+    id:
+        type: integer
+    key:
+        type: string
+    name:
+        type: object
+        required:
+            - fa
+            - en
+        properties:
+            fa:
+                type: string
+            en:
+                type: string
+    icon:
+        type: string
+    keywords:
+        type: array
+        items:
+            type: string
+    route_prefixes:
+        type: array
+        items:
+            type: string
+    fields:
+        type: array
+        items:
+            type: object
+            additionalProperties: true
+    default_team:
+        type:
+            - string
+            - 'null'
+    default_priority:
+        type: string
+        enum:
+            - low
+            - normal
+            - high
+            - urgent
+    position:
+        type: integer
+    active:
+        type: boolean

@@ -1,0 +1,61 @@
+operationId: platformSupportFeaturesUpdate
+summary: Update a feature request
+description: The first move to `shipped` tells every member on a linked ticket (in-app and mail).
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    title:
+                        type: string
+                    body:
+                        type: string
+                    status:
+                        type: string
+                        enum:
+                            - open
+                            - planned
+                            - in_progress
+                            - shipped
+                            - declined
+                    category_key:
+                        type:
+                            - string
+                            - 'null'
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                        - changed
+                        - notified
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportFeatureRequest.yaml
+                        changed:
+                            type: boolean
+                            description: '`false` when nothing changed (no write, no audit row).'
+                        notified:
+                            type: integer
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

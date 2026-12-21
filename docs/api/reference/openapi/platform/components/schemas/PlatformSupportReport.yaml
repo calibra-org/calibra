@@ -1,0 +1,231 @@
+title: PlatformSupportReport
+description: Support reports for a window. Minutes; medians and p90, never means.
+type: object
+required:
+    - range
+    - truncated
+    - kpis
+    - series
+    - first_response
+    - resolution
+    - sla_attainment
+    - replies_to_resolve
+    - reopen_rate
+    - csat
+    - deflection
+    - by_topic
+    - by_team
+    - by_operator
+    - by_tier
+    - heatmap
+properties:
+    range:
+        type: object
+        required:
+            - from
+            - to
+        properties:
+            from:
+                type: string
+                format: date-time
+            to:
+                type: string
+                format: date-time
+    truncated:
+        type: boolean
+    kpis:
+        type: object
+        required:
+            - open_backlog
+            - breached_now
+            - first_response_today_p50
+            - csat_30d
+        properties:
+            open_backlog:
+                type: integer
+            breached_now:
+                type: integer
+            first_response_today_p50:
+                type:
+                    - number
+                    - 'null'
+            csat_30d:
+                type:
+                    - number
+                    - 'null'
+    series:
+        type: array
+        items:
+            type: object
+            required:
+                - day
+                - created
+                - solved
+                - backlog
+            properties:
+                day:
+                    type: string
+                    format: date
+                created:
+                    type: integer
+                solved:
+                    type: integer
+                backlog:
+                    type: integer
+    first_response:
+        type: object
+        required:
+            - business
+            - calendar
+        properties:
+            business: &id001
+                type: object
+                required:
+                    - p50
+                    - p90
+                    - n
+                properties:
+                    p50:
+                        type:
+                            - number
+                            - 'null'
+                    p90:
+                        type:
+                            - number
+                            - 'null'
+                    n:
+                        type: integer
+            calendar: *id001
+    resolution:
+        type: object
+        required:
+            - business
+            - calendar
+        properties:
+            business: *id001
+            calendar: *id001
+    sla_attainment:
+        type:
+            - number
+            - 'null'
+    replies_to_resolve:
+        type:
+            - number
+            - 'null'
+    reopen_rate:
+        type:
+            - number
+            - 'null'
+    csat:
+        type: object
+        required:
+            - score
+            - count
+            - great
+            - okay
+            - unhappy
+        properties:
+            score:
+                type:
+                    - number
+                    - 'null'
+            count:
+                type: integer
+            great:
+                type: integer
+            okay:
+                type: integer
+            unhappy:
+                type: integer
+    deflection:
+        type: object
+        required:
+            - deflected
+            - tickets
+            - rate
+        properties:
+            deflected:
+                type: integer
+            tickets:
+                type: integer
+            rate:
+                type:
+                    - number
+                    - 'null'
+    by_topic:
+        type: array
+        items: &id002
+            type: object
+            required:
+                - key
+                - created
+                - solved
+                - first_response_p50
+                - resolution_p50
+                - csat_score
+                - csat_count
+                - sla_attainment
+            properties:
+                key: &id003
+                    type: string
+                created: &id004
+                    type: integer
+                solved: &id005
+                    type: integer
+                first_response_p50: &id006
+                    type:
+                        - number
+                        - 'null'
+                resolution_p50: &id007
+                    type:
+                        - number
+                        - 'null'
+                csat_score: &id008
+                    type:
+                        - number
+                        - 'null'
+                csat_count: &id009
+                    type: integer
+                sla_attainment: &id010
+                    type:
+                        - number
+                        - 'null'
+    by_team:
+        type: array
+        items: *id002
+    by_operator:
+        type: array
+        items:
+            type: object
+            required:
+                - key
+                - created
+                - solved
+                - first_response_p50
+                - resolution_p50
+                - csat_score
+                - csat_count
+                - sla_attainment
+                - name
+            properties:
+                key: *id003
+                created: *id004
+                solved: *id005
+                first_response_p50: *id006
+                resolution_p50: *id007
+                csat_score: *id008
+                csat_count: *id009
+                sla_attainment: *id010
+                name:
+                    type:
+                        - string
+                        - 'null'
+    by_tier:
+        type: array
+        items: *id002
+    heatmap:
+        type: array
+        items:
+            type: array
+            items:
+                type: integer

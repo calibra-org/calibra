@@ -1,0 +1,86 @@
+operationId: platformSupportSnippetsUpdate
+summary: Update a help snippet
+description: 'Console owner only. Values equal to the stored ones are a no-op (`changed: false`).'
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    category_key:
+                        type:
+                            - string
+                            - 'null'
+                    title:
+                        type: string
+                    body:
+                        type: string
+                    keywords:
+                        type: array
+                        items:
+                            type: string
+                    route_prefix:
+                        type:
+                            - string
+                            - 'null'
+                    position:
+                        type: integer
+                    active:
+                        type: boolean
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                        - changed
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportSnippet.yaml
+                        changed:
+                            type: boolean
+                            description: '`false` when nothing changed (no write, no audit row).'
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '403':
+        description: The console owner's role is required (`E_PLATFORM_ROLE`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - errors
+                    properties:
+                        errors:
+                            type: array
+                            items:
+                                type: object
+                                additionalProperties: true
+                                required:
+                                    - message
+                                    - code
+                                properties:
+                                    message:
+                                        type: string
+                                    code:
+                                        type: string
+                                        enum:
+                                            - E_PLATFORM_ROLE
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

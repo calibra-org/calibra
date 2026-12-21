@@ -1,0 +1,40 @@
+operationId: platformSupportAttachmentsUpload
+summary: Upload an attachment
+description: One multipart `file` for ticket `ticket_id`, held pending for a day until a reply or note claims it.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        multipart/form-data:
+            schema:
+                type: object
+                required:
+                    - ticket_id
+                    - file
+                properties:
+                    ticket_id:
+                        type: integer
+                    file:
+                        type: string
+                        format: binary
+responses:
+    '201':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportAttachment.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

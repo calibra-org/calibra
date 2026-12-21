@@ -1,0 +1,19 @@
+title: PlatformSupportShopRef
+description: A ticket's shop.
+type: object
+required:
+    - id
+    - name
+    - slug
+    - plan_key
+properties:
+    id:
+        type: integer
+    name:
+        type: string
+    slug:
+        type: string
+    plan_key:
+        type:
+            - string
+            - 'null'

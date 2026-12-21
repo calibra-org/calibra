@@ -1,0 +1,44 @@
+title: PlatformSupportFilters
+description: Inbox filters a saved view stores.
+type: object
+properties:
+    status:
+        type: array
+        items:
+            type: string
+    priority:
+        type: array
+        items:
+            type: string
+    category:
+        type: array
+        items:
+            type: string
+    team:
+        type: array
+        items:
+            type: string
+    assignee:
+        oneOf:
+            -   type: integer
+            -   type: string
+                enum:
+                    - me
+                    - none
+    tenant_id:
+        type: integer
+    tier:
+        type: string
+    tag:
+        type: string
+    sla:
+        type: string
+        enum:
+            - breached
+            - due_soon
+    channel:
+        type: string
+    q:
+        type: string
+    spam:
+        type: boolean

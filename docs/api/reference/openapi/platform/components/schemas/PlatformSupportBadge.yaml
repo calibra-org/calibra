@@ -1,0 +1,11 @@
+title: PlatformSupportBadge
+description: The operator's unread badge.
+type: object
+required:
+    - mentions
+    - new_tickets
+properties:
+    mentions:
+        type: integer
+    new_tickets:
+        type: integer
