@@ -69,6 +69,11 @@ export const CAPABILITY_MIN_ROLE = {
     "support.use": "staff",
     /** See and act on every support ticket of the shop, shared or not (owner decision §7.1). */
     "support.view_all": "admin",
+    /**
+     * Sales invoices and proformas (`docs/invoices.md` §5): create, edit, send, renew, cancel and read
+     * them, and read the invoice settings the editor needs. Editing those settings is `settings.manage`.
+     */
+    "sales_invoices.manage": "staff",
 } as const satisfies Record<string, MemberRole>;
 
 export type Capability = keyof typeof CAPABILITY_MIN_ROLE;

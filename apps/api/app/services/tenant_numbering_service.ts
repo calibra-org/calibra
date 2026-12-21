@@ -3,8 +3,8 @@ import type { QueryClientContract } from "@adonisjs/lucid/types/database";
 import { currentTrx, maybeTenantContext } from "#services/tenant_context";
 
 /**
- * Per-tenant monotonic numbering for orders and refunds. Each tenant's `order` / `refund` counters
- * restart independently — tenant A and tenant B can both have order #1000. This is the ONLY
+ * Per-tenant monotonic numbering for orders, refunds, returns and sales documents (proformas and
+ * invoices, `docs/invoices.md` §2.3). Each tenant's counters restart independently — tenant A and tenant B can both have order #1000. This is the ONLY
  * allocator: storefront drafts, admin drafts, refunds, and the bulk seeder all draw from it, so no
  * two writers can hand out the same `(tenant_id, number)` pair.
  *
@@ -20,7 +20,7 @@ import { currentTrx, maybeTenantContext } from "#services/tenant_context";
  * numbers by seeders, importers, or a lagging counter therefore cannot cause a unique-violation 500.
  * The `MAX` reads the `(tenant_id, number)` unique index backwards — one index probe per allocation.
  */
-export type CounterKind = "order" | "refund" | "return";
+export type CounterKind = "order" | "refund" | "return" | "proforma" | "sales_invoice";
 
 interface CounterSpec {
     /** First number handed out for a tenant with no history (matches the old sequences' START 1000). */
@@ -34,6 +34,8 @@ const COUNTERS: Record<CounterKind, CounterSpec> = {
     order: { start: 1000, table: "orders", column: "order_number" },
     refund: { start: 1000, table: "order_refunds", column: "refund_number" },
     return: { start: 1000, table: "return_requests", column: "return_number" },
+    proforma: { start: 1000, table: "sales_invoices", column: "proforma_number" },
+    sales_invoice: { start: 1000, table: "sales_invoices", column: "invoice_number" },
 };
 
 export interface NumberingOptions {

@@ -2150,7 +2150,7 @@ export class OrderAddressSchema extends BaseModel {
 }
 
 export class OrderCouponLineSchema extends BaseModel {
-  static $columns = ['codeSnapshot', 'couponId', 'createdAt', 'discount', 'discountTax', 'id', 'orderId', 'tenantId', 'updatedAt'] as const
+  static $columns = ['codeSnapshot', 'couponId', 'createdAt', 'discount', 'discountTax', 'id', 'kind', 'label', 'orderId', 'tenantId', 'updatedAt'] as const
   $columns = OrderCouponLineSchema.$columns
   @column()
   declare codeSnapshot: string
@@ -2164,6 +2164,10 @@ export class OrderCouponLineSchema extends BaseModel {
   declare discountTax: bigint | number
   @column({ isPrimary: true })
   declare id: bigint | number
+  @column()
+  declare kind: string
+  @column()
+  declare label: string | null
   @column()
   declare orderId: bigint | number
   @column()
@@ -4381,6 +4385,205 @@ export class ReturnRequestSchema extends BaseModel {
   declare tenantId: bigint | number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class SalesInvoiceEventSchema extends BaseModel {
+  static $columns = ['actorKind', 'actorUserId', 'id', 'invoiceId', 'occurredAt', 'payload', 'tenantId', 'type', 'version'] as const
+  $columns = SalesInvoiceEventSchema.$columns
+  @column()
+  declare actorKind: string
+  @column()
+  declare actorUserId: bigint | number | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare invoiceId: bigint | number
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare payload: any
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare type: string
+  @column()
+  declare version: number
+}
+
+export class SalesInvoiceLineSchema extends BaseModel {
+  static $columns = ['attributesSnapshot', 'base', 'catalogPrice', 'discountKind', 'discountValue', 'id', 'invoiceDiscountShare', 'invoiceId', 'kind', 'lineDiscount', 'name', 'net', 'note', 'position', 'productId', 'quantityMilli', 'sku', 'tax', 'taxRateBp', 'taxable', 'tenantId', 'total', 'unit', 'unitPrice', 'variationId', 'variationIdSnapshot'] as const
+  $columns = SalesInvoiceLineSchema.$columns
+  @column()
+  declare attributesSnapshot: any
+  @column()
+  declare base: bigint | number
+  @column()
+  declare catalogPrice: bigint | number | null
+  @column()
+  declare discountKind: string
+  @column()
+  declare discountValue: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare invoiceDiscountShare: bigint | number
+  @column()
+  declare invoiceId: bigint | number
+  @column()
+  declare kind: string
+  @column()
+  declare lineDiscount: bigint | number
+  @column()
+  declare name: string
+  @column()
+  declare net: bigint | number
+  @column()
+  declare note: string | null
+  @column()
+  declare position: number
+  @column()
+  declare productId: bigint | number | null
+  @column()
+  declare quantityMilli: bigint | number
+  @column()
+  declare sku: string | null
+  @column()
+  declare tax: bigint | number
+  @column()
+  declare taxRateBp: number
+  @column()
+  declare taxable: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare total: bigint | number
+  @column()
+  declare unit: string | null
+  @column()
+  declare unitPrice: bigint | number
+  @column()
+  declare variationId: bigint | number | null
+  @column()
+  declare variationIdSnapshot: bigint | number | null
+}
+
+export class SalesInvoiceSchema extends BaseModel {
+  static $columns = ['address', 'attributes', 'buyer', 'cancelReason', 'cancelledAt', 'clientRef', 'createdAt', 'createdByUserId', 'createdVia', 'currency', 'currencyDisplay', 'customerCreatedHere', 'customerId', 'discountKind', 'discountTotal', 'discountValue', 'expiresAt', 'firstViewedAt', 'grandTotal', 'id', 'invoiceNumber', 'kind', 'lastSentAt', 'lastViewedAt', 'lineDiscountTotal', 'notesCustomer', 'notesInternal', 'orderId', 'orderVersion', 'paidAt', 'payLockUntil', 'pricesIncludeTax', 'proformaNumber', 'reminderEnabled', 'reminderSentAt', 'requiresAddress', 'seller', 'sentAt', 'shippingAmount', 'shippingMethodCode', 'shippingMode', 'shippingTitle', 'shippingTotal', 'smsRecipient', 'status', 'subtotal', 'taxEnabled', 'taxTotal', 'tenantId', 'tokenCiphertext', 'tokenHash', 'updatedAt', 'updatedByUserId', 'validityHours', 'version', 'viewCount', 'windowStartedAt'] as const
+  $columns = SalesInvoiceSchema.$columns
+  @column()
+  declare address: any | null
+  @column()
+  declare attributes: any
+  @column()
+  declare buyer: any
+  @column()
+  declare cancelReason: string | null
+  @column.dateTime()
+  declare cancelledAt: DateTime | null
+  @column()
+  declare clientRef: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByUserId: bigint | number | null
+  @column()
+  declare createdVia: string
+  @column()
+  declare currency: string
+  @column()
+  declare currencyDisplay: string
+  @column()
+  declare customerCreatedHere: boolean
+  @column()
+  declare customerId: bigint | number | null
+  @column()
+  declare discountKind: string
+  @column()
+  declare discountTotal: bigint | number
+  @column()
+  declare discountValue: bigint | number
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+  @column.dateTime()
+  declare firstViewedAt: DateTime | null
+  @column()
+  declare grandTotal: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare invoiceNumber: bigint | number | null
+  @column()
+  declare kind: string
+  @column.dateTime()
+  declare lastSentAt: DateTime | null
+  @column.dateTime()
+  declare lastViewedAt: DateTime | null
+  @column()
+  declare lineDiscountTotal: bigint | number
+  @column()
+  declare notesCustomer: string | null
+  @column()
+  declare notesInternal: string | null
+  @column()
+  declare orderId: bigint | number | null
+  @column()
+  declare orderVersion: number | null
+  @column.dateTime()
+  declare paidAt: DateTime | null
+  @column.dateTime()
+  declare payLockUntil: DateTime | null
+  @column()
+  declare pricesIncludeTax: boolean
+  @column()
+  declare proformaNumber: bigint | number | null
+  @column()
+  declare reminderEnabled: boolean
+  @column.dateTime()
+  declare reminderSentAt: DateTime | null
+  @column()
+  declare requiresAddress: boolean
+  @column()
+  declare seller: any | null
+  @column.dateTime()
+  declare sentAt: DateTime | null
+  @column()
+  declare shippingAmount: bigint | number
+  @column()
+  declare shippingMethodCode: string | null
+  @column()
+  declare shippingMode: string
+  @column()
+  declare shippingTitle: string | null
+  @column()
+  declare shippingTotal: bigint | number
+  @column()
+  declare smsRecipient: string | null
+  @column()
+  declare status: string
+  @column()
+  declare subtotal: bigint | number
+  @column()
+  declare taxEnabled: boolean
+  @column()
+  declare taxTotal: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare tokenCiphertext: string | null
+  @column()
+  declare tokenHash: Buffer | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedByUserId: bigint | number | null
+  @column()
+  declare validityHours: number
+  @column()
+  declare version: number
+  @column()
+  declare viewCount: number
+  @column.dateTime()
+  declare windowStartedAt: DateTime | null
 }
 
 export class SearchTermsDailySchema extends BaseModel {

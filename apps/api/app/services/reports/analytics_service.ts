@@ -289,7 +289,8 @@ export interface CouponsWindow {
 /**
  * Coupon usage for a window: count of orders carrying ≥1 coupon and the total discount applied, on
  * the Tehran day the order was placed. An order lands on exactly one day, so the per-day distinct
- * counts add up to the window's.
+ * counts add up to the window's. Only `kind = 'coupon'` lines count: a sales invoice's document
+ * discount is a `manual` line (`docs/invoices.md` §4.3) and is not a coupon.
  */
 export async function computeCouponsWindow(
     period: ReportPeriod,
@@ -306,7 +307,7 @@ export async function computeCouponsWindow(
             COALESCE(SUM(cl.discount), 0) AS amount
         FROM order_coupon_lines cl
         INNER JOIN orders o ON o.id = cl.order_id
-        WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
+        WHERE cl.kind = 'coupon' AND o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
           AND o.created_at >= :start AND o.created_at < :end
         GROUP BY 1
         `,
@@ -396,7 +397,7 @@ export async function computeOrdersTable(
             COALESCE((SELECT SUM(r.amount_minor - r.tax_amount_minor) FROM order_refunds r WHERE r.order_id = o.id), 0) AS refund_goods,
             COALESCE((SELECT SUM(l.quantity) FROM order_line_items l WHERE l.order_id = o.id), 0) AS items_sold,
             (SELECT array_agg(l.name_snapshot ORDER BY l.id) FROM order_line_items l WHERE l.order_id = o.id) AS products,
-            (SELECT array_agg(cl.code_snapshot ORDER BY cl.id) FROM order_coupon_lines cl WHERE cl.order_id = o.id) AS coupons,
+            (SELECT array_agg(cl.code_snapshot ORDER BY cl.id) FROM order_coupon_lines cl WHERE cl.order_id = o.id AND cl.kind = 'coupon') AS coupons,
             (o.customer_id IS NULL OR o.created_at = (
                 SELECT MIN(o2.created_at) FROM orders o2
                 WHERE o2.customer_id = o.customer_id AND o2.deleted_at IS NULL AND NOT o2.placed_by_staff AND o2.status IN ${COUNTED_SQL}
@@ -586,6 +587,7 @@ export interface CouponsReportRow {
     type: string | null;
 }
 
+/** One row per coupon code; `manual` lines (a sales invoice's document discount) are left out. */
 export async function computeCouponsTable(
     from: Date,
     to: Date,
@@ -604,7 +606,7 @@ export async function computeCouponsTable(
         FROM order_coupon_lines cl
         INNER JOIN orders o ON o.id = cl.order_id
         LEFT JOIN coupons c ON c.id = cl.coupon_id
-        WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
+        WHERE cl.kind = 'coupon' AND o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
           AND o.created_at >= :from AND o.created_at < :to
         GROUP BY cl.code_snapshot
         `,
