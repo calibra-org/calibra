@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientPartLine, ClientScreenLine, parseClientBrowser, parseClientScreen } from "@raayti/panel-kit/client-context";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -165,16 +166,7 @@ export function TicketSidebar({ ticket }: { ticket: SupportTicket }) {
                                 </bdi>
                             </li>
                         ))}
-                        {Object.entries(ticket.context).map(([key, value]) => (
-                            <li key={`c-${key}`} className="flex justify-between gap-2">
-                                <span className="shrink-0 text-muted-foreground">
-                                    {CONTEXT_KEYS.has(key) ? t(`side.context.${key}` as never) : key}
-                                </span>
-                                <bdi dir="ltr" className="truncate font-mono text-[11px]" title={contextText(value)}>
-                                    {contextText(value)}
-                                </bdi>
-                            </li>
-                        ))}
+                        {Object.entries(ticket.context).flatMap(([key, value]) => contextRows(key, value, t, locale))}
                     </ul>
                 </Section>
             ) : null}
@@ -240,7 +232,11 @@ export function TicketSidebar({ ticket }: { ticket: SupportTicket }) {
                 <ul className="flex flex-col gap-1.5 text-xs">
                     {data.members.map((member) => (
                         <li key={member.user_id} className="flex items-center gap-2">
-                            <NameAvatar name={member.name} className="size-5 text-[9px]" />
+                            <NameAvatar
+                                name={member.name}
+                                src={member.is_requester ? ticket.requester?.avatar_url : null}
+                                className="size-5 text-[9px]"
+                            />
                             <bdi dir="auto" className="min-w-0 flex-1 truncate">
                                 {member.name ?? "—"}
                             </bdi>
@@ -332,8 +328,68 @@ export function CsatFace({ score }: { score: number | null }) {
     );
 }
 
+/**
+ * One captured context entry as rows: the browser as a browser row and an OS row with their logos
+ * and versions, the screen with a phone or monitor icon, the role in words, the page as a left-to-right
+ * path; anything else as its text.
+ */
+function contextRows(key: string, value: unknown, t: SupportT, locale: string): ReactNode[] {
+    const label = (name: string) => (CONTEXT_KEYS.has(name) ? t(`side.context.${name}` as never) : name);
+    const row = (name: string, content: ReactNode, title?: string) => (
+        <li key={`c-${name}`} className="flex min-h-5 items-center justify-between gap-2">
+            <span className="shrink-0 text-muted-foreground">{label(name)}</span>
+            <span className="flex min-w-0 justify-end truncate" title={title}>
+                {content}
+            </span>
+        </li>
+    );
+    if (value === null || value === undefined || value === "") return [];
+    if (key === "browser") {
+        const parsed = parseClientBrowser(value);
+        if (parsed.browser || parsed.os) {
+            return [
+                parsed.browser ? row("browser", <ClientPartLine part={parsed.browser} locale={locale} />) : null,
+                parsed.os ? row("os", <ClientPartLine part={parsed.os} locale={locale} />) : null,
+            ].filter(Boolean);
+        }
+    }
+    if (key === "screen") {
+        const screen = parseClientScreen(value);
+        if (screen) return [row("screen", <ClientScreenLine screen={screen} />)];
+    }
+    if (key === "role" && (value === "owner" || value === "admin" || value === "staff")) {
+        return [row("role", t(`role.${value}`))];
+    }
+    if (key === "failed_requests" && Array.isArray(value)) {
+        return [row("failed_requests", <span className="tabular-nums">{formatNumber(value.length, locale)}</span>)];
+    }
+    const text = contextText(value);
+    return [
+        row(
+            key,
+            <bdi dir={key === "page" || key === "timezone" ? "ltr" : "auto"} className="truncate">
+                {text}
+            </bdi>,
+            text,
+        ),
+    ];
+}
+
+type SupportT = ReturnType<typeof useTranslations<"Support">>;
+
 /** Context keys the dashboard captures (`sanitizeContext`), labelled under `side.context.*`. */
-const CONTEXT_KEYS = new Set(["page", "role", "plan", "browser", "screen", "app_build", "locale", "timezone", "failed_requests"]);
+const CONTEXT_KEYS = new Set([
+    "page",
+    "role",
+    "plan",
+    "browser",
+    "os",
+    "screen",
+    "app_build",
+    "locale",
+    "timezone",
+    "failed_requests",
+]);
 
 /** A topic's question labels by field key, in the console's locale (the raw key when unknown). */
 function topicFieldLabels(fields: ReadonlyArray<Record<string, unknown>> | undefined, locale: string): Record<string, string> {

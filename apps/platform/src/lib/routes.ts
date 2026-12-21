@@ -35,4 +35,5 @@ export const routes = {
     plans: defineRoute("/plans"),
     infrastructure: defineRoute("/infrastructure"),
     settings: defineRoute("/settings"),
+    profile: defineRoute("/profile"),
 } as const;

@@ -125,7 +125,11 @@ export function ShopTicketsTab({ shopId }: { shopId: number }) {
                                           <TableCell>
                                               {row.assignee ? (
                                                   <span className="flex items-center gap-1.5">
-                                                      <NameAvatar name={row.assignee.name} className="size-5" />
+                                                      <NameAvatar
+                                                          name={row.assignee.name}
+                                                          src={row.assignee.avatar_url}
+                                                          className="size-5"
+                                                      />
                                                       <bdi dir="auto" className="truncate">
                                                           {row.assignee.name}
                                                       </bdi>

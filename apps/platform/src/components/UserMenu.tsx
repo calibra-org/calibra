@@ -5,6 +5,7 @@ import { useTransition } from "react";
 
 import { useLocaleSwitch } from "#/components/LocaleSwitch";
 import { type Theme, THEME_OPTIONS, useThemePreference } from "#/components/ThemeToggle";
+import { Avatar, AvatarFallback, AvatarImage } from "#/components/ui/avatar";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -15,8 +16,11 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { Languages, LogOut } from "#/icons";
+import { User, Languages, LogOut } from "#/icons";
 import { logoutAction } from "#/lib/auth-actions";
+import { Link } from "#/lib/i18n/navigation";
+import { useMe } from "#/lib/queries/me";
+import { routes } from "#/lib/routes";
 
 /**
  * Top-bar account menu — the same 36px outline control as the admin top bar (square initials chip +
@@ -31,6 +35,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
     const { theme, select } = useThemePreference();
     const localeSwitch = useLocaleSwitch();
     const [signingOut, startSignOut] = useTransition();
+    const photo = useMe().data?.avatar ?? null;
     const initials = name
         .split(/\s+/)
         .map((w) => w[0])
@@ -55,9 +60,12 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                         type="button"
                         className="flex h-9 items-center gap-2 rounded-md border border-input bg-field ps-1 pe-1 shadow-xs outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring data-[popup-open]:bg-accent sm:pe-3"
                     >
-                        <span className="grid size-7 place-items-center rounded-[calc(var(--radius)-4px)] bg-avatar font-semibold text-avatar-foreground text-xs">
-                            {initials || "O"}
-                        </span>
+                        <Avatar aria-hidden="true" className="size-7 rounded-[calc(var(--radius)-4px)]">
+                            {photo ? <AvatarImage src={photo.small} alt="" className="object-cover" /> : null}
+                            <AvatarFallback className="rounded-[calc(var(--radius)-4px)] bg-avatar font-semibold text-avatar-foreground text-xs">
+                                {initials || "O"}
+                            </AvatarFallback>
+                        </Avatar>
                         <bdi className="hidden max-w-40 truncate text-sm sm:inline">{name}</bdi>
                     </button>
                 )}
@@ -70,6 +78,10 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                         {email}
                     </bdi>
                 </div>
+                <DropdownMenuItem render={<Link href={routes.profile.generate()} />}>
+                    <User className="size-4" aria-hidden="true" />
+                    <span>{t("profile")}</span>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <div className="sm:hidden">
                     <DropdownMenuRadioGroup value={theme} onValueChange={(next: string) => select(next as Theme)}>

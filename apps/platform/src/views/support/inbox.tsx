@@ -493,7 +493,7 @@ function TicketRow({
             <TableCell className="max-w-0">
                 {row.assignee ? (
                     <span className="flex min-w-0 items-center gap-1.5">
-                        <NameAvatar name={row.assignee.name} className="size-5" />
+                        <NameAvatar name={row.assignee.name} src={row.assignee.avatar_url} className="size-5" />
                         <bdi dir="auto" className="truncate">
                             {row.assignee.name}
                         </bdi>

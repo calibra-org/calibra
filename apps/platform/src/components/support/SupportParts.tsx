@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 
 import { StatusPill } from "#/components/StatusPill";
+import { Avatar, AvatarFallback, AvatarImage } from "#/components/ui/avatar";
 import { TabCount } from "#/components/ui/tab-count";
 import { ArrowDown, ArrowUp, Check, Clock, Copy, Minus, TriangleAlert } from "#/icons";
 import { copyText } from "#/lib/clipboard";
@@ -139,8 +140,16 @@ export function PresenceDots({ presence, selfId }: { presence: readonly SupportP
     );
 }
 
-/** Initials avatar for an operator or member (no images in the console). */
-export function NameAvatar({ name, className }: { name: string | null | undefined; className?: string }) {
+/** An operator's or member's face: their photo when they have one, else their initials. */
+export function NameAvatar({
+    name,
+    src,
+    className,
+}: {
+    name: string | null | undefined;
+    src?: string | null;
+    className?: string;
+}) {
     const initials = (name ?? "?")
         .trim()
         .split(/\s+/u)
@@ -148,15 +157,12 @@ export function NameAvatar({ name, className }: { name: string | null | undefine
         .map((word) => word.charAt(0))
         .join("");
     return (
-        <span
-            aria-hidden="true"
-            className={cn(
-                "inline-grid size-6 shrink-0 place-items-center rounded-full bg-avatar font-medium text-[10px] text-avatar-foreground",
-                className,
-            )}
-        >
-            {initials || "?"}
-        </span>
+        <Avatar aria-hidden="true" className={cn("size-6 shrink-0", className)}>
+            {src ? <AvatarImage src={src} alt="" decoding="async" className="object-cover" /> : null}
+            <AvatarFallback className="bg-avatar font-medium text-[10px] text-avatar-foreground">
+                {initials || "?"}
+            </AvatarFallback>
+        </Avatar>
     );
 }
 

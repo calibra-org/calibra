@@ -123,6 +123,7 @@ export type SupportMacro = S["PlatformSupportMacro"];
 export type SupportMacroActions = S["PlatformSupportMacroActions"];
 export type SupportMacroPreview = S["PlatformSupportMacroPreview"];
 export type SupportOperator = S["PlatformSupportOperator"];
+export type OperatorProfile = S["PlatformOperatorProfile"];
 export type SupportSavedView = S["PlatformSupportSavedView"];
 export type SupportFilters = S["PlatformSupportFilters"];
 export type SupportCategory = S["PlatformSupportCategory"];

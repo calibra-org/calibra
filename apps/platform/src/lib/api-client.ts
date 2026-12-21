@@ -57,9 +57,9 @@ export async function platformSend<T>(method: "POST" | "PUT" | "PATCH" | "DELETE
  * POST a multipart form (a file upload) through the proxy with the CSRF header. The browser sets the
  * multipart boundary, so no `content-type` is sent.
  */
-export async function platformUpload<T>(path: string, form: FormData): Promise<T> {
+export async function platformUpload<T>(path: string, form: FormData, method: "POST" | "PUT" = "POST"): Promise<T> {
     const res = await fetch(`/api/platform/${path}`, {
-        method: "POST",
+        method,
         headers: { accept: "application/json", "x-csrf-token": readCsrf() },
         body: form,
     });

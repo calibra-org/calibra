@@ -25,7 +25,7 @@ function message(id: number, at: string, visibility: "public" | "internal" = "pu
         author_kind: "operator",
         visibility,
         member: null,
-        agent: { id: 1, name: "Maryam" },
+        agent: { id: 1, name: "Maryam", avatar_url: null },
         body: "x",
         source: "console",
         mentions: [],

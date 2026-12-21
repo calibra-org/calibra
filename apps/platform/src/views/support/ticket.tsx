@@ -504,15 +504,22 @@ function TicketFields({ ticket, t, locale }: { ticket: SupportTicket; t: Support
             ) : null}
 
             <dl className="flex flex-col gap-1.5 border-border-subtle border-t pt-3 text-xs">
-                <Fact label={t("field.requester")}>
-                    <bdi dir="auto">{ticket.requester?.name ?? "—"}</bdi>
-                    {ticket.requester?.role ? (
-                        <span className="whitespace-nowrap text-muted-foreground">
-                            {" "}
-                            · {t(`role.${ticket.requester.role}` as never)}
-                        </span>
-                    ) : null}
-                </Fact>
+                <div className="flex items-center gap-2.5 pb-1.5">
+                    <NameAvatar name={ticket.requester?.name} src={ticket.requester?.avatar_url} className="size-8 text-[11px]" />
+                    <div className="flex min-w-0 flex-col">
+                        <dt className="text-muted-foreground">{t("field.requester")}</dt>
+                        <dd className="flex min-w-0 items-center gap-1.5">
+                            <bdi dir="auto" className="truncate font-medium text-foreground text-sm">
+                                {ticket.requester?.name ?? "—"}
+                            </bdi>
+                            {ticket.requester?.role ? (
+                                <span className="inline-flex h-[18px] shrink-0 items-center rounded bg-secondary px-1.5 text-[11px] text-muted-foreground">
+                                    {t(`role.${ticket.requester.role}` as never)}
+                                </span>
+                            ) : null}
+                        </dd>
+                    </div>
+                </div>
                 {ticket.impact === "shop_down" ? (
                     <Fact label={t("field.impact")}>
                         <span className="font-medium text-danger">{t("inbox.emergency")}</span>
@@ -565,9 +572,11 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * Messages, notes and events interleaved. A member's message sits on the plain surface, an
- * operator's reply on the card, an internal note on amber with «یادداشت داخلی». Under the newest
- * operator reply the shop's read receipts show («دیده شد: …»).
+ * Messages, notes and events as one support-desk timeline, the same shape as the shop's thread:
+ * every message in one column with its author's face at the inline start. Our replies (operators,
+ * public) sit on the soft violet surface, the shop's on a neutral one, internal notes on amber with
+ * «یادداشت داخلی». Consecutive messages from one author within ten minutes share a header, and days
+ * are marked. Under the newest operator reply the shop's read receipts show («دیده شد: …»).
  */
 function Timeline({ ticket, t, locale }: { ticket: SupportTicket; t: SupportT; locale: string }) {
     const items = buildTimeline(ticket.messages, ticket.events);
@@ -582,31 +591,90 @@ function Timeline({ ticket, t, locale }: { ticket: SupportTicket; t: SupportT; l
     useEffect(() => {
         if (count > 0) endRef.current?.scrollIntoView({ block: "nearest" });
     }, [count]);
+    const [now] = useState(() => new Date());
+    const rows: ReactNode[] = [];
+    let day: string | null = null;
+    let previous: { key: string; at: number } | null = null;
+    for (const item of items) {
+        const date = new Date(item.at);
+        const thisDay = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+        if (thisDay !== day) {
+            day = thisDay;
+            previous = null;
+            rows.push(<DaySeparator key={`d${thisDay}`} at={item.at} now={now} locale={locale} />);
+        }
+        if (item.kind === "event") {
+            previous = null;
+            rows.push(
+                <li key={item.id} className="py-1.5">
+                    <EventLine event={item.event} t={t} locale={locale} />
+                </li>,
+            );
+            continue;
+        }
+        const message = item.message;
+        const key = `${message.author_kind}:${message.visibility}:${message.member?.user_id ?? message.agent?.id ?? "s"}`;
+        const continued = previous !== null && previous.key === key && item.at - previous.at <= 10 * 60_000;
+        previous = { key, at: item.at };
+        rows.push(
+            <li key={item.id} className={continued ? "pt-1" : "pt-3"}>
+                <MessageCard message={message} t={t} locale={locale} continued={continued} />
+                {message.id === lastOperatorPublic?.id && readers.length > 0 ? (
+                    <p className="mt-1 flex items-center gap-1 ps-11 text-muted-foreground text-xs">
+                        <Check className="size-3" aria-hidden="true" />
+                        {t("ticket.seenBy", { names: readers.map((r) => r.name ?? "—").join("، ") })}
+                    </p>
+                ) : null}
+            </li>,
+        );
+    }
     return (
-        <ol className="flex flex-col gap-3" aria-label={t("ticket.timeline")}>
-            {items.map((item) =>
-                item.kind === "message" ? (
-                    <li key={item.id}>
-                        <MessageCard message={item.message} t={t} locale={locale} />
-                        {item.message.id === lastOperatorPublic?.id && readers.length > 0 ? (
-                            <p className="mt-1 flex items-center gap-1 text-muted-foreground text-xs">
-                                <Check className="size-3" aria-hidden="true" />
-                                {t("ticket.seenBy", { names: readers.map((r) => r.name ?? "—").join("، ") })}
-                            </p>
-                        ) : null}
-                    </li>
-                ) : (
-                    <li key={item.id}>
-                        <EventLine event={item.event} t={t} locale={locale} />
-                    </li>
-                ),
-            )}
+        <ol className="flex flex-col" aria-label={t("ticket.timeline")}>
+            {rows}
             <div ref={endRef} />
         </ol>
     );
 }
 
-function MessageCard({ message, t, locale }: { message: SupportMessage; t: SupportT; locale: string }) {
+/** «امروز», «دیروز», else the weekday and date. */
+function DaySeparator({ at, now, locale }: { at: number; now: Date; locale: string }) {
+    const target = new Date(at);
+    const days = Math.round(
+        (Date.UTC(target.getFullYear(), target.getMonth(), target.getDate()) -
+            Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) /
+            86_400_000,
+    );
+    const tag = locale === "fa" ? "fa-IR" : "en-US";
+    const label =
+        Math.abs(days) <= 1
+            ? new Intl.RelativeTimeFormat(tag, { numeric: "auto" }).format(days, "day")
+            : new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-US", {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+              }).format(target);
+    return (
+        <li className="flex items-center gap-3 pt-4 pb-1 first:pt-0">
+            <span aria-hidden="true" className="h-px flex-1 bg-border-subtle" />
+            <span className="rounded-full border border-border-subtle px-2.5 py-0.5 font-medium text-[11px] text-muted-foreground">
+                {label}
+            </span>
+            <span aria-hidden="true" className="h-px flex-1 bg-border-subtle" />
+        </li>
+    );
+}
+
+function MessageCard({
+    message,
+    t,
+    locale,
+    continued,
+}: {
+    message: SupportMessage;
+    t: SupportT;
+    locale: string;
+    continued: boolean;
+}) {
     const internal = message.visibility === "internal";
     const member = message.author_kind === "member";
     const system = message.author_kind === "system";
@@ -615,64 +683,95 @@ function MessageCard({ message, t, locale }: { message: SupportMessage; t: Suppo
         : system
           ? t("ticket.system")
           : (message.agent?.name ?? "—");
+    const surface = internal
+        ? "border border-warning-border bg-warning-subtle"
+        : member
+          ? "bg-inset"
+          : system
+            ? "border border-border-subtle border-dashed text-muted-foreground"
+            : "border border-selected-border bg-accent-subtle";
     return (
-        <article
-            className={cn(
-                "flex flex-col gap-2 rounded-lg border px-4 py-3",
-                internal && "border-warning-border bg-warning-subtle",
-                !internal && member && "border-border-subtle bg-inset",
-                !internal && !member && "border-border bg-card",
-            )}
-        >
-            <header className="flex flex-wrap items-center gap-2 text-xs">
-                <NameAvatar name={name} />
-                <bdi dir="auto" className="font-medium text-foreground text-sm">
-                    {name}
-                </bdi>
-                {member && message.member?.role ? (
-                    <span className="text-muted-foreground">{t(`role.${message.member.role}` as never)}</span>
+        <article className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3">
+            <div className="pt-0.5">
+                {continued ? null : (
+                    <NameAvatar
+                        name={name}
+                        src={member ? message.member?.avatar_url : message.agent?.avatar_url}
+                        className="size-8 text-[11px]"
+                    />
+                )}
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+                {continued ? null : (
+                    <header className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                        <bdi dir="auto" className="font-semibold text-foreground text-sm">
+                            {name}
+                        </bdi>
+                        {member && message.member?.role ? (
+                            <span className="inline-flex h-[18px] items-center rounded bg-secondary px-1.5 text-[11px] text-muted-foreground">
+                                {t(`role.${message.member.role}` as never)}
+                            </span>
+                        ) : null}
+                        {!member && !system && !internal ? (
+                            <span className="inline-flex h-[18px] items-center rounded bg-accent-subtle px-1.5 font-medium text-[11px] text-accent-subtle-foreground">
+                                {t("ticket.raaytiTeam")}
+                            </span>
+                        ) : null}
+                        {internal ? (
+                            <span className="inline-flex items-center gap-1 font-medium text-warning">
+                                <StickyNote className="size-3.5" aria-hidden="true" />
+                                {t("ticket.internalNote")}
+                            </span>
+                        ) : null}
+                        {message.merged_from_number ? (
+                            <span className="text-muted-foreground">
+                                {t("ticket.fromMerged", { n: ticketNumber(message.merged_from_number, locale) })}
+                            </span>
+                        ) : null}
+                        {message.source === "mcp" ? <span className="text-info">{t("ticket.viaAssistant")}</span> : null}
+                        <time
+                            className="text-muted-foreground tabular-nums"
+                            dateTime={message.created_at ?? undefined}
+                            title={formatDateTime(message.created_at, locale)}
+                        >
+                            {formatRelativeTime(message.created_at, locale)}
+                        </time>
+                    </header>
+                )}
+                {message.body.trim() ? (
+                    <div
+                        className={cn("w-fit min-w-0 max-w-[min(72ch,100%)] rounded-lg px-3.5 py-2.5", surface)}
+                        title={continued ? formatDateTime(message.created_at, locale) : undefined}
+                    >
+                        <LightBody source={message.body} />
+                    </div>
                 ) : null}
-                {!member && !system ? <span className="text-muted-foreground">{t("ticket.raaytiTeam")}</span> : null}
-                {internal ? (
-                    <span className="inline-flex items-center gap-1 font-medium text-warning">
-                        <StickyNote className="size-3.5" aria-hidden="true" />
-                        {t("ticket.internalNote")}
-                    </span>
+                {message.attachments.length > 0 ? (
+                    <ul className="flex flex-wrap gap-2">
+                        {message.attachments.map((file) => (
+                            <li key={file.id}>
+                                <a
+                                    href={supportAttachmentHref(file.id)}
+                                    className="flex h-11 max-w-72 items-center gap-2 rounded-md border border-border bg-card ps-2 pe-3 text-xs hover:bg-accent"
+                                >
+                                    <span className="grid size-7 shrink-0 place-items-center rounded bg-inset text-muted-foreground">
+                                        <Paperclip className="size-3.5" aria-hidden="true" />
+                                    </span>
+                                    <span className="flex min-w-0 flex-col">
+                                        <bdi dir="auto" className="truncate">
+                                            {file.filename}
+                                        </bdi>
+                                        <span className="text-[11px] text-muted-foreground">
+                                            {formatBytes(file.size, locale)}
+                                        </span>
+                                    </span>
+                                    <Download className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
                 ) : null}
-                {message.merged_from_number ? (
-                    <span className="text-muted-foreground">
-                        {t("ticket.fromMerged", { n: ticketNumber(message.merged_from_number, locale) })}
-                    </span>
-                ) : null}
-                {message.source === "mcp" ? <span className="text-info">{t("ticket.viaAssistant")}</span> : null}
-                <time
-                    className="ms-auto text-muted-foreground"
-                    dateTime={message.created_at ?? undefined}
-                    title={formatDateTime(message.created_at, locale)}
-                >
-                    {formatRelativeTime(message.created_at, locale)}
-                </time>
-            </header>
-            <LightBody source={message.body} />
-            {message.attachments.length > 0 ? (
-                <ul className="flex flex-wrap gap-2">
-                    {message.attachments.map((file) => (
-                        <li key={file.id}>
-                            <a
-                                href={supportAttachmentHref(file.id)}
-                                className="inline-flex max-w-72 items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs hover:bg-accent"
-                            >
-                                <Paperclip className="size-3 shrink-0" aria-hidden="true" />
-                                <bdi dir="auto" className="truncate">
-                                    {file.filename}
-                                </bdi>
-                                <span className="shrink-0 text-muted-foreground">{formatBytes(file.size, locale)}</span>
-                                <Download className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-                            </a>
-                        </li>
-                    ))}
-                </ul>
-            ) : null}
+            </div>
         </article>
     );
 }

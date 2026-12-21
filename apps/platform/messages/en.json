@@ -62,7 +62,8 @@
         "settings": "Settings",
         "infrastructure": "Infrastructure",
         "accounts": "Accounts",
-        "support": "Support"
+        "support": "Support",
+        "profile": "Profile"
     },
     "Overview": {
         "title": "Overview",
@@ -1988,7 +1989,8 @@
                 "app_build": "Panel build",
                 "locale": "Language",
                 "timezone": "Time zone",
-                "failed_requests": "Failed requests"
+                "failed_requests": "Failed requests",
+                "os": "OS"
             }
         },
         "field": {
@@ -2339,5 +2341,18 @@
             "copied": "Copied",
             "copyFailed": "Couldn't copy"
         }
+    },
+    "Profile": {
+        "title": "Profile",
+        "subtitle": "What shops see of you in support.",
+        "photo": "Profile photo",
+        "photoHint": "Shops see this photo beside your replies and your name; your email is never shown.",
+        "upload": "Upload photo",
+        "change": "Change photo",
+        "remove": "Remove photo",
+        "formats": "JPG, PNG or WebP up to 5 MB. Cropped to a square.",
+        "saved": "Profile photo saved.",
+        "tooLarge": "The photo is larger than 5 MB.",
+        "failed": "Could not save. Try again."
     }
 }
