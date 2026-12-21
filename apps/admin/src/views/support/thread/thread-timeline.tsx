@@ -3,7 +3,7 @@
 import { OverlayTarget } from "@raayti/panel-kit/motion";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formatFileSize } from "#/components/media-library/types";
 import { MediaViewer, type ViewerItem } from "#/components/media-viewer/media-viewer";
@@ -46,6 +46,9 @@ const SHOWN_EVENTS = new Set([
     "cc",
     "csat",
 ]);
+
+/** Room above a landing anchor for the sticky record header (`--record-header-height`) and a breath. */
+const ANCHOR_MARGIN = "scroll-mt-[calc(var(--record-header-height,0px)+1.5rem)]";
 
 type Item = TimelineItem<SupportMessage, SupportEvent>;
 type Group = Extract<Item, { kind: "group" }>;
@@ -114,9 +117,28 @@ export function ThreadTimeline({ ticket }: { ticket: SupportTicket }) {
     const lastShopMessage = [...ticket.messages].reverse().find((message) => message.author_kind === "member");
     const typing = ticket.agent_typing;
 
+    /**
+     * Open where the reader should start, once: the «پیام‌های تازه» divider when something arrived
+     * since their last visit, else the latest message (its top, so a long reply reads from its start).
+     * Later refetches never move the page. The scroll margin keeps the anchor clear of the sticky header.
+     */
+    const list = useRef<HTMLOListElement>(null);
+    const landed = useRef(false);
+    useEffect(() => {
+        if (landed.current) return;
+        const root = list.current;
+        if (root === null || items.length === 0) return;
+        landed.current = true;
+        const anchor =
+            root.querySelector<HTMLElement>("[data-thread-anchor=unread]") ??
+            [...root.querySelectorAll<HTMLElement>("[data-thread-anchor=message]")].at(-1) ??
+            null;
+        anchor?.scrollIntoView({ block: "start", behavior: "instant" });
+    }, [items.length]);
+
     return (
         <section aria-label={t("conversation")} className="rounded-lg border border-border bg-card px-3 py-4 sm:px-5 sm:py-5">
-            <ol className="flex flex-col">
+            <ol ref={list} className="flex flex-col">
                 {items.map((item) => (
                     <TimelineRow
                         key={item.key}
@@ -202,7 +224,7 @@ function DaySeparator({ at, now }: { at: number; now: Date }) {
 function UnreadDivider() {
     const t = useTranslations("Support.thread.message");
     return (
-        <li className="flex items-center gap-3 py-2">
+        <li data-thread-anchor="unread" className={cn("flex items-center gap-3 py-2", ANCHOR_MARGIN)}>
             <span aria-hidden="true" className="h-px flex-1 bg-selected-border" />
             <span className="font-medium text-link text-micro">{t("unread")}</span>
             <span aria-hidden="true" className="h-px flex-1 bg-selected-border" />
@@ -227,7 +249,7 @@ function MessageGroup({
     const name = fromRaayti ? (first.agent?.name ?? t("raayti")) : first.mine ? t("you") : (first.member?.name ?? t("teammate"));
 
     return (
-        <li className="py-2">
+        <li data-thread-anchor="message" className={cn("py-2", ANCHOR_MARGIN)}>
             <article className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3">
                 <div className="pt-0.5">
                     {fromRaayti ? (
