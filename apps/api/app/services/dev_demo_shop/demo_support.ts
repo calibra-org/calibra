@@ -4,6 +4,7 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import sharp from "sharp";
 
 import SupportTicket from "#models/support_ticket";
+import { voltaTickets } from "#services/dev_demo_shop/demo_support_volta";
 import {
     attachmentKey,
     deleteAttachmentObject,
@@ -21,8 +22,6 @@ import {
 } from "#services/support/ticket_rules";
 import { currentTrx } from "#services/tenant_context";
 import { forEachTenant } from "#services/tenant_runner";
-
-import { voltaTickets } from "#services/dev_demo_shop/demo_support_volta";
 
 /**
  * LOCAL-DEV ONLY. Fills Raayti Support with a realistic spread for the demo shops (aurora, mehr,
