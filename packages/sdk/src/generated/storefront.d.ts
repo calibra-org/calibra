@@ -1790,6 +1790,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/sales-invoices/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a sales invoice by its link (public)
+         * @description The document behind a payable link. Reading it writes nothing, so a messenger's link preview never counts as a view. An unknown, replaced or malformed token and a draft are one identical 404 `E_SALES_INVOICE_NOT_FOUND`. Reached only through the shop's web server; the public `api.` host answers 404. Never cached.
+         */
+        get: operations["storefrontSalesInvoicesShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/sales-invoices/{token}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record that the customer opened the document (public)
+         * @description The page's beacon after it loads in a browser. One `viewed` history event per version; the view counters move at most once in five minutes. Bots and link-preview fetchers are ignored and still answered 204.
+         */
+        post: operations["storefrontSalesInvoicesView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/sales-invoices/{token}/address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add the delivery address (public)
+         * @description Fills the delivery address of a document that needs one, once: an address already there, or a sale with no delivery, is 409 `E_SALES_INVOICE_ADDRESS_LOCKED`; a document that is no longer payable is `E_SALES_INVOICE_NOT_PAYABLE`. The version does not change.
+         */
+        post: operations["storefrontSalesInvoicesAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/sales-invoices/{token}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay a sales invoice (public)
+         * @description Reserves the stock and starts the payment, answering an `outcome`: `redirect`, `stock_blocked` or `init_failed`. Refusals: 409 `E_SALES_INVOICE_PAID`, `E_SALES_INVOICE_NOT_PAYABLE`, `E_SALES_INVOICE_CHANGED` (with the current `version`) and `E_SALES_INVOICE_PAYMENT_PENDING` (another device is paying; `retry_after` seconds); 410 `E_SALES_INVOICE_EXPIRED`; 422 `E_SALES_INVOICE_ADDRESS_REQUIRED`, `E_SALES_INVOICE_TOTAL_ZERO` and `E_PAYMENT_GATEWAY_INVALID` (unknown, off, or not an online gateway).
+         */
+        post: operations["storefrontSalesInvoicesPay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/checkout-settings": {
         parameters: {
             query?: never;
@@ -5804,6 +5902,241 @@ export interface components {
             };
         };
         /**
+         * SalesInvoiceKind
+         * @description «پیش‌فاکتور» (`proforma`, numbered at creation) or «فاکتور» (`invoice`, numbered when paid).
+         * @enum {string}
+         */
+        SalesInvoiceKind: "proforma" | "invoice";
+        /**
+         * SalesInvoiceState
+         * @description The state a person sees, derived from the stored status, the expiry and the payment: `paying` is an open document whose order has a live payment attempt; `expired` an open one past `expires_at`.
+         * @enum {string}
+         */
+        SalesInvoiceState: "draft" | "open" | "paying" | "expired" | "paid" | "cancelled";
+        /**
+         * PublicSalesInvoiceBuyer
+         * @description The buyer on the public page. The mobile and a person's national code are masked, because links get forwarded; a company's ids are business identifiers and shown as entered.
+         */
+        PublicSalesInvoiceBuyer: {
+            /** @enum {string} */
+            kind: "person" | "company";
+            first_name: string | null;
+            last_name: string | null;
+            /** @example 0912****567 */
+            phone_masked: string | null;
+            /** @description All but the last four digits hidden. */
+            national_code_masked: string | null;
+            company_name: string | null;
+            company_national_id: string | null;
+            economic_code: string | null;
+            registration_number: string | null;
+            postal_code: string | null;
+        };
+        /**
+         * PublicSalesInvoiceAddress
+         * @description The delivery address, for the customer to check. The recipient's phone is masked.
+         */
+        PublicSalesInvoiceAddress: {
+            recipient_name: string;
+            recipient_phone_masked: string | null;
+            country: string;
+            /** @description The province's name in the request language. */
+            region: string | null;
+            city: string | null;
+            address_line_1: string;
+            address_line_2: string | null;
+            postcode: string | null;
+            plaque: string | null;
+            unit: string | null;
+        };
+        /**
+         * SalesInvoiceVariantTerm
+         * @description One chosen value of a product row's variation, by name («رنگ: مشکی»), as it was when the row was added.
+         */
+        SalesInvoiceVariantTerm: {
+            attribute: string;
+            term: string;
+        };
+        /**
+         * PublicSalesInvoiceLine
+         * @description One row of a document as its customer sees it. `quantity_milli` is thousandths (1000 = 1); amounts are integer Rial: `net` is the row after its own discount, `tax` its VAT (inside `net` when `prices_include_tax`, on top of it otherwise). `issue: unavailable` marks a product the shop no longer sells, which blocks the payment; it never says anything about stock.
+         */
+        PublicSalesInvoiceLine: {
+            id: number;
+            /** @enum {string} */
+            kind: "product" | "custom";
+            name: string;
+            sku: string | null;
+            variant_terms: components["schemas"]["SalesInvoiceVariantTerm"][];
+            unit: string | null;
+            quantity_milli: number;
+            unit_price: number;
+            line_discount: number;
+            tax_rate_bp: number;
+            net: number;
+            tax: number;
+            note: string | null;
+            /** @description The product page of the row, only while the product is published. */
+            product_slug: string | null;
+            /** @enum {string|null} */
+            issue: "unavailable" | null;
+        };
+        /**
+         * SalesInvoiceTotals
+         * @description The document's money, computed by `@raayti/invoicing` and stored on every save. Integer Rial.
+         */
+        SalesInvoiceTotals: {
+            subtotal: number;
+            line_discount_total: number;
+            discount_total: number;
+            tax_total: number;
+            shipping_total: number;
+            grand_total: number;
+        };
+        /**
+         * PublicSalesInvoiceSeller
+         * @description The shop's legal details as printed on the document when it was last sent or changed.
+         */
+        PublicSalesInvoiceSeller: {
+            name: string | null;
+            national_id: string | null;
+            economic_code: string | null;
+            registration_number: string | null;
+            postal_code: string | null;
+            address: string | null;
+            phone: string | null;
+            footer_note: string | null;
+            show_logo: boolean;
+        };
+        /**
+         * PublicSalesInvoice
+         * @description A sales invoice or proforma as its payable link shows it: what the customer needs to check and pay. Never in it: the customer id, member names, internal notes, stock numbers or order internals. Money is integer Rial; the totals are the API's and never re-added by a client.
+         */
+        PublicSalesInvoice: {
+            kind: components["schemas"]["SalesInvoiceKind"];
+            proforma_number: number | null;
+            /** @description Set for a direct invoice, and for a proforma once it is paid. */
+            invoice_number: number | null;
+            state: components["schemas"]["SalesInvoiceState"];
+            /** @description Send it as `expected_version` when paying. */
+            version: number;
+            /** Format: date-time */
+            issued_at: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /**
+             * Format: date-time
+             * @description The API's clock, for the page's countdown.
+             */
+            server_time: string;
+            currency: string;
+            /** @enum {string} */
+            currency_display: "IRT" | "IRR";
+            buyer: components["schemas"]["PublicSalesInvoiceBuyer"];
+            requires_address: boolean;
+            /** @description `null` with `requires_address` means the customer still has to give one. */
+            address: null | components["schemas"]["PublicSalesInvoiceAddress"];
+            tax_enabled: boolean;
+            prices_include_tax: boolean;
+            lines: components["schemas"]["PublicSalesInvoiceLine"][];
+            shipping_title: string | null;
+            totals: components["schemas"]["SalesInvoiceTotals"];
+            notes_customer: string | null;
+            seller: components["schemas"]["PublicSalesInvoiceSeller"];
+            shop_contact: {
+                /** @description The shop's support phone, from its storefront footer, else the document. */
+                phone: string | null;
+            };
+            /** @description The shop's enabled online gateways, in its order. Empty when the document can no longer be paid. */
+            payment_methods: components["schemas"]["PaymentMethod"][];
+            /** @description The latest payment attempt, for the banner after returning from the gateway. */
+            last_payment: null | {
+                status: string;
+                /** @description A `payments.reasons.*` code. */
+                reason: string | null;
+            };
+            /** @description The order, once paid. */
+            order_number: number | null;
+            pdf_available: boolean;
+        };
+        /**
+         * PublicSalesInvoiceViewRequest
+         * @description The page's view beacon.
+         */
+        PublicSalesInvoiceViewRequest: {
+            /** @description The version on screen. */
+            version: number;
+        };
+        /**
+         * PublicSalesInvoiceAddressRequest
+         * @description The delivery address, in the checkout's address shape. For Iran (the default) the name, province, city, street, 10-digit postcode and phone are required; Persian digits are accepted.
+         */
+        PublicSalesInvoiceAddressRequest: {
+            first_name?: string | null;
+            last_name?: string | null;
+            address_line_1: string;
+            address_line_2?: string | null;
+            city: string;
+            region_id?: number | null;
+            region_text?: string | null;
+            postcode?: string | null;
+            plaque?: string | null;
+            unit?: string | null;
+            /** @default IR */
+            country: string;
+            phone?: string | null;
+        };
+        /**
+         * PublicSalesInvoicePayRequest
+         * @description The pay click.
+         */
+        PublicSalesInvoicePayRequest: {
+            /** @description One of `payment_methods[].id`. */
+            payment_gateway_id: number;
+            /** @description The version the customer saw. A newer one refuses the click with `E_SALES_INVOICE_CHANGED`. */
+            expected_version: number;
+        };
+        /**
+         * PublicSalesInvoicePayRedirect
+         * @description The payment started; send the customer to the gateway's page.
+         */
+        PublicSalesInvoicePayRedirect: {
+            /** @enum {string} */
+            outcome: "redirect";
+            redirect_url: string;
+        };
+        /**
+         * PublicSalesInvoicePayStockBlocked
+         * @description A product ran out or is no longer sold. Nothing was reserved, and the shop was told.
+         */
+        PublicSalesInvoicePayStockBlocked: {
+            /** @enum {string} */
+            outcome: "stock_blocked";
+            lines: {
+                line_id: number;
+                name: string;
+            }[];
+        };
+        /**
+         * PublicSalesInvoicePayInitFailed
+         * @description The gateway refused or could not be reached. The customer may try again, or another gateway.
+         */
+        PublicSalesInvoicePayInitFailed: {
+            /** @enum {string} */
+            outcome: "init_failed";
+            /** @description A `payments.reasons.*` code. */
+            reason: string;
+        };
+        /**
+         * PublicSalesInvoicePayResult
+         * @description What the pay click did. Outcomes the shop must keep (a stock block, a failed start) are answers, not errors.
+         */
+        PublicSalesInvoicePayResult: components["schemas"]["PublicSalesInvoicePayRedirect"] | components["schemas"]["PublicSalesInvoicePayStockBlocked"] | components["schemas"]["PublicSalesInvoicePayInitFailed"];
+        /**
          * StorefrontCheckoutSettings
          * @description The shop's checkout rules a storefront renders from. `guest_auto_account`: a guest buyer verifies their mobile with a one-time code just before the order is placed and the purchase signs them up (or in, when the number already has an account). When false, guests check out without an account and no code is asked.
          */
@@ -7792,10 +8125,10 @@ export interface components {
         FilterOr: string[];
         /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
         Sort: string[];
-        /** @description 1-indexed page number. Defaults to 1 when omitted. */
-        PageQuery: number;
         /** @description Client-generated idempotency token (≤ 64 chars) for write operations that must be safe to retry: `POST /checkout/submit`, `POST /payment/init/:order_key`, admin `POST .../refunds`. A retry with the same key returns the original result without re-running side effects. Keys are scoped per-resource (per-order for refunds, per-cart for submit). */
         IdempotencyKeyHeader: string;
+        /** @description 1-indexed page number. Defaults to 1 when omitted. */
+        PageQuery: number;
     };
     requestBodies: never;
     headers: never;
@@ -10166,6 +10499,152 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    storefrontSalesInvoicesShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                /** @description The link's token. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicSalesInvoice"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    storefrontSalesInvoicesView: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                /** @description The link's token. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicSalesInvoiceViewRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded, or ignored. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    storefrontSalesInvoicesAddress: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                /** @description The link's token. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicSalesInvoiceAddressRequest"];
+            };
+        };
+        responses: {
+            /** @description The document with its address. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicSalesInvoice"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    storefrontSalesInvoicesPay: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+                /** @description Client-generated idempotency token (≤ 64 chars) for write operations that must be safe to retry: `POST /checkout/submit`, `POST /payment/init/:order_key`, admin `POST .../refunds`. A retry with the same key returns the original result without re-running side effects. Keys are scoped per-resource (per-order for refunds, per-cart for submit). */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKeyHeader"];
+            };
+            path: {
+                /** @description The link's token. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicSalesInvoicePayRequest"];
+            };
+        };
+        responses: {
+            /** @description What the click did. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicSalesInvoicePayResult"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description The document's payment window has ended (`E_SALES_INVOICE_EXPIRED`). */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["BasicMessage"][];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     storefrontCheckoutSettingsShow: {

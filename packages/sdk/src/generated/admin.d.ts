@@ -8928,6 +8928,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sales-invoices/{id}/check-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a sales invoice's payment now (admin)
+         * @description Asks the gateway about the payment in progress instead of waiting for the reconcile job, and answers the document as it stands afterwards: paid, open again, or still paying when the gateway has no answer yet. 409 `E_SALES_INVOICE_NOT_PAYING` when no payment is in progress. Dashboard only.
+         */
+        post: operations["adminSalesInvoicesCheckPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sales-invoices/{id}/link": {
         parameters: {
             query?: never;
@@ -10794,6 +10814,21 @@ export interface components {
             };
         };
         /**
+         * SalesInvoiceKind
+         * @description «پیش‌فاکتور» (`proforma`, numbered at creation) or «فاکتور» (`invoice`, numbered when paid).
+         * @enum {string}
+         */
+        SalesInvoiceKind: "proforma" | "invoice";
+        /**
+         * SalesInvoiceOrderRef
+         * @description The sales invoice an order was made from: its id, its type, and the number that type prints (`null` never happens once the document was sent).
+         */
+        SalesInvoiceOrderRef: {
+            id: number;
+            kind: components["schemas"]["SalesInvoiceKind"];
+            number: number | null;
+        };
+        /**
          * RecordActor
          * @description Who did something on a record: a shop owner (`user`, with their display name), the shopper acting from their own account (`customer`), or the system (`system`: checkout, a payment callback, a scheduled job; `id` and `name` are null). A deleted owner keeps their name.
          */
@@ -10815,8 +10850,10 @@ export interface components {
             user_agent?: string | null;
             /** @description Always null — the column is reserved for a future cart-anti-tamper check. */
             cart_hash: string | null;
-            /** @description Resolved channel that placed the order (`web`, `admin`, `api`, `import`, `checkout-block`, `checkout`). */
+            /** @description Resolved channel that placed the order (`web`, `admin`, `api`, `import`, `checkout-block`, `checkout`, `sales_invoice`). */
             source?: string | null;
+            /** @description The document this order was made from and paid through; `null` for every other order. */
+            sales_invoice: null | components["schemas"]["SalesInvoiceOrderRef"];
             referrer?: string | null;
             /** @description True when the order is in a terminal status past the auto-lock window AND no override is set. */
             is_locked?: boolean;
@@ -15998,7 +16035,7 @@ export interface components {
         AdminNotification: {
             id: number;
             /** @enum {string} */
-            type: "order.placed" | "product.low_stock" | "import.finished" | "export.finished" | "review.pending" | "return.requested" | "ai.connected" | "ai.approval_requested" | "ai.approval_decided" | "ai.connection_revoked" | "ai.personal_token_created" | "ai.budget_hit" | "support.replied" | "support.awaiting_you" | "support.solved" | "support.incident_update" | "support.feature_shipped";
+            type: "order.placed" | "product.low_stock" | "import.finished" | "export.finished" | "review.pending" | "return.requested" | "ai.connected" | "ai.approval_requested" | "ai.approval_decided" | "ai.connection_revoked" | "ai.personal_token_created" | "ai.budget_hit" | "support.replied" | "support.awaiting_you" | "support.solved" | "support.incident_update" | "support.feature_shipped" | "sales_invoice.paid" | "sales_invoice.stock_blocked";
             title_key: string;
             body_key: string | null;
             /** @description Interpolation values for the title / body keys. */
@@ -16007,7 +16044,7 @@ export interface components {
             };
             title: string;
             body: string | null;
-            /** @description What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export`, `order_export`, `ai_grant`, `ai_plan`, `support_ticket` or `support_incident`. */
+            /** @description What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export`, `order_export`, `ai_grant`, `ai_plan`, `support_ticket`, `support_incident` or `sales_invoice`. */
             entity_kind: string | null;
             entity_id: number | null;
             /** Format: date-time */
@@ -16272,12 +16309,6 @@ export interface components {
         AdminPageVisibility: {
             visible: boolean;
         };
-        /**
-         * SalesInvoiceKind
-         * @description «پیش‌فاکتور» (`proforma`, numbered at creation) or «فاکتور» (`invoice`, numbered when paid).
-         * @enum {string}
-         */
-        SalesInvoiceKind: "proforma" | "invoice";
         /**
          * SalesInvoiceState
          * @description The state a person sees, derived from the stored status, the expiry and the payment: `paying` is an open document whose order has a live payment attempt; `expired` an open one past `expires_at`.
@@ -31801,6 +31832,38 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSalesInvoicesCheckPayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document after the check. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
         };
     };
