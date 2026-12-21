@@ -8588,6 +8588,266 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sales-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List sales invoices and proformas (admin)
+         * @description The shop's documents «فاکتورها». TableView grammar plus `tab` and `q`. **Filterable**: `id`, `kind`, `customer_id`, `created_by_user_id`, `created_via`, `created_at`, `expires_at`, `grand_total`. **Orderable**: `created_at`, `expires_at`, `grand_total`, `number` (invoice number, else proforma number); default newest first. An AI app may not filter on `customer_id`.
+         */
+        get: operations["adminSalesInvoicesIndex"];
+        put?: never;
+        /**
+         * Create a sales invoice or proforma draft (admin)
+         * @description A new draft. A proforma takes its number at once. A repeated `client_ref` answers 200 with the row the first request made. A dashboard save with a valid buyer mobile finds or creates the customer by phone; an AI app's draft stores the buyer as typed.
+         */
+        post: operations["adminSalesInvoicesStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales-invoices/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count sales invoices per list tab (admin)
+         * @description One count per tab, with the list's filters and search.
+         */
+        get: operations["adminSalesInvoicesCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales-invoices/customer-match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find the customer a mobile number belongs to (admin)
+         * @description The editor's phone field asks this after the number is complete. Read only (nothing is created). A number that is not an Iranian mobile is 422 `E_SALES_INVOICE_PHONE_INVALID`.
+         */
+        get: operations["adminSalesInvoicesCustomerMatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales-invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a sales invoice (admin)
+         * @description The document with its rows, totals, warnings, link state, order and latest payment.
+         */
+        get: operations["adminSalesInvoicesShow"];
+        /**
+         * Save a sales invoice (admin)
+         * @description A draft is overwritten in place. A sent (open) document refuses while a payment is live (`E_SALES_INVOICE_PAYMENT_IN_PROGRESS`), refuses a type change (`E_SALES_INVOICE_KIND_LOCKED`) and a stale `expected_version` (`E_SALES_INVOICE_VERSION_CONFLICT` + `version`); a content change bumps the version and records it in the history. A paid or cancelled document is `E_SALES_INVOICE_LOCKED`. `changed` is `false` when nothing changed (nothing is written). An AI app changes drafts only (403 `E_MCP_DRAFT_ONLY`).
+         */
+        put: operations["adminSalesInvoicesUpdate"];
+        post?: never;
+        /**
+         * Delete a draft (admin)
+         * @description Drafts only (409 `E_SALES_INVOICE_NOT_DRAFT`); a sent document is cancelled instead.
+         */
+        delete: operations["adminSalesInvoicesDestroy"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales-invoices/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy a document into a new draft (admin)
+         * @description A new draft with the source's rows, prices, buyer and customer; a proforma gets its own number.
+         */
+        post: operations["adminSalesInvoicesDuplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales-invoices/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A document's history (admin)
+         * @description Newest first; members and AI apps by display name.
+         */
+        get: operations["adminSalesInvoicesEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales-invoices/{id}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One sent version of a document (admin)
+         * @description The document as the customer could see it at that version; 404 for a version never sent.
+         */
+        get: operations["adminSalesInvoicesVersionShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/support/meta": {
         parameters: {
             query?: never;
@@ -15851,6 +16111,484 @@ export interface components {
         /** AdminPageVisibility */
         AdminPageVisibility: {
             visible: boolean;
+        };
+        /**
+         * SalesInvoiceKind
+         * @description «پیش‌فاکتور» (`proforma`, numbered at creation) or «فاکتور» (`invoice`, numbered when paid).
+         * @enum {string}
+         */
+        SalesInvoiceKind: "proforma" | "invoice";
+        /**
+         * SalesInvoiceState
+         * @description The state a person sees, derived from the stored status, the expiry and the payment: `paying` is an open document whose order has a live payment attempt; `expired` an open one past `expires_at`.
+         * @enum {string}
+         */
+        SalesInvoiceState: "draft" | "open" | "paying" | "expired" | "paid" | "cancelled";
+        /**
+         * SalesInvoiceViewStats
+         * @description How often the customer opened the link.
+         */
+        SalesInvoiceViewStats: {
+            count: number;
+            /** Format: date-time */
+            first_viewed_at: string | null;
+            /** Format: date-time */
+            last_viewed_at: string | null;
+        };
+        /**
+         * SalesInvoiceActor
+         * @description A member by display name.
+         */
+        SalesInvoiceActor: {
+            id: number;
+            name: string | null;
+        };
+        /**
+         * SalesInvoiceBuyerSummary
+         * @description The buyer's name and phone as a list row shows them.
+         */
+        SalesInvoiceBuyerSummary: {
+            first_name: string | null;
+            last_name: string | null;
+            phone: string | null;
+        };
+        /**
+         * SalesInvoiceSummary
+         * @description A row of the «فاکتورها» list.
+         */
+        SalesInvoiceSummary: {
+            id: number;
+            kind: components["schemas"]["SalesInvoiceKind"];
+            /** @enum {string} */
+            status: "draft" | "open" | "paid" | "cancelled";
+            state: components["schemas"]["SalesInvoiceState"];
+            /** @description A payment attempt is live; edits wait for it. */
+            paying: boolean;
+            proforma_number: number | null;
+            invoice_number: number | null;
+            version: number;
+            customer_id: number | null;
+            grand_total: number;
+            currency: string;
+            /** @enum {string} */
+            currency_display: "IRR" | "IRT";
+            /** Format: date-time */
+            expires_at: string | null;
+            view: components["schemas"]["SalesInvoiceViewStats"];
+            /** @enum {string} */
+            created_via: "admin" | "mcp";
+            created_by: components["schemas"]["SalesInvoiceActor"] | null;
+            /** Format: date-time */
+            sent_at: string | null;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+            buyer: components["schemas"]["SalesInvoiceBuyerSummary"];
+        };
+        /**
+         * SalesInvoiceBuyerInput
+         * @description The buyer a write sets, as a whole (fields left out are cleared). `phone` takes an Iranian mobile in any form (`0912…`, `+98912…`, Persian digits) and is stored as E.164; anything else is 422 `E_SALES_INVOICE_PHONE_INVALID`.
+         */
+        SalesInvoiceBuyerInput: {
+            /** @enum {string} */
+            kind?: "person" | "company";
+            first_name?: string | null;
+            last_name?: string | null;
+            phone?: string | null;
+            company_name?: string | null;
+            national_code?: string | null;
+            company_national_id?: string | null;
+            economic_code?: string | null;
+            registration_number?: string | null;
+            postal_code?: string | null;
+        };
+        /**
+         * SalesInvoiceAddressInput
+         * @description The delivery address a member enters (`null` clears it; a document with no shipping keeps none).
+         */
+        SalesInvoiceAddressInput: {
+            recipient_name: string;
+            recipient_phone?: string | null;
+            country?: string;
+            region_id?: number | null;
+            region_text?: string | null;
+            city?: string | null;
+            address_line_1: string;
+            address_line_2?: string | null;
+            postcode?: string | null;
+            plaque?: string | null;
+            unit?: string | null;
+        };
+        /**
+         * SalesInvoiceDiscount
+         * @description A discount on a row or on the whole document. `percent` is in basis points (1000 = 10%), `fixed` in Rial; `none` carries 0.
+         */
+        SalesInvoiceDiscount: {
+            /** @enum {string} */
+            kind: "none" | "percent" | "fixed";
+            value: number;
+        };
+        /**
+         * SalesInvoiceLineInput
+         * @description One row a write sets. A new `product` row names `product_id` (and `variation_id` for a variable product, else 422 `E_SALES_INVOICE_VARIATION_REQUIRED`); its name, SKU and unit price default from the catalog. A row that sends the `id` of a stored product row of the same product keeps that row's catalog snapshot, so a row whose product was deleted can still be saved. A `custom` row needs a `name`. Ranges and the 10-Rial step are checked by `@raayti/invoicing` (422 `E_SALES_INVOICE_*` with `field`, `line`, `min`, `max`).
+         */
+        SalesInvoiceLineInput: {
+            id?: number;
+            /** @enum {string} */
+            kind: "product" | "custom";
+            product_id?: number | null;
+            variation_id?: number | null;
+            name?: string;
+            sku?: string | null;
+            /** @description Defaults to «عدد». */
+            unit?: string | null;
+            quantity_milli: number;
+            unit_price?: number;
+            discount?: components["schemas"]["SalesInvoiceDiscount"];
+            /** @description Defaults to the shop's invoice tax rate. */
+            tax_rate_bp?: number;
+            note?: string | null;
+        };
+        /**
+         * SalesInvoiceShippingInput
+         * @description The shipping a write sets. `none` clears the method, title, amount and address.
+         */
+        SalesInvoiceShippingInput: {
+            /** @enum {string} */
+            mode: "none" | "amount" | "method";
+            method_code?: string | null;
+            title?: string | null;
+            amount?: number;
+        };
+        /**
+         * SalesInvoiceWriteRequest
+         * @description The body of a document save. On create, `client_ref` and `kind` are required and fields left out take the invoice settings' defaults; on update, a field left out keeps its stored value and `lines`, when sent, is the whole row list. `customer_id` picks a customer (its name and phone fill a blank buyer); otherwise a dashboard save with a valid buyer mobile finds or creates the customer by phone. An AI app writes drafts only and its buyer is stored as typed (never resolved).
+         */
+        SalesInvoiceWriteRequest: {
+            /**
+             * Format: uuid
+             * @description Makes the first save idempotent (a repeat answers the same row).
+             */
+            client_ref?: string;
+            kind?: components["schemas"]["SalesInvoiceKind"];
+            customer_id?: number | null;
+            buyer?: components["schemas"]["SalesInvoiceBuyerInput"];
+            address?: components["schemas"]["SalesInvoiceAddressInput"] | null;
+            lines?: components["schemas"]["SalesInvoiceLineInput"][];
+            discount?: components["schemas"]["SalesInvoiceDiscount"];
+            shipping?: components["schemas"]["SalesInvoiceShippingInput"];
+            tax_enabled?: boolean;
+            prices_include_tax?: boolean;
+            validity_hours?: number;
+            reminder_enabled?: boolean;
+            notes_customer?: string | null;
+            notes_internal?: string | null;
+            /** @description Update only. A sent document refuses a stale version (409 `E_SALES_INVOICE_VERSION_CONFLICT` + `version`). */
+            expected_version?: number;
+        };
+        /**
+         * SalesInvoiceBuyer
+         * @description The buyer as written on the document (a snapshot; the customer record is linked by `customer_id`). `phone` is E.164 (`+989…`). Legal fields print on the paper invoice.
+         */
+        SalesInvoiceBuyer: {
+            /** @enum {string} */
+            kind: "person" | "company";
+            first_name: string | null;
+            last_name: string | null;
+            /** @example +989121234567 */
+            phone: string | null;
+            company_name: string | null;
+            national_code: string | null;
+            company_national_id: string | null;
+            economic_code: string | null;
+            registration_number: string | null;
+            postal_code: string | null;
+        };
+        /**
+         * SalesInvoiceAddress
+         * @description The delivery address snapshot, in order-address shape. `source` says who entered it (a member, or the customer on the pay page).
+         */
+        SalesInvoiceAddress: {
+            recipient_name: string;
+            recipient_phone: string | null;
+            /** @example IR */
+            country: string;
+            region_id: number | null;
+            region_text: string | null;
+            city: string | null;
+            address_line_1: string;
+            address_line_2: string | null;
+            postcode: string | null;
+            plaque: string | null;
+            unit: string | null;
+            /** @enum {string} */
+            source: "member" | "customer";
+        };
+        /**
+         * SalesInvoiceShipping
+         * @description Shipping on the document: `none` (no delivery, no address), `amount` (a typed cost under a title) or `method` (one of the shop's shipping methods, its cost typed). Amounts in Rial.
+         */
+        SalesInvoiceShipping: {
+            /** @enum {string} */
+            mode: "none" | "amount" | "method";
+            method_code: string | null;
+            title: string | null;
+            amount: number;
+        };
+        /**
+         * SalesInvoiceTotals
+         * @description The document's money, computed by `@raayti/invoicing` and stored on every save. Integer Rial.
+         */
+        SalesInvoiceTotals: {
+            subtotal: number;
+            line_discount_total: number;
+            discount_total: number;
+            tax_total: number;
+            shipping_total: number;
+            grand_total: number;
+        };
+        /**
+         * SalesInvoiceVariantTerm
+         * @description One chosen value of a product row's variation, by name («رنگ: مشکی»), as it was when the row was added.
+         */
+        SalesInvoiceVariantTerm: {
+            attribute: string;
+            term: string;
+        };
+        /**
+         * SalesInvoiceLine
+         * @description One row of a document. A `product` row keeps its catalog snapshot (`variation_id_snapshot`, `catalog_price`, `variant_terms`) even after the product or variation is deleted; a `custom` row is free text. `quantity_milli` is thousandths (1000 = 1). Amounts are integer Rial; `discount` and `tax_rate_bp` as typed, the rest computed. Row ids change on every save.
+         */
+        SalesInvoiceLine: {
+            id: number;
+            position: number;
+            /** @enum {string} */
+            kind: "product" | "custom";
+            product_id: number | null;
+            variation_id: number | null;
+            variation_id_snapshot: number | null;
+            name: string;
+            sku: string | null;
+            unit: string | null;
+            quantity_milli: number;
+            unit_price: number;
+            discount: components["schemas"]["SalesInvoiceDiscount"];
+            tax_rate_bp: number;
+            /** @description The product's selling price when the row was added. */
+            catalog_price: number | null;
+            note: string | null;
+            variant_terms: components["schemas"]["SalesInvoiceVariantTerm"][];
+            base: number;
+            line_discount: number;
+            net: number;
+            invoice_discount_share: number;
+            taxable: number;
+            tax: number;
+            total: number;
+        };
+        /**
+         * SalesInvoiceLinkState
+         * @description Whether the customer's link exists. The link itself is never in this payload.
+         */
+        SalesInvoiceLinkState: {
+            minted: boolean;
+            /** Format: date-time */
+            expires_at: string | null;
+            rotatable: boolean;
+        };
+        /**
+         * SalesInvoiceWarning
+         * @description Something the member should know before sending. Per row (`line` = position): `out_of_stock`, `insufficient_stock`, `product_deleted`, `variation_deleted`, `unpublished`, `price_changed` (with `current_price`). For the document: `no_gateway` (no online payment gateway is enabled).
+         */
+        SalesInvoiceWarning: {
+            /** @enum {string} */
+            code: "out_of_stock" | "insufficient_stock" | "product_deleted" | "variation_deleted" | "unpublished" | "price_changed" | "no_gateway" | "sms_unavailable";
+            line?: number;
+            current_price?: number | null;
+        };
+        /**
+         * SalesInvoiceOrderLink
+         * @description The order a document pays through, once the customer started paying.
+         */
+        SalesInvoiceOrderLink: {
+            id: number;
+            number: number;
+            status: string;
+        };
+        /**
+         * SalesInvoicePayment
+         * @description The latest payment attempt of the document's order.
+         */
+        SalesInvoicePayment: {
+            status: string;
+            reason: string | null;
+            gateway_code: string | null;
+        };
+        /**
+         * SalesInvoice
+         * @description A sales invoice or proforma as the dashboard edits it (`docs/invoices.md` §5.1). Money is integer Rial; numbers are raw (the client formats «پیش‌فاکتور ۱۰۲۴»).
+         */
+        SalesInvoice: {
+            id: number;
+            kind: components["schemas"]["SalesInvoiceKind"];
+            /** @enum {string} */
+            status: "draft" | "open" | "paid" | "cancelled";
+            state: components["schemas"]["SalesInvoiceState"];
+            /** @description A payment attempt is live; edits wait for it. */
+            paying: boolean;
+            proforma_number: number | null;
+            invoice_number: number | null;
+            version: number;
+            customer_id: number | null;
+            grand_total: number;
+            currency: string;
+            /** @enum {string} */
+            currency_display: "IRR" | "IRT";
+            /** Format: date-time */
+            expires_at: string | null;
+            view: components["schemas"]["SalesInvoiceViewStats"];
+            /** @enum {string} */
+            created_via: "admin" | "mcp";
+            created_by: components["schemas"]["SalesInvoiceActor"] | null;
+            /** Format: date-time */
+            sent_at: string | null;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+            buyer: components["schemas"]["SalesInvoiceBuyer"];
+            /** Format: uuid */
+            client_ref: string;
+            /** @description This document created the customer record (its name follows the buyer until the first send). */
+            customer_created_here: boolean;
+            address: components["schemas"]["SalesInvoiceAddress"] | null;
+            requires_address: boolean;
+            tax_enabled: boolean;
+            prices_include_tax: boolean;
+            discount: components["schemas"]["SalesInvoiceDiscount"];
+            shipping: components["schemas"]["SalesInvoiceShipping"];
+            totals: components["schemas"]["SalesInvoiceTotals"];
+            lines: components["schemas"]["SalesInvoiceLine"][];
+            notes_customer: string | null;
+            /** @description Members only; never shown to the customer. */
+            notes_internal: string | null;
+            validity_hours: number;
+            /** Format: date-time */
+            window_started_at: string | null;
+            reminder_enabled: boolean;
+            /** Format: date-time */
+            reminder_sent_at: string | null;
+            sms_recipient: string | null;
+            link: components["schemas"]["SalesInvoiceLinkState"];
+            warnings: components["schemas"]["SalesInvoiceWarning"][];
+            order: components["schemas"]["SalesInvoiceOrderLink"] | null;
+            payment: components["schemas"]["SalesInvoicePayment"] | null;
+            /** Format: date-time */
+            last_sent_at: string | null;
+            cancel_reason: string | null;
+        };
+        /**
+         * SalesInvoiceCounts
+         * @description One count per list tab.
+         */
+        SalesInvoiceCounts: {
+            all: number;
+            draft: number;
+            open: number;
+            expired: number;
+            paid: number;
+            cancelled: number;
+        };
+        /**
+         * SalesInvoiceCustomerMatch
+         * @description Who a typed mobile number belongs to (a customer linked to a shopper account first, then the oldest guest), or `null`.
+         */
+        SalesInvoiceCustomerMatch: {
+            customer: {
+                id: number;
+                name: string | null;
+                orders_count: number;
+                /** Format: date-time */
+                last_order_at: string | null;
+            } | null;
+        };
+        /**
+         * SalesInvoiceEvent
+         * @description One history entry of a document. A version snapshot (`sent`, `updated`) is not inlined: `has_snapshot` says it exists and `GET …/versions/{version}` reads it.
+         */
+        SalesInvoiceEvent: {
+            id: number;
+            /** @enum {string} */
+            type: "created" | "updated" | "kind_changed" | "sent" | "resent" | "viewed" | "address_added" | "pay_started" | "pay_failed" | "pay_blocked_stock" | "paid" | "converted" | "renewed" | "link_rotated" | "reminder_sent" | "cancelled" | "duplicated_from";
+            version: number;
+            actor: {
+                /** @enum {string} */
+                kind: "member" | "customer" | "system" | "ai";
+                id: number | null;
+                name: string | null;
+            };
+            payload: {
+                [key: string]: unknown;
+            };
+            has_snapshot: boolean;
+            /** Format: date-time */
+            occurred_at: string | null;
+        };
+        /**
+         * SalesInvoiceVersionLine
+         * @description One row of a version snapshot.
+         */
+        SalesInvoiceVersionLine: {
+            position: number;
+            /** @enum {string} */
+            kind: "product" | "custom";
+            product_id: number | null;
+            variation_id: number | null;
+            name: string;
+            sku: string | null;
+            unit: string | null;
+            quantity_milli: number;
+            unit_price: number;
+            discount: components["schemas"]["SalesInvoiceDiscount"];
+            tax_rate_bp: number;
+            note: string | null;
+            variant_terms: components["schemas"]["SalesInvoiceVariantTerm"][];
+            base: number;
+            line_discount: number;
+            net: number;
+            invoice_discount_share: number;
+            taxable: number;
+            tax: number;
+            total: number;
+        };
+        /**
+         * SalesInvoiceVersion
+         * @description One version of a sent document as the customer could see it, recorded when it was sent or saved.
+         */
+        SalesInvoiceVersion: {
+            version: number;
+            /** Format: date-time */
+            recorded_at: string | null;
+            customer_id: number | null;
+            kind: components["schemas"]["SalesInvoiceKind"];
+            buyer: components["schemas"]["SalesInvoiceBuyer"];
+            address: components["schemas"]["SalesInvoiceAddress"] | null;
+            lines: components["schemas"]["SalesInvoiceVersionLine"][];
+            discount: components["schemas"]["SalesInvoiceDiscount"];
+            shipping: components["schemas"]["SalesInvoiceShipping"];
+            tax_enabled: boolean;
+            prices_include_tax: boolean;
+            notes_customer: string | null;
+            totals: components["schemas"]["SalesInvoiceTotals"];
         };
         /**
          * AdminSupportLocalizedName
@@ -30250,6 +30988,332 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PageReference"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminSalesInvoicesIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                tab?: "all" | "draft" | "open" | "expired" | "paid" | "cancelled";
+                /** @description A document number (Persian digits too), digits of the buyer's phone, or the buyer's name. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated documents. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoiceSummary"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSalesInvoicesStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesInvoiceWriteRequest"];
+            };
+        };
+        responses: {
+            /** @description The draft an earlier request with this `client_ref` made. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoice"];
+                    };
+                };
+            };
+            /** @description The new draft. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSalesInvoicesCounts: {
+        parameters: {
+            query?: {
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoiceCounts"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSalesInvoicesCustomerMatch: {
+        parameters: {
+            query: {
+                phone: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The match, or `customer: null`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoiceCustomerMatch"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSalesInvoicesShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminSalesInvoicesUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesInvoiceWriteRequest"];
+            };
+        };
+        responses: {
+            /** @description The document. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoice"];
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSalesInvoicesDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSalesInvoicesDuplicate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new draft. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSalesInvoicesEvents: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoiceEvent"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSalesInvoicesVersionShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoiceVersion"];
                     };
                 };
             };
