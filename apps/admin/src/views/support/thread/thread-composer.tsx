@@ -1,11 +1,12 @@
 "use client";
 
+import { lightMarkdownToText } from "@raayti/shared/light-markdown";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, type RefObject, useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Kbd } from "#/components/ui/kbd";
-import { Textarea } from "#/components/ui/textarea";
+import { LazySupportEditor, type SupportEditorHandle } from "#/components/ui/lazy-support-editor";
 import { toast } from "#/components/ui/toast";
 import { Camera, Paperclip, Send } from "#/icons";
 import { useRouter } from "#/lib/i18n/navigation";
@@ -33,10 +34,10 @@ const TYPING_BEAT_MS = 4000;
  */
 export function ThreadComposer({
     ticket,
-    textareaRef,
+    editorRef,
 }: {
     ticket: SupportTicket;
-    textareaRef: RefObject<HTMLTextAreaElement | null>;
+    editorRef: RefObject<SupportEditorHandle | null>;
 }) {
     const t = useTranslations("Support.thread.composer");
     const router = useRouter();
@@ -59,14 +60,20 @@ export function ThreadComposer({
     const mode: "reply" | "followup" | null = ticket.can.reply ? "reply" : ticket.can.followup ? "followup" : null;
     if (mode === null && !closed) return null;
     const bodyMin = limits?.body_min ?? 10;
+    const bodyMax = limits?.body_max ?? 10_000;
+    const plain = lightMarkdownToText(body).trim();
     const pending = reply.isPending || followup.isPending;
 
     const send = async () => {
         setError(null);
         const text = body.trim();
-        if (text.length === 0 && queue.ids.length === 0) return;
-        if (mode === "followup" && text.length < bodyMin) {
+        if (plain.length === 0 && queue.ids.length === 0) return;
+        if (mode === "followup" && [...plain].length < bodyMin) {
             setError(t("tooShort", { count: bodyMin }));
+            return;
+        }
+        if ([...text].length > bodyMax) {
+            setError(t("tooLong", { count: bodyMax }));
             return;
         }
         if (queue.uploading) {
@@ -88,10 +95,12 @@ export function ThreadComposer({
         }
     };
 
-    const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-        if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            void send();
+    /** At most one heartbeat per {@link TYPING_BEAT_MS}, so the console shows the shop is writing. */
+    const typing = () => {
+        const now = Date.now();
+        if (mode === "reply" && now - lastBeat.current > TYPING_BEAT_MS) {
+            lastBeat.current = now;
+            beat();
         }
     };
 
@@ -109,24 +118,17 @@ export function ThreadComposer({
                 <p className="text-meta text-muted-foreground">{t("reopenHint")}</p>
             ) : null}
             <AttachmentDropArea queue={queue} className="rounded-md">
-                <Textarea
-                    ref={textareaRef}
+                <LazySupportEditor
+                    size="compact"
+                    handleRef={editorRef}
                     value={body}
-                    rows={3}
-                    maxLength={limits?.body_max ?? 10_000}
+                    onChange={setBody}
+                    onTyping={typing}
                     placeholder={mode === "followup" ? t("followupPlaceholder") : t("placeholder")}
-                    aria-label={mode === "followup" ? t("followupLabel") : t("label")}
-                    onPaste={queue.onPaste}
-                    onKeyDown={onKeyDown}
-                    onChange={(event) => {
-                        setBody(event.target.value);
-                        const now = Date.now();
-                        if (mode === "reply" && now - lastBeat.current > TYPING_BEAT_MS) {
-                            lastBeat.current = now;
-                            beat();
-                        }
-                    }}
-                    className="min-h-20 resize-y leading-7"
+                    label={mode === "followup" ? t("followupLabel") : t("label")}
+                    onSubmit={() => void send()}
+                    onFiles={queue.add}
+                    invalid={error !== null}
                 />
             </AttachmentDropArea>
             {pickers.inputs}
@@ -150,7 +152,7 @@ export function ThreadComposer({
                     size="sm"
                     className="ms-auto"
                     isLoading={pending}
-                    disabled={body.trim().length === 0 && queue.ids.length === 0}
+                    disabled={plain.length === 0 && queue.ids.length === 0}
                     onClick={() => void send()}
                     aria-keyshortcuts="Control+Enter Meta+Enter"
                 >

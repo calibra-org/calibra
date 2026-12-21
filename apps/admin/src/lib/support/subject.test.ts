@@ -14,6 +14,12 @@ describe("deriveSubject", () => {
         expect(deriveSubject("**Refund** for `#12` fails")).toBe("Refund for #12 fails");
     });
 
+    it("drops quote, list and fence markers like the API", () => {
+        expect(deriveSubject("> پرداخت ناموفق است")).toBe("پرداخت ناموفق است");
+        expect(deriveSubject("- درگاه قطع است\n- دوم")).toBe("درگاه قطع است");
+        expect(deriveSubject("۱. ثبت سفارش خطا دارد")).toBe("ثبت سفارش خطا دارد");
+    });
+
     it("cuts a long sentence at a word boundary with an ellipsis", () => {
         const subject = deriveSubject(`${"word ".repeat(40)}end`, 40);
         expect([...subject].length).toBeLessThanOrEqual(40);

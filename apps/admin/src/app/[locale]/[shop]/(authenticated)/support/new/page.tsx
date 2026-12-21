@@ -22,7 +22,7 @@ export default async function NewSupportTicketPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
     return (
-        <ClientMessages namespaces={["Support"]}>
+        <ClientMessages namespaces={["Support", "RichTextEditor"]}>
             <NewTicketPage />
         </ClientMessages>
     );

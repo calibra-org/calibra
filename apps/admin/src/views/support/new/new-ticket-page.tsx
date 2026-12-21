@@ -1,6 +1,7 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
+import { lightMarkdownToText } from "@raayti/shared/light-markdown";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -11,9 +12,9 @@ import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Kbd } from "#/components/ui/kbd";
+import { LazySupportEditor, type SupportEditorHandle } from "#/components/ui/lazy-support-editor";
 import { Spinner } from "#/components/ui/spinner";
 import { Switch } from "#/components/ui/switch";
-import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { AlertTriangle, Camera, Clock, List, Paperclip, PenLine } from "#/icons";
 import { usePathname, useRouter } from "#/lib/i18n/navigation";
@@ -160,12 +161,15 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
     });
     const pickers = useAttachmentPickers(queue, meta.limits.attachment_types ?? DEFAULT_ATTACHMENT_LIMITS.types);
 
+    /** The description without its markup: what the length checks, the suggestions and deflection read. */
+    const plain = useMemo(() => lightMarkdownToText(body).trim(), [body]);
+    const editorRef = useRef<SupportEditorHandle | null>(null);
     /** The text the suggestions read, once it settles. */
-    const [settled, setSettled] = useState(body);
+    const [settled, setSettled] = useState(plain);
     useEffect(() => {
-        const timer = setTimeout(() => setSettled(body.trim()), SUGGEST_DEBOUNCE_MS);
+        const timer = setTimeout(() => setSettled(plain), SUGGEST_DEBOUNCE_MS);
         return () => clearTimeout(timer);
-    }, [body]);
+    }, [plain]);
     const typed = settled.length >= 8;
     const suggest = useSupportSuggest(
         {
@@ -188,7 +192,9 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
     const incident = incidentHidden ? null : (meta.incidents[0] ?? null);
     const derived = useMemo(() => deriveSubject(body, meta.limits.subject_max ?? 80), [body, meta.limits.subject_max]);
     const bodyMin = meta.limits.body_min ?? 10;
-    const tooShort = body.trim().length < bodyMin;
+    const bodyMax = meta.limits.body_max ?? 10_000;
+    const tooShort = [...plain].length < bodyMin;
+    const tooLong = [...body.trim()].length > bodyMax;
 
     /** Draft autosave: the text, subject, topic and impact, per shop, a moment after each change. */
     useEffect(() => {
@@ -215,6 +221,10 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
         setError(null);
         if (tooShort) {
             setError(t("errors.tooShort", { count: bodyMin }));
+            return;
+        }
+        if (tooLong) {
+            setError(t("errors.tooLong", { count: bodyMax }));
             return;
         }
         if (queue.uploading) {
@@ -253,6 +263,10 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
             setError(t("errors.tooShort", { count: bodyMin }));
             return;
         }
+        if (tooLong) {
+            setError(t("errors.tooLong", { count: bodyMax }));
+            return;
+        }
         if (queue.uploading) {
             setError(t("errors.uploading"));
             return;
@@ -275,7 +289,7 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
                 snippet_id: input.snippetId,
                 incident_id: input.incidentId,
                 category_key: topicKey ?? undefined,
-                query: body.trim().slice(0, 2000) || undefined,
+                query: plain.slice(0, 2000) || undefined,
             })
             .catch(() => undefined);
         clearSupportDraft(shop);
@@ -283,7 +297,7 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
         leaveNow();
     };
 
-    /** ⌘/Ctrl+Enter sends from the description or the subject. */
+    /** ⌘/Ctrl+Enter sends from the subject (the description's editor has its own shortcut). */
     const onKeyDown = (event: KeyboardEvent) => {
         if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();
@@ -375,20 +389,19 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
                                     </Button>
                                 </div>
                                 <AttachmentDropArea queue={queue} className="rounded-lg">
-                                    <Textarea
+                                    <LazySupportEditor
                                         id="support-new-body"
+                                        handleRef={editorRef}
                                         value={body}
-                                        rows={7}
+                                        onChange={setBody}
                                         // oxlint-disable-next-line jsx-a11y/no-autofocus -- describe-first: the page opens to write the problem, so the description takes focus
                                         autoFocus
-                                        maxLength={meta.limits.body_max ?? 10_000}
+                                        label={t("body.label")}
                                         placeholder={t("body.placeholder")}
-                                        onChange={(event) => setBody(event.target.value)}
-                                        onPaste={queue.onPaste}
-                                        onKeyDown={onKeyDown}
-                                        aria-invalid={error !== null && tooShort ? true : undefined}
-                                        aria-describedby="support-new-body-hint"
-                                        className="min-h-40 resize-y text-body leading-7"
+                                        onSubmit={() => void submit()}
+                                        onFiles={queue.add}
+                                        invalid={error !== null && (tooShort || tooLong)}
+                                        describedBy="support-new-body-hint"
                                     />
                                 </AttachmentDropArea>
                                 <div
@@ -424,6 +437,7 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
                                         setEditingSubject(true);
                                     }}
                                     onChange={setSubject}
+                                    onKeyDown={onKeyDown}
                                 />
                             </section>
 
@@ -558,6 +572,7 @@ function SubjectLine({
     max,
     onEdit,
     onChange,
+    onKeyDown,
 }: {
     derived: string;
     value: string;
@@ -565,6 +580,7 @@ function SubjectLine({
     max: number;
     onEdit: () => void;
     onChange: (value: string) => void;
+    onKeyDown: (event: KeyboardEvent) => void;
 }) {
     const t = useTranslations("Support.new.subject");
     const input = useRef<HTMLInputElement>(null);
@@ -583,6 +599,7 @@ function SubjectLine({
                     value={value}
                     maxLength={max}
                     onChange={(event) => onChange(event.target.value)}
+                    onKeyDown={onKeyDown}
                 />
             </div>
         );

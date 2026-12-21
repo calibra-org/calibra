@@ -43,7 +43,7 @@ export function cleanPastedHtmlWith(html: string, options: CleanPasteOptions): s
     convertStyledInline(body);
 
     for (const element of Array.from(body.querySelectorAll("*"))) {
-        cleanElement(element, remoteImages);
+        cleanElement(element, remoteImages, options.hints === true);
     }
     removeEmptyBlocks(body);
     return body.innerHTML;
@@ -52,6 +52,12 @@ export function cleanPastedHtmlWith(html: string, options: CleanPasteOptions): s
 export interface CleanPasteOptions {
     /** `drop` (default): no image survives. `remote`: `http(s)` images stay for an import. */
     images?: "drop" | "remote";
+    /**
+     * Keep the structure hints a reader of the cleaned HTML needs beyond the tags: `start` on an
+     * `<ol>` (a list an answer interrupted with a code block goes on at 3) and `data-language` on
+     * a `<pre>`. Off by default: the description and the post never store them.
+     */
+    hints?: boolean;
 }
 
 /** Whether `html` is the editor's own copy (ProseMirror marks it with `data-pm-slice`). */
@@ -208,7 +214,7 @@ function convertWordLists(root: Element): void {
     }
 }
 
-function cleanElement(source: Element, remoteImages: boolean): void {
+function cleanElement(source: Element, remoteImages: boolean, hints: boolean): void {
     let element = source;
     if (!element.isConnected) return;
     if (element.tagName === "IMG") return cleanImage(element, remoteImages);
@@ -226,6 +232,8 @@ function cleanElement(source: Element, remoteImages: boolean): void {
     const spans = ["TD", "TH"].includes(element.tagName)
         ? [element.getAttribute("colspan"), element.getAttribute("rowspan")]
         : [null, null];
+    const start = hints && element.tagName === "OL" ? (element.getAttribute("start") ?? "").trim() : "";
+    const language = hints && element.tagName === "PRE" ? (element.getAttribute("data-language") ?? "").trim() : "";
 
     for (const attribute of Array.from(element.attributes)) element.removeAttribute(attribute.name);
 
@@ -236,6 +244,8 @@ function cleanElement(source: Element, remoteImages: boolean): void {
     }
     if (spans[0]) element.setAttribute("colspan", spans[0]);
     if (spans[1]) element.setAttribute("rowspan", spans[1]);
+    if (/^\d{1,4}$/.test(start)) element.setAttribute("start", start);
+    if (/^[A-Za-z0-9_+-]{1,20}$/.test(language)) element.setAttribute("data-language", language);
 }
 
 /** An image the post keeps: its `http(s)` source and alt text, nothing else. */

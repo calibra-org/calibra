@@ -11246,7 +11246,7 @@
             "body": {
                 "label": "What's going wrong?",
                 "placeholder": "For example: since this morning, Zarinpal payments fail and customers end up back at the shop.",
-                "hint": "You can paste or drop a screenshot right here.",
+                "hint": "Text copied from ChatGPT or another AI keeps its formatting. Paste or drop images here too.",
                 "templateChip": "Bug report template",
                 "template": "What I was doing:\nWhat I expected:\nWhat happened:\nWhen it started:"
             },
@@ -11339,6 +11339,7 @@
             },
             "errors": {
                 "tooShort": "Please add a little more detail (at least {count, number} characters).",
+                "tooLong": "That's too long (at most {count, number} characters).",
                 "uploading": "Wait for the files to finish uploading.",
                 "limit": "You have many open tickets. Reply to one of them or try again later.",
                 "generic": "Couldn't send. Try again."
@@ -11494,6 +11495,7 @@
                 "closedNoFollowup": "This ticket is closed.",
                 "closedNow": "This ticket was just closed. Send a follow-up instead.",
                 "tooShort": "Please add a little more detail (at least {count, number} characters).",
+                "tooLong": "That's too long (at most {count, number} characters).",
                 "uploading": "Wait for the files to finish uploading.",
                 "failed": "Couldn't send. Try again."
             },
@@ -11572,6 +11574,15 @@
                 "sms": "SMS",
                 "failed": "Couldn't save the notification setting."
             }
+        },
+        "editor": {
+            "toolbar": "Formatting",
+            "bold": "Bold",
+            "bulletList": "Bulleted list",
+            "orderedList": "Numbered list",
+            "quote": "Quote",
+            "code": "Inline code",
+            "codeBlock": "Code block"
         }
     }
 }

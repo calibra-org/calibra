@@ -19,7 +19,7 @@ export default async function SupportTicketPage({ params }: PageProps) {
     const { locale, id } = await params;
     setRequestLocale(locale);
     return (
-        <ClientMessages namespaces={["Support"]}>
+        <ClientMessages namespaces={["Support", "RichTextEditor"]}>
             <TicketThread id={Number(id)} />
         </ClientMessages>
     );

@@ -12,6 +12,7 @@ import { RecordLoadError, RecordNotFound } from "#/components/record/record-stat
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button } from "#/components/ui/button";
 import { Dialog } from "#/components/ui/dialog";
+import type { SupportEditorHandle } from "#/components/ui/lazy-support-editor";
 import { Spinner } from "#/components/ui/spinner";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
@@ -68,7 +69,7 @@ function TicketRecord({ ticket }: { ticket: SupportTicket }) {
     const markRead = useMarkSupportTicketRead(ticket.id);
     const { impersonatedBy } = useShop();
     const [escalating, setEscalating] = useState(false);
-    const composerRef = useRef<HTMLTextAreaElement>(null);
+    const composerRef = useRef<SupportEditorHandle | null>(null);
     const topic = meta.data?.topics.find((item) => item.key === ticket.category_key);
     const number = formatOrderNumber(ticket.number, locale);
 
@@ -145,7 +146,7 @@ function TicketRecord({ ticket }: { ticket: SupportTicket }) {
                     (ticket.csat.face !== null && (ticket.status === "solved" || ticket.status === "closed")) ? (
                         <CsatCard ticket={ticket} onReplyInstead={() => composerRef.current?.focus()} />
                     ) : null}
-                    <ThreadComposer ticket={ticket} textareaRef={composerRef} />
+                    <ThreadComposer ticket={ticket} editorRef={composerRef} />
                 </>
             }
             aside={<ThreadAside ticket={ticket} />}

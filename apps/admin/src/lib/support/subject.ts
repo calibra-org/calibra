@@ -10,6 +10,9 @@ const SENTENCE_END = /[.!?؟。\n]/;
 
 export function deriveSubject(body: string, max = 80): string {
     const text = body
+        .replace(/^\s{0,3}```.*$/gm, "")
+        .replace(/^\s{0,3}(?:>\s?)+/gm, "")
+        .replace(/^\s{0,3}(?:[-*•]|[0-9۰-۹٠-٩]{1,3}[.)])\s+/gm, "")
         .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1")
         .replace(/`([^`]+)`/g, "$1")
         .trim();

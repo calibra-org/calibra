@@ -81,6 +81,11 @@ export interface CoreParts {
      * rules, code blocks and tables out of lists, callouts and table cells.
      */
     reshape?: (extension: AnyExtension) => AnyExtension;
+    /**
+     * Extensions the preset leaves out, by name (`heading`, `italic`, `table`, `image`, `textAlign`,
+     * `raaytiEditorKeys`, …): the support editor keeps only what its light-markdown text can hold.
+     */
+    omit?: readonly string[];
 }
 
 /**
@@ -115,8 +120,9 @@ export function buildCoreExtensions({ placeholder, dir, keys, headings, parts = 
         link: false,
         dropcursor: { color: "hsl(var(--drag-indicator))", width: 2 },
     });
+    const omit = new Set(parts.omit ?? []);
     const tables = [Table.configure({ resizable: false, allowTableNodeSelection: false }), TableRow, TableHeader, TableCell];
-    return [
+    const extensions = [
         ...starter.map(reshape),
         parts.link ?? Link.configure({ openOnClick: false, HTMLAttributes: { rel: "noopener nofollow", target: "_blank" } }),
         Placeholder.configure({ placeholder }),
@@ -135,4 +141,5 @@ export function buildCoreExtensions({ placeholder, dir, keys, headings, parts = 
         }),
         editorKeys(keys),
     ];
+    return omit.size === 0 ? extensions : extensions.filter((extension) => !omit.has(extension.name));
 }
