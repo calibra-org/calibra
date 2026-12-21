@@ -5,7 +5,7 @@ import { scrubLinkTokens, withoutLinkTokens } from "#lib/secret_paths";
 const TOKEN = "Ab3_-Zk9QwErTyUiOpAsDf";
 
 test.group("Link tokens in logs and error reports", () => {
-    test("replaces the token in both URLs that carry it, well-formed or not", ({ assert }) => {
+    test("replaces the token in every URL that carries it, well-formed or not", ({ assert }) => {
         assert.equal(
             withoutLinkTokens(`/api/v1/storefront/sales-invoices/${TOKEN}/pay`),
             "/api/v1/storefront/sales-invoices/:token/pay",
@@ -15,6 +15,7 @@ test.group("Link tokens in logs and error reports", () => {
             withoutLinkTokens(`https://a.raayti.com/i/${TOKEN}?payment=failed`),
             "https://a.raayti.com/i/:token?payment=failed",
         );
+        assert.equal(withoutLinkTokens(`/api/invoice/${TOKEN}/pdf?locale=fa`), "/api/invoice/:token/pdf?locale=fa");
         assert.equal(withoutLinkTokens("/api/v1/admin/sales-invoices/12"), "/api/v1/admin/sales-invoices/12");
         assert.equal(withoutLinkTokens("/media/i/photo.webp"), "/media/i/photo.webp");
     });
