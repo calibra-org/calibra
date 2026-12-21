@@ -164,10 +164,15 @@ test.group("Admin sales invoices / writes", (group) => {
         assert.equal(kind.body().data.kind, "proforma");
         assert.isNumber(kind.body().data.proforma_number);
 
+        const back = await client.put(`${SALES_INVOICES}/${doc.id}`).loginAs(owner).json({ kind: "invoice" });
+        back.assertStatus(200);
+        assert.equal(back.body().data.kind, "invoice");
+        assert.isNull(back.body().data.proforma_number, "a direct invoice never names a proforma it was not issued as");
+
         const events = await db.from("sales_invoice_events").where("invoice_id", doc.id).orderBy("id").select("type");
         assert.deepEqual(
             events.map((e) => e.type),
-            ["created", "kind_changed"],
+            ["created", "kind_changed", "kind_changed"],
         );
     });
 

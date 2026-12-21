@@ -5,6 +5,7 @@ import { salesInvoiceError } from "#exceptions/sales_invoice_error";
 import SalesInvoice from "#models/sales_invoice";
 import SalesInvoiceEvent from "#models/sales_invoice_event";
 import type SalesInvoiceLine from "#models/sales_invoice_line";
+import { refuseForGrant } from "#services/ai/field_refusals";
 import { ActorDirectory } from "#services/members/actor_directory";
 import { toLatinDigits } from "#services/messaging/phone";
 import { customerMatch, customerPhone } from "#services/sales_invoices/customers";
@@ -149,9 +150,17 @@ export default class SalesInvoicesController {
         };
     }
 
-    /** `GET /api/v1/admin/sales-invoices/counts` — one count per tab, with the list's filters and search. */
+    /**
+     * `GET /api/v1/admin/sales-invoices/counts` — one count per tab, with the list's filters and search.
+     * An AI grant may not search here: the counts are uncounted (`pii: none`), so `q` (buyer phone
+     * digits or name) would tell it for free whether the shop billed a person (`docs/invoices.md` §5.5);
+     * it searches through the list, which counts the rows it answers.
+     */
     async counts(ctx: HttpContext) {
         const parsed = await salesInvoiceListValidator.validate(ctx.request.qs());
+        if (parsed.q !== undefined && parsed.q.trim() !== "") {
+            refuseForGrant(ctx, "q", "identity_oracle");
+        }
         const query = SalesInvoice.query();
         applySearch(query, parsed.q);
         const trx = currentTrx();

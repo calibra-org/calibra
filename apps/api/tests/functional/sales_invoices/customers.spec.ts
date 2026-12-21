@@ -111,6 +111,34 @@ test.group("Admin sales invoices / customers", (group) => {
         assert.equal(errorOf(missing.body()).code, "E_SALES_INVOICE_CUSTOMER_NOT_FOUND");
     });
 
+    test("a picked customer stays on later saves while the typed phone is unchanged", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const picked = await guest("+989121234567", "سارا", "نوری");
+        await guest("+989125556677", "رضا", "کریمی");
+        const doc = await createDraft(client, owner, {
+            customer_id: Number(picked.id),
+            buyer: { phone: "09125556677", first_name: "سارا" },
+        });
+        assert.equal(doc.customer_id, Number(picked.id));
+        const before = await Customer.query().count("* as total");
+
+        const save = await client
+            .put(`${SALES_INVOICES}/${doc.id}`)
+            .loginAs(owner)
+            .json({ buyer: { phone: "09125556677", first_name: "سارا", last_name: "نوری" } });
+        save.assertStatus(200);
+        assert.equal(save.body().data.customer_id, Number(picked.id), "the member's pick is kept");
+        const after = await Customer.query().count("* as total");
+        assert.equal(Number(after[0]!.$extras.total), Number(before[0]!.$extras.total), "no guest is created");
+
+        const changed = await client
+            .put(`${SALES_INVOICES}/${doc.id}`)
+            .loginAs(owner)
+            .json({ buyer: { phone: "09127778899", first_name: "سارا" } });
+        changed.assertStatus(200);
+        assert.notEqual(changed.body().data.customer_id, Number(picked.id), "a changed phone resolves again");
+    });
+
     test("customer-match answers who a phone belongs to, read only", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@invoices.test" });
         const stored = await guest("+989121234567", "سارا", "نوری");

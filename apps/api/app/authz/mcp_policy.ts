@@ -124,7 +124,6 @@ const ORDER_WRITE_MASK: McpPii = {
  */
 const CUSTOMER_WRITE_MASK: McpPii = { mode: "mask", fields: ["phone", "user.email"] };
 const CUSTOMER_CREATE_MASK: McpPii = { mode: "mask", fields: ["phone"] };
-/** Customer notes name their author by email, which may be a shopper's account. */
 /**
  * The sales invoice a draft write answers (`docs/invoices.md` §5.5). `admin.sales_invoices.show`
  * counts the read; a write answers the same document, so it is masked rather than counted, or a no-op
@@ -147,6 +146,7 @@ export const SALES_INVOICE_WRITE_MASK: McpPii = {
 const SALES_INVOICE_ROWS: McpPii = { mode: "count", rows: "data", idField: "customer_id" };
 const SALES_INVOICE_ONE: McpPii = { mode: "count", rows: "one", idField: "customer_id" };
 
+/** Customer notes name their author by email, which may be a shopper's account. */
 const NOTE_AUTHOR_MASK: McpPii = { mode: "mask", fields: ["author.email"] };
 /** Timeline and status-history rows name their actor by email, which may be the shopper's own. */
 const ACTOR_EMAIL_MASK: McpPii = { mode: "mask", fields: ["actor.email"] };
@@ -322,7 +322,11 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
 
     /** sales invoices (`docs/invoices.md` §5.5): sales_invoices_list, sales_invoice_get */
     "admin.sales_invoices.index": { access: "read", pii: SALES_INVOICE_ROWS, unfilterable: ["customer_id"] },
-    "admin.sales_invoices.counts": { access: "read", pii: NO_IDENTITY_AGGREGATE, unfilterable: ["customer_id"] },
+    "admin.sales_invoices.counts": {
+        access: "read",
+        pii: { mode: "none", reason: "tab counts only; a grant's buyer search `q` is refused by the controller" },
+        unfilterable: ["customer_id"],
+    },
     "admin.sales_invoices.show": { access: "read", pii: SALES_INVOICE_ONE },
     "admin.sales_invoices.versions.show": { access: "read", pii: SALES_INVOICE_ONE },
     "admin.sales_invoices.events": { access: "read", pii: none("history; actors by display name, no customer fields") },

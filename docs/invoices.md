@@ -199,7 +199,7 @@ The pure transition table lives in `apps/api/app/services/sales_invoices/invoice
 | --- | --- | --- |
 | (none) → create | `draft` | A proforma gets its `proforma_number`; a direct invoice gets none yet. `version = 1`. Event `created`. A draft may be saved with no phone and no customer. |
 | `draft` → save | `draft` | Explicit save only (no server autosave, §6.3). Overwrites; no version bump, no event. Resolves the customer when the buyer phone is a valid mobile (§5.1). |
-| `draft` → change kind | `draft` | Allowed. Switching to proforma allocates a `proforma_number` if none. |
+| `draft` → change kind | `draft` | Allowed. Switching to proforma allocates a `proforma_number` if none; switching to invoice clears it (the gap is accepted, §2.3), so «بر اساس پیش‌فاکتور» only ever names a proforma that was issued. |
 | `draft` → send | `open` | Needs ≥ 1 line, `grand_total > 0`, a valid buyer phone, no unavailable rows that are not custom, and the address rule below. Resolves the customer (§5.1), mints the token, sets `expires_at = now + validity_hours` and `window_started_at = now`, snapshots the seller, allocates `invoice_number` if `kind = invoice`. Event `sent` with the v1 snapshot. |
 | `draft` → delete | (row gone) | Drafts only, hard delete (cascade). Audited. |
 | `open` → save (content) | `open`, `version + 1` | Refused while `paying` (409 `E_SALES_INVOICE_PAYMENT_IN_PROGRESS`). A same-content save is a no-op (`changed: false`). Event `updated` with snapshot and changes. Kind is locked once open (409 `E_SALES_INVOICE_KIND_LOCKED`). |
@@ -568,10 +568,11 @@ Write routes are **masked, not counted**: a write answers the full document, so 
 
 | Route | Classification |
 | --- | --- |
-| `admin.sales_invoices.index`, `.counts` | `MCP_ROUTE_POLICY` read, `pii: { mode: "count", rows: "data", idField: "customer_id" }`, `unfilterable: ["customer_id"]` |
+| `admin.sales_invoices.index` | `MCP_ROUTE_POLICY` read, `pii: { mode: "count", rows: "data", idField: "customer_id" }`, `unfilterable: ["customer_id"]` |
+| `admin.sales_invoices.counts` | read, `pii: none("tab counts only")`, `unfilterable: ["customer_id"]`; the controller refuses a grant's `q` (422 `E_MCP_FIELD_FORBIDDEN`), because a buyer search on uncounted totals is an identity oracle |
 | `admin.sales_invoices.show`, `.versions.show` | read, `pii: { mode: "count", rows: "one", idField: "customer_id" }` |
 | `admin.sales_invoices.events` | read, `pii: none("actors by display name; no customer fields")` |
-| `admin.sales_invoices.store`, `.update` | write, `pii: SALES_INVOICE_WRITE_MASK`. The **service** refuses for a grant (`grantOf(ctx)`): any target not in `draft` → 403 `E_MCP_DRAFT_ONLY`; a `kind` change after create; a buyer phone change on a draft that already has a customer (`refuseChangeForGrant`, as orders do). `notes_customer` and each row's name, unit and note pass the shopper-text DLP and link guard (`assertShopperTextsSafe`, `#services/ai/dlp`), checking only values the stored document does not already hold. Created rows get `created_via = 'mcp'`. |
+| `admin.sales_invoices.store`, `.update` | write, `pii: SALES_INVOICE_WRITE_MASK`. The **service** refuses for a grant (`grantOf(ctx)`): any target not in `draft` → 403 `E_MCP_DRAFT_ONLY`; a `kind` change after create; a buyer phone or `customer_id` change on a draft that already has a customer (`refuseChangeForGrant`, as orders do). A grant's `buyer` is merged field by field over the stored one (a field left out keeps its value, `null` clears it), so a name fix needs no phone echo. A `customer_id` a grant names is linked only: the buyer is never filled from that customer, because the masked answer keeps the names. `notes_customer` and each row's name, unit and note pass the shopper-text DLP and link guard (`assertShopperTextsSafe`, `#services/ai/dlp`), checking only values the stored document does not already hold. Created rows get `created_via = 'mcp'`. |
 | `admin.settings.sales_invoices.show` | read, `pii: none("shop defaults and seller identity")` |
 | `.send`, `.renew`, `.rotate_link`, `.cancel`, `.check_payment`, `.destroy`, `.duplicate`, `.link`, `.pdf`, `.customer_match`, `admin.settings.sales_invoices.update` | `MCP_ROUTES_DASHBOARD_ONLY`: "a person sends, renews, cancels" / "the link is a payable credential" / "phone lookup is an identity oracle" / "settings writes" |
 

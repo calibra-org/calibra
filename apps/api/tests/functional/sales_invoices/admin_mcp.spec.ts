@@ -87,6 +87,32 @@ test.group("Admin sales invoices / AI apps", (group) => {
         phone.assertStatus(422);
         assert.equal(errorOf(phone.body()).field, "buyer.phone");
 
+        const other = await Customer.create({
+            userId: null,
+            firstName: "مینا",
+            lastName: "کاظمی",
+            phone: "+989128889900",
+            countryDefault: "IR",
+            isPayingCustomer: false,
+            status: "active",
+        });
+        const move = await grantRequest(client, "put", `${SALES_INVOICES}/${linked.id}`, grant).json({
+            customer_id: Number(other.id),
+        });
+        move.assertStatus(422);
+        assert.deepInclude(errorOf(move.body()), { code: "E_MCP_FIELD_FORBIDDEN", field: "customer_id" });
+        const clear = await grantRequest(client, "put", `${SALES_INVOICES}/${linked.id}`, grant).json({ customer_id: null });
+        clear.assertStatus(422);
+
+        const rename = await grantRequest(client, "put", `${SALES_INVOICES}/${linked.id}`, grant).json({
+            buyer: { first_name: "علی", last_name: "رضایی" },
+        });
+        rename.assertStatus(200);
+        assert.equal(rename.body().data.buyer.last_name, "رضایی");
+        assert.equal(rename.body().data.customer_id, linked.customer_id);
+        const renamed = await db.from("sales_invoices").where("id", linked.id).first();
+        assert.equal(renamed.buyer.phone, "+989121234567", "a grant's buyer is merged: the phone it never saw stays");
+
         await markOpen(linked.id);
         const open = await grantRequest(client, "put", `${SALES_INVOICES}/${linked.id}`, grant).json({ notes_customer: "x" });
         open.assertStatus(403);
@@ -104,5 +130,44 @@ test.group("Admin sales invoices / AI apps", (group) => {
             const res = await grantRequest(client, method, url, grant);
             assert.equal(res.status(), 403, url);
         }
+    });
+
+    test("a grant that names a customer links the id only and never reads the name; counts refuse a buyer search", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const grant = await createGrant(owner);
+        const someone = await Customer.create({
+            userId: null,
+            firstName: "مینا",
+            lastName: "کاظمی",
+            phone: "+989128889900",
+            countryDefault: "IR",
+            isPayingCustomer: false,
+            status: "active",
+        });
+
+        const res = await grantRequest(client, "post", SALES_INVOICES, grant).json({
+            client_ref: randomUUID(),
+            kind: "proforma",
+            customer_id: Number(someone.id),
+            lines: [{ kind: "custom", name: "مشاوره خرید", quantity_milli: 1000, unit_price: 1_000_000 }],
+        });
+        res.assertStatus(201);
+        const body = res.body().data;
+        assert.equal(body.customer_id, Number(someone.id));
+        assert.notEqual(body.buyer.first_name, "مینا", "the answer never carries the customer's name for free");
+        assert.notEqual(body.buyer.last_name, "کاظمی");
+        const row = await db.from("sales_invoices").where("id", body.id).first();
+        assert.isNotOk(row.buyer.first_name, "the typed buyer is kept as sent");
+
+        const search = await grantRequest(client, "get", `${SALES_INVOICES}/counts?q=09128889900`, grant);
+        search.assertStatus(422);
+        assert.deepInclude(errorOf(search.body()), { code: "E_MCP_FIELD_FORBIDDEN", field: "q" });
+        const plain = await grantRequest(client, "get", `${SALES_INVOICES}/counts`, grant);
+        plain.assertStatus(200);
+        const dashboard = await client.get(`${SALES_INVOICES}/counts?q=09128889900`).loginAs(owner);
+        dashboard.assertStatus(200);
     });
 });

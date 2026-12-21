@@ -99,23 +99,30 @@ function digits(value: string | null | undefined): string | null {
     return trimmed === null ? null : toLatinDigits(trimmed);
 }
 
-/** The buyer snapshot of a write: the sent object as a whole, else the stored one. Phone in E.164. */
-function prepareBuyer(input: SalesInvoiceWritePayload["buyer"], base: SalesInvoiceBuyer): SalesInvoiceBuyer {
+/**
+ * The buyer snapshot of a write, phone in E.164. A member's sent object replaces the stored one as a
+ * whole (the editor sends every field). A grant's is merged field by field over the stored buyer: a
+ * field left out keeps its stored value and `null` clears it, so an AI app can correct a name without
+ * echoing the phone its masked answers never showed it (§5.5).
+ */
+function prepareBuyer(input: SalesInvoiceWritePayload["buyer"], base: SalesInvoiceBuyer, merge: boolean): SalesInvoiceBuyer {
     if (input === undefined) return base;
     const rawPhone = clean(input.phone);
     const phone = rawPhone === null ? null : customerPhone(rawPhone);
     if (rawPhone !== null && phone === null) throw salesInvoiceError("E_SALES_INVOICE_PHONE_INVALID", { field: "buyer.phone" });
+    const pick = <T>(sent: unknown, value: T, stored: T | undefined): T | null =>
+        merge && sent === undefined ? (stored ?? null) : value;
     return {
-        kind: input.kind ?? "person",
-        first_name: clean(input.first_name),
-        last_name: clean(input.last_name),
-        phone,
-        company_name: clean(input.company_name),
-        national_code: digits(input.national_code),
-        company_national_id: digits(input.company_national_id),
-        economic_code: digits(input.economic_code),
-        registration_number: digits(input.registration_number),
-        postal_code: digits(input.postal_code),
+        kind: merge && input.kind === undefined ? (base.kind ?? "person") : (input.kind ?? "person"),
+        first_name: pick(input.first_name, clean(input.first_name), base.first_name),
+        last_name: pick(input.last_name, clean(input.last_name), base.last_name),
+        phone: pick(input.phone, phone, base.phone),
+        company_name: pick(input.company_name, clean(input.company_name), base.company_name),
+        national_code: pick(input.national_code, digits(input.national_code), base.national_code),
+        company_national_id: pick(input.company_national_id, digits(input.company_national_id), base.company_national_id),
+        economic_code: pick(input.economic_code, digits(input.economic_code), base.economic_code),
+        registration_number: pick(input.registration_number, digits(input.registration_number), base.registration_number),
+        postal_code: pick(input.postal_code, digits(input.postal_code), base.postal_code),
     };
 }
 
@@ -315,12 +322,13 @@ async function prepareContent(
     stored: readonly SalesInvoiceLine[],
     settings: SalesInvoiceSettings,
     locale: string,
+    mergeBuyer: boolean,
 ): Promise<DocumentContent> {
     const shipping = prepareShipping(payload.shipping, base);
     const address = prepareAddress(payload.address, base.address);
     return {
         kind: payload.kind ?? base.kind,
-        buyer: prepareBuyer(payload.buyer, base.buyer),
+        buyer: prepareBuyer(payload.buyer, base.buyer, mergeBuyer),
         address: shipping.shippingMode === "none" ? null : address,
         discountKind: payload.discount?.kind ?? base.discountKind,
         discountValue: payload.discount === undefined ? base.discountValue : payload.discount.value,
@@ -382,7 +390,12 @@ async function liveCustomer(id: number): Promise<Customer> {
     return customer;
 }
 
-/** A buyer with its blank name and phone filled from a picked customer. */
+/**
+ * A buyer with its blank name and phone filled from a member's picked customer. Never for a grant:
+ * its write answers keep the buyer's names, so filling them from any customer id would read customers
+ * uncounted (`admin.customers.show` counts the same names); a grant links the id and keeps its typed
+ * buyer (§5.5).
+ */
 function buyerFromCustomer(buyer: SalesInvoiceBuyer, customer: Customer): SalesInvoiceBuyer {
     return {
         ...buyer,
@@ -406,9 +419,11 @@ async function pickedCustomer(payload: SalesInvoiceWritePayload): Promise<Custom
 
 /**
  * The customer after a write (§5.1, §5.5). A picked `customer_id` wins. Otherwise a dashboard save
- * with a valid buyer mobile finds or creates the customer by phone; with no phone, a customer picked
- * earlier stays only while the buyer still has no phone. A grant never resolves: it keeps the stored
- * customer, names one by id, or clears it.
+ * with a valid buyer mobile finds or creates the customer by phone, except that a customer the member
+ * picked earlier stays while the buyer phone is unchanged (a typed phone that differs from the picked
+ * customer's own never relinks it or creates a guest); with no phone, a customer picked earlier stays
+ * only while the buyer still has no phone. A grant never resolves: it keeps the stored customer, or
+ * names one by id on a draft that has none yet (changing a linked draft's customer is refused earlier).
  */
 async function linkCustomer(
     payload: SalesInvoiceWritePayload,
@@ -426,6 +441,12 @@ async function linkCustomer(
         return { customerId, createdHere: customerId !== null && current.createdHere };
     }
     if (buyer.phone) {
+        const unchanged =
+            payload.customer_id === undefined &&
+            current.customerId !== null &&
+            !current.createdHere &&
+            buyer.phone === current.buyerPhone;
+        if (unchanged) return { customerId: current.customerId, createdHere: false };
         const resolved = await resolveSalesInvoiceCustomer({
             phone: buyer.phone,
             firstName: buyer.first_name ?? null,
@@ -596,9 +617,9 @@ export async function createSalesInvoice(
 
     const settings = await readSalesInvoiceSettings();
     const base = emptyContent(payload.kind, settings);
-    const content = await prepareContent(payload, base, [], settings, ctx.i18n?.locale ?? "fa");
+    const content = await prepareContent(payload, base, [], settings, ctx.i18n?.locale ?? "fa", Boolean(writer.grant));
     const picked = await pickedCustomer(payload);
-    if (picked) content.buyer = buyerFromCustomer(content.buyer, picked);
+    if (picked && !writer.grant) content.buyer = buyerFromCustomer(content.buyer, picked);
     const computation = compute(content);
     await assertGrantTextsSafe(writer.grant, content, null);
     const link = await linkCustomer(
@@ -651,8 +672,9 @@ export async function createSalesInvoice(
  * `expected_version`, and a content change bumps the version with an `updated` event that carries the
  * full snapshot and a change summary. A same-content save writes nothing and answers `changed: false`
  * (members-only fields, the internal note, validity and reminder, are written without a version).
- * A grant may change drafts only (403 `E_MCP_DRAFT_ONLY`), never their kind, and never the buyer phone
- * of a draft that already has a customer.
+ * A grant may change drafts only (403 `E_MCP_DRAFT_ONLY`), never their kind, and never the customer or
+ * the buyer phone of a draft that already has a customer (422 `E_MCP_FIELD_FORBIDDEN`). A draft
+ * switched to a direct invoice drops its proforma number.
  */
 export async function updateSalesInvoice(
     ctx: HttpContext,
@@ -671,9 +693,12 @@ export async function updateSalesInvoice(
     const lines = await salesInvoiceLines(Number(invoice.id));
     const settings = await readSalesInvoiceSettings();
     const before = storedContent(invoice, lines);
-    const content = await prepareContent(payload, before, lines, settings, ctx.i18n?.locale ?? "fa");
+    const content = await prepareContent(payload, before, lines, settings, ctx.i18n?.locale ?? "fa", Boolean(writer.grant));
+    if (writer.grant && invoice.customerId !== null) {
+        refuseChangeForGrant(ctx, "customer_id", payload.customer_id, Number(invoice.customerId));
+    }
     const picked = await pickedCustomer(payload);
-    if (picked) content.buyer = buyerFromCustomer(content.buyer, picked);
+    if (picked && !writer.grant) content.buyer = buyerFromCustomer(content.buyer, picked);
     const computation = compute(content, invoice.status === "open" ? "send" : "save");
     if (writer.grant && invoice.customerId !== null) {
         refuseChangeForGrant(ctx, "buyer.phone", content.buyer.phone ?? null, before.buyer.phone ?? null);
@@ -745,6 +770,14 @@ export async function updateSalesInvoice(
     }
     if (effects.kind !== invoice.kind) invoice.kind = effects.kind;
     if (effects.allocateProformaNumber && invoice.proformaNumber === null) invoice.proformaNumber = await nextNumber("proforma");
+    /**
+     * A draft switched to a direct invoice drops its placeholder proforma number (§2.3 accepts the
+     * gap), so a document never issued as a proforma never reads «بر اساس پیش‌فاکتور».
+     */
+    if (invoice.status === "draft" && invoice.kind === "invoice" && invoice.proformaNumber !== null) {
+        invoice.proformaNumber = null;
+        changed = true;
+    }
     if (effects.bumpVersion && contentChanged) invoice.version += 1;
     if (effects.snapshotSeller && contentChanged) invoice.seller = settings.seller;
     if (!changed) return { invoice, changed: false };
