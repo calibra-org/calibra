@@ -28,6 +28,7 @@ import {
     useSupportTicketStream,
 } from "#/lib/queries/support";
 import { routes } from "#/lib/routes";
+import { useShop } from "#/lib/shop/shop-context";
 
 import { topicName } from "../parts/start-fields";
 import { useMomentText } from "../reply-by";
@@ -65,21 +66,26 @@ function TicketRecord({ ticket }: { ticket: SupportTicket }) {
     const meta = useSupportMeta();
     const action = useSupportTicketAction(ticket.id);
     const markRead = useMarkSupportTicketRead(ticket.id);
+    const { impersonatedBy } = useShop();
     const [escalating, setEscalating] = useState(false);
     const composerRef = useRef<HTMLTextAreaElement>(null);
     const topic = meta.data?.topics.find((item) => item.key === ticket.category_key);
     const number = formatOrderNumber(ticket.number, locale);
 
-    /** Reading the thread clears its unread dot and sends the read receipt, once per newest message. */
+    /**
+     * Reading the thread clears its unread dot and sends the read receipt, once per newest message. A
+     * console operator signed in as the member never reads on their behalf.
+     */
     const newest = ticket.messages.at(-1)?.id ?? null;
     const markedFor = useRef<number | null>(null);
     useEffect(() => {
+        if (impersonatedBy !== null) return;
         if (newest === null || markedFor.current === newest) return;
         if (ticket.my_last_read_message_id !== null && ticket.my_last_read_message_id >= newest && !ticket.unread) return;
         markedFor.current = newest;
         markRead.mutate();
         // oxlint-disable-next-line react-hooks/exhaustive-deps -- fires per newest message; the mutation object changes every render
-    }, [newest, ticket.my_last_read_message_id, ticket.unread]);
+    }, [newest, ticket.my_last_read_message_id, ticket.unread, impersonatedBy]);
 
     const solve = async () => {
         try {
