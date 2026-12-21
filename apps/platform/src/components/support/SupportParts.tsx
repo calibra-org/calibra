@@ -238,11 +238,23 @@ export function LightBody({ source, className }: { source: string; className?: s
                         </pre>
                     );
                 }
+                if (block.type === "quote") {
+                    return (
+                        <blockquote
+                            key={key}
+                            dir="auto"
+                            className="whitespace-pre-wrap border-border-strong border-s-2 ps-3 text-muted-foreground"
+                        >
+                            {inline(block.children)}
+                        </blockquote>
+                    );
+                }
                 if (block.type === "list") {
                     const List = block.ordered ? "ol" : "ul";
                     return (
                         <List
                             key={key}
+                            dir="auto"
                             start={block.ordered ? block.start : undefined}
                             className={cn("flex flex-col gap-1 ps-5", block.ordered ? "list-decimal" : "list-disc")}
                         >
@@ -254,7 +266,7 @@ export function LightBody({ source, className }: { source: string; className?: s
                     );
                 }
                 return (
-                    <p key={key} className="whitespace-pre-wrap">
+                    <p key={key} dir="auto" className="whitespace-pre-wrap">
                         {inline(block.children)}
                     </p>
                 );
