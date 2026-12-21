@@ -10,7 +10,6 @@ import { Spinner } from "#/components/ui/spinner";
 import { AlertTriangle, Lightbulb, MessageSquare } from "#/icons";
 import { formatOrderNumber } from "#/lib/format";
 import type { SupportSuggest, SupportTicketSummary } from "#/lib/queries/support";
-import { cn } from "#/lib/utils";
 
 import { LightBody } from "../light-body";
 
@@ -18,20 +17,18 @@ import { LightBody } from "../light-body";
  * The start flow's live suggestions (`docs/support.md` §2 step 10), as the new-ticket page's
  * «شاید کمک کند» card: the duplicate guard, then known issues and matching help snippets, as rows.
  * It answers while the member types and never blocks sending: every row has a way to carry on.
- * In the aside on a wide screen, under the description below `xl`. Empty, it says what it will do.
+ * In the aside on a wide screen, under the description below `xl`. It shows only once it has
+ * something to offer: no permanent empty state.
  */
 export function SideRail({
     suggest,
     loading,
-    typed,
     onSolved,
     onAddToTicket,
     addingTo,
 }: {
     suggest: SupportSuggest | undefined;
     loading: boolean;
-    /** The member has written enough for suggestions to mean something. */
-    typed: boolean;
     onSolved: (input: { snippetId?: number; incidentId?: number }) => void;
     onAddToTicket: (ticket: SupportTicketSummary) => void;
     addingTo: number | null;
@@ -43,15 +40,10 @@ export function SideRail({
     const duplicates = (suggest?.duplicates ?? []).filter((ticket) => !dismissed.has(`t${ticket.id}`));
     const snippets = (suggest?.snippets ?? []).filter((snippet) => !dismissed.has(`s${snippet.id}`));
     const incidents = (suggest?.incidents ?? []).filter((incident) => !dismissed.has(`i${incident.id}`));
-    const empty = duplicates.length === 0 && snippets.length === 0 && incidents.length === 0;
+    if (duplicates.length === 0 && snippets.length === 0 && incidents.length === 0) return null;
 
     return (
-        <RecordCard
-            title={t("title")}
-            action={loading ? <Spinner size="xs" /> : undefined}
-            bodyClassName="gap-3"
-            className={cn(loading && empty && "[&_[data-slot=rail-empty]]:opacity-60")}
-        >
+        <RecordCard title={t("title")} action={loading ? <Spinner size="xs" /> : undefined} bodyClassName="gap-3">
             <div aria-label={t("label")} aria-busy={loading} className="flex flex-col gap-3">
                 {duplicates.map((ticket) => (
                     <section
@@ -113,14 +105,6 @@ export function SideRail({
                                 />
                             </section>
                         ))}
-                    </div>
-                ) : null}
-                {empty ? (
-                    <div data-slot="rail-empty" className="flex items-start gap-3 transition-opacity">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-inset text-muted-foreground">
-                            <Lightbulb className="size-4" aria-hidden="true" />
-                        </span>
-                        <p className="pt-2 text-meta text-muted-foreground">{typed ? t("nothingMatched") : t("idle")}</p>
                     </div>
                 ) : null}
             </div>

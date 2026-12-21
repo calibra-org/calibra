@@ -39,8 +39,6 @@ export type SupportFace = "great" | "okay" | "unhappy";
 export const SUPPORT_TABS = ["open", "awaiting_you", "solved", "all"] as const;
 export type SupportTab = (typeof SUPPORT_TABS)[number];
 
-export const SUPPORT_IMPACTS: readonly SupportImpact[] = ["shop_down", "feature_broken", "workaround", "question"];
-
 const ROOT = ["admin", "support"] as const;
 
 interface Paginated<T> {
@@ -212,9 +210,9 @@ function useAfterTicketWrite() {
 
 export interface CreateTicketInput {
     body: string;
-    subject?: string;
     category_key?: string;
-    impact?: SupportImpact;
+    /** The emergency flag; the only impact a member may send (priority is derived on the server). */
+    impact?: "shop_down";
     fields?: Record<string, string>;
     linked_refs?: SupportRef[];
     context?: Record<string, unknown>;

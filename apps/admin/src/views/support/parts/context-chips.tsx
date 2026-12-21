@@ -3,16 +3,15 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Disclosure } from "#/components/record/disclosure";
 import { IconButton } from "#/components/ui/button";
 import { X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { type ContextKey, contextChipKeys, failedRequestLabel, type SupportContext } from "#/lib/support/context";
 
 /**
- * «اطلاعات پیوست‌شده» (`docs/support.md` §2 step 8): everything the ticket carries about where the
- * member was, each as a chip they can remove before sending. Collapsed by default with a count, so it
- * never crowds the form, and always visible, so nothing is sent behind the member's back.
+ * What the ticket carries about where the member was (`docs/support.md` §2 step 8), each as a chip
+ * they can remove before sending. It lives inside the page's collapsed «اطلاعات همراه» row, whose
+ * summary counts it, so nothing is sent behind the member's back and nothing crowds the form.
  */
 export function ContextChips({ context, onRemove }: { context: SupportContext; onRemove: (key: ContextKey) => void }) {
     const t = useTranslations("Support.new.context");
@@ -30,8 +29,8 @@ export function ContextChips({ context, onRemove }: { context: SupportContext; o
         return String(context[key] ?? "");
     };
     return (
-        <Disclosure label={t("title")} summary={t("summary", { count: formatNumber(keys.length, locale) })}>
-            <p className="text-meta text-muted-foreground">{t("explain")}</p>
+        <div className="flex flex-col gap-2">
+            <p className="font-medium text-ui">{t("title")}</p>
             <ul className="flex flex-wrap gap-1.5">
                 {keys.map((key) => (
                     <li
@@ -71,6 +70,6 @@ export function ContextChips({ context, onRemove }: { context: SupportContext; o
                     ))}
                 </ul>
             ) : null}
-        </Disclosure>
+        </div>
     );
 }

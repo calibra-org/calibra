@@ -7,21 +7,18 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Input } from "#/components/ui/input";
 import { ProviderLogo } from "#/components/ui/provider-logo";
-import { RadioCard, RadioGroup } from "#/components/ui/radio";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Textarea } from "#/components/ui/textarea";
-import { Sparkles } from "#/icons";
 import { usePaymentGateways } from "#/lib/queries/payments";
-import type { SupportImpact, SupportImpactCard, SupportTopic } from "#/lib/queries/support";
+import type { SupportTopic } from "#/lib/queries/support";
 import { cn } from "#/lib/utils";
 
-import { useDurationText, useMomentText } from "../reply-by";
 import { topicIcon } from "../topic-icon";
 
 /**
- * The classify-later half of the start flow (`docs/support.md` §2 steps 3–5): the topic chip row
- * (the inferred topic carries «پیشنهادی»; one tap changes it), the four impact cards instead of a
- * priority field, each with this plan's live first-reply target, and the topic's own fields.
+ * The classify-later half of the start flow (`docs/support.md` §2 steps 3 and 5): the topic chip row
+ * (the inferred topic carries «پیشنهادی»; one tap changes it), opened from the page's one-line topic
+ * row, and the topic's own fields. There is no priority or impact picker: priority is Raayti's call.
  */
 
 export function topicName(topic: Pick<SupportTopic, "name">, locale: Locale): string {
@@ -74,77 +71,6 @@ export function TopicChips({
                 );
             })}
         </RadioGroupRoot>
-    );
-}
-
-/** Where the topic guess came from (the topic card's description), so the member knows it is a guess. */
-export function TopicSourceHint({ source }: { source: "route" | "keywords" | "both" | "entry" | null }) {
-    const t = useTranslations("Support.new.topic");
-    if (source === null) return null;
-    return (
-        <span className="inline-flex items-center gap-1">
-            <Sparkles className="size-3.5 text-link" aria-hidden="true" />
-            {t(`source.${source}`)}
-        </span>
-    );
-}
-
-/** How bad each impact is, as the dot before its name (danger → none). */
-const IMPACT_DOT: Record<SupportImpact, string> = {
-    shop_down: "bg-danger-dot",
-    feature_broken: "bg-warning-dot",
-    workaround: "bg-info-dot",
-    question: "bg-control",
-};
-
-/** The four impact cards; each names the first-reply target this plan gets for it. */
-export function ImpactCards({
-    impacts,
-    value,
-    onChange,
-}: {
-    impacts: SupportImpactCard[];
-    value: SupportImpact | null;
-    onChange: (impact: SupportImpact) => void;
-}) {
-    const t = useTranslations("Support.new.impact");
-    const duration = useDurationText();
-    const moment = useMomentText();
-    return (
-        <RadioGroup
-            value={value ?? ""}
-            onValueChange={(next) => onChange(next as SupportImpact)}
-            aria-label={t("label")}
-            className="grid gap-2 sm:grid-cols-2"
-        >
-            {impacts.map((card) => {
-                const target =
-                    card.typical_first_response_minutes !== null
-                        ? t("typical", { duration: duration(card.typical_first_response_minutes, card.clock) })
-                        : card.first_response_minutes !== null
-                          ? t("target", { duration: duration(card.first_response_minutes, card.clock) })
-                          : null;
-                return (
-                    <RadioCard key={card.impact} value={card.impact} className="items-start py-2.5">
-                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="flex items-center gap-1.5 font-medium text-ui">
-                                <span
-                                    aria-hidden="true"
-                                    className={cn("size-1.5 shrink-0 rounded-full", IMPACT_DOT[card.impact])}
-                                />
-                                {t(`options.${card.impact}`)}
-                            </span>
-                            {target ? (
-                                <span className="ps-3 text-meta text-muted-foreground">
-                                    {target}
-                                    {card.expected_first_reply_at ? ` · ${moment(card.expected_first_reply_at)}` : ""}
-                                </span>
-                            ) : null}
-                        </span>
-                    </RadioCard>
-                );
-            })}
-        </RadioGroup>
     );
 }
 

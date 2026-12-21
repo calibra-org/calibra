@@ -6,7 +6,7 @@ Scope: shop members (owner, admin, staff) send tickets from `apps/admin` to Raay
 
 ## 1. Principles
 
-1. **Describe first, classify later.** The user writes what is wrong. We guess the topic and impact, and they confirm with one tap. A topic list is a fallback, never a gate. This is the opposite of portal.ir's topic-first form.
+1. **Describe first, classify later.** The user says what kind of message it is (problem, question, feedback) and writes it. We guess the topic, and they change it with one tap; priority is ours. A topic list is a fallback, never a gate. This is the opposite of portal.ir's topic-first form.
 2. **The ticket already knows the shop.** Shop, plan, role, page, linked record, browser, app build and recent failed request IDs are attached automatically. The user sees this as a removable "attached info" list. Operators see the whole shop next to the thread, which is our biggest advantage: we own the data.
 3. **Status always says whose turn it is.** Internally there are richer statuses. The shop sees five plain labels, each paired with an action or a time: «منتظر پاسخ پشتیبانی» and «منتظر پاسخ شما», never the ambiguous «در انتظار پاسخ».
 4. **Only promise what we keep.** The reply time is a live clock on a Tehran business-hours calendar (configurable Thursday, editable Iranian holiday table). It pauses while we wait on the shop. Below a minimum sample it shows a vague phrase instead of a number. One published set of hours, in one place.
@@ -39,9 +39,10 @@ Scope: shop members (owner, admin, staff) send tickets from `apps/admin` to Raay
 
 ### Start flow: one page, one screen, no wizard
 
-1. **Incident banner** (when a platform incident is active). It shows the title, status and last update, plus «پیگیری این اختلال». That button subscribes the member to updates and creates no ticket. A secondary link «مشکل من چیز دیگری است» continues to the form.
-2. **One big textarea**, «چه مشکلی پیش آمده؟». A bug template is offered as a chip: «مراحل / انتظار داشتم / اتفاق افتاد».
-3. **Topic chip, inferred live.** Inference runs on the debounced text plus the route: on `/orders/*` it preselects «سفارش‌ها». It matches fa-normalized keywords from `support_categories.keywords`. Search folding is reused from `@raayti/links`. One tap changes the topic.
+1. **Incident banner** (when a platform incident is active). One line: the title and status, «جزئیات» to read the last update, «خبرم کنید» to subscribe (no ticket), and a dismiss («مشکل من چیز دیگری است») that continues to the form.
+2. **Intent first, in one quiet control** (owner, 2026-12-21: people also send feedback, not only issues). A segmented choice at the top of the card: «مشکل دارم» / «سؤال» / «پیشنهاد یا بازخورد». It only changes the words and the topic: the editor's heading and example adapt, and the bug-report template chip shows for a problem only. It never sets a priority.
+3. **One editor**, the support preset of the admin rich-text core (light markdown, AI-app paste kept formatted). Attachments, paste and drop live in its toolbar; the "paste or drop an image" hint is the attach button's tooltip, not a sentence on the page.
+4. **Topic, one line, inferred live.** «موضوع: پرداخت و درگاه · تغییر». Inference runs on the debounced text plus the route (on `/orders/*` it preselects «سفارش و ارسال») and matches fa-normalized keywords from `support_categories.keywords` with the `@raayti/links` folding. «تغییر» opens the full chip set; with nothing to go on the line reads «خودمان تشخیص می‌دهیم · انتخاب» (the chips are not spread open, so the card never jumps while the member types, and the API guesses again on send). Feedback has no topic row: it files as «درخواست قابلیت» when the text reads like one, else «نظر و بازخورد».
    - Topics are written by us, not copied from the competitor:
      - «پرداخت و درگاه»
      - «دامنه و SSL»
@@ -52,35 +53,30 @@ Scope: shop members (owner, admin, staff) send tickets from `apps/admin` to Raay
      - «حساب و دسترسی اعضا»
      - «درخواست قابلیت»
      - «سایر»
+     - «نظر و بازخورد» (starter set 2, appended after the operator's order on an existing database)
    - Topics are drag-ordered in the console.
-4. **Impact question instead of «اولویت».** Four radio cards. Each shows its response target, computed from the shop's plan:
-   - «فروشگاه از دسترس خارج است یا مشتری نمی‌تواند پرداخت کند» → urgent
-   - «یک بخش مهم کار نمی‌کند» → high
-   - «مشکل دارم ولی راه دور زدن هست» → normal
-   - «سؤال یا درخواست» → low
-5. **Topic fields.** Shown only after the topic is known, at most 3:
-   - payment: gateway (logo registry) and transaction/order
-   - domain: a picker of the shop's domains
-   - feature request: "how would this help your sales?"
-6. **Linked records.** A picker over the shop's orders, products, customers, payments, domains and pages. The selection renders as rich chips and is prefilled from the entry point. Stored as refs, not copies.
+5. **No priority picker; priority is Raayti's call** (owner, 2026-12-21: shown reply times per option, everyone picks the fastest and urgent stops meaning anything). The API sets priority from the topic's default (inferred or picked). The member's only lever is one honest emergency path, for the problem intent only: a checkbox phrased as a fact, «فروشگاه کلاً از کار افتاده و مشتری‌ها نمی‌توانند خرید کنند», with no times. On, it says «این گزینه تیم کشیک را فوراً خبر می‌کند؛ فقط برای قطعی کامل» and, when an incident is running, offers following it instead. It sends `impact: "shop_down"` (urgent); the create endpoint refuses any other impact (422), logs each emergency with the shop's count over 30 days, and the console lists them under «اضطراری از طرف فروشگاه». Operators change priority in the console.
+6. **«اطلاعات همراه», one collapsed row** with a one-line summary («سفارش ۱۰۴۲ · ۴ مورد از صفحه»). Inside:
+   - the topic's own questions, at most 3 (payment: gateway with the logo registry and transaction/order; domain: which domain; feature request: "how would this help your sales?");
+   - linked records: a picker over the shop's orders, products, customers, returns and pages, rendered as rich chips, prefilled from the entry point, stored as refs, not copies;
+   - the page context: page, role, plan, browser and screen, app build, the last 5 failed requests with their codes; each chip can be removed, which gives full transparency.
 7. **Attachments.**
    - Ways to add: drag and drop, paste a screenshot, mobile camera.
    - Limits: up to 5 files of 20 MB each. Allowed types are images, PDF, txt/log/csv/json and HAR.
-   - Shown as thumbnails with progress.
+   - Shown as thumbnails with progress in the editor's footer.
    - HAR files and logs get a privacy note.
-8. **«اطلاعات پیوست‌شده».** A collapsible chip list (page, role, plan, browser and screen, app build, last 5 failed requests with their codes). Each chip can be removed, which gives full transparency.
-9. **«اجازه دسترسی موقت پشتیبانی به پنل» switch.** Off by default and settle-then-persist. When on, the console's existing impersonation becomes time-boxed to this ticket (72h), audited and revocable from the ticket.
-10. **Side rail, live** (the inline-end column on desktop; collapsed under the textarea on mobile):
+8. **«تنظیمات بیشتر», one collapsed row** whose summary is the state («اشتراک با اعضا روشن · دسترسی موقت خاموش»): sharing with the shop's members, and «اجازه دسترسی موقت پشتیبانی به پنل» (off by default; when on, the console's impersonation becomes time-boxed to this ticket, 72h, audited and revocable from the ticket).
+9. **Aside: one reply promise for the whole ticket**, from the priority the API will give it: «پاسخ ما تا یکشنبه ساعت ۱۱:۰۰» (off-hours: «چهارشنبه ساعت ۹:۰۰ برمی‌گردیم»; emergency: «تیم کشیک فوراً خبردار می‌شود»), the usual time («معمولاً در ۴ ساعت کاری»), open or closed now, and the full hours behind «ساعت پاسخ‌گویی». It updates when the topic or the emergency switch changes.
+10. **«شاید کمک کند», only once there is something** (no permanent empty state; the fastest answer is the one that needs no ticket). In the aside on a wide screen, under the card below it:
     - matching help snippets
     - known issues
     - the duplicate guard: «تیکت #۱۰۴۲ دربارهٔ همین سفارش باز است. به آن اضافه شود؟» with [افزودن به آن] [نه، تیکت جدید]
     - each snippet asks «مشکلم حل شد» / «نه، ادامه». A yes records the deflection and returns to the page the member came from.
-11. **Footer.** The expected first reply as a concrete time («پاسخ اول تا یکشنبه ساعت ۱۱:۰۰»; off-hours: «ما شنبه ۹ صبح برمی‌گردیم») and the single primary button «ارسال».
-    - Ctrl/Cmd+Enter submits.
-    - The draft autosaves per shop via `shopStorageKey`.
-    - `SheetGuard` protects unsent text.
-12. **Success state in place on the page.** The ticket number, the reply-time promise, three "what happens next" lines, [مشاهدهٔ تیکت] and a 5s «لغو ارسال» (undo; the server delays notifying operators by 5s via a job `.in()`).
-13. **Subject.** Derived from the first sentence (≤80 chars). It can be edited before sending and is never a required field.
+11. **Header.** The single primary «ارسال» (Ctrl/Cmd+Enter submits) and «انصراف»; no subtitle.
+    - The draft (text, intent, picked topic, emergency switch) autosaves per shop via `shopStorageKey`.
+    - The leave guard protects unsent text.
+12. **Success state in place on the page.** The ticket number, the reply-time promise, three "what happens next" lines (including the SMS when we reply), [مشاهدهٔ تیکت] and a 5s «لغو ارسال» (undo; the server delays notifying operators by 5s via a job `.in()`).
+13. **No title field.** The API derives the subject from the first sentence (≤80 chars). A title written by an LLM from the whole ticket is planned (v1.5, with the AI triage in §6); the page never asks for one.
 
 ### «پشتیبانی» list (`/support`, the `routes.support.list` FillPage grid)
 
@@ -257,7 +253,7 @@ These follow the template `1750048400000_create_shop_post_comments.ts`: `tenant_
 | Identity | `id`, `tenant_id`, `number` (a GLOBAL bigint from sequence `support_ticket_number_seq`, unique; so `#1234` is unambiguous in the console) |
 | Requester | `requester_user_id`, `requester_account_id` (no FKs; names via `ActorDirectory`) |
 | Content | `subject`, `category_key`, `fields jsonb` (only answered fields), `linked_refs jsonb` (`[{kind,id}]`), `context jsonb` (sanitized, user-trimmed) |
-| Classification | `priority` CHECK `low,normal,high,urgent`; `impact` (the user's answer); `status` CHECK `new,open,on_hold,awaiting_customer,solved,closed` |
+| Classification | `priority` CHECK `low,normal,high,urgent`; `impact` (only `shop_down` from a member now: the emergency flag; the other values remain for console/demo data); `status` CHECK `new,open,on_hold,awaiting_customer,solved,closed` |
 | Routing | `snoozed_until`, `team_key`, `assignee_platform_user_id`, `tags text[]` |
 | Origin | `channel` CHECK `dashboard,mcp,console,email` |
 | Sharing and access | `shared_with_shop bool`, `access_granted_until`, `escalated_at` |
@@ -437,7 +433,7 @@ Plain text with light markdown (bold, bullet and numbered lists nested three lev
 
 - **Requester flow:**
   - describe-first page, keyword and route topic inference
-  - impact priority with live targets, topic fields, linked records
+  - the emergency flag instead of a priority picker, one reply promise, topic fields, linked records
   - attachments (paste, drag, camera), visible and removable context capture
   - duplicate guard, snippet and incident deflection, incident banner and subscribe
   - draft autosave, undo window, concrete reply-by time
@@ -494,6 +490,8 @@ Plain text with light markdown (bold, bullet and numbered lists nested three lev
 5. **Attachments:** a new private bucket (`SUPPORT_S3_*`; MinIO in spin, a new private Arvan bucket on staging and production), streamed through the API only.
 6. **AI:** none in v1 (keyword + route inference and curated snippets); triage, summaries and drafts in v1.5.
 7. **Scope:** the full v1 in §6.
+8. **Priority is ours, not the member's** (2026-12-21): no impact or priority picker on the start page, no per-option reply times. The API derives priority from the topic; a member may only flag «فروشگاه کلاً از کار افتاده» (urgent), which is logged and filterable in the console. One reply promise for the whole ticket.
+9. **Start page IA** (2026-12-21): intent first (problem / question / feedback), no title field (an LLM-made title is planned), the rest behind «اطلاعات همراه» and «تنظیمات بیشتر».
 
 ## 8. Implementation notes (v1 fix pass)
 

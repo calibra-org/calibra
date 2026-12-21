@@ -11198,7 +11198,7 @@
                 "dayRange": "{from} to {to}: {windows}",
                 "window": "{start}–{end}",
                 "windowJoin": " and ",
-                "urgent": "“Shop is down” is handled around the clock.",
+                "urgent": "A shop that is completely down is looked at day and night.",
                 "backAt": "Back {when}",
                 "holiday": "Upcoming holiday: {title}"
             },
@@ -11234,7 +11234,6 @@
         },
         "new": {
             "title": "New ticket",
-            "subtitle": "Describe the problem; we'll sort out the rest.",
             "close": "Close",
             "loadFailed": "The support form didn't load.",
             "retry": "Try again",
@@ -11243,54 +11242,65 @@
             "cancel": "Cancel",
             "send": "Send",
             "deflected": "Glad that solved it.",
-            "body": {
-                "label": "What's going wrong?",
-                "placeholder": "For example: since this morning, Zarinpal payments fail and customers end up back at the shop.",
-                "hint": "Paste or drop a screenshot to attach it; type / for a list, a code block or the bug report template.",
-                "templateChip": "Bug report template",
-                "template": "What I was doing:\nWhat I expected:\nWhat happened:\nWhen it started:",
-                "description": "What you were doing, what you expected and what happened. Text copied from ChatGPT or another AI keeps its formatting."
+            "intent": {
+                "label": "What is this about",
+                "problem": "A problem",
+                "question": "A question",
+                "feedback": "Idea or feedback"
             },
-            "subject": {
-                "label": "Subject",
-                "edit": "Edit"
+            "body": {
+                "problem": {
+                    "label": "What went wrong?",
+                    "placeholder": "For example: since this morning ZarinPal payments fail and customers land back on the shop."
+                },
+                "question": {
+                    "label": "What would you like to know?",
+                    "placeholder": "For example: how do I set a different shipping cost per city?"
+                },
+                "feedback": {
+                    "label": "What is your idea or feedback?",
+                    "placeholder": "What should we add or improve? Tell us what you liked or what got in your way."
+                },
+                "attachHint": "You can also paste or drop an image into the text.",
+                "templateChip": "Bug report template",
+                "template": "What I was doing:\nWhat I expected:\nWhat happened:\nWhen it started:"
             },
             "topic": {
-                "label": "What is it about?",
+                "label": "Topic",
                 "suggested": "Suggested",
-                "source": {
-                    "route": "Guessed from the page you were on.",
-                    "keywords": "Guessed from your description.",
-                    "both": "Guessed from your description and page.",
-                    "entry": "From where you started the report."
-                },
-                "hint": "Pick a topic; we also guess it from your text."
+                "guessed": "Guessed from your text and page",
+                "auto": "we will sort it",
+                "change": "Change",
+                "pick": "Pick",
+                "close": "Close"
             },
-            "impact": {
-                "label": "How much does it affect you?",
-                "typical": "Usually answered within {duration}",
-                "target": "Answered within {duration}",
-                "options": {
-                    "shop_down": "My shop is down",
-                    "feature_broken": "Something doesn't work",
-                    "workaround": "I have a workaround",
-                    "question": "Question or request"
-                },
-                "hint": "This sets the ticket's priority and reply time."
+            "emergency": {
+                "label": "The shop is completely down and customers cannot buy",
+                "confirm": "This alerts the on-call team at once; only for a complete outage.",
+                "incident": "An incident is under way: “{title}”. If this is your problem, just follow it.",
+                "follow": "Follow the incident",
+                "subscribed": "Following"
+            },
+            "extras": {
+                "label": "Attached information",
+                "records": "{count} records",
+                "answers": "{count} answers",
+                "context": "{count} items from the page"
+            },
+            "more": {
+                "label": "More settings",
+                "sharedOn": "Shared with members",
+                "sharedOff": "Not shared with members",
+                "accessOn": "Temporary access on",
+                "accessOff": "Temporary access off"
             },
             "fields": {
                 "gatewayPlaceholder": "Choose a gateway",
                 "domainPlaceholder": "shop.example.com",
                 "orderPlaceholder": "Order number"
             },
-            "refs": {
-                "label": "Related records",
-                "hint": "An order, product or any record the problem is about. Optional."
-            },
             "context": {
-                "title": "Details sent with the ticket",
-                "summary": "{count} items",
-                "explain": "These help the agent see the problem without extra questions. Remove any you'd rather not send.",
+                "title": "From the page you were on",
                 "failedCount": "{count} recent failed requests",
                 "remove": "Remove {name}",
                 "keys": {
@@ -11321,13 +11331,13 @@
                     "identified": "Cause identified",
                     "monitoring": "Monitoring",
                     "resolved": "Resolved"
-                }
+                },
+                "details": "Details",
+                "hideDetails": "Hide details"
             },
             "rail": {
                 "label": "Quick help",
                 "title": "This might help",
-                "idle": "As you type, help articles and similar tickets show up here.",
-                "nothingMatched": "No related help found. Go ahead and send the ticket.",
                 "duplicate": "You have a similar open ticket: #{number}",
                 "addToIt": "Add to that ticket",
                 "newAnyway": "No, new ticket",
@@ -11335,11 +11345,8 @@
                 "notSolved": "No, continue"
             },
             "footer": {
-                "replyBy": "We'll reply by {when}",
-                "offHours": "We're outside business hours; back {when}.",
                 "soon": "We'll reply soon.",
-                "draftSaved": "Draft saved.",
-                "shortcut": "Ctrl+Enter also sends."
+                "draftSaved": "Draft saved."
             },
             "errors": {
                 "tooShort": "Please add a little more detail (at least {count, number} characters).",
@@ -11365,13 +11372,12 @@
                 "undoTooLate": "Too late to cancel; the team already has it."
             },
             "promise": {
-                "title": "Reply time",
-                "until": "We'll reply by",
-                "back": "We're outside working hours; back",
-                "basis": "For the impact “{impact}”"
-            },
-            "sharing": {
-                "title": "Sharing and access"
+                "until": "We reply by {when}",
+                "back": "Back {when}",
+                "soon": "We will reply soon",
+                "typical": "Usually within {duration}",
+                "emergency": "The on-call team is alerted at once",
+                "emergencyHint": "Day and night, holidays too"
             }
         },
         "list": {
@@ -11531,7 +11537,7 @@
             "about": {
                 "title": "About this ticket",
                 "topic": "Topic",
-                "impact": "Impact",
+                "impact": "Reported",
                 "opened": "Opened",
                 "followups": "Follow-ups",
                 "refs": "Related records",
@@ -11546,7 +11552,8 @@
                     "screen": "Screen",
                     "app_build": "Panel version",
                     "failed_requests": "Recent errors"
-                }
+                },
+                "emergency": "Shop completely down"
             },
             "people": {
                 "title": "People",

@@ -143,7 +143,6 @@ function ChannelRow({ channel, on }: { channel: (typeof CHANNELS)[number]; on: b
 
 function AboutCard({ ticket }: { ticket: SupportTicket }) {
     const t = useTranslations("Support.thread.about");
-    const impacts = useTranslations("Support.new.impact.options");
     const locale = useLocale() as Locale;
     const meta = useSupportMeta();
     const topic = meta.data?.topics.find((item) => item.key === ticket.category_key);
@@ -159,7 +158,7 @@ function AboutCard({ ticket }: { ticket: SupportTicket }) {
         <RecordCard title={t("title")}>
             <KeyValueList>
                 <KeyValue label={t("topic")} value={topic ? topicName(topic, locale) : ticket.category_key} />
-                {ticket.impact ? <KeyValue label={t("impact")} value={impacts(ticket.impact)} /> : null}
+                {ticket.impact === "shop_down" ? <KeyValue label={t("impact")} value={t("emergency")} /> : null}
                 {Object.entries(ticket.fields).map(([key, value]) => (
                     <KeyValue key={key} label={fieldLabel(key)} value={<bdi>{value}</bdi>} />
                 ))}
