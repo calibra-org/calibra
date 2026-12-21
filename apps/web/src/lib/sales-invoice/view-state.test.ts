@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
     type PublicSalesInvoice,
+    isOutdatedRefusal,
     readPayAnswer,
     type SalesInvoiceOutcome,
     salesInvoiceReturn,
@@ -39,6 +40,7 @@ describe("salesInvoiceViewState", () => {
             banner: null,
             blocker: null,
             unavailable: { ids: [], name: null },
+            needsAddress: false,
             canPay: true,
             poll: false,
         });
@@ -48,8 +50,13 @@ describe("salesInvoiceViewState", () => {
         const needed = salesInvoiceViewState(invoice({ requires_address: true }), NONE, null);
         assert.equal(needed.blocker, "address");
         assert.equal(needed.canPay, false);
+        assert.equal(needed.needsAddress, true);
         const given = { address_line_1: "x" } as PublicSalesInvoice["address"];
-        assert.equal(salesInvoiceViewState(invoice({ requires_address: true, address: given }), NONE, null).canPay, true);
+        const filled = salesInvoiceViewState(invoice({ requires_address: true, address: given }), NONE, null);
+        assert.equal(filled.canPay, true);
+        assert.equal(filled.needsAddress, false);
+        const paid = salesInvoiceViewState(invoice({ state: "paid", requires_address: true }), NONE, null);
+        assert.equal(paid.needsAddress, false);
     });
 
     it("blocks on a row the shop removed, naming it, before anything the customer could do", () => {
@@ -59,6 +66,7 @@ describe("salesInvoiceViewState", () => {
             null,
         );
         assert.equal(view.blocker, "unavailable");
+        assert.equal(view.needsAddress, true);
         assert.deepEqual(view.unavailable, { ids: [2], name: "Item 2" });
     });
 
@@ -136,6 +144,15 @@ describe("salesInvoiceReturn", () => {
         assert.deepEqual(salesInvoiceReturn({ payment: "won", reason: "<b>x</b>", pdf: "1" }), NONE);
         assert.deepEqual(salesInvoiceReturn({ payment: ["failed"], reason: ["x"] }), NONE);
         assert.equal(salesInvoiceReturn({ pdf: "failed" }).pdfFailed, true);
+    });
+});
+
+describe("isOutdatedRefusal", () => {
+    it("is every refusal about the document, and nothing about the form or the network", () => {
+        for (const code of ["E_SALES_INVOICE_ADDRESS_LOCKED", "E_SALES_INVOICE_NOT_PAYABLE", "E_SALES_INVOICE_NOT_FOUND"]) {
+            assert.equal(isOutdatedRefusal(code), true, code);
+        }
+        for (const code of ["E_VALIDATION_ERROR", "E_NETWORK", null]) assert.equal(isOutdatedRefusal(code), false, String(code));
     });
 });
 

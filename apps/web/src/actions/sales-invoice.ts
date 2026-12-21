@@ -57,7 +57,7 @@ export async function paySalesInvoice(
 }
 
 /**
- * Tell the shop its customer opened the document. Called once from the browser after the page is up, with
+ * Tell the shop its customer opened the document. Called once per version from the browser, after the page is up, with
  * the browser's own user agent, so a messenger building a preview never counts. Never fails the page.
  */
 export async function recordSalesInvoiceView(token: string, version: number): Promise<void> {

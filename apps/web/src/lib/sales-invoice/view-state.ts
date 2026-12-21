@@ -61,8 +61,13 @@ export function readPayAnswer(
     }
     return {
         outcome: { kind: "refused", message: answer.error },
-        reload: answer.code !== null && /^E_(SALES_INVOICE_|PAYMENT_GATEWAY_INVALID)/.test(answer.code),
+        reload: isOutdatedRefusal(answer.code),
     };
+}
+
+/** Whether a refusal says the document on screen is out of date, so the page should read it again. */
+export function isOutdatedRefusal(code: string | null): boolean {
+    return code !== null && /^E_(SALES_INVOICE_|PAYMENT_GATEWAY_INVALID)/.test(code);
 }
 
 export type SalesInvoiceBanner =
@@ -80,6 +85,8 @@ export interface SalesInvoiceViewState {
     blocker: "unavailable" | "noGateway" | "address" | null;
     /** The rows the shop cannot deliver any more, by id, and the first one's name for the sentence. */
     unavailable: { ids: number[]; name: string | null };
+    /** The document still waits for the customer's address; an open address form closes once it does not. */
+    needsAddress: boolean;
     canPay: boolean;
     /** Read the document again every few seconds: a payment's result is on its way. */
     poll: boolean;
@@ -130,17 +137,19 @@ export function salesInvoiceViewState(
     const blocked = outcome?.kind === "stock_blocked" && outcome.version === invoice.version ? outcome.lines : [];
     const gone = phase === "payable" ? [...flagged, ...blocked.filter((line) => !flagged.some(({ id }) => id === line.id))] : [];
 
+    const needsAddress = phase === "payable" && invoice.requires_address && invoice.address === null;
     let blocker: SalesInvoiceViewState["blocker"] = null;
     if (phase === "payable") {
         if (gone.length > 0) blocker = "unavailable";
         else if (invoice.payment_methods.length === 0) blocker = "noGateway";
-        else if (invoice.requires_address && invoice.address === null) blocker = "address";
+        else if (needsAddress) blocker = "address";
     }
     return {
         phase,
         banner: bannerOf(phase, invoice, returned, outcome),
         blocker,
         unavailable: { ids: gone.map((line) => line.id), name: gone[0]?.name ?? null },
+        needsAddress,
         canPay: phase === "payable" && blocker === null,
         poll: phase === "paying",
     };

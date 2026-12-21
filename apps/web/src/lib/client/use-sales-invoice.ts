@@ -11,6 +11,7 @@ import { formatDate, localDigits } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { phoneHref, salesInvoiceHeading } from "#/lib/sales-invoice/document";
 import {
+    isOutdatedRefusal,
     type PublicSalesInvoice,
     readPayAnswer,
     RETURN_PARAMS,
@@ -97,7 +98,7 @@ export function useSalesInvoice(token: string, invoice: PublicSalesInvoice, init
     const stored = useSyncExternalStore(onShownAgain, storedPayment, () => null);
     const [endsAt, setEndsAt] = useState<number | null>(null);
     const [pending, startTransition] = useTransition();
-    const viewed = useRef(false);
+    const viewedVersion = useRef<number | null>(null);
 
     const view = salesInvoiceViewState(invoice, returned, outcome);
     const methods = invoice.payment_methods;
@@ -113,9 +114,10 @@ export function useSalesInvoice(token: string, invoice: PublicSalesInvoice, init
         }
     }, []);
 
+    /** Once per version: a document the shop edited meanwhile is reloaded in place and counts again. */
     useEffect(() => {
-        if (viewed.current) return;
-        viewed.current = true;
+        if (viewedVersion.current === invoice.version) return;
+        viewedVersion.current = invoice.version;
         void recordSalesInvoiceView(token, invoice.version).catch(() => undefined);
     }, [token, invoice.version]);
 
@@ -189,7 +191,12 @@ export function useSalesInvoice(token: string, invoice: PublicSalesInvoice, init
                 firstName: invoice.buyer.first_name ?? "",
                 lastName: invoice.buyer.last_name ?? "",
             } satisfies AddressDraft,
-            save: (draft: AddressDraft) => saveSalesInvoiceAddress(token, draft),
+            /** A refusal about the document (someone filled it first, it was paid) reads it again, as a pay click does. */
+            save: async (draft: AddressDraft) => {
+                const result = await saveSalesInvoiceAddress(token, draft);
+                if (!result.ok && isOutdatedRefusal(result.code)) router.refresh();
+                return result;
+            },
             onSaved: () => router.refresh(),
         },
     };

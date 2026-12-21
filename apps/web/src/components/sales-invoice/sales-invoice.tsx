@@ -119,6 +119,8 @@ function Document({ token, invoice, returned, regions, shopName }: Props) {
     /** Why the bar's button is off, said beside it: the full notice can be below the fold on a phone. */
     const barHint = view.blocker === "address" ? t("addressFirst") : text.blocker;
     const callInBanner = text.phone !== null && (view.phase === "expired" || view.phase === "cancelled");
+    /** The document stopped waiting for an address while the form was open: nothing it saves can be accepted. */
+    if (addressSession !== null && !view.needsAddress) setAddressSession(null);
 
     return (
         <div className="space-y-4 sm:space-y-6">

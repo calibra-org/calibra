@@ -96,6 +96,8 @@ function Document({ token, invoice, returned, regions, shopName }: Omit<SalesInv
     const actionBar = payable || controller.resume !== null;
     /** Only the shop can move these on, so its phone comes with the sentence. */
     const callInBanner = text.phone !== null && (view.phase === "expired" || view.phase === "cancelled");
+    /** The document stopped waiting for an address while the form was open: nothing it saves can be accepted. */
+    if (addressSheet.isOpen && !view.needsAddress) addressSheet.close();
 
     return (
         <Container className={cn("space-y-4 py-4 lg:space-y-6 lg:py-8", actionBar && "pb-32 lg:pb-8")}>
