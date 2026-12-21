@@ -38,7 +38,7 @@ test.group("Reserved slugs", () => {
         const sites = readdirSync(new URL("caddy/sites/", DEPLOY)).map((name) => read(`caddy/sites/${name}`));
         const sources = [read("caddy/Caddyfile"), read("compose.yaml"), ...sites];
         const labels = sources.flatMap(platformLabels);
-        for (const expected of ["api", "console", "admin", "www", "media", "errors", "status", "mail"]) {
+        for (const expected of ["api", "console", "dashboard", "www", "media", "errors", "status", "mail"]) {
             assert.include(labels, expected, `the scan found no ${expected}.<domain> host — did the deploy files change shape?`);
         }
         const unreserved = labels.filter((label) => !RESERVED_SLUGS.has(label));
