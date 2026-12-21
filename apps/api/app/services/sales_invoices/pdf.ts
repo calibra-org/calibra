@@ -27,6 +27,7 @@ import { salesInvoiceLines } from "#services/sales_invoices/invoice_service";
 import { readSalesInvoiceSettings } from "#services/sales_invoices/invoice_settings";
 import { revealLinkToken, salesInvoiceLinkUrl } from "#services/sales_invoices/links";
 import { paymentStates } from "#services/sales_invoices/payment_state";
+import { consumePdfBudget, type PdfAudience } from "#services/sales_invoices/pdf_limits";
 import { versionEvent } from "#services/sales_invoices/versions";
 import { loadTenantBranding } from "#services/storefront_branding_service";
 import { currentTenantId } from "#services/tenant_context";
@@ -117,15 +118,17 @@ export interface SalesInvoicePdf {
 
 /**
  * Prints a document. `version` prints what the customer saw at an earlier version. Throws 503
- * `E_PDF_UNAVAILABLE` when the PDF service is off, busy or down.
+ * `E_PDF_UNAVAILABLE` when the PDF service is off, busy or down, and 429 when the shop has used up the
+ * hourly budget of this `audience`.
  */
 export async function salesInvoicePdf(
     invoice: SalesInvoice,
-    options: { requestId: string; version?: number },
+    options: { audience: PdfAudience; requestId: string; version?: number },
 ): Promise<SalesInvoicePdf> {
     const { snapshot, superseded } = await printedContent(invoice, options.version);
     /** Before the images are read, so an outage answers at once. */
     if (!pdfRenderer().available()) throw salesInvoiceError("E_PDF_UNAVAILABLE");
+    await consumePdfBudget(options.audience);
 
     const id = Number(invoice.id);
     const payment = (await paymentStates([invoice])).get(id)!;

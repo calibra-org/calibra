@@ -4,8 +4,8 @@ description: >
     The printed document behind a payable link, in every state the link shows. Offer it only while the
     document's `pdf_available` is true: 503 `E_PDF_UNAVAILABLE` otherwise, or when the PDF service is busy.
     Unlike the JSON document, buyer data is unmasked: this is the official document. The same 404 as the
-    document for a link that opens nothing. At most 10 per 10 minutes per IP and 120 per hour per shop.
-    Never cached.
+    document for a link that opens nothing. At most 10 per 10 minutes per IP and 120 renders per hour
+    per shop; an unknown link or an outage does not count towards the shop's. Never cached.
 tags: [Sales Invoices]
 security: []
 

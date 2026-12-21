@@ -340,7 +340,7 @@ export default class SalesInvoicesController {
     async pdf(ctx: HttpContext) {
         const { version } = await salesInvoicePdfValidator.validate(ctx.request.qs());
         const invoice = await findSalesInvoice(Number(ctx.params.id));
-        const pdf = await salesInvoicePdf(invoice, { requestId: ctx.request.id() ?? "", version });
+        const pdf = await salesInvoicePdf(invoice, { audience: "dashboard", requestId: ctx.request.id() ?? "", version });
         ctx.response.header("Content-Disposition", `inline; filename="${pdf.filename}"`);
         return sendPdf(ctx, pdf.body);
     }

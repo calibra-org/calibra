@@ -74,7 +74,10 @@ export default class StorefrontSalesInvoicesController {
     /** `GET …/pdf` — the document as a file, in every state its link shows. */
     async pdf(ctx: HttpContext) {
         const token = this.open(ctx);
-        const pdf = await salesInvoicePdf(await salesInvoiceByToken(token), { requestId: ctx.request.id() ?? "" });
+        const pdf = await salesInvoicePdf(await salesInvoiceByToken(token), {
+            audience: "link",
+            requestId: ctx.request.id() ?? "",
+        });
         ctx.response.header("Content-Disposition", `attachment; filename="${pdf.filename}"`);
         return sendPdf(ctx, pdf.body);
     }

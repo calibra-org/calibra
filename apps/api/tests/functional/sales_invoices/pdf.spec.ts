@@ -8,6 +8,7 @@ import Media from "#models/media";
 import { MEDIA_DISK, publicUrlForKey } from "#services/media_storage";
 import { type PdfDocument, PdfRenderError, type PdfRenderer } from "#services/pdf/gotenberg_client";
 import { setPdfRenderer } from "#services/pdf/renderer";
+import { salesInvoicePdfLimit } from "#services/sales_invoices/pdf_limits";
 import { createMember } from "#tests/helpers/members";
 import { resetMessaging, restoreMessagingDefaults } from "#tests/helpers/messaging";
 import { resetWithMockGateway } from "#tests/helpers/mock_psp";
@@ -215,4 +216,32 @@ test.group("Sales invoice PDF", (group) => {
         for (let i = 0; i < 10; i += 1) (await client.get(publicPath(token, "pdf"))).assertStatus(200);
         (await client.get(publicPath(token, "pdf"))).assertStatus(429);
     });
+
+    test("unknown links and outages never use up the shop's budget", async ({ client, assert }) => {
+        const { token, doc, owner } = await offer(client);
+        const from = (index: number) => `198.51.100.${index + 1}`;
+        for (let i = 0; i <= salesInvoicePdfLimit.requests; i += 1) {
+            const res = await client.get(publicPath("A".repeat(22), "pdf")).header("X-Forwarded-For", from(i));
+            res.assertStatus(404);
+        }
+        renderer.up = false;
+        for (let i = 0; i <= salesInvoicePdfLimit.requests; i += 1) {
+            (await client.get(publicPath(token, "pdf")).header("X-Forwarded-For", from(i))).assertStatus(503);
+        }
+        renderer.up = true;
+        (await client.get(publicPath(token, "pdf"))).assertStatus(200);
+        (await client.get(pdfPath(doc.id)).loginAs(owner)).assertStatus(200);
+        assert.lengthOf(renderer.documents, 2);
+    }).timeout(60_000);
+
+    test("a shop's renders are capped per hour, links apart from the dashboard", async ({ client, assert }) => {
+        const { token, doc, owner } = await offer(client);
+        for (let i = 0; i < salesInvoicePdfLimit.requests; i += 1) {
+            const res = await client.get(publicPath(token, "pdf")).header("X-Forwarded-For", `198.51.100.${i + 1}`);
+            res.assertStatus(200);
+        }
+        (await client.get(publicPath(token, "pdf"))).assertStatus(429);
+        assert.lengthOf(renderer.documents, salesInvoicePdfLimit.requests);
+        (await client.get(pdfPath(doc.id)).loginAs(owner)).assertStatus(200);
+    }).timeout(60_000);
 });

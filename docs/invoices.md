@@ -522,7 +522,7 @@ Route files: `start/routes/admin_sales_invoices.ts` (admin) and `start/routes/st
 | `GET /:id/link` | same | | `SalesInvoiceLink` `{ url, expires_at, share: SalesInvoiceShareTexts }` | 409 `_LINK_UNAVAILABLE`; 404 before first send |
 | `GET /:id/events` | same | `page`, `limit` | `SalesInvoiceEventList` (`data: SalesInvoiceEvent[]`, actor names through `ActorDirectory`) | |
 | `GET /:id/versions/:version` | same | | `SalesInvoiceVersionResponse` | 404 |
-| `GET /:id/pdf` | same + `salesInvoicePdfLimiter` (§5.2) | `?version=` optional | `application/pdf` (drafts watermarked «پیش‌نویس») | 503 `E_PDF_UNAVAILABLE` |
+| `GET /:id/pdf` | same + `salesInvoicePdfIpLimiter` and 120 renders/h per shop, counted apart from the link's (§5.2) | `?version=` optional | `application/pdf` (drafts watermarked «پیش‌نویس») | 503 `E_PDF_UNAVAILABLE` |
 | `GET /api/v1/admin/settings/sales-invoices` | `sales_invoices.manage` (the editor needs the defaults) | | `SalesInvoiceSettingsResponse` (plus `sms_available`, which the send sheet's «ارسال پیامک» switch reads) | |
 | `PATCH /api/v1/admin/settings/sales-invoices` | `settings.manage` | `SalesInvoiceSettingsUpdate` (partial; media ids must belong to the shop; same value → `changed: false`) | `SalesInvoiceSettingsResponse` | 422 `E_SALES_INVOICE_SETTINGS_INVALID` (+`field`), `E_MEDIA_NOT_FOUND` |
 
@@ -550,7 +550,7 @@ Every response is `Cache-Control: private, no-store` with `X-Robots-Tag: noindex
 | `POST /view` | 30/10 min per token | `{ version }` | 204. Ignored (still 204) when the forwarded `User-Agent` is a known bot or link-preview fetcher (`isBotUserAgent` list, extended with `WhatsApp`, `TelegramBot`, Bale's fetcher, `facebookexternalhit`). | 404 |
 | `POST /address` | 10/10 min per token | `PublicSalesInvoiceAddressRequest` (order-address shape; the storefront address rules) | `PublicSalesInvoiceResponse` (the version is unchanged, §2.4) | 409 `E_SALES_INVOICE_ADDRESS_LOCKED` (an address already exists: **fill once**, §11), `_NOT_PAYABLE`; 422 validation |
 | `POST /pay` | `salesInvoicePayLimiter` (10/10 min per token, 20/10 min per IP) | `PublicSalesInvoicePayRequest` `{ payment_gateway_id, expected_version }` + `Idempotency-Key` header | `PublicSalesInvoicePayResult` (`outcome` union, §4.4) | §4.4 refusal codes |
-| `GET /pdf` | `salesInvoicePdfLimiter` (10/10 min per IP, 120/h per shop) | | `application/pdf`, `Content-Disposition: attachment; filename="proforma-1024.pdf"` | 404; 503 `E_PDF_UNAVAILABLE` |
+| `GET /pdf` | `salesInvoicePdfIpLimiter` (10/10 min per IP), and 120 renders/h per shop, consumed just before a render: an unknown link or an outage costs the shop nothing | | `application/pdf`, `Content-Disposition: attachment; filename="proforma-1024.pdf"` | 404; 503 `E_PDF_UNAVAILABLE` |
 
 `server_time` lets the page's countdown run without the bazaar server reading the clock (`raayti/no-render-clock`). This path is **not** in `LAZY_TENANT_PATHS`, so it gets a normal request transaction.
 
@@ -787,7 +787,7 @@ The query string after a return is cleaned with `history.replaceState`, so a ref
 ### 8.3 Rendering on demand
 
 - PDFs are not stored. Each request renders: admin `GET /:id/pdf` and public `GET /pdf` build the view, render through Gotenberg, and stream the body (`Content-Type: application/pdf`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`).
-- Load is bounded by the client's semaphore and breaker (§8.6) and the per-IP and per-shop PDF limiters (§5.2). A typical render is about a second.
+- Load is bounded by the client's semaphore and breaker (§8.6) and the per-IP and per-shop PDF limits (§5.2). A typical render is about a second.
 - A stored cache (object storage keyed by a content hash, a lock, a prune job) is a later item, added only if `raayti_pdf_render_total` shows it is needed.
 
 ### 8.4 QR code
@@ -814,7 +814,7 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
   - on a new **internal** network `pdf` (`internal: true`), joined only by `api`. The queue worker does not render PDFs (rendering is request-only), so it stays off. Never on `edge` and never behind Caddy. No published port.
   - api env: `GOTENBERG_URL=http://gotenberg:3000`, `GOTENBERG_TIMEOUT_MS=20000`
     (on the `api` service only; `GOTENBERG_URL=` in `.env` turns PDFs off)
-  - `deploy.sh` starts it (`pdf_up`) after the release is live and recorded, with a time limit: the image is ~700 MB, and a slow or failed pull must not hold up or fail a release.
+  - `deploy.sh` starts it (`pdf_up`) after the release is live and recorded, with a time limit: the image is ~700 MB, and a slow or failed pull must not hold up or fail a release. `bootstrap.sh` leaves it out of its own (fatal) pull for the same reason.
   - RUNBOOK section: "PDF service", covering a restart, the failure metric and the memory cap. Prometheus rule `PdfRendersFailing`.
 - **Spin (opt-in `--with-pdf`, because Chromium costs 200–450 MB while rendering and the dev machine is RAM-tight):**
   - The lite profile keeps every catalog category except `observability`, so a plain `tooling` entry would run in every lite spin and its health probe would fail when not opted in. `ServiceDef` therefore gains an opt-in field (`optIn?: "pdf"`), and `servicesForSpin(meta)` (was `servicesForProfile`) drops opt-in services unless the spin's meta enables them.

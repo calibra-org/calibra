@@ -662,7 +662,8 @@ export const salesInvoicePayIpLimiter = limiter.define("sales_invoice_pay_ip", (
 
 /**
  * Sales-invoice PDFs, from the dashboard and from the link: each one keeps headless Chromium busy for
- * about a second, so 10 per 10 minutes per IP, and 120 per hour per shop.
+ * about a second, so 10 per 10 minutes per IP. The shop's hourly budget is consumed by the service, just
+ * before a render (`#services/sales_invoices/pdf_limits`), so a guessed link cannot use it up.
  */
 export const salesInvoicePdfIpLimiter = limiter.define("sales_invoice_pdf_ip", (ctx) => {
     return limiter
@@ -670,11 +671,4 @@ export const salesInvoicePdfIpLimiter = limiter.define("sales_invoice_pdf_ip", (
         .every("10 minutes")
         .usingKey(salesInvoiceIpKey(ctx))
         .limitExceeded(() => recordRateLimitThrottled("sales_invoice_pdf_ip"));
-});
-export const salesInvoicePdfLimiter = limiter.define("sales_invoice_pdf", () => {
-    return limiter
-        .allowRequests(120)
-        .every("1 hour")
-        .usingKey(`tenant:${maybeTenantId() ?? "none"}`)
-        .limitExceeded(() => recordRateLimitThrottled("sales_invoice_pdf"));
 });

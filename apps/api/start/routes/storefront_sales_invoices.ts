@@ -5,7 +5,6 @@ import {
     salesInvoicePayIpLimiter,
     salesInvoicePayLimiter,
     salesInvoicePdfIpLimiter,
-    salesInvoicePdfLimiter,
     salesInvoicePublicLimiter,
     salesInvoiceViewLimiter,
 } from "#start/limiter";
@@ -29,9 +28,6 @@ router
             .post("/pay", [SalesInvoicesController, "pay"])
             .as("storefront.sales_invoices.pay")
             .use([salesInvoicePayIpLimiter, salesInvoicePayLimiter]);
-        router
-            .get("/pdf", [SalesInvoicesController, "pdf"])
-            .as("storefront.sales_invoices.pdf")
-            .use([salesInvoicePdfIpLimiter, salesInvoicePdfLimiter]);
+        router.get("/pdf", [SalesInvoicesController, "pdf"]).as("storefront.sales_invoices.pdf").use(salesInvoicePdfIpLimiter);
     })
     .prefix("/api/v1/storefront/sales-invoices/:token");
