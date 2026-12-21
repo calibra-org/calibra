@@ -16,19 +16,27 @@ import { toast } from "#/components/ui/toast";
 import { UserPlus } from "#/icons";
 import { formatDateTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { type SupportTicket, useSupportMeta, useUpdateSupportTicket } from "#/lib/queries/support";
+import {
+    type SupportNotificationPrefs,
+    type SupportTicket,
+    useSupportMeta,
+    useSupportPrefs,
+    useUpdateSupportPrefs,
+    useUpdateSupportTicket,
+} from "#/lib/queries/support";
 import { useTeamMembers } from "#/lib/queries/team";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import { routes } from "#/lib/routes";
-import { useCan } from "#/lib/shop/shop-context";
+import { useCan, useShop } from "#/lib/shop/shop-context";
 
 import { RefChip } from "../parts/linked-records";
 import { topicName } from "../parts/start-fields";
 
 /**
  * The thread's aside: what the ticket is about (topic, impact, the topic's answers, linked records,
- * the captured context), who is in it (the creator, CC'd teammates, shared with the shop) and the
- * temporary panel access. The two switches settle before they write (`useSettleMutation`), and the
+ * the captured context), who is in it (the creator, CC'd teammates, shared with the shop), the
+ * temporary panel access and the caller's notifications (this ticket's mute, and their per-channel
+ * Support switches for the shop). The switches settle before they write (`useSettleMutation`), and the
  * API ignores a same-value PATCH, so flicking one back and forth leaves no trace.
  */
 export function ThreadAside({ ticket }: { ticket: SupportTicket }) {
@@ -39,7 +47,97 @@ export function ThreadAside({ ticket }: { ticket: SupportTicket }) {
             {ticket.can.grant_access || ticket.can.revoke_access || ticket.access_granted_until ? (
                 <AccessCard ticket={ticket} />
             ) : null}
+            <NotifyCard ticket={ticket} />
         </>
+    );
+}
+
+const CHANNELS = ["in_app", "email", "sms"] as const satisfies ReadonlyArray<keyof SupportNotificationPrefs>;
+
+/**
+ * «اعلان‌ها»: this ticket's mute (a participant only) and the member's per-channel Support switches,
+ * which apply to every ticket of the shop. Hidden while a console operator is signed in as the member:
+ * the API refuses those writes.
+ */
+function NotifyCard({ ticket }: { ticket: SupportTicket }) {
+    const t = useTranslations("Support.thread.notify");
+    const { impersonatedBy } = useShop();
+    const prefs = useSupportPrefs();
+    if (impersonatedBy !== null) return null;
+    return (
+        <RecordCard title={t("title")}>
+            <div className="flex flex-col gap-3">
+                {ticket.my_muted !== null ? <MuteRow ticket={ticket} muted={ticket.my_muted} /> : null}
+                {prefs.data ? (
+                    <div className="flex flex-col gap-2">
+                        <div className="flex flex-col gap-0.5">
+                            <p className="font-medium text-ui">{t("channels")}</p>
+                            <p className="text-meta text-muted-foreground">{t("channelsHint")}</p>
+                        </div>
+                        {CHANNELS.map((channel) => (
+                            <ChannelRow key={channel} channel={channel} on={prefs.data[channel]} />
+                        ))}
+                    </div>
+                ) : null}
+            </div>
+        </RecordCard>
+    );
+}
+
+function MuteRow({ ticket, muted }: { ticket: SupportTicket; muted: boolean }) {
+    const t = useTranslations("Support.thread.notify");
+    const update = useUpdateSupportTicket(ticket.id);
+    const mute = useSettleMutation({
+        committedValue: muted,
+        mutate: async (next: boolean) => {
+            try {
+                await update.mutateAsync({ muted: next });
+            } catch {
+                toast.add({ title: t("failed"), timeout: 4000, data: { tone: "error" } });
+            }
+        },
+    });
+    return (
+        <SettingRow
+            htmlFor={`support-mute-${ticket.id}`}
+            label={t("mute")}
+            hint={t("muteHint")}
+            control={
+                <Switch
+                    id={`support-mute-${ticket.id}`}
+                    checked={mute.pending}
+                    onCheckedChange={(next) => mute.setPending(next === true)}
+                />
+            }
+        />
+    );
+}
+
+function ChannelRow({ channel, on }: { channel: (typeof CHANNELS)[number]; on: boolean }) {
+    const t = useTranslations("Support.thread.notify");
+    const update = useUpdateSupportPrefs();
+    const toggle = useSettleMutation({
+        committedValue: on,
+        mutate: async (next: boolean) => {
+            try {
+                await update.mutateAsync({ [channel]: next });
+            } catch {
+                toast.add({ title: t("failed"), timeout: 4000, data: { tone: "error" } });
+            }
+        },
+    });
+    return (
+        <SettingRow
+            htmlFor={`support-channel-${channel}`}
+            label={t(channel)}
+            control={
+                <Switch
+                    id={`support-channel-${channel}`}
+                    checked={toggle.pending}
+                    onCheckedChange={(next) => toggle.setPending(next === true)}
+                />
+            }
+        />
     );
 }
 

@@ -31,6 +31,7 @@ export type SupportImpactCard = SupportMeta["impacts"][number];
 export type SupportIncident = Schemas["AdminSupportIncident"];
 export type SupportSuggest = Schemas["AdminSupportSuggest"];
 export type SupportCounts = Schemas["AdminSupportCounts"];
+export type SupportNotificationPrefs = Schemas["AdminSupportNotificationPrefs"];
 export type SupportShopStatus = SupportTicketSummary["status"];
 export type SupportImpact = SupportImpactCard["impact"];
 export type SupportFace = "great" | "okay" | "unhappy";
@@ -311,9 +312,10 @@ export interface TicketPatch {
     shared_with_shop?: boolean;
     cc_user_ids?: number[];
     access_grant?: boolean;
+    muted?: boolean;
 }
 
-/** Sharing, CC and temporary access. The switches settle first (`useSettleMutation`); a same value writes nothing. */
+/** Sharing, CC, temporary access and the caller's mute. The switches settle first (`useSettleMutation`); a same value writes nothing. */
 export function useUpdateSupportTicket(id: number) {
     const locale = useLocale() as Locale;
     const shop = useShopSlug();
@@ -321,6 +323,28 @@ export function useUpdateSupportTicket(id: number) {
     return useMutation<{ data: SupportTicket; meta: { changed: boolean } }, Error, TicketPatch>({
         mutationFn: (body) => apiMutate("PATCH", `support/tickets/${id}`, { shop, locale, body }),
         onSuccess: (payload) => after(payload.data),
+    });
+}
+
+/** The caller's per-channel Support notification switches in this shop. */
+export function useSupportPrefs() {
+    const locale = useLocale() as Locale;
+    return useQuery({
+        queryKey: [...ROOT, "prefs"],
+        queryFn: () => apiGet<{ data: SupportNotificationPrefs }>("support/preferences", { locale }),
+        select: (payload) => payload.data,
+        staleTime: 60_000,
+    });
+}
+
+/** Writes some switches (settled first by the caller; a same value writes nothing on the API). */
+export function useUpdateSupportPrefs() {
+    const locale = useLocale() as Locale;
+    const shop = useShopSlug();
+    const queryClient = useQueryClient();
+    return useMutation<{ data: SupportNotificationPrefs; meta: { changed: boolean } }, Error, Partial<SupportNotificationPrefs>>({
+        mutationFn: (body) => apiMutate("PATCH", "support/preferences", { shop, locale, body }),
+        onSuccess: (payload) => queryClient.setQueryData([...ROOT, "prefs"], { data: payload.data }),
     });
 }
 

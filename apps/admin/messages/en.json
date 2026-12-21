@@ -11114,12 +11114,14 @@
                     "order": "Order",
                     "product": "Product",
                     "customer": "Customer",
+                    "return": "Return",
                     "page": "Page"
                 },
                 "search": {
                     "order": "Order number or customer name…",
                     "product": "Product name…",
                     "customer": "Name, phone or email…",
+                    "return": "Return number or customer name…",
                     "page": "Page title…"
                 },
                 "noMatches": "Nothing found."
@@ -11176,7 +11178,8 @@
                 "return": "Report a problem with this return",
                 "page": "Report a problem with this page",
                 "payment": "Report a problem with this gateway",
-                "billing": "Report a billing problem"
+                "billing": "Report a billing problem",
+                "import": "Report a problem with this import"
             }
         },
         "new": {
@@ -11400,7 +11403,8 @@
                 "viaAi": "via an AI assistant",
                 "seenBy": "Seen by {names}",
                 "namesJoin": ", ",
-                "openImage": "Enlarge {name}"
+                "openImage": "Enlarge {name}",
+                "mergedFrom": "From ticket {number}"
             },
             "events": {
                 "someone": "A member",
@@ -11506,6 +11510,17 @@
                 "placeholder": "Why does it need escalation? (optional)",
                 "cancel": "Cancel",
                 "confirm": "Send request"
+            },
+            "notify": {
+                "title": "Notifications",
+                "mute": "Mute this ticket",
+                "muteHint": "While on, you get no notifications about this ticket.",
+                "channels": "Your Support notifications",
+                "channelsHint": "For every ticket in this shop.",
+                "in_app": "In the panel",
+                "email": "Email",
+                "sms": "SMS",
+                "failed": "Couldn't save the notification setting."
             }
         }
     }

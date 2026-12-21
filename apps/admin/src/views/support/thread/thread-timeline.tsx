@@ -9,7 +9,7 @@ import { formatFileSize } from "#/components/media-library/types";
 import { MediaViewer, type ViewerItem } from "#/components/media-viewer/media-viewer";
 import { UserAvatar } from "#/components/UserAvatar";
 import { CheckCheck, FileText, LifeBuoy, Sparkles } from "#/icons";
-import { formatDateTime, formatRelativeTime } from "#/lib/format";
+import { formatDateTime, formatOrderNumber, formatRelativeTime } from "#/lib/format";
 import {
     type SupportAttachment,
     type SupportEvent,
@@ -173,6 +173,11 @@ function MessageBubble({
                         >
                             {formatRelativeTime(message.created_at, locale)}
                         </time>
+                    ) : null}
+                    {message.merged_from_number !== null ? (
+                        <span className="text-muted-foreground tabular-nums">
+                            {t("mergedFrom", { number: formatOrderNumber(message.merged_from_number, locale) })}
+                        </span>
                     ) : null}
                     {message.via_ai ? (
                         <span className="inline-flex items-center gap-0.5 text-muted-foreground">

@@ -12,7 +12,7 @@ import { supportReporter } from "#/lib/support/report";
  * or a failure's link, that opens the global new-ticket sheet with the record linked and the topic
  * preselected. `kind` picks the label («گزارش مشکل با این سفارش»).
  */
-export type ReportSubject = "order" | "product" | "customer" | "return" | "page" | "payment" | "billing";
+export type ReportSubject = "order" | "product" | "customer" | "return" | "page" | "payment" | "billing" | "import";
 
 /** Opens the new-ticket sheet through the opener the shop shell registered (`#/lib/support/report`). */
 export function useReportProblem() {

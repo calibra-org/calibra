@@ -25,7 +25,7 @@ type Schemas = AdminSchemas["schemas"];
  * current name. Prefilled from the entry point (an order's «گزارش مشکل» links that order).
  */
 
-const PICKABLE: readonly SupportRefKind[] = ["order", "product", "customer", "page"];
+const PICKABLE: readonly SupportRefKind[] = ["order", "product", "customer", "return", "page"];
 
 export interface LinkedRef extends SupportRef {
     label: string | null;
@@ -93,6 +93,18 @@ function useRecordSearch(kind: SupportRefKind, q: string, enabled: boolean) {
                         const name = [row.first_name, row.last_name].filter(Boolean).join(" ").trim();
                         return { id: Number(row.id), label: name || row.phone || `#${row.id}`, secondary: row.phone ?? null };
                     });
+                }
+                case "return": {
+                    const res = await apiGet<{ data: Schemas["AdminReturnRequest"][] }>("returns", {
+                        locale,
+                        signal,
+                        query: { ...query, tab: "all" },
+                    });
+                    return res.data.map((row) => ({
+                        id: Number(row.id),
+                        label: formatNumber(row.return_number, locale),
+                        secondary: row.customer?.name?.trim() || null,
+                    }));
                 }
                 default: {
                     const res = await apiGet<{ data: Schemas["AdminPageSummary"][] }>("pages", { locale, signal, query });
