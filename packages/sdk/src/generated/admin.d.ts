@@ -6655,6 +6655,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/shops/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My shops at a glance
+         * @description Every shop of the signed-in account (the same set and order as `GET /staff/me`) with its address, maintenance flag, plan, subscription, last team activity, display currency and headline numbers. Each number is `null` where the member's role cannot read it in that shop. Cached a minute per account; membership changes refresh it. Under a console impersonation token only the pinned shop is listed.
+         */
+        get: operations["staffShopsSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/team/members": {
         parameters: {
             query?: never;
@@ -14015,6 +14053,79 @@ export interface components {
                 used: number;
                 max: number;
             };
+        };
+        /**
+         * StaffShopMetrics
+         * @description A shop's headline numbers for the shop list. Days are shop days (Asia/Tehran); the window is `meta.days` days ending today. Definitions match the dashboard: placed orders exclude drafts, failed payments and staff-placed orders; revenue is the paid statuses. A field is `null` when the member's role cannot read it in that shop: sales need `analytics.view`, orders and returns `orders.manage`, reviews `catalog.manage`. Money is BASE minor units (Rial).
+         */
+        StaffShopMetrics: {
+            orders_today: number | null;
+            orders_30d: number | null;
+            revenue_today: number | null;
+            revenue_30d: number | null;
+            /** @description Paid revenue per shop day, oldest first, `meta.days` entries. */
+            revenue_series: number[] | null;
+            /** @description Paid orders not yet completed. */
+            awaiting_shipment: number | null;
+            /** @description Of those, paid more than 48 hours ago. */
+            overdue: number | null;
+            /** @description Product reviews waiting for moderation. */
+            pending_reviews: number | null;
+            /** @description Return requests waiting for a decision. */
+            open_returns: number | null;
+        };
+        /**
+         * StaffShopSummary
+         * @description One shop of the signed-in account with the detail the shop list shows.
+         */
+        StaffShopSummary: {
+            shop_id: number;
+            slug: string;
+            /** @enum {string} */
+            role: "owner" | "admin" | "staff";
+            /**
+             * Format: uri
+             * @description The origin shoppers open (a live custom domain first).
+             */
+            storefront_url: string;
+            /** @description `storefront_url` without the scheme. */
+            address: string;
+            has_custom_domain: boolean;
+            /** @description The storefront shows a maintenance page. */
+            maintenance: boolean;
+            plan: {
+                key: string;
+                name: string;
+            } | null;
+            subscription: {
+                /** @description `trialing`, `active`, `past_due` or `canceled`. */
+                status: string;
+                /** Format: date-time */
+                trial_ends_at: string | null;
+                /** Format: date-time */
+                current_period_end: string | null;
+            } | null;
+            /**
+             * Format: date-time
+             * @description The last time anyone on the team used this shop's dashboard.
+             */
+            last_activity_at: string | null;
+            /** @description The storefront's branding. Colours are CSS colour strings (hex or a colour function); anything else is `null`. */
+            brand: {
+                /** @description The storefront's public name. */
+                name: string | null;
+                tagline: string | null;
+                accent: string | null;
+                accent_foreground: string | null;
+            };
+            /** @description The display currency; divide BASE minor amounts by `base_ratio` for its major unit. */
+            currency: {
+                code: string;
+                symbol: string;
+                base_ratio: number;
+            };
+            /** @description `null` for a suspended shop. */
+            metrics: components["schemas"]["StaffShopMetrics"] | null;
         };
         /**
          * TeamMember
@@ -26407,6 +26518,39 @@ export interface operations {
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    staffShopsSummary: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shops. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffShopSummary"][];
+                        meta: {
+                            /** Format: date-time */
+                            generated_at: string;
+                            timezone: string;
+                            /** @description Length of the `*_30d` window and the series. */
+                            days: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     adminTeamMembersIndex: {
