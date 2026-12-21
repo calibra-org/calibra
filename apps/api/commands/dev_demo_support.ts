@@ -10,6 +10,7 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
  *
  *   node ace dev:demo-support
  *   node ace dev:demo-support --replace
+ *   node ace dev:demo-support --slug=electro   # Volta's own long, formatted tickets (also staging's volta step)
  */
 export default class DevDemoSupport extends BaseCommand {
     static commandName = "dev:demo-support";
@@ -20,6 +21,9 @@ export default class DevDemoSupport extends BaseCommand {
 
     @flags.boolean({ description: "Delete the seeded tickets first and write them again.", default: false })
     declare replace: boolean;
+
+    @flags.string({ description: "Seed only this shop's own ticket set (electro = Volta)." })
+    declare slug?: string;
 
     async run() {
         const { default: app } = await import("@adonisjs/core/services/app");
@@ -33,9 +37,13 @@ export default class DevDemoSupport extends BaseCommand {
         }
         const { seedDemoSupport } = await import("#services/dev_demo_shop/demo_support");
         try {
-            const result = await seedDemoSupport({ replace: this.replace });
+            const result = await seedDemoSupport({
+                replace: this.replace,
+                slug: this.slug,
+                staging: guard.isStagingDemoOptIn(guard.demoGuardEnv(app.inProduction)),
+            });
             this.logger.info(
-                `operator support@raayti.dev ${result.operator}; incident #${result.incident}; features ${result.features.join(", ")}`,
+                `operator ${result.operator}; incident ${result.incident ? `#${result.incident}` : "skipped"}; features ${result.features.join(", ")}`,
             );
             for (const slug of Object.keys(result.created)) {
                 this.logger.success(`[${slug}] ${result.created[slug]} tickets created, ${result.skipped[slug]} kept.`);

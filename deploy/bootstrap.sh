@@ -1271,6 +1271,7 @@ step_volta() {
             volta_ace dev:demo-banners --slug="$VOLTA_SLUG" || warn "dev:demo-banners failed"
             volta_ace dev:demo-notifications --slug="$VOLTA_SLUG" || warn "dev:demo-notifications failed"
             volta_ace dev:demo-posts --slug="$VOLTA_SLUG" || warn "dev:demo-posts failed"
+            volta_ace dev:demo-support --slug="$VOLTA_SLUG" || warn "dev:demo-support failed"
             [ -f "$creds" ] && CRED_FILES+=("$creds")
             return 0
         fi
@@ -1289,6 +1290,7 @@ step_volta() {
     volta_ace dev:demo-banners --slug="$VOLTA_SLUG" || warn "dev:demo-banners failed"
     volta_ace dev:demo-notifications --slug="$VOLTA_SLUG" || warn "dev:demo-notifications failed"
     volta_ace dev:demo-posts --slug="$VOLTA_SLUG" || warn "dev:demo-posts failed"
+    volta_ace dev:demo-support --slug="$VOLTA_SLUG" || warn "dev:demo-support failed"
     x compose run --rm --no-deps -T api node ace search:reindex --tenant="$VOLTA_SLUG" || warn "search:reindex $VOLTA_SLUG failed"
     id="$(psql_q "select id from tenants where slug = '$VOLTA_SLUG' and deleted_at is null")"
     state_set volta.tenant_id "$id"

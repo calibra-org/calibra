@@ -22,6 +22,8 @@ import {
 import { currentTrx } from "#services/tenant_context";
 import { forEachTenant } from "#services/tenant_runner";
 
+import { voltaTickets } from "#services/dev_demo_shop/demo_support_volta";
+
 /**
  * LOCAL-DEV ONLY. Fills Raayti Support with a realistic spread for the demo shops (aurora, mehr,
  * kasra): tickets in every status and priority across the topics, operator replies and internal
@@ -64,6 +66,13 @@ const FEATURES = [
         category: "catalog",
     },
     {
+        key: "compare",
+        title: "مقایسهٔ محصولات کنار هم در فروشگاه",
+        body: "مشتری چند محصول یک دسته را کنار هم ببیند، با ردیف‌های متفاوت پررنگ و گزینهٔ «فقط تفاوت‌ها».",
+        status: "open" as const,
+        category: "storefront",
+    },
+    {
         key: "excel",
         title: "خروجی اکسل از گزارش فروش ماهانه",
         body: "گزارش فروش هر ماه با جزئیات سفارش‌ها و مالیات به‌صورت فایل اکسل دانلود شود.",
@@ -74,7 +83,7 @@ const FEATURES = [
 
 type Author = { kind: "member"; user: number } | { kind: "operator"; operator: "owner" | "agent" };
 
-interface DemoMessage {
+export interface DemoMessage {
     hoursAgo: number;
     author: Author;
     body: string;
@@ -82,7 +91,7 @@ interface DemoMessage {
     attachment?: boolean;
 }
 
-interface DemoTicket {
+export interface DemoTicket {
     tenant: string;
     requester: number;
     subject: string;
@@ -487,7 +496,12 @@ async function screenshotPng(): Promise<Buffer> {
     return sharp(Buffer.from(svg)).png().toBuffer();
 }
 
-async function ensureOperator(): Promise<{ owner: number; agent: number; created: boolean }> {
+/**
+ * The console's owner and a second operator to author replies. `createAgent` adds the dev operator
+ * `support@raayti.dev` with its public password; staging passes `false` (no known password may ever
+ * exist there), so an existing staff operator, else the owner, writes both parts.
+ */
+async function ensureOperator(createAgent = true): Promise<{ owner: number; agent: number; created: boolean }> {
     const admin = db.connection("postgres_admin");
     const owner = (await admin.from("platform_users").where("role", "owner").whereNull("deleted_at").orderBy("id").first()) as
         | { id: number | string }
@@ -497,6 +511,15 @@ async function ensureOperator(): Promise<{ owner: number; agent: number; created
     let agent = (await admin.from("platform_users").where("email", OPERATOR.email).first()) as
         | { id: number | string }
         | undefined;
+    if (!agent && !createAgent) {
+        const staff = (await admin
+            .from("platform_users")
+            .whereNot("id", owner.id)
+            .whereNull("deleted_at")
+            .orderBy("id")
+            .first()) as { id: number | string } | undefined;
+        return { owner: Number(owner.id), agent: Number(staff?.id ?? owner.id), created: false };
+    }
     if (!agent) {
         const passwordHash = await hash.use("scrypt").make(OPERATOR.password);
         const [row] = (await admin
@@ -847,13 +870,50 @@ async function insertTicket(tenantId: bigint, spec: DemoTicket, state: SeedState
     }
 }
 
-/** Seeds the support demo (see the module doc). `replace` rewrites the seeded tickets. */
-export async function seedDemoSupport(options: { replace?: boolean } = {}): Promise<DemoSupportResult> {
-    const operators = await ensureOperator();
-    const incidentId = await ensureIncident(operators.owner);
+/** A shop's primary owner, plus `team@raayti.dev` when that account is a member (local spins). */
+async function shopMemberIds(slug: string): Promise<{ owner: number; member: number }> {
+    const admin = db.connection("postgres_admin");
+    const base = () =>
+        admin
+            .from("users")
+            .join("tenants", "tenants.id", "users.tenant_id")
+            .leftJoin("accounts", "accounts.id", "users.account_id")
+            .where("tenants.slug", slug)
+            .whereNull("tenants.deleted_at")
+            .whereNull("users.deleted_at");
+    const owner = (await base().where("users.role", "owner").orderBy("users.id").select("users.id").first()) as
+        | { id: number | string }
+        | undefined;
+    if (!owner) throw new Error(`No owner in ${slug}: build the shop first (dev:demo-shop --slug=${slug}).`);
+    const team = (await base()
+        .whereIn("users.role", ["owner", "admin", "staff"])
+        .where("accounts.email", "team@raayti.dev")
+        .select("users.id")
+        .first()) as { id: number | string } | undefined;
+    return { owner: Number(owner.id), member: Number(team?.id ?? owner.id) };
+}
+
+/** The shops with their own ticket set for `--slug` (aurora / mehr / kasra share the default set). */
+const SHOP_SETS: Record<string, (slug: string, ids: { owner: number; member: number }) => DemoTicket[]> = {
+    electro: voltaTickets,
+};
+
+/**
+ * Seeds the support demo (see the module doc). `replace` rewrites the seeded tickets. `slug` seeds
+ * only that shop's own set (Volta: `demo_support_volta.ts`) and skips the incident; `staging` never
+ * creates the dev operator with its public password.
+ */
+export async function seedDemoSupport(
+    options: { replace?: boolean; slug?: string; staging?: boolean } = {},
+): Promise<DemoSupportResult> {
+    const shopSet = options.slug === undefined ? undefined : SHOP_SETS[options.slug];
+    if (options.slug !== undefined && !shopSet) {
+        throw new Error(`No support demo set for "${options.slug}" (have: ${Object.keys(SHOP_SETS).join(", ")}).`);
+    }
+    const operators = await ensureOperator(!options.staging);
+    const incidentId = shopSet ? 0 : await ensureIncident(operators.owner);
     const features = await ensureFeatures(operators.owner);
-    const ids = await memberIds();
-    const specs = tickets(ids);
+    const specs = shopSet ? shopSet(options.slug!, await shopMemberIds(options.slug!)) : tickets(await memberIds());
     const state: SeedState = { operators, incidentId, features, png: await screenshotPng(), attachments: 0 };
     const result: DemoSupportResult = {
         operator: operators.created ? "created" : "kept",
