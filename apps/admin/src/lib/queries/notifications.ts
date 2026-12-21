@@ -170,6 +170,7 @@ export const NOTIFICATION_KINDS = {
         "ai.personal_token_created",
         "ai.budget_hit",
     ],
+    support: ["support.replied", "support.awaiting_you", "support.solved", "support.incident_update", "support.feature_shipped"],
 } as const satisfies Record<string, readonly string[]>;
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 export const NOTIFICATION_KIND_KEYS = Object.keys(NOTIFICATION_KINDS) as NotificationKind[];

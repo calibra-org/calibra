@@ -15,11 +15,11 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { LayoutGrid, LogOut, Store, User } from "#/icons";
+import { LayoutGrid, LifeBuoy, LogOut, Store, User } from "#/icons";
 import { logoutAction } from "#/lib/auth-actions";
-import { getPathname, useAccountRouter, usePathname } from "#/lib/i18n/navigation";
+import { getPathname, useAccountRouter, usePathname, useRouter } from "#/lib/i18n/navigation";
 import type { AdminProfile } from "#/lib/queries/profile";
-import { accountRoutes } from "#/lib/routes";
+import { accountRoutes, routes } from "#/lib/routes";
 import { useShopSlugOptional } from "#/lib/shop/shop-context";
 import { storefrontHomeUrl } from "#/lib/shop/shop-info";
 import { cn } from "#/lib/utils";
@@ -44,7 +44,7 @@ interface AccountMenuProps {
 /**
  * The account menu, in the shop shell's top bar and the account pages' bar: the person's avatar
  * (photo, else initials) that opens who is signed in (name, email, shop), the account page, all
- * shops, "View shop" (the bar hides its own button on phones), language as a radio group, and sign
+ * shops, this shop's support tickets, "View shop" (the bar hides its own button on phones), language as a radio group, and sign
  * out. The identity comes from the server render (the account is global, so it is the same in every
  * shop); the account page refreshes the render after an edit.
  */
@@ -54,6 +54,7 @@ export function AccountMenu({ displayName, email, avatar = null, shopName, store
     const pathname = usePathname();
     const shop = useShopSlugOptional();
     const router = useAccountRouter();
+    const shopRouter = useRouter();
     const [signingOut, startSignOut] = useTransition();
     const image = avatar;
     const name = displayName.trim() && !displayName.includes("@") ? displayName.trim() : null;
@@ -123,6 +124,15 @@ export function AccountMenu({ displayName, email, avatar = null, shopName, store
                     <LayoutGrid className="size-4 text-muted-foreground" aria-hidden="true" />
                     <span>{t("allShops")}</span>
                 </DropdownMenuItem>
+                {shop !== null && (
+                    <DropdownMenuItem
+                        onClick={() => shopRouter.push(routes.support.list.generate() as never)}
+                        data-testid="account-menu-support"
+                    >
+                        <LifeBuoy className="size-4 text-muted-foreground" aria-hidden="true" />
+                        <span>{t("supportTickets")}</span>
+                    </DropdownMenuItem>
+                )}
                 {shopHref !== null && (
                     <DropdownMenuItem
                         render={<a href={shopHref} target="_blank" rel="noopener" aria-label={t("viewShopLabel")} />}

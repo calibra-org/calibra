@@ -135,6 +135,11 @@ export function entityHref(item: AdminNotification): string | null {
             return routes.products.importHistory.generate();
         case "product_export":
             return routes.products.exportHistory.generate();
+        /** Raayti Support (`docs/support.md` §5): a ticket opens its thread; an incident the tickets list. */
+        case "support_ticket":
+            return id === null ? routes.support.list.generate() : routes.support.detail.generate({ id });
+        case "support_incident":
+            return routes.support.list.generate();
         default:
             return null;
     }

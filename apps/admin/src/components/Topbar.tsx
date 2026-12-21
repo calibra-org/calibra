@@ -6,6 +6,7 @@ import { CommandMenuTrigger } from "./command/command-menu-provider";
 import { CustomizeShopButton, ViewShopButton } from "./composer/customize-shop";
 import { MobileNav } from "./MobileNav";
 import { NotificationBell } from "./NotificationBell";
+import { SupportMenu, SupportReporterBridge } from "./SupportMenu";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface TopbarProps {
@@ -19,7 +20,7 @@ interface TopbarProps {
  * 52px band on the canvas colour, level with the sidebar's brand cell and closed by the same subtle
  * hairline. At the inline start the filled search field (the command palette, with its shortcut
  * keycaps); at the inline end the quiet storefront actions (View shop, Customize shop), a thin
- * divider, then the theme toggle, the notification bell and the account avatar. Every control is a
+ * divider, then the theme toggle, the support menu, the notification bell and the account avatar. Every control is a
  * 28px ghost — the top bar never holds a primary, so the page's own primary stays the one loud
  * action. Below `lg` the storefront actions drop their labels; below `sm` the search becomes an icon
  * and "View shop" moves into the account menu.
@@ -38,6 +39,8 @@ export function Topbar({ user, shop }: TopbarProps) {
                 <CustomizeShopButton />
                 <span aria-hidden="true" className="mx-1.5 h-[18px] w-px shrink-0 bg-border max-sm:hidden" />
                 <ThemeToggle variant="ghost" />
+                <SupportMenu />
+                <SupportReporterBridge />
                 <NotificationBell />
                 <AccountMenu
                     displayName={user.displayName}

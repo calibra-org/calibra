@@ -73,3 +73,63 @@ export function queryStoreName(host: string, accountId: number | string, shop: s
 export function queryStorePrefix(host: string): string {
     return `raayti-admin-query-cache:${host}:`;
 }
+
+/**
+ * One API call that failed in this tab, remembered for a support ticket's «اطلاعات پیوست‌شده»
+ * (`docs/support.md` §2 step 8). Only what helps the team find the request in the logs: the request
+ * id, status, error code, method and path (never the query string, which can carry tokens).
+ */
+export interface FailedRequest {
+    request_id: string | null;
+    status: number | null;
+    code: string | null;
+    method: string | null;
+    path: string | null;
+    at: string;
+}
+
+/** How many failed calls the ring buffer keeps (the ticket sends the last five). */
+export const FAILED_REQUESTS_MAX = 5;
+
+let failedRequests: FailedRequest[] = [];
+
+/** The same-origin proxy prefix (`/api/admin/<shop>`) a path loses before it is remembered. */
+const PROXY_PREFIX = /^\/api\/admin\/[^/]+/;
+
+/** Remembers a failed call (newest last); 401s and aborted requests are not problems to report. */
+export function recordFailedRequest(entry: {
+    url: string;
+    method: string;
+    status: number;
+    body?: unknown;
+    requestId?: string | null;
+}): void {
+    if (entry.status === 401 || entry.status === 0) return;
+    let path: string | null = null;
+    try {
+        path = new URL(entry.url, "http://local").pathname.replace(PROXY_PREFIX, "") || "/";
+    } catch {
+        path = null;
+    }
+    failedRequests = [
+        ...failedRequests,
+        {
+            request_id: entry.requestId ?? null,
+            status: entry.status,
+            code: errorCodeOf({ body: entry.body }),
+            method: entry.method.toUpperCase(),
+            path,
+            at: new Date().toISOString(),
+        },
+    ].slice(-FAILED_REQUESTS_MAX);
+}
+
+/** The failed calls of this tab, oldest first. */
+export function recentFailedRequests(): readonly FailedRequest[] {
+    return failedRequests;
+}
+
+/** Test seam: forget every remembered failure. */
+export function clearFailedRequests(): void {
+    failedRequests = [];
+}

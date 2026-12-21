@@ -2,6 +2,7 @@ import {
     BadgePercent,
     BarChart3,
     LayoutDashboard,
+    LifeBuoy,
     type LucideIcon,
     Newspaper,
     Package,
@@ -47,6 +48,7 @@ export type NavLabelKey =
     | "pages"
     | "templates"
     | "settings"
+    | "support"
     | "ai"
     | "analyticsOverview"
     | "analyticsRevenue"
@@ -69,7 +71,7 @@ export type NavLabelKey =
     | "reportMap";
 
 /** The sub-items that carry an action count (spec §6.11.2). */
-export type NavCountKey = "ordersProcessing" | "returnsRequested" | "reviewsPending" | "postCommentsPending";
+export type NavCountKey = "ordersProcessing" | "returnsRequested" | "reviewsPending" | "postCommentsPending" | "supportAwaiting";
 
 /** The five collapsible groups. Persisted closed sets hold these ids. */
 export type NavGroupId = "sales" | "catalog" | "marketing" | "blog" | "onlineStore";
@@ -190,10 +192,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 
 /**
  * Pinned under the scrolling nav. AI apps (`docs/mcp.md` §2.4) is every member's (`ai.connect`,
- * staff and up) and lights across `/ai/*`; Settings is lit across every section of the settings rail.
+ * staff and up) and lights across `/ai/*`; Support «پشتیبانی» (`docs/support.md` §2) is every
+ * member's too and counts the tickets waiting on the shop; Settings is lit across every section of
+ * the settings rail.
  */
 export const NAV_FOOTER: readonly NavTopLink[] = [
     { id: "ai", href: routes.ai.connections.generate(), labelKey: "ai", icon: Sparkles, capability: "ai.connect" },
+    { id: "support", href: routes.support.list.generate(), labelKey: "support", icon: LifeBuoy, count: "supportAwaiting" },
     {
         id: "settings",
         href: routes.settings.group.generate({ group: "general" }),

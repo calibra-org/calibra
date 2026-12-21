@@ -11,6 +11,7 @@ import { Card } from "#/components/ui/card";
 import { Phone, TriangleAlert } from "#/icons";
 import { formatWithPattern } from "#/lib/format";
 import type { ShopSubscription } from "#/lib/shop/subscription";
+import { ReportProblemButton } from "#/views/support/report-problem-button";
 
 /**
  * Platform invoices are stored in Rial minor units and always read in toman, whatever the shop's own
@@ -110,6 +111,7 @@ export async function SubscriptionView({ subscription, locale }: { subscription:
                         {status ? t(`status.${status}`) : t("status.none")}
                     </StatusBadge>
                 }
+                actions={<ReportProblemButton subject="billing" entry={{ topic: "billing" }} />}
             />
 
             {subscription?.paused_reason === "trial_expired" ? (

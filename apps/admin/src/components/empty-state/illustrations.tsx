@@ -31,6 +31,7 @@ export const EMPTY_ILLUSTRATION_NAMES = [
     "posts",
     "reviews",
     "messages",
+    "support",
     "payments",
     "receipt",
     "activity",
@@ -248,6 +249,27 @@ export const EMPTY_ILLUSTRATIONS: Record<EmptyIllustrationName, IllustrationDef>
                 <circle cx="114" cy="40" r="7" className={a} />
             </>
         ),
+    },
+    /** Raayti Support: a speech bubble answered by a smaller one, the reply marked with the tint. */
+    support: {
+        draw: ({ a }) => (
+            <>
+                <path
+                    d="M40 38h56a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6H62l-12 10v-10H40a6 6 0 0 1-6-6V44a6 6 0 0 1 6-6Z"
+                    className={P}
+                    strokeLinejoin="round"
+                />
+                <rect x="44" y="50" width="40" height="4" rx="2" className={S} stroke="none" />
+                <rect x="44" y="59" width="28" height="4" rx="2" className={S} stroke="none" />
+                <path
+                    d="M84 62h38a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5h-4v8l-10-8H84a5 5 0 0 1-5-5V67a5 5 0 0 1 5-5Z"
+                    className={a}
+                    strokeLinejoin="round"
+                />
+                <path d="M92 76l5 5 10-10" strokeLinecap="round" strokeLinejoin="round" />
+            </>
+        ),
+        directional: true,
     },
     payments: {
         draw: ({ a }) => (

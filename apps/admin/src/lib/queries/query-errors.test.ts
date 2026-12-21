@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { ACCESS_RELOAD_WINDOW_MS, errorCodeOf, queryErrorAction, queryStoreName, queryStorePrefix } from "./query-errors";
+import {
+    ACCESS_RELOAD_WINDOW_MS,
+    clearFailedRequests,
+    errorCodeOf,
+    FAILED_REQUESTS_MAX,
+    queryErrorAction,
+    queryStoreName,
+    queryStorePrefix,
+    recentFailedRequests,
+    recordFailedRequest,
+} from "./query-errors";
 
 /** What a background query failure does to the shop shell (`docs/multi-workspace.md` §5.2.4). */
 const failure = (status: number, code?: string) => ({
@@ -71,5 +81,31 @@ describe("query cache stores", () => {
         expect(aurora).not.toBe(queryStoreName("admin.raayti.com", 8, "aurora"));
         expect(aurora.startsWith(queryStorePrefix("admin.raayti.com"))).toBe(true);
         expect(aurora.startsWith(queryStorePrefix("admin.staging.raayti.com"))).toBe(false);
+    });
+});
+
+/** The failed calls a support ticket carries in its context (`docs/support.md` §2 step 8). */
+describe("failed request ring buffer", () => {
+    it("keeps the last five failures, newest last, without the proxy prefix or the query", () => {
+        clearFailedRequests();
+        for (let index = 1; index <= 7; index += 1) {
+            recordFailedRequest({
+                url: `/api/admin/aurora/orders/${index}?x=1`,
+                method: "post",
+                status: 500,
+                body: { errors: [{ code: "E_BOOM" }] },
+                requestId: `req-${index}`,
+            });
+        }
+        const list = recentFailedRequests();
+        expect(list).toHaveLength(FAILED_REQUESTS_MAX);
+        expect(list.map((entry) => entry.request_id)).toEqual(["req-3", "req-4", "req-5", "req-6", "req-7"]);
+        expect(list.at(-1)).toMatchObject({ method: "POST", path: "/orders/7", status: 500, code: "E_BOOM" });
+    });
+
+    it.each([401, 0])("ignores status %i (signed out or aborted)", (status) => {
+        clearFailedRequests();
+        recordFailedRequest({ url: "/api/admin/aurora/orders", method: "GET", status });
+        expect(recentFailedRequests()).toEqual([]);
     });
 });

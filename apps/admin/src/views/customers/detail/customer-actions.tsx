@@ -36,6 +36,7 @@ import {
 import { routes } from "#/lib/routes";
 import { useRefusal } from "#/lib/shop/shop-context";
 import type { AdminCustomer } from "#/lib/types";
+import { useReportMenuItem } from "#/views/support/report-problem";
 
 /** One status, one tone (spec §6.7): active is success here exactly as on payments and deals. */
 const STATUS_TONE: Record<string, StatusTone> = { active: "success", suspended: "danger" };
@@ -203,6 +204,7 @@ export function CustomerActions({
         window.open(`${storefront}/?${params.toString()}`, "_blank", "noopener,noreferrer");
     };
 
+    const reportItem = useReportMenuItem("customer", { ref: { kind: "customer", id: customer.id } });
     const items: RecordMenuItem[] = [];
     if (customer.hasAccount) {
         items.push(
@@ -265,12 +267,13 @@ export function CustomerActions({
                   },
         );
     }
+    items.push(reportItem);
     items.push({
         id: "delete",
         label: t("delete"),
         icon: <Trash2 aria-hidden="true" />,
         tone: "danger",
-        separatorBefore: !customer.hasAccount,
+        separatorBefore: true,
         onSelect: () => setDialog("delete"),
     });
 

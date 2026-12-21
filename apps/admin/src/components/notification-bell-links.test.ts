@@ -64,3 +64,21 @@ describe("AI notification links", () => {
         expect(entityHref(notification({ type: "export.finished", entity_kind: "order_export", entity_id: 4 }))).toBeNull();
     });
 });
+
+/** Where the bell's support notifications open (`docs/support.md` §5). */
+describe("support notification links", () => {
+    it("opens a ticket's thread, or the tickets list without an id", () => {
+        expect(entityHref(notification({ type: "support.replied", entity_kind: "support_ticket", entity_id: 42 }))).toBe(
+            "/support/42",
+        );
+        expect(entityHref(notification({ type: "support.solved", entity_kind: "support_ticket", entity_id: null }))).toBe(
+            "/support",
+        );
+    });
+
+    it("opens the tickets list for an incident update", () => {
+        expect(entityHref(notification({ type: "support.incident_update", entity_kind: "support_incident", entity_id: 3 }))).toBe(
+            "/support",
+        );
+    });
+});

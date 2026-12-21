@@ -38,6 +38,7 @@ import {
 } from "#/lib/queries/payments";
 import { routes } from "#/lib/routes";
 import type { AdminPaymentGateway, MoneyMinor, PaymentSettingField } from "#/lib/types";
+import { useReportMenuItem } from "#/views/support/report-problem";
 
 /**
  * Setting keys the API masks on read (mirrors `SENSITIVE_KEYS` in the api's payment-gateway
@@ -227,8 +228,9 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
             : null,
     ];
 
-    const overflow: RecordMenuItem[] =
-        gateway.callbackUrl === null
+    const reportItem = useReportMenuItem("payment", { topic: "payments", ref: { kind: "payment", id: gateway.id } });
+    const overflow: RecordMenuItem[] = [
+        ...(gateway.callbackUrl === null
             ? []
             : [
                   {
@@ -237,7 +239,9 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                       icon: <Copy aria-hidden="true" />,
                       onSelect: () => copy(gateway.callbackUrl ?? ""),
                   },
-              ];
+              ]),
+        reportItem,
+    ];
 
     let statusBadge: { tone: StatusTone; label: string };
     if (isStub) statusBadge = { tone: "neutral", label: paymentsT("stub.badge") };
@@ -267,7 +271,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                     </>
                 ),
                 subtitle: <span>{meta}</span>,
-                overflow: overflow.length > 0 ? <RecordOverflowMenu items={overflow} /> : undefined,
+                overflow: <RecordOverflowMenu items={overflow} />,
                 primaryAction: <RecordSaveButton label={t("save")} />,
             }}
             banner={

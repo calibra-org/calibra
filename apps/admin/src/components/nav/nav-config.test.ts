@@ -99,10 +99,10 @@ function bestMatches(pathname: string): string[] {
 const routes = authenticatedRoutes();
 
 describe("nav structure", () => {
-    it("has 9 level-1 icons, none repeated", () => {
+    it("has 10 level-1 icons, none repeated", () => {
         const icons = [...NAV_TOP, ...NAV_GROUPS, ...NAV_FOOTER].map((row) => row.icon);
-        expect(icons).toHaveLength(9);
-        expect(new Set(icons).size).toBe(9);
+        expect(icons).toHaveLength(10);
+        expect(new Set(icons).size).toBe(10);
     });
 
     it("gives every group at least two children, no href, and children without icons", () => {

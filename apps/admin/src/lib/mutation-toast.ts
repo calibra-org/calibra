@@ -1,6 +1,7 @@
 import { toast } from "#/components/ui/toast";
 import type { BatchedResult } from "#/lib/bulk/run-batched";
-import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
+import { proxyErrorMessage, proxyErrorRequestId, proxyErrorStatus } from "#/lib/queries/api-client";
+import { isReportableError, supportReporter } from "#/lib/support/report";
 
 export interface MutationToastCopy {
     /** Translated success title. Omit for actions whose outcome is already visible (navigation, a new tab). */
@@ -41,11 +42,17 @@ export async function runWithToast<T>(
         const status = proxyErrorStatus(error);
         if (status !== undefined && options.passthroughStatuses?.includes(status)) throw error;
         const serverMessage = proxyErrorMessage(error);
+        /** A 5xx or an unexplained refusal offers «گزارش به پشتیبانی» with the failed call's request id. */
+        const reporter = isReportableError(status, error) ? supportReporter() : null;
+        const requestId = proxyErrorRequestId(error);
         toast.add({
             title: copy.error,
             description: serverMessage !== undefined && serverMessage !== copy.error ? serverMessage : undefined,
-            timeout: 4000,
-            data: { tone: "error" },
+            timeout: reporter === null ? 4000 : 8000,
+            data: {
+                tone: "error",
+                action: reporter === null ? undefined : { label: reporter.label, onAction: () => reporter.open(requestId) },
+            },
         });
         if (options.rethrow === true) throw error;
         return undefined;

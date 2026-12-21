@@ -54,6 +54,7 @@ import { useDeleteOrder, useOrder, useResendConfirmation } from "#/lib/queries/o
 import { useShippingCarriers } from "#/lib/queries/shipping";
 import { routes } from "#/lib/routes";
 import type { AdminOrder } from "#/lib/types";
+import { useReportMenuItem } from "#/views/support/report-problem";
 
 import {
     type HeaderPaymentPill,
@@ -266,6 +267,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
         };
     };
 
+    const reportItem = useReportMenuItem("order", { topic: "orders", ref: { kind: "order", id: order.id } });
     const overflow: RecordMenuItem[] = [
         {
             id: "resend",
@@ -296,6 +298,9 @@ function OrderRecord({ order }: { order: AdminOrder }) {
         ...(order.isLocked
             ? [{ id: "unlock", label: t("actions.unlock"), icon: <Unlock aria-hidden="true" />, onSelect: () => open("unlock") }]
             : []),
+        {
+            ...reportItem,
+        },
         {
             id: "trash",
             label: t("actions.trash"),

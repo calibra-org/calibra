@@ -35,6 +35,7 @@ import { useShopSlug } from "#/lib/shop/shop-context";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import type { AdminProduct } from "#/lib/types";
 import { RemoveProductDialog, type RemoveProductTarget } from "#/views/products/list/remove-product-dialog";
+import { useReportMenuItem } from "#/views/support/report-problem";
 
 import { MoreSettingsCard, OrganisationCard, StatusCard, TaxCard, WaitlistCard } from "./cards/aside-cards";
 import { BasicsCard } from "./cards/basics-card";
@@ -273,6 +274,10 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
             ? null
             : { mode, product: { id: product.id, name: { fa: saved.name, en: saved.name } } as unknown as AdminProduct };
 
+    const reportItem = useReportMenuItem("product", {
+        topic: "catalog",
+        ref: product === null ? undefined : { kind: "product", id: product.id },
+    });
     const overflow: RecordMenuItem[] =
         product === null
             ? []
@@ -310,6 +315,7 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
                       icon: <Hash aria-hidden="true" />,
                       onSelect: () => copy(String(product.id)),
                   },
+                  reportItem,
                   isTrashed
                       ? {
                             id: "delete",

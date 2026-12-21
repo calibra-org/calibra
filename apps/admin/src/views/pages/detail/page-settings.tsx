@@ -40,6 +40,7 @@ import { PageReferenceList } from "#/views/pages/shared/page-references";
 import { PageStatus } from "#/views/pages/shared/page-status";
 import { SlugField } from "#/views/pages/shared/slug-field";
 import { usePageActions } from "#/views/pages/shared/use-page-actions";
+import { useReportMenuItem } from "#/views/support/report-problem";
 
 import { hasChanges, pageSettingsValues, pageUpdateBody, type PageSettingsValues } from "./form";
 import { SeoSection } from "./seo-section";
@@ -152,6 +153,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
         if (copy !== undefined) router.push(routes.pages.detail.generate({ id: copy.id }) as never);
     };
 
+    const reportItem = useReportMenuItem("page", { topic: "storefront", ref: { kind: "page", id: page.id } });
     const overflow: RecordMenuItem[] = [
         ...(storeUrl === null
             ? []
@@ -170,6 +172,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
             icon: <CopyPlus aria-hidden="true" />,
             onSelect: () => void duplicate(),
         },
+        reportItem,
         trashed
             ? {
                   id: "delete",

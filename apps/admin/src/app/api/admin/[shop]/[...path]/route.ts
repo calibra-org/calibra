@@ -81,9 +81,9 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     /**
      * The headers downstream needs to render binary blobs (file downloads): `content-disposition`
      * names the file, `content-length` drives the progress bar, `x-export-total` reports the matched
-     * rows.
+     * rows. `x-request-id` names the call, so a failure can be reported to Raayti Support.
      */
-    for (const key of ["content-type", "content-disposition", "content-length", "x-export-total"]) {
+    for (const key of ["content-type", "content-disposition", "content-length", "x-export-total", "x-request-id"]) {
         const value = upstream.headers.get(key);
         if (value !== null) responseHeaders.set(key, value);
     }

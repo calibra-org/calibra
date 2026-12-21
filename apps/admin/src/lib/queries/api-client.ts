@@ -1,6 +1,7 @@
 "use client";
 
 import { readCsrfCookie } from "#/lib/cookie-names";
+import { recordFailedRequest } from "#/lib/queries/query-errors";
 
 /**
  * Browser fetch helpers for the same-origin proxies. Shop calls go through `/api/admin/<shop>/...`
@@ -38,6 +39,8 @@ class ProxyError extends Error {
         message: string,
         readonly status: number,
         readonly body?: unknown,
+        /** The API's `X-Request-Id` for the failed call, when the proxy passed it on. */
+        readonly requestId: string | null = null,
     ) {
         super(message);
         this.name = "ProxyError";
@@ -98,7 +101,7 @@ export async function apiGet<T>(path: string, options: ApiFetchOptions): Promise
         headers: { "accept-language": options.locale, accept: "application/json" },
         signal: options.signal,
     });
-    return readResponse<T>(res);
+    return readResponse<T>(res, "GET");
 }
 
 export interface ApiMutationOptions extends ApiFetchOptions {
@@ -149,7 +152,7 @@ async function sendMutation<T>(method: MutationMethod, url: string, options: Omi
         body,
         signal: options.signal,
     });
-    return readResponse<T>(res);
+    return readResponse<T>(res, method);
 }
 
 export interface ApiUploadOptions {
@@ -200,7 +203,9 @@ function sendUpload<T>(
                 resolve(parsed as T);
                 return;
             }
-            reject(new ProxyError(`admin proxy returned ${xhr.status}`, xhr.status, parsed));
+            const requestId = xhr.getResponseHeader("x-request-id");
+            recordFailedRequest({ url, method, status: xhr.status, body: parsed, requestId });
+            reject(new ProxyError(`admin proxy returned ${xhr.status}`, xhr.status, parsed, requestId));
         });
         xhr.addEventListener("error", () => reject(new ProxyError("network error", 0)));
         xhr.addEventListener("abort", () => reject(new ProxyError("aborted", 0)));
@@ -215,7 +220,7 @@ export async function staffGet<T>(path: string, options: Omit<ApiFetchOptions, "
         headers: { "accept-language": options.locale, accept: "application/json" },
         signal: options.signal,
     });
-    return readResponse<T>(res);
+    return readResponse<T>(res, "GET");
 }
 
 /** A mutation against the account proxy (profile, invitations, shop creation, re-auth). */
@@ -237,7 +242,7 @@ export function staffUpload<T>(
     return sendUpload<T>(staffProxyUrl(path), body, options, method);
 }
 
-async function readResponse<T>(res: Response): Promise<T> {
+async function readResponse<T>(res: Response, method: string): Promise<T> {
     if (!res.ok) {
         let parsed: unknown;
         try {
@@ -245,7 +250,9 @@ async function readResponse<T>(res: Response): Promise<T> {
         } catch {
             parsed = await res.text();
         }
-        throw new ProxyError(`admin proxy returned ${res.status}`, res.status, parsed);
+        const requestId = res.headers.get("x-request-id");
+        recordFailedRequest({ url: res.url, method, status: res.status, body: parsed, requestId });
+        throw new ProxyError(`admin proxy returned ${res.status}`, res.status, parsed, requestId);
     }
     /** 204 responses (e.g. successful DELETE) ship no body — return undefined for callers that expect a value. */
     if (res.status === 204) return undefined as T;
@@ -265,6 +272,11 @@ export function proxyErrorMessage(error: unknown): string | undefined {
     if (typeof first === "string" && first.length > 0) return first;
     if (typeof body?.message === "string" && body.message.length > 0) return body.message;
     return undefined;
+}
+
+/** The API's request id of a failed proxy call (for «گزارش به پشتیبانی»), if known. */
+export function proxyErrorRequestId(error: unknown): string | null {
+    return error instanceof ProxyError ? error.requestId : null;
 }
 
 /** HTTP status of a failed proxy call, or `undefined` for network / non-proxy errors. */
