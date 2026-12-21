@@ -36,6 +36,11 @@ router
             .where("id", ID)
             .use(adminWriteLimiter);
         router
+            .delete("/support/incidents/:id/subscribe", [AdminSupportController, "incidentUnsubscribe"])
+            .as("admin.support.incident_unsubscribe")
+            .where("id", ID)
+            .use(adminWriteLimiter);
+        router
             .post("/support/attachments", [AdminSupportController, "upload"])
             .as("admin.support.upload")
             .use([adminWriteLimiter, supportUploadLimiter]);

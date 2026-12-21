@@ -591,6 +591,16 @@ test.group("Admin support start flow", (group) => {
             .from("support_incident_subscriptions")
             .where("incident_id", incident!.id);
         assert.lengthOf(follows, 1);
+        const unsub = await client.delete(`${BASE}/incidents/${incident!.id}/subscribe`).loginAs(owner);
+        unsub.assertStatus(200);
+        unsub.assertAgainstApiSpec();
+        (await client.delete(`${BASE}/incidents/${incident!.id}/subscribe`).loginAs(owner)).assertStatus(200);
+        const after = await db
+            .connection("postgres_admin")
+            .from("support_incident_subscriptions")
+            .where("incident_id", incident!.id);
+        assert.lengthOf(after, 0);
+        await client.post(`${BASE}/incidents/${incident!.id}/subscribe`).loginAs(owner);
         (await client.post(`${BASE}/incidents/999999/subscribe`).loginAs(owner)).assertStatus(404);
 
         const deflect = await client

@@ -1,0 +1,22 @@
+operationId: adminSupportIncidentUnsubscribe
+summary: Unfollow an incident (admin)
+description: >
+    Stop getting the incident's updates. Idempotent: unfollowing an incident you don't follow is a 200.
+tags: [Admin / Support]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: Not following.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { type: object, additionalProperties: false, required: [incident_id, subscribed], properties: { incident_id: { type: integer }, subscribed: { type: boolean } } }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

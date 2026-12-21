@@ -8,7 +8,13 @@ import { parseRef } from "#services/support/linked_refs";
 import { readPrefs, updatePrefs } from "#services/support/notification_prefs";
 import { assertNotImpersonated, canSeeTicket, viewerFromCtx } from "#services/support/ticket_access";
 import { uploadPending } from "#services/support/ticket_attachments";
-import { recordDeflection, subscribeIncident, supportMeta, supportSuggest } from "#services/support/ticket_meta";
+import {
+    recordDeflection,
+    subscribeIncident,
+    supportMeta,
+    supportSuggest,
+    unsubscribeIncident,
+} from "#services/support/ticket_meta";
 import { attachmentLimit, ticketNotFound } from "#services/support/ticket_rules";
 import { ticketSummaries } from "#services/support/ticket_views";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
@@ -85,6 +91,24 @@ export default class AdminSupportController {
             });
         }
         return { data: { incident_id: incidentId, subscribed: true } };
+    }
+
+    /** `DELETE /api/v1/admin/support/incidents/:id/subscribe` — stop following; idempotent. */
+    async incidentUnsubscribe(ctx: HttpContext) {
+        assertNotImpersonated(ctx);
+        const userId = Number(ctx.auth.getUserOrFail().id);
+        const incidentId = Number(ctx.params.id);
+        const result = await unsubscribeIncident(userId, incidentId);
+        if (result.removed) {
+            await recordAudit({
+                ctx,
+                action: "support.incident.unsubscribe",
+                entityKind: "support_incident",
+                entityId: incidentId,
+                trx: currentTrx(),
+            });
+        }
+        return { data: { incident_id: incidentId, subscribed: false } };
     }
 
     /** `GET /api/v1/admin/support/preferences` — the caller's per-channel notification switches. */

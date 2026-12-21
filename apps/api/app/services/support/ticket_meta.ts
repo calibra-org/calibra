@@ -252,3 +252,13 @@ export async function subscribeIncident(userId: number, incidentId: number): Pro
     await SupportIncidentSubscription.create({ incidentId, userId });
     return { created: true };
 }
+
+/** Stop following an incident. Idempotent: `removed: false` when the caller wasn't following it. */
+export async function unsubscribeIncident(userId: number, incidentId: number): Promise<{ removed: boolean }> {
+    const removed = await SupportIncidentSubscription.query()
+        .where("tenant_id", String(currentTenantId()))
+        .where("incident_id", incidentId)
+        .where("user_id", userId)
+        .delete();
+    return { removed: Number(Array.isArray(removed) ? removed[0] : removed) > 0 };
+}

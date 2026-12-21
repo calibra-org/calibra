@@ -365,6 +365,7 @@ Routes:
 | `admin.support.read` | `POST …/:id/read` |
 | `admin.support.cancel` | `DELETE …/:id/pending` (undo window) |
 | `admin.support.incident_subscribe` | `POST /admin/support/incidents/:id/subscribe` |
+| `admin.support.incident_unsubscribe` | `DELETE /admin/support/incidents/:id/subscribe` |
 
 Rules:
 - Every write calls `recordAudit`.
@@ -399,7 +400,7 @@ Rules:
   - with `channel: mcp`, the AI-authored body is marked «ثبت‌شده توسط دستیار هوش مصنوعی»
   - add the tools to `docs/mcp.md` §5
   - this is a real differentiator: a shop's AI assistant files fully detailed tickets
-- `MCP_ROUTES_DASHBOARD_ONLY`, reason «پیوست، رضایت، دسترسی موقت و حضور ابزار انسانی داشبورد هستند»: `upload`, `download`, `csat`, `update` (access grant/share), `read`, `cancel`, `solve`, `escalate`, `followup`, `deflect`, `suggest`, `incident_subscribe`.
+- `MCP_ROUTES_DASHBOARD_ONLY`, reason «پیوست، رضایت، دسترسی موقت و حضور ابزار انسانی داشبورد هستند»: `upload`, `download`, `csat`, `update` (access grant/share), `read`, `cancel`, `solve`, `escalate`, `followup`, `deflect`, `suggest`, `incident_subscribe`, `incident_unsubscribe`.
 - Run `mcp_coverage.spec.ts` and `route_roles.spec.ts`. Regenerate the manifest only when the tools land.
 
 ### Notifications

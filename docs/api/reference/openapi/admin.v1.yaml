@@ -1496,6 +1496,8 @@ paths:
     /api/v1/admin/support/incidents/{id}/subscribe:
         post:
             $ref: "./admin/paths/support/incidents-id-subscribe.post.yaml"
+        delete:
+            $ref: "./admin/paths/support/incidents-id-subscribe.delete.yaml"
     /api/v1/admin/support/attachments:
         post:
             $ref: "./admin/paths/support/attachments.post.yaml"

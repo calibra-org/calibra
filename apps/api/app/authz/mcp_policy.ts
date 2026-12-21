@@ -464,6 +464,7 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
             "admin.support.deflect",
             "admin.support.suggest",
             "admin.support.incident_subscribe",
+            "admin.support.incident_unsubscribe",
             "admin.support.typing",
             "admin.support.preferences",
             "admin.support.preferences_update",
