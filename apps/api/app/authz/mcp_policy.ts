@@ -534,6 +534,7 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
             "admin.sales_invoices.cancel",
             "admin.sales_invoices.check_payment",
             "admin.sales_invoices.link",
+            "admin.sales_invoices.pdf",
         ],
     ],
     ["settings writes: the invoice defaults and the seller identity", ["admin.settings.sales_invoices.update"]],

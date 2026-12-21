@@ -1,0 +1,24 @@
+operationId: storefrontSalesInvoicesPdf
+summary: Download a sales invoice as a PDF by its link (public)
+description: >
+    The printed document behind a payable link, in every state the link shows. Offer it only while the
+    document's `pdf_available` is true: 503 `E_PDF_UNAVAILABLE` otherwise, or when the PDF service is busy.
+    Unlike the JSON document, buyer data is unmasked: this is the official document. The same 404 as the
+    document for a link that opens nothing. At most 10 per 10 minutes per IP and 120 per hour per shop.
+    Never cached.
+tags: [Sales Invoices]
+security: []
+
+parameters:
+    - { name: token, in: path, required: true, schema: { type: string }, description: The link's token. }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The PDF file, as an attachment.
+        content:
+            application/pdf:
+                schema: { type: string, format: binary }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "503": { $ref: "../../../common/components/responses/ServiceUnavailable.yaml" }

@@ -452,7 +452,8 @@
             "E_SALES_INVOICE_LINK_UNAVAILABLE": "This document's link can no longer be shown. Make a new link.",
             "E_SALES_INVOICE_SETTINGS_INVALID": "This setting's value is not valid.",
             "E_MEDIA_NOT_FOUND": "The image was not found in the shop's media library.",
-            "E_PAYMENT_GATEWAY_INVALID": "This payment method is not available. Choose another one."
+            "E_PAYMENT_GATEWAY_INVALID": "This payment method is not available. Choose another one.",
+            "E_PDF_UNAVAILABLE": "The PDF cannot be made right now. Try again in a few minutes."
         }
     },
     "order": {

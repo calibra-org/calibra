@@ -5,7 +5,6 @@ import { DateTime } from "luxon";
 import { salesInvoiceError } from "#exceptions/sales_invoice_error";
 import PaymentGateway from "#models/payment_gateway";
 import Product from "#models/product";
-import Region from "#models/region";
 import type { SalesInvoiceAddress, SalesInvoiceBuyer } from "#models/sales_invoice";
 import type SalesInvoice from "#models/sales_invoice";
 import SalesInvoiceEvent from "#models/sales_invoice_event";
@@ -16,6 +15,8 @@ import { loadPublishedDesign } from "#services/composer/published_design";
 import { maskRecipient, normalizeIranianMobile, toLatinDigits } from "#services/messaging/phone";
 import { snapshotVariantTerms } from "#services/order_variant_terms";
 import { paymentAdapterRegistry } from "#services/payment_adapter_registry";
+import { pdfAvailable } from "#services/pdf/renderer";
+import { addressRegionName } from "#services/sales_invoices/address_region";
 import { storedComputation, storedLineContent, totalsView } from "#services/sales_invoices/document_view";
 import { displayState, transition } from "#services/sales_invoices/invoice_rules";
 import { ruleState, salesInvoiceLines, writeEvent } from "#services/sales_invoices/invoice_service";
@@ -83,13 +84,11 @@ function publicBuyer(buyer: SalesInvoiceBuyer) {
 
 async function publicAddress(address: SalesInvoiceAddress | null, locale: string) {
     if (address === null) return null;
-    const region =
-        address.region_id === null ? null : await Region.query().where("id", address.region_id).preload("translations").first();
     return {
         recipient_name: address.recipient_name,
         recipient_phone_masked: maskedPhone(address.recipient_phone),
         country: address.country,
-        region: region ? (pickTranslation(region.translations, locale)?.name ?? region.code) : address.region_text,
+        region: await addressRegionName(address, locale),
         city: address.city,
         address_line_1: address.address_line_1,
         address_line_2: address.address_line_2,
@@ -203,8 +202,7 @@ export async function publicSalesInvoice(invoice: SalesInvoice, locale: string) 
         payment_methods: payable ? await onlinePaymentMethods(locale) : [],
         last_payment: payment.payment === null ? null : { status: payment.payment.status, reason: payment.payment.reason },
         order_number: state === "paid" ? (payment.order?.number ?? null) : null,
-        /** The PDF route is slice S6's. */
-        pdf_available: false,
+        pdf_available: pdfAvailable(),
     };
 }
 

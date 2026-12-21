@@ -522,7 +522,7 @@ Route files: `start/routes/admin_sales_invoices.ts` (admin) and `start/routes/st
 | `GET /:id/link` | same | | `SalesInvoiceLink` `{ url, expires_at, share: SalesInvoiceShareTexts }` | 409 `_LINK_UNAVAILABLE`; 404 before first send |
 | `GET /:id/events` | same | `page`, `limit` | `SalesInvoiceEventList` (`data: SalesInvoiceEvent[]`, actor names through `ActorDirectory`) | |
 | `GET /:id/versions/:version` | same | | `SalesInvoiceVersionResponse` | 404 |
-| `GET /:id/pdf` | same + `salesInvoicePdfLimiter` | `?version=` optional | `application/pdf` (drafts watermarked «پیش‌نویس») | 503 `E_PDF_UNAVAILABLE` |
+| `GET /:id/pdf` | same + `salesInvoicePdfLimiter` (§5.2) | `?version=` optional | `application/pdf` (drafts watermarked «پیش‌نویس») | 503 `E_PDF_UNAVAILABLE` |
 | `GET /api/v1/admin/settings/sales-invoices` | `sales_invoices.manage` (the editor needs the defaults) | | `SalesInvoiceSettingsResponse` (plus `sms_available`, which the send sheet's «ارسال پیامک» switch reads) | |
 | `PATCH /api/v1/admin/settings/sales-invoices` | `settings.manage` | `SalesInvoiceSettingsUpdate` (partial; media ids must belong to the shop; same value → `changed: false`) | `SalesInvoiceSettingsResponse` | 422 `E_SALES_INVOICE_SETTINGS_INVALID` (+`field`), `E_MEDIA_NOT_FOUND` |
 
@@ -757,14 +757,14 @@ The query string after a return is cleaned with `history.replaceState`, so a ref
 
 ### 8.1 Who renders what
 
-- **The API renders a self-contained HTML string** with a pure function, `renderSalesInvoiceHtml(view, assets) → { index, footer }` in `app/services/sales_invoices/document_html.ts`. Inline CSS, no scripts.
+- **The API renders a self-contained HTML string** with a pure function, `renderSalesInvoiceHtml(view, assets) → string` in `app/services/sales_invoices/document_html.ts`. Inline CSS, no scripts.
 - It POSTs that HTML to Gotenberg's `/forms/chromium/convert/html` as multipart:
-  - `index.html` and `footer.html` («صفحهٔ X از Y» via `<span class="pageNumber">`/`totalPages`)
-  - the font files (for `index.html`; the footer inlines its own, §8.2)
+  - `index.html`, whose own `@page` rule sets the paper, the margins and the page numbers «صفحهٔ X از Y» (§8.2)
+  - the font files
   - stamp, signature and logo images, fetched by the API from object storage
   - `qr.svg`
-- Form fields: `paperWidth=8.27`, `paperHeight=11.69`, margins 0.5 in (footer 0.6 in), `printBackground=true`, `preferCssPageSize=true`, `emulatedMediaType=print`, `failOnResourceLoadingFailed=true`.
-- The same `view` model (`SalesInvoiceDocumentView`, built by `document_view.ts` from the row, the lines and the seller snapshot) feeds the public JSON, so page and PDF always show the same numbers and labels. The layout mirrors the pay page's sections in the same order.
+- Form fields: `printBackground=true`, `preferCssPageSize=true`, `emulatedMediaType=print`, `failOnResourceLoadingFailed=true`. The page is A4 with 0.5 in margins (0.6 in at the bottom).
+- `SalesInvoiceDocumentView` (built by `document_view.ts`) holds the stored amounts of the version snapshot (§2.4), the same cached columns the public JSON reads, so page and PDF always show the same numbers. An earlier version (`?version=`) prints from its stored snapshot. The layout mirrors the pay page's sections in the same order.
 - Rejected: Gotenberg loading a storefront print URL. That needs network egress from Chromium, puts the token in the PDF service's access logs, and makes PDF output depend on storefront deploys and cache state. Rejected: the admin's `views/orders/print` React route, which is browser-only and order-shaped.
 
 ### 8.2 Layout (A4, RTL, Persian-perfect)
@@ -778,9 +778,10 @@ The query string after a return is cleaned with `history.replaceState`, so a ref
   - «مبالغ به تومان» (or ریال) under the table.
 - **Totals and notes:** the totals (as on the page), the amount in Persian words for the grand total («پانصد و چهل و نه هزار و یکصد و شصت و هفت تومان»; `numberToPersianWords` in `@raayti/invoicing`), the customer note, and the settings footer note.
 - **Bottom band:** the QR code with «برای مشاهده و پرداخت آنلاین اسکن کنید» (paid: «اعتبارسنجی فاکتور»), and stamp + signature images over «مهر و امضای فروشنده».
-- **Watermarks:** a paid document gets a «پرداخت شد» stamp with the date. A cancelled one gets a diagonal «لغو شده». A draft gets «پیش‌نویس».
+- **Watermarks:** a paid document gets a «پرداخت شد» stamp with the date. A cancelled one gets a diagonal «لغو شده». A draft gets «پیش‌نویس». An earlier version (`?version=`) gets «نسخهٔ قبلی», its version number and no QR (the link shows the current one).
+- **Images:** the logo, stamp and signature come from the shop's media; one that is deleted, unreadable or slower than 5 s is left out and logged, and the document still prints.
 - **Fonts:** reuse the Vazirmatn Regular and Bold TTFs already in `apps/api/resources/fonts/vazirmatn/` (with `OFL.txt`). The API Dockerfile copies `resources/fonts` into the image already, so no build change is needed; a new `resources/pdf/fonts` folder would be missing in production. Numbers in the body are Persian digits through `Intl.NumberFormat('fa-IR')`. `<bdi>` wraps SKUs, codes and phone numbers.
-- **Footer:** Chromium's header and footer templates cannot load files, so `footer.html` inlines its font as a base64 `@font-face`. `pageNumber` and `totalPages` print Latin digits; to show «صفحهٔ ۲ از ۳» the footer uses a Farsi-digit build of Vazirmatn (`Vazirmatn-FD-Regular.ttf`, same OFL font family, added to the same folder; a font file, not a package). If that file is not wanted, the footer keeps Latin digits and nothing else changes.
+- **Page numbers:** a CSS margin box, `@bottom-center { content: "صفحهٔ " counter(page, persian) " از " counter(pages, persian) }`, which uses the page's font and prints Persian digits. Tried first and dropped: Chromium's footer template with a base64 Farsi-digit Vazirmatn. Chromium 156 (Gotenberg 8.40) never applies a font given to that template, so it printed «صفحهٔ 1 از 4» in a fallback face. No extra font file is needed.
 - **What "looks like the page" means.** The PDF always uses Vazirmatn. Shops can pick other storefront fonts (`apps/web/src/lib/theme-fonts.ts`), so the PDF matches the pay page's typography only for Vazirmatn shops; for others it matches its structure, numbers and labels, not its face.
 
 ### 8.3 Rendering on demand
@@ -800,15 +801,16 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
 
 ### 8.5 Spin and deploy wiring
 
-- **Image:** `gotenberg/gotenberg:8` pinned by digest in both places.
+- **Image:** `gotenberg/gotenberg:8.40.0` (the last 8.x) pinned by digest in both places.
 - **Flags:**
   - `--api-timeout=30s`, `--api-disable-health-check-logging`, `--log-format=json`
   - `--chromium-restart-after=50`, `--chromium-max-queue-size=4`, `--chromium-auto-start=false` (Chromium starts on the first render, so an idle shop pays no RAM)
   - `--chromium-allow-list=^file:///tmp/.*` and `--chromium-disable-javascript=true` (Chromium may load only the uploaded files)
   - `--libreoffice-disable-routes=true`, `--webhook-disable=true`
-  - Verify every flag name against the Gotenberg 8 docs during the PDF slice.
+  - `--api-disable-download-from=true`: the API uploads every file, so the service fetches nothing
+  - Every flag was checked against the 8.40.0 source and a running container.
 - **Deploy (`deploy/compose.yaml`):**
-  - service `gotenberg`, `mem_limit: 512m`, `read_only: true` + `tmpfs: /tmp:size=256m`, `restart: unless-stopped`, healthcheck `GET /health`
+  - service `gotenberg`, `mem_limit: 512m`, `read_only: true` + `tmpfs: /tmp:size=256m` with `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` under `/tmp` (without them Chromium cannot create its crash database on the read-only root and every render is a 500, while `/health` stays green), `restart: unless-stopped`, healthcheck `GET /health`
   - on a new **internal** network `pdf` (`internal: true`), joined only by `api`. The queue worker does not render PDFs (rendering is request-only), so it stays off. Never on `edge` and never behind Caddy. No published port.
   - api env: `GOTENBERG_URL=http://gotenberg:3000`, `GOTENBERG_TIMEOUT_MS=20000`
   - RUNBOOK section: "PDF service", covering a restart and the memory alert.
@@ -823,7 +825,7 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
 
 ### 8.6 Failure modes
 
-- **Client (`#services/pdf/gotenberg_client`):** native `fetch` with `AbortSignal.timeout`, a `Gotenberg-Trace: <request id>` header, at most 2 concurrent renders per API process (semaphore), and a breaker (3 failures → open 60 s). Metric `raayti_pdf_render_total{result}` and a duration histogram.
+- **Client (`#services/pdf/gotenberg_client`):** native `fetch` with `AbortSignal.timeout`, a `Gotenberg-Trace: <request id>` header, at most 2 concurrent renders per API process (semaphore), and a breaker (3 failures → open 60 s). A waiting request holds its tenant transaction, so at most 6 wait for a slot, the next is refused at once, and one timeout covers the wait and the render. A full queue and a document the service refuses never open the breaker. Metric `raayti_pdf_render_total{result}` and a duration histogram.
 - **Unset, open or timing out** → 503 `E_PDF_UNAVAILABLE`:
   - the admin shows a toast «ساخت PDF فعلاً ممکن نیست؛ چند دقیقه دیگر دوباره امتحان کنید»
   - the public page hides the PDF button (`pdf_available = false` while the breaker is open or `GOTENBERG_URL` is unset)
@@ -954,7 +956,7 @@ Commands used below:
 | S3 | **Admin CRUD API + customers** | `services/sales_invoices/{invoice_service,customers,versions,warnings,document_view}.ts`, `phone_account_service.ensureCustomer` guest adoption, `controllers/admin/sales_invoices_controller.ts`, `validators/admin/sales_invoice_validator.ts`, `transformers/sales_invoice_transformer.ts`, `table_views/admin/sales_invoices.ts`, `start/routes/admin_sales_invoices.ts` (index, counts, store, customer-match, show, update, destroy, duplicate, events, versions), OpenAPI components + admin paths, `mcp_policy.ts` entries for these routes (planned / dashboard-only, `SALES_INVOICE_WRITE_MASK`), `docs/mcp.md` §5 catalog entries for the four tools, i18n `messages.errors.sales_invoices.*` | S2 | `JAPA(tests/functional/sales_invoices/{admin_*,customers}.spec.ts tests/functional/account/phone_account.spec.ts)` + `GATES`, `just docs-check`, TC, FMT | L |
 | S4 | **Send, link, settings API** | `services/sales_invoices/{links,sending,share_texts}.ts`, messaging templates (+2 types), the send / renew / rotate-link / cancel / link routes, the settings controller + routes, the `media_references.ts` settings branch, audit actions, limiters in `start/limiter.ts`, OpenAPI, `mcp_policy.ts` entries for these routes | S3 | `JAPA(tests/functional/sales_invoices/{send,link,settings}.spec.ts tests/functional/admin/media_references.spec.ts)` + `GATES`, docs-check, TC, FMT | M |
 | S5 | **Public API + conversion + visibility + jobs** | `services/sales_invoices/{order_builder,payment,mark_paid,public_view}.ts`, `services/orders/listed_orders.ts` + every surface in §4.2, the `raayti/orders-listed-scope` rule in `toolings/lint` + `.oxlintrc.json` override, `order_notifications.ts` (`notifyOwnersNewOrder` split), `pay_link_controller.ts` refusal, `payment_service.ts` return-resolver hook + `payment_urls.ts`, `start/events.ts` listeners, the check-payment admin route (+ `mcp_policy.ts` dashboard-only), the order transformer's `sales_invoice` field, `controllers/storefront/sales_invoices_controller.ts` (view, address, pay, read), `start/routes/storefront_sales_invoices.ts`, `jobs/sales_invoices_sweep_job.ts` + `schedules.ts`, `commands/sales_invoices_simulate.ts`, the bell types, `deploy/caddy/Caddyfile` matcher, OpenAPI storefront paths | S4 | `JAPA(tests/functional/sales_invoices/{public,pay_flow,races,sweep,visibility,order_meaning}.spec.ts tests/functional/payments/mock_psp_flow.spec.ts tests/functional/checkout/pay_link.spec.ts)` + `GATES`, `pnpm --filter @raayti/lint test`, then `node ace sales-invoices:simulate --tenant=aurora --outcome=success` and `--outcome=cancel` on the spin; docs-check, TC, FMT | L |
-| S6 | **PDF** | `docker/pdf/docker-compose.gotenberg.yml`, `packages/spin/src/core/{catalog,compose-assembly,meta,ports,env-render,pipeline,upgrade}.ts` (opt-in service, `meta.withPdf`, upgrade path), `deploy/compose.yaml` (`gotenberg` + `pdf` network + api env), `deploy/RUNBOOK.md`, `start/env.ts`, `services/pdf/{gotenberg_client,renderer}.ts`, `services/sales_invoices/{document_html,pdf}.ts`, `resources/fonts/vazirmatn/Vazirmatn-FD-Regular.ttf` (if kept), the admin and public `pdf` routes (+ `mcp_policy.ts` dashboard-only), OpenAPI | S5 (+S1 QR) | `pnpm --filter @raayti/spin test`, `JAPA(tests/functional/sales_invoices/pdf.spec.ts tests/unit/sales_invoices/document_html.spec.ts)` + `GATES`, a manual live render with `--with-pdf` (`GOTENBERG_LIVE_URL=… JAPA(tests/unit/sales_invoices/pdf_live.spec.ts)`), `docker compose -f deploy/compose.yaml config -q` (syntax only), docs-check, FMT | L |
+| S6 | **PDF** | `docker/pdf/docker-compose.gotenberg.yml`, `packages/spin/src/core/{catalog,compose-assembly,meta,ports,env-render,pipeline,upgrade}.ts` (opt-in service, `meta.withPdf`, upgrade path), `deploy/compose.yaml` (`gotenberg` + `pdf` network + api env), `deploy/RUNBOOK.md`, `start/env.ts`, `services/pdf/{gotenberg_client,renderer}.ts`, `services/sales_invoices/{document_html,pdf}.ts` (if kept), the admin and public `pdf` routes (+ `mcp_policy.ts` dashboard-only), OpenAPI | S5 (+S1 QR) | `pnpm --filter @raayti/spin test`, `JAPA(tests/functional/sales_invoices/pdf.spec.ts tests/unit/sales_invoices/document_html.spec.ts)` + `GATES`, a manual live render with `--with-pdf` (`GOTENBERG_LIVE_URL=… JAPA(tests/unit/sales_invoices/pdf_live.spec.ts)`), `docker compose -f deploy/compose.yaml config -q` (syntax only), docs-check, FMT | L |
 | S7 | **Admin UI** | SDK codegen output (once, after every API slice), `apps/admin/src/views/sales-invoices/**`, the shared customer and address parts moved out of `views/orders/new`, `app/[locale]/[shop]/(authenticated)/invoices/**`, `lib/queries/sales-invoices.ts`, `lib/routes.ts`, `lib/sheets/ids.ts` + `components/sheets-catalog.ts`, `nav-config.ts`, the settings tab, `messages/{fa,en}.json` (`SalesInvoices`), the order detail link and print routing, the orders «منبع» facet, the customer detail entry points | S6 | `pnpm --filter @raayti/sdk codegen` clean diff, `pnpm --filter @raayti/admin test`, `TC(@raayti/admin)`, FMT, route budget check if a budget test fails (raise only with a reason) | L |
 | S8 | **Storefront pay page** | `apps/web/src/app/[locale]/i/**`, `src/app/bazaar/[tenant]/[locale]/(focus)/i/**`, `templates/bazaar/views/sales-invoice.tsx` + parts, `components/sales-invoice/*`, `src/actions/sales-invoice.ts`, `app/api/invoice/[token]/pdf/route.ts`, `lib/data.ts` (+ client-IP forwarding), `@raayti/shared/routes`, `proxy.ts` rewrite + headers, robots, the beacon skip, `messages/**` | S6 | `pnpm --filter @raayti/web test` (route parity, proxy rewrite, helpers), `TC(@raayti/web)`, FMT; manual run on bazaar + default with the mock PSP | M-L |
 | S9 | **MCP tools** | `apps/mcp/src/tools/sales_invoices*.ts`, `apps/mcp/tools.manifest.json`, `evals/tasks/**`, `apps/api/database/seed_modules/eval/fixtures.ts` (planted documents), `plugin/skills/raayti-shop-ops/SKILL.md`, `mcp_policy.ts` (planned → policy) | S3 (lands after S6 to avoid `mcp_policy.ts` overlap) | `pnpm --filter @raayti/mcp manifest && pnpm --filter @raayti/mcp test`, `pnpm --filter @raayti/mcp eval -- --offline`, `JAPA(tests/functional/authz/mcp_policy.spec.ts tests/functional/sales_invoices/mcp.spec.ts)` + `GATES` | S-M |
@@ -966,7 +968,7 @@ Commands used below:
 
 ## 14. Questions for the owner
 
-All four were answered yes on 2026-12-21: `uqr`, the `@raayti/invoicing` package, the OTP guest adoption, and the Farsi-digit Vazirmatn footer font.
+All four were answered yes on 2026-12-21: `uqr`, the `@raayti/invoicing` package, the OTP guest adoption, and the Farsi-digit Vazirmatn footer font. The font turned out not to be needed (§8.2, Page numbers), so it was not added.
 
 1. **QR code library:** approve `uqr` (MIT, zero dependencies, about 10 KB) for the PDF's QR, or should we hand-write the encoder (no dependency, about one extra day plus reference-matrix tests)? The recommendation is `uqr`.
 2. **New internal package:** the money math lives in a new workspace package `@raayti/invoicing` (pure code, no third-party dependencies), added to `apps/api` and `apps/admin`. The dependency rule asks for your OK even for internal packages. OK?

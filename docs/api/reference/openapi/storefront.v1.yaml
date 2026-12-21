@@ -370,6 +370,11 @@ paths:
     /api/v1/storefront/sales-invoices/{token}/pay:
         post:
             $ref: "./storefront/paths/sales_invoices/pay.post.yaml"
+    /api/v1/storefront/sales-invoices/{token}/pdf:
+        get:
+            $ref: "./storefront/paths/sales_invoices/pdf.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/storefront/checkout-settings:
         get:
             $ref: "./storefront/paths/tenant/checkout-settings.get.yaml"

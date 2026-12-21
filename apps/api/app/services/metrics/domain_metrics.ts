@@ -14,6 +14,7 @@ import type { PaymentAttemptStatus } from "#enums/payment_attempt_status";
 import { recordRequestWindow } from "#services/infrastructure/request_window";
 import type { InventoryMovementKind } from "#services/inventory_service";
 import { metricsRegistry } from "#services/metrics/registry";
+import type { PdfRenderResult } from "#services/pdf/gotenberg_client";
 
 /** Discriminator for cache events; mirrors what we emit per outcome. */
 export type CacheOutcome = "hit" | "miss" | "invalidate";
@@ -347,6 +348,28 @@ export function recordRateLimitThrottled(limiter: LimiterName | string): void {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  PDF renders — every attempt to turn a document into a PDF, by result.       */
+/* -------------------------------------------------------------------------- */
+
+const pdfRenderTotal = metricsRegistry.counter({
+    name: "raayti_pdf_render_total",
+    help: "PDF renders by result (ok, unconfigured, breaker_open, busy, timeout, error, rejected).",
+    labelNames: ["result"],
+});
+
+const pdfRenderDurationSeconds = metricsRegistry.histogram({
+    name: "raayti_pdf_render_duration_seconds",
+    help: "Time from asking for a PDF to its answer, the wait for a render slot included.",
+    labelNames: ["result"],
+    buckets: [0.25, 0.5, 1, 2, 3, 5, 10, 20, 30],
+});
+
+export function recordPdfRender(result: PdfRenderResult, durationSeconds: number): void {
+    pdfRenderTotal.inc({ result });
+    pdfRenderDurationSeconds.observe({ result }, durationSeconds);
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Marketing leads — every submit of the raayti.com lead form, by outcome.     */
 /* -------------------------------------------------------------------------- */
 
@@ -574,3 +597,6 @@ for (const outcome of ["processed", "error"] as const) {
     exportsRowsTotal.seed({ outcome });
 }
 ordersFinalizedTotal.seed({ currency: "IRR" });
+for (const result of ["ok", "timeout", "error"] as const) {
+    pdfRenderTotal.seed({ result });
+}

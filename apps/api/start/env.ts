@@ -312,6 +312,15 @@ export default await Env.create(new URL("../", import.meta.url), {
     MEILISEARCH_INDEX_PREFIX: Env.schema.string.optional(),
 
     /**
+     * The PDF service (Gotenberg), which turns a sales invoice into a PDF (`docs/invoices.md` §8).
+     * Unset → PDFs are unavailable: the routes answer 503 and the pay page hides its button. Spins
+     * start one with `--with-pdf`; production runs one on the internal `pdf` network.
+     * `GOTENBERG_TIMEOUT_MS` (default 20000) covers the wait for a render slot and the render.
+     */
+    GOTENBERG_URL: Env.schema.string.optional({ format: "url", tld: false }),
+    GOTENBERG_TIMEOUT_MS: Env.schema.number.optional(),
+
+    /**
      * Media object storage — the S3-compatible bucket every product/brand/branding image and
      * uploaded file lives in (`config/drive.ts` → the `media` disk). Media never touches the
      * server disk. Production targets ArvanCloud Object Storage; every spin runs a per-spin MinIO

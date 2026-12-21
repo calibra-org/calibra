@@ -3,6 +3,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import { SalesInvoiceError } from "#exceptions/sales_invoice_error";
 import { salesInvoiceByToken } from "#services/sales_invoices/links";
 import { paySalesInvoice } from "#services/sales_invoices/payment";
+import { salesInvoicePdf, sendPdf } from "#services/sales_invoices/pdf";
 import { addSalesInvoiceAddress, publicSalesInvoice, recordSalesInvoiceView } from "#services/sales_invoices/public_view";
 import { chargeUnknownSalesInvoice } from "#start/limiter";
 import {
@@ -68,5 +69,13 @@ export default class StorefrontSalesInvoicesController {
                 idempotencyKey: key ? key : null,
             }),
         };
+    }
+
+    /** `GET …/pdf` — the document as a file, in every state its link shows. */
+    async pdf(ctx: HttpContext) {
+        const token = this.open(ctx);
+        const pdf = await salesInvoicePdf(await salesInvoiceByToken(token), { requestId: ctx.request.id() ?? "" });
+        ctx.response.header("Content-Disposition", `attachment; filename="${pdf.filename}"`);
+        return sendPdf(ctx, pdf.body);
     }
 }

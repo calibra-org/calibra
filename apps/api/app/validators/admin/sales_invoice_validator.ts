@@ -168,6 +168,13 @@ export const salesInvoiceEventsValidator = vine.compile(
     }),
 );
 
+/** `GET /admin/sales-invoices/{id}/pdf`: an earlier version when `version` is given. */
+export const salesInvoicePdfValidator = vine.compile(
+    vine.object({
+        version: vine.number().withoutDecimals().range([1, 999_999_999]).optional(),
+    }),
+);
+
 const validityHours = () =>
     vine.number().withoutDecimals().range([INVOICE_LIMITS.validityHours.min, INVOICE_LIMITS.validityHours.max]);
 

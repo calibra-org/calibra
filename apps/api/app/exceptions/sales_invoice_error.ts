@@ -38,6 +38,8 @@ export const SALES_INVOICE_ERROR_STATUS = {
     E_MEDIA_NOT_FOUND: 422,
     /** The pay page's gateway is unknown, off, or cannot take an online payment (cash, bank transfer). */
     E_PAYMENT_GATEWAY_INVALID: 422,
+    /** The PDF service is off, busy, down or too slow (§8.6). */
+    E_PDF_UNAVAILABLE: 503,
 } as const satisfies Record<string, number> & Record<InvoiceIssueCode, number>;
 
 export type SalesInvoiceErrorCode = keyof typeof SALES_INVOICE_ERROR_STATUS;

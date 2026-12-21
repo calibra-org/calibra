@@ -20,6 +20,7 @@ import {
     updateSalesInvoice,
 } from "#services/sales_invoices/invoice_service";
 import { paymentStates } from "#services/sales_invoices/payment_state";
+import { salesInvoicePdf, sendPdf } from "#services/sales_invoices/pdf";
 import {
     cancelSalesInvoice,
     lastSalesInvoiceSms,
@@ -46,6 +47,7 @@ import {
     salesInvoiceEventsValidator,
     type SalesInvoiceListTab,
     salesInvoiceListValidator,
+    salesInvoicePdfValidator,
     salesInvoiceRenewValidator,
     salesInvoiceSendValidator,
     salesInvoiceUpdateValidator,
@@ -329,6 +331,18 @@ export default class SalesInvoicesController {
     /** `GET /api/v1/admin/sales-invoices/{id}/link` — the link and share texts again. Never cached. */
     async link(ctx: HttpContext) {
         return { data: await salesInvoiceLink(Number(ctx.params.id)) };
+    }
+
+    /**
+     * `GET /api/v1/admin/sales-invoices/{id}/pdf` — the printed document, a draft included (watermarked).
+     * `?version=` prints an earlier version as the customer saw it. Dashboard only.
+     */
+    async pdf(ctx: HttpContext) {
+        const { version } = await salesInvoicePdfValidator.validate(ctx.request.qs());
+        const invoice = await findSalesInvoice(Number(ctx.params.id));
+        const pdf = await salesInvoicePdf(invoice, { requestId: ctx.request.id() ?? "", version });
+        ctx.response.header("Content-Disposition", `inline; filename="${pdf.filename}"`);
+        return sendPdf(ctx, pdf.body);
     }
 
     /** `GET /api/v1/admin/sales-invoices/{id}/versions/{version}` — one version as the customer could see it. */

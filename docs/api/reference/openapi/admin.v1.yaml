@@ -1544,6 +1544,11 @@ paths:
             $ref: "./admin/paths/sales_invoices/id-link.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/sales-invoices/{id}/pdf:
+        get:
+            $ref: "./admin/paths/sales_invoices/id-pdf.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/settings/sales-invoices:
         get:
             $ref: "./admin/paths/sales_invoices/settings.get.yaml"

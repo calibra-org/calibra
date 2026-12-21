@@ -4,7 +4,13 @@ import type { SalesInvoiceAddress, SalesInvoiceBuyer } from "#models/sales_invoi
 import type SalesInvoice from "#models/sales_invoice";
 import type SalesInvoiceLine from "#models/sales_invoice_line";
 import { snapshotVariantTerms, type VariantTerm } from "#services/order_variant_terms";
-import type { SalesInvoiceKind, SalesInvoiceLineKind, SalesInvoiceShippingMode } from "#services/sales_invoices/invoice_rules";
+import type {
+    SalesInvoiceKind,
+    SalesInvoiceLineKind,
+    SalesInvoiceShippingMode,
+    SalesInvoiceState,
+} from "#services/sales_invoices/invoice_rules";
+import type { SalesInvoiceSeller } from "#services/sales_invoices/invoice_settings";
 
 /**
  * The document's content model (`docs/invoices.md` §2.4): what the shop controls and the customer
@@ -223,5 +229,79 @@ export function buyerSnapshot(buyer: SalesInvoiceBuyer) {
         economic_code: buyer.economic_code ?? null,
         registration_number: buyer.registration_number ?? null,
         postal_code: buyer.postal_code ?? null,
+    };
+}
+
+type LineSnapshot = ReturnType<typeof lineSnapshot>;
+
+/** How the printed document stands: its state, or an earlier version of a document that moved on. */
+export type SalesInvoiceDocumentMark = SalesInvoiceState | "superseded";
+
+/**
+ * Everything the printed document shows (`docs/invoices.md` §8), in the units and names of the version
+ * snapshot, so the PDF prints the same stored amounts the pay page and the dashboard show. Buyer data is
+ * unmasked: this is the official document. Nothing members-only (internal notes, margins) is in here.
+ */
+export interface SalesInvoiceDocumentView {
+    kind: SalesInvoiceKind;
+    /** The number of `kind`; `null` for a draft invoice, which has none yet. */
+    number: number | null;
+    /** A paid invoice that began as a proforma names it. */
+    proformaNumber: number | null;
+    mark: SalesInvoiceDocumentMark;
+    /** Printed for an earlier version only. */
+    version: number;
+    issuedAt: Date | null;
+    expiresAt: Date | null;
+    paidAt: Date | null;
+    currencyDisplay: string;
+    seller: Pick<
+        SalesInvoiceSeller,
+        "name" | "national_id" | "economic_code" | "registration_number" | "postal_code" | "address" | "phone" | "footer_note"
+    >;
+    buyer: ContentSnapshot["buyer"];
+    /** The delivery address with its province by name. */
+    address: (SalesInvoiceAddress & { region: string | null }) | null;
+    lines: LineSnapshot[];
+    shippingTitle: string | null;
+    taxEnabled: boolean;
+    pricesIncludeTax: boolean;
+    notesCustomer: string | null;
+    totals: ContentSnapshot["totals"];
+}
+
+/** The document a render prints. `superseded` carries the earlier version asked for. */
+export function salesInvoiceDocumentView(input: {
+    invoice: SalesInvoice;
+    snapshot: ContentSnapshot;
+    state: SalesInvoiceState;
+    seller: SalesInvoiceSeller;
+    /** The shop's name, printed when the invoice settings name no seller. */
+    shopName: string;
+    region: string | null;
+    superseded?: { version: number; recordedAt: Date };
+}): SalesInvoiceDocumentView {
+    const { invoice, snapshot, superseded } = input;
+    const proformaNumber = intOrNull(invoice.proformaNumber);
+    const { kind } = snapshot;
+    return {
+        kind,
+        number: kind === "proforma" ? proformaNumber : intOrNull(invoice.invoiceNumber),
+        proformaNumber: kind === "invoice" ? proformaNumber : null,
+        mark: superseded ? "superseded" : input.state,
+        version: superseded?.version ?? invoice.version,
+        issuedAt: superseded?.recordedAt ?? invoice.sentAt?.toJSDate() ?? null,
+        expiresAt: invoice.expiresAt?.toJSDate() ?? null,
+        paidAt: invoice.paidAt?.toJSDate() ?? null,
+        currencyDisplay: invoice.currencyDisplay,
+        seller: { ...input.seller, name: input.seller.name ?? input.shopName },
+        buyer: snapshot.buyer,
+        address: snapshot.address === null ? null : { ...snapshot.address, region: input.region },
+        lines: snapshot.lines,
+        shippingTitle: snapshot.shipping.title,
+        taxEnabled: snapshot.tax_enabled,
+        pricesIncludeTax: snapshot.prices_include_tax,
+        notesCustomer: snapshot.notes_customer,
+        totals: snapshot.totals,
     };
 }
