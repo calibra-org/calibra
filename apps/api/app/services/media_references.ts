@@ -10,7 +10,9 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  *   images, downloadable files, category / brand / collection images, a content page's social (OG)
  *   image, the PDF of an order document, a blog post's cover and social (OG) image, and a blog
  *   category's cover;
- * - settings: the branding logo and favicon (`settings.branding.{logo,favicon}_media_id`);
+ * - settings: the branding logo and favicon (`settings.branding.{logo,favicon}_media_id`) and the
+ *   sales invoices' stamp and signature (`settings.sales_invoices.{stamp,signature}_media_id`), all
+ *   kind `branding`;
  * - documents: `{ media_id }` objects anywhere in the storefront design (draft and published) and in
  *   content pages and blog posts (draft, live version and pending scheduled publish), found with
  *   `jsonb_path_query` (a post gallery's items carry `media_id` too).
@@ -54,6 +56,8 @@ export type MediaReferenceRole =
     | "design_published"
     | "logo"
     | "favicon"
+    | "invoice_stamp"
+    | "invoice_signature"
     | "document";
 
 /** One place a media item is used, as `GET media/:id/references` returns it. */
@@ -205,9 +209,16 @@ export function usageSql(mediaIds: readonly number[] | null): Branch {
                         WHEN jsonb_typeof(s.value) = 'number' THEN (s.value #>> '{}')::bigint
                         WHEN jsonb_typeof(s.value) = 'string' AND (s.value #>> '{}') ~ '^[0-9]{1,18}$' THEN (s.value #>> '{}')::bigint
                     END AS media_id,
-                    CASE s.key WHEN 'logo_media_id' THEN 'logo' ELSE 'favicon' END AS role
+                    CASE s.key
+                        WHEN 'logo_media_id' THEN 'logo'
+                        WHEN 'favicon_media_id' THEN 'favicon'
+                        WHEN 'stamp_media_id' THEN 'invoice_stamp'
+                        ELSE 'invoice_signature'
+                    END AS role
              FROM settings s
-             WHERE s.tenant_id = ? AND s.group_key = 'branding' AND s.key IN ('logo_media_id', 'favicon_media_id')
+             WHERE s.tenant_id = ?
+               AND ((s.group_key = 'branding' AND s.key IN ('logo_media_id', 'favicon_media_id'))
+                 OR (s.group_key = 'sales_invoices' AND s.key IN ('stamp_media_id', 'signature_media_id')))
          ) b
          WHERE b.media_id IS NOT NULL{only}`,
         [tenant],

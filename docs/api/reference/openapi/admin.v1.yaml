@@ -1524,6 +1524,30 @@ paths:
             $ref: "./admin/paths/sales_invoices/id-versions-version.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/sales-invoices/{id}/send:
+        post:
+            $ref: "./admin/paths/sales_invoices/id-send.post.yaml"
+    /api/v1/admin/sales-invoices/{id}/renew:
+        post:
+            $ref: "./admin/paths/sales_invoices/id-renew.post.yaml"
+    /api/v1/admin/sales-invoices/{id}/rotate-link:
+        post:
+            $ref: "./admin/paths/sales_invoices/id-rotate-link.post.yaml"
+    /api/v1/admin/sales-invoices/{id}/cancel:
+        post:
+            $ref: "./admin/paths/sales_invoices/id-cancel.post.yaml"
+    /api/v1/admin/sales-invoices/{id}/link:
+        get:
+            $ref: "./admin/paths/sales_invoices/id-link.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/settings/sales-invoices:
+        get:
+            $ref: "./admin/paths/sales_invoices/settings.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/sales_invoices/settings.patch.yaml"
     /api/v1/admin/support/meta:
         get:
             $ref: "./admin/paths/support/meta.get.yaml"

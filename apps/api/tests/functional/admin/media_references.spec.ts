@@ -100,11 +100,19 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
             .delete();
         await admin().from("storefront_designs").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("storefront_design_versions").where("tenant_id", TEST_TENANT_ID).delete();
-        await admin().from("settings").where("tenant_id", TEST_TENANT_ID).where("group_key", "branding").delete();
+        await admin()
+            .from("settings")
+            .where("tenant_id", TEST_TENANT_ID)
+            .whereIn("group_key", ["branding", "sales_invoices"])
+            .delete();
         return async () => {
             await admin().from("storefront_designs").where("tenant_id", TEST_TENANT_ID).delete();
             await admin().from("storefront_design_versions").where("tenant_id", TEST_TENANT_ID).delete();
-            await admin().from("settings").where("tenant_id", TEST_TENANT_ID).where("group_key", "branding").delete();
+            await admin()
+                .from("settings")
+                .where("tenant_id", TEST_TENANT_ID)
+                .whereIn("group_key", ["branding", "sales_invoices"])
+                .delete();
             await dropOtherTenant();
         };
     });
@@ -459,6 +467,37 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
         assert.sameMembers(
             grouped.body().data.map((row: { id: number }) => row.id),
             [cover, og, body, gallery, categoryCover].map((file) => Number(file.id)),
+        );
+    });
+
+    test("the sales invoices' stamp and signature count as branding references", async ({ client, assert }) => {
+        const user = await createAdmin();
+        const stamp = await image("stamp");
+        const signature = await image("signature");
+        await insertRow("settings", {
+            group_key: "sales_invoices",
+            key: "stamp_media_id",
+            value: JSON.stringify(Number(stamp.id)),
+            type: "json",
+        });
+        await insertRow("settings", {
+            group_key: "sales_invoices",
+            key: "signature_media_id",
+            value: JSON.stringify(Number(signature.id)),
+            type: "json",
+        });
+
+        const stampRefs = await references(client, user, Number(stamp.id));
+        stampRefs.assertStatus(200);
+        stampRefs.assertAgainstApiSpec();
+        assert.deepEqual(
+            (stampRefs.body().data as ReferenceBody[]).map((row) => [row.kind, row.role]),
+            [["branding", "invoice_stamp"]],
+        );
+        const signatureRefs = await references(client, user, Number(signature.id));
+        assert.deepEqual(
+            (signatureRefs.body().data as ReferenceBody[]).map((row) => [row.kind, row.role]),
+            [["branding", "invoice_signature"]],
         );
     });
 

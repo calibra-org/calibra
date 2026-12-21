@@ -3,7 +3,7 @@ description: >
     A sales invoice or proforma as the dashboard edits it (`docs/invoices.md` §5.1). Money is integer
     Rial; numbers are raw (the client formats «پیش‌فاکتور ۱۰۲۴»).
 type: object
-required: [id, kind, status, state, paying, proforma_number, invoice_number, version, customer_id, buyer, grand_total, currency, currency_display, expires_at, view, created_via, created_by, sent_at, paid_at, cancelled_at, created_at, updated_at, client_ref, customer_created_here, address, requires_address, tax_enabled, prices_include_tax, discount, shipping, totals, lines, notes_customer, notes_internal, validity_hours, window_started_at, reminder_enabled, reminder_sent_at, sms_recipient, link, warnings, order, payment, last_sent_at, cancel_reason]
+required: [id, kind, status, state, paying, proforma_number, invoice_number, version, customer_id, buyer, grand_total, currency, currency_display, expires_at, view, created_via, created_by, sent_at, paid_at, cancelled_at, created_at, updated_at, client_ref, customer_created_here, address, requires_address, tax_enabled, prices_include_tax, discount, shipping, totals, lines, notes_customer, notes_internal, validity_hours, window_started_at, reminder_enabled, reminder_sent_at, sms_recipient, link, warnings, order, payment, last_sent_at, cancel_reason, last_sms, sms_preview]
 properties:
     id: { type: integer }
     kind: { $ref: "./SalesInvoiceKind.yaml" }
@@ -50,3 +50,5 @@ properties:
     payment: { oneOf: [{ $ref: "./SalesInvoicePayment.yaml" }, { type: "null" }] }
     last_sent_at: { type: [string, "null"], format: date-time }
     cancel_reason: { type: [string, "null"] }
+    last_sms: { oneOf: [{ $ref: "./SalesInvoiceLastSms.yaml" }, { type: "null" }] }
+    sms_preview: { oneOf: [{ $ref: "./SalesInvoiceSmsPreview.yaml" }, { type: "null" }] }

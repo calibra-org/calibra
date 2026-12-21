@@ -1,0 +1,29 @@
+operationId: adminSalesInvoiceSettingsUpdate
+summary: Change the shop's invoice settings (admin)
+description: >
+    Partial. Owners and admins only (`settings.manage`). Values equal to the stored ones write nothing,
+    and a PATCH that changes nothing answers `changed: false` with no audit row.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../../common/components/schemas/SalesInvoiceSettingsUpdate.yaml" }
+responses:
+    "200":
+        description: The settings after the change.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, changed]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/SalesInvoiceSettings.yaml" }
+                        changed: { type: boolean }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

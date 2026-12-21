@@ -2,7 +2,8 @@ title: SalesInvoiceWarning
 description: >
     Something the member should know before sending. Per row (`line` = position): `out_of_stock`,
     `insufficient_stock`, `product_deleted`, `variation_deleted`, `unpublished`, `price_changed` (with
-    `current_price`). For the document: `no_gateway` (no online payment gateway is enabled).
+    `current_price`). For the document: `no_gateway` (no online payment gateway is enabled) and `sms_unavailable` (the
+    shop cannot text: no SMS account of its own and none on the platform; only on a draft or open document).
 type: object
 required: [code]
 properties:

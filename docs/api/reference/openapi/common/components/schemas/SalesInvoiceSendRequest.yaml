@@ -1,0 +1,13 @@
+title: SalesInvoiceSendRequest
+description: >
+    Send (or resend) a document. `sms` texts the link; `phone` replaces the recipient (any Iranian
+    mobile form, Persian digits too; default the buyer's mobile) and becomes the document's SMS
+    recipient, which the reminder uses as well. `validity_hours` counts on a first send only.
+    `save_buyer_profile` (default true) writes the buyer's legal ids onto the customer on a first send.
+type: object
+required: [sms]
+properties:
+    sms: { type: boolean }
+    phone: { type: [string, "null"], maxLength: 32 }
+    validity_hours: { type: integer, minimum: 1, maximum: 720 }
+    save_buyer_profile: { type: boolean }

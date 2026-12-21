@@ -1,0 +1,10 @@
+title: SalesInvoiceSendResult
+description: >
+    The answer of send, renew and rotate-link: the document, its link (`null` when the stored link no
+    longer decrypts and no SMS was asked for; make a new link), and the SMS outcome.
+type: object
+required: [data, link, sms]
+properties:
+    data: { $ref: "./SalesInvoice.yaml" }
+    link: { oneOf: [{ $ref: "./SalesInvoiceLink.yaml" }, { type: "null" }] }
+    sms: { $ref: "./SalesInvoiceSmsResult.yaml" }

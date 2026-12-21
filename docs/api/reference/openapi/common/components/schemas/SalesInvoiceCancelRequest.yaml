@@ -1,0 +1,5 @@
+title: SalesInvoiceCancelRequest
+description: Withdraw an open document. The reason is kept for the team; the customer's link says «لغو شد».
+type: object
+properties:
+    reason: { type: [string, "null"], maxLength: 300 }

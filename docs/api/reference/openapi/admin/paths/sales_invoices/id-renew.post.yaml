@@ -1,0 +1,29 @@
+operationId: adminSalesInvoicesRenew
+summary: Renew a sales invoice's validity (admin)
+description: >
+    A new validity window from now, for an open or expired document; the reminder may come again. The
+    link does not change, so the SMS the customer holds works again; `sms` texts it once more. Refused
+    for a draft (`E_SALES_INVOICE_NOT_OPEN`), a paid or cancelled document (`_LOCKED`) and while a
+    payment is live (`_PAYMENT_IN_PROGRESS`). Shares the send limits. Dashboard only.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../../common/components/schemas/SalesInvoiceRenewRequest.yaml" }
+responses:
+    "200":
+        description: The renewed document, its link and the SMS outcome.
+        content:
+            application/json:
+                schema: { $ref: "../../../common/components/schemas/SalesInvoiceSendResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

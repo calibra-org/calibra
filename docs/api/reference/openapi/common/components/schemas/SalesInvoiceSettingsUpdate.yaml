@@ -1,0 +1,27 @@
+title: SalesInvoiceSettingsUpdate
+description: >
+    A partial update of the invoice settings: a field left out keeps its value; `null` or an empty
+    string clears a seller field. Digit fields accept Persian digits; a value of the wrong shape is
+    `E_SALES_INVOICE_SETTINGS_INVALID` with `field`, and a stamp or signature that is not an image of
+    the shop's media library is `E_MEDIA_NOT_FOUND`.
+type: object
+properties:
+    validity_hours: { type: integer, minimum: 1, maximum: 720 }
+    tax_rate_bp: { type: integer, minimum: 0, maximum: 10000 }
+    tax_enabled: { type: boolean }
+    prices_include_tax: { type: boolean }
+    reminder_enabled: { type: boolean }
+    seller:
+        type: object
+        properties:
+            name: { type: [string, "null"], maxLength: 200 }
+            national_id: { type: [string, "null"], maxLength: 32 }
+            economic_code: { type: [string, "null"], maxLength: 32 }
+            registration_number: { type: [string, "null"], maxLength: 20 }
+            postal_code: { type: [string, "null"], maxLength: 32 }
+            address: { type: [string, "null"], maxLength: 500 }
+            phone: { type: [string, "null"], maxLength: 20 }
+            footer_note: { type: [string, "null"], maxLength: 1000 }
+            show_logo: { type: boolean }
+            stamp_media_id: { type: [integer, "null"], minimum: 1 }
+            signature_media_id: { type: [integer, "null"], minimum: 1 }

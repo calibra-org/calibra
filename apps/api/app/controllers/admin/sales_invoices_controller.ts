@@ -19,6 +19,17 @@ import {
     updateSalesInvoice,
 } from "#services/sales_invoices/invoice_service";
 import { paymentStates } from "#services/sales_invoices/payment_state";
+import {
+    cancelSalesInvoice,
+    lastSalesInvoiceSms,
+    renewSalesInvoice,
+    rotateSalesInvoiceLink,
+    type SalesInvoiceSendOutcome,
+    salesInvoiceLink,
+    salesInvoiceSmsAvailable,
+    salesInvoiceSmsPreview,
+    sendSalesInvoice,
+} from "#services/sales_invoices/sending";
 import { versionEvent } from "#services/sales_invoices/versions";
 import { hasOnlineGateway, lineWarnings, type SalesInvoiceWarning } from "#services/sales_invoices/warnings";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
@@ -28,11 +39,14 @@ import SalesInvoiceTransformer, {
     salesInvoiceEventView,
 } from "#transformers/sales_invoice_transformer";
 import {
+    salesInvoiceCancelValidator,
     salesInvoiceCreateValidator,
     salesInvoiceCustomerMatchValidator,
     salesInvoiceEventsValidator,
     type SalesInvoiceListTab,
     salesInvoiceListValidator,
+    salesInvoiceRenewValidator,
+    salesInvoiceSendValidator,
     salesInvoiceUpdateValidator,
 } from "#validators/admin/sales_invoice_validator";
 
@@ -113,20 +127,34 @@ export default class SalesInvoicesController {
     /** The detail payload: rows, warnings, payment state and the creator's name. */
     private async detail(invoice: SalesInvoice, lines?: readonly SalesInvoiceLine[]) {
         const rows = lines ?? (await salesInvoiceLines(Number(invoice.id)));
-        const [payments, names, warnings, online] = await Promise.all([
+        const now = new Date();
+        const sendable = invoice.status === "draft" || invoice.status === "open";
+        const [payments, names, warnings, online, sms, texting, smsPreview] = await Promise.all([
             paymentStates([invoice]),
             creators([invoice]),
             lineWarnings(storedContent(invoice, rows).lines),
             hasOnlineGateway(),
+            lastSalesInvoiceSms([Number(invoice.id)]),
+            sendable ? salesInvoiceSmsAvailable() : Promise.resolve(true),
+            salesInvoiceSmsPreview(invoice, now),
         ]);
-        const all: SalesInvoiceWarning[] = online ? warnings : [...warnings, { code: "no_gateway" }];
+        const all: SalesInvoiceWarning[] = [...warnings];
+        if (!online) all.push({ code: "no_gateway" });
+        if (!texting) all.push({ code: "sms_unavailable" });
         return new SalesInvoiceTransformer(invoice).forDetail({
             lines: rows,
             warnings: all,
             payment: payments.get(Number(invoice.id))!,
             createdBy: invoice.createdByUserId === null ? null : (names.get(Number(invoice.createdByUserId)) ?? null),
-            now: new Date(),
+            now,
+            lastSms: sms.get(Number(invoice.id)) ?? null,
+            smsPreview,
         });
+    }
+
+    /** The answer of send, renew and rotate (`SalesInvoiceSendResult`). */
+    private async sendResult(outcome: SalesInvoiceSendOutcome) {
+        return { data: await this.detail(outcome.invoice), link: outcome.link, sms: outcome.sms };
     }
 
     /** `GET /api/v1/admin/sales-invoices` — TableView list + `tab`, `q`. */
@@ -259,6 +287,38 @@ export default class SalesInvoicesController {
             ),
             meta: { page: meta.currentPage, limit: meta.perPage, total: meta.total, lastPage: meta.lastPage },
         };
+    }
+
+    /**
+     * `POST /api/v1/admin/sales-invoices/{id}/send` — the first send (link, window, number) or a
+     * resend, optionally texting the link. Dashboard only.
+     */
+    async send(ctx: HttpContext) {
+        const payload = await ctx.request.validateUsing(salesInvoiceSendValidator);
+        return this.sendResult(await sendSalesInvoice(ctx, Number(ctx.params.id), payload));
+    }
+
+    /** `POST /api/v1/admin/sales-invoices/{id}/renew` — a new validity window, the same link. */
+    async renew(ctx: HttpContext) {
+        const payload = await ctx.request.validateUsing(salesInvoiceRenewValidator);
+        return this.sendResult(await renewSalesInvoice(ctx, Number(ctx.params.id), payload));
+    }
+
+    /** `POST /api/v1/admin/sales-invoices/{id}/rotate-link` — a new link; the old one stops working. */
+    async rotateLink(ctx: HttpContext) {
+        return this.sendResult(await rotateSalesInvoiceLink(ctx, Number(ctx.params.id)));
+    }
+
+    /** `POST /api/v1/admin/sales-invoices/{id}/cancel` — withdraw an open document. */
+    async cancel(ctx: HttpContext) {
+        const { reason } = await ctx.request.validateUsing(salesInvoiceCancelValidator);
+        const invoice = await cancelSalesInvoice(ctx, Number(ctx.params.id), reason?.trim() ? reason.trim() : null);
+        return { data: await this.detail(invoice) };
+    }
+
+    /** `GET /api/v1/admin/sales-invoices/{id}/link` — the link and share texts again. Never cached. */
+    async link(ctx: HttpContext) {
+        return { data: await salesInvoiceLink(Number(ctx.params.id)) };
     }
 
     /** `GET /api/v1/admin/sales-invoices/{id}/versions/{version}` — one version as the customer could see it. */

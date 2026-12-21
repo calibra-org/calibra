@@ -167,3 +167,75 @@ export const salesInvoiceEventsValidator = vine.compile(
         limit: vine.number().withoutDecimals().range([1, 100]).optional(),
     }),
 );
+
+const validityHours = () =>
+    vine.number().withoutDecimals().range([INVOICE_LIMITS.validityHours.min, INVOICE_LIMITS.validityHours.max]);
+
+/**
+ * `POST /admin/sales-invoices/{id}/send` (`SalesInvoiceSendRequest`): text the link or only share it.
+ * `phone` replaces the recipient (default the buyer's mobile); `validity_hours` counts on a first send
+ * only; `save_buyer_profile` (default on) writes the buyer's legal ids onto the customer on a first send.
+ */
+export const salesInvoiceSendValidator = vine.compile(
+    vine.object({
+        sms: vine.boolean(),
+        phone: text(32).nullable().optional(),
+        validity_hours: validityHours().optional(),
+        save_buyer_profile: vine.boolean().optional(),
+    }),
+);
+export type SalesInvoiceSendPayload = Awaited<ReturnType<typeof salesInvoiceSendValidator.validate>>;
+
+/** `POST /admin/sales-invoices/{id}/renew` (`SalesInvoiceRenewRequest`). */
+export const salesInvoiceRenewValidator = vine.compile(
+    vine.object({
+        validity_hours: validityHours(),
+        sms: vine.boolean().optional(),
+    }),
+);
+export type SalesInvoiceRenewPayload = Awaited<ReturnType<typeof salesInvoiceRenewValidator.validate>>;
+
+/** `POST /admin/sales-invoices/{id}/cancel`. */
+export const salesInvoiceCancelValidator = vine.compile(
+    vine.object({
+        reason: text(300).nullable().optional(),
+    }),
+);
+
+/** A seller text field: trimmed, cleared with `null` or an empty string. */
+const sellerText = (max: number) => vine.string().trim().maxLength(max).nullable().optional();
+
+/**
+ * `PATCH /admin/settings/sales-invoices` (`SalesInvoiceSettingsUpdate`), partial. The digit fields
+ * (national id, economic code, postal code) accept Persian digits; their exact shape is checked by the
+ * settings service, which answers `E_SALES_INVOICE_SETTINGS_INVALID` with the field.
+ */
+export const salesInvoiceSettingsUpdateValidator = vine.compile(
+    vine.object({
+        validity_hours: validityHours().optional(),
+        tax_rate_bp: vine
+            .number()
+            .withoutDecimals()
+            .range([INVOICE_LIMITS.taxRateBp.min, INVOICE_LIMITS.taxRateBp.max])
+            .optional(),
+        tax_enabled: vine.boolean().optional(),
+        prices_include_tax: vine.boolean().optional(),
+        reminder_enabled: vine.boolean().optional(),
+        seller: vine
+            .object({
+                name: sellerText(200),
+                national_id: sellerText(32),
+                economic_code: sellerText(32),
+                registration_number: sellerText(20),
+                postal_code: sellerText(32),
+                address: sellerText(500),
+                phone: sellerText(20),
+                footer_note: sellerText(1000),
+                show_logo: vine.boolean().optional(),
+                stamp_media_id: id().nullable().optional(),
+                signature_media_id: id().nullable().optional(),
+            })
+            .optional(),
+    }),
+);
+export type SalesInvoiceSettingsUpdatePayload = Awaited<ReturnType<typeof salesInvoiceSettingsUpdateValidator.validate>>;

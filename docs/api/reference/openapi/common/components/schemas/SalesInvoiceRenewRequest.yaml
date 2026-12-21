@@ -1,0 +1,9 @@
+title: SalesInvoiceRenewRequest
+description: >
+    A new validity window from now (an expired document included). The link stays the same; `sms`
+    texts it again to the document's SMS recipient (else the buyer's mobile).
+type: object
+required: [validity_hours]
+properties:
+    validity_hours: { type: integer, minimum: 1, maximum: 720 }
+    sms: { type: boolean }

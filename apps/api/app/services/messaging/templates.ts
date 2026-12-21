@@ -1,6 +1,7 @@
 import { escapeHtml, layout } from "#mails/_layout";
 import type { MessageParams } from "#models/message_delivery";
 import type { MessageChannel, MessageType } from "#services/messaging/contracts";
+import { salesInvoiceReminderSms, salesInvoiceSentSms, type SalesInvoiceTextInput } from "#services/sales_invoices/share_texts";
 
 export type MessageLocale = "fa" | "en";
 
@@ -157,6 +158,22 @@ export function deliveryText(ctx: Pick<RenderContext, "locale" | "params">): str
     }).format(day);
     const digits = (value: string) => value.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]!);
     return `${label}، ساعت ${digits(from)} تا ${digits(to)}`;
+}
+
+/**
+ * The sales-invoice SMS inputs from a delivery's params (`kind`, `number`, `total`, `deadline_at`) and
+ * its secret (`link`, encrypted at rest and wiped once the row is terminal).
+ */
+function salesInvoiceText(ctx: RenderContext): SalesInvoiceTextInput {
+    return {
+        locale: ctx.locale,
+        shopName: ctx.shopName,
+        kind: p(ctx, "kind") === "invoice" ? "invoice" : "proforma",
+        number: p(ctx, "number"),
+        total: p(ctx, "total"),
+        deadlineAt: p(ctx, "deadline_at"),
+        link: ctx.secret.link ?? "",
+    };
 }
 
 /**
@@ -661,5 +678,29 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
                     (url ? button(t(ctx, "مشاهدهٔ حساب کاربری", "Go to my account"), url) : ""),
             });
         },
+    },
+    /**
+     * The document's payable link (`docs/invoices.md` §9.1). A member pressed send, so it ignores the
+     * notification toggles, and it is never held by quiet hours: the customer is often still on the
+     * phone. The link is a payable credential, so it rides the encrypted secret.
+     */
+    sales_invoice_sent: {
+        channels: ["sms"],
+        secret: true,
+        alwaysOn: true,
+        holdInQuietHours: false,
+        smsText: (ctx) => salesInvoiceSentSms(salesInvoiceText(ctx)),
+    },
+    /**
+     * The halfway reminder. Gated by the invoice settings rather than the notification toggles, and
+     * not held by quiet hours: the sweep waits them out itself, so a document paid, cancelled or
+     * expired overnight is re-checked before anything is queued (§9.3).
+     */
+    sales_invoice_reminder: {
+        channels: ["sms"],
+        secret: true,
+        alwaysOn: true,
+        holdInQuietHours: false,
+        smsText: (ctx) => salesInvoiceReminderSms(salesInvoiceText(ctx)),
     },
 };

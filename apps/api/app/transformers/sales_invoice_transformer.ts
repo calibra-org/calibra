@@ -7,6 +7,8 @@ import { snapshotVariantTerms } from "#services/order_variant_terms";
 import { buyerSnapshot, storedComputation, totalsView } from "#services/sales_invoices/document_view";
 import { displayState } from "#services/sales_invoices/invoice_rules";
 import type { SalesInvoicePaymentState } from "#services/sales_invoices/payment_state";
+import type { SalesInvoiceLastSms } from "#services/sales_invoices/sending";
+import type { SmsLength } from "#services/sales_invoices/share_texts";
 import type { SalesInvoiceWarning } from "#services/sales_invoices/warnings";
 
 /** A member as the API names them (`{ id, name }`), from `ActorDirectory`. */
@@ -26,6 +28,10 @@ export interface SalesInvoiceListExtras {
 export interface SalesInvoiceDetailExtras extends SalesInvoiceListExtras {
     lines: readonly SalesInvoiceLine[];
     warnings: readonly SalesInvoiceWarning[];
+    /** The latest SMS of the document (recipient masked), from `message_deliveries`. */
+    lastSms: SalesInvoiceLastSms | null;
+    /** The link SMS as it would go out now, with a placeholder token (`null` once paid or cancelled). */
+    smsPreview: ({ text: string; exact: boolean } & SmsLength) | null;
 }
 
 function iso(value: { toISO(): string | null } | null | undefined): string | null {
@@ -174,6 +180,8 @@ export default class SalesInvoiceTransformer extends BaseTransformer<SalesInvoic
             payment: extras.payment.payment,
             last_sent_at: iso(invoice.lastSentAt),
             cancel_reason: invoice.cancelReason,
+            last_sms: extras.lastSms,
+            sms_preview: extras.smsPreview,
         };
     }
 }

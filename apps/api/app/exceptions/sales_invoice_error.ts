@@ -30,6 +30,12 @@ export const SALES_INVOICE_ERROR_STATUS = {
     E_SALES_INVOICE_VARIATION_REQUIRED: 422,
     /** `customer_id` names no live customer of this shop. */
     E_SALES_INVOICE_CUSTOMER_NOT_FOUND: 422,
+    /** The stored link no longer decrypts (a rotated `APP_KEY`): make a new link. */
+    E_SALES_INVOICE_LINK_UNAVAILABLE: 409,
+    /** An invoice setting of the wrong shape (`field` names it). */
+    E_SALES_INVOICE_SETTINGS_INVALID: 422,
+    /** A stamp or signature that is not an image of this shop's media library. */
+    E_MEDIA_NOT_FOUND: 422,
 } as const satisfies Record<string, number> & Record<InvoiceIssueCode, number>;
 
 export type SalesInvoiceErrorCode = keyof typeof SALES_INVOICE_ERROR_STATUS;

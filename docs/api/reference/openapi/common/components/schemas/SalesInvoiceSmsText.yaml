@@ -1,0 +1,11 @@
+title: SalesInvoiceSmsText
+description: >
+    An SMS exactly as it goes out, with what it costs. Persian text is UCS-2: one part holds 70
+    characters and each part of a joined message 67; plain ASCII is GSM-7 (160 and 153).
+type: object
+required: [text, encoding, characters, parts]
+properties:
+    text: { type: string }
+    encoding: { type: string, enum: [gsm7, ucs2] }
+    characters: { type: integer, description: "Characters as the gateway counts them (UTF-16 code units for UCS-2)." }
+    parts: { type: integer, minimum: 1 }

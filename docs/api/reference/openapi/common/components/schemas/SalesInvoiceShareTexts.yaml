@@ -1,0 +1,14 @@
+title: SalesInvoiceShareTexts
+description: >
+    What the share row sends (`docs/invoices.md` §9.2), built by the API so every client says the
+    same: `message` (greeting, document, amount, deadline and link) for copy and the system share
+    sheet, the link SMS with its part count, and deep links. `whatsapp_url` targets the buyer's mobile;
+    `telegram_url` is Telegram's share page. Bale publishes no web share URL: its button copies
+    `message` and opens Bale.
+type: object
+required: [message, sms, whatsapp_url, telegram_url]
+properties:
+    message: { type: string }
+    sms: { $ref: "./SalesInvoiceSmsText.yaml" }
+    whatsapp_url: { type: string, format: uri }
+    telegram_url: { type: string, format: uri }

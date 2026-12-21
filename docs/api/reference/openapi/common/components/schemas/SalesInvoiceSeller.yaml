@@ -1,0 +1,18 @@
+title: SalesInvoiceSeller
+description: >
+    The seller block of the invoice settings (`docs/invoices.md` §6.6), printed on every document; every
+    field optional. Codes are stored with Latin digits. `stamp` and `signature` are media library images.
+type: object
+required: [name, national_id, economic_code, registration_number, postal_code, address, phone, footer_note, show_logo, stamp, signature]
+properties:
+    name: { type: [string, "null"] }
+    national_id: { type: [string, "null"], description: "شناسهٔ ملی (11 digits)." }
+    economic_code: { type: [string, "null"], description: "کد اقتصادی." }
+    registration_number: { type: [string, "null"], description: "شمارهٔ ثبت." }
+    postal_code: { type: [string, "null"], description: "کد پستی (10 digits)." }
+    address: { type: [string, "null"] }
+    phone: { type: [string, "null"] }
+    footer_note: { type: [string, "null"], description: "The document footer (terms, warranty, returns)." }
+    show_logo: { type: boolean }
+    stamp: { oneOf: [{ $ref: "../../../admin/components/schemas/AdminBrandingMedia.yaml" }, { type: "null" }] }
+    signature: { oneOf: [{ $ref: "../../../admin/components/schemas/AdminBrandingMedia.yaml" }, { type: "null" }] }

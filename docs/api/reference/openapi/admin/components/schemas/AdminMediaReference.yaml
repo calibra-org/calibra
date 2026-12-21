@@ -28,12 +28,15 @@ properties:
             - design_published
             - logo
             - favicon
+            - invoice_stamp
+            - invoice_signature
             - document
         description: >
             `featured` / `gallery` / `variation` / `download` / `description` for products; `image` for
             categories, brands and collections; `og_image` or `content_*` for pages; `cover`, `og_image` or `content_*` for blog posts;
             `cover` for blog categories; `design_draft` /
-            `design_published` for the design and its banners; `logo` / `favicon`; `document`.
+            `design_published` for the design and its banners; `logo` / `favicon`, and `invoice_stamp` /
+            `invoice_signature` (the sales invoices' stamp and signature), for branding; `document`.
     id: { type: [integer, "null"] }
     label:
         type: [string, "null"]

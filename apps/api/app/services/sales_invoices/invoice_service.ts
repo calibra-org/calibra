@@ -60,13 +60,13 @@ export const DEFAULT_UNIT = "عدد";
 export const DEFAULT_SHIPPING_TITLE = "هزینهٔ ارسال";
 
 /** Who writes: a member in the dashboard, or a member's AI app (a grant). */
-interface Writer {
+export interface Writer {
     userId: number | null;
     grant: McpRequestContext | undefined;
     actorKind: SalesInvoiceActorKind;
 }
 
-function writerOf(ctx: HttpContext): Writer {
+export function writerOf(ctx: HttpContext): Writer {
     const grant = grantOf(ctx);
     const user = ctx.auth?.user;
     return { userId: user ? Number(user.id) : null, grant, actorKind: grant ? "ai" : "member" };
@@ -528,7 +528,7 @@ async function writeLines(
 }
 
 /** Appends one history event. */
-async function writeEvent(
+export async function writeEvent(
     invoice: SalesInvoice,
     type: SalesInvoiceEventType,
     writer: Writer,
@@ -550,11 +550,12 @@ async function writeEvent(
 }
 
 /** The fields of a version snapshot event (`sent`, `updated`): the content plus the customer id. */
-function snapshotPayload(invoice: SalesInvoice, snapshot: ReturnType<typeof contentSnapshot>) {
+export function snapshotPayload(invoice: SalesInvoice, snapshot: ReturnType<typeof contentSnapshot>) {
     return { ...snapshot, customer_id: invoice.customerId === null ? null : Number(invoice.customerId) };
 }
 
-function ruleState(invoice: SalesInvoice): InvoiceRuleState {
+/** What the transition table reads of a stored document. */
+export function ruleState(invoice: SalesInvoice): InvoiceRuleState {
     return {
         status: invoice.status,
         kind: invoice.kind,
@@ -587,7 +588,7 @@ function emptyContent(kind: SalesInvoiceKind, settings: SalesInvoiceSettings): D
 }
 
 /** The audit payload of a write: ids, version, kind and total; never the buyer's phone. */
-function auditPayload(invoice: SalesInvoice, extra: Record<string, unknown> = {}) {
+export function auditPayload(invoice: SalesInvoice, extra: Record<string, unknown> = {}) {
     return {
         kind: invoice.kind,
         status: invoice.status,

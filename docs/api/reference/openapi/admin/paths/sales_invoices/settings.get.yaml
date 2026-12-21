@@ -1,0 +1,21 @@
+operationId: adminSalesInvoiceSettingsShow
+summary: The shop's invoice settings (admin)
+description: >
+    The editor's defaults, the seller block printed on documents, and whether the shop can text. Every
+    member who sells reads it (`sales_invoices.manage`); owners and admins change it.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The settings.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/SalesInvoiceSettings.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

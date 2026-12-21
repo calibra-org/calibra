@@ -1,0 +1,32 @@
+operationId: adminSalesInvoicesSend
+summary: Send or resend a sales invoice (admin)
+description: >
+    The first send of a draft needs a buyer mobile, rows, a total above zero and no unavailable product
+    row (`E_SALES_INVOICE_PHONE_REQUIRED`, `_EMPTY`, `_TOTAL_ZERO`, `_LINE_UNAVAILABLE` + `lines`). It
+    finds or creates the customer by phone, mints the link, starts the validity window and numbers a
+    direct invoice. An open document is resent (refused once expired with `E_SALES_INVOICE_NOT_SENDABLE`:
+    renew it; refused while a payment is live). With `sms` the link is texted through the shop's SMS
+    route; the link itself and the share texts are in the answer. Limited to 5 an hour per document and
+    60 an hour per member. Dashboard only.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../../common/components/schemas/SalesInvoiceSendRequest.yaml" }
+responses:
+    "200":
+        description: The sent document, its link and the SMS outcome.
+        content:
+            application/json:
+                schema: { $ref: "../../../common/components/schemas/SalesInvoiceSendResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

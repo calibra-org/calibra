@@ -1,0 +1,14 @@
+title: SalesInvoiceSmsPreview
+description: >
+    The link SMS as it would go out now (`docs/invoices.md` §6.4), for the send sheet's preview and part
+    count. The link is a placeholder of the real length (the real link is never part of a document
+    read); `exact` is false when the number is a stand-in too (a direct invoice is numbered at its
+    first send). The deadline is the current window's end, or for a draft now plus `validity_hours`.
+type: object
+required: [text, exact, encoding, characters, parts]
+properties:
+    text: { type: string }
+    exact: { type: boolean }
+    encoding: { type: string, enum: [gsm7, ucs2] }
+    characters: { type: integer }
+    parts: { type: integer, minimum: 1 }

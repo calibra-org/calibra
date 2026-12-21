@@ -1,0 +1,11 @@
+title: SalesInvoiceLink
+description: >
+    The document's payable link `<storefront origin>/i/<token>` (`docs/invoices.md` §2.5) with its
+    share texts. A credential: it is answered only by the dashboard-only send, renew, rotate and link
+    routes, never by a document read.
+type: object
+required: [url, expires_at, share]
+properties:
+    url: { type: string, format: uri }
+    expires_at: { type: [string, "null"], format: date-time }
+    share: { $ref: "./SalesInvoiceShareTexts.yaml" }

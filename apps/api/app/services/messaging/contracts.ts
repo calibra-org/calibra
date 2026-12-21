@@ -29,7 +29,9 @@ export type MessageType =
     | "return_rejected"
     | "product_back_in_stock"
     | "product_price_drop"
-    | "account_welcome";
+    | "account_welcome"
+    | "sales_invoice_sent"
+    | "sales_invoice_reminder";
 
 export const MESSAGE_TYPES: readonly MessageType[] = [
     "otp",
@@ -48,6 +50,8 @@ export const MESSAGE_TYPES: readonly MessageType[] = [
     "product_back_in_stock",
     "product_price_drop",
     "account_welcome",
+    "sales_invoice_sent",
+    "sales_invoice_reminder",
 ];
 
 export function isMessageType(value: unknown): value is MessageType {

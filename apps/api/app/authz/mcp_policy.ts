@@ -330,6 +330,7 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.sales_invoices.show": { access: "read", pii: SALES_INVOICE_ONE },
     "admin.sales_invoices.versions.show": { access: "read", pii: SALES_INVOICE_ONE },
     "admin.sales_invoices.events": { access: "read", pii: none("history; actors by display name, no customer fields") },
+    "admin.settings.sales_invoices.show": { access: "read", pii: none("shop defaults and seller identity") },
 
     /** sales invoices: sales_invoice_create_draft, sales_invoice_update_draft (drafts only) */
     "admin.sales_invoices.store": { access: "write", pii: SALES_INVOICE_WRITE_MASK },
@@ -480,7 +481,7 @@ export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap<str
     ["support_ticket_reply", ["admin.support.reply"]],
     ["sales_invoices_list", ["admin.sales_invoices.index", "admin.sales_invoices.counts"]],
     ["sales_invoice_get", ["admin.sales_invoices.show", "admin.sales_invoices.versions.show", "admin.sales_invoices.events"]],
-    ["sales_invoice_create_draft", ["admin.sales_invoices.store"]],
+    ["sales_invoice_create_draft", ["admin.sales_invoices.store", "admin.settings.sales_invoices.show"]],
     ["sales_invoice_update_draft", ["admin.sales_invoices.update"]],
 ]);
 
@@ -519,6 +520,17 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
         "deleting, copying and the buyer-phone lookup stay with a person (an identity oracle otherwise)",
         ["admin.sales_invoices.destroy", "admin.sales_invoices.duplicate", "admin.sales_invoices.customer_match"],
     ],
+    [
+        "a person sends, renews and cancels; the link is a payable credential (docs/invoices.md §5.5)",
+        [
+            "admin.sales_invoices.send",
+            "admin.sales_invoices.renew",
+            "admin.sales_invoices.rotate_link",
+            "admin.sales_invoices.cancel",
+            "admin.sales_invoices.link",
+        ],
+    ],
+    ["settings writes: the invoice defaults and the seller identity", ["admin.settings.sales_invoices.update"]],
     ["off the policy forever (§5.11): jobs_get reads export status", ["admin.exports.show"]],
     ["off the policy forever (§5.11): order exports", ["admin.orders.exports.start", "admin.orders.exports.show"]],
     [

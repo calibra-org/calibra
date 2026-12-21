@@ -1,0 +1,17 @@
+title: SalesInvoiceLastSms
+description: >
+    The document's latest SMS (the link or the reminder) from the messaging ledger, for the delivery
+    status «در صف → ارسال شد → تحویل شد / ناموفق». The recipient is masked.
+type: object
+required: [id, type, status, recipient, error_code, scheduled_for, sent_at, delivered_at, failed_at, created_at]
+properties:
+    id: { type: integer }
+    type: { type: string, enum: [sales_invoice_sent, sales_invoice_reminder] }
+    status: { type: string, enum: [queued, sent, delivered, failed, suppressed] }
+    recipient: { type: string, examples: ["0912****567"] }
+    error_code: { type: [string, "null"] }
+    scheduled_for: { type: [string, "null"], format: date-time }
+    sent_at: { type: [string, "null"], format: date-time }
+    delivered_at: { type: [string, "null"], format: date-time }
+    failed_at: { type: [string, "null"], format: date-time }
+    created_at: { type: [string, "null"], format: date-time }

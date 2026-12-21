@@ -1,0 +1,22 @@
+operationId: adminSalesInvoicesRotateLink
+summary: Make a new link for a sales invoice (admin)
+description: >
+    For a link that went to the wrong person: a new link replaces it and the old one answers 404 from
+    now on. Nothing is texted. Refused for a draft (`E_SALES_INVOICE_NOT_OPEN`), a paid or cancelled
+    document (`_LOCKED`) and while a payment is live. Dashboard only.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The document and its new link.
+        content:
+            application/json:
+                schema: { $ref: "../../../common/components/schemas/SalesInvoiceSendResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

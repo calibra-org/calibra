@@ -448,7 +448,10 @@
             "E_SALES_INVOICE_PHONE_INVALID": "شمارهٔ موبایل معتبر نیست.",
             "E_SALES_INVOICE_PRODUCT_NOT_FOUND": "این کالا در فروشگاه پیدا نشد.",
             "E_SALES_INVOICE_VARIATION_REQUIRED": "تنوع این کالا را انتخاب کنید.",
-            "E_SALES_INVOICE_CUSTOMER_NOT_FOUND": "مشتری پیدا نشد."
+            "E_SALES_INVOICE_CUSTOMER_NOT_FOUND": "مشتری پیدا نشد.",
+            "E_SALES_INVOICE_LINK_UNAVAILABLE": "لینک این سند دیگر قابل نمایش نیست؛ لینک جدید بسازید.",
+            "E_SALES_INVOICE_SETTINGS_INVALID": "مقدار واردشده برای این تنظیم معتبر نیست.",
+            "E_MEDIA_NOT_FOUND": "تصویر در کتابخانهٔ رسانهٔ فروشگاه پیدا نشد."
         }
     },
     "order": {

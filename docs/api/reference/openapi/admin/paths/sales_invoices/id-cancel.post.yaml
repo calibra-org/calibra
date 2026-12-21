@@ -1,0 +1,32 @@
+operationId: adminSalesInvoicesCancel
+summary: Cancel a sales invoice (admin)
+description: >
+    Withdraws an open document; its link stays and tells the customer «لغو شد». A draft is deleted
+    instead (`E_SALES_INVOICE_NOT_OPEN`); a paid or cancelled document is `_LOCKED`; refused while a
+    payment is live. Dashboard only.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: false
+    content:
+        application/json:
+            schema: { $ref: "../../../common/components/schemas/SalesInvoiceCancelRequest.yaml" }
+responses:
+    "200":
+        description: The cancelled document.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/SalesInvoice.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

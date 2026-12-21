@@ -1,0 +1,25 @@
+operationId: adminSalesInvoicesLink
+summary: A sales invoice's link and share texts (admin)
+description: >
+    The payable link again, for «کپی لینک» and the share row. 404 before the first send (a draft has no
+    link); 409 `E_SALES_INVOICE_LINK_UNAVAILABLE` when the stored link can no longer be shown (make a
+    new link; the customer's link keeps working). Never cached. Dashboard only.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The link.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/SalesInvoiceLink.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
