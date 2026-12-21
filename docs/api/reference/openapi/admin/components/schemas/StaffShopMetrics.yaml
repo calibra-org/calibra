@@ -1,0 +1,23 @@
+title: StaffShopMetrics
+description: >
+    A shop's headline numbers for the shop list. Days are shop days (Asia/Tehran); the window is
+    `meta.days` days ending today. Definitions match the dashboard: placed orders exclude drafts,
+    failed payments and staff-placed orders; revenue is the paid statuses. A field is `null` when the
+    member's role cannot read it in that shop: sales need `analytics.view`, orders and returns
+    `orders.manage`, reviews `catalog.manage`. Money is BASE minor units (Rial).
+type: object
+properties:
+    orders_today: { type: [integer, "null"], minimum: 0 }
+    orders_30d: { type: [integer, "null"], minimum: 0 }
+    revenue_today: { type: [integer, "null"], minimum: 0 }
+    revenue_30d: { type: [integer, "null"], minimum: 0 }
+    revenue_series:
+        type: [array, "null"]
+        description: Paid revenue per shop day, oldest first, `meta.days` entries.
+        items: { type: integer, minimum: 0 }
+    awaiting_shipment: { type: [integer, "null"], minimum: 0, description: Paid orders not yet completed. }
+    overdue: { type: [integer, "null"], minimum: 0, description: "Of those, paid more than 48 hours ago." }
+    pending_reviews: { type: [integer, "null"], minimum: 0, description: Product reviews waiting for moderation. }
+    open_returns: { type: [integer, "null"], minimum: 0, description: Return requests waiting for a decision. }
+required:
+    [orders_today, orders_30d, revenue_today, revenue_30d, revenue_series, awaiting_shipment, overdue, pending_reviews, open_returns]

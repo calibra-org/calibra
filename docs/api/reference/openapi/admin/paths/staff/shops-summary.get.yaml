@@ -1,0 +1,29 @@
+operationId: staffShopsSummary
+summary: My shops at a glance
+description: >
+    Every shop of the signed-in account (the same set and order as `GET /staff/me`) with its address,
+    maintenance flag, plan, subscription, last team activity, display currency and headline numbers.
+    Each number is `null` where the member's role cannot read it in that shop. Cached a minute per
+    account; membership changes refresh it. Under a console impersonation token only the pinned shop
+    is listed.
+tags: [Staff]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The shops.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data: { type: array, items: { $ref: "../../components/schemas/StaffShopSummary.yaml" } }
+                        meta:
+                            type: object
+                            required: [generated_at, timezone, days]
+                            properties:
+                                generated_at: { type: string, format: date-time }
+                                timezone: { type: string }
+                                days: { type: integer, minimum: 1, description: Length of the `*_30d` window and the series. }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }

@@ -1,0 +1,52 @@
+title: StaffShopSummary
+description: One shop of the signed-in account with the detail the shop list shows.
+type: object
+properties:
+    shop_id: { type: integer }
+    slug: { type: string }
+    role: { type: string, enum: [owner, admin, staff] }
+    storefront_url: { type: string, format: uri, description: The origin shoppers open (a live custom domain first). }
+    address: { type: string, description: "`storefront_url` without the scheme." }
+    has_custom_domain: { type: boolean }
+    maintenance: { type: boolean, description: The storefront shows a maintenance page. }
+    plan:
+        type: [object, "null"]
+        properties:
+            key: { type: string }
+            name: { type: string }
+        required: [key, name]
+    subscription:
+        type: [object, "null"]
+        properties:
+            status: { type: string, description: "`trialing`, `active`, `past_due` or `canceled`." }
+            trial_ends_at: { type: [string, "null"], format: date-time }
+            current_period_end: { type: [string, "null"], format: date-time }
+        required: [status, trial_ends_at, current_period_end]
+    last_activity_at:
+        type: [string, "null"]
+        format: date-time
+        description: The last time anyone on the team used this shop's dashboard.
+    brand:
+        type: object
+        description: The storefront's branding. Colours are CSS colour strings (hex or a colour function); anything else is `null`.
+        properties:
+            name: { type: [string, "null"], description: The storefront's public name. }
+            tagline: { type: [string, "null"] }
+            accent: { type: [string, "null"] }
+            accent_foreground: { type: [string, "null"] }
+        required: [name, tagline, accent, accent_foreground]
+    currency:
+        type: object
+        description: The display currency; divide BASE minor amounts by `base_ratio` for its major unit.
+        properties:
+            code: { type: string }
+            symbol: { type: string }
+            base_ratio: { type: integer, minimum: 1 }
+        required: [code, symbol, base_ratio]
+    metrics:
+        description: "`null` for a suspended shop."
+        oneOf:
+            - $ref: "./StaffShopMetrics.yaml"
+            - type: "null"
+required:
+    [shop_id, slug, role, storefront_url, address, has_custom_domain, maintenance, plan, subscription, last_activity_at, brand, currency, metrics]
