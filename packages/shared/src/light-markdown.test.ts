@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+
+import { lightMarkdownLinks, lightMarkdownToText, parseInline, parseLightMarkdown, safeHref } from "./light-markdown";
+
+describe("parseLightMarkdown: blocks", () => {
+    it("returns nothing for blank input", () => {
+        expect(parseLightMarkdown("")).toEqual([]);
+        expect(parseLightMarkdown("  \n\n \t\n")).toEqual([]);
+    });
+
+    it("splits paragraphs on blank lines and keeps single newlines as breaks", () => {
+        expect(parseLightMarkdown("سلام\nخط دوم\n\nبند بعدی")).toEqual([
+            { type: "paragraph", children: [{ type: "text", text: "سلام" }, { type: "break" }, { type: "text", text: "خط دوم" }] },
+            { type: "paragraph", children: [{ type: "text", text: "بند بعدی" }] },
+        ]);
+    });
+
+    it("reads bullet lists with -, * and •", () => {
+        for (const marker of ["-", "*", "•"]) {
+            expect(parseLightMarkdown(`${marker} یک\n${marker} دو`)).toEqual([
+                {
+                    type: "list",
+                    ordered: false,
+                    start: 1,
+                    items: [[{ type: "text", text: "یک" }], [{ type: "text", text: "دو" }]],
+                },
+            ]);
+        }
+    });
+
+    it("reads numbered lists, Persian digits and the start number included", () => {
+        expect(parseLightMarkdown("۳. سوم\n۴) چهارم")).toEqual([
+            {
+                type: "list",
+                ordered: true,
+                start: 3,
+                items: [[{ type: "text", text: "سوم" }], [{ type: "text", text: "چهارم" }]],
+            },
+        ]);
+    });
+
+    it("starts a new list when the kind changes and ends a list at a plain line", () => {
+        const blocks = parseLightMarkdown("- a\n1. b\nplain");
+        expect(blocks.map((b) => b.type)).toEqual(["list", "list", "paragraph"]);
+    });
+
+    it("keeps an indented line inside the current list item", () => {
+        expect(parseLightMarkdown("- first\n  more")).toEqual([
+            {
+                type: "list",
+                ordered: false,
+                start: 1,
+                items: [[{ type: "text", text: "first" }, { type: "break" }, { type: "text", text: "more" }]],
+            },
+        ]);
+    });
+
+    it("reads fenced code literally, with its language", () => {
+        expect(parseLightMarkdown('```json\n{ "a": **1** }\nhttps://x.ir\n```')).toEqual([
+            { type: "code_block", lang: "json", text: '{ "a": **1** }\nhttps://x.ir' },
+        ]);
+    });
+
+    it("treats an unclosed fence as text", () => {
+        expect(parseLightMarkdown("```\ncode")).toEqual([
+            { type: "paragraph", children: [{ type: "text", text: "```" }, { type: "break" }, { type: "text", text: "code" }] },
+        ]);
+    });
+
+    it("never recognises HTML", () => {
+        expect(parseLightMarkdown("<b>x</b><script>alert(1)</script>")).toEqual([
+            { type: "paragraph", children: [{ type: "text", text: "<b>x</b><script>alert(1)</script>" }] },
+        ]);
+    });
+
+    it("drops control characters and normalises CRLF", () => {
+        expect(parseLightMarkdown("a\u0000b\r\nc")).toEqual([
+            { type: "paragraph", children: [{ type: "text", text: "ab" }, { type: "break" }, { type: "text", text: "c" }] },
+        ]);
+    });
+});
+
+describe("parseInline", () => {
+    it("reads bold", () => {
+        expect(parseInline("این **مهم** است")).toEqual([
+            { type: "text", text: "این " },
+            { type: "strong", children: [{ type: "text", text: "مهم" }] },
+            { type: "text", text: " است" },
+        ]);
+    });
+
+    it("leaves unbalanced or empty bold markers as text", () => {
+        expect(parseInline("a ** b")).toEqual([{ type: "text", text: "a ** b" }]);
+        expect(parseInline("****")).toEqual([{ type: "text", text: "****" }]);
+        expect(parseInline("** spaced **")).toEqual([{ type: "text", text: "** spaced **" }]);
+    });
+
+    it("reads code spans literally", () => {
+        expect(parseInline("run `**not bold** https://a.ir` now")).toEqual([
+            { type: "text", text: "run " },
+            { type: "code", text: "**not bold** https://a.ir" },
+            { type: "text", text: " now" },
+        ]);
+    });
+
+    it("autolinks http(s) URLs and trims sentence punctuation", () => {
+        expect(parseInline("ببینید https://raayti.com/help.")).toEqual([
+            { type: "text", text: "ببینید " },
+            { type: "link", href: "https://raayti.com/help", text: "https://raayti.com/help" },
+            { type: "text", text: "." },
+        ]);
+        expect(parseInline("(see https://a.ir/x_(y))")).toEqual([
+            { type: "text", text: "(see " },
+            { type: "link", href: "https://a.ir/x_(y)", text: "https://a.ir/x_(y)" },
+            { type: "text", text: ")" },
+        ]);
+    });
+
+    it("links inside bold", () => {
+        expect(parseInline("**https://a.ir**")).toEqual([
+            { type: "strong", children: [{ type: "link", href: "https://a.ir/", text: "https://a.ir" }] },
+        ]);
+    });
+
+    it("never links other schemes or a URL glued to a word", () => {
+        expect(parseInline("javascript:alert(1) data:text/html,x ftp://a.ir xhttps://a.ir")).toEqual([
+            { type: "text", text: "javascript:alert(1) data:text/html,x ftp://a.ir xhttps://a.ir" },
+        ]);
+        expect(parseInline("https://")).toEqual([{ type: "text", text: "https://" }]);
+    });
+});
+
+describe("safeHref", () => {
+    it("accepts http(s) only and canonicalises", () => {
+        expect(safeHref("https://a.ir/پ")).toBe("https://a.ir/%D9%BE");
+        expect(safeHref("HTTP://A.IR")).toBe("http://a.ir/");
+        expect(safeHref("javascript:alert(1)")).toBeNull();
+        expect(safeHref("not a url")).toBeNull();
+    });
+});
+
+describe("lightMarkdownToText / lightMarkdownLinks", () => {
+    it("strips markers and keeps list structure", () => {
+        expect(lightMarkdownToText("**سلام** `x`\n\n- a\n- b\n\n```\ncode\n```")).toBe("سلام x\n\n- a\n- b\n\ncode");
+        expect(lightMarkdownToText("2. two\n3. three")).toBe("2. two\n3. three");
+    });
+
+    it("lists every link in order", () => {
+        expect(lightMarkdownLinks("https://a.ir and **https://b.ir**\n- https://c.ir\n```\nhttps://d.ir\n```")).toEqual([
+            "https://a.ir/",
+            "https://b.ir/",
+            "https://c.ir/",
+        ]);
+    });
+});
