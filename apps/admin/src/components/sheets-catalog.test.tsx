@@ -66,7 +66,6 @@ vi.mock("#/views/posts/editor/versions-sheet", () => ({ PostVersionsSheet: stub(
 vi.mock("#/views/posts/categories/category-sheet", () => ({ PostCategorySheet: stub() }));
 vi.mock("#/views/posts/tags/tag-sheet", () => ({ PostTagSheet: stub() }));
 vi.mock("#/views/posts/comments/comment-sheet", () => ({ PostCommentSheet: stub() }));
-vi.mock("#/views/support/new/new-ticket-sheet", () => ({ NewTicketSheet: stub() }));
 
 let container: HTMLDivElement | null = null;
 let root: Root | null = null;

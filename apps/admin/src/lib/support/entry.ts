@@ -1,12 +1,9 @@
 /**
- * What an entry point hands the global «تیکت جدید» sheet (`docs/support.md` §2 "Entry points"): the
- * topic to preselect, a record to link, and the request id of a failed call to report. Carried in
- * the sheet's `?sheets=support.new~…` handle, so the sheet survives a reload and a shared link opens
- * it the same way. Pure: the codec only emits characters the sheet stack can carry raw
- * (`[A-Za-z0-9_.:-]`).
- *
- * Handle grammar: `new`, then `.`-separated parts: `t-<topic>`, `r-<kind>-<id>`, `q-<request id>`.
- * `new.t-payments.r-order-12` opens a payments ticket linked to order 12.
+ * What an entry point hands the «تیکت جدید» page (`/support/new`, `docs/support.md` §2 "Entry
+ * points"): the topic to preselect, a record to link, the request id of a failed call to report, and
+ * the page the member came from (the ticket's `page` context, and where «انصراف» goes back to).
+ * Carried in the page's query (`?topic=payments&ref=order-12&request=req-1&from=/orders/12`), so a
+ * reload or a shared link opens the same form. Pure: the codec drops anything it cannot validate.
  */
 
 export const SUPPORT_REF_KINDS = ["order", "product", "customer", "payment", "domain", "page", "return"] as const;
@@ -34,36 +31,51 @@ export function isSupportRefKind(value: string): value is SupportRefKind {
     return (SUPPORT_REF_KINDS as readonly string[]).includes(value);
 }
 
-/** The sheet handle for an entry; drops anything the grammar cannot carry. */
-export function serializeSupportEntry(entry: SupportEntry): string {
-    const parts = ["new"];
-    if (entry.topic !== undefined && TOPIC.test(entry.topic)) parts.push(`t-${entry.topic}`);
+/** The query a search-params reader exposes (`URLSearchParams`, Next's `ReadonlyURLSearchParams`). */
+export interface SearchReader {
+    get(name: string): string | null;
+}
+
+/** A shop-relative path the member can be sent back to: no host, no `//`, no query, at most 200 characters. */
+const FROM = /^\/(?!\/)[A-Za-z0-9/_.~%-]{0,199}$/;
+
+/** The `/support/new` query for an entry and the page it was opened from; drops what it cannot carry. */
+export function newTicketSearch(entry: SupportEntry, from?: string | null): Record<string, string> {
+    const search: Record<string, string> = {};
+    if (entry.topic !== undefined && TOPIC.test(entry.topic)) search.topic = entry.topic;
     if (entry.ref !== undefined && isSupportRefKind(entry.ref.kind) && ID.test(String(entry.ref.id))) {
-        parts.push(`r-${entry.ref.kind}-${entry.ref.id}`);
+        search.ref = `${entry.ref.kind}-${entry.ref.id}`;
     }
     if (entry.requestId !== undefined) {
         const cleaned = entry.requestId.replace(/[^A-Za-z0-9-]/g, "").slice(0, 80);
-        if (cleaned.length > 0) parts.push(`q-${cleaned}`);
+        if (cleaned.length > 0) search.request = cleaned;
     }
-    return parts.join(".");
+    const path = from?.split(/[?#]/)[0];
+    if (path !== undefined && FROM.test(path) && !isNewTicketPath(path)) search.from = path;
+    return search;
 }
 
-/** The entry a handle names, or `null` for a handle that is not a support entry at all. */
-export function parseSupportEntry(handle: string): SupportEntry | null {
-    const [head, ...parts] = handle.split(".");
-    if (head !== "new") return null;
+/** The entry and origin page `/support/new` was opened with. */
+export function parseNewTicketSearch(search: SearchReader | null): { entry: SupportEntry; from: string | null } {
     const entry: SupportEntry = {};
-    for (const part of parts) {
-        const value = part.slice(2);
-        if (part.startsWith("t-") && TOPIC.test(value)) entry.topic = value;
-        else if (part.startsWith("r-")) {
-            const dash = value.lastIndexOf("-");
-            const kind = value.slice(0, dash);
-            const id = value.slice(dash + 1);
-            if (dash > 0 && isSupportRefKind(kind) && ID.test(id)) entry.ref = { kind, id: Number(id) };
-        } else if (part.startsWith("q-") && REQUEST_ID.test(value)) entry.requestId = value;
+    const topic = search?.get("topic");
+    if (topic && TOPIC.test(topic)) entry.topic = topic;
+    const ref = search?.get("ref");
+    if (ref) {
+        const dash = ref.lastIndexOf("-");
+        const kind = ref.slice(0, dash);
+        const id = ref.slice(dash + 1);
+        if (dash > 0 && isSupportRefKind(kind) && ID.test(id)) entry.ref = { kind, id: Number(id) };
     }
-    return entry;
+    const request = search?.get("request");
+    if (request && REQUEST_ID.test(request)) entry.requestId = request;
+    const from = search?.get("from");
+    return { entry, from: from && FROM.test(from) && !isNewTicketPath(from) ? from : null };
+}
+
+/** Whether a shop-relative path is the new-ticket page itself (never an origin to return to). */
+export function isNewTicketPath(path: string): boolean {
+    return /^\/support\/new(?:\/|$)/.test(path);
 }
 
 /** Record pages whose path names one record (`/orders/12`): the ref «گزارش مشکل در این صفحه» links. */

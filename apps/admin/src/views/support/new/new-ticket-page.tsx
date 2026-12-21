@@ -2,18 +2,21 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, IconButton } from "#/components/ui/button";
+import { PageHeader } from "#/components/PageHeader";
+import { LeaveGuardBoundary, useLeaveGuardController } from "#/components/record/leave-guard";
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
+import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Kbd } from "#/components/ui/kbd";
-import { SheetTitle } from "#/components/ui/sheet";
 import { Spinner } from "#/components/ui/spinner";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { AlertTriangle, Camera, Clock, List, Paperclip, PenLine, X } from "#/icons";
-import { usePathname } from "#/lib/i18n/navigation";
+import { AlertTriangle, Camera, Clock, List, Paperclip, PenLine } from "#/icons";
+import { usePathname, useRouter } from "#/lib/i18n/navigation";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import { recentFailedRequests } from "#/lib/queries/query-errors";
 import {
@@ -27,14 +30,13 @@ import {
     useSupportMeta,
     useSupportSuggest,
 } from "#/lib/queries/support";
-import { SheetBackButton, SheetLoading, useCloseSheet } from "#/lib/sheets";
-import { SheetGuard } from "#/lib/sheets/guard";
+import { routes } from "#/lib/routes";
 import { useShop, useShopSlug } from "#/lib/shop/shop-context";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { DEFAULT_ATTACHMENT_LIMITS } from "#/lib/support/attachments";
 import { captureContext, type ContextKey, type SupportContext, withoutContextKey } from "#/lib/support/context";
 import { clearSupportDraft, readSupportDraft, writeSupportDraft } from "#/lib/support/draft";
-import type { SupportEntry } from "#/lib/support/entry";
+import { parseNewTicketSearch, type SupportEntry } from "#/lib/support/entry";
 import { deriveSubject } from "#/lib/support/subject";
 import { cn } from "#/lib/utils";
 
@@ -45,7 +47,6 @@ import { SideRail } from "../parts/side-rail";
 import { ImpactCards, TopicChips, TopicFields, TopicSourceHint } from "../parts/start-fields";
 import { useMomentText } from "../reply-by";
 
-import { newTicketSheet } from "./new-ticket-sheet-definition";
 import { NewTicketSuccess } from "./new-ticket-success";
 
 /** Impact → the priority it starts at, to pick the default card from a topic's default priority. */
@@ -60,34 +61,36 @@ const PRIORITY_IMPACT: Record<string, SupportImpact> = {
 const SUGGEST_DEBOUNCE_MS = 450;
 
 /**
- * The global «تیکت جدید» sheet (`docs/support.md` §2 "Start flow: one sheet, one screen, no
- * wizard"). Describe first; the topic is guessed live from the text and the page and confirmed with
+ * The «تیکت جدید» page (`/support/new`, `docs/support.md` §2 "Start flow: one page, one screen, no
+ * wizard"). Every entry point opens it with the topic, record, failed request and the page the member
+ * came from in the query (`#/lib/support/entry`); «انصراف» and the back arrow return there. Describe first; the topic is guessed live from the text and the page and confirmed with
  * one tap; the impact cards replace a priority field; the side rail offers help and catches
  * duplicates without ever blocking «ارسال». The draft autosaves per shop, unsent text is guarded,
  * and a sent ticket shows its number, the reply-by promise and a short undo window in place.
  */
-export function NewTicketSheet(): ReactNode {
-    const entry = newTicketSheet.useParams();
+export function NewTicketPage(): ReactNode {
+    const searchParams = useSearchParams();
+    const { entry, from } = useMemo(() => parseNewTicketSearch(searchParams), [searchParams]);
     const meta = useSupportMeta();
     if (meta.data === undefined) {
         if (meta.isError) {
             return (
-                <SheetShellError
+                <LoadError
                     onRetry={() => {
                         void meta.refetch();
                     }}
                 />
             );
         }
-        return <SheetLoading />;
+        return <RecordPageSkeleton archetype="split" mainCards={3} asideCards={2} />;
     }
-    return <NewTicketForm entry={entry ?? {}} />;
+    return <NewTicketForm entry={entry} from={from} />;
 }
 
-function SheetShellError({ onRetry }: { onRetry: () => void }) {
+function LoadError({ onRetry }: { onRetry: () => void }) {
     const t = useTranslations("Support.new");
     return (
-        <div className="grid h-full place-items-center p-6 text-center">
+        <div className="grid min-h-80 place-items-center p-6 text-center">
             <div className="flex flex-col items-center gap-3">
                 <AlertTriangle className="size-5 text-danger" aria-hidden="true" />
                 <p className="text-ui">{t("loadFailed")}</p>
@@ -99,14 +102,17 @@ function SheetShellError({ onRetry }: { onRetry: () => void }) {
     );
 }
 
-function NewTicketForm({ entry }: { entry: SupportEntry }) {
+function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | null }) {
     const t = useTranslations("Support.new");
     const locale = useLocale() as Locale;
     const shop = useShopSlug();
     const { membership, planName } = useShop();
     const shopInfo = useShopInfo();
+    const router = useRouter();
+    /** The page the member reported from: the ticket's `page` context and where leaving goes back to. */
     const pathname = usePathname();
-    const close = useCloseSheet();
+    const origin = from ?? pathname;
+    const backHref = from ?? routes.support.list.generate();
     const meta = useSupportMeta().data!;
     const moment = useMomentText();
 
@@ -127,7 +133,7 @@ function NewTicketForm({ entry }: { entry: SupportEntry }) {
     const [savedAt, setSavedAt] = useState<string | null>(draft?.savedAt ?? null);
     const [context, setContext] = useState<SupportContext>(() =>
         captureContext({
-            page: pathname,
+            page: from,
             role: membership.role,
             plan: planName ?? null,
             userAgent: typeof navigator === "undefined" ? null : navigator.userAgent,
@@ -140,7 +146,7 @@ function NewTicketForm({ entry }: { entry: SupportEntry }) {
     );
 
     const prefilledLabel = useRefLabel(entry.ref ?? null);
-    /** The prefilled record's name arrives after the sheet opens; it is read in, never copied into state. */
+    /** The prefilled record's name arrives after the page opens; it is read in, never copied into state. */
     const shownRefs = refs.map((ref) =>
         ref.label === null && entry.ref !== undefined && ref.kind === entry.ref.kind && ref.id === entry.ref.id
             ? { ...ref, label: prefilledLabel }
@@ -166,9 +172,9 @@ function NewTicketForm({ entry }: { entry: SupportEntry }) {
             q: typed ? settled : "",
             category: chosenTopic,
             ref: refs[0] ? { kind: refs[0].kind, id: refs[0].id } : null,
-            route: pathname,
+            route: origin,
         },
-        sent === null && (typed || refs.length > 0 || pathname !== "/"),
+        sent === null && (typed || refs.length > 0 || from !== null),
     );
 
     const inferred = suggest.data?.inferred_category ?? null;
@@ -193,6 +199,12 @@ function NewTicketForm({ entry }: { entry: SupportEntry }) {
         }, 600);
         return () => clearTimeout(timer);
     }, [body, subject, editingSubject, chosenTopic, impact, shop, sent]);
+
+    const guard = useLeaveGuardController(sent === null && (body.trim().length > 0 || queue.items.length > 0));
+    /** «انصراف» and the back arrow: asks first while there is unsent text or files. */
+    const close = () => guard.leave(() => router.push(backHref as never));
+    /** After a send, a deflection or an undo: nothing is left to lose. */
+    const leaveNow = () => router.push(backHref as never);
 
     const create = useCreateSupportTicket();
     const addTo = useAddToSupportTicket();
@@ -268,7 +280,7 @@ function NewTicketForm({ entry }: { entry: SupportEntry }) {
             .catch(() => undefined);
         clearSupportDraft(shop);
         toast.add({ title: t("deflected"), timeout: 3000, data: { tone: "success" } });
-        void close({ discard: true });
+        leaveNow();
     };
 
     /** ⌘/Ctrl+Enter sends from the description or the subject. */
@@ -280,7 +292,7 @@ function NewTicketForm({ entry }: { entry: SupportEntry }) {
     };
 
     if (sent !== null) {
-        return <NewTicketSuccess ticket={sent} added={sent.messages.length > 1} onClose={() => void close({ discard: true })} />;
+        return <NewTicketSuccess ticket={sent} added={sent.messages.length > 1} onClose={leaveNow} />;
     }
 
     const removeContext = (key: ContextKey) => setContext((current) => withoutContextKey(current, key));
@@ -289,21 +301,11 @@ function NewTicketForm({ entry }: { entry: SupportEntry }) {
     const offHours = !meta.hours.open_now && effectiveImpact !== "shop_down";
 
     return (
-        <SheetGuard when={body.trim().length > 0 || queue.items.length > 0}>
-            <div className="flex h-full min-h-0 flex-col">
-                <header className="flex shrink-0 items-center gap-2 border-border border-b px-4 py-3">
-                    <SheetBackButton />
-                    <div className="flex min-w-0 flex-1 flex-col">
-                        <SheetTitle className="truncate font-semibold text-body">{t("title")}</SheetTitle>
-                        <p className="truncate text-meta text-muted-foreground">{t("subtitle")}</p>
-                    </div>
-                    <IconButton variant="ghost" size="sm" aria-label={t("close")} onClick={() => void close()}>
-                        <X className="size-4" aria-hidden="true" />
-                    </IconButton>
-                </header>
-
-                <div className="min-h-0 flex-1 overflow-y-auto">
-                    <div className="grid gap-5 p-4 md:grid-cols-[minmax(0,1fr)_17.5rem] md:gap-6 md:p-5">
+        <LeaveGuardBoundary guard={guard}>
+            <section className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+                <PageHeader title={t("title")} subtitle={t("subtitle")} back={{ href: backHref, label: t("close") }} />
+                <div>
+                    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_19rem] md:gap-6">
                         <div className="flex min-w-0 flex-col gap-4">
                             {incident ? (
                                 <section className="flex flex-col gap-2 rounded-lg border border-warning-border bg-warning-subtle px-3 py-2.5">
@@ -377,7 +379,7 @@ function NewTicketForm({ entry }: { entry: SupportEntry }) {
                                         id="support-new-body"
                                         value={body}
                                         rows={7}
-                                        // oxlint-disable-next-line jsx-a11y/no-autofocus -- describe-first: the sheet opens to write the problem, so the description takes focus
+                                        // oxlint-disable-next-line jsx-a11y/no-autofocus -- describe-first: the page opens to write the problem, so the description takes focus
                                         autoFocus
                                         maxLength={meta.limits.body_max ?? 10_000}
                                         placeholder={t("body.placeholder")}
@@ -487,7 +489,7 @@ function NewTicketForm({ entry }: { entry: SupportEntry }) {
                         </div>
 
                         <div className="hidden md:block">
-                            <div className="sticky top-0 flex flex-col gap-3">
+                            <div className="sticky top-4 flex flex-col gap-3">
                                 <SideRail
                                     suggest={suggest.data}
                                     loading={suggest.isFetching}
@@ -502,7 +504,8 @@ function NewTicketForm({ entry }: { entry: SupportEntry }) {
                     </div>
                 </div>
 
-                <footer className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-border border-t bg-card px-4 py-3">
+                {/** Sticks to the foot of the scrolling page, so «ارسال» is always in reach. */}
+                <footer className="sticky -bottom-4 z-10 -mx-1 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-card px-4 py-3 md:-bottom-5">
                     <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
                         {error ? (
                             <p role="alert" className="flex items-center gap-1.5 text-danger text-meta">
@@ -542,8 +545,8 @@ function NewTicketForm({ entry }: { entry: SupportEntry }) {
                         </Button>
                     </div>
                 </footer>
-            </div>
-        </SheetGuard>
+            </section>
+        </LeaveGuardBoundary>
     );
 }
 

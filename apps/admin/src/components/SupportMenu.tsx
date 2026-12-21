@@ -14,7 +14,7 @@ import { routes } from "#/lib/routes";
 import { refFromPath } from "#/lib/support/entry";
 import { registerSupportReporter } from "#/lib/support/report";
 import { cn } from "#/lib/utils";
-import { newTicketSheet } from "#/views/support/new/new-ticket-sheet-definition";
+import { useOpenNewTicket } from "#/views/support/new/use-open-new-ticket";
 import { HoursCard } from "#/views/support/parts/hours-card";
 
 /**
@@ -30,7 +30,7 @@ export function SupportMenu() {
     const counts = useSupportCounts({ staleTime: 60_000 });
     const meta = useSupportMeta({ enabled: open });
     const recent = useRecentSupportTickets(open);
-    const openNew = newTicketSheet.useOpen();
+    const openNew = useOpenNewTicket();
     const waiting = counts.data?.awaiting_you ?? 0;
     const incident = meta.data?.incidents[0] ?? null;
 
@@ -122,18 +122,18 @@ export function SupportMenu() {
 
 /**
  * Lets an error toast offer «گزارش به پشتیبانی» (`#/lib/support/report`): registers, for as long as
- * the shop shell is mounted, how to open the new-ticket sheet with the failed call's request id and
+ * the shop shell is mounted, how to open the new-ticket page with the failed call's request id and
  * the page's record.
  */
 export function SupportReporterBridge() {
     const t = useTranslations("Support.shell");
-    const openNew = newTicketSheet.useOpen();
+    const openNew = useOpenNewTicket();
     const pathname = usePathname();
     useEffect(() => {
         registerSupportReporter({
             label: t("reportToast"),
             open: (requestId) => openNew({ requestId: requestId ?? undefined, ref: refFromPath(pathname) }),
-            openEntry: (entry) => openNew(entry, { mode: "push" }),
+            openEntry: (entry) => openNew(entry),
         });
         return () => registerSupportReporter(null);
     }, [t, openNew, pathname]);

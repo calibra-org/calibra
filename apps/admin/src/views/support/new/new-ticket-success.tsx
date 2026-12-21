@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { Button } from "#/components/ui/button";
-import { SheetTitle } from "#/components/ui/sheet";
 import { Spinner } from "#/components/ui/spinner";
 import { toast } from "#/components/ui/toast";
 import { CheckCircle2, Undo2 } from "#/icons";
@@ -17,7 +16,7 @@ import { routes } from "#/lib/routes";
 import { useMomentText } from "../reply-by";
 
 /**
- * The sent state, in the same sheet (`docs/support.md` §2 step 12): the ticket number, the reply-by
+ * The sent state, in place on the «تیکت جدید» page (`docs/support.md` §2 step 12): the ticket number, the reply-by
  * promise, three lines on what happens next, «مشاهدهٔ تیکت», and «لغو ارسال» for the few seconds
  * before the team is told (`can.cancel_until`). After «افزودن به آن» it says the message joined
  * the existing ticket instead.
@@ -46,7 +45,6 @@ export function NewTicketSuccess({
     }, [undoUntil]);
 
     const number = formatOrderNumber(ticket.number, locale);
-    /** A page navigation drops the `?sheets=` stack by itself; closing first would race the push with a history step. */
     const open = () => router.push(routes.support.detail.generate({ id: ticket.id }) as never);
     const undo = async () => {
         try {
@@ -59,15 +57,13 @@ export function NewTicketSuccess({
     };
 
     return (
-        <div className="flex h-full flex-col">
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-6 text-center">
+        <section className="mx-auto flex w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-border bg-card">
+            <div className="flex flex-col items-center justify-center gap-5 px-6 py-10 text-center">
                 <span className="grid size-12 place-items-center rounded-full bg-success-subtle">
                     <CheckCircle2 className="size-6 text-success" aria-hidden="true" />
                 </span>
                 <div className="flex flex-col gap-1.5">
-                    <SheetTitle className="font-semibold text-page">
-                        {added ? t("addedTitle", { number }) : t("title", { number })}
-                    </SheetTitle>
+                    <h1 className="font-semibold text-page">{added ? t("addedTitle", { number }) : t("title", { number })}</h1>
                     <p className="text-body text-muted-foreground">
                         {ticket.expected_reply_at ? t("promise", { when: moment(ticket.expected_reply_at) }) : t("promiseSoon")}
                     </p>
@@ -83,7 +79,7 @@ export function NewTicketSuccess({
                     ))}
                 </ol>
             </div>
-            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-border border-t bg-card px-4 py-3">
+            <footer className="flex flex-wrap items-center justify-end gap-2 border-border border-t px-4 py-3">
                 {secondsLeft > 0 ? (
                     <Button variant="ghost" size="sm" onClick={() => void undo()} disabled={cancel.isPending} className="me-auto">
                         {cancel.isPending ? <Spinner size="xs" /> : <Undo2 className="size-4" aria-hidden="true" />}
@@ -97,6 +93,6 @@ export function NewTicketSuccess({
                     {t("view")}
                 </Button>
             </footer>
-        </div>
+        </section>
     );
 }

@@ -22,7 +22,7 @@ Scope: shop members (owner, admin, staff) send tickets from `apps/admin` to Raay
 
 ## 2. Requester experience (`apps/admin`)
 
-### Entry points (all open the same `support.new` global URL sheet, so the page underneath stays put and its context is captured)
+### Entry points (all open the same «تیکت جدید» page, `/support/new`, with the topic, record, failed request and origin page in its query; owner, 2026-12-21: writing a ticket deserves its own page)
 
 - **Sidebar.** A `NAV_FOOTER` link «پشتیبانی» above Settings, with a LifeBuoy icon from `#/icons`. Its count chip, `NavCountKey` `supportAwaiting`, counts tickets in «منتظر پاسخ شما». It has no capability gate. Wiring: `apps/admin/src/components/nav/nav-config.ts` and `use-nav-counts.ts`.
 - **Top bar.** A ghost help button between ThemeToggle and NotificationBell (`apps/admin/src/components/Topbar.tsx`). It opens a popover with:
@@ -37,7 +37,7 @@ Scope: shop members (owner, admin, staff) send tickets from `apps/admin` to Raay
 - **Error toasts.** `runWithToast` errors with a 5xx status or an unknown code get a «گزارش به پشتیبانی» action that carries the request ID (`apps/admin/src/lib/mutation-toast.ts`).
 - **Account level.** An «تیکت‌ها» item in `AccountMenu.tsx`.
 
-### Start flow: one sheet, one screen, no wizard
+### Start flow: one page, one screen, no wizard
 
 1. **Incident banner** (when a platform incident is active). It shows the title, status and last update, plus «پیگیری این اختلال». That button subscribes the member to updates and creates no ticket. A secondary link «مشکل من چیز دیگری است» continues to the form.
 2. **One big textarea**, «چه مشکلی پیش آمده؟». A bug template is offered as a chip: «مراحل / انتظار داشتم / اتفاق افتاد».
@@ -74,12 +74,12 @@ Scope: shop members (owner, admin, staff) send tickets from `apps/admin` to Raay
     - matching help snippets
     - known issues
     - the duplicate guard: «تیکت #۱۰۴۲ دربارهٔ همین سفارش باز است. به آن اضافه شود؟» with [افزودن به آن] [نه، تیکت جدید]
-    - each snippet asks «مشکلم حل شد» / «نه، ادامه». A yes records the deflection and closes the sheet.
+    - each snippet asks «مشکلم حل شد» / «نه، ادامه». A yes records the deflection and returns to the page the member came from.
 11. **Footer.** The expected first reply as a concrete time («پاسخ اول تا یکشنبه ساعت ۱۱:۰۰»; off-hours: «ما شنبه ۹ صبح برمی‌گردیم») and the single primary button «ارسال».
     - Ctrl/Cmd+Enter submits.
     - The draft autosaves per shop via `shopStorageKey`.
     - `SheetGuard` protects unsent text.
-12. **Success state in the same sheet.** The ticket number, the reply-time promise, three "what happens next" lines, [مشاهدهٔ تیکت] and a 5s «لغو ارسال» (undo; the server delays notifying operators by 5s via a job `.in()`).
+12. **Success state in place on the page.** The ticket number, the reply-time promise, three "what happens next" lines, [مشاهدهٔ تیکت] and a 5s «لغو ارسال» (undo; the server delays notifying operators by 5s via a job `.in()`).
 13. **Subject.** Derived from the first sentence (≤80 chars). It can be edited before sending and is never a required field.
 
 ### «پشتیبانی» list (`/support`, the `routes.support.list` FillPage grid)
@@ -436,7 +436,7 @@ Plain text with light markdown (bold, lists, inline/code fences, autolinks), ren
 ### v1: one strong build, already better than every Iranian competitor
 
 - **Requester flow:**
-  - describe-first sheet, keyword and route topic inference
+  - describe-first page, keyword and route topic inference
   - impact priority with live targets, topic fields, linked records
   - attachments (paste, drag, camera), visible and removable context capture
   - duplicate guard, snippet and incident deflection, incident banner and subscribe
@@ -479,7 +479,7 @@ Plain text with light markdown (bold, lists, inline/code fences, autolinks), ren
 5. **Tests for steps 1–4.** `tests/functional/support/{admin_tickets,rls,attachments}.spec.ts` (two tenants under `raayti_app`; internal notes never leak; 401, 403, happy path with `assertAgainstApiSpec`, one test per filter).
 6. **Console API.** Routes, owner-role middleware, merge, bulk, incidents, presence, reports, and `platform/support_tickets.spec.ts`.
 7. **Jobs and schedules.** Plus `sla_jobs.spec.ts`. Then SDK codegen.
-8. **Admin UI.** Routes, nav, top-bar popover, palette, `support.new` global sheet, list, thread, context capture (`lib/support/context.ts` with a ring buffer of recent `ProxyError`s in `lib/queries/query-errors.ts`), contextual links, notification mapping, empty-state illustration, fa messages (`Support` namespace), `loading.tsx` files.
+8. **Admin UI.** Routes, nav, top-bar popover, palette, the `/support/new` page, list, thread, context capture (`lib/support/context.ts` with a ring buffer of recent `ProxyError`s in `lib/queries/query-errors.ts`), contextual links, notification mapping, empty-state illustration, fa messages (`Support` namespace), `loading.tsx` files.
 9. **Console UI.** Inbox views, ticket page, sidebar, macros and settings screens (drag-ordered categories), incidents, reports, shop-detail tab, overview attention, shortcuts.
 10. **QA.** fa-only on a spin with seeded demo tickets across plans, holidays and breaches. Verify on a separate dev server; never restart the owner's spin.
 

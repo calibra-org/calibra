@@ -30,7 +30,7 @@ import { routes } from "#/lib/routes";
 import { useCan } from "#/lib/shop/shop-context";
 import { cn } from "#/lib/utils";
 
-import { newTicketSheet } from "../new/new-ticket-sheet-definition";
+import { useOpenNewTicket } from "../new/use-open-new-ticket";
 import { RefChip } from "../parts/linked-records";
 import { topicName } from "../parts/start-fields";
 import { supportStatusTone } from "../status-tone";
@@ -62,7 +62,7 @@ export function SupportList() {
     const list = useSupportTickets({ tab, page, limit: PER_PAGE, q, category: topic, requester: creator, linked });
     const rows = list.data?.data ?? [];
     const pager = list.data?.meta;
-    const openNew = newTicketSheet.useOpen();
+    const openNew = useOpenNewTicket();
     const topics = meta.data?.topics ?? [];
     const topicLabel = (key: string) => {
         const found = topics.find((item) => item.key === key);

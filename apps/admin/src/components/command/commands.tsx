@@ -52,7 +52,7 @@ import { refFromPath, type SupportEntry } from "#/lib/support/entry";
 import type { AdminCustomer, AdminOrder, AdminProduct } from "#/lib/types";
 import { newCustomerSheet } from "#/views/customers/list/new-customer-sheet-definition";
 import { orderPreviewSheet } from "#/views/orders/list/order-preview-sheet-definition";
-import { newTicketSheet } from "#/views/support/new/new-ticket-sheet-definition";
+import { useOpenNewTicket } from "#/views/support/new/use-open-new-ticket";
 
 import type { PaletteMemory, Remembered } from "./memory";
 import type { Command, CommandPage, PageRows } from "./types";
@@ -104,7 +104,7 @@ export function useMakeTools(): Tools {
     const money = useMoney();
     const openOrderSheet = orderPreviewSheet.useSheet().open;
     const openCustomerCreateSheet = newCustomerSheet.useSheet().open;
-    const openNewTicket = newTicketSheet.useOpen();
+    const openNewTicket = useOpenNewTicket();
     const resendAsync = useResendConfirmation().mutateAsync;
     const duplicateAsync = useDuplicateProduct().mutateAsync;
     return useMemo<Tools>(

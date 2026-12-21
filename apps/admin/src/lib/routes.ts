@@ -93,6 +93,8 @@ export const routes = {
     /** Raayti Support «پشتیبانی» (`docs/support.md` §2): the shop's tickets and one thread. */
     support: {
         list: defineListRoute("/support"),
+        /** «تیکت جدید»: `?topic=&ref=&request=&from=` (`newTicketSearch` in `#/lib/support/entry`). */
+        create: defineRoute("/support/new"),
         detail: defineRoute("/support/:id"),
     },
     pages: {

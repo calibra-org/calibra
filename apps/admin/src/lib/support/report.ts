@@ -5,14 +5,14 @@ import type { SupportEntry } from "./entry";
 /**
  * «گزارش به پشتیبانی» on an error toast (`docs/support.md` §2 "Error toasts") and «گزارش مشکل» on a
  * record page. `runWithToast` lives outside React, and record views should not need the sheet stack
- * to render, so the shop shell registers how to open the new-ticket sheet (and the toast button's
+ * to render, so the shop shell registers how to open the new-ticket page (and the toast button's
  * translated label) here once it mounts; until then, and outside a shop, there is nothing to open.
  */
 
 export interface SupportReporter {
     label: string;
     open: (requestId: string | null) => void;
-    /** Opens the sheet with an entry point's topic and record (a record page's «گزارش مشکل»). */
+    /** Opens the page with an entry point's topic and record (a record page's «گزارش مشکل»). */
     openEntry: (entry: SupportEntry) => void;
 }
 
