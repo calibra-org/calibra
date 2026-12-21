@@ -2074,6 +2074,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/support/tickets/{id}/impersonate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in as the requester under the ticket's temporary access
+         * @description The ticket-scoped "log in as" (`docs/support.md` §2 step 9). Allowed only while the requester's temporary-access consent on this ticket is live (`access_granted_until` in the future, checked with the ticket row locked) and only as the ticket's requester, who must still be a live member of the shop. The token lives `min(30 minutes, access_granted_until)` and is deleted when the requester revokes access or the grant lapses. Audited on the platform log and `tenant_impersonation_events`. 403 `E_SUPPORT_ACCESS_NOT_GRANTED` without a live grant; 404 `E_NO_TARGET` when the requester is gone.
+         */
+        post: operations["platformSupportTicketsImpersonate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/support/tickets/{id}/merge": {
         parameters: {
             query?: never;
@@ -6153,6 +6173,17 @@ export interface components {
                 };
             };
         };
+        /** @description Forbidden (403) — the token is valid but the user lacks the required role for this operation. Admin endpoints return 403 for non-admin users. */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    errors: components["schemas"]["BasicMessage"][];
+                };
+            };
+        };
     };
     parameters: {
         /** @description 1-indexed page number. Defaults to 1. */
@@ -8870,6 +8901,33 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportTicketsImpersonate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Impersonation token minted and audited. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ImpersonationGrant"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     platformSupportTicketsMerge: {

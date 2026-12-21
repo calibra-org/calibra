@@ -8498,6 +8498,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/support/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's Support notification switches (admin)
+         * @description Per-channel switches (in-app, email, SMS) for Raayti Support notices, for the signed-in member in this shop.
+         */
+        get: operations["adminSupportPreferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Change the caller's Support notification switches (admin)
+         * @description Sets any of the per-channel switches. A value equal to the stored one writes nothing and `meta.changed` is `false` (the dashboard settles toggles before it saves). Refused under a console impersonation (403 `E_SUPPORT_IMPERSONATED`).
+         */
+        patch: operations["adminSupportPreferencesUpdate"];
+        trace?: never;
+    };
     "/api/v1/admin/support/suggest": {
         parameters: {
             query?: never;
@@ -8750,8 +8792,8 @@ export interface paths {
             };
         };
         /**
-         * Change sharing, CC or temporary access (admin)
-         * @description Sharing with the shop, the CC list and the temporary panel access. Only the requester grants access; the requester or an owner / admin changes sharing and CC or revokes access. A field equal to the stored value is skipped; `meta.changed` is `false` when nothing changed (nothing is written).
+         * Change sharing, CC, temporary access or the caller's mute (admin)
+         * @description Sharing with the shop, the CC list and the temporary panel access. Only the requester grants access; the requester or an owner / admin changes sharing and CC or revokes access. A field equal to the stored value is skipped; `meta.changed` is `false` when nothing changed (nothing is written). `muted` is the caller's own mute of this ticket's notices (a participant only; personal, not audited).
          */
         patch: operations["adminSupportTicketsUpdate"];
         trace?: never;
@@ -15695,6 +15737,15 @@ export interface components {
             view_all: boolean;
         };
         /**
+         * AdminSupportNotificationPrefs
+         * @description The caller's Raayti Support notification switches in this shop, one per channel (all on until the member changes them). A muted ticket stays silent on every channel regardless.
+         */
+        AdminSupportNotificationPrefs: {
+            in_app: boolean;
+            email: boolean;
+            sms: boolean;
+        };
+        /**
          * AdminSupportPerson
          * @description A shop member as a support thread names them (display name, else `null`).
          */
@@ -15799,7 +15850,7 @@ export interface components {
         };
         /**
          * AdminSupportMessage
-         * @description A public message of a support thread (internal notes are never sent). `body` is light markdown. `via_ai` marks a message written through an AI assistant (MCP). `seen_by` lists the shop members (other than the author) whose read position reached it.
+         * @description A public message of a support thread (internal notes are never sent). `body` is light markdown. `via_ai` marks a message written through an AI assistant (MCP). `seen_by` lists the shop members (other than the author) whose read position reached it. `merged_from_number` is the source ticket's number when the message came in by a merge (shown inline in the target thread).
          */
         AdminSupportMessage: {
             id: number;
@@ -15813,6 +15864,7 @@ export interface components {
             via_ai: boolean;
             attachments: components["schemas"]["AdminSupportAttachment"][];
             seen_by: components["schemas"]["AdminSupportPerson"][];
+            merged_from_number: number | null;
             /** Format: date-time */
             created_at: string | null;
         };
@@ -15936,6 +15988,8 @@ export interface components {
             events: components["schemas"]["AdminSupportEvent"][];
             agent_typing: components["schemas"]["AdminSupportAgent"] | null;
             my_last_read_message_id: number | null;
+            /** @description Whether the caller muted this ticket's notifications; `null` when they are not a participant. */
+            my_muted: boolean | null;
             can: {
                 reply: boolean;
                 solve: boolean;
@@ -29981,6 +30035,72 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    adminSupportPreferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The switches. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportNotificationPrefs"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminSupportPreferencesUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    in_app?: boolean;
+                    email?: boolean;
+                    sms?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The switches. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportNotificationPrefs"];
+                        meta: {
+                            changed: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminSupportSuggest: {
         parameters: {
             query?: {
@@ -30335,6 +30455,7 @@ export interface operations {
                     shared_with_shop?: boolean;
                     cc_user_ids?: number[];
                     access_grant?: boolean;
+                    muted?: boolean;
                 };
             };
         };
