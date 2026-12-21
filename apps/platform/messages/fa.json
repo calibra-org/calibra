@@ -1601,7 +1601,18 @@
             "requester": "درخواست‌دهنده",
             "previous": "تیکت‌های قبلی",
             "audit": "رویدادهای اخیر فروشگاه",
-            "gatewayIdle": "بدون پرداخت در ۷ روز"
+            "gatewayIdle": "بدون پرداخت در ۷ روز",
+            "context": {
+                "page": "صفحه",
+                "role": "نقش",
+                "plan": "پلن",
+                "browser": "مرورگر",
+                "screen": "صفحه‌نمایش",
+                "app_build": "نسخهٔ پنل",
+                "locale": "زبان",
+                "timezone": "منطقهٔ زمانی",
+                "failed_requests": "درخواست‌های ناموفق"
+            }
         },
         "field": {
             "status": "وضعیت",
@@ -1741,7 +1752,7 @@
             "resolvedTitle": "برطرف‌شده",
             "deleteTitle": "حذف «{title}»؟",
             "deleteBody": "پیوند تیکت‌ها برداشته می‌شود و بنر از داشبورد فروشگاه‌ها می‌رود.",
-            "meta": "شروع {started} · {tickets} تیکت ({open} باز) · {shops} فروشگاه",
+            "meta": "شروع {started}، {tickets} تیکت ({open} باز)، {shops} فروشگاه",
             "post": "انتشار به‌روزرسانی",
             "editTitle": "ویرایش اختلال",
             "newTitle": "اختلال جدید",

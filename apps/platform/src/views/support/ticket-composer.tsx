@@ -64,10 +64,13 @@ interface StaleInfo {
 export function TicketComposer({
     ticket,
     onTyping,
+    onSent,
     handleRef,
 }: {
     ticket: SupportTicket;
     onTyping: (visibility: "public" | "internal") => void;
+    /** Called after a send lands, so the page stops announcing this operator as typing. */
+    onSent?: () => void;
     handleRef: RefObject<ComposerHandle | null>;
 }) {
     const t = useTranslations("Support");
@@ -148,7 +151,10 @@ export function TicketComposer({
                 macro_id: macro?.id ?? null,
             },
             {
-                onSuccess: reset,
+                onSuccess: () => {
+                    reset();
+                    onSent?.();
+                },
                 onError: (err) => {
                     const staleEntry = serverErrorWithCode(err, "E_TICKET_STALE");
                     if (staleEntry) {

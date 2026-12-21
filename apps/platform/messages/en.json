@@ -1977,7 +1977,18 @@
             "requester": "requester",
             "previous": "Previous tickets",
             "audit": "Recent shop activity",
-            "gatewayIdle": "No payments in 7 days"
+            "gatewayIdle": "No payments in 7 days",
+            "context": {
+                "page": "Page",
+                "role": "Role",
+                "plan": "Plan",
+                "browser": "Browser",
+                "screen": "Screen",
+                "app_build": "Panel build",
+                "locale": "Language",
+                "timezone": "Time zone",
+                "failed_requests": "Failed requests"
+            }
         },
         "field": {
             "status": "Status",

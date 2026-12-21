@@ -14,7 +14,7 @@ import { ExternalLink, Frown, LogIn, Meh, Smile } from "#/icons";
 import { platformSend } from "#/lib/api-client";
 import { formatCalendarDate, formatDate, formatDateTime, formatMoneyExact, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { useSupportTicketContext } from "#/lib/queries/support";
+import { useSupportCategories, useSupportTicketContext } from "#/lib/queries/support";
 import { type ImpersonationGrant, openImpersonationTab } from "#/lib/queries/tenants";
 import { routes } from "#/lib/routes";
 import type { SupportTicket } from "#/lib/types";
@@ -33,6 +33,11 @@ export function TicketSidebar({ ticket }: { ticket: SupportTicket }) {
     const t = useTranslations("Support");
     const locale = useLocale();
     const context = useSupportTicketContext(ticket.id);
+    const categories = useSupportCategories();
+    const fieldLabels = topicFieldLabels(
+        categories.data?.find((category) => category.key === ticket.category_key)?.fields,
+        locale,
+    );
     const impersonate = useMutation({
         mutationFn: () =>
             platformSend<{ data: ImpersonationGrant }>("POST", `support/tickets/${ticket.id}/impersonate`).then((r) => r.data),
@@ -146,8 +151,8 @@ export function TicketSidebar({ ticket }: { ticket: SupportTicket }) {
                     <ul className="flex flex-col gap-1.5 text-xs">
                         {Object.entries(ticket.fields).map(([key, value]) => (
                             <li key={`f-${key}`} className="flex justify-between gap-2">
-                                <span className="text-muted-foreground">{key}</span>
-                                <bdi dir="auto" className="truncate">
+                                <span className="shrink-0 text-muted-foreground">{fieldLabels[key] ?? key}</span>
+                                <bdi dir="auto" className="truncate" title={value}>
                                     {value}
                                 </bdi>
                             </li>
@@ -162,7 +167,9 @@ export function TicketSidebar({ ticket }: { ticket: SupportTicket }) {
                         ))}
                         {Object.entries(ticket.context).map(([key, value]) => (
                             <li key={`c-${key}`} className="flex justify-between gap-2">
-                                <span className="text-muted-foreground">{key}</span>
+                                <span className="shrink-0 text-muted-foreground">
+                                    {CONTEXT_KEYS.has(key) ? t(`side.context.${key}` as never) : key}
+                                </span>
                                 <bdi dir="ltr" className="truncate font-mono text-[11px]" title={contextText(value)}>
                                     {contextText(value)}
                                 </bdi>
@@ -323,6 +330,21 @@ export function CsatFace({ score }: { score: number | null }) {
             <span className="sr-only">{label}</span>
         </span>
     );
+}
+
+/** Context keys the dashboard captures (`sanitizeContext`), labelled under `side.context.*`. */
+const CONTEXT_KEYS = new Set(["page", "role", "plan", "browser", "screen", "app_build", "locale", "timezone", "failed_requests"]);
+
+/** A topic's question labels by field key, in the console's locale (the raw key when unknown). */
+function topicFieldLabels(fields: ReadonlyArray<Record<string, unknown>> | undefined, locale: string): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const field of fields ?? []) {
+        const key = typeof field.key === "string" ? field.key : null;
+        const label = field.label as { fa?: string; en?: string } | undefined;
+        const text = locale === "fa" ? (label?.fa ?? label?.en) : (label?.en ?? label?.fa);
+        if (key && text) out[key] = text;
+    }
+    return out;
 }
 
 function contextText(value: unknown): string {

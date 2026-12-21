@@ -129,14 +129,17 @@ export function SupportInboxView({ selfId, role }: { selfId: number; role: strin
     }, [picked, rows]);
     const cursor = Math.min(rawCursor, rows.length - 1);
 
-    const toggle = useCallback((id: number) => {
-        setPicked((current) => {
-            const next = new Set(current);
-            if (next.has(id)) next.delete(id);
-            else next.add(id);
-            return next;
-        });
-    }, [setPicked]);
+    const toggle = useCallback(
+        (id: number) => {
+            setPicked((current) => {
+                const next = new Set(current);
+                if (next.has(id)) next.delete(id);
+                else next.add(id);
+                return next;
+            });
+        },
+        [setPicked],
+    );
 
     useEffect(() => {
         function onKey(event: KeyboardEvent) {
@@ -306,9 +309,9 @@ export function SupportInboxView({ selfId, role }: { selfId: number; role: strin
                                     <TableHead className="w-36">{t("inbox.colSla")}</TableHead>
                                     <TableHead className="w-24">{t("inbox.colNumber")}</TableHead>
                                     <TableHead className="min-w-64">{t("inbox.colSubject")}</TableHead>
-                                    <TableHead className="w-44">{t("inbox.colShop")}</TableHead>
+                                    <TableHead className="w-36">{t("inbox.colShop")}</TableHead>
                                     <TableHead className="w-36">{t("inbox.colTopic")}</TableHead>
-                                    <TableHead className="w-36">{t("inbox.colRequester")}</TableHead>
+                                    <TableHead className="w-44">{t("inbox.colRequester")}</TableHead>
                                     <TableHead className="w-36">{t("inbox.colAssignee")}</TableHead>
                                     <TableHead className="w-28">{t("inbox.colActivity")}</TableHead>
                                 </TableRow>
@@ -450,7 +453,7 @@ function TicketRow({
                     ) : null}
                 </div>
             </TableCell>
-            <TableCell>
+            <TableCell className="max-w-0">
                 <span className="flex min-w-0 items-center gap-1.5">
                     <bdi dir="auto" className="truncate" title={row.shop.name}>
                         {row.shop.name}
@@ -462,18 +465,22 @@ function TicketRow({
                     ) : null}
                 </span>
             </TableCell>
-            <TableCell className="truncate text-muted-foreground">
+            <TableCell className="max-w-0 truncate text-muted-foreground">
                 {localizedName(category?.name, locale, row.category_key)}
             </TableCell>
-            <TableCell>
-                <span className="block truncate" title={row.requester?.name ?? undefined}>
-                    <bdi dir="auto">{row.requester?.name ?? "—"}</bdi>
+            <TableCell className="max-w-0">
+                <span className="flex min-w-0 items-baseline gap-1" title={row.requester?.name ?? undefined}>
+                    <bdi dir="auto" className="min-w-0 truncate">
+                        {row.requester?.name ?? "—"}
+                    </bdi>
                     {row.requester?.role ? (
-                        <span className="ms-1 text-muted-foreground text-xs">· {t(`role.${row.requester.role}` as never)}</span>
+                        <span className="shrink-0 text-muted-foreground text-xs">
+                            · {t(`role.${row.requester.role}` as never)}
+                        </span>
                     ) : null}
                 </span>
             </TableCell>
-            <TableCell>
+            <TableCell className="max-w-0">
                 {row.assignee ? (
                     <span className="flex min-w-0 items-center gap-1.5">
                         <NameAvatar name={row.assignee.name} className="size-5" />
@@ -485,7 +492,7 @@ function TicketRow({
                     <span className="text-faint">{t("inbox.unassigned")}</span>
                 )}
             </TableCell>
-            <TableCell className="text-muted-foreground" title={formatDateTime(row.last_message_at, locale)}>
+            <TableCell className="whitespace-nowrap text-muted-foreground" title={formatDateTime(row.last_message_at, locale)}>
                 {formatRelativeTime(row.last_message_at, locale)}
             </TableCell>
         </TableRow>

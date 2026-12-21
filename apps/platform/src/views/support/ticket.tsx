@@ -125,6 +125,10 @@ export function SupportTicketView({ id, selfId }: { id: number; selfId: number }
         },
         [beat],
     );
+    const onSent = useCallback(() => {
+        typingAt.current = 0;
+        beat({ state: "viewing", visibility: typingIn.current });
+    }, [beat]);
 
     const data = ticket.data;
     const solve = useCallback(() => {
@@ -294,7 +298,7 @@ export function SupportTicketView({ id, selfId }: { id: number; selfId: number }
                                 : t("ticket.collisionViewing", { names: others.map((p) => p.name ?? "—").join("، ") })}
                         </output>
                     ) : null}
-                    <TicketComposer ticket={data} onTyping={onTyping} handleRef={composerRef} />
+                    <TicketComposer ticket={data} onTyping={onTyping} onSent={onSent} handleRef={composerRef} />
                 </div>
 
                 <aside className="min-w-0" aria-label={t("side.label")}>
@@ -503,7 +507,10 @@ function TicketFields({ ticket, t, locale }: { ticket: SupportTicket; t: Support
                 <Fact label={t("field.requester")}>
                     <bdi dir="auto">{ticket.requester?.name ?? "—"}</bdi>
                     {ticket.requester?.role ? (
-                        <span className="text-muted-foreground"> · {t(`role.${ticket.requester.role}` as never)}</span>
+                        <span className="whitespace-nowrap text-muted-foreground">
+                            {" "}
+                            · {t(`role.${ticket.requester.role}` as never)}
+                        </span>
                     ) : null}
                 </Fact>
                 {ticket.impact ? <Fact label={t("field.impact")}>{t(`impact.${ticket.impact}` as never)}</Fact> : null}
@@ -548,7 +555,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div className="flex items-baseline justify-between gap-2">
             <dt className="shrink-0 text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 truncate text-end">{children}</dd>
+            <dd className="min-w-0 text-end [overflow-wrap:anywhere]">{children}</dd>
         </div>
     );
 }
