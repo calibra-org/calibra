@@ -5403,6 +5403,8 @@ export interface components {
             user_id: number;
             name: string | null;
             role: string | null;
+            /** @description The member's profile photo (64px WebP), or `null` without one. */
+            avatar_url: string | null;
         };
         /**
          * PlatformSupportOperatorRef
@@ -5411,6 +5413,8 @@ export interface components {
         PlatformSupportOperatorRef: {
             id: number;
             name: string;
+            /** @description The operator's profile photo (64px WebP), or `null` without one. */
+            avatar_url: string | null;
         };
         /**
          * PlatformSupportSla
