@@ -1962,7 +1962,6 @@
             "created": "Created",
             "orders7d": "Orders, 7 days",
             "gmv7d": "Sales, 7 days",
-            "impersonateReason": "Support ticket #{n}",
             "impersonate": "Open the shop's dashboard",
             "accessUntil": "Temporary access until {when}",
             "accessGone": "The requester is no longer a member, so you can't sign in as them.",

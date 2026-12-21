@@ -94,6 +94,7 @@ export function SupportTicketView({ id, selfId }: { id: number; selfId: number }
     const ticket = useSupportTicket(id);
     const composerRef = useRef<ComposerHandle | null>(null);
     const typingAt = useRef(0);
+    const typingIn = useRef<"public" | "internal">("public");
     const presence = useSupportPresence(id);
     const beat = presence.mutate;
     const update = useUpdateSupportTicket(id);
@@ -101,18 +102,29 @@ export function SupportTicketView({ id, selfId }: { id: number; selfId: number }
     const [mergeOpen, setMergeOpen] = useState(false);
     const now = useMinuteClock();
 
-    /** The presence heartbeat: every 15 s, `typing` if the composer changed in the last 6 s. */
+    /**
+     * The presence heartbeat: every 15 s, `typing` if the composer changed in the last 6 s, with the
+     * mode it was typed in (an internal note never reaches the shop as typing).
+     */
     useEffect(() => {
-        const send = () => beat(Date.now() - typingAt.current < 6_000 ? "typing" : "viewing");
+        const send = () =>
+            beat({
+                state: Date.now() - typingAt.current < 6_000 ? "typing" : "viewing",
+                visibility: typingIn.current,
+            });
         send();
         const handle = window.setInterval(send, 15_000);
         return () => window.clearInterval(handle);
     }, [beat]);
-    const onTyping = useCallback(() => {
-        const first = Date.now() - typingAt.current > 6_000;
-        typingAt.current = Date.now();
-        if (first) beat("typing");
-    }, [beat]);
+    const onTyping = useCallback(
+        (visibility: "public" | "internal") => {
+            const first = Date.now() - typingAt.current > 6_000 || typingIn.current !== visibility;
+            typingAt.current = Date.now();
+            typingIn.current = visibility;
+            if (first) beat({ state: "typing", visibility });
+        },
+        [beat],
+    );
 
     const data = ticket.data;
     const solve = useCallback(() => {

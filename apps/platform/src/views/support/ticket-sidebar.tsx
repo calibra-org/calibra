@@ -26,18 +26,18 @@ import { cn } from "#/lib/utils";
  * gateways with their 7-day failures, orders and GMV for 7 days, the members (the requester marked),
  * previous tickets with their rating, recent audit events, the errors link, and what the ticket
  * captured (context and linked records). «ورود به پنل فروشگاه» is enabled only while the shop has
- * granted temporary access on this ticket; otherwise it says why.
+ * granted temporary access on this ticket; otherwise it says why. It signs in through the ticket's own
+ * route, which the API refuses without a live grant and whose token dies with it.
  */
 export function TicketSidebar({ ticket }: { ticket: SupportTicket }) {
     const t = useTranslations("Support");
     const locale = useLocale();
     const context = useSupportTicketContext(ticket.id);
     const impersonate = useMutation({
-        mutationFn: (input: { reason: string; target_user_id?: number }) =>
-            platformSend<{ data: ImpersonationGrant }>("POST", `tenants/${ticket.shop.id}/impersonate`, input).then(
-                (r) => r.data,
-            ),
+        mutationFn: () =>
+            platformSend<{ data: ImpersonationGrant }>("POST", `support/tickets/${ticket.id}/impersonate`).then((r) => r.data),
         onSuccess: openImpersonationTab,
+        onError: () => void context.refetch(),
     });
 
     if (context.isPending) {
@@ -96,12 +96,7 @@ export function TicketSidebar({ ticket }: { ticket: SupportTicket }) {
                         variant="outline"
                         size="sm"
                         disabled={!access.allowed || impersonate.isPending}
-                        onClick={() =>
-                            impersonate.mutate({
-                                reason: t("side.impersonateReason", { n: ticket.number }),
-                                ...(access.target_user_id ? { target_user_id: access.target_user_id } : {}),
-                            })
-                        }
+                        onClick={() => impersonate.mutate()}
                     >
                         <LogIn className="size-4" aria-hidden="true" />
                         {t("side.impersonate")}

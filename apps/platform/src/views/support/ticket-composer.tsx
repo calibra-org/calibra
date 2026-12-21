@@ -67,7 +67,7 @@ export function TicketComposer({
     handleRef,
 }: {
     ticket: SupportTicket;
-    onTyping: () => void;
+    onTyping: (visibility: "public" | "internal") => void;
     handleRef: RefObject<ComposerHandle | null>;
 }) {
     const t = useTranslations("Support");
@@ -363,7 +363,7 @@ export function TicketComposer({
                         setDraft(event.target.value);
                         setCaret(event.target.selectionStart);
                         setMentionIndex(0);
-                        onTyping();
+                        onTyping(mode);
                     }}
                     onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
                     onKeyDown={onKeyDown}

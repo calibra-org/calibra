@@ -191,12 +191,15 @@ export function useReplySupportTicket(id: number) {
     });
 }
 
-/** The viewing / typing heartbeat; answers who else is on the ticket. Quiet on failure. */
+/**
+ * The viewing / typing heartbeat; answers who else is on the ticket. Quiet on failure. `visibility`
+ * says which draft is being typed: only a public one shows the shop «در حال نوشتن».
+ */
 export function useSupportPresence(id: number) {
     return useMutation({
         meta: { inlineErrors: true },
-        mutationFn: (state: "viewing" | "typing") =>
-            platformSend<Envelope<SupportPresence[]>>("POST", `support/tickets/${id}/presence`, { state }).then((r) => r.data),
+        mutationFn: (beat: { state: "viewing" | "typing"; visibility: "public" | "internal" }) =>
+            platformSend<Envelope<SupportPresence[]>>("POST", `support/tickets/${id}/presence`, beat).then((r) => r.data),
     });
 }
 
