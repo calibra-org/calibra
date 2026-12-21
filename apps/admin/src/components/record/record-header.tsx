@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { IconButton } from "#/components/ui/button";
@@ -82,8 +82,8 @@ export function RecordHeader({ sticky = true, className, actions, primaryAction,
     const stuckRef = useRef(false);
     const expandedHeight = useRef(0);
     const [lift, setLift] = useState(0);
-    const measureLift = useRef(() => {});
-    measureLift.current = () => {
+    /** Reads only refs and sets state, so one stable function serves both effects. */
+    const measureLift = useCallback(() => {
         const node = bar.current;
         if (node === null) return;
         const height = node.offsetHeight;
@@ -93,18 +93,18 @@ export function RecordHeader({ sticky = true, className, actions, primaryAction,
         } else {
             setLift(Math.max(0, expandedHeight.current - height));
         }
-    };
+    }, []);
     useLayoutEffect(() => {
         stuckRef.current = stuck;
-        measureLift.current();
-    }, [stuck]);
+        measureLift();
+    }, [stuck, measureLift]);
     useLayoutEffect(() => {
         const node = bar.current;
         const host = node?.closest<HTMLElement>("[data-slot=record-page]") ?? null;
         if (!sticky || node === null || host === null || typeof ResizeObserver === "undefined") return;
         const publish = () => {
             host.style.setProperty("--record-header-height", `${node.getBoundingClientRect().height}px`);
-            measureLift.current();
+            measureLift();
         };
         publish();
         const observer = new ResizeObserver(publish);
@@ -113,7 +113,7 @@ export function RecordHeader({ sticky = true, className, actions, primaryAction,
             observer.disconnect();
             host.style.removeProperty("--record-header-height");
         };
-    }, [sticky]);
+    }, [sticky, measureLift]);
 
     const dirty = form?.dirty === true;
     const hasActions = actions !== undefined;
