@@ -11477,7 +11477,10 @@
                 "seenBy": "Seen by {names}",
                 "namesJoin": ", ",
                 "openImage": "Enlarge {name}",
-                "mergedFrom": "From ticket {number}"
+                "mergedFrom": "From ticket {number}",
+                "team": "Raayti team",
+                "unread": "New messages",
+                "download": "Download {name}"
             },
             "events": {
                 "someone": "A member",
@@ -11519,7 +11522,10 @@
                 "tooShort": "Please add a little more detail (at least {count, number} characters).",
                 "tooLong": "That's too long (at most {count, number} characters).",
                 "uploading": "Wait for the files to finish uploading.",
-                "failed": "Couldn't send. Try again."
+                "failed": "Couldn't send. Try again.",
+                "waiting": "{name} is waiting for your reply",
+                "waitingTeam": "The Raayti team is waiting for your reply",
+                "waitingHint": "Your reply puts the ticket back in our queue."
             },
             "csat": {
                 "title": "How was our support?",
@@ -11554,15 +11560,26 @@
                     "browser": "Browser",
                     "screen": "Screen",
                     "app_build": "Panel version",
-                    "failed_requests": "Recent errors"
+                    "failed_requests": "Recent errors",
+                    "os": "OS",
+                    "locale": "Panel language",
+                    "timezone": "Time zone"
                 },
-                "emergency": "Shop completely down"
+                "emergency": "Shop completely down",
+                "screenKinds": {
+                    "phone": "Phone",
+                    "tablet": "Tablet",
+                    "desktop": "Desktop"
+                },
+                "locales": {
+                    "fa": "Persian",
+                    "en": "English"
+                }
             },
             "people": {
                 "title": "People",
                 "creator": "Created by",
                 "cc": "Teammates",
-                "noCc": "None",
                 "unknown": "Unknown",
                 "namesJoin": ", ",
                 "share": "Share with shop members",
@@ -11570,7 +11587,20 @@
                 "addCc": "Add teammate",
                 "ccHint": "Teammates see replies and get notified (up to {max, number}).",
                 "ccSave": "Save",
-                "ccFailed": "Couldn't save teammates."
+                "ccFailed": "Couldn't save teammates.",
+                "requester": "Requester",
+                "you": "you",
+                "ccEmpty": "No teammates added.",
+                "agent": "Agent",
+                "agentPending": "An agent will pick it up soon",
+                "shareOn": "The shop owner and admins can see it.",
+                "shareOff": "Only you and added teammates see it.",
+                "remove": "Remove {name}",
+                "roles": {
+                    "owner": "Owner",
+                    "admin": "Admin",
+                    "staff": "Staff"
+                }
             },
             "access": {
                 "title": "Support access",

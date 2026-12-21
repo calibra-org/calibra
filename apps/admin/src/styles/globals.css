@@ -1266,6 +1266,12 @@ html:not([lang="fa"]) {
     --lb-chip: color-mix(in oklab, currentColor 8%, transparent);
     --lb-line: color-mix(in oklab, currentColor 13%, transparent);
     --lb-rule: color-mix(in oklab, currentColor 28%, transparent);
+    /*  Latin mono first; Persian inside code falls to Vazirmatn (the panel's */
+    /*  Persian face, which joins), never to a mono font that draws isolated  */
+    /*  letters. No tracking: any letter-spacing breaks Persian joining.       */
+    --lb-mono:
+        ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", var(--font-vazirmatn),
+        monospace;
     font-size: var(--text-body);
     line-height: 1.75;
     overflow-wrap: anywhere;
@@ -1343,7 +1349,9 @@ html:not([lang="fa"]) {
     background: var(--lb-chip);
     box-shadow: inset 0 0 0 1px var(--lb-line);
     padding: 0.0625rem 0.3125rem;
-    font-family: var(--font-mono);
+    font-family: var(--lb-mono);
+    letter-spacing: 0;
+    font-variant-ligatures: none;
     font-size: 0.8125rem;
 }
 .light-body .lb-code {
@@ -1363,7 +1371,9 @@ html:not([lang="fa"]) {
     min-height: 2rem;
     border-block-end: 1px solid var(--lb-line);
     padding-inline: 0.75rem 0.25rem;
-    font-family: var(--font-mono);
+    font-family: var(--lb-mono);
+    letter-spacing: 0;
+    font-variant-ligatures: none;
     font-size: var(--text-micro);
     line-height: 1rem;
     color: hsl(var(--muted-foreground));
@@ -1392,7 +1402,9 @@ html:not([lang="fa"]) {
     margin: 0;
     overflow-x: auto;
     padding: 0.625rem 0.875rem;
-    font-family: var(--font-mono);
+    font-family: var(--lb-mono);
+    letter-spacing: 0;
+    font-variant-ligatures: none;
     font-size: 0.8125rem;
     line-height: 1.65;
     text-align: left;

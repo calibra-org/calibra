@@ -32,6 +32,7 @@ import { cn } from "#/lib/utils";
 
 import { useOpenNewTicket } from "../new/use-open-new-ticket";
 import { RefChip } from "../parts/linked-records";
+import { AgentAvatar } from "../parts/people";
 import { topicName } from "../parts/start-fields";
 import { supportStatusTone } from "../status-tone";
 import { topicIcon } from "../topic-icon";
@@ -244,9 +245,13 @@ export function SupportList() {
                         header: t("columns.assignee"),
                         cell: (row) =>
                             row.assignee?.first_name || row.assignee?.name ? (
-                                <DataGridCellText
-                                    value={common("agentFromTeam", { name: row.assignee.first_name ?? row.assignee.name ?? "" })}
-                                />
+                                <span
+                                    className="flex min-w-0 items-center gap-2"
+                                    title={common("agentFromTeam", { name: row.assignee.name ?? "" })}
+                                >
+                                    <AgentAvatar name={row.assignee.name} src={row.assignee.avatar_url} size="sm" />
+                                    <span className="truncate">{row.assignee.name ?? row.assignee.first_name}</span>
+                                </span>
                             ) : (
                                 <DataGridCellEmpty />
                             ),

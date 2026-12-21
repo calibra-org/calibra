@@ -22,6 +22,7 @@ import { routes } from "#/lib/routes";
 import { DEFAULT_ATTACHMENT_LIMITS } from "#/lib/support/attachments";
 
 import { AttachmentDropArea, AttachmentTray, useAttachmentPickers, useAttachmentQueue } from "../parts/attachments";
+import { AgentAvatar } from "../parts/people";
 
 /** At most one typing heartbeat per this many milliseconds. */
 const TYPING_BEAT_MS = 4000;
@@ -113,6 +114,7 @@ export function ThreadComposer({
             aria-label={mode === "followup" ? t("followupLabel") : t("label")}
             className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3"
         >
+            {mode === "reply" && ticket.status === "awaiting_you" ? <WaitingOnYou ticket={ticket} /> : null}
             {mode === "followup" ? <p className="text-meta text-muted-foreground">{t("followupHint")}</p> : null}
             {mode === "reply" && ticket.status === "solved" ? (
                 <p className="text-meta text-muted-foreground">{t("reopenHint")}</p>
@@ -163,5 +165,26 @@ export function ThreadComposer({
                 </Button>
             </div>
         </section>
+    );
+}
+
+/**
+ * «سارا منتظر پاسخ شماست»: while the ball is in the shop's court, a quiet line right above the reply
+ * box says who is waiting, with their face, so the next step is never in doubt.
+ */
+function WaitingOnYou({ ticket }: { ticket: SupportTicket }) {
+    const t = useTranslations("Support.thread.composer");
+    const agent = [...ticket.messages].reverse().find((message) => message.author_kind === "operator")?.agent ?? ticket.assignee;
+    const first = agent?.first_name ?? agent?.name ?? null;
+    return (
+        <div className="flex items-center gap-2.5 rounded-md bg-accent-subtle px-3 py-2">
+            <AgentAvatar name={agent?.name} src={agent?.avatar_url} size="sm" />
+            <p className="min-w-0 text-ui">
+                <span className="font-medium text-accent-subtle-foreground">
+                    {first ? t("waiting", { name: first }) : t("waitingTeam")}
+                </span>
+                <span className="text-muted-foreground max-sm:hidden"> · {t("waitingHint")}</span>
+            </p>
+        </div>
     );
 }

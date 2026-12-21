@@ -1,10 +1,10 @@
 "use client";
 
+import { ClientPartLine, ClientScreenLine, parseClientBrowser, parseClientScreen } from "@raayti/panel-kit/client-context";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
-import { Disclosure } from "#/components/record/disclosure";
 import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
 import { RecordCard } from "#/components/record/record-card";
 import { SettingRow } from "#/components/record/setting-row";
@@ -13,7 +13,7 @@ import { Checkbox } from "#/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
-import { UserPlus } from "#/icons";
+import { UserPlus, X } from "#/icons";
 import { formatDateTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import {
@@ -30,6 +30,7 @@ import { routes } from "#/lib/routes";
 import { useCan, useShop } from "#/lib/shop/shop-context";
 
 import { RefChip } from "../parts/linked-records";
+import { AgentAvatar, PersonAvatar } from "../parts/people";
 import { topicName } from "../parts/start-fields";
 
 /**
@@ -44,6 +45,7 @@ export function ThreadAside({ ticket }: { ticket: SupportTicket }) {
         <>
             <AboutCard ticket={ticket} />
             <PeopleCard ticket={ticket} />
+            <ContextCard ticket={ticket} />
             {ticket.can.grant_access || ticket.can.revoke_access || ticket.access_granted_until ? (
                 <AccessCard ticket={ticket} />
             ) : null}
@@ -150,10 +152,6 @@ function AboutCard({ ticket }: { ticket: SupportTicket }) {
         const field = topic?.fields.find((item) => item.key === key);
         return field ? field.label[locale] || field.label.fa : key;
     };
-    const context = Object.entries(ticket.context).filter(
-        ([key]) => key !== "failed_requests" && key !== "locale" && key !== "timezone",
-    );
-    const failed = Array.isArray(ticket.context.failed_requests) ? ticket.context.failed_requests.length : 0;
     return (
         <RecordCard title={t("title")}>
             <KeyValueList>
@@ -198,27 +196,147 @@ function AboutCard({ ticket }: { ticket: SupportTicket }) {
                     </div>
                 </div>
             ) : null}
-            {context.length > 0 || failed > 0 ? (
-                <div className="mt-3">
-                    <Disclosure
-                        label={t("context")}
-                        summary={t("contextSummary", { count: context.length + (failed > 0 ? 1 : 0) })}
+        </RecordCard>
+    );
+}
+
+/** Context keys drawn by {@link ContextCard} in this order; anything else follows as text. */
+const CONTEXT_ORDER = ["page", "plan", "role", "browser", "screen", "locale", "timezone", "app_build", "failed_requests"];
+
+/**
+ * «اطلاعات همراه»: what the member's dashboard sent with the ticket, as dense aligned rows: the page
+ * (a link back when it is a dashboard page, the path always left to right), the plan as a badge, the
+ * role in words, the browser and the operating system with their logos and versions, the screen with
+ * a phone or monitor icon, the language and time zone.
+ */
+function ContextCard({ ticket }: { ticket: SupportTicket }) {
+    const t = useTranslations("Support.thread.about");
+    const people = useTranslations("Support.thread.people");
+    const locale = useLocale() as Locale;
+    const context = ticket.context;
+    const keys = Object.keys(context).sort((a, b) => {
+        const ia = CONTEXT_ORDER.indexOf(a);
+        const ib = CONTEXT_ORDER.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    if (keys.length === 0) return null;
+    const label = (key: string) => (t.has(`contextKeys.${key}`) ? t(`contextKeys.${key}` as never) : key);
+    const rows: Array<{ key: string; label: string; value: ReactNode }> = [];
+    for (const key of keys) {
+        const value = context[key];
+        if (value === null || value === undefined || value === "") continue;
+        switch (key) {
+            case "page": {
+                const path = String(value);
+                const internal = path.startsWith("/") && !path.startsWith("//");
+                rows.push({
+                    key,
+                    label: label(key),
+                    value: internal ? (
+                        <Link
+                            href={path as never}
+                            className="block truncate text-link underline-offset-4 hover:underline"
+                            title={path}
+                        >
+                            <bdi dir="ltr">{path}</bdi>
+                        </Link>
+                    ) : (
+                        <span className="block truncate" title={path}>
+                            <bdi dir="ltr">{path}</bdi>
+                        </span>
+                    ),
+                });
+                break;
+            }
+            case "plan":
+                rows.push({
+                    key,
+                    label: label(key),
+                    value: (
+                        <span className="inline-flex h-5 items-center rounded-full bg-accent-subtle px-2 font-medium text-accent-subtle-foreground text-meta">
+                            <bdi>{String(value)}</bdi>
+                        </span>
+                    ),
+                });
+                break;
+            case "role": {
+                const role = MEMBER_ROLES.find((item) => item === value);
+                rows.push({ key, label: label(key), value: role ? people(`roles.${role}`) : <bdi>{String(value)}</bdi> });
+                break;
+            }
+            case "browser": {
+                const parsed = parseClientBrowser(value);
+                if (parsed.browser === null && parsed.os === null) {
+                    rows.push({
+                        key,
+                        label: label(key),
+                        value: (
+                            <span className="block truncate">
+                                <bdi>{String(value)}</bdi>
+                            </span>
+                        ),
+                    });
+                    break;
+                }
+                if (parsed.browser) {
+                    rows.push({ key, label: label(key), value: <ClientPartLine part={parsed.browser} locale={locale} /> });
+                }
+                if (parsed.os) {
+                    rows.push({ key: "os", label: label("os"), value: <ClientPartLine part={parsed.os} locale={locale} /> });
+                }
+                break;
+            }
+            case "screen": {
+                const screen = parseClientScreen(value);
+                rows.push({
+                    key,
+                    label: label(key),
+                    value: screen ? (
+                        <ClientScreenLine screen={screen} label={t(`screenKinds.${screen.kind}`)} />
+                    ) : (
+                        <bdi>{String(value)}</bdi>
+                    ),
+                });
+                break;
+            }
+            case "locale":
+                rows.push({
+                    key,
+                    label: label(key),
+                    value: t.has(`locales.${String(value)}`) ? t(`locales.${String(value)}` as never) : String(value),
+                });
+                break;
+            case "failed_requests":
+                if (Array.isArray(value) && value.length > 0) {
+                    rows.push({ key, label: label(key), value: t("failedCount", { count: value.length }) });
+                }
+                break;
+            default:
+                rows.push({
+                    key,
+                    label: label(key),
+                    value: (
+                        <span className="block truncate" title={String(value)}>
+                            <bdi dir="auto">{typeof value === "object" ? JSON.stringify(value) : String(value)}</bdi>
+                        </span>
+                    ),
+                });
+        }
+    }
+    if (rows.length === 0) return null;
+    return (
+        <RecordCard title={t("context")}>
+            <dl className="flex flex-col">
+                {rows.map((row) => (
+                    <div
+                        key={row.key}
+                        className="grid min-h-8 grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-3 border-border-subtle border-b last:border-b-0"
                     >
-                        <KeyValueList>
-                            {context.map(([key, value]) => (
-                                <KeyValue
-                                    key={key}
-                                    label={t.has(`contextKeys.${key}`) ? t(`contextKeys.${key}` as never) : key}
-                                    value={<bdi dir="auto">{String(value)}</bdi>}
-                                />
-                            ))}
-                            {failed > 0 ? (
-                                <KeyValue label={t("contextKeys.failed_requests")} value={t("failedCount", { count: failed })} />
-                            ) : null}
-                        </KeyValueList>
-                    </Disclosure>
-                </div>
-            ) : null}
+                        <dt className="text-meta text-muted-foreground">{row.label}</dt>
+                        <dd className="min-w-0 text-ui">{row.value}</dd>
+                    </div>
+                ))}
+            </dl>
         </RecordCard>
     );
 }
@@ -265,8 +383,14 @@ function refHref(kind: string, id: number): string | null {
     }
 }
 
+/**
+ * «افراد»: who is in the ticket. The requester and each CC'd teammate as a row (face, name, role in
+ * the shop, and their email or phone as a quiet second line that truncates instead of wrapping), the
+ * Raayti agent handling it, and the sharing switch as its own tight row.
+ */
 function PeopleCard({ ticket }: { ticket: SupportTicket }) {
     const t = useTranslations("Support.thread.people");
+    const { membership } = useShop();
     const update = useUpdateSupportTicket(ticket.id);
     const share = useSettleMutation({
         committedValue: ticket.shared_with_shop,
@@ -274,31 +398,120 @@ function PeopleCard({ ticket }: { ticket: SupportTicket }) {
     });
     const requester = ticket.participants.find((person) => person.role === "requester");
     const cc = ticket.participants.filter((person) => person.role === "cc");
+    const removeCc = async (userId: number) => {
+        try {
+            await update.mutateAsync({ cc_user_ids: cc.map((person) => person.user_id).filter((id) => id !== userId) });
+        } catch {
+            toast.add({ title: t("ccFailed"), timeout: 4000, data: { tone: "error" } });
+        }
+    };
+    const agent = ticket.assignee;
     return (
-        <RecordCard title={t("title")} action={ticket.can.cc ? <CcPicker ticket={ticket} /> : undefined}>
-            <KeyValueList>
-                <KeyValue label={t("creator")} value={requester?.name ?? ticket.requester?.name ?? t("unknown")} />
-                <KeyValue
-                    label={t("cc")}
-                    value={cc.length > 0 ? cc.map((person) => person.name ?? t("unknown")).join(t("namesJoin")) : t("noCc")}
-                />
-            </KeyValueList>
-            {ticket.can.share ? (
-                <SettingRow
-                    className="mt-3"
-                    htmlFor={`support-share-${ticket.id}`}
-                    label={t("share")}
-                    hint={t("shareHint")}
-                    control={
+        <RecordCard title={t("title")}>
+            <div className="flex flex-col gap-3">
+                <ul className="flex flex-col gap-0.5" aria-label={t("title")}>
+                    {requester ? (
+                        <PersonRow person={requester} me={requester.user_id === membership.id} caption={t("requester")} />
+                    ) : ticket.requester ? (
+                        <PersonRow
+                            person={{ ...ticket.requester, member_role: null, contact: null }}
+                            me={ticket.requester.user_id === membership.id}
+                            caption={t("requester")}
+                        />
+                    ) : null}
+                    {cc.map((person) => (
+                        <PersonRow
+                            key={person.user_id}
+                            person={person}
+                            me={person.user_id === membership.id}
+                            onRemove={ticket.can.cc ? () => void removeCc(person.user_id) : undefined}
+                        />
+                    ))}
+                </ul>
+                {cc.length === 0 ? <p className="text-meta text-muted-foreground">{t("ccEmpty")}</p> : null}
+                {ticket.can.cc ? <CcPicker ticket={ticket} /> : null}
+                <div className="flex items-center gap-2.5 border-border-subtle border-t pt-3">
+                    <AgentAvatar name={agent?.name} src={agent?.avatar_url} />
+                    <div className="flex min-w-0 flex-col">
+                        <span className="text-meta text-muted-foreground">{t("agent")}</span>
+                        <span className="truncate font-medium text-ui">{agent?.name ?? t("agentPending")}</span>
+                    </div>
+                </div>
+                {ticket.can.share ? (
+                    <div className="flex items-center justify-between gap-3 border-border-subtle border-t pt-3">
+                        <label htmlFor={`support-share-${ticket.id}`} className="flex min-w-0 flex-col">
+                            <span className="font-medium text-ui">{t("share")}</span>
+                            <span className="text-meta text-muted-foreground">
+                                {share.pending ? t("shareOn") : t("shareOff")}
+                            </span>
+                        </label>
                         <Switch
                             id={`support-share-${ticket.id}`}
                             checked={share.pending}
                             onCheckedChange={(next) => share.setPending(next === true)}
                         />
-                    }
-                />
-            ) : null}
+                    </div>
+                ) : null}
+            </div>
         </RecordCard>
+    );
+}
+
+const MEMBER_ROLES = ["owner", "admin", "staff"] as const;
+
+/** One person: face, name («شما» for the viewer), shop role, contact; an optional remove on hover / focus. */
+function PersonRow({
+    person,
+    me,
+    caption,
+    onRemove,
+}: {
+    person: Pick<SupportTicket["participants"][number], "user_id" | "name" | "avatar_url" | "member_role" | "contact">;
+    me: boolean;
+    caption?: string;
+    onRemove?: () => void;
+}) {
+    const t = useTranslations("Support.thread.people");
+    const name = person.name ?? person.contact ?? t("unknown");
+    const contact = person.contact && person.contact !== person.name ? person.contact : null;
+    const role = MEMBER_ROLES.find((value) => value === person.member_role);
+    return (
+        <li className="group/person relative flex items-center gap-2.5 rounded-md py-1.5">
+            <PersonAvatar name={name} src={person.avatar_url} />
+            <div className="flex min-w-0 flex-1 flex-col">
+                <span className="flex min-w-0 items-center gap-1.5">
+                    <bdi className="truncate font-medium text-ui" title={name}>
+                        {name}
+                    </bdi>
+                    {me ? <span className="shrink-0 text-meta text-muted-foreground">({t("you")})</span> : null}
+                    {role ? (
+                        <span className="inline-flex h-[18px] shrink-0 items-center rounded bg-secondary px-1.5 text-micro text-muted-foreground">
+                            {t(`roles.${role}`)}
+                        </span>
+                    ) : null}
+                </span>
+                <span className="flex min-w-0 items-center gap-1 text-meta text-muted-foreground">
+                    {caption ? <span className="shrink-0">{caption}</span> : null}
+                    {caption && contact ? <span aria-hidden="true">·</span> : null}
+                    {contact ? (
+                        <bdi dir="ltr" className="truncate" title={contact}>
+                            {contact}
+                        </bdi>
+                    ) : null}
+                </span>
+            </div>
+            {onRemove ? (
+                <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={t("remove", { name })}
+                    onClick={onRemove}
+                    className="opacity-0 focus-visible:opacity-100 group-hover/person:opacity-100 pointer-coarse:opacity-100"
+                >
+                    <X className="size-3.5" aria-hidden="true" />
+                </Button>
+            ) : null}
+        </li>
     );
 }
 
@@ -334,13 +547,13 @@ function CcPicker({ ticket }: { ticket: SupportTicket }) {
         >
             <PopoverTrigger
                 render={(props) => (
-                    <Button {...props} size="xs" variant="ghost">
+                    <Button {...props} size="sm" variant="secondary" className="w-full">
                         <UserPlus className="size-3.5" aria-hidden="true" />
                         {t("addCc")}
                     </Button>
                 )}
             />
-            <PopoverContent align="end" className="flex w-64 flex-col gap-1 p-1.5">
+            <PopoverContent align="start" className="flex w-64 flex-col gap-1 p-1.5">
                 <p className="px-2 pt-1 pb-1.5 text-meta text-muted-foreground">{t("ccHint", { max })}</p>
                 <ul className="flex max-h-60 flex-col overflow-y-auto">
                     {(members.data ?? [])

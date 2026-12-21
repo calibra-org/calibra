@@ -31,6 +31,7 @@ import {
 import { routes } from "#/lib/routes";
 import { useShop } from "#/lib/shop/shop-context";
 
+import { AgentAvatar } from "../parts/people";
 import { topicName } from "../parts/start-fields";
 import { useMomentText } from "../reply-by";
 import { supportStatusTone } from "../status-tone";
@@ -39,6 +40,7 @@ import { ThreadAside } from "./thread-aside";
 import { ThreadComposer } from "./thread-composer";
 import { CsatCard } from "./thread-csat";
 import { ThreadTimeline } from "./thread-timeline";
+import { TypingDots } from "./typing-dots";
 
 /**
  * One ticket (`docs/support.md` §2 "Thread"): the conversation with its status changes and read
@@ -235,7 +237,10 @@ function StatusCard({ ticket }: { ticket: SupportTicket }) {
             <div className="flex items-center justify-between gap-2">
                 <StatusBadge tone={supportStatusTone(ticket.status)}>{common(`status.${ticket.status}`)}</StatusBadge>
                 {agent ? (
-                    <span className="truncate text-meta text-muted-foreground">{common("agentFromTeam", { name: agent })}</span>
+                    <span className="flex min-w-0 items-center gap-1.5 text-meta text-muted-foreground">
+                        <AgentAvatar name={ticket.assignee?.name} src={ticket.assignee?.avatar_url} size="sm" />
+                        <span className="truncate">{common("agentFromTeam", { name: agent })}</span>
+                    </span>
                 ) : null}
             </div>
             <p className="text-ui text-foreground">{t(`meaning.${ticket.status}`)}</p>
@@ -252,21 +257,6 @@ function StatusCard({ ticket }: { ticket: SupportTicket }) {
                 </p>
             ) : null}
         </section>
-    );
-}
-
-/** Three dots that pulse while the agent types (still under reduced motion). */
-export function TypingDots() {
-    return (
-        <span aria-hidden="true" className="inline-flex gap-0.5">
-            {[0, 1, 2].map((dot) => (
-                <span
-                    key={dot}
-                    className="size-1 rounded-full bg-current motion-safe:animate-pulse"
-                    style={{ animationDelay: `${dot * 160}ms` }}
-                />
-            ))}
-        </span>
     );
 }
 
