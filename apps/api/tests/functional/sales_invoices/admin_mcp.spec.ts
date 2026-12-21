@@ -132,6 +132,28 @@ test.group("Admin sales invoices / AI apps", (group) => {
         }
     });
 
+    test("a grant reads a sent and cancelled document's history without the texted number or the reason", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const grant = await createGrant(owner);
+        const doc = await createDraft(client, owner, { buyer: { phone: "09121234567", first_name: "علی" } });
+        await client.post(`${SALES_INVOICES}/${doc.id}/send`).loginAs(owner).json({ sms: true });
+        await client.post(`${SALES_INVOICES}/${doc.id}/cancel`).loginAs(owner).json({ reason: "علی رضایی منصرف شد" });
+
+        const res = await grantRequest(client, "get", `${SALES_INVOICES}/${doc.id}/events`, grant);
+        res.assertStatus(200);
+        const rows = res.body().data as Array<{ type: string; payload: Record<string, unknown> }>;
+        const payloadOf = (type: string) => rows.find((row) => row.type === type)!.payload;
+        assert.deepEqual(payloadOf("sent"), { sms: "queued" });
+        assert.deepEqual(payloadOf("cancelled"), {});
+
+        const member = await client.get(`${SALES_INVOICES}/${doc.id}/events`).loginAs(owner);
+        const cancelled = member.body().data.find((row: { type: string }) => row.type === "cancelled");
+        assert.equal(cancelled.payload.reason, "علی رضایی منصرف شد", "members read the whole history");
+    });
+
     test("a grant that names a customer links the id only and never reads the name; counts refuse a buyer search", async ({
         client,
         assert,

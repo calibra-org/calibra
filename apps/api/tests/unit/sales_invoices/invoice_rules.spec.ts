@@ -22,7 +22,7 @@ const PAST = new Date("2026-12-21T11:59:59Z");
 
 const READY: SendReadiness = { lineCount: 2, grandTotal: 1_500_000, hasValidPhone: true, unavailableLines: 0 };
 
-type Row = "draft" | "open" | "open+paying" | "expired" | "expired+paying" | "paid" | "cancelled";
+type Row = "draft" | "open" | "open+paying" | "open+settled" | "expired" | "expired+paying" | "paid" | "cancelled";
 
 function state(row: Row, extra: Partial<InvoiceRuleState> = {}): InvoiceRuleState {
     const base: InvoiceRuleState = {
@@ -39,6 +39,7 @@ function state(row: Row, extra: Partial<InvoiceRuleState> = {}): InvoiceRuleStat
         draft: { status: "draft", version: 1, expiresAt: null },
         open: {},
         "open+paying": {},
+        "open+settled": { settled: true, expiresAt: PAST },
         expired: { expiresAt: PAST },
         "expired+paying": { expiresAt: PAST },
         paid: { status: "paid", kind: "invoice", invoiceNumber: 1007, hasAddress: true },
@@ -103,6 +104,20 @@ const TABLE: Record<Row, Record<ActionName, "ok" | SalesInvoiceRuleError>> = {
         check_payment: "ok",
         add_address: "ok",
         pay_start: "E_SALES_INVOICE_PAYMENT_PENDING",
+        payment_verified: "ok",
+        duplicate: "ok",
+    },
+    /** Paid at the gateway, not marked paid yet: locked like a paid document. */
+    "open+settled": {
+        save: "E_SALES_INVOICE_LOCKED",
+        send: "E_SALES_INVOICE_LOCKED",
+        delete: "E_SALES_INVOICE_NOT_DRAFT",
+        renew: "E_SALES_INVOICE_LOCKED",
+        rotate_link: "E_SALES_INVOICE_LOCKED",
+        cancel: "E_SALES_INVOICE_LOCKED",
+        check_payment: "E_SALES_INVOICE_LOCKED",
+        add_address: "E_SALES_INVOICE_NOT_PAYABLE",
+        pay_start: "E_SALES_INVOICE_PAID",
         payment_verified: "ok",
         duplicate: "ok",
     },

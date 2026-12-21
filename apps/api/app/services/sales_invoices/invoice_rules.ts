@@ -113,6 +113,8 @@ export interface InvoiceRuleState {
     invoiceNumber: number | null;
     requiresAddress: boolean;
     hasAddress: boolean;
+    /** Still `open`, but its order is already paid: locked like a paid document (§4.6). */
+    settled?: boolean;
 }
 
 /** What a send needs to know about the content (checked for a first send only). */
@@ -182,14 +184,17 @@ export function isExpired(expiresAt: Date | null, now: Date): boolean {
 /**
  * The state people see (§2.2). `paying` comes from the payment data (the linked order is pending
  * and its latest attempt is `initiated` or `awaiting_callback`), never from a timer, and wins over
- * expiry: a customer who clicked pay in time is still paying.
+ * expiry: a customer who clicked pay in time is still paying. `settled` (the order is paid, the
+ * document not marked yet) reads as paid.
  */
 export function displayState(
     invoice: { status: SalesInvoiceStatus; expiresAt: Date | null },
     now: Date,
     paying: boolean,
+    settled = false,
 ): SalesInvoiceState {
     if (invoice.status !== "open") return invoice.status;
+    if (settled) return "paid";
     if (paying) return "paying";
     return isExpired(invoice.expiresAt, now) ? "expired" : "open";
 }
@@ -205,6 +210,10 @@ export function createEffects(kind: SalesInvoiceKind): InvoiceEffects {
  */
 export function transition(invoice: InvoiceRuleState, action: InvoiceAction, now: Date, paying: boolean): TransitionResult {
     const { status } = invoice;
+    if (status === "open" && invoice.settled) {
+        const refusal = settledRefusal(action);
+        if (refusal) return refuse(refusal);
+    }
     switch (action.type) {
         case "delete":
             return status === "draft"
@@ -239,6 +248,26 @@ export function transition(invoice: InvoiceRuleState, action: InvoiceAction, now
             return status === "open" && paying ? allow(effects("open", invoice.kind)) : refuse("E_SALES_INVOICE_NOT_PAYING");
         default:
             return assertNever(action);
+    }
+}
+
+/**
+ * What an open document whose order is already paid refuses: everything a paid one does. Without it a
+ * member could cancel a paid document before the listener marks it, and `payment_verified` could then
+ * never number it. `payment_verified` itself, delete and duplicate go on to their own rules.
+ */
+function settledRefusal(action: InvoiceAction): SalesInvoiceRuleError | null {
+    switch (action.type) {
+        case "payment_verified":
+        case "delete":
+        case "duplicate":
+            return null;
+        case "pay_start":
+            return "E_SALES_INVOICE_PAID";
+        case "add_address":
+            return "E_SALES_INVOICE_NOT_PAYABLE";
+        default:
+            return "E_SALES_INVOICE_LOCKED";
     }
 }
 

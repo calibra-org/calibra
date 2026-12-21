@@ -14,13 +14,18 @@ const LIVE_ATTEMPT_STATUSES: readonly string[] = [PaymentAttemptStatus.Initiated
 
 export interface SalesInvoicePaymentState {
     paying: boolean;
+    /**
+     * The order is paid but the document is still `open`: the gateway verified and the paid listener
+     * (or the sweep) has not caught up (§4.6). It reads as paid and nothing may change it.
+     */
+    settled: boolean;
     /** The order the document pays through (`{ id, number, status }`), once the pay click built it. */
     order: { id: number; number: number; status: string } | null;
     /** The order's latest payment attempt. */
     payment: { status: string; reason: string | null; gateway_code: string | null } | null;
 }
 
-const NONE: SalesInvoicePaymentState = { paying: false, order: null, payment: null };
+const NONE: SalesInvoicePaymentState = { paying: false, settled: false, order: null, payment: null };
 
 /** The payment state of each document, keyed by document id: one query for the documents that have an order. */
 export async function paymentStates(invoices: readonly SalesInvoice[]): Promise<Map<number, SalesInvoicePaymentState>> {
@@ -35,12 +40,13 @@ export async function paymentStates(invoices: readonly SalesInvoice[]): Promise<
             id: string | number;
             order_number: string | number;
             status: string;
+            date_paid_at: Date | string | null;
             attempt_status: string | null;
             error_code: string | null;
             gateway_code: string | null;
         }>;
     }>(
-        `SELECT o.id, o.order_number, o.status,
+        `SELECT o.id, o.order_number, o.status, o.date_paid_at,
                 pa.status AS attempt_status, pa.error_code, pa.gateway_code_snapshot AS gateway_code
            FROM orders o
            LEFT JOIN LATERAL (
@@ -60,6 +66,7 @@ export async function paymentStates(invoices: readonly SalesInvoice[]): Promise<
         const live = row.attempt_status !== null && LIVE_ATTEMPT_STATUSES.includes(row.attempt_status);
         out.set(Number(invoice.id), {
             paying: invoice.status === "open" && row.status === "pending" && live,
+            settled: invoice.status === "open" && row.date_paid_at !== null,
             order: { id: Number(row.id), number: Number(row.order_number), status: row.status },
             payment:
                 row.attempt_status === null

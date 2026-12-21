@@ -554,8 +554,8 @@ export function snapshotPayload(invoice: SalesInvoice, snapshot: ReturnType<type
     return { ...snapshot, customer_id: invoice.customerId === null ? null : Number(invoice.customerId) };
 }
 
-/** What the transition table reads of a stored document. */
-export function ruleState(invoice: SalesInvoice): InvoiceRuleState {
+/** What the transition table reads of a stored document (`settled` from its payment state). */
+export function ruleState(invoice: SalesInvoice, settled = false): InvoiceRuleState {
     return {
         status: invoice.status,
         kind: invoice.kind,
@@ -565,6 +565,7 @@ export function ruleState(invoice: SalesInvoice): InvoiceRuleState {
         invoiceNumber: invoice.invoiceNumber === null ? null : Number(invoice.invoiceNumber),
         requiresAddress: invoice.requiresAddress,
         hasAddress: invoice.address !== null,
+        settled,
     };
 }
 
@@ -689,8 +690,9 @@ export async function updateSalesInvoice(
         if (invoice.status !== "draft") throw AiErrors.draftOnly();
         if (payload.kind !== undefined && payload.kind !== invoice.kind) throw AiErrors.fieldForbidden("kind");
     }
+    const { paying, settled } = (await paymentStates([invoice])).get(Number(invoice.id))!;
     /** Locked before the content is read, so a paid document answers 409 and never a 422 about its rows. */
-    if (invoice.status === "paid" || invoice.status === "cancelled") throw salesInvoiceError("E_SALES_INVOICE_LOCKED");
+    if (settled || invoice.status === "paid" || invoice.status === "cancelled") throw salesInvoiceError("E_SALES_INVOICE_LOCKED");
     const lines = await salesInvoiceLines(Number(invoice.id));
     const settings = await readSalesInvoiceSettings();
     const before = storedContent(invoice, lines);
@@ -706,12 +708,11 @@ export async function updateSalesInvoice(
     }
     await assertGrantTextsSafe(writer.grant, content, before);
 
-    const paying = (await paymentStates([invoice])).get(Number(invoice.id))?.paying ?? false;
     const beforeSnapshot = contentSnapshot(before, storedComputation(invoice, lines));
     const afterSnapshot = contentSnapshot(content, computation);
     const contentChanged = contentHash(beforeSnapshot) !== contentHash(afterSnapshot);
     const result = transition(
-        ruleState(invoice),
+        ruleState(invoice, settled),
         {
             type: "save",
             contentChanged,
@@ -765,6 +766,11 @@ export async function updateSalesInvoice(
         changed = true;
     }
 
+    /**
+     * A corrected buyer phone drops the number the link was last texted to: a renew or the reminder
+     * would otherwise text the payable link to a number the member already knows is wrong (§2.5).
+     */
+    if ((content.buyer.phone ?? null) !== (before.buyer.phone ?? null)) invoice.smsRecipient = null;
     if (contentChanged) {
         applyContent(invoice, content, computation);
         changed = true;

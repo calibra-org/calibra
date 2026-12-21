@@ -8,6 +8,7 @@ import { PaymentAttemptStatus } from "#enums/payment_attempt_status";
 import Order from "#models/order";
 import PaymentAttempt from "#models/payment_attempt";
 import PaymentGateway from "#models/payment_gateway";
+import { messagingConfig } from "#services/messaging/messaging_service";
 import { mockSmsGateway } from "#services/mock_sms/mock_sms_gateway";
 import env from "#start/env";
 import { createShopper } from "#tests/helpers/account";
@@ -78,6 +79,19 @@ async function startPaying(id: number): Promise<PaymentAttempt> {
     await attempt.save();
     await db.from("sales_invoices").where("id", id).update({ order_id: order.id });
     return attempt;
+}
+
+/** The payload of the newest event of `type`. */
+async function eventPayload(id: number, type: string): Promise<Record<string, unknown>> {
+    const row = await db.from("sales_invoice_events").where({ invoice_id: id, type }).orderBy("id", "desc").firstOrFail();
+    return row.payload as Record<string, unknown>;
+}
+
+/** Moves the document's history and SMS back in time, past the double-click window. */
+async function ageHistory(id: number): Promise<void> {
+    await db.rawQuery("UPDATE sales_invoice_events SET occurred_at = occurred_at - interval '1 minute' WHERE invoice_id = ?", [
+        id,
+    ]);
 }
 
 test.group("Admin sales invoices / send", (group) => {
@@ -228,9 +242,98 @@ test.group("Admin sales invoices / send", (group) => {
                 "sms_unavailable",
             );
             assert.lengthOf(await deliveries({ type: "sales_invoice_sent" }), 0);
+            assert.isNull((await stored(doc.id)).sms_recipient, "nothing was texted");
+            const sent = await eventPayload(doc.id, "sent");
+            assert.equal(sent.sms, "unavailable");
+            assert.isNull(sent.recipient);
+            const audit = await db.from("admin_audit_log").where("action", "sales_invoice.send").firstOrFail();
+            assert.equal(audit.payload.sms, "unavailable");
         } finally {
             env.set("SMS_DRIVER", previous ?? "mock");
         }
+    });
+
+    test("the recipient's hourly cap: the SMS is suppressed and the history says so", async ({ client, assert, cleanup }) => {
+        const cap = messagingConfig.smsPerRecipientPerHour;
+        cleanup(() => {
+            messagingConfig.smsPerRecipientPerHour = cap;
+        });
+        messagingConfig.smsPerRecipientPerHour = 1;
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const first = await createDraft(client, owner, { buyer: { phone: PHONE } });
+        await client.post(send(first.id)).loginAs(owner).json({ sms: true });
+        const doc = await createDraft(client, owner, { buyer: { phone: PHONE } });
+        const res = await client.post(send(doc.id)).loginAs(owner).json({ sms: true });
+        res.assertStatus(200);
+        assert.equal((res.body() as SendBody).sms.status, "suppressed");
+        assert.isNull((await stored(doc.id)).sms_recipient);
+        assert.equal((await eventPayload(doc.id, "sent")).sms, "suppressed");
+    });
+
+    test("a double-clicked send or renew texts once; a later one, or another number, texts again", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const doc = await createDraft(client, owner, { buyer: { phone: PHONE } });
+        const press = (body: Record<string, unknown> = {}) =>
+            client
+                .post(send(doc.id))
+                .loginAs(owner)
+                .json({ sms: true, ...body });
+        const both = await Promise.all([press(), press()]);
+        for (const res of both) res.assertStatus(200);
+        const [a, b] = both.map((res) => res.body() as SendBody);
+        assert.equal(a!.link!.url, b!.link!.url);
+        assert.sameMembers([a!.sms.reason ?? "texted", b!.sms.reason ?? "texted"], ["texted", "duplicate"]);
+        assert.lengthOf(mockSmsGateway.list({ phone: PHONE }), 1);
+        const events = await db.from("sales_invoice_events").where("invoice_id", doc.id).orderBy("id").select("type");
+        assert.deepEqual(
+            events.map((e) => e.type),
+            ["created", "sent"],
+        );
+
+        (await press({ phone: "09129998877" })).assertStatus(200);
+        assert.lengthOf(mockSmsGateway.list({ phone: "09129998877" }), 1);
+        await ageHistory(doc.id);
+        (await press({ phone: "09129998877" })).assertStatus(200);
+        assert.lengthOf(mockSmsGateway.list({ phone: "09129998877" }), 2);
+
+        const renew = () =>
+            client.post(`${SALES_INVOICES}/${doc.id}/renew`).loginAs(owner).json({ validity_hours: 24, sms: true });
+        assert.properties(((await renew()).body() as SendBody).sms, ["delivery_id"]);
+        assert.deepEqual(((await renew()).body() as SendBody).sms, { status: "skipped", reason: "duplicate" });
+        assert.lengthOf(mockSmsGateway.list({ phone: "09129998877" }), 3);
+    });
+
+    test("refused sends do not use the document's five an hour", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const doc = await createDraft(client, owner, { buyer: { first_name: "بی‌شماره" } });
+        for (let i = 0; i < 6; i++) {
+            const res = await client.post(send(doc.id)).loginAs(owner).json({ sms: false });
+            res.assertStatus(422);
+        }
+        await client
+            .put(`${SALES_INVOICES}/${doc.id}`)
+            .loginAs(owner)
+            .json({ buyer: { phone: PHONE } });
+        for (let i = 0; i < 5; i++) {
+            (await client.post(send(doc.id)).loginAs(owner).json({ sms: false })).assertStatus(200);
+        }
+        const over = await client.post(send(doc.id)).loginAs(owner).json({ sms: false });
+        over.assertStatus(429);
+        assert.isNotNull(over.header("retry-after"));
+    });
+
+    test("version 1 reads back from the sent event, whose history row carries no snapshot", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const doc = await createDraft(client, owner, { buyer: { phone: PHONE, first_name: "علی" } });
+        await client.post(send(doc.id)).loginAs(owner).json({ sms: true });
+        const version = await client.get(`${SALES_INVOICES}/${doc.id}/versions/1`).loginAs(owner);
+        version.assertStatus(200);
+        version.assertAgainstApiSpec();
+        assert.equal(version.body().data.buyer.first_name, "علی");
+        const events = await client.get(`${SALES_INVOICES}/${doc.id}/events`).loginAs(owner);
+        const sent = events.body().data.find((row: { type: string }) => row.type === "sent");
+        assert.isTrue(sent.has_snapshot);
+        assert.sameMembers(Object.keys(sent.payload), ["sms", "recipient"]);
     });
 
     test("the first send writes the buyer's legal ids onto the customer unless asked not to", async ({ client, assert }) => {
@@ -248,6 +351,23 @@ test.group("Admin sales invoices / send", (group) => {
         });
         await client.post(send(other.id)).loginAs(owner).json({ sms: false, save_buyer_profile: false });
         assert.isNull(await db.from("customer_iran_profiles").where("customer_id", other.customer_id!).first());
+    });
+
+    test("a national code that fails its check digit never replaces the stored one", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const sendWith = async (code: string) => {
+            const doc = await createDraft(client, owner, { buyer: { phone: PHONE, kind: "person", national_code: code } });
+            (await client.post(send(doc.id)).loginAs(owner).json({ sms: false })).assertStatus(200);
+            return doc;
+        };
+        const nationalId = async (customerId: number) =>
+            (await db.from("customer_iran_profiles").where("customer_id", customerId).firstOrFail()).national_id;
+        const valid = await sendWith("0013542419");
+        assert.equal(await nationalId(valid.customer_id!), "0013542419");
+        const typo = await sendWith("0013542418");
+        assert.equal(typo.customer_id, valid.customer_id);
+        assert.equal(await nationalId(valid.customer_id!), "0013542419");
+        assert.equal((await stored(typo.id)).buyer.national_code, "0013542418", "the document keeps what was typed");
     });
 
     test("the detail previews the link SMS with its part count", async ({ client, assert }) => {
@@ -312,6 +432,70 @@ test.group("Admin sales invoices / renew, rotate, cancel", (group) => {
         assert.notEqual(after, before);
         assert.equal(after, createHash("sha256").update(tokenOf(body.link!.url)).digest("hex"));
         assert.lengthOf(await deliveries({ type: "sales_invoice_sent" }), 0);
+    });
+
+    test("a wrong number is forgotten: after a rotate or a corrected phone, renew texts the buyer", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const wrong = "09129998877";
+        const renew = (id: number) =>
+            client.post(`${SALES_INVOICES}/${id}/renew`).loginAs(owner).json({ validity_hours: 24, sms: true });
+
+        const rotated = await createDraft(client, owner, { buyer: { phone: PHONE } });
+        await client.post(send(rotated.id)).loginAs(owner).json({ sms: true, phone: wrong });
+        await client.post(`${SALES_INVOICES}/${rotated.id}/rotate-link`).loginAs(owner);
+        assert.isNull((await stored(rotated.id)).sms_recipient);
+        (await renew(rotated.id)).assertStatus(200);
+        assert.equal((await stored(rotated.id)).sms_recipient, "+989121234567");
+        assert.lengthOf(mockSmsGateway.list({ phone: PHONE }), 1);
+
+        const corrected = await createDraft(client, owner, { buyer: { phone: wrong } });
+        await client.post(send(corrected.id)).loginAs(owner).json({ sms: true });
+        const note = await client.put(`${SALES_INVOICES}/${corrected.id}`).loginAs(owner).json({ notes_customer: "سلام" });
+        note.assertStatus(200);
+        assert.equal((await stored(corrected.id)).sms_recipient, "+989129998877", "another edit keeps the recipient");
+        const fixed = await client
+            .put(`${SALES_INVOICES}/${corrected.id}`)
+            .loginAs(owner)
+            .json({ buyer: { phone: PHONE } });
+        fixed.assertStatus(200);
+        assert.isNull((await stored(corrected.id)).sms_recipient);
+        (await renew(corrected.id)).assertStatus(200);
+        assert.lengthOf(mockSmsGateway.list({ phone: PHONE }), 2);
+        assert.lengthOf(mockSmsGateway.list({ phone: wrong }), 2, "only the two first sends");
+    });
+
+    test("a paid order locks its document before the listener marks it", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const doc = await createDraft(client, owner, { buyer: { phone: PHONE } });
+        await client.post(send(doc.id)).loginAs(owner).json({ sms: false });
+        const attempt = await startPaying(doc.id);
+        attempt.status = PaymentAttemptStatus.Verified;
+        await attempt.save();
+        await db
+            .from("orders")
+            .where("id", Number(attempt.orderId))
+            .update({ status: OrderStatus.Processing, date_paid_at: new Date() });
+
+        const refusals = [
+            client.post(send(doc.id)).loginAs(owner).json({ sms: true }),
+            client.post(`${SALES_INVOICES}/${doc.id}/renew`).loginAs(owner).json({ validity_hours: 24 }),
+            client.post(`${SALES_INVOICES}/${doc.id}/rotate-link`).loginAs(owner),
+            client.post(`${SALES_INVOICES}/${doc.id}/cancel`).loginAs(owner).json({}),
+            client.put(`${SALES_INVOICES}/${doc.id}`).loginAs(owner).json({ lines: [] }),
+        ];
+        for (const request of refusals) {
+            const res = await request;
+            res.assertStatus(409);
+            assert.equal(errorOf(res.body()).code, "E_SALES_INVOICE_LOCKED");
+        }
+        assert.equal((await stored(doc.id)).status, "open");
+        const shown = await client.get(`${SALES_INVOICES}/${doc.id}`).loginAs(owner);
+        shown.assertAgainstApiSpec();
+        assert.equal(shown.body().data.state, "paid");
+        assert.isNull(shown.body().data.sms_preview);
     });
 
     test("cancel: an open document is withdrawn with its reason; a draft or a cancelled one is refused", async ({

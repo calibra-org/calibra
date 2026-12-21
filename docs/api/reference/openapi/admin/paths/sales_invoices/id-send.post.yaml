@@ -6,8 +6,10 @@ description: >
     finds or creates the customer by phone, mints the link, starts the validity window and numbers a
     direct invoice. An open document is resent (refused once expired with `E_SALES_INVOICE_NOT_SENDABLE`:
     renew it; refused while a payment is live). With `sms` the link is texted through the shop's SMS
-    route; the link itself and the share texts are in the answer. Limited to 5 an hour per document and
-    60 an hour per member. Dashboard only.
+    route; the link itself and the share texts are in the answer. A repeat to the same
+    number within seconds (a double click) answers the same link with `sms.reason = duplicate`. A
+    document whose payment is verified answers `_LOCKED`. Limited to 5 an hour per document and 60 an
+    hour per member; refused requests do not count. Dashboard only.
 tags: [Admin / Sales Invoices]
 
 parameters:

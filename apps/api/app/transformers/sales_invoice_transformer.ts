@@ -107,6 +107,7 @@ export default class SalesInvoiceTransformer extends BaseTransformer<SalesInvoic
                 { status: invoice.status, expiresAt: invoice.expiresAt?.toJSDate() ?? null },
                 extras.now,
                 extras.payment.paying,
+                extras.payment.settled,
             ),
             paying: extras.payment.paying,
             proforma_number: idOrNull(invoice.proformaNumber),
@@ -134,7 +135,11 @@ export default class SalesInvoiceTransformer extends BaseTransformer<SalesInvoic
     }
 
     toObject() {
-        return this.head({ payment: { paying: false, order: null, payment: null }, createdBy: null, now: new Date() });
+        return this.head({
+            payment: { paying: false, settled: false, order: null, payment: null },
+            createdBy: null,
+            now: new Date(),
+        });
     }
 
     /** A row of `GET /admin/sales-invoices` (`SalesInvoiceSummary`). */
@@ -173,7 +178,7 @@ export default class SalesInvoiceTransformer extends BaseTransformer<SalesInvoic
             link: {
                 minted: invoice.tokenHash !== null,
                 expires_at: iso(invoice.expiresAt),
-                rotatable: invoice.status === "open",
+                rotatable: invoice.status === "open" && !extras.payment.settled,
             },
             warnings: extras.warnings,
             order: extras.payment.order,

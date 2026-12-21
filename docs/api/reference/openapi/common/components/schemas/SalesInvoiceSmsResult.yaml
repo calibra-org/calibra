@@ -2,7 +2,8 @@ title: SalesInvoiceSmsResult
 description: >
     What happened to the link SMS of a send or renew: the queued delivery (`status` is its ledger
     status, `suppressed` when the recipient's hourly cap was hit), or why none went out: `skipped`
-    (`not_requested`, `duplicate`, `no_recipient`) or `unavailable` (`no_sms_route`: the shop has no
+    (`not_requested`; `duplicate`: the same link was texted to the same number seconds ago, so nothing
+    was written either; `no_recipient`) or `unavailable` (`no_sms_route`: the shop has no
     SMS account and the platform has none either).
 oneOf:
     - type: object

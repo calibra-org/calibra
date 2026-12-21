@@ -592,28 +592,3 @@ export const supportUploadLimiter = limiter.define("support_upload", (ctx) => {
         .usingKey(`support_upload:tenant:${tenantId}:member:${String(member)}`)
         .limitExceeded(() => recordRateLimitThrottled("support_upload"));
 });
-
-/**
- * Sending a sales invoice's link (`docs/invoices.md` §5.1): at most 5 sends an hour per document and
- * 60 an hour per member, so a stuck button or a script cannot text a customer (and spend the shop's
- * credit) in a loop. Both apply to send and to renew, which can text the link too; the messaging
- * engine's per-recipient cap stays underneath.
- */
-export const salesInvoiceSendDocumentLimiter = limiter.define("sales_invoice_send_document", (ctx) => {
-    const tenantId = maybeTenantId() ?? "none";
-    return limiter
-        .allowRequests(5)
-        .every("1 hour")
-        .usingKey(`sales_invoice_send:tenant:${tenantId}:invoice:${String(ctx.params.id)}`)
-        .limitExceeded(() => recordRateLimitThrottled("sales_invoice_send_document"));
-});
-
-export const salesInvoiceSendMemberLimiter = limiter.define("sales_invoice_send_member", (ctx) => {
-    const tenantId = maybeTenantId() ?? "none";
-    const member = ctx.auth.user?.id ?? `ip:${ctx.request.ip()}`;
-    return limiter
-        .allowRequests(60)
-        .every("1 hour")
-        .usingKey(`sales_invoice_send:tenant:${tenantId}:member:${String(member)}`)
-        .limitExceeded(() => recordRateLimitThrottled("sales_invoice_send_member"));
-});

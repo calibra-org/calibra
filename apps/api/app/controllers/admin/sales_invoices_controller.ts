@@ -141,14 +141,15 @@ export default class SalesInvoicesController {
         const all: SalesInvoiceWarning[] = [...warnings];
         if (!online) all.push({ code: "no_gateway" });
         if (!texting) all.push({ code: "sms_unavailable" });
+        const payment = payments.get(Number(invoice.id))!;
         return new SalesInvoiceTransformer(invoice).forDetail({
             lines: rows,
             warnings: all,
-            payment: payments.get(Number(invoice.id))!,
+            payment,
             createdBy: invoice.createdByUserId === null ? null : (names.get(Number(invoice.createdByUserId)) ?? null),
             now,
             lastSms: sms.get(Number(invoice.id)) ?? null,
-            smsPreview,
+            smsPreview: payment.settled ? null : smsPreview,
         });
     }
 

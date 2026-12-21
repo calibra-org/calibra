@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { adminWriteLimiter, salesInvoiceSendDocumentLimiter, salesInvoiceSendMemberLimiter } from "#start/limiter";
+import { adminWriteLimiter } from "#start/limiter";
 import { staffGate } from "#start/staff_routes";
 
 const SalesInvoicesController = () => import("#controllers/admin/sales_invoices_controller");
@@ -16,7 +16,8 @@ const VERSION = /^[1-9]\d{0,8}$/;
  * builds and keeps documents (`sales_invoices.manage`, staff and up). Over MCP an AI app lists and
  * reads them and writes drafts only; delete, duplicate and the phone lookup stay in the dashboard
  * (`#authz/mcp_policy`). Sending, renewing, the link and cancelling are a person's (dashboard only);
- * payment routes come with their slice. The literal routes come before `/:id`.
+ * payment routes come with their slice. Send and renew take from the hourly send budgets inside the
+ * service, once the send is permitted (`#services/sales_invoices/sending_limits`). The literal routes come before `/:id`.
  */
 router
     .group(() => {
@@ -58,12 +59,12 @@ router
             .post("/sales-invoices/:id/send", [SalesInvoicesController, "send"])
             .as("admin.sales_invoices.send")
             .where("id", ID)
-            .use([adminWriteLimiter, salesInvoiceSendDocumentLimiter, salesInvoiceSendMemberLimiter]);
+            .use(adminWriteLimiter);
         router
             .post("/sales-invoices/:id/renew", [SalesInvoicesController, "renew"])
             .as("admin.sales_invoices.renew")
             .where("id", ID)
-            .use([adminWriteLimiter, salesInvoiceSendDocumentLimiter, salesInvoiceSendMemberLimiter]);
+            .use(adminWriteLimiter);
         router
             .post("/sales-invoices/:id/rotate-link", [SalesInvoicesController, "rotateLink"])
             .as("admin.sales_invoices.rotate_link")

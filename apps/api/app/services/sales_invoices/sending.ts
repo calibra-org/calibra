@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 import { salesInvoiceError } from "#exceptions/sales_invoice_error";
 import MessageDelivery from "#models/message_delivery";
 import type SalesInvoice from "#models/sales_invoice";
+import SalesInvoiceEvent from "#models/sales_invoice_event";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { resolveCurrencyConfig, toMoneyFormatConfig } from "#services/currency_config_service";
@@ -13,6 +14,7 @@ import { maskRecipient, normalizeIranianMobile } from "#services/messaging/phone
 import { shopIdentity } from "#services/messaging/shop_urls";
 import { resolveSmsAccount } from "#services/messaging/sms_account";
 import { formatMoney } from "#services/money";
+import nationalIdService from "#services/national_id_service";
 import { customerPhone, resolveSalesInvoiceCustomer } from "#services/sales_invoices/customers";
 import { contentSnapshot, storedComputation, storedContent } from "#services/sales_invoices/document_view";
 import { type InvoiceAction, transition } from "#services/sales_invoices/invoice_rules";
@@ -34,6 +36,7 @@ import {
     salesInvoiceOrigin,
 } from "#services/sales_invoices/links";
 import { paymentStates } from "#services/sales_invoices/payment_state";
+import { consumeSendBudget } from "#services/sales_invoices/sending_limits";
 import {
     salesInvoiceSentSms,
     salesInvoiceShareMessage,
@@ -201,21 +204,60 @@ export async function lastSalesInvoiceSms(invoiceIds: readonly number[]): Promis
     return out;
 }
 
-/** Whether the document's payment is live now. */
-async function isPaying(invoice: SalesInvoice): Promise<boolean> {
-    return (await paymentStates([invoice])).get(Number(invoice.id))?.paying ?? false;
-}
-
-/** Applies the transition table or throws its refusal. */
-function permit(invoice: SalesInvoice, action: InvoiceAction, now: DateTime, paying: boolean) {
-    const result = transition(ruleState(invoice), action, now.toJSDate(), paying);
-    if (!result.ok) throw salesInvoiceError(result.error);
+/** Applies the transition table with the document's payment state, or throws its refusal (`meta` beside it). */
+async function permit(invoice: SalesInvoice, action: InvoiceAction, now: DateTime, meta: Record<string, unknown> = {}) {
+    const { paying, settled } = (await paymentStates([invoice])).get(Number(invoice.id))!;
+    const result = transition(ruleState(invoice, settled), action, now.toJSDate(), paying);
+    if (!result.ok) throw salesInvoiceError(result.error, result.error === "E_SALES_INVOICE_LINE_UNAVAILABLE" ? meta : {});
     return result.effects;
 }
 
+/** A second press this soon after a text to the same number is a double click or a retried request. */
+const REPEAT_TEXT_WINDOW_MS = 10_000;
+
+/** Events that text the link or change what the text would say. */
+const TEXT_EVENT_TYPES = ["sent", "resent", "renewed", "updated", "link_rotated"] as const;
+
 /**
- * Queues the link SMS (`sales_invoice_sent`) to `to` (E.164), keyed by the document and the send
- * moment so a replay never texts twice.
+ * Whether the same link was texted to `to` seconds ago and nothing changed since. Read under the
+ * document's row lock, so of two concurrent requests the second sees the first one's event. A text
+ * that failed or was held back by the hourly cap may be tried again at once.
+ */
+async function textedJustNow(
+    invoice: SalesInvoice,
+    to: string,
+    now: DateTime,
+    matches: (event: SalesInvoiceEvent) => boolean = () => true,
+): Promise<boolean> {
+    if (invoice.smsRecipient !== to) return false;
+    const event = await SalesInvoiceEvent.query()
+        .where("invoice_id", Number(invoice.id))
+        .whereIn("type", [...TEXT_EVENT_TYPES])
+        .orderBy("id", "desc")
+        .first();
+    if (!event || (event.payload as { sms?: unknown }).sms !== "queued" || !matches(event)) return false;
+    if (now.toMillis() - event.occurredAt.toMillis() >= REPEAT_TEXT_WINDOW_MS) return false;
+    const last = (await lastSalesInvoiceSms([Number(invoice.id)])).get(Number(invoice.id));
+    return last !== undefined && last.status !== "failed" && last.status !== "suppressed";
+}
+
+/** The outcome as history and audit record it: `queued`, `suppressed`, `unavailable`, or why it was skipped. */
+function smsOutcome(sms: SalesInvoiceSmsResult): string {
+    return "delivery_id" in sms || sms.status === "unavailable" ? sms.status : sms.reason;
+}
+
+/** The outcome plus the number the SMS went to (masked), `null` when none went out. */
+function smsNote(sms: SalesInvoiceSmsResult, to: string | null) {
+    const outcome = smsOutcome(sms);
+    return {
+        sms: outcome,
+        recipient: outcome === "queued" && to !== null ? maskRecipient(normalizeIranianMobile(to) ?? to) : null,
+    };
+}
+
+/**
+ * Queues the link SMS (`sales_invoice_sent`) to `to` (E.164) on the request transaction. Called
+ * before the document, its event and the audit are written, so they record what really happened.
  */
 async function queueLinkSms(
     invoice: SalesInvoice,
@@ -252,13 +294,15 @@ function sendKey(invoice: SalesInvoice, at: DateTime): string {
 /**
  * The buyer's legal ids written onto the customer's Iranian profile (`customer_iran_profiles`) on a
  * first send, when the member kept «ذخیره در پروفایل مشتری» on (§5.1). Only well-formed values are
- * written, each over the stored one; a field the buyer left blank keeps the profile's value.
+ * written, each over the stored one; a field the buyer left blank keeps the profile's value. A national
+ * code must pass its check digit, as on the shopper's own profile form: a digit mistyped on a call
+ * never replaces a valid stored id (the document keeps the value as typed).
  */
 async function saveBuyerProfile(invoice: SalesInvoice): Promise<void> {
     if (invoice.customerId === null) return;
     const buyer = invoice.buyer ?? {};
     const company = buyer.kind === "company";
-    const nationalId = !company && /^\d{10}$/.test(buyer.national_code ?? "") ? buyer.national_code! : null;
+    const nationalId = !company && nationalIdService.validate(buyer.national_code) ? buyer.national_code! : null;
     const corporateId = company && /^\d{11}$/.test(buyer.company_national_id ?? "") ? buyer.company_national_id! : null;
     const economicCode = company && /^\d{1,20}$/.test(buyer.economic_code ?? "") ? buyer.economic_code! : null;
     const companyName = company && buyer.company_name ? [...buyer.company_name].slice(0, 200).join("") : null;
@@ -291,7 +335,9 @@ async function saveBuyerProfile(invoice: SalesInvoice): Promise<void> {
  * buyer mobile, rows, a total above zero and no unavailable product row; it finds or creates the
  * customer, mints the link, starts the validity window, snapshots the seller and numbers a direct
  * invoice, and records the version-1 snapshot. A resend refreshes the seller and `last_sent_at`. With
- * `sms`, the link is texted to `phone` (default the buyer's mobile), which becomes `sms_recipient`.
+ * `sms`, the link is texted to `phone` (default the buyer's mobile), which becomes `sms_recipient` when
+ * the SMS is really queued. A repeat within seconds to the same number answers the same link with
+ * `skipped` / `duplicate` and writes nothing.
  */
 export async function sendSalesInvoice(
     ctx: HttpContext,
@@ -320,9 +366,8 @@ export async function sendSalesInvoice(
     const buyerPhone = customerPhone(invoice.buyer?.phone ?? null);
     const now = DateTime.utc();
     const firstSend = invoice.status === "draft";
-    const paying = await isPaying(invoice);
-    const result = transition(
-        ruleState(invoice),
+    const effects = await permit(
+        invoice,
         {
             type: "send",
             readiness: {
@@ -332,14 +377,10 @@ export async function sendSalesInvoice(
                 unavailableLines: unavailable.length,
             },
         },
-        now.toJSDate(),
-        paying,
+        now,
+        { lines: unavailable },
     );
-    if (!result.ok) {
-        const meta = result.error === "E_SALES_INVOICE_LINE_UNAVAILABLE" ? { lines: unavailable } : {};
-        throw salesInvoiceError(result.error, meta);
-    }
-    const effects = result.effects;
+    const to = recipient ?? buyerPhone!;
 
     let token: string | null;
     if (effects.mintToken) {
@@ -351,6 +392,10 @@ export async function sendSalesInvoice(
         token = revealLinkToken(invoice.tokenCiphertext);
         if (token === null && payload.sms) throw salesInvoiceError("E_SALES_INVOICE_LINK_UNAVAILABLE");
     }
+    if (!firstSend && payload.sms && (await textedJustNow(invoice, to, now))) {
+        return { invoice, link: await linkView(invoice, token!), sms: { status: "skipped", reason: "duplicate" } };
+    }
+    await consumeSendBudget(ctx, Number(invoice.id));
 
     if (effects.resolveCustomer && invoice.customerId === null && buyerPhone !== null) {
         const resolved = await resolveSalesInvoiceCustomer({
@@ -372,8 +417,12 @@ export async function sendSalesInvoice(
     }
     if (effects.snapshotSeller) invoice.seller = (await readSalesInvoiceSettings()).seller;
     if (effects.allocateInvoiceNumber) invoice.invoiceNumber = await nextNumber("sales_invoice");
-    const to = recipient ?? buyerPhone!;
-    if (payload.sms) invoice.smsRecipient = to;
+    const link = token === null ? null : await linkView(invoice, token);
+    const sms: SalesInvoiceSmsResult = payload.sms
+        ? await queueLinkSms(invoice, to, link!.url, "sales_invoice_sent", sendKey(invoice, now))
+        : { status: "skipped", reason: "not_requested" };
+    const note = smsNote(sms, to);
+    if (note.sms === "queued") invoice.smsRecipient = to;
     invoice.status = effects.to;
     invoice.sentAt = invoice.sentAt ?? now;
     invoice.lastSentAt = now;
@@ -381,12 +430,11 @@ export async function sendSalesInvoice(
     invoice.useTransaction(trx);
     await invoice.save();
 
-    const smsNote = { sms: payload.sms, recipient: payload.sms ? maskRecipient(normalizeIranianMobile(to) ?? to) : null };
     for (const type of effects.events) {
         const eventPayload =
             type === "sent"
-                ? { ...snapshotPayload(invoice, contentSnapshot(content, storedComputation(invoice, lines))), ...smsNote }
-                : smsNote;
+                ? { snapshot: snapshotPayload(invoice, contentSnapshot(content, storedComputation(invoice, lines))), ...note }
+                : note;
         await writeEvent(invoice, type, writer, eventPayload, trx);
     }
     if (firstSend && payload.save_buyer_profile !== false) await saveBuyerProfile(invoice);
@@ -395,21 +443,17 @@ export async function sendSalesInvoice(
         action: firstSend ? "sales_invoice.send" : "sales_invoice.resend",
         entityKind: "sales_invoice",
         entityId: invoice.id,
-        payload: auditPayload(invoice, { sms: payload.sms }),
+        payload: auditPayload(invoice, { sms: note.sms }),
         trx,
     });
-
-    const link = token === null ? null : await linkView(invoice, token);
-    const sms: SalesInvoiceSmsResult = payload.sms
-        ? await queueLinkSms(invoice, to, link!.url, "sales_invoice_sent", sendKey(invoice, now))
-        : { status: "skipped", reason: "not_requested" };
     return { invoice, link, sms };
 }
 
 /**
  * `POST /admin/sales-invoices/{id}/renew` (§2.2): a new validity window from now, an expired document
  * included; the reminder may come again. The token stays, so the SMS the customer holds works again.
- * With `sms`, the link is texted to the last SMS recipient (else the buyer's mobile).
+ * With `sms`, the link is texted to the last SMS recipient (else the buyer's mobile). The same renewal
+ * repeated within seconds of its text answers `skipped` / `duplicate` and writes nothing.
  */
 export async function renewSalesInvoice(
     ctx: HttpContext,
@@ -420,31 +464,21 @@ export async function renewSalesInvoice(
     const writer = writerOf(ctx);
     const invoice = await findSalesInvoice(id, { forUpdate: true });
     const now = DateTime.utc();
-    const effects = permit(invoice, { type: "renew" }, now, await isPaying(invoice));
+    const effects = await permit(invoice, { type: "renew" }, now);
     const token = revealLinkToken(invoice.tokenCiphertext);
     if (token === null && payload.sms) throw salesInvoiceError("E_SALES_INVOICE_LINK_UNAVAILABLE");
+    const to = invoice.smsRecipient ?? customerPhone(invoice.buyer?.phone ?? null);
+    const sameRenewal = (event: SalesInvoiceEvent) =>
+        event.type === "renewed" && (event.payload as { validity_hours?: unknown }).validity_hours === payload.validity_hours;
+    if (payload.sms && to !== null && (await textedJustNow(invoice, to, now, sameRenewal))) {
+        return { invoice, link: await linkView(invoice, token!), sms: { status: "skipped", reason: "duplicate" } };
+    }
+    await consumeSendBudget(ctx, Number(invoice.id));
 
     invoice.validityHours = payload.validity_hours;
     invoice.windowStartedAt = now;
     invoice.expiresAt = now.plus({ hours: payload.validity_hours });
     invoice.reminderSentAt = null;
-    const to = invoice.smsRecipient ?? customerPhone(invoice.buyer?.phone ?? null);
-    if (payload.sms && to !== null) invoice.lastSentAt = now;
-    invoice.updatedByUserId = writer.userId;
-    invoice.useTransaction(trx);
-    await invoice.save();
-    for (const type of effects.events) {
-        await writeEvent(invoice, type, writer, { validity_hours: payload.validity_hours, sms: payload.sms ?? false }, trx);
-    }
-    await recordAudit({
-        ctx,
-        action: "sales_invoice.renew",
-        entityKind: "sales_invoice",
-        entityId: invoice.id,
-        payload: auditPayload(invoice, { validity_hours: payload.validity_hours, sms: payload.sms ?? false }),
-        trx,
-    });
-
     const link = token === null ? null : await linkView(invoice, token);
     let sms: SalesInvoiceSmsResult = { status: "skipped", reason: "not_requested" };
     if (payload.sms) {
@@ -453,21 +487,42 @@ export async function renewSalesInvoice(
                 ? { status: "skipped", reason: "no_recipient" }
                 : await queueLinkSms(invoice, to, link!.url, "sales_invoice_sent", sendKey(invoice, now));
     }
+    const note = smsNote(sms, to);
+    if (note.sms === "queued") {
+        invoice.smsRecipient = to;
+        invoice.lastSentAt = now;
+    }
+    invoice.updatedByUserId = writer.userId;
+    invoice.useTransaction(trx);
+    await invoice.save();
+    for (const type of effects.events) {
+        await writeEvent(invoice, type, writer, { validity_hours: payload.validity_hours, ...note }, trx);
+    }
+    await recordAudit({
+        ctx,
+        action: "sales_invoice.renew",
+        entityKind: "sales_invoice",
+        entityId: invoice.id,
+        payload: auditPayload(invoice, { validity_hours: payload.validity_hours, sms: note.sms }),
+        trx,
+    });
     return { invoice, link, sms };
 }
 
 /**
  * `POST /admin/sales-invoices/{id}/rotate-link` (§2.5): a new token for a link that went to the wrong
- * person; the old link answers 404 from now on. Nothing is texted.
+ * person; the old link answers 404 from now on. Nothing is texted, and the number the old link went to
+ * is forgotten: a renew or the reminder goes to the buyer's mobile unless a new send names another.
  */
 export async function rotateSalesInvoiceLink(ctx: HttpContext, id: number): Promise<SalesInvoiceSendOutcome> {
     const trx = currentTrx();
     const writer = writerOf(ctx);
     const invoice = await findSalesInvoice(id, { forUpdate: true });
-    const effects = permit(invoice, { type: "rotate_link" }, DateTime.utc(), await isPaying(invoice));
+    const effects = await permit(invoice, { type: "rotate_link" }, DateTime.utc());
     const minted = mintLinkToken();
     invoice.tokenHash = minted.hash;
     invoice.tokenCiphertext = minted.ciphertext;
+    invoice.smsRecipient = null;
     invoice.updatedByUserId = writer.userId;
     invoice.useTransaction(trx);
     await invoice.save();
@@ -492,7 +547,7 @@ export async function cancelSalesInvoice(ctx: HttpContext, id: number, reason: s
     const writer = writerOf(ctx);
     const invoice = await findSalesInvoice(id, { forUpdate: true });
     const now = DateTime.utc();
-    const effects = permit(invoice, { type: "cancel" }, now, await isPaying(invoice));
+    const effects = await permit(invoice, { type: "cancel" }, now);
     invoice.status = effects.to;
     invoice.cancelledAt = now;
     invoice.cancelReason = reason;

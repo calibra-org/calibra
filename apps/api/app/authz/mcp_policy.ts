@@ -145,6 +145,11 @@ export const SALES_INVOICE_WRITE_MASK: McpPii = {
 /** A sales-invoice read: each document names its buyer, counted by the customer it belongs to. */
 const SALES_INVOICE_ROWS: McpPii = { mode: "count", rows: "data", idField: "customer_id" };
 const SALES_INVOICE_ONE: McpPii = { mode: "count", rows: "one", idField: "customer_id" };
+/**
+ * A document's history: `sent` / `resent` name the texted number (partly masked) and `cancelled` the
+ * member's free-text reason, which can name the customer.
+ */
+const SALES_INVOICE_EVENT_MASK: McpPii = { mode: "mask", fields: ["payload.recipient", "payload.reason"] };
 
 /** Customer notes name their author by email, which may be a shopper's account. */
 const NOTE_AUTHOR_MASK: McpPii = { mode: "mask", fields: ["author.email"] };
@@ -329,7 +334,7 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     },
     "admin.sales_invoices.show": { access: "read", pii: SALES_INVOICE_ONE },
     "admin.sales_invoices.versions.show": { access: "read", pii: SALES_INVOICE_ONE },
-    "admin.sales_invoices.events": { access: "read", pii: none("history; actors by display name, no customer fields") },
+    "admin.sales_invoices.events": { access: "read", pii: SALES_INVOICE_EVENT_MASK },
     "admin.settings.sales_invoices.show": { access: "read", pii: none("shop defaults and seller identity") },
 
     /** sales invoices: sales_invoice_create_draft, sales_invoice_update_draft (drafts only) */
