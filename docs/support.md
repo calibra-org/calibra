@@ -427,7 +427,7 @@ Rules:
 
 ### Body format
 
-Plain text with light markdown (bold, lists, inline/code fences, autolinks), rendered by a small pure renderer in `packages/shared` (logic only; each panel styles it). That gives one XSS surface, no HTML stored, and no rich-text editor in the console.
+Plain text with light markdown (bold, lists, `>` quotes, inline/code fences, autolinks), rendered by a small pure renderer in `packages/shared` (logic only; each panel styles it). That gives one XSS surface, no HTML stored, and no rich-text editor in the console. The shop dashboard writes it with a small editor (the rich-text core's support preset) whose paste turns AI-app Markdown and rendered chat answers into this format; the stored value is still the text.
 
 ---
 

@@ -61,6 +61,26 @@ describe("parseLightMarkdown: blocks", () => {
         ]);
     });
 
+    it("reads consecutive > lines as one quote, nested markers flattened", () => {
+        expect(parseLightMarkdown("قبل\n> **خطا:** پرداخت ناموفق\n>> جزئیات\n\nبعد")).toEqual([
+            { type: "paragraph", children: [{ type: "text", text: "قبل" }] },
+            {
+                type: "quote",
+                children: [
+                    { type: "strong", children: [{ type: "text", text: "خطا:" }] },
+                    { type: "text", text: " پرداخت ناموفق" },
+                    { type: "break" },
+                    { type: "text", text: "جزئیات" },
+                ],
+            },
+            { type: "paragraph", children: [{ type: "text", text: "بعد" }] },
+        ]);
+        expect(parseLightMarkdown(">\n>  \n")).toEqual([]);
+        expect(parseLightMarkdown("a -> b")).toEqual([{ type: "paragraph", children: [{ type: "text", text: "a -> b" }] }]);
+        expect(lightMarkdownToText("> نقل\n> قول")).toBe("نقل\nقول");
+        expect(lightMarkdownLinks("> https://a.example/x")).toEqual(["https://a.example/x"]);
+    });
+
     it("treats an unclosed fence as text", () => {
         expect(parseLightMarkdown("```\ncode")).toEqual([
             { type: "paragraph", children: [{ type: "text", text: "```" }, { type: "break" }, { type: "text", text: "code" }] },

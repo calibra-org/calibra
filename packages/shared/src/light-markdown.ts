@@ -5,6 +5,7 @@
  * - `**bold**`
  * - bullet lists (`- `, `* `, `• `) and numbered lists (`1. `, `1) `, Persian digits too)
  * - inline code (`` `x` ``) and fenced code blocks (```` ``` ````)
+ * - quotes: consecutive lines that start with `> ` (one level; a nested `>>` reads as one)
  * - autolinks: bare `http://` / `https://` URLs (nothing else becomes a link)
  *
  * The parser returns a tree, never HTML: each panel renders the nodes with its own elements and
@@ -27,7 +28,8 @@ export type LightInline =
 export type LightBlock =
     | { type: "paragraph"; children: LightInline[] }
     | { type: "list"; ordered: boolean; start: number; items: LightInline[][] }
-    | { type: "code_block"; lang: string | null; text: string };
+    | { type: "code_block"; lang: string | null; text: string }
+    | { type: "quote"; children: LightInline[] };
 
 /** The longest source the parser reads; anything beyond it is cut (the API caps bodies well below it). */
 export const LIGHT_MARKDOWN_MAX_SOURCE = 50_000;
@@ -35,6 +37,7 @@ export const LIGHT_MARKDOWN_MAX_SOURCE = 50_000;
 const FENCE = /^\s{0,3}```\s*([A-Za-z0-9_+-]{0,20})\s*$/;
 const BULLET = /^\s{0,3}[-*•]\s+(.*)$/;
 const ORDERED = /^\s{0,3}([0-9۰-۹٠-٩]{1,3})[.)]\s+(.*)$/;
+const QUOTE = /^\s{0,3}>\s?(.*)$/;
 const URL_START = /https?:\/\//gi;
 const TRAILING_PUNCTUATION = /[.,;:!?'"»«،؛…]+$/;
 
@@ -84,7 +87,14 @@ function trimUrl(raw: string): string {
     return url;
 }
 
-/** Splits plain text into text and link nodes. */
+/**
+ * Splits plain text into text and link nodes: bare `http(s)` URLs only, trailing sentence
+ * punctuation left out. Exported for the dashboard's paste, which links URLs the same way.
+ */
+export function autolinkText(text: string): LightInline[] {
+    return autolink(text);
+}
+
 function autolink(text: string): LightInline[] {
     const out: LightInline[] = [];
     let cursor = 0;
@@ -224,6 +234,22 @@ export function parseLightMarkdown(source: string): LightBlock[] {
             flushList();
             continue;
         }
+        const quote = QUOTE.exec(line);
+        if (quote) {
+            flushParagraph();
+            flushList();
+            const body: string[] = [];
+            let j = i;
+            let match: RegExpExecArray | null;
+            while (j < lines.length && (match = QUOTE.exec(lines[j]!)) !== null) {
+                body.push(match[1]!.replace(/^(?:\s*>)+\s?/, ""));
+                j += 1;
+            }
+            const kept = body.filter((entry, index) => entry.trim() !== "" || (index > 0 && index < body.length - 1));
+            if (kept.some((entry) => entry.trim() !== "")) blocks.push({ type: "quote", children: inlineLines(kept) });
+            i = j - 1;
+            continue;
+        }
         const bullet = BULLET.exec(line);
         const ordered = bullet ? null : ORDERED.exec(line);
         if (bullet || ordered) {
@@ -278,6 +304,7 @@ export function lightMarkdownToText(source: string): string {
         .map((block) => {
             switch (block.type) {
                 case "paragraph":
+                case "quote":
                     return inlineText(block.children);
                 case "code_block":
                     return block.text;
@@ -300,7 +327,7 @@ export function lightMarkdownLinks(source: string): string[] {
         }
     };
     for (const block of parseLightMarkdown(source)) {
-        if (block.type === "paragraph") walk(block.children);
+        if (block.type === "paragraph" || block.type === "quote") walk(block.children);
         else if (block.type === "list") block.items.forEach(walk);
     }
     return hrefs;
