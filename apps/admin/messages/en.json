@@ -9898,7 +9898,7 @@
         },
         "headlines": {
             "title": "Category cards",
-            "subtitle": "The home's “{category} picks for you” card can carry your own headline, such as “Gear up to get fit”, and the “{category} under a price” card shows the price cap you set. The “Based on your views” subtitle always stays, so shoppers know why they see it.",
+            "subtitle": "The home's “[category] picks for you” card can carry your own headline, such as “Gear up to get fit”, and the “[category] under a price” card shows the price cap you set. The “Based on your views” subtitle always stays, so shoppers know why they see it.",
             "empty": "No category has a card headline yet.",
             "add": "Add a headline for a category",
             "addHint": "Pick a category to write its card headline.",
