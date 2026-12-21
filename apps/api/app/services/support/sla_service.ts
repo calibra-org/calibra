@@ -7,7 +7,7 @@ import {
     addClockMinutes,
     computeDues,
     nextResponseDue,
-    pausedMinutes,
+    clockMinutesBetween,
     resolvePolicy,
     type SlaContext,
     type SlaPolicy,
@@ -67,6 +67,24 @@ export function stampNewTicketDues(ticket: SupportTicket, runtime: SlaRuntime, n
 }
 
 /**
+ * The minutes a ticket has spent paused, on `policy`'s clock: wall minutes for a calendar (urgent)
+ * policy, business minutes otherwise. Both counters are kept, so a priority change between the two
+ * clocks re-plans with the right one.
+ */
+export function pausedOnClock(
+    ticket: Pick<SupportTicket, "slaPausedMinutes" | "slaPausedCalendarMinutes">,
+    policy: Pick<SlaPolicy, "clock"> | null,
+): number {
+    return policy?.clock === "calendar" ? ticket.slaPausedCalendarMinutes : ticket.slaPausedMinutes;
+}
+
+/** Adds the pause from `since` to `now` to both counters. */
+function addPause(ticket: SupportTicket, since: Date, now: Date, ctx: SlaContext): void {
+    ticket.slaPausedMinutes += clockMinutesBetween(since, now, "business", ctx);
+    ticket.slaPausedCalendarMinutes += clockMinutesBetween(since, now, "calendar", ctx);
+}
+
+/**
  * Re-runs the dues after a priority (or policy) change, from the ticket's ORIGINAL creation and the
  * minutes it has spent paused. A breach already stamped stays stamped (§4: never backdate one); a
  * pending next-response target restarts from the last member message on the new policy.
@@ -76,7 +94,7 @@ export function recomputeDues(ticket: SupportTicket, runtime: SlaRuntime): void 
     ticket.slaPolicyId = policy?.id ?? null;
     if (!policy) return;
     const createdAt = toJs(ticket.createdAt) ?? new Date();
-    const dues = computeDues({ createdAt, policy, pausedMinutes: ticket.slaPausedMinutes }, runtime.ctx);
+    const dues = computeDues({ createdAt, policy, pausedMinutes: pausedOnClock(ticket, policy) }, runtime.ctx);
     if (!ticket.firstRespondedAt) ticket.firstResponseDueAt = toLuxon(dues.firstResponseDueAt);
     ticket.resolutionDueAt = toLuxon(dues.resolutionDueAt);
     if (ticket.nextResponseDueAt && ticket.lastCustomerMessageAt) {
@@ -96,20 +114,20 @@ export function applyTransition(ticket: SupportTicket, result: TransitionResult,
     const at = toLuxon(now);
 
     if (effects.resumeSla && ticket.slaPausedSince) {
-        ticket.slaPausedMinutes += pausedMinutes(ticket.slaPausedSince.toJSDate(), now, policy, runtime.ctx);
+        addPause(ticket, ticket.slaPausedSince.toJSDate(), now, runtime.ctx);
         ticket.slaPausedSince = null;
         ticket.awaitingSince = null;
         ticket.remindedAt = null;
     }
     if (effects.reactivate && ticket.solvedAt) {
         /** Time spent solved does not count against the resolution target. */
-        ticket.slaPausedMinutes += pausedMinutes(ticket.solvedAt.toJSDate(), now, policy, runtime.ctx);
+        addPause(ticket, ticket.solvedAt.toJSDate(), now, runtime.ctx);
         ticket.solvedAt = null;
     }
     if ((effects.resumeSla || effects.reactivate) && policy) {
         const createdAt = toJs(ticket.createdAt) ?? now;
         ticket.resolutionDueAt = toLuxon(
-            computeDues({ createdAt, policy, pausedMinutes: ticket.slaPausedMinutes }, runtime.ctx).resolutionDueAt,
+            computeDues({ createdAt, policy, pausedMinutes: pausedOnClock(ticket, policy) }, runtime.ctx).resolutionDueAt,
         );
     }
     if (effects.pauseSla) {

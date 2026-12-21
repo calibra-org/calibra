@@ -76,6 +76,10 @@ export async function canSeeTicket(viewer: SupportViewer, ticketId: number): Pro
  * what the member sees.
  */
 export function assertNotImpersonated(ctx: HttpContext): void {
-    const user = ctx.auth.getUserOrFail();
-    if (impersonationOf(user.currentAccessToken) !== null) throw supportImpersonated(ctx);
+    if (isImpersonated(ctx)) throw supportImpersonated(ctx);
+}
+
+/** Whether the request carries a console impersonation token. */
+export function isImpersonated(ctx: HttpContext): boolean {
+    return impersonationOf(ctx.auth.getUserOrFail().currentAccessToken) !== null;
 }

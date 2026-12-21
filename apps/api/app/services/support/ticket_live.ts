@@ -89,6 +89,8 @@ export interface OperatorPresence {
     platform_user_id: number;
     first_name: string | null;
     state: "viewing" | "typing";
+    /** Which draft is being typed; an internal note is never shown to the shop as typing. */
+    visibility?: "public" | "internal";
 }
 
 export async function setOperatorPresence(
@@ -139,8 +141,8 @@ function liveEntries(raw: string | null, now: number): ConsolePresence[] {
 /**
  * The console's presence heartbeat (`docs/support.md` §3 "Collision handling", every 15 s): keeps
  * every operator on the ticket in one short-lived entry (each beat refreshes its own row and drops
- * rows older than the TTL), and mirrors the newest typist into the single key the shop reads as
- * «کارشناس در حال نوشتن…». A lost race between two beats drops one row for one beat, which the next
+ * rows older than the TTL), and mirrors a typist of a PUBLIC draft into the single key the shop reads
+ * as «کارشناس در حال نوشتن…» (someone writing an internal note counts as viewing there). A lost race between two beats drops one row for one beat, which the next
  * beat restores. Returns everyone on the ticket after this beat.
  */
 export async function beatConsolePresence(
@@ -155,16 +157,20 @@ export async function beatConsolePresence(
     );
     const entries = [...others, { ...presence, at: new Date(now).toISOString() }];
     await ephemeralStore.put(key, JSON.stringify(entries), OPERATOR_PRESENCE_TTL_SECONDS);
-    const typist = entries.find((entry) => entry.state === "typing");
+    const typist = entries.find((entry) => entry.state === "typing" && entry.visibility !== "internal");
     if (typist) {
         await setOperatorPresence(tenantId, ticketId, {
             platform_user_id: typist.platform_user_id,
             first_name: typist.first_name,
             state: "typing",
         });
-        if (presence.state === "typing") nudgeTicket(ticketId, "typing", tenantId);
+        if (presence.state === "typing" && presence.visibility !== "internal") nudgeTicket(ticketId, "typing", tenantId);
     } else {
-        await setOperatorPresence(tenantId, ticketId, { ...presence, state: "viewing" });
+        await setOperatorPresence(tenantId, ticketId, {
+            platform_user_id: presence.platform_user_id,
+            first_name: presence.first_name,
+            state: "viewing",
+        });
     }
     return entries;
 }

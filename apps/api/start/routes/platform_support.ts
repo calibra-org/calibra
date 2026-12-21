@@ -30,6 +30,10 @@ router
             .post("/tickets/:id/presence", [TicketsController, "presence"])
             .where("id", ID)
             .as("platform.support.tickets.presence");
+        router
+            .post("/tickets/:id/impersonate", [TicketsController, "impersonate"])
+            .where("id", ID)
+            .as("platform.support.tickets.impersonate");
         router.post("/tickets/:id/merge", [TicketsController, "merge"]).where("id", ID).as("platform.support.tickets.merge");
         router
             .post("/tickets/:id/macro-preview", [TicketsController, "macroPreview"])

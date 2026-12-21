@@ -21,6 +21,11 @@ router
     .group(() => {
         router.get("/support/meta", [AdminSupportController, "meta"]).as("admin.support.meta");
         router.get("/support/suggest", [AdminSupportController, "suggest"]).as("admin.support.suggest");
+        router.get("/support/preferences", [AdminSupportController, "preferences"]).as("admin.support.preferences");
+        router
+            .patch("/support/preferences", [AdminSupportController, "updatePreferences"])
+            .as("admin.support.preferences_update")
+            .use(adminWriteLimiter);
         router
             .post("/support/deflections", [AdminSupportController, "deflect"])
             .as("admin.support.deflect")

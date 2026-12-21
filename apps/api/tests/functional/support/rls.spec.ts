@@ -24,6 +24,7 @@ const TABLES = [
     "support_ticket_participants",
     "support_deflections",
     "support_incident_subscriptions",
+    "support_notification_prefs",
 ] as const;
 
 interface Seeded {
@@ -91,6 +92,7 @@ async function seedTicket(tenantId: number, key: string): Promise<Seeded> {
     await su
         .table("support_incident_subscriptions")
         .insert({ tenant_id: tenantId, incident_id: incidentId, user_id: Number(ticketId) });
+    await su.table("support_notification_prefs").insert({ tenant_id: tenantId, user_id: Number(ticketId), sms: false });
     return { ticketId, number: Number(ticket.number), messageId };
 }
 
@@ -101,6 +103,7 @@ async function clearSupport(): Promise<void> {
     await su.from("support_tickets").whereIn("tenant_id", tenants).delete();
     await su.from("support_deflections").whereIn("tenant_id", tenants).delete();
     await su.from("support_incident_subscriptions").whereIn("tenant_id", tenants).delete();
+    await su.from("support_notification_prefs").whereIn("tenant_id", tenants).delete();
     await su.from("support_incidents").where("title", "RLS incident").delete();
 }
 

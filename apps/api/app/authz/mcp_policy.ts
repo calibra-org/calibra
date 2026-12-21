@@ -450,7 +450,7 @@ const PUT_TWIN = "PUT twin of the PATCH route MCP uses";
  */
 export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = routeMap([
     [
-        "پیوست، رضایت، دسترسی موقت و حضور ابزار انسانی داشبورد هستند",
+        "پیوست، رضایت، دسترسی موقت، حضور و تنظیمات اعلان ابزار انسانی داشبورد هستند",
         [
             "admin.support.upload",
             "admin.support.download",
@@ -465,6 +465,8 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
             "admin.support.suggest",
             "admin.support.incident_subscribe",
             "admin.support.typing",
+            "admin.support.preferences",
+            "admin.support.preferences_update",
         ],
     ],
     ["off the policy forever (§5.11): jobs_get reads export status", ["admin.exports.show"]],

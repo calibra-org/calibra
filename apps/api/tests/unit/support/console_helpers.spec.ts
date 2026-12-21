@@ -1,14 +1,29 @@
 import { test } from "@japa/runner";
 
 import { incidentBroadcastText } from "#services/support/console_incidents";
-import { macroActions } from "#services/support/console_ticket_service";
+import { macroActions, replyMoment } from "#services/support/console_ticket_service";
 import { savedFilters } from "#services/support/console_tickets";
+import { pausedOnClock } from "#services/support/sla_service";
 import { pendingBreaches } from "#services/support/support_jobs";
 import { csatScore, deflectionOf, percentile, spread, tehranDay, tehranSlot } from "#services/support/support_reports";
 import { errorsUrl } from "#services/support/ticket_context";
 
 /** The console's pure helpers: report maths, breach detection, macro actions, saved filters, links. */
 test.group("Support console helpers", () => {
+    test("a public reply's moment: solved, waiting on the shop, or a plain reply", ({ assert }) => {
+        assert.equal(replyMoment({ to: "solved", changed: true }), "solved");
+        assert.equal(replyMoment({ to: "awaiting_customer", changed: true }), "awaiting_you");
+        assert.equal(replyMoment({ to: "awaiting_customer", changed: false }), "replied");
+        assert.equal(replyMoment({ to: "on_hold", changed: true }), "replied");
+    });
+
+    test("paused minutes are read on the policy's clock", ({ assert }) => {
+        const ticket = { slaPausedMinutes: 120, slaPausedCalendarMinutes: 2880 };
+        assert.equal(pausedOnClock(ticket, { clock: "calendar" }), 2880);
+        assert.equal(pausedOnClock(ticket, { clock: "business" }), 120);
+        assert.equal(pausedOnClock(ticket, null), 120);
+    });
+
     test("percentile and spread use nearest rank; empty is null", ({ assert }) => {
         assert.isNull(percentile([], 0.5));
         assert.equal(percentile([1, 2, 3, 4], 0.5), 2);

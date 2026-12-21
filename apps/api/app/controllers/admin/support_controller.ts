@@ -5,6 +5,7 @@ import SupportTicketAttachment from "#models/support_ticket_attachment";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { streamAttachment } from "#services/support/attachment_storage";
 import { parseRef } from "#services/support/linked_refs";
+import { readPrefs, updatePrefs } from "#services/support/notification_prefs";
 import { assertNotImpersonated, canSeeTicket, viewerFromCtx } from "#services/support/ticket_access";
 import { uploadPending } from "#services/support/ticket_attachments";
 import { recordDeflection, subscribeIncident, supportMeta, supportSuggest } from "#services/support/ticket_meta";
@@ -12,7 +13,7 @@ import { attachmentLimit, ticketNotFound } from "#services/support/ticket_rules"
 import { ticketSummaries } from "#services/support/ticket_views";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { toAdminAttachment } from "#transformers/support_ticket_transformer";
-import { supportDeflectValidator, supportSuggestValidator } from "#validators/support/support_validator";
+import { supportDeflectValidator, supportPrefsValidator, supportSuggestValidator } from "#validators/support/support_validator";
 
 /**
  * The start flow around the tickets (`docs/support.md` §2, §5): meta (topics, impact targets, hours,
@@ -86,6 +87,19 @@ export default class AdminSupportController {
         return { data: { incident_id: incidentId, subscribed: true } };
     }
 
+    /** `GET /api/v1/admin/support/preferences` — the caller's per-channel notification switches. */
+    async preferences(ctx: HttpContext) {
+        return { data: await readPrefs(viewerFromCtx(ctx).userId) };
+    }
+
+    /** `PATCH /api/v1/admin/support/preferences` — same value = `changed: false`, nothing written. */
+    async updatePreferences(ctx: HttpContext) {
+        assertNotImpersonated(ctx);
+        const payload = await ctx.request.validateUsing(supportPrefsValidator);
+        const result = await updatePrefs(viewerFromCtx(ctx).userId, payload);
+        return { data: result.prefs, meta: { changed: result.changed } };
+    }
+
     /** `POST /api/v1/admin/support/attachments` — one multipart `file`, held pending for a day (201). */
     async upload(ctx: HttpContext) {
         assertNotImpersonated(ctx);
@@ -108,13 +122,22 @@ export default class AdminSupportController {
     /**
      * `GET /api/v1/admin/support/attachments/{attId}` — streamed through the API with `nosniff` and a
      * sandbox CSP, never a bucket URL. A pending upload is its uploader's only; a sent one follows its
-     * ticket's visibility. Anything else is the same 404.
+     * ticket's visibility and only exists here when its message is public (an operator's internal-note
+     * file is never the shop's). Anything else is the same 404.
      */
     async download(ctx: HttpContext) {
         const viewer = viewerFromCtx(ctx);
         const row = await SupportTicketAttachment.query()
             .where("tenant_id", String(currentTenantId()))
             .where("id", Number(ctx.params.attId))
+            .where((scope) => {
+                scope.whereNull("message_id").orWhereExists((sub) => {
+                    sub.from("support_ticket_messages as m")
+                        .whereColumn("m.id", "support_ticket_attachments.message_id")
+                        .whereColumn("m.tenant_id", "support_ticket_attachments.tenant_id")
+                        .where("m.visibility", "public");
+                });
+            })
             .first();
         const allowed =
             row !== null &&

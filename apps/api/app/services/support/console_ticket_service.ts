@@ -29,6 +29,7 @@ import {
     type TicketEvent,
     type TicketEventKind,
     ticketMergeInvalid,
+    ticketNotFound,
     type TicketPriority,
     ticketStale,
     type TicketStatus,
@@ -547,6 +548,11 @@ export async function replyAsOperator(
         result = move(ctx, ticket, { kind: "operator_touch" });
     }
     applyTransition(ticket, result, runtime, now);
+    if (isPublic && before === "awaiting_customer" && result.to === "awaiting_customer") {
+        /** A new question restarts the wait: the reminder and auto-solve count from the latest one. */
+        ticket.awaitingSince = at(now);
+        ticket.remindedAt = null;
+    }
     if (isPublic) {
         ticket.lastMessageAt = at(now);
         ticket.lastOperatorMessageAt = at(now);
@@ -559,6 +565,9 @@ export async function replyAsOperator(
         ticket.assigneePlatformUserId = operator.id;
         ticket.lastAssigneePlatformUserId = operator.id;
     }
+    const moment = isPublic ? replyMoment(result) : null;
+    /** A moment that texts at once already covers this reply: the unread-SMS wait must not text again. */
+    if (moment !== null && moment !== "replied") ticket.unreadSmsMessageId = Number(message.id);
     ticket.version += 1;
     await ticket.save();
 
@@ -600,17 +609,29 @@ export async function replyAsOperator(
     );
     if (isPublic) {
         nudgeTicket(ticketId);
-        if (!ticket.spam) {
+        if (!ticket.spam && moment !== null) {
             dispatchSupportNotify({
                 kind: "members",
                 tenantId: Number(currentTenantId()),
                 ticketId,
-                moment: result.to === "solved" && result.changed ? "solved" : "replied",
+                moment,
                 messageId: Number(message.id),
             });
         }
     }
     return message;
+}
+
+/**
+ * What the shop hears about a public reply (§7.3): solved when it solved the ticket, «منتظر پاسخ شما»
+ * (texted at once) when it moved the ticket to waiting on the shop, else a plain reply (texted only
+ * after 10 unread minutes). A further reply while already waiting is a plain reply, so the shop is
+ * not texted on every message.
+ */
+export function replyMoment(result: Pick<TransitionResult, "to" | "changed">): TicketMoment {
+    if (result.changed && result.to === "solved") return "solved";
+    if (result.changed && result.to === "awaiting_customer") return "awaiting_you";
+    return "replied";
 }
 
 /** A macro's non-status actions (priority, tags added, team) as one patch. */
@@ -645,7 +666,7 @@ export async function mergeTickets(ctx: HttpContext, sourceId: number, targetId:
             const target = await SupportTicket.query().where("tenant_id", tenant()).where("id", targetId).forUpdate().first();
             if (!target) {
                 const elsewhere = await admin().from("support_tickets").where("id", targetId).select("id").first();
-                throw elsewhere ? ticketMergeInvalid(ctx, "other_shop") : ticketMergeInvalid(ctx, "closed");
+                throw elsewhere ? ticketMergeInvalid(ctx, "other_shop") : ticketNotFound(ctx);
             }
             if (source.status === "closed" || target.status === "closed") throw ticketMergeInvalid(ctx, "closed");
             const runtime = await loadSlaRuntime(trx, currentTenantId());
@@ -789,10 +810,11 @@ export async function setAway(ctx: HttpContext, away: boolean): Promise<{ away: 
         payload: { away },
     });
     if (!away) return { away, released: 0 };
+    /** Solved tickets are released too: a shop reply would reopen them onto an absent operator. */
     const rows = (await admin()
         .from("support_tickets")
         .where("assignee_platform_user_id", operator.id)
-        .whereNotIn("status", ["solved", "closed"])
+        .whereNot("status", "closed")
         .select("id", "tenant_id")) as Array<{ id: number | string; tenant_id: number | string }>;
     let released = 0;
     for (const row of rows) {

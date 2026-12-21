@@ -34,6 +34,7 @@ import {
 import { admin, pathId, tenantOfTicket, withShopContext, withTicket } from "#services/support/operator_context";
 import { uploadPending } from "#services/support/ticket_attachments";
 import { ticketContext } from "#services/support/ticket_context";
+import { impersonateForTicket } from "#services/support/ticket_impersonation";
 import { beatConsolePresence } from "#services/support/ticket_live";
 import { attachmentLimit, type TicketPriority, type TicketStatus } from "#services/support/ticket_rules";
 import { platformSupportTicketsView } from "#table_views/platform/support_tickets";
@@ -207,12 +208,22 @@ export default class PlatformSupportTicketsController {
             platform_user_id: operator.id,
             first_name: operator.name.trim().split(/\s+/)[0] ?? null,
             state: body.state,
+            visibility: body.visibility ?? "public",
         });
         const names = await operatorNames(
             admin(),
             entries.map((e) => e.platform_user_id),
         );
         return { data: toPresence(entries, names) };
+    }
+
+    /**
+     * `POST /support/tickets/:id/impersonate` — signs in as the requester while their temporary-access
+     * grant on this ticket is live (403 `E_SUPPORT_ACCESS_NOT_GRANTED` otherwise).
+     */
+    async impersonate(ctx: HttpContext) {
+        const operator = operatorOf(ctx);
+        return { data: await impersonateForTicket(ctx, operator, pathId(ctx.params.id, "E_TICKET_NOT_FOUND")) };
     }
 
     /** `POST /support/tickets/:id/merge` — merges this ticket into `target_id` (same shop). */

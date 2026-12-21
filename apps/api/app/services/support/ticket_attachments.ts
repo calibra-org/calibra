@@ -21,7 +21,8 @@ import { currentTenantId } from "#services/tenant_context";
  * Ticket attachments on the shop side (`docs/support.md` §2 step 7, §5 "Attachments"): a file is
  * uploaded first (pending, under `…/tickets/pending/…`), then claimed by the message that sends it,
  * which moves the object under its ticket. A pending upload belongs to its uploader only and expires
- * after a day. The same file twice on one ticket is kept once (sha256).
+ * after a day. The same file twice on one ticket is kept once (sha256), compared only among messages
+ * of the same visibility, so an internal note never swallows a public file or reveals what it holds.
  */
 
 /** Pending uploads one member may hold at once (a day's worth of drafts, not a file store). */
@@ -105,7 +106,8 @@ export async function claimablePending(
 
 /**
  * Attaches claimed uploads to a message: moves each object under the ticket and stamps the row. A
- * file whose bytes the ticket already holds is dropped (row and object). If the request later rolls
+ * file whose bytes the ticket already holds on a message of the same visibility is dropped (row and
+ * object). If the request later rolls
  * back, the objects are moved back to their pending keys, so the uploads stay claimable.
  */
 export async function attachToMessage(
@@ -117,9 +119,18 @@ export async function attachToMessage(
 ): Promise<SupportTicketAttachment[]> {
     if (rows.length === 0) return [];
     const tenantId = currentTenantId();
-    const existing = await SupportTicketAttachment.query()
+    const existing = await SupportTicketAttachment.query({ client: trx })
         .where("tenant_id", String(tenantId))
         .where("ticket_id", ticketId)
+        .whereExists((sub) => {
+            sub.from("support_ticket_messages as m")
+                .whereColumn("m.id", "support_ticket_attachments.message_id")
+                .whereColumn("m.tenant_id", "support_ticket_attachments.tenant_id")
+                .whereRaw("m.visibility = (select visibility from support_ticket_messages where id = ? and tenant_id = ?)", [
+                    messageId,
+                    String(tenantId),
+                ]);
+        })
         .select("sha256");
     const seen = new Set(existing.map((row) => row.sha256));
     const kept: SupportTicketAttachment[] = [];

@@ -127,6 +127,8 @@ export interface AdminSupportMessage {
     attachments: AdminSupportAttachment[];
     /** Shop members (other than the author) whose read position has reached this message. */
     seen_by: SupportPerson[];
+    /** The number of the ticket this message came from when that ticket was merged into this one. */
+    merged_from_number: number | null;
     created_at: string | null;
 }
 
@@ -138,6 +140,8 @@ export function toAdminMessage(
         viewerId: number;
         attachments: SupportTicketAttachment[];
         seenBy: SupportPerson[];
+        /** The source ticket's number when this message came in by a merge. */
+        mergedFromNumber?: number | null;
     },
 ): AdminSupportMessage {
     return {
@@ -151,6 +155,7 @@ export function toAdminMessage(
         via_ai: message.source === "mcp",
         attachments: extras.attachments.map(toAdminAttachment),
         seen_by: extras.seenBy,
+        merged_from_number: extras.mergedFromNumber ?? null,
         created_at: iso(message.createdAt),
     };
 }
@@ -260,6 +265,8 @@ export interface AdminSupportTicket extends AdminSupportTicketSummary {
     /** The operator typing on the ticket right now (their heartbeat), or `null`. */
     agent_typing: SupportAgent | null;
     my_last_read_message_id: number | null;
+    /** The caller muted this ticket's notices; `null` when they are not a participant. */
+    my_muted: boolean | null;
     can: AdminSupportTicketCan;
 }
 
@@ -295,6 +302,7 @@ export function toAdminTicket(
         events: AdminSupportEvent[];
         agentTyping: SupportAgent | null;
         myLastRead: number | null;
+        myMuted: boolean | null;
         can: AdminSupportTicketCan;
     },
 ): AdminSupportTicket {
@@ -327,6 +335,7 @@ export function toAdminTicket(
         events: extras.events,
         agent_typing: extras.agentTyping,
         my_last_read_message_id: extras.myLastRead,
+        my_muted: extras.myMuted,
         can: extras.can,
     };
 }

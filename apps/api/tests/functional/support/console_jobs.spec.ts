@@ -8,6 +8,7 @@ import type User from "#models/user";
 import { setOperatorNotifierFetch } from "#services/platform/operator_notifier";
 import { computeResponseStats, prunePendingUploads, runLifecycle, sweepSla } from "#services/support/support_jobs";
 import { createMember } from "#tests/helpers/members";
+import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /**
  * Raayti Support's background work (`docs/support.md` §4 "Jobs"): breach stamps (once per target,
@@ -75,9 +76,7 @@ test.group("Support console jobs", (group) => {
         const member = await createMember({ role: "owner" });
         const id = await open(client, member);
         const row = await ticket(id);
-        const created = new Date(row.created_at).getTime();
-        const due = new Date(row.first_response_due_at).getTime();
-        const at = new Date(created + (due - created) * 0.95);
+        const at = new Date(new Date(row.first_response_due_at).getTime() - 60_000);
         const result = await sweepSla(at);
         assert.equal(result.warned, 1);
         assert.isNotNull((await ticket(id)).sla_warned_at);
@@ -114,6 +113,34 @@ test.group("Support console jobs", (group) => {
 
         const again = await runLifecycle(now);
         assert.deepInclude(again, { reminded: 0, autoSolved: 0, autoClosed: 0 });
+    });
+
+    test("lifecycle: rows not due yet never crowd a due ticket out of the scan", async ({ client, assert }) => {
+        const member = await createMember({ role: "owner" });
+        const now = new Date();
+        const recent = new Date(now.getTime() - 1.5 * DAY);
+        const rows = Array.from({ length: 205 }, (_, index) => ({
+            tenant_id: TEST_TENANT_ID,
+            requester_user_id: Number(member.id),
+            subject: `منتظر ${index}`,
+            category_key: "general",
+            priority: "normal",
+            status: "awaiting_customer",
+            search_text: `waiting ${index}`,
+            awaiting_since: recent,
+            sla_paused_since: recent,
+            created_at: recent,
+            updated_at: recent,
+        }));
+        await admin().table("support_tickets").multiInsert(rows);
+        const due = await open(client, member);
+        await admin()
+            .from("support_tickets")
+            .where("id", due)
+            .update({ status: "awaiting_customer", awaiting_since: new Date(now.getTime() - 5 * DAY), reminded_at: null });
+        const result = await runLifecycle(now);
+        assert.equal(result.reminded, 1);
+        assert.isNotNull((await ticket(due)).reminded_at);
     });
 
     test("lifecycle: snoozes wake and temporary access expires", async ({ client, assert }) => {

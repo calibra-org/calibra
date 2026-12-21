@@ -5,7 +5,7 @@ import SupportTicketMessage from "#models/support_ticket_message";
 import SupportTicketParticipant from "#models/support_ticket_participant";
 import { ActorDirectory } from "#services/members/actor_directory";
 import { resolveRefs, storedRefs } from "#services/support/linked_refs";
-import type { SupportViewer } from "#services/support/ticket_access";
+import { type SupportViewer, visibleTickets } from "#services/support/ticket_access";
 import { operatorPresence } from "#services/support/ticket_live";
 import { isOpenStatus } from "#services/support/ticket_rules";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
@@ -125,18 +125,27 @@ async function ticketNumbers(ids: Array<number | null>): Promise<Map<number, num
     return out;
 }
 
-/** The thread page for `viewer`. */
+/**
+ * The thread page for `viewer`. The public messages of tickets merged into this one are shown inline
+ * (§3 "Merge"), each marked with its source number, but only sources the viewer may see themselves.
+ */
 export async function ticketDetail(ticket: SupportTicket, viewer: SupportViewer): Promise<AdminSupportTicket> {
     const ticketId = Number(ticket.id);
     const trx = currentTrx();
+    const sources = await visibleTickets(viewer)
+        .where("support_tickets.merged_into_id", ticketId)
+        .select("support_tickets.id", "support_tickets.number");
+    const sourceNumber = new Map(sources.map((row) => [Number(row.id), Number(row.number)]));
+    const threadIds = [ticketId, ...sourceNumber.keys()];
     const messages = await SupportTicketMessage.query()
         .where("tenant_id", tenant())
-        .where("ticket_id", ticketId)
+        .whereIn("ticket_id", threadIds)
         .where("visibility", "public")
+        .orderBy("created_at", "asc")
         .orderBy("id", "asc");
     const attachments = await SupportTicketAttachment.query()
         .where("tenant_id", tenant())
-        .where("ticket_id", ticketId)
+        .whereIn("ticket_id", threadIds)
         .whereNotNull("message_id")
         .orderBy("id", "asc");
     const events = await SupportTicketEvent.query()
@@ -205,7 +214,10 @@ export async function ticketDetail(ticket: SupportTicket, viewer: SupportViewer)
     const accessActive = ticket.accessGrantedUntil !== null && ticket.accessGrantedUntil.toMillis() > Date.now();
     const csatUntil = csatChangeableUntil(ticket);
     const cancelUntil =
-        isRequester && ticket.notifyOperatorsAt && ticket.notifyOperatorsAt.toMillis() > Date.now() && messages.length <= 1
+        isRequester &&
+        ticket.notifyOperatorsAt &&
+        ticket.notifyOperatorsAt.toMillis() > Date.now() &&
+        messages.filter((m) => Number(m.ticketId) === ticketId).length <= 1
             ? ticket.notifyOperatorsAt.toUTC().toISO()
             : null;
 
@@ -233,6 +245,7 @@ export async function ticketDetail(ticket: SupportTicket, viewer: SupportViewer)
                 agent: message.authorPlatformUserId === null ? null : (agents.get(Number(message.authorPlatformUserId)) ?? null),
                 viewerId: viewer.userId,
                 attachments: byMessage.get(id) ?? [],
+                mergedFromNumber: sourceNumber.get(Number(message.ticketId)) ?? null,
                 seenBy: reads
                     .filter((r) => r.lastRead >= id && r.userId !== author)
                     .map((r) => ({ user_id: r.userId, name: names.get(r.userId) ?? null })),
@@ -248,6 +261,7 @@ export async function ticketDetail(ticket: SupportTicket, viewer: SupportViewer)
         ),
         agentTyping: presence?.state === "typing" ? agentOf(presence.first_name) : null,
         myLastRead: mine ? mine.lastRead || null : null,
+        myMuted: participants.find((p) => Number(p.userId) === viewer.userId)?.notifyMuted ?? null,
         can: {
             reply: ticket.status !== "closed",
             solve: open,

@@ -52,6 +52,15 @@ export const supportCreateValidator = vine.compile(
     }),
 );
 
+/** `PATCH /admin/support/preferences`: per-channel switches. */
+export const supportPrefsValidator = vine.compile(
+    vine.object({
+        in_app: vine.boolean().optional(),
+        email: vine.boolean().optional(),
+        sms: vine.boolean().optional(),
+    }),
+);
+
 /** `POST /admin/support/tickets/{id}/messages` and `/followup`. */
 export const supportReplyValidator = vine.compile(
     vine.object({
@@ -77,6 +86,7 @@ export const supportUpdateValidator = vine.compile(
         shared_with_shop: vine.boolean().optional(),
         cc_user_ids: vine.array(id()).maxLength(SUPPORT_LIMITS.ccMax).optional(),
         access_grant: vine.boolean().optional(),
+        muted: vine.boolean().optional(),
     }),
 );
 

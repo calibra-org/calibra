@@ -6,6 +6,7 @@ import { parseRef } from "#services/support/linked_refs";
 import {
     assertNotImpersonated,
     findVisibleTicket,
+    isImpersonated,
     type SupportViewer,
     viewerFromCtx,
     visibleTickets,
@@ -247,7 +248,7 @@ export default class AdminSupportTicketsController {
         return { data: await this.detail(ticket, viewer), meta: { changed: result.changed, offer_reopen: result.offerReopen } };
     }
 
-    /** `PATCH /api/v1/admin/support/tickets/{id}` — sharing, CC, temporary access (same value = no-op). */
+    /** `PATCH /api/v1/admin/support/tickets/{id}` — sharing, CC, temporary access, own mute (same value = no-op). */
     async update(ctx: HttpContext) {
         assertNotImpersonated(ctx);
         const viewer = viewerFromCtx(ctx);
@@ -256,18 +257,27 @@ export default class AdminSupportTicketsController {
         const changed = await updateTicket(
             ctx,
             ticket,
-            { sharedWithShop: payload.shared_with_shop, ccUserIds: payload.cc_user_ids, accessGrant: payload.access_grant },
+            {
+                sharedWithShop: payload.shared_with_shop,
+                ccUserIds: payload.cc_user_ids,
+                accessGrant: payload.access_grant,
+                muted: payload.muted,
+            },
             viewer.viewAll,
         );
         return { data: await this.detail(ticket, viewer), meta: { changed } };
     }
 
-    /** `POST /api/v1/admin/support/tickets/{id}/read` — moves the caller's read position (receipts, unread dot). */
+    /**
+     * `POST /api/v1/admin/support/tickets/{id}/read` — moves the caller's read position (receipts, unread
+     * dot). Under a console impersonation it answers the current position and writes nothing: an operator
+     * never reads for the member (that would fake the receipt and swallow the unread SMS).
+     */
     async read(ctx: HttpContext) {
         const viewer = viewerFromCtx(ctx);
         const payload = await ctx.request.validateUsing(supportReadValidator);
         const ticket = await this.ticket(ctx, viewer);
-        const position = await markRead(ctx, ticket, payload.message_id ?? null);
+        const position = await markRead(ctx, ticket, payload.message_id ?? null, { readOnly: isImpersonated(ctx) });
         return { data: { last_read_message_id: position } };
     }
 

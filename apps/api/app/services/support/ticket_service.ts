@@ -16,6 +16,7 @@ import { type LinkedRef, validateRefs } from "#services/support/linked_refs";
 import { applyTransition, loadSlaRuntime, recomputeDues, stampNewTicketDues } from "#services/support/sla_service";
 import { loadTopics, type SupportTopic } from "#services/support/support_catalog";
 import { attachToMessage, claimablePending, deleteObjectsAfterCommit } from "#services/support/ticket_attachments";
+import { revokeTicketImpersonation } from "#services/support/ticket_impersonation";
 import { nudgeTicket } from "#services/support/ticket_live";
 import { dispatchSupportNotify, supportNotifyConfig } from "#services/support/ticket_notifier";
 import {
@@ -91,6 +92,20 @@ export async function writeEvent(
         payload: input.payload ?? {},
         internal: input.internal ?? false,
     });
+}
+
+/**
+ * A reopened ticket goes back to the operator who had it only while they are available: an operator
+ * marked «غایب» leaves it unassigned, so it shows in «بدون مسئول» and «بعدی» picks it up.
+ */
+export async function releaseAwayAssignee(client: TransactionClientContract, ticket: SupportTicket): Promise<void> {
+    if (ticket.assigneePlatformUserId === null) return;
+    const row = (await client
+        .from("platform_operator_availability")
+        .where("platform_user_id", Number(ticket.assigneePlatformUserId))
+        .select("away")
+        .first()) as { away: boolean } | null;
+    if (row?.away) ticket.assigneePlatformUserId = null;
 }
 
 /** Re-folds the ticket's search text from its subject and every public message. */
@@ -398,6 +413,7 @@ export async function replyAsMember(
     await attachToMessage(ctx, trx, pending, ticketId, Number(message.id));
 
     applyTransition(ticket, result, runtime, moment);
+    if (result.effects.reopen) await releaseAwayAssignee(trx, ticket);
     ticket.lastMessageAt = at(moment);
     ticket.lastCustomerMessageAt = at(moment);
     if (result.changed) ticket.version += 1;
@@ -551,6 +567,8 @@ export interface TicketUpdateInput {
     sharedWithShop?: boolean;
     ccUserIds?: number[];
     accessGrant?: boolean;
+    /** The caller's own mute of this ticket's notices (a participant only; personal, not audited). */
+    muted?: boolean;
 }
 
 /** 403 `E_SUPPORT_NOT_REQUESTER`: only the requester (or an owner / admin) changes this. */
@@ -636,12 +654,27 @@ export async function updateTicket(
         } else if (!input.accessGrant && active) {
             if (!isRequester && !viewAll) throw notRequester(ctx);
             ticket.accessGrantedUntil = null;
+            await revokeTicketImpersonation(ticketId, currentTrx());
             await writeEvent(ticketId, "access_revoked", { actorKind: "member", actorId: userId });
             changes.access_granted_until = null;
         }
     }
 
-    if (Object.keys(changes).length === 0) return false;
+    let muteChanged = false;
+    if (input.muted !== undefined) {
+        const participant = await SupportTicketParticipant.query()
+            .where("tenant_id", tenant())
+            .where("ticket_id", ticketId)
+            .where("user_id", userId)
+            .first();
+        if (participant && participant.notifyMuted !== input.muted) {
+            participant.notifyMuted = input.muted;
+            await participant.save();
+            muteChanged = true;
+        }
+    }
+
+    if (Object.keys(changes).length === 0) return muteChanged;
     await ticket.save();
     await recordAudit({
         ctx,
@@ -671,7 +704,12 @@ export async function latestPublicMessageId(ticketId: number): Promise<number> {
  * Marks the thread read up to `upTo` (default: the newest public message) for a participant; the
  * position only moves forward. A member who only views a shared ticket has no position to move.
  */
-export async function markRead(ctx: HttpContext, ticket: SupportTicket, upTo: number | null): Promise<number | null> {
+export async function markRead(
+    ctx: HttpContext,
+    ticket: SupportTicket,
+    upTo: number | null,
+    opts: { readOnly?: boolean } = {},
+): Promise<number | null> {
     const userId = Number(ctx.auth.getUserOrFail().id);
     const participant = await SupportTicketParticipant.query()
         .where("tenant_id", tenant())
@@ -682,7 +720,7 @@ export async function markRead(ctx: HttpContext, ticket: SupportTicket, upTo: nu
     const latest = await latestPublicMessageId(Number(ticket.id));
     const target = Math.min(upTo ?? latest, latest);
     const current = Number(participant.lastReadMessageId ?? 0);
-    if (target <= current) return current;
+    if (target <= current || opts.readOnly) return current;
     participant.lastReadMessageId = target;
     await participant.save();
     nudgeTicket(Number(ticket.id), "read");
