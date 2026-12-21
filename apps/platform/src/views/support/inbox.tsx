@@ -72,6 +72,8 @@ const urlState = {
 };
 
 const ALL = "__all";
+/** The priority filter's extra choice: tickets the shop flagged «the shop is down» (`emergency=true`). */
+const EMERGENCY = "emergency";
 const COLUMNS = 9;
 
 type SupportT = ReturnType<typeof useTranslations<"Support">>;
@@ -100,7 +102,8 @@ export function SupportInboxView({ selfId, role }: { selfId: number; role: strin
         view: url.saved === null ? url.view : undefined,
         viewId: url.saved ?? undefined,
         q: url.q || undefined,
-        priority: url.priority || undefined,
+        priority: url.priority && url.priority !== EMERGENCY ? url.priority : undefined,
+        emergency: url.priority === EMERGENCY || undefined,
         category: url.category || undefined,
         team: url.team || undefined,
         shop: url.shop ?? undefined,
@@ -200,7 +203,8 @@ export function SupportInboxView({ selfId, role }: { selfId: number; role: strin
                         onPick={(id) => void setUrl({ saved: id, page: null })}
                         current={{
                             q: url.q || undefined,
-                            priority: url.priority ? [url.priority] : undefined,
+                            priority: url.priority && url.priority !== EMERGENCY ? [url.priority] : undefined,
+                            emergency: url.priority === EMERGENCY || undefined,
                             category: url.category ? [url.category] : undefined,
                             team: url.team ? [url.team] : undefined,
                             ...viewFilters(url.view),
@@ -214,10 +218,11 @@ export function SupportInboxView({ selfId, role }: { selfId: number; role: strin
                     ariaLabel={t("inbox.filterPriority")}
                     value={url.priority || ALL}
                     onValueChange={(v) => void setUrl({ priority: v === ALL ? null : v, page: null })}
-                    className="h-8 w-36"
+                    className="h-8 w-44"
                     options={[
                         { value: ALL, label: t("inbox.anyPriority") },
                         ...SUPPORT_PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) })),
+                        { value: EMERGENCY, label: t("inbox.emergency") },
                     ]}
                 />
                 <ConsoleSelect
@@ -449,6 +454,11 @@ function TicketRow({
                     {row.escalated ? (
                         <Badge variant="secondary" tone="danger">
                             {t("inbox.escalated")}
+                        </Badge>
+                    ) : null}
+                    {row.impact === "shop_down" ? (
+                        <Badge variant="secondary" tone="danger" className="shrink-0">
+                            {t("inbox.emergency")}
                         </Badge>
                     ) : null}
                 </div>

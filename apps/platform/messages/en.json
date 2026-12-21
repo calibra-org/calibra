@@ -1895,7 +1895,8 @@
             "queueEmpty": "No unassigned tickets in your teams' queue.",
             "takeNext": "Take next",
             "shopActive": "Shop: {name}",
-            "clearShop": "Clear the shop filter"
+            "clearShop": "Clear the shop filter",
+            "emergency": "Shop-flagged emergency"
         },
         "views": {
             "saved": "View saved",
@@ -2007,7 +2008,7 @@
             "noFeature": "Not linked",
             "featureVotes": "{title} ({n} votes)",
             "requester": "Requester",
-            "impact": "Impact (as the shop said)",
+            "impact": "Shop reported",
             "firstDue": "First response due",
             "resolutionDue": "Resolution due",
             "snoozedUntil": "Snoozed until",

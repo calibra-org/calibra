@@ -1519,7 +1519,8 @@
             "queueEmpty": "در صف تیم‌های شما تیکت بی‌مسئولی نیست.",
             "takeNext": "تیکت بعدی",
             "shopActive": "فروشگاه: {name}",
-            "clearShop": "برداشتن فیلتر فروشگاه"
+            "clearShop": "برداشتن فیلتر فروشگاه",
+            "emergency": "اضطراری از طرف فروشگاه"
         },
         "views": {
             "saved": "نما ذخیره شد",
@@ -1631,7 +1632,7 @@
             "noFeature": "بدون پیوند",
             "featureVotes": "{title} ({n} رأی)",
             "requester": "درخواست‌دهنده",
-            "impact": "اثر به گفتهٔ فروشگاه",
+            "impact": "گزارش فروشگاه",
             "firstDue": "موعد پاسخ اول",
             "resolutionDue": "موعد حل",
             "snoozedUntil": "به تعویق تا",

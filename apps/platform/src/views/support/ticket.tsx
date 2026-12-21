@@ -513,7 +513,11 @@ function TicketFields({ ticket, t, locale }: { ticket: SupportTicket; t: Support
                         </span>
                     ) : null}
                 </Fact>
-                {ticket.impact ? <Fact label={t("field.impact")}>{t(`impact.${ticket.impact}` as never)}</Fact> : null}
+                {ticket.impact === "shop_down" ? (
+                    <Fact label={t("field.impact")}>
+                        <span className="font-medium text-danger">{t("inbox.emergency")}</span>
+                    </Fact>
+                ) : null}
                 <Fact label={t("field.firstDue")}>{formatDateTime(ticket.first_response_due_at, locale)}</Fact>
                 <Fact label={t("field.resolutionDue")}>{formatDateTime(ticket.resolution_due_at, locale)}</Fact>
                 {ticket.snoozed_until ? (

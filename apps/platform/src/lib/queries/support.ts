@@ -65,6 +65,8 @@ export interface SupportTicketsQuery {
     viewId?: number;
     q?: string;
     priority?: string;
+    /** Only tickets the shop flagged as an emergency («اضطراری از طرف فروشگاه»). */
+    emergency?: boolean;
     category?: string;
     team?: string;
     shop?: number;
@@ -81,6 +83,7 @@ export function supportTicketsQueryString(query: SupportTicketsQuery): string {
     else if (query.view !== undefined && query.view !== "all") params.set("view", query.view);
     if (query.q) params.set("q", query.q);
     if (query.priority) params.set("priority", query.priority);
+    if (query.emergency) params.set("emergency", "true");
     if (query.category) params.set("category", query.category);
     if (query.team) params.set("team", query.team);
     if (query.shop !== undefined) params.set("shop", String(query.shop));
