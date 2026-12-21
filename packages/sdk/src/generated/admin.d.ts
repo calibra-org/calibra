@@ -8859,7 +8859,7 @@ export interface paths {
         put?: never;
         /**
          * Send or resend a sales invoice (admin)
-         * @description The first send of a draft needs a buyer mobile, rows, a total above zero and no unavailable product row (`E_SALES_INVOICE_PHONE_REQUIRED`, `_EMPTY`, `_TOTAL_ZERO`, `_LINE_UNAVAILABLE` + `lines`). It finds or creates the customer by phone, mints the link, starts the validity window and numbers a direct invoice. An open document is resent (refused once expired with `E_SALES_INVOICE_NOT_SENDABLE`: renew it; refused while a payment is live). With `sms` the link is texted through the shop's SMS route; the link itself and the share texts are in the answer. Limited to 5 an hour per document and 60 an hour per member. Dashboard only.
+         * @description The first send of a draft needs a buyer mobile, rows, a total above zero and no unavailable product row (`E_SALES_INVOICE_PHONE_REQUIRED`, `_EMPTY`, `_TOTAL_ZERO`, `_LINE_UNAVAILABLE` + `lines`). It finds or creates the customer by phone, mints the link, starts the validity window and numbers a direct invoice. An open document is resent (refused once expired with `E_SALES_INVOICE_NOT_SENDABLE`: renew it; refused while a payment is live). With `sms` the link is texted through the shop's SMS route; the link itself and the share texts are in the answer. A repeat to the same number within seconds (a double click) answers the same link with `sms.reason = duplicate`. A document whose payment is verified answers `_LOCKED`. Limited to 5 an hour per document and 60 an hour per member; refused requests do not count. Dashboard only.
          */
         post: operations["adminSalesInvoicesSend"];
         delete?: never;
@@ -16721,7 +16721,7 @@ export interface components {
         };
         /**
          * SalesInvoiceEvent
-         * @description One history entry of a document. A version snapshot (`sent`, `updated`) is not inlined: `has_snapshot` says it exists and `GET …/versions/{version}` reads it.
+         * @description One history entry of a document. A version snapshot (`sent`, `updated`) is not inlined: `has_snapshot` says it exists and `GET …/versions/{version}` reads it. `sent`, `resent` and `renewed` carry `sms`, what really happened to the link SMS (`queued`, `suppressed`, `unavailable`, `not_requested`, `no_recipient`), and `recipient`, the masked number it went to (`null` when none did). An AI app reads neither `recipient` nor a cancel `reason`.
          */
         SalesInvoiceEvent: {
             id: number;
@@ -16835,7 +16835,7 @@ export interface components {
         };
         /**
          * SalesInvoiceSmsResult
-         * @description What happened to the link SMS of a send or renew: the queued delivery (`status` is its ledger status, `suppressed` when the recipient's hourly cap was hit), or why none went out: `skipped` (`not_requested`, `duplicate`, `no_recipient`) or `unavailable` (`no_sms_route`: the shop has no SMS account and the platform has none either).
+         * @description What happened to the link SMS of a send or renew: the queued delivery (`status` is its ledger status, `suppressed` when the recipient's hourly cap was hit), or why none went out: `skipped` (`not_requested`; `duplicate`: the same link was texted to the same number seconds ago, so nothing was written either; `no_recipient`) or `unavailable` (`no_sms_route`: the shop has no SMS account and the platform has none either).
          */
         SalesInvoiceSmsResult: {
             /** @enum {string} */
