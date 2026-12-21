@@ -145,12 +145,31 @@ describe("validateInvoiceInput", () => {
         ]);
     });
 
-    it("ignores the value of a `none` discount", () => {
-        expect(
-            validateInvoiceInput(
-                doc([line({ discount: { kind: "none", value: 7 } })], { discount: { kind: "none", value: -3 } }),
-            ),
-        ).toEqual([]);
+    it("requires a `none` discount to carry zero", () => {
+        expect(validateInvoiceInput(doc([line({ discount: { kind: "none", value: 7 } })]))).toEqual([
+            { code: "E_SALES_INVOICE_OUT_OF_RANGE", field: "discount", line: 0, min: 0, max: 0 },
+        ]);
+        expect(validateInvoiceInput(doc([line()], { discount: { kind: "none", value: -3 } }))).toEqual([
+            { code: "E_SALES_INVOICE_OUT_OF_RANGE", field: "discount", min: 0, max: 0 },
+        ]);
+        expect(validateInvoiceInput(doc([line()], { discount: { kind: "none", value: Number.NaN } }))).toEqual([
+            { code: "E_SALES_INVOICE_INVALID_NUMBER", field: "discount" },
+        ]);
+    });
+
+    it("saves a draft whose rows were all deleted while a fixed document discount remains", () => {
+        const empty = doc([], { discount: { kind: "fixed", value: 50_000 } });
+        expect(validateInvoiceInput(empty)).toEqual([]);
+        expect(validateInvoiceInput(empty, { purpose: "send" })).toEqual([
+            { code: "E_SALES_INVOICE_EMPTY", field: "lines", min: 1 },
+        ]);
+    });
+
+    it("reports an empty send next to other issues", () => {
+        expect(validateInvoiceInput(doc([], { shippingAmount: 15 }), { purpose: "send" })).toEqual([
+            { code: "E_SALES_INVOICE_AMOUNT_STEP", field: "shippingAmount" },
+            { code: "E_SALES_INVOICE_EMPTY", field: "lines", min: 1 },
+        ]);
     });
 
     it("reports range issues before math, so a bad price never reaches the discount check", () => {

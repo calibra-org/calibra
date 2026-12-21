@@ -46,8 +46,15 @@ function lineIssues(line: InvoiceLineInput, index: number, issues: InvoiceIssue[
     textMaxIssue(line.note, "note", index, INVOICE_LIMITS.note.max, issues);
 }
 
+/**
+ * A `none` discount must carry `value: 0`, so the stored `discount_value` (CHECK `>= 0`) always
+ * matches what the math applied and a stray value answers a 422, never a failed insert.
+ */
 function discountIssues(discount: InvoiceDiscount, line: number | undefined, issues: InvoiceIssue[]): void {
-    if (discount.kind === "none") return;
+    if (discount.kind === "none") {
+        rangeIssue(discount.value, "discount", line, 0, 0, issues);
+        return;
+    }
     if (discount.kind === "percent") {
         const { min, max } = INVOICE_LIMITS.percentBp;
         rangeIssue(discount.value, "discount", line, min, max, issues);

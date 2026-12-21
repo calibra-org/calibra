@@ -23,7 +23,8 @@ export type InvoiceComputeResult = { ok: true; computation: InvoiceComputation }
 
 /**
  * Computes every line and document amount (design §3.2). Exact integer math on `bigint`; every
- * amount is a multiple of {@link INVOICE_STEP}. Throws {@link InvoiceInputError} when the input is
+ * amount is a multiple of {@link INVOICE_STEP}. A document with no lines (a draft) applies no
+ * document discount, so a fixed one kept from deleted rows never reads as exceeding. Throws {@link InvoiceInputError} when the input is
  * out of range or a discount exceeds what it discounts. The API calls this on every write; the
  * admin editor calls {@link tryComputeInvoice} for its live totals.
  */
@@ -73,7 +74,7 @@ function computeChecked(input: InvoiceInput): InvoiceComputeResult {
     if (subtotal > MONEY_MAX) {
         issues.push({ code: "E_SALES_INVOICE_TOTAL_TOO_LARGE", field: "grandTotal", max: INVOICE_LIMITS.money.max });
     }
-    const documentDiscount = discountAmount(input.discount, subtotal);
+    const documentDiscount = input.lines.length === 0 ? 0n : discountAmount(input.discount, subtotal);
     if (documentDiscount === null) {
         issues.push({ code: "E_SALES_INVOICE_DISCOUNT_EXCEEDS", field: "discount" });
     }

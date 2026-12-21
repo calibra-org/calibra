@@ -137,6 +137,11 @@ describe("computeInvoice: edge cases", () => {
         });
     });
 
+    it("a document with no lines applies no document discount, fixed or percent", () => {
+        expect(computeInvoice(doc([], { discount: { kind: "fixed", value: 50_000 } })).discountTotal).toBe(0);
+        expect(computeInvoice(doc([], { discount: { kind: "percent", value: 500 } })).discountTotal).toBe(0);
+    });
+
     it("shipping alone is the total and is never taxed", () => {
         expect(computeInvoice(doc([], { shippingAmount: 50_000 })).grandTotal).toBe(50_000);
     });
