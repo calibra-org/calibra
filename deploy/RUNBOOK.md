@@ -310,12 +310,12 @@ project's `IRAN-MIRRORS.md`). **Re-measure: mirrors decay.** `bootstrap.sh probe
 |---|---|---|
 | `<domain>` (the apex) | `marketing` (Next, :3003) | raayti.com, the landing: CSP, `X-Frame-Options: DENY`, pages cached 5 min (+5 stale) |
 | `www.<domain>`, `<shop-domain>`, `www.<shop-domain>` | Caddy | 301 to `https://<domain>` |
-| `api.<domain>` | `api` (AdonisJS, :3333) | `/metrics`, `/health/ready`, `/internal/*` refused at the edge; so are `/api/v1/leads` and `/api/v1/signup` (only the marketing server calls them, over `http://api:3333`) |
+| `api.<domain>` | `api` (AdonisJS, :3333) | `/metrics`, `/health/ready`, `/internal/*` refused at the edge; so are `/api/v1/leads` and `/api/v1/signup` (only the marketing server calls them, over `http://api:3333`). The access log redacts sales-invoice link tokens |
 | `console.<domain>` | `platform` (Next, :3002) | Agency control plane |
 | `dashboard.<domain>` | `admin` (Next, :3001) | Shop admin: one host for every shop, the shop in the path (`dashboard.<domain>/<slug>/…`), one sign-in per person. The app sets a nonce CSP; the access log redacts invitation paths and `token` / `code` / `request` / `next` values |
 | `mcp.<domain>` | `mcp` (Node, :3004) + `api` | The MCP server for AI apps ([MCP server](#mcp-server)): `/mcp` and its resource metadata from `mcp`; the OAuth metadata and `/oauth/*` rewritten to the api's `/api/v1/oauth/*` (which `api.<domain>` refuses). The access log redacts `request` / `code` values |
-| `<slug>.<shop-domain>` | `web` (Next, :3000) | Storefront, one wildcard |
-| any other host | `web` | Custom shop domains, on-demand TLS |
+| `<slug>.<shop-domain>` | `web` (Next, :3000) | Storefront, one wildcard. The access log redacts sales-invoice link tokens (`/i/<token>`, the PDF path, `t` values) |
+| any other host | `web` | Custom shop domains, on-demand TLS; the same access log |
 
 `<domain>` is the apex (`RAAYTI_DOMAIN`): `raayti.com` in production, `staging.raayti.com` on
 staging. `<shop-domain>` is the same apex unless `RAAYTI_SHOP_DOMAIN` names a separate one. The apex

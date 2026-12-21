@@ -50,6 +50,18 @@
 		ask http://127.0.0.1:5555/internal/tls/ask
 	}
 
+	# Caddy's own log. A failed request (an app down, a response cut short) is written here with its
+	# full URI, outside the site's access log, so it redacts every secret the access logs below do.
+	log {
+		format filter {
+			request>uri regexp "((?:/invite|/i|/api/invoice|/storefront/sales-invoices)/)[^/?#]+|([?&](?:token|code|next|request|t)=)[^&#]*" "${1}${2}REDACTED"
+			request>headers>Referer delete
+			request>headers>Next-Url delete
+			request>headers>Next-Router-State-Tree delete
+			wrap json
+		}
+	}
+
 	servers {
 		# Trust X-Forwarded-* only from an upstream CDN/LB in front of Caddy (e.g. ArvanCloud CDN
 		# edge ranges). Default `private_ranges` is a no-op when clients connect directly.
@@ -136,8 +148,8 @@ Disallow: /
 
 # ---------------------------------------------------------------------------- shared snippets
 
-# Everything every site shares except the access log, which the admin sites replace with a redacting
-# one (admin-access-log).
+# Everything every site shares except the access log, which the sites whose URLs carry secrets (the
+# admin, the shops, the api, the MCP server) replace with a redacting one below.
 (baseline-core) {
 	import robots-{$RAAYTI_ENV:production}
 	# The only place responses are compressed: the Next apps run with `compress: false`
@@ -219,6 +231,29 @@ Disallow: /
 	}
 }
 
+# The access log of the shops and the api. A sales invoice's link token opens and pays the document
+# (docs/invoices.md §11), and it is in the page's path (/i/<token>, /en/i/<token>), the PDF's
+# (/api/invoice/<token>/pdf), the api's (/storefront/sales-invoices/<token>) and the Location that
+# returns a customer from the payment gateway; `t` is the same token as a query value (and a blog
+# preview's). Each is written as REDACTED, by the two-branch regexp of admin-access-log. The headers
+# that repeat a page's address are dropped: Referer, Next's router state on client navigations and
+# server actions, and the rewritten path and query Next answers those with.
+(shop-access-log) {
+	log {
+		output stdout
+		format filter {
+			request>uri regexp "((?:/i|/api/invoice|/storefront/sales-invoices)/)[^/?#]+|([?&]t=)[^&#]*" "${1}${2}REDACTED"
+			resp_headers>Location regexp "((?:/i|/api/invoice|/storefront/sales-invoices)/)[^/?#]+|([?&]t=)[^&#]*" "${1}${2}REDACTED"
+			request>headers>Referer delete
+			request>headers>Next-Url delete
+			request>headers>Next-Router-State-Tree delete
+			resp_headers>X-Nextjs-Rewritten-Path delete
+			resp_headers>X-Nextjs-Rewritten-Query delete
+			wrap json
+		}
+	}
+}
+
 # Operator panels must never be framed by another origin (clickjacking).
 (no-framing) {
 	header {
@@ -262,7 +297,8 @@ Disallow: /
 }
 
 (storefront) {
-	import baseline
+	import baseline-core
+	import shop-access-log
 	import block-internal
 	request_body {
 		max_size 10MB
@@ -287,7 +323,8 @@ Disallow: /
 
 api.{$RAAYTI_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
-	import baseline
+	import baseline-core
+	import shop-access-log
 	import block-internal
 
 	# Audience beacons are forwarded by the storefront server over the internal network (signed, see

@@ -4,7 +4,8 @@
 # with their own name, on a throwaway docker network. The api and mcp stubs, asked with X-Edge-Echo: 1,
 # answer with what reached them instead (the rewritten URI, X-Forwarded-For, X-Real-IP and any
 # X-Raayti-Mcp-* header), so the MCP host's rewrites and the edge's header stripping are checked too. The admin stub also sends a Location carrying a
-# token, so the admin sites' log redaction is checked against what Caddy actually writes, and its own
+# token, so the admin sites' log redaction is checked against what Caddy actually writes (the web stub
+# does the same with a sales-invoice link), and its own
 # `Referrer-Policy: no-referrer`, which the edge must pass through (its policy is only a default for
 # responses that set none). Each request is sent with --resolve, so no DNS is
 # needed; TLS is Caddy's internal CA (curl -k: this checks routing, not trust).
@@ -26,6 +27,8 @@ pass=0 fail=0
 SECRET_PATH=invpathsecret0001 SECRET_QUERY=querysecret0002 SECRET_LOCATION=locationsecret0003 SECRET_REFERER=referersecret0004
 # …and the MCP host's (mcp_log_redaction): the consent handle and an authorization code.
 SECRET_MAR=mar_marsecret0005 SECRET_CODE=mac_codesecret0006
+# …and the shops' and the api's (link_log_redaction): sales-invoice link tokens, 22 characters each.
+SECRET_LINK=linksecret000000000007 SECRET_RETURN=returnsecret0000000008
 STUB_DIR="$(mktemp -d)"
 
 cleanup() {
@@ -65,6 +68,8 @@ stubs() {
         local extra=()
         [ "$name" = admin ] && extra=(--header "Location: https://admin.example.test/api/impersonate?token=$SECRET_LOCATION"
             --header "Referrer-Policy: no-referrer")
+        [ "$name" = web ] && extra=(--header "Location: https://aurora.example.test/i/$SECRET_RETURN?payment=failed"
+            --header "X-Nextjs-Rewritten-Query: t=$SECRET_RETURN")
         docker run -d --name "raayti-edge-$name" --network "$NET" --network-alias "$name" "$IMAGE" \
             caddy respond --listen ":$port" --body "app=$name" "${extra[@]}" >/dev/null
     done
@@ -238,6 +243,47 @@ mcp_log_redaction() {
     fi
 }
 
+# link_log_redaction <host>: a sales invoice's link token never reaches the log of a shop or of the
+# api, in the path, the `t` value, the upstream's Location or a header that repeats the page's address.
+link_log_redaction() {
+    local host="$1" logs path
+    for path in "/i/$SECRET_LINK?payment=visible0010" "/en/i/$SECRET_LINK" "/i?t=$SECRET_LINK" \
+        "/api/invoice/$SECRET_LINK/pdf" "/api/v1/storefront/sales-invoices/$SECRET_LINK/pay"; do
+        curl -ksS -o /dev/null --max-time 10 -H "Referer: https://$host/i/$SECRET_LINK" -H "Next-Url: /i/$SECRET_LINK" \
+            -H "Next-Router-State-Tree: %5B%22i%22%2C%22$SECRET_LINK%22%5D" \
+            --resolve "$host:$PORT:127.0.0.1" "https://$host:$PORT$path" 2>/dev/null || true
+    done
+    sleep 1
+    logs="$(docker logs raayti-edge-caddy 2>&1 | grep "\"host\":\"$host[:\"]" || true)"
+    if ! grep -qE "$SECRET_LINK|$SECRET_RETURN" <<<"$logs" && grep -q '"/i/REDACTED?payment=visible0010"' <<<"$logs" &&
+        grep -q '"/en/i/REDACTED"' <<<"$logs" && grep -q '"/i?t=REDACTED"' <<<"$logs" &&
+        grep -q '"/api/invoice/REDACTED/pdf"' <<<"$logs" && grep -q '/sales-invoices/REDACTED/pay"' <<<"$logs"; then
+        pass=$((pass + 1))
+        printf 'PASS %-40s\n' "$host log redacts sales-invoice links"
+    else
+        fail=$((fail + 1))
+        printf 'FAIL %-40s → a sales-invoice link token is in the access log, or nothing was logged\n' "$host log"
+    fi
+}
+
+# error_log_redaction <host>: with its app down, a failed request is logged once more, by Caddy's own
+# logger: the link token must not be there either. Stops the web stub, so it runs last.
+error_log_redaction() {
+    local host="$1" logs
+    docker rm -f raayti-edge-web >/dev/null 2>&1 || true
+    curl -ksS -o /dev/null --max-time 30 -H "Referer: https://$host/i/$SECRET_LINK" -H "Next-Url: /i/$SECRET_LINK" \
+        --resolve "$host:$PORT:127.0.0.1" "https://$host:$PORT/i/$SECRET_LINK?down=1" 2>/dev/null || true
+    sleep 1
+    logs="$(docker logs raayti-edge-caddy 2>&1 | grep '"logger":"http.log.error' || true)"
+    if ! grep -q "$SECRET_LINK" <<<"$logs" && grep -q '"/i/REDACTED?down=1"' <<<"$logs"; then
+        pass=$((pass + 1))
+        printf 'PASS %-40s\n' "$host error log redacts sales-invoice links"
+    else
+        fail=$((fail + 1))
+        printf 'FAIL %-40s → a sales-invoice link token is in the error log, or nothing was logged\n' "$host error log"
+    fi
+}
+
 # expect_path <host> <path> <status>
 expect_path() {
     local code
@@ -270,6 +316,8 @@ single() {
     admin_log_redaction "dashboard.$d"
     mcp_edge "$d"
     mcp_log_redaction "mcp.$d"
+    link_log_redaction "aurora.$d"
+    link_log_redaction "api.$d"
     for label in admin mail media staging status errors grafana search storage s3 ns1 mx autodiscover postmaster no-reply demo test checkout raayti; do
         expect "$label.$d" 404
     done
@@ -293,6 +341,7 @@ split() {
     expect "dashboard.$s" 404
     expect "mcp.$s" 404
     mcp_edge "$d"
+    error_log_redaction "aurora.$s"
 }
 
 cleanup
