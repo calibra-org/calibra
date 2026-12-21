@@ -2332,6 +2332,11 @@
             "open": "Open",
             "all": "All",
             "empty": "This shop has no tickets."
+        },
+        "code": {
+            "copy": "Copy",
+            "copied": "Copied",
+            "copyFailed": "Couldn't copy"
         }
     }
 }

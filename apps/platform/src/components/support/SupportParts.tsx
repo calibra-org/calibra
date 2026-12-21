@@ -1,12 +1,13 @@
 "use client";
 
-import { type LightInline, parseLightMarkdown } from "@raayti/shared/light-markdown";
+import { blockDirection, type LightInline, type LightList, parseLightMarkdown } from "@raayti/shared/light-markdown";
 import { useLocale, useTranslations } from "next-intl";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 
 import { StatusPill } from "#/components/StatusPill";
 import { TabCount } from "#/components/ui/tab-count";
-import { ArrowDown, ArrowUp, Clock, Minus, TriangleAlert } from "#/icons";
+import { ArrowDown, ArrowUp, Check, Clock, Copy, Minus, TriangleAlert } from "#/icons";
+import { copyText } from "#/lib/clipboard";
 import { formatChipCount, formatNumber, localizeDigits } from "#/lib/format";
 import { Link, usePathname } from "#/lib/i18n/navigation";
 import { useSupportCounts } from "#/lib/queries/support";
@@ -218,60 +219,102 @@ export function SupportSubnav() {
 
 /**
  * A support message body (`docs/support.md` §5 "Body format"): the shared light-markdown parser
- * gives a node tree (never HTML) and this draws it in the console's type. `dir="auto"` lets a
- * Persian body read right to left inside an English page and the reverse.
+ * gives a node tree (never HTML) and this draws it with the console's `light-body` styles (the
+ * shop dashboard's look, its own tokens). Each paragraph, quote and list item carries its own
+ * `dir` (the writer's choice, else its first letter), so a Persian line reads right to left inside
+ * an English page and the reverse, with list markers on the item's own side; code is always left
+ * to right, with its language and a copy button.
  */
 export function LightBody({ source, className }: { source: string; className?: string }) {
     const blocks = parseLightMarkdown(source);
     return (
-        <div dir="auto" className={cn("flex flex-col gap-2 text-sm leading-7 [overflow-wrap:anywhere]", className)}>
+        <div className={cn("light-body", className)}>
             {blocks.map((block, index) => {
                 const key = `${block.type}-${index}`;
-                if (block.type === "code_block") {
-                    return (
-                        <pre
-                            key={key}
-                            dir="ltr"
-                            className="overflow-x-auto rounded-md bg-inset px-3 py-2 text-start font-mono text-xs leading-5"
-                        >
-                            <code>{block.text}</code>
-                        </pre>
-                    );
+                switch (block.type) {
+                    case "code_block":
+                        return <CodeBlock key={key} lang={block.lang} text={block.text} />;
+                    case "quote":
+                        return (
+                            <blockquote key={key} dir={blockDirection(block) ?? undefined}>
+                                {inline(block.children)}
+                            </blockquote>
+                        );
+                    case "list":
+                        return <ListBlock key={key} list={block} />;
+                    case "paragraph":
+                        return (
+                            <p key={key} dir={blockDirection(block) ?? undefined}>
+                                {inline(block.children)}
+                            </p>
+                        );
                 }
-                if (block.type === "quote") {
-                    return (
-                        <blockquote
-                            key={key}
-                            dir="auto"
-                            className="whitespace-pre-wrap border-border-strong border-s-2 ps-3 text-muted-foreground"
-                        >
-                            {inline(block.children)}
-                        </blockquote>
-                    );
-                }
-                if (block.type === "list") {
-                    const List = block.ordered ? "ol" : "ul";
-                    return (
-                        <List
-                            key={key}
-                            dir="auto"
-                            start={block.ordered ? block.start : undefined}
-                            className={cn("flex flex-col gap-1 ps-5", block.ordered ? "list-decimal" : "list-disc")}
-                        >
-                            {block.items.map((item, itemIndex) => (
-                                // oxlint-disable-next-line react/no-array-index-key -- list items have no identity beyond their position in an immutable message
-                                <li key={itemIndex}>{inline(item)}</li>
-                            ))}
-                        </List>
-                    );
-                }
-                return (
-                    <p key={key} dir="auto" className="whitespace-pre-wrap">
-                        {inline(block.children)}
-                    </p>
-                );
             })}
         </div>
+    );
+}
+
+function CodeBlock({ lang, text }: { lang: string | null; text: string }) {
+    const label = lang && lang !== "plaintext" && lang !== "text" ? lang : null;
+    return (
+        <div className="lb-code" dir="ltr">
+            {label === null ? (
+                <CodeCopyButton text={text} />
+            ) : (
+                <div className="lb-code-head">
+                    <span>{label}</span>
+                    <CodeCopyButton text={text} />
+                </div>
+            )}
+            <pre>
+                <code>{text}</code>
+            </pre>
+        </div>
+    );
+}
+
+/** Copies a code block: the console's copy toast, and a check on the button for two seconds. */
+function CodeCopyButton({ text }: { text: string }) {
+    const t = useTranslations("Support");
+    const [copied, setCopied] = useState(false);
+    useEffect(() => {
+        if (!copied) return;
+        const timer = window.setTimeout(() => setCopied(false), 2000);
+        return () => window.clearTimeout(timer);
+    }, [copied]);
+    const label = copied ? t("code.copied") : t("code.copy");
+    return (
+        <button
+            type="button"
+            className="lb-code-copy inline-flex h-6 items-center gap-1 rounded-sm px-1.5 font-sans text-micro text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            data-copied={copied ? "" : undefined}
+            aria-label={label}
+            title={label}
+            onClick={() => {
+                setCopied(true);
+                void copyText(text, t("code.copied"), t("code.copyFailed"));
+            }}
+        >
+            {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+            <span aria-live="polite">{copied ? label : null}</span>
+        </button>
+    );
+}
+
+/** A list's direction follows its first item; each item takes its own. */
+function ListBlock({ list }: { list: LightList }) {
+    const List = list.ordered ? "ol" : "ul";
+    const first = list.items[0];
+    return (
+        <List dir={first ? (blockDirection(first) ?? undefined) : undefined} start={list.ordered ? list.start : undefined}>
+            {list.items.map((item, index) => (
+                // oxlint-disable-next-line react/no-array-index-key -- list items have no identity beyond their position in an immutable message
+                <li key={index} dir={blockDirection(item) ?? undefined}>
+                    {inline(item.children)}
+                    {item.list ? <ListBlock list={item.list} /> : null}
+                </li>
+            ))}
+        </List>
     );
 }
 
@@ -279,27 +322,16 @@ function inline(nodes: LightInline[]): ReactNode {
     return nodes.map((node, index) => {
         switch (node.type) {
             case "strong":
-                return (
-                    <strong key={index} className="font-semibold">
-                        {inline(node.children)}
-                    </strong>
-                );
+                return <strong key={index}>{inline(node.children)}</strong>;
             case "code":
                 return (
-                    <code key={index} dir="ltr" className="rounded-sm bg-inset px-1 font-mono text-xs">
+                    <code key={index} dir="ltr">
                         {node.text}
                     </code>
                 );
             case "link":
                 return (
-                    <a
-                        key={index}
-                        href={node.href}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        dir="ltr"
-                        className="text-link underline-offset-4 hover:underline"
-                    >
+                    <a key={index} href={node.href} target="_blank" rel="noopener noreferrer nofollow" dir="ltr">
                         {node.text}
                     </a>
                 );
