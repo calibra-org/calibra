@@ -5,6 +5,8 @@ import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
 
+const VERTICAL_CONTENT_STYLE = { minWidth: 0 } as const;
+
 export interface ScrollAreaProps extends ComponentProps<typeof BaseScrollArea.Root> {
     /** Render a horizontal scrollbar in addition to the vertical one. Off by default. */
     horizontal?: boolean;
@@ -41,7 +43,15 @@ export function ScrollArea({ className, viewportClassName, horizontal = false, c
                     viewportClassName,
                 )}
             >
-                {children}
+                {/**
+                 * `Content` reports the content's own size changes, so a group that collapses inside a
+                 * box of fixed height drops the overflow (and the scrollbar) at once; the viewport alone
+                 * only notices its own size. Vertical-only areas keep `min-width: 0` instead of Base UI's
+                 * `fit-content`, so long rows still truncate instead of scrolling sideways.
+                 */}
+                <BaseScrollArea.Content style={horizontal ? undefined : VERTICAL_CONTENT_STYLE}>
+                    {children}
+                </BaseScrollArea.Content>
             </BaseScrollArea.Viewport>
             <ScrollAreaScrollbar orientation="vertical" />
             {horizontal && <ScrollAreaScrollbar orientation="horizontal" />}
