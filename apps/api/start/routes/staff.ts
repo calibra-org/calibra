@@ -27,7 +27,7 @@ const OAuthRequestsController = () => import("#controllers/staff/oauth_requests_
  * Account-level staff routes (`docs/multi-workspace.md` §2.2, §5.1). Tenant-less: the tenant
  * middleware skips `/api/v1/staff/`, so nothing here opens a tenant transaction and cross-shop reads
  * run on `postgres_admin`. Shop-scoped admin routes stay under `/api/v1/admin/*` with the `staff`
- * guard. `accountAuth` refuses a console impersonation token except on `GET /me`, logout and
+ * guard. `accountAuth` refuses a console impersonation token except on `GET /me`, `GET /shops/summary`, logout and
  * impersonation stop.
  */
 router
@@ -61,6 +61,7 @@ router
                 router.post("/auth/logout", [SessionController, "logout"]).as("staff.auth.logout");
                 router.post("/auth/impersonation/stop", [ImpersonationController, "stop"]).as("staff.auth.impersonation.stop");
                 router.get("/me", [MeController, "show"]).as("staff.me.show");
+                router.get("/shops/summary", [ShopsController, "summary"]).as("staff.shops.summary");
             })
             .use(middleware.accountAuth({ impersonation: "allow" }));
 

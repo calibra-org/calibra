@@ -1,6 +1,7 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
 import { AccountShopService } from "#services/accounts/account_shop_service";
+import { staffShopsSummary } from "#services/accounts/staff_shops_summary";
 import { spendSignupBucket } from "#services/platform/signup_verification_service";
 import { createShopValidator } from "#validators/team/team_validator";
 
@@ -19,5 +20,14 @@ export default class StaffShopsController {
         const created = await AccountShopService.createShop(ctx.account!.id, input);
         ctx.response.status(201);
         return { data: created };
+    }
+
+    /**
+     * `GET /api/v1/staff/shops/summary`: every shop of the account with its address, status, plan and
+     * headline numbers, each number blanked where the member's role can't read it in that shop.
+     */
+    async summary(ctx: HttpContext) {
+        ctx.response.header("Cache-Control", "private, no-store");
+        return staffShopsSummary(Number(ctx.account!.id), ctx.accountImpersonation ?? null);
     }
 }

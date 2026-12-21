@@ -248,6 +248,8 @@ export const CacheKeys = {
     staff: {
         /** `GET /staff/me` for one account (control plane, locale-independent). */
         me: (accountId: number | string | bigint): string => `account:${String(accountId)}:me`,
+        /** `GET /staff/shops/summary` for one account (control plane, locale-independent). */
+        shopsSummary: (accountId: number | string | bigint): string => `account:${String(accountId)}:shops-summary`,
     },
     currency: {
         config: (tenantId: TenantId, locale: string): string => `${tenantSegment(tenantId)}:currency:config:${locale}`,
