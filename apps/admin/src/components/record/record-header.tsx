@@ -74,11 +74,38 @@ export function RecordHeader({ sticky = true, className, actions, primaryAction,
      * not a constant: the header compacts once stuck, wraps on phones and grows with the dirty note.
      */
     const bar = useRef<HTMLDivElement>(null);
+    /**
+     * Compacting must not move the page: the header's height while not stuck is remembered, and once
+     * stuck the height it gave up is added back below it as margin (`lift`), so the content under it
+     * stays exactly where it was (no jump on the way in or out, and no flicker at the threshold).
+     */
+    const stuckRef = useRef(false);
+    const expandedHeight = useRef(0);
+    const [lift, setLift] = useState(0);
+    const measureLift = useRef(() => {});
+    measureLift.current = () => {
+        const node = bar.current;
+        if (node === null) return;
+        const height = node.offsetHeight;
+        if (!stuckRef.current) {
+            expandedHeight.current = height;
+            setLift(0);
+        } else {
+            setLift(Math.max(0, expandedHeight.current - height));
+        }
+    };
+    useLayoutEffect(() => {
+        stuckRef.current = stuck;
+        measureLift.current();
+    }, [stuck]);
     useLayoutEffect(() => {
         const node = bar.current;
         const host = node?.closest<HTMLElement>("[data-slot=record-page]") ?? null;
         if (!sticky || node === null || host === null || typeof ResizeObserver === "undefined") return;
-        const publish = () => host.style.setProperty("--record-header-height", `${node.getBoundingClientRect().height}px`);
+        const publish = () => {
+            host.style.setProperty("--record-header-height", `${node.getBoundingClientRect().height}px`);
+            measureLift.current();
+        };
         publish();
         const observer = new ResizeObserver(publish);
         observer.observe(node);
@@ -98,6 +125,8 @@ export function RecordHeader({ sticky = true, className, actions, primaryAction,
                 ref={bar}
                 data-slot="record-header"
                 data-stuck={stuck || undefined}
+                /** `-my-2` pulls the bar into `<main>`'s padding; the lift keeps the compacted height's place. */
+                style={lift > 0 ? { marginBottom: `calc(${lift}px - 0.5rem)` } : undefined}
                 className={cn(
                     /** `<main>` pads its scrollport (`py-4` / `md:py-5`) and sticky offsets count from that padding, so pull back by it. */
                     sticky && "sticky -top-4 z-20 -my-2 bg-background py-2 md:-top-5",
