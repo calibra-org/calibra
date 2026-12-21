@@ -2,26 +2,34 @@
 /// <reference path="./logo-assets.d.ts" />
 import alopeyk from "./logos/alopeyk.logo.svg";
 import amadast from "./logos/amadast.logo.png";
+import android from "./logos/android.logo.svg";
 import aparat from "./logos/aparat.logo.svg";
+import apple from "./logos/apple.logo.svg";
 import bale from "./logos/bale.logo.svg";
 import chapar from "./logos/chapar.logo.svg";
+import chrome from "./logos/chrome.logo.svg";
 import claude from "./logos/claude.logo.svg";
 import cursor from "./logos/cursor.logo.svg";
 import ecunion from "./logos/ecunion.logo.png";
+import edge from "./logos/edge.logo.svg";
 import eitaa from "./logos/eitaa.logo.svg";
 import enamad from "./logos/enamad.logo.png";
+import firefox from "./logos/firefox.logo.svg";
 import ghasedak from "./logos/ghasedak.logo.png";
 import idpay from "./logos/idpay.logo.svg";
 import instagram from "./logos/instagram.logo.svg";
 import iranpost from "./logos/iranpost.logo.png";
 import kavenegar from "./logos/kavenegar.logo.svg";
 import linkedin from "./logos/linkedin.logo.svg";
+import linux from "./logos/linux.logo.svg";
 import mahex from "./logos/mahex.logo.png";
 import miare from "./logos/miare.logo.svg";
 import nextpay from "./logos/nextpay.logo.png";
 import openai from "./logos/openai.logo.svg";
+import opera from "./logos/opera.logo.svg";
 import payir from "./logos/payir.logo.svg";
 import rubika from "./logos/rubika.logo.svg";
+import safari from "./logos/safari.logo.svg";
 import samandehi from "./logos/samandehi.logo.png";
 import smsir from "./logos/smsir.logo.svg";
 import snappbox from "./logos/snappbox.logo.svg";
@@ -29,6 +37,7 @@ import telegram from "./logos/telegram.logo.svg";
 import tipax from "./logos/tipax.logo.svg";
 import vscode from "./logos/vscode.logo.svg";
 import whatsapp from "./logos/whatsapp.logo.svg";
+import windows from "./logos/windows.logo.svg";
 import x from "./logos/x.logo.svg";
 import youtube from "./logos/youtube.logo.svg";
 import zarinpal from "./logos/zarinpal.logo.svg";
@@ -45,7 +54,18 @@ import zibal from "./logos/zibal.logo.svg";
 
 /** What a provider does. `internal` covers Raayti's own options (COD, the platform account, …). */
 /** `ai_app`: an MCP client a member connects to the shop (Claude, ChatGPT, Cursor, …). */
-export type ProviderKind = "payment" | "sms" | "email" | "carrier" | "internal" | "social" | "trust_seal" | "ai_app";
+/** `browser` / `os`: the device a member wrote a support ticket from. */
+export type ProviderKind =
+    | "payment"
+    | "sms"
+    | "email"
+    | "carrier"
+    | "internal"
+    | "social"
+    | "trust_seal"
+    | "ai_app"
+    | "browser"
+    | "os";
 
 /** A provider's brand name in both locales. */
 export interface ProviderName {
@@ -133,6 +153,19 @@ export const providerBrands: Readonly<Record<string, ProviderBrand>> = {
     codex: mono("ai_app", "Codex", "Codex", openai),
     cursor: mono("ai_app", "Cursor", "Cursor", cursor),
     vscode: { kind: "ai_app", name: { fa: "VS Code", en: "VS Code" }, logo: vscode },
+    chrome: { kind: "browser", name: { fa: "کروم", en: "Chrome" }, logo: chrome },
+    safari: { kind: "browser", name: { fa: "سافاری", en: "Safari" }, logo: safari },
+    firefox: { kind: "browser", name: { fa: "فایرفاکس", en: "Firefox" }, logo: firefox },
+    edge: { kind: "browser", name: { fa: "اج", en: "Edge" }, logo: edge },
+    opera: { kind: "browser", name: { fa: "اپرا", en: "Opera" }, logo: opera },
+    samsung_internet: { kind: "browser", name: { fa: "سامسونگ اینترنت", en: "Samsung Internet" } },
+    yandex: { kind: "browser", name: { fa: "یاندکس", en: "Yandex Browser" } },
+    windows: { kind: "os", name: { fa: "ویندوز", en: "Windows" }, logo: windows },
+    macos: mono("os", "مک", "macOS", apple),
+    ios: mono("os", "iOS", "iOS", apple),
+    android: { kind: "os", name: { fa: "اندروید", en: "Android" }, logo: android },
+    linux: mono("os", "لینوکس", "Linux", linux),
+    chromeos: { kind: "os", name: { fa: "کروم‌اواس", en: "ChromeOS" }, logo: chrome },
     enamad: { kind: "trust_seal", name: { fa: "نماد اعتماد الکترونیکی", en: "eNamad" }, logo: enamad },
     samandehi: { kind: "trust_seal", name: { fa: "نشان ملی ثبت رسانه‌های دیجیتال", en: "Samandehi" }, logo: samandehi },
     ecunion: {

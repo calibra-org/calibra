@@ -71,6 +71,10 @@
             "types": "./src/provider-logos/index.ts",
             "import": "./src/provider-logos/index.ts"
         },
+        "./client-context": {
+            "types": "./src/client-context.ts",
+            "import": "./src/client-context.ts"
+        },
         "./delivery-estimate": {
             "types": "./src/delivery-estimate.ts",
             "import": "./src/delivery-estimate.ts"
