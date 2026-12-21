@@ -8,7 +8,9 @@
  * an unpaid document order cannot appear or must be included.
  *
  * Flags `Order.query()`, knex `.from("orders…")` / `.join("orders…")` and SQL text with `FROM orders` /
- * `JOIN orders`. The check is per file: one reference to the predicate covers the module.
+ * `JOIN orders`. The check is per query: the predicate must stand in the same statement. Where that
+ * statement stores the query in a variable (`const query = Order.query()`, `const sql = "…"`), it may
+ * stand anywhere in the function around it, or in the module when the variable is at the top level.
  */
 
 const PREDICATES = new Set(["listedOrders", "ORDER_LISTED_SQL", "ORDER_LISTED_O_SQL", "orderListedSql"]);
@@ -30,6 +32,30 @@ function namesOrdersTable(callee, args) {
     );
 }
 
+/** The nearest statement around `node`; a `case` body's statements count one by one. */
+function statementOf(node) {
+    let current = node;
+    while (current.parent && !/(Statement|Declaration)$/.test(current.type)) current = current.parent;
+    return current;
+}
+
+/** The nearest function around `node`, else the module. */
+function functionOf(node) {
+    let current = node;
+    while (current.parent && !/Function/.test(current.type)) current = current.parent;
+    return current;
+}
+
+function contains(outer, inner) {
+    return outer.range[0] <= inner.range[0] && inner.range[1] <= outer.range[1];
+}
+
+/** Where the predicate of a query may stand. */
+function reachOf(node) {
+    const statement = statementOf(node);
+    return statement.type === "VariableDeclaration" ? functionOf(statement) : statement;
+}
+
 export default {
     meta: {
         type: "problem",
@@ -43,10 +69,10 @@ export default {
     },
     create(context) {
         const found = [];
-        let scoped = false;
+        const predicates = [];
         return {
             Identifier(node) {
-                if (PREDICATES.has(node.name) && node.parent?.type !== "ImportSpecifier") scoped = true;
+                if (PREDICATES.has(node.name) && node.parent?.type !== "ImportSpecifier") predicates.push(node);
             },
             CallExpression(node) {
                 const { callee } = node;
@@ -61,8 +87,12 @@ export default {
                 if (node.quasis.some((quasi) => SQL.test(quasi.value.raw))) found.push(node);
             },
             "Program:exit"() {
-                if (scoped) return;
-                for (const node of found) context.report({ node, messageId: "unscoped" });
+                for (const node of found) {
+                    const reach = reachOf(node);
+                    if (!predicates.some((predicate) => contains(reach, predicate))) {
+                        context.report({ node, messageId: "unscoped" });
+                    }
+                }
             },
         };
     },
