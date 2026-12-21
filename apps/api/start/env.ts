@@ -342,6 +342,30 @@ export default await Env.create(new URL("../", import.meta.url), {
     MEDIA_S3_SUPPORTS_ACL: Env.schema.boolean.optional(),
 
     /**
+     * Support attachments — a separate, PRIVATE S3-compatible bucket (`config/drive.ts` → the
+     * `support` disk; `docs/support.md` §5). Screenshots, invoices and logs a shop sends support
+     * must never land in the public media bucket: objects are written private and only ever
+     * streamed back through the authenticated admin / console controllers
+     * (`#services/support/attachment_storage`). A new private Arvan bucket on staging and
+     * production; the spin's MinIO gets a private `raayti-support` bucket.
+     *
+     *  - `SUPPORT_S3_BUCKET` — the bucket. Unset → attachments are off (uploads answer 503
+     *    `E_SUPPORT_STORAGE_UNAVAILABLE`); tickets without files still work.
+     *  - `SUPPORT_S3_ENDPOINT` / `SUPPORT_S3_REGION` / `SUPPORT_S3_ACCESS_KEY_ID` /
+     *    `SUPPORT_S3_SECRET_ACCESS_KEY` / `SUPPORT_S3_FORCE_PATH_STYLE` — default to the `MEDIA_S3_*`
+     *    values (same provider, same account), so only the bucket must be set when the media
+     *    credentials may write it. Give the bucket its own key in production if they may not.
+     *
+     * The bucket must have NO public-read policy; there is no `SUPPORT_PUBLIC_URL` on purpose.
+     */
+    SUPPORT_S3_BUCKET: Env.schema.string.optional(),
+    SUPPORT_S3_ENDPOINT: Env.schema.string.optional({ format: "url", tld: false }),
+    SUPPORT_S3_REGION: Env.schema.string.optional(),
+    SUPPORT_S3_ACCESS_KEY_ID: Env.schema.string.optional(),
+    SUPPORT_S3_SECRET_ACCESS_KEY: Env.schema.string.optional(),
+    SUPPORT_S3_FORCE_PATH_STYLE: Env.schema.boolean.optional(),
+
+    /**
      * GlitchTip (Sentry-protocol) DSN. Optional — when blank the `@sentry/node` init is
      * skipped and uncaught exceptions surface only through Pino. When set, exceptions
      * ship to the per-spin GlitchTip instance and appear at `errors.<slug>.raayti.localhost`.

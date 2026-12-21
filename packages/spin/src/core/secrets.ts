@@ -41,6 +41,8 @@ export const MINIO = {
     user: "raayti",
     password: "raayti-minio-secret",
     bucket: "raayti-media",
+    /** The private support-attachment bucket (no anonymous access), created by the same init. */
+    supportBucket: "raayti-support",
     region: "us-east-1",
 } as const;
 

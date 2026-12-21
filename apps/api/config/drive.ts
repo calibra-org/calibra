@@ -4,12 +4,22 @@ import { defineConfig, services } from "@adonisjs/drive";
 import env from "#start/env";
 
 /**
- * Three disks:
+ * The bucket name the `support` disk carries while `SUPPORT_S3_BUCKET` is unset. Drive needs a
+ * bucket at boot; `#services/support/attachment_storage` refuses to touch the disk while the name is
+ * this sentinel (503), so nothing is ever written to a guessed bucket.
+ */
+export const SUPPORT_BUCKET_UNSET = "raayti-support-unconfigured";
+
+/**
+ * Four disks:
  *  - `media`    → the S3-compatible object store every product/brand/branding image and uploaded
  *                 file lives in (ArvanCloud Object Storage in production, the per-spin MinIO in
  *                 dev, Drive's fake under Japa). Public-read; browsers fetch objects straight from
  *                 `MEDIA_PUBLIC_URL` (bucket or CDN), never through the api. See
  *                 `#services/media_storage` for the key layout and the image pipeline.
+ *  - `support`  → PRIVATE S3 bucket for support-ticket attachments (`SUPPORT_S3_*`, falling back to
+ *                 the `MEDIA_S3_*` endpoint and credentials). Never public: objects are streamed
+ *                 through the authenticated support controllers (`#services/support/attachment_storage`).
  *  - `imports`  → uploaded CSVs, pre-import snapshots, error-report CSVs
  *  - `exports`  → generated CSV/JSON payloads and their gzipped variants
  *
@@ -37,6 +47,18 @@ const driveConfig = defineConfig({
             supportsACL: env.get("MEDIA_S3_SUPPORTS_ACL") ?? false,
             cdnUrl: env.get("MEDIA_PUBLIC_URL"),
             visibility: "public",
+        }),
+        support: services.s3({
+            endpoint: env.get("SUPPORT_S3_ENDPOINT") ?? env.get("MEDIA_S3_ENDPOINT"),
+            region: env.get("SUPPORT_S3_REGION") ?? env.get("MEDIA_S3_REGION"),
+            bucket: env.get("SUPPORT_S3_BUCKET") ?? SUPPORT_BUCKET_UNSET,
+            credentials: {
+                accessKeyId: env.get("SUPPORT_S3_ACCESS_KEY_ID") ?? env.get("MEDIA_S3_ACCESS_KEY_ID"),
+                secretAccessKey: env.get("SUPPORT_S3_SECRET_ACCESS_KEY") ?? env.get("MEDIA_S3_SECRET_ACCESS_KEY"),
+            },
+            forcePathStyle: env.get("SUPPORT_S3_FORCE_PATH_STYLE") ?? env.get("MEDIA_S3_FORCE_PATH_STYLE") ?? false,
+            supportsACL: false,
+            visibility: "private",
         }),
         imports: services.fs({
             location: app.makePath("storage", "imports"),

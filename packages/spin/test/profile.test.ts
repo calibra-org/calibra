@@ -98,6 +98,7 @@ describe("spin profiles", () => {
             expect(env).toContain("MEDIA_S3_BUCKET=raayti-media");
             expect(env).toContain("MEDIA_S3_FORCE_PATH_STYLE=true");
             expect(env).toContain(`MEDIA_PUBLIC_URL=http://localhost:${port}/raayti-media`);
+            expect(env).toContain("SUPPORT_S3_BUCKET=raayti-support");
         }
     });
 });

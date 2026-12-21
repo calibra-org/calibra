@@ -127,6 +127,8 @@ services:
     # MinIO's canned `download` policy also allows anonymous ListBucket, so a GetObject-only policy
     # is applied instead — objects are addressable by their unguessable key, never enumerable.
     # Idempotent — `--ignore-existing` + re-applying the policy on every bring-up.
+    # Also creates the PRIVATE support-attachment bucket (no anonymous access at all; the api streams
+    # its objects through authenticated controllers).
     minio-init:
         image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
         restart: "no"
@@ -137,13 +139,16 @@ services:
             MINIO_ROOT_USER: ${MINIO_ROOT_USER:-raayti}
             MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-raayti-minio-secret}
             MEDIA_BUCKET: ${MEDIA_BUCKET:-raayti-media}
+            SUPPORT_BUCKET: ${SUPPORT_BUCKET:-raayti-support}
         entrypoint: ["/bin/sh", "-c"]
         command:
             - >-
                 mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
                 mc mb --ignore-existing "local/$$MEDIA_BUCKET" &&
                 printf '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::%s/*"]}]}' "$$MEDIA_BUCKET" > /tmp/public-read.json &&
-                mc anonymous set-json /tmp/public-read.json "local/$$MEDIA_BUCKET"
+                mc anonymous set-json /tmp/public-read.json "local/$$MEDIA_BUCKET" &&
+                mc mb --ignore-existing "local/$$SUPPORT_BUCKET" &&
+                mc anonymous set none "local/$$SUPPORT_BUCKET"
 
 volumes:
     db_data:

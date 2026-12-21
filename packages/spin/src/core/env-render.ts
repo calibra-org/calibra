@@ -226,7 +226,8 @@ export function renderApiEnv(meta: SpinMeta): string {
  * Media object storage env — the per-spin MinIO standing in for production's ArvanCloud bucket.
  * The api writes over the loopback IP (see {@link HOST_LOOPBACK}); browsers fetch public objects
  * from `localhost:<minio>` (a potentially-trustworthy origin, so no mixed-content block on the
- * Caddy-TLS admin). MinIO needs path-style addressing.
+ * Caddy-TLS admin). MinIO needs path-style addressing. Support attachments go to the private
+ * `raayti-support` bucket on the same MinIO (endpoint and keys fall back to the media ones).
  */
 function mediaStorageEnv(meta: SpinMeta): string[] {
     const port = requirePort(meta, "minio");
@@ -238,6 +239,7 @@ function mediaStorageEnv(meta: SpinMeta): string[] {
         `MEDIA_S3_SECRET_ACCESS_KEY=${MINIO.password}`,
         "MEDIA_S3_FORCE_PATH_STYLE=true",
         `MEDIA_PUBLIC_URL=http://localhost:${port}/${MINIO.bucket}`,
+        `SUPPORT_S3_BUCKET=${MINIO.supportBucket}`,
     ];
 }
 
