@@ -19,7 +19,7 @@ interface LayoutProps {
 /**
  * The account pages' shell (`/shops`, `/shops/new`, `/account`; `docs/multi-workspace.md` §5.2.6):
  * signed in, but in no shop. A slim bar with the brand (to the shop list) and the account menu, then
- * the page in a narrow column. No sidebar, no shop: nothing here sends a shop header, and the query
+ * the page in a narrow column (the bar stays put; `<main>` scrolls). No sidebar, no shop: nothing here sends a shop header, and the query
  * cache is in memory only.
  */
 export default async function AccountLayout({ children, params }: LayoutProps) {
@@ -31,7 +31,7 @@ export default async function AccountLayout({ children, params }: LayoutProps) {
     return (
         <ClientMessages namespaces={["Topbar", "Theme", "Site", "Profile", "PanelKit"]}>
             <QueryProvider accountId={session.accountId} shop={null}>
-                <div className="flex min-h-dvh flex-col bg-background">
+                <div className="flex h-dvh flex-col bg-background">
                     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-border border-b bg-card px-4">
                         <AccountLink href={accountRoutes.shops.generate()} className="flex items-center gap-2">
                             <span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
@@ -47,7 +47,11 @@ export default async function AccountLayout({ children, params }: LayoutProps) {
                             storefrontUrl={null}
                         />
                     </header>
-                    <main {...contentShellProps} className="flex-1 px-4 py-6 md:py-8">
+                    {/**
+                     * `<main>` is the scroll container, as in the shop shell, so the bar above stays put and a
+                     * page's sticky `RecordHeader` (its offsets assume `py-4` / `md:py-5`) sticks under it.
+                     */}
+                    <main {...contentShellProps} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:py-5">
                         {children}
                     </main>
                 </div>
