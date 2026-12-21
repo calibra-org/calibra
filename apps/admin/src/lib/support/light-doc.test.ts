@@ -18,6 +18,9 @@ describe("light-doc round trip", () => {
         "> نقل قول\n> خط دوم",
         "ببینید https://example.com/a_(b) لطفاً",
         "بند اول\n\nبند دوم",
+        "- a\n    - b\n        1. c\n        2. d\n    - e\n- f",
+        "1. یک\n    ادامه\n    \u200b- not an item\n    - nested",
+        "\u200eسلام\n\n> \u200fquote\n\n- \u200eآیتم",
     ])("keeps %j as it is", (source) => {
         expect(roundTrip(source)).toBe(source);
     });
@@ -30,6 +33,18 @@ describe("light-doc round trip", () => {
     it("turns an empty document into one empty paragraph and back into nothing", () => {
         expect(lightDocToJson([])).toEqual([{ type: "paragraph" }]);
         expect(serializeLightDoc(lightDocFromJson([{ type: "paragraph" }]))).toBe("");
+    });
+});
+
+describe("lists and direction", () => {
+    it("flattens lists deeper than three levels into the third", () => {
+        const deep = "- 1\n  - 2\n    - 3\n      - 4";
+        expect(roundTrip(deep)).toBe("- 1\n    - 2\n        - 3\n        - 4");
+    });
+
+    it("carries the chosen direction through the editor's paragraph attribute", () => {
+        const json = lightDocToJson(lightDocFromSource("- \u200fhello"));
+        expect(json[0]!.content![0]!.content![0]!.attrs).toEqual({ dir: "rtl" });
     });
 });
 

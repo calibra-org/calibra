@@ -1,13 +1,22 @@
-import { safeHref } from "@raayti/shared/light-markdown";
+import { LIGHT_LIST_MAX_DEPTH, safeHref } from "@raayti/shared/light-markdown";
 
-import { fenceLang, type LightDocBlock, type LightLine, type LightRun, linkifyRuns, normalizeLine } from "./light-doc";
+import {
+    fenceLang,
+    type LightDocBlock,
+    type LightDocItem,
+    type LightDocList,
+    type LightLine,
+    type LightRun,
+    linkifyRuns,
+    normalizeLine,
+} from "./light-doc";
 
 /**
  * Pasted plain text → the support editor's document (`light-doc.ts`). Members write tickets with
  * an AI app and paste its answer: ChatGPT / Claude / Gemini "copy" buttons put Markdown in the
  * clipboard. This reads full Markdown and keeps what light markdown can hold (bold, lists, quotes,
  * code, links); the rest degrades without losing words: headings become bold lines, italic and
- * strike lose their markers, nested list items stay inside their parent item as "• " lines, tables
+ * strike lose their markers, nested lists stay nested (three levels deep, deeper ones join the third), tables
  * become one list item per row ("**Header:** value · …"), rules disappear, `[text](url)` becomes
  * `text (url)`. Text from a code editor or a terminal becomes a code block, and text without any
  * Markdown is pasted as it is ({@link classifyPlainText}). Pure.
@@ -208,10 +217,22 @@ function stripMarkers(text: string): string {
 interface OpenList {
     ordered: boolean;
     start: number;
+    /** The marker column of the list's first item. */
     indent: number;
-    items: LightLine[][];
-    /** Indents of the nested items under the current item, outermost first. */
-    nested: number[];
+    items: OpenItem[];
+}
+
+interface OpenItem {
+    lines: LightLine[];
+    list: OpenList | null;
+}
+
+function closeList(list: OpenList): LightDocList {
+    return {
+        ordered: list.ordered,
+        start: list.start,
+        items: list.items.map((item) => (item.list ? { lines: item.lines, list: closeList(item.list) } : { lines: item.lines })),
+    };
 }
 
 function tableCells(line: string): string[] {
@@ -233,7 +254,7 @@ function tableToBlock(header: string[], rows: string[][]): LightDocBlock {
         });
         return { type: "paragraph", lines: [line] };
     }
-    const items = body.map((row): LightLine[] => {
+    const items = body.map((row): LightDocItem => {
         const line: LightLine = [];
         row.forEach((cell, index) => {
             if (cell === "") return;
@@ -244,7 +265,7 @@ function tableToBlock(header: string[], rows: string[][]): LightDocBlock {
             }
             line.push(...inlineMarkdownRuns(cell));
         });
-        return [normalizeLine(line)];
+        return { lines: [normalizeLine(line)] };
     });
     return { type: "list", ordered: false, start: 1, items };
 }
@@ -265,7 +286,8 @@ export function markdownToLightDoc(raw: string): LightDocBlock[] {
     const lines = normalizePasteText(raw).split("\n");
     const blocks: LightDocBlock[] = [];
     let paragraph: string[] = [];
-    let list: OpenList | null = null;
+    /** The open lists, outermost first. */
+    let stack: OpenList[] = [];
     let blankBefore = false;
 
     const flushParagraph = () => {
@@ -273,16 +295,16 @@ export function markdownToLightDoc(raw: string): LightDocBlock[] {
         paragraph = [];
     };
     const flushList = () => {
-        if (list && list.items.length > 0) {
-            blocks.push({ type: "list", ordered: list.ordered, start: list.start, items: list.items });
-        }
-        list = null;
+        const root = stack[0];
+        if (root && root.items.length > 0) blocks.push({ type: "list", ...closeList(root) });
+        stack = [];
     };
     const flushAll = () => {
         flushParagraph();
         flushList();
     };
-    const currentItem = (): LightLine[] | null => (list ? (list.items[list.items.length - 1] ?? null) : null);
+    const top = (): OpenList | null => stack[stack.length - 1] ?? null;
+    const lastItem = (list: OpenList): OpenItem | null => list.items[list.items.length - 1] ?? null;
 
     for (let index = 0; index < lines.length; index += 1) {
         const line = lines[index]!;
@@ -375,39 +397,30 @@ export function markdownToLightDoc(raw: string): LightDocBlock[] {
             const indent = (bullet ?? ordered)![1]!.length;
             const content = bullet ? bullet[3]! : ordered![4]!;
             const isOrdered = ordered !== null;
-            const open = list as OpenList | null;
-            const item = currentItem();
-            if (open && item && indent >= open.indent + 2) {
-                while (open.nested.length > 0 && open.nested[open.nested.length - 1]! >= indent) open.nested.pop();
-                open.nested.push(indent);
-                const depth = open.nested.length;
-                const marker = isOrdered ? `${asciiDigits(ordered![2]!)}. ` : depth > 1 ? "◦ " : "• ";
-                item.push([{ text: `${"  ".repeat(depth - 1)}${marker}` }, ...inlineMarkdownRuns(content)]);
-                blankBefore = false;
-                continue;
-            }
+            const start = isOrdered ? Number(asciiDigits(ordered![2]!)) : 1;
             flushParagraph();
-            if (!open || open.ordered !== isOrdered) {
+            while (stack.length > 1 && indent < top()!.indent) stack.pop();
+            const current = top();
+            const parent = current ? lastItem(current) : null;
+            if (current && parent && indent >= current.indent + 2) {
+                if (stack.length < LIGHT_LIST_MAX_DEPTH) {
+                    parent.list ??= { ordered: isOrdered, start, indent, items: [] };
+                    stack.push(parent.list);
+                }
+            } else if (!current || (stack.length === 1 && current.ordered !== isOrdered)) {
                 flushList();
-                list = {
-                    ordered: isOrdered,
-                    start: isOrdered ? Number(asciiDigits(ordered![2]!)) : 1,
-                    indent,
-                    items: [],
-                    nested: [],
-                };
+                stack = [{ ordered: isOrdered, start, indent, items: [] }];
             }
-            const target = list as unknown as OpenList;
-            target.nested = [];
-            target.items.push([inlineMarkdownRuns(content)]);
+            top()!.items.push({ lines: [inlineMarkdownRuns(content)], list: null });
             blankBefore = false;
             continue;
         }
 
-        const item = currentItem();
-        const open = list as OpenList | null;
-        if (open && item && (indentOf(line) > open.indent || !blankBefore)) {
-            item.push(inlineMarkdownRuns(line.trim()));
+        const open = top();
+        if (open && lastItem(open) && (indentOf(line) > stack[0]!.indent || !blankBefore)) {
+            const width = indentOf(line);
+            while (stack.length > 1 && width < top()!.indent + 2) stack.pop();
+            lastItem(top()!)!.lines.push(inlineMarkdownRuns(line.trim()));
             blankBefore = false;
             continue;
         }

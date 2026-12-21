@@ -1,8 +1,10 @@
-import { safeHref } from "@raayti/shared/light-markdown";
+import { LIGHT_LIST_MAX_DEPTH, safeHref } from "@raayti/shared/light-markdown";
 
 import {
     fenceLang,
     type LightDocBlock,
+    type LightDocItem,
+    type LightDocList,
     type LightLine,
     type LightRun,
     linkifyRuns,
@@ -17,7 +19,7 @@ import { cleanPastedHtmlWith } from "../core/paste";
  * (`core/paste.ts`, with `hints` for list starts and code languages) brings every dialect down to
  * plain structural tags, and this walks them into what light markdown can hold, the same way
  * pasted Markdown degrades (`#/lib/support/paste-markdown`): headings become bold lines, nested
- * list items stay in their parent item as "• " lines, tables become one item per row, a code
+ * lists stay nested (a list inside a quote becomes "• " lines), tables become one item per row, a code
  * block's own text is kept exactly (the chat's "Copy code" bar is not).
  */
 export function htmlToLightDoc(html: string): LightDocBlock[] {
@@ -154,7 +156,7 @@ function walkInline(node: Node, builder: LineBuilder, bold: boolean, href: strin
     if (block) builder.breakLine();
 }
 
-/** A list inside a list item: its items as "• " / "1. " lines of the parent item. */
+/** A list inside a quote (which holds only lines): its items as "• " / "1. " lines. */
 function nestedListLines(list: Element, builder: LineBuilder, depth: number): void {
     const ordered = list.tagName === "OL";
     let number = Number(list.getAttribute("start") ?? "1") || 1;
@@ -180,21 +182,41 @@ function linesOf(element: Element, bold = false): LightLine[] {
     return builder.done();
 }
 
-/** A list item's lines: its own text, then its nested lists as marked lines. */
-function itemLines(item: Element): LightLine[] {
-    const builder = new LineBuilder();
-    let first = true;
-    for (const child of Array.from(item.childNodes)) {
-        if (child instanceof Element && child.tagName === "P") {
-            if (!first) builder.breakLine();
-            for (const grand of Array.from(child.childNodes)) walkInline(grand, builder, false, null);
-            first = false;
-            continue;
+/**
+ * A pasted `<ul>` / `<ol>` as a list: each item's own text (its paragraphs on separate lines) and
+ * its nested lists, merged into one, down to `LIGHT_LIST_MAX_DEPTH` levels; deeper items join the
+ * deepest level after their parent.
+ */
+function htmlList(list: Element, depth: number): LightDocList {
+    const start = Number(list.getAttribute("start") ?? "1");
+    const items: LightDocItem[] = [];
+    for (const item of Array.from(list.children)) {
+        if (item.tagName !== "LI") continue;
+        const builder = new LineBuilder();
+        const nested: LightDocList[] = [];
+        let first = true;
+        for (const child of Array.from(item.childNodes)) {
+            if (child instanceof Element && LIST_TAGS.has(child.tagName)) {
+                nested.push(htmlList(child, depth + 1));
+                continue;
+            }
+            if (child instanceof Element && child.tagName === "P") {
+                if (!first) builder.breakLine();
+                for (const grand of Array.from(child.childNodes)) walkInline(grand, builder, false, null);
+                first = false;
+                continue;
+            }
+            walkInline(child, builder, false, null);
+            if (child instanceof Element || (child.textContent ?? "").trim() !== "") first = false;
         }
-        walkInline(child, builder, false, null);
-        if (child instanceof Element || (child.textContent ?? "").trim() !== "") first = false;
+        const out: LightDocItem = { lines: builder.done() };
+        const children = nested.flatMap((sub) => sub.items);
+        const deepest = depth >= LIGHT_LIST_MAX_DEPTH;
+        if (children.length > 0 && !deepest) out.list = { ...nested[0]!, items: children };
+        if (out.lines.length > 0 || out.list) items.push(out);
+        if (deepest) items.push(...children);
     }
-    return builder.done();
+    return { ordered: list.tagName === "OL", start: Number.isInteger(start) && start >= 0 ? start : 1, items };
 }
 
 function cellLines(cell: Element): LightLine {
@@ -230,7 +252,7 @@ function tableBlock(table: Element): LightDocBlock | null {
             return normalizeLine(line);
         })
         .filter((line) => line.length > 0)
-        .map((line) => [line]);
+        .map((line): LightDocItem => ({ lines: [line] }));
     if (items.length === 0) {
         if (header.length === 0) return null;
         const line: LightLine = [];
@@ -266,19 +288,8 @@ function walkBlocks(root: Element): LightDocBlock[] {
             blocks.push({ type: "paragraph", lines: linesOf(node, true) });
         } else if (LIST_TAGS.has(tag)) {
             flushLoose();
-            const items = Array.from(node.children)
-                .filter((item) => item.tagName === "LI")
-                .map(itemLines)
-                .filter((lines) => lines.length > 0);
-            if (items.length > 0) {
-                const start = Number(node.getAttribute("start") ?? "1");
-                blocks.push({
-                    type: "list",
-                    ordered: tag === "OL",
-                    start: Number.isInteger(start) && start >= 0 ? start : 1,
-                    items,
-                });
-            }
+            const list = htmlList(node, 1);
+            if (list.items.length > 0) blocks.push({ type: "list", ...list });
         } else if (tag === "BLOCKQUOTE") {
             flushLoose();
             const builder = new LineBuilder();

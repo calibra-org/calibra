@@ -11246,7 +11246,7 @@
             "body": {
                 "label": "What's going wrong?",
                 "placeholder": "For example: since this morning, Zarinpal payments fail and customers end up back at the shop.",
-                "hint": "Paste or drop images here; they're added as attachments.",
+                "hint": "Paste or drop a screenshot to attach it; type / for a list, a code block or the bug report template.",
                 "templateChip": "Bug report template",
                 "template": "What I was doing:\nWhat I expected:\nWhat happened:\nWhen it started:",
                 "description": "What you were doing, what you expected and what happened. Text copied from ChatGPT or another AI keeps its formatting."
@@ -11595,7 +11595,53 @@
             "orderedList": "Numbered list",
             "quote": "Quote",
             "code": "Inline code",
-            "codeBlock": "Code block"
+            "codeBlock": "Code block",
+            "undo": "Undo",
+            "redo": "Redo",
+            "counter": "{count, number} / {max, number}",
+            "codeLanguage": "Code language",
+            "codePlain": "Plain text",
+            "link": {
+                "button": "Link",
+                "addTitle": "Add link",
+                "editTitle": "Edit link",
+                "hint": "An address with https://, or just the domain, like docs.raayti.com",
+                "invalid": "Only http and https addresses are accepted.",
+                "open": "Open",
+                "remove": "Remove link",
+                "cancel": "Cancel",
+                "apply": "Apply"
+            },
+            "direction": {
+                "button": "Text direction",
+                "title": "This paragraph's direction",
+                "auto": "Automatic",
+                "autoHint": "From each paragraph's first letter",
+                "rtl": "Right to left",
+                "rtlHint": "For Persian text",
+                "ltr": "Left to right",
+                "ltrHint": "For English text"
+            },
+            "slash": {
+                "label": "Insert",
+                "empty": "Nothing found",
+                "footer": "↑↓ choose · Enter insert · Esc close",
+                "bugTemplate": "What you were doing:\nWhat you expected:\nWhat happened:\nWhen it started:",
+                "items": {
+                    "bulletList": "Bulleted list",
+                    "orderedList": "Numbered list",
+                    "quote": "Quote",
+                    "codeBlock": "Code block",
+                    "bugReport": "Bug report template",
+                    "rtl": "Right-to-left paragraph",
+                    "ltr": "Left-to-right paragraph"
+                }
+            }
+        },
+        "code": {
+            "copy": "Copy",
+            "copied": "Copied",
+            "copyFailed": "Copy failed"
         }
     }
 }

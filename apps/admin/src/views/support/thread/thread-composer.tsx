@@ -129,10 +129,11 @@ export function ThreadComposer({
                     onSubmit={() => void send()}
                     onFiles={queue.add}
                     invalid={error !== null}
+                    maxLength={bodyMax}
+                    footer={queue.items.length > 0 ? <AttachmentTray queue={queue} /> : null}
                 />
             </AttachmentDropArea>
             {pickers.inputs}
-            <AttachmentTray queue={queue} />
             {error ? (
                 <p role="alert" className="text-danger text-meta">
                     {error}

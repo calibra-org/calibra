@@ -1,10 +1,20 @@
-import { autolinkText, type LightInline, parseLightMarkdown, safeHref } from "@raayti/shared/light-markdown";
+import {
+    autolinkText,
+    LIGHT_DIR_MARK,
+    LIGHT_LIST_MAX_DEPTH,
+    type LightDir,
+    type LightInline,
+    type LightList,
+    parseLightMarkdown,
+    safeHref,
+} from "@raayti/shared/light-markdown";
 
 /**
  * The support editor's document model, between the stored light-markdown text
  * (`@raayti/shared/light-markdown`, `docs/support.md` §5) and the editor's ProseMirror JSON. It
- * holds exactly what light markdown can carry: paragraphs and quotes made of lines, flat bullet
- * and numbered lists, code blocks, and runs of text that are bold, inline code or a link. Pure
+ * holds exactly what light markdown can carry: paragraphs and quotes made of lines, bullet and
+ * numbered lists nested up to `LIGHT_LIST_MAX_DEPTH` levels, code blocks, runs of text that are
+ * bold, inline code or a link, and the direction a writer chose for a block (`dir`). Pure
  * (no tiptap import), so the paste rules and both directions of the round trip are unit-tested.
  */
 
@@ -19,18 +29,40 @@ export interface LightRun {
 /** One line of a paragraph, quote or list item; lines are joined by hard breaks. */
 export type LightLine = LightRun[];
 
+export type { LightDir };
+
+/** A list item: its lines, the direction its writer chose, and the list nested under it. */
+export interface LightDocItem {
+    lines: LightLine[];
+    dir?: LightDir;
+    list?: LightDocList;
+}
+
+export interface LightDocList {
+    ordered: boolean;
+    start: number;
+    items: LightDocItem[];
+}
+
 export type LightDocBlock =
-    | { type: "paragraph"; lines: LightLine[] }
-    | { type: "quote"; lines: LightLine[] }
-    | { type: "list"; ordered: boolean; start: number; items: LightLine[][] }
+    | { type: "paragraph"; lines: LightLine[]; dir?: LightDir }
+    | { type: "quote"; lines: LightLine[]; dir?: LightDir }
+    | ({ type: "list" } & LightDocList)
     | { type: "code"; lang: string | null; text: string };
+
+/** A chosen direction, or `undefined` for anything else (a stored attribute, a stray value). */
+export function readDir(value: unknown): LightDir | undefined {
+    return value === "ltr" || value === "rtl" ? value : undefined;
+}
 
 /** The language a fence may name (the parser's own pattern). */
 const FENCE_LANG = /^[A-Za-z0-9_+-]{1,20}$/;
 /** A code line the parser would read as a fence; a zero-width space in front keeps it code. */
 const FENCE_LIKE = /^\s{0,3}```/;
-/** Continuation lines of a list item: deep enough that no marker at their start reads as a new item. */
-const CONTINUATION = "    ";
+/** One nesting level of a list, and the indent of an item's continuation lines past its marker. */
+const LEVEL = "    ";
+/** A continuation line the parser would read as a new item; a zero-width space in front keeps it text. */
+const MARKER_LIKE = /^(?:[-*•]|[0-9۰-۹٠-٩]{1,3}[.)])\s/;
 
 /** A code block's language, or `null` when the fence cannot carry it. */
 export function fenceLang(raw: string | null | undefined): string | null {
@@ -115,15 +147,47 @@ function nonEmptyLines(lines: LightLine[]): string[] {
     return out;
 }
 
+/** The first line with the writer's direction mark in front of it. */
+function withDir(lines: string[], dir: LightDir | undefined): string[] {
+    if (!dir || lines.length === 0) return lines;
+    return [`${LIGHT_DIR_MARK[dir]}${lines[0]!.trimStart()}`, ...lines.slice(1)];
+}
+
+/** A list's items, nested lists indented one {@link LEVEL} per depth (flattened past the deepest). */
+function serializeList(list: LightDocList, depth: number): string[] {
+    const indent = LEVEL.repeat(Math.min(depth, LIGHT_LIST_MAX_DEPTH - 1));
+    const out: string[] = [];
+    let number = list.start;
+    for (const item of list.items) {
+        const lines = withDir(
+            nonEmptyLines(item.lines)
+                .filter((line) => line.trim() !== "")
+                .map((line) => line.trimStart()),
+            item.dir,
+        );
+        const nested = item.list ? serializeList(item.list, depth + 1) : [];
+        if (lines.length === 0 && nested.length === 0) continue;
+        const marker = list.ordered ? `${number}.` : "-";
+        number += 1;
+        const [first = "", ...rest] = lines;
+        out.push(`${indent}${marker} ${first}`);
+        for (const line of rest) out.push(`${indent}${LEVEL}${MARKER_LIKE.test(line) ? "\u200b" : ""}${line}`);
+        out.push(...nested);
+    }
+    return out;
+}
+
 function serializeBlock(block: LightDocBlock): string {
     switch (block.type) {
         case "paragraph":
-            return nonEmptyLines(block.lines)
-                .map((line) => line.trimStart())
+            return withDir(
+                nonEmptyLines(block.lines).map((line) => line.trimStart()),
+                block.dir,
+            )
                 .join("\n")
                 .replace(/\n{3,}/g, "\n\n");
         case "quote":
-            return nonEmptyLines(block.lines)
+            return withDir(nonEmptyLines(block.lines), block.dir)
                 .map((line) => (line.trim() === "" ? ">" : `> ${line.trimStart()}`))
                 .join("\n");
         case "code": {
@@ -135,20 +199,8 @@ function serializeBlock(block: LightDocBlock): string {
             if (text.trim() === "") return "";
             return `\`\`\`${block.lang ?? ""}\n${text}\n\`\`\``;
         }
-        case "list": {
-            const items = block.items
-                .map((item) => nonEmptyLines(item).filter((line) => line.trim() !== ""))
-                .filter((lines) => lines.length > 0);
-            return items
-                .map((lines, index) => {
-                    const marker = block.ordered ? `${block.start + index}.` : "-";
-                    const [first, ...rest] = lines;
-                    return [`${marker} ${first!.trimStart()}`, ...rest.map((line) => `${CONTINUATION}${line.trimStart()}`)].join(
-                        "\n",
-                    );
-                })
-                .join("\n");
-        }
+        case "list":
+            return serializeList(block, 0).join("\n");
     }
 }
 
@@ -194,23 +246,32 @@ export function linkifyRuns(text: string, bold = false): LightRun[] {
     return linesOfInline(autolinkText(text), bold)[0] ?? [];
 }
 
+function docList(list: LightList): LightDocList {
+    return {
+        ordered: list.ordered,
+        start: list.start,
+        items: list.items.map((item) => {
+            const out: LightDocItem = { lines: linesOfInline(item.children) };
+            if (item.dir) out.dir = item.dir;
+            if (item.list) out.list = docList(item.list);
+            return out;
+        }),
+    };
+}
+
 /** Stored light markdown → the editor's document model. */
 export function lightDocFromSource(source: string): LightDocBlock[] {
     return parseLightMarkdown(source).map((block): LightDocBlock => {
         switch (block.type) {
             case "paragraph":
-                return { type: "paragraph", lines: linesOfInline(block.children) };
-            case "quote":
-                return { type: "quote", lines: linesOfInline(block.children) };
+            case "quote": {
+                const lines = linesOfInline(block.children);
+                return block.dir ? { type: block.type, lines, dir: block.dir } : { type: block.type, lines };
+            }
             case "code_block":
                 return { type: "code", lang: block.lang, text: block.text };
             case "list":
-                return {
-                    type: "list",
-                    ordered: block.ordered,
-                    start: block.start,
-                    items: block.items.map((item) => linesOfInline(item)),
-                };
+                return { type: "list", ...docList(block) };
         }
     });
 }
@@ -241,9 +302,23 @@ function inlineJson(lines: LightLine[]): PmNode[] {
     return out;
 }
 
-function paragraphJson(lines: LightLine[]): PmNode {
+function paragraphJson(lines: LightLine[], dir?: LightDir): PmNode {
     const content = inlineJson(lines);
-    return content.length > 0 ? { type: "paragraph", content } : { type: "paragraph" };
+    const node: PmNode = { type: "paragraph" };
+    if (dir) node.attrs = { dir };
+    if (content.length > 0) node.content = content;
+    return node;
+}
+
+function listJson(list: LightDocList): PmNode {
+    const items = list.items.map((item) => {
+        const content = [paragraphJson(item.lines, item.dir)];
+        if (item.list && item.list.items.length > 0) content.push(listJson(item.list));
+        return { type: "listItem", content };
+    });
+    return list.ordered
+        ? { type: "orderedList", attrs: { start: list.start }, content: items }
+        : { type: "bulletList", content: items };
 }
 
 /** The editor's block nodes for a document (an empty document is one empty paragraph). */
@@ -251,24 +326,17 @@ export function lightDocToJson(blocks: readonly LightDocBlock[]): PmNode[] {
     const out = blocks.flatMap((block): PmNode[] => {
         switch (block.type) {
             case "paragraph":
-                return [paragraphJson(block.lines)];
+                return [paragraphJson(block.lines, block.dir)];
             case "quote":
-                return [{ type: "blockquote", content: [paragraphJson(block.lines)] }];
+                return [{ type: "blockquote", content: [paragraphJson(block.lines, block.dir)] }];
             case "code":
                 return [
                     block.text === ""
                         ? { type: "codeBlock", attrs: { language: block.lang } }
                         : { type: "codeBlock", attrs: { language: block.lang }, content: [{ type: "text", text: block.text }] },
                 ];
-            case "list": {
-                if (block.items.length === 0) return [];
-                const items = block.items.map((lines) => ({ type: "listItem", content: [paragraphJson(lines)] }));
-                return [
-                    block.ordered
-                        ? { type: "orderedList", attrs: { start: block.start }, content: items }
-                        : { type: "bulletList", content: items },
-                ];
-            }
+            case "list":
+                return block.items.length === 0 ? [] : [listJson(block)];
         }
     });
     return out.length > 0 ? out : [{ type: "paragraph" }];
@@ -309,17 +377,42 @@ function linesOfChildren(nodes: readonly PmNode[] | undefined): LightLine[] {
     return out;
 }
 
+const LIST_TYPES = new Set(["bulletList", "orderedList"]);
+
+function docListFromJson(node: PmNode): LightDocList {
+    const start = Number(node.attrs?.start ?? 1);
+    return {
+        ordered: node.type === "orderedList",
+        start: Number.isInteger(start) && start >= 0 ? start : 1,
+        items: (node.content ?? []).map((item) => {
+            const children = item.content ?? [];
+            const text = children.filter((child) => !LIST_TYPES.has(child.type));
+            const nested = children.filter((child) => LIST_TYPES.has(child.type));
+            const out: LightDocItem = { lines: linesOfChildren(text) };
+            const dir = readDir(text[0]?.attrs?.dir);
+            if (dir) out.dir = dir;
+            if (nested.length > 0) {
+                const lists = nested.map(docListFromJson);
+                out.list = { ...lists[0]!, items: lists.flatMap((list) => list.items) };
+            }
+            return out;
+        }),
+    };
+}
+
 /** The editor's JSON (`editor.getJSON().content`) → the document model. */
 export function lightDocFromJson(nodes: readonly PmNode[] | undefined): LightDocBlock[] {
     const out: LightDocBlock[] = [];
     for (const node of nodes ?? []) {
         switch (node.type) {
             case "paragraph":
-                out.push({ type: "paragraph", lines: linesOfJson(node.content) });
+            case "blockquote": {
+                const dir = readDir((node.type === "paragraph" ? node : node.content?.[0])?.attrs?.dir);
+                const lines = node.type === "paragraph" ? linesOfJson(node.content) : linesOfChildren(node.content);
+                const type = node.type === "paragraph" ? "paragraph" : "quote";
+                out.push(dir ? { type, lines, dir } : { type, lines });
                 break;
-            case "blockquote":
-                out.push({ type: "quote", lines: linesOfChildren(node.content) });
-                break;
+            }
             case "codeBlock":
                 out.push({
                     type: "code",
@@ -328,16 +421,9 @@ export function lightDocFromJson(nodes: readonly PmNode[] | undefined): LightDoc
                 });
                 break;
             case "bulletList":
-            case "orderedList": {
-                const start = Number(node.attrs?.start ?? 1);
-                out.push({
-                    type: "list",
-                    ordered: node.type === "orderedList",
-                    start: Number.isInteger(start) && start >= 0 ? start : 1,
-                    items: (node.content ?? []).map((item) => linesOfChildren(item.content)),
-                });
+            case "orderedList":
+                out.push({ type: "list", ...docListFromJson(node) });
                 break;
-            }
             default:
                 out.push({ type: "paragraph", lines: linesOfChildren(node.content) });
         }

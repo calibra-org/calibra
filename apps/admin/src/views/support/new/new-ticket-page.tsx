@@ -451,6 +451,9 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
                                     onFiles={queue.add}
                                     invalid={error !== null && (tooShort || tooLong)}
                                     describedBy="support-new-body-hint"
+                                    maxLength={bodyMax}
+                                    bugTemplate={t("body.template")}
+                                    footer={queue.items.length > 0 ? <AttachmentTray queue={queue} /> : null}
                                     toolbarEnd={
                                         <>
                                             <Button size="xs" variant="ghost" onClick={pickers.chooseFile}>
@@ -483,7 +486,6 @@ function NewTicketForm({ entry, from }: { entry: SupportEntry; from: string | nu
                                 ) : null}
                             </p>
                             {pickers.inputs}
-                            <AttachmentTray queue={queue} />
                             <SubjectLine
                                 derived={derived}
                                 value={subject}
