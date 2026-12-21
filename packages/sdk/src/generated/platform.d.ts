@@ -1858,6 +1858,1154 @@ export interface paths {
         patch: operations["platformLeadsUpdate"];
         trace?: never;
     };
+    "/api/v1/platform/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List tickets (the inbox)
+         * @description Every shop's tickets. With no `sort[]`, the nearest SLA due first, then priority. `view` is a system view, `view_id` a saved one (its filters, then the query's); `q` is folded text or `#1234`. Spam is left out unless `spam=true`.
+         */
+        get: operations["platformSupportTicketsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/tickets/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View counts and the unread badge
+         * @description Polled by the inbox: each system view's count and the caller's new mentions and new tickets.
+         */
+        get: operations["platformSupportTicketsCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/tickets/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply one action to many tickets
+         * @description Assign, status, priority, team, tags (add / remove), incident or macro (sends it as a public reply) over up to 100 tickets, each in its own transaction: one refusal never undoes the others.
+         */
+        post: operations["platformSupportTicketsBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show a ticket
+         * @description The ticket page: thread with internal notes and merged tickets' messages, the full timeline, presence and links. Polled.
+         */
+        get: operations["platformSupportTicketsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Change header fields
+         * @description Each select sends one field with the `version` it saw. Values equal to the stored ones are a no-op (200, `changed: false`, whatever the version); otherwise a stale `version` is 409 `E_TICKET_VERSION` with the current one.
+         */
+        patch: operations["platformSupportTicketsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/support/tickets/{id}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The shop sidebar
+         * @description Plan, subscription, health, domains with TLS / DNS, payment gateways, orders of the last 7 days, members, previous tickets, recent shop activity and the quick actions (sign in as the requester only while temporary access is granted).
+         */
+        get: operations["platformSupportTicketsContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/tickets/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply or add a note
+         * @description `public` replies (send-with-status, `awaiting_customer` by default) or `internal` notes with `mentions`. A public send whose `last_seen_message_id` is older than the newest public message is 409 `E_TICKET_STALE` (resend with the newer id to send anyway).
+         */
+        post: operations["platformSupportTicketsReply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/tickets/{id}/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Presence heartbeat
+         * @description Viewing / typing, every few seconds while the ticket is open (45-second TTL). Answers who is on the ticket.
+         */
+        post: operations["platformSupportTicketsPresence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/tickets/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge into another ticket
+         * @description Closes this ticket into `target_id` (same shop, neither closed); its members join the target as CC. Answers the target.
+         */
+        post: operations["platformSupportTicketsMerge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/tickets/{id}/macro-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Render a macro for a ticket
+         * @description The macro's text with its variables filled for this ticket and the caller.
+         */
+        post: operations["platformSupportTicketsMacroPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/take-next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the next ticket
+         * @description Assigns the caller the most urgent unassigned open ticket of their teams (any team when they have none). `data` is null when empty.
+         */
+        post: operations["platformSupportTakeNext"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/operators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List operators
+         * @description Every live operator with teams and the away flag (assignee select, mentions).
+         */
+        get: operations["platformSupportOperators"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set away
+         * @description Going away returns the caller's open tickets to their team queues.
+         */
+        post: operations["platformSupportAvailability"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark mentions / inbox seen
+         * @description Resets the badge's mentions and / or new tickets.
+         */
+        post: operations["platformSupportSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an attachment
+         * @description One multipart `file` for ticket `ticket_id`, held pending for a day until a reply or note claims it.
+         */
+        post: operations["platformSupportAttachmentsUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/attachments/{attId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download an attachment
+         * @description Streamed through the API with `nosniff` and a sandbox CSP. A pending upload is its uploader's only.
+         */
+        get: operations["platformSupportAttachmentsDownload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/macros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List macros
+         * @description Shared macros and the caller's own.
+         */
+        get: operations["platformSupportMacrosIndex"];
+        put?: never;
+        /**
+         * Create a macro
+         * @description Personal macros are anyone's; shared ones need the console owner (403).
+         */
+        post: operations["platformSupportMacrosStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/macros/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a macro
+         * @description Personal macros are anyone's; shared ones need the console owner (403).
+         */
+        delete: operations["platformSupportMacrosDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a macro
+         * @description Personal macros are anyone's; shared ones need the console owner (403). Values equal to the stored ones are a no-op (`changed: false`).
+         */
+        patch: operations["platformSupportMacrosUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/support/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List saved views
+         * @description Shared views and the caller's own.
+         */
+        get: operations["platformSupportViewsIndex"];
+        put?: never;
+        /**
+         * Create a saved view
+         * @description Personal views are anyone's; shared ones need the console owner (403).
+         */
+        post: operations["platformSupportViewsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/views/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a saved view
+         * @description Personal views are anyone's; shared ones need the console owner (403).
+         */
+        delete: operations["platformSupportViewsDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a saved view
+         * @description Personal views are anyone's; shared ones need the console owner (403). Values equal to the stored ones are a no-op (`changed: false`).
+         */
+        patch: operations["platformSupportViewsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/support/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List topics
+         * @description Every topic in drag order.
+         */
+        get: operations["platformSupportCategoriesIndex"];
+        put?: never;
+        /**
+         * Create a topic
+         * @description Console owner only. The fallback topic `other` can't be deleted; a topic tickets use is deactivated instead (409).
+         */
+        post: operations["platformSupportCategoriesStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a topic
+         * @description Console owner only. The fallback topic `other` can't be deleted; a topic tickets use is deactivated instead (409).
+         */
+        delete: operations["platformSupportCategoriesDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a topic
+         * @description Console owner only. The fallback topic `other` can't be deleted; a topic tickets use is deactivated instead (409). Values equal to the stored ones are a no-op (`changed: false`).
+         */
+        patch: operations["platformSupportCategoriesUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/support/categories/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder topics
+         * @description Drag and drop: every topic id once, in the new order.
+         */
+        post: operations["platformSupportCategoriesReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List teams
+         * @description Teams with members.
+         */
+        get: operations["platformSupportTeamsIndex"];
+        put?: never;
+        /**
+         * Create a team
+         * @description Console owner only. `members`, when sent, replaces the team's members; the fallback team `general` can't be deleted.
+         */
+        post: operations["platformSupportTeamsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/teams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a team
+         * @description Console owner only. `members`, when sent, replaces the team's members; the fallback team `general` can't be deleted.
+         */
+        delete: operations["platformSupportTeamsDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a team
+         * @description Console owner only. `members`, when sent, replaces the team's members; the fallback team `general` can't be deleted. Values equal to the stored ones are a no-op (`changed: false`).
+         */
+        patch: operations["platformSupportTeamsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/support/sla-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List SLA policys
+         * @description The SLA matrix.
+         */
+        get: operations["platformSupportSlaPoliciesIndex"];
+        put?: never;
+        /**
+         * Create a SLA policy
+         * @description Console owner only. New targets apply to tickets opened afterwards.
+         */
+        post: operations["platformSupportSlaPoliciesStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/sla-policies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a SLA policy
+         * @description Console owner only. New targets apply to tickets opened afterwards.
+         */
+        delete: operations["platformSupportSlaPoliciesDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a SLA policy
+         * @description Console owner only. New targets apply to tickets opened afterwards. Values equal to the stored ones are a no-op (`changed: false`).
+         */
+        patch: operations["platformSupportSlaPoliciesUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/support/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Business hours
+         * @description Support's business calendar.
+         */
+        get: operations["platformSupportCalendarShow"];
+        /**
+         * Change business hours
+         * @description Console owner only. Days sent replace that day's windows; an unusable calendar is 422 `E_SUPPORT_CALENDAR` with `problems`.
+         */
+        put: operations["platformSupportCalendarUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List holidays
+         * @description Days off by date.
+         */
+        get: operations["platformSupportHolidaysIndex"];
+        put?: never;
+        /**
+         * Create a holiday
+         * @description Console owner only. A moon-sighting shift is a date change.
+         */
+        post: operations["platformSupportHolidaysStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/holidays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a holiday
+         * @description Console owner only. A moon-sighting shift is a date change.
+         */
+        delete: operations["platformSupportHolidaysDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a holiday
+         * @description Console owner only. A moon-sighting shift is a date change. Values equal to the stored ones are a no-op (`changed: false`).
+         */
+        patch: operations["platformSupportHolidaysUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/support/snippets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List help snippets
+         * @description Help snippets.
+         */
+        get: operations["platformSupportSnippetsIndex"];
+        put?: never;
+        /**
+         * Create a help snippet
+         * @description Console owner only.
+         */
+        post: operations["platformSupportSnippetsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/snippets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a help snippet
+         * @description Console owner only.
+         */
+        delete: operations["platformSupportSnippetsDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a help snippet
+         * @description Console owner only. Values equal to the stored ones are a no-op (`changed: false`).
+         */
+        patch: operations["platformSupportSnippetsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/support/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List incidents
+         * @description Active first, then the most recent.
+         */
+        get: operations["platformSupportIncidentsIndex"];
+        put?: never;
+        /**
+         * Declare an incident
+         * @description Creates the incident with its first update.
+         */
+        post: operations["platformSupportIncidentsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/incidents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show an incident
+         * @description With its updates.
+         */
+        get: operations["platformSupportIncidentsShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an incident
+         * @description Only while no ticket is linked (409 `E_INCIDENT_IN_USE`).
+         */
+        delete: operations["platformSupportIncidentsDestroy"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Edit an incident
+         * @description Title, body and affected topics; the status moves through updates.
+         */
+        patch: operations["platformSupportIncidentsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/support/incidents/{id}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post an update
+         * @description Writes one public message into every linked open ticket and notifies each affected shop once (SMS once per member and incident). `resolved` also solves the linked tickets, without the rating request.
+         */
+        post: operations["platformSupportIncidentsPostUpdate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/feature-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List feature requests
+         * @description Most +1s first.
+         */
+        get: operations["platformSupportFeaturesIndex"];
+        put?: never;
+        /**
+         * Log a feature request
+         * @description Link tickets to it from the ticket header.
+         */
+        post: operations["platformSupportFeaturesStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support/feature-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a feature request
+         * @description Linked tickets are unlinked.
+         */
+        delete: operations["platformSupportFeaturesDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a feature request
+         * @description The first move to `shipped` tells every member on a linked ticket (in-app and mail).
+         */
+        patch: operations["platformSupportFeaturesUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/support/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support reports
+         * @description `from` / `to` are Tehran days (inclusive), default the last 30 days, at most a year.
+         */
+        get: operations["platformSupportReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/plans": {
         parameters: {
             query?: never;
@@ -2211,8 +3359,20 @@ export interface components {
             cert_expires_at: string | null;
         };
         /**
+         * PlatformSupportAttention
+         * @description The console overview's Support line. Open (not solved or closed), non-spam tickets.
+         */
+        PlatformSupportAttention: {
+            /** @description Tickets whose active SLA target has passed. */
+            breached: number;
+            /** @description Open urgent tickets. */
+            urgent: number;
+            /** @description Open tickets nobody owns. */
+            unassigned: number;
+        };
+        /**
          * PlatformOverviewAttention
-         * @description What needs an operator today. `flagged` lists every shop due for suspension; `overdue` the top 10 other overdue shops by days; `trials_ending` trials ending within 7 days; `maintenance` shops in maintenance mode; `certs` custom domains with a certificate expiring within 21 days (or expired), failed TLS or bad DNS, most urgent first; `going_quiet` the 10 lowest-scored shops whose latest health snapshot carries the `going_quiet` flag.
+         * @description What needs an operator today. `flagged` lists every shop due for suspension; `overdue` the top 10 other overdue shops by days; `trials_ending` trials ending within 7 days; `maintenance` shops in maintenance mode; `certs` custom domains with a certificate expiring within 21 days (or expired), failed TLS or bad DNS, most urgent first; `going_quiet` the 10 lowest-scored shops whose latest health snapshot carries the `going_quiet` flag; `support` the Support desk's open tickets past an SLA target, open urgent tickets and unassigned open tickets.
          */
         PlatformOverviewAttention: {
             flagged: components["schemas"]["PlatformAttentionShop"][];
@@ -2221,6 +3381,7 @@ export interface components {
             trials_ending: components["schemas"]["PlatformAttentionShop"][];
             going_quiet: components["schemas"]["PlatformAttentionShop"][];
             maintenance: components["schemas"]["PlatformAttentionShop"][];
+            support: components["schemas"]["PlatformSupportAttention"];
         };
         /**
          * PlatformSignupSummary
@@ -4123,6 +5284,769 @@ export interface components {
                 spam: number;
             };
             new_last_24h: number;
+        };
+        /**
+         * PlatformSupportShopRef
+         * @description A ticket's shop.
+         */
+        PlatformSupportShopRef: {
+            id: number;
+            name: string;
+            slug: string;
+            plan_key: string | null;
+        };
+        /**
+         * PlatformSupportMember
+         * @description A shop member by name and role (no contact details).
+         */
+        PlatformSupportMember: {
+            user_id: number;
+            name: string | null;
+            role: string | null;
+        };
+        /**
+         * PlatformSupportOperatorRef
+         * @description A console operator.
+         */
+        PlatformSupportOperatorRef: {
+            id: number;
+            name: string;
+        };
+        /**
+         * PlatformSupportSla
+         * @description The target a ticket is racing now (`none` when it is not our turn, `paused` while waiting on the shop).
+         */
+        PlatformSupportSla: {
+            /** @enum {string} */
+            state: "none" | "ok" | "due_soon" | "breached" | "paused";
+            /** @enum {string|null} */
+            target: "first_response" | "next_response" | "resolution" | null;
+            /** Format: date-time */
+            due_at: string | null;
+            ever_breached: boolean;
+        };
+        /**
+         * PlatformSupportPresence
+         * @description Another operator on the ticket right now.
+         */
+        PlatformSupportPresence: {
+            platform_user_id: number;
+            name: string | null;
+            /** @enum {string} */
+            state: "viewing" | "typing";
+            /** Format: date-time */
+            at: string;
+        };
+        /**
+         * PlatformSupportTicketRow
+         * @description One inbox row.
+         */
+        PlatformSupportTicketRow: {
+            id: number;
+            number: number;
+            subject: string;
+            /** @enum {string} */
+            status: "new" | "open" | "on_hold" | "awaiting_customer" | "solved" | "closed";
+            /** @description What the shop sees: `in_progress`, `awaiting_you` or `solved`. */
+            shop_status: string;
+            /** @enum {string} */
+            priority: "low" | "normal" | "high" | "urgent";
+            impact: string | null;
+            category_key: string;
+            team_key: string | null;
+            channel: string;
+            tags: string[];
+            spam: boolean;
+            /** Format: date-time */
+            snoozed_until: string | null;
+            escalated: boolean;
+            version: number;
+            shop: components["schemas"]["PlatformSupportShopRef"];
+            requester: components["schemas"]["PlatformSupportMember"] | null;
+            assignee: components["schemas"]["PlatformSupportOperatorRef"] | null;
+            sla: components["schemas"]["PlatformSupportSla"];
+            presence: components["schemas"]["PlatformSupportPresence"][];
+            /** Format: date-time */
+            last_message_at: string | null;
+            /** Format: date-time */
+            last_customer_message_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /**
+         * PlatformSupportBadge
+         * @description The operator's unread badge.
+         */
+        PlatformSupportBadge: {
+            mentions: number;
+            new_tickets: number;
+        };
+        /**
+         * PlatformSupportCounts
+         * @description Every system view's live count (spam left out) and the caller's badge.
+         */
+        PlatformSupportCounts: {
+            views: {
+                mine: number;
+                unassigned: number;
+                open: number;
+                sla: number;
+                urgent: number;
+                waiting: number;
+                on_hold: number;
+                snoozed: number;
+                mentions: number;
+                solved: number;
+                all: number;
+            };
+            badge: components["schemas"]["PlatformSupportBadge"];
+        };
+        /**
+         * PlatformSupportBulkResult
+         * @description What a bulk action did, per ticket.
+         */
+        PlatformSupportBulkResult: {
+            changed: number[];
+            unchanged: number[];
+            failed: {
+                id: number;
+                code: string;
+            }[];
+        };
+        /**
+         * PlatformSupportResolvedRef
+         * @description A record linked to a ticket, with its current label (`exists` is `false` once it is gone).
+         */
+        PlatformSupportResolvedRef: {
+            kind: string;
+            id: number;
+            label: string | null;
+            exists: boolean;
+        };
+        /**
+         * PlatformSupportTicketLink
+         * @description Another ticket by id and number.
+         */
+        PlatformSupportTicketLink: {
+            id: number;
+            number: number;
+        };
+        /**
+         * PlatformSupportAttachment
+         * @description A file on a message (or a pending upload), downloaded through the API only.
+         */
+        PlatformSupportAttachment: {
+            id: number;
+            filename: string;
+            mime: string;
+            size: number;
+            width: number | null;
+            height: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            download_path: string;
+        };
+        /**
+         * PlatformSupportMessage
+         * @description A public reply or an internal note (merged tickets' messages carry `merged_from_number`).
+         */
+        PlatformSupportMessage: {
+            id: number;
+            ticket_id: number;
+            merged_from_number: number | null;
+            /** @enum {string} */
+            author_kind: "member" | "operator" | "system";
+            /** @enum {string} */
+            visibility: "public" | "internal";
+            member: components["schemas"]["PlatformSupportMember"] | null;
+            agent: components["schemas"]["PlatformSupportOperatorRef"] | null;
+            body: string;
+            source: string;
+            mentions: number[];
+            via_macro_id: number | null;
+            attachments: components["schemas"]["PlatformSupportAttachment"][];
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /**
+         * PlatformSupportEvent
+         * @description A timeline event, internal ones included.
+         */
+        PlatformSupportEvent: {
+            id: number;
+            kind: string;
+            from: unknown;
+            to: unknown;
+            actor_kind: string;
+            actor_name: string | null;
+            payload: {
+                [key: string]: unknown;
+            };
+            internal: boolean;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /**
+         * PlatformSupportTicket
+         * @description The console ticket page: the row plus the thread with internal notes, the timeline, links and SLA stamps.
+         */
+        PlatformSupportTicket: {
+            id: number;
+            number: number;
+            subject: string;
+            /** @enum {string} */
+            status: "new" | "open" | "on_hold" | "awaiting_customer" | "solved" | "closed";
+            /** @description What the shop sees: `in_progress`, `awaiting_you` or `solved`. */
+            shop_status: string;
+            /** @enum {string} */
+            priority: "low" | "normal" | "high" | "urgent";
+            impact: string | null;
+            category_key: string;
+            team_key: string | null;
+            channel: string;
+            tags: string[];
+            spam: boolean;
+            /** Format: date-time */
+            snoozed_until: string | null;
+            escalated: boolean;
+            version: number;
+            shop: components["schemas"]["PlatformSupportShopRef"];
+            requester: components["schemas"]["PlatformSupportMember"] | null;
+            assignee: components["schemas"]["PlatformSupportOperatorRef"] | null;
+            sla: components["schemas"]["PlatformSupportSla"];
+            presence: components["schemas"]["PlatformSupportPresence"][];
+            /** Format: date-time */
+            last_message_at: string | null;
+            /** Format: date-time */
+            last_customer_message_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            fields: {
+                [key: string]: string;
+            };
+            context: {
+                [key: string]: unknown;
+            };
+            refs: components["schemas"]["PlatformSupportResolvedRef"][];
+            shared_with_shop: boolean;
+            /** Format: date-time */
+            access_granted_until: string | null;
+            /** Format: date-time */
+            escalated_at: string | null;
+            /** Format: date-time */
+            first_response_due_at: string | null;
+            /** Format: date-time */
+            next_response_due_at: string | null;
+            /** Format: date-time */
+            resolution_due_at: string | null;
+            /** Format: date-time */
+            first_responded_at: string | null;
+            sla_paused_minutes: number;
+            /** Format: date-time */
+            sla_first_breached_at: string | null;
+            /** Format: date-time */
+            sla_next_breached_at: string | null;
+            /** Format: date-time */
+            sla_resolution_breached_at: string | null;
+            /** Format: date-time */
+            solved_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            reopened_count: number;
+            csat: {
+                score: number | null;
+                comment: string | null;
+                /** Format: date-time */
+                rated_at: string | null;
+                operator_id: number | null;
+            };
+            followup_of: components["schemas"]["PlatformSupportTicketLink"] | null;
+            merged_into: components["schemas"]["PlatformSupportTicketLink"] | null;
+            merged_from: components["schemas"]["PlatformSupportTicketLink"][];
+            followups: components["schemas"]["PlatformSupportTicketLink"][];
+            incident: {
+                id: number;
+                title: string;
+                status: string;
+            } | null;
+            feature_request: {
+                id: number;
+                title: string;
+                status: string;
+                votes_count: number;
+            } | null;
+            participants: {
+                user_id: number;
+                name: string | null;
+                role: string | null;
+                participant_role: string;
+                last_read_message_id: number | null;
+            }[];
+            messages: components["schemas"]["PlatformSupportMessage"][];
+            events: components["schemas"]["PlatformSupportEvent"][];
+            member_typing: {
+                user_id: number;
+                name: string | null;
+            } | null;
+            /** @description The newest public message; send it back as `last_seen_message_id`. */
+            latest_public_message_id: number;
+        };
+        /**
+         * PlatformSupportTicketContext
+         * @description The shop sidebar next to a ticket.
+         */
+        PlatformSupportTicketContext: {
+            shop: {
+                id: number;
+                name: string;
+                slug: string;
+                status: string;
+                /** Format: date-time */
+                created_at: string | null;
+                plan: {
+                    key: string;
+                    name: string;
+                } | null;
+                subscription: {
+                    status: string;
+                    /** Format: date-time */
+                    trial_ends_at: string | null;
+                    /** Format: date-time */
+                    current_period_end: string | null;
+                    cancel_at_period_end: boolean;
+                } | null;
+                health: {
+                    score: number;
+                    band: string | null;
+                } | null;
+                storefront_url: string | null;
+                admin_url: string | null;
+            };
+            domains: {
+                domain: string;
+                kind: string;
+                is_primary: boolean;
+                dns_status: string | null;
+                tls_status: string | null;
+                /** Format: date-time */
+                cert_expires_at: string | null;
+                last_check_error: string | null;
+            }[];
+            gateways: {
+                code: string;
+                enabled: boolean;
+                attempts_7d: number;
+                failed_7d: number;
+            }[];
+            orders_7d: {
+                count: number;
+                /** @description Rial minor units. */
+                gmv: number;
+            };
+            members: {
+                user_id: number;
+                name: string | null;
+                role: string;
+                is_requester: boolean;
+            }[];
+            previous_tickets: {
+                id: number;
+                number: number;
+                subject: string;
+                status: string;
+                csat_score: number | null;
+                /** Format: date-time */
+                created_at: string | null;
+            }[];
+            audit: {
+                action: string;
+                entity_kind: string;
+                entity_id: number | null;
+                actor_user_id: number | null;
+                /** Format: date-time */
+                occurred_at: string | null;
+            }[];
+            /** @description The error tracker's home when configured. */
+            errors_url: string | null;
+            actions: {
+                impersonate: {
+                    allowed: boolean;
+                    /** @enum {string|null} */
+                    reason: "no_grant" | "requester_gone" | null;
+                    target_user_id: number | null;
+                    /** Format: date-time */
+                    until: string | null;
+                };
+                extend_trial: boolean;
+            };
+        };
+        /**
+         * PlatformSupportMacroActions
+         * @description What a macro does besides inserting its text.
+         */
+        PlatformSupportMacroActions: {
+            /** @enum {string} */
+            status?: "open" | "on_hold" | "awaiting_customer" | "solved";
+            /** @enum {string} */
+            priority?: "low" | "normal" | "high" | "urgent";
+            tags?: string[];
+            team?: string;
+        };
+        /**
+         * PlatformSupportMacroPreview
+         * @description A macro rendered for one ticket.
+         */
+        PlatformSupportMacroPreview: {
+            macro_id: number;
+            body: string;
+            actions: components["schemas"]["PlatformSupportMacroActions"];
+        };
+        /**
+         * PlatformSupportOperator
+         * @description A console operator with teams and the «غایب» flag.
+         */
+        PlatformSupportOperator: {
+            id: number;
+            name: string;
+            role: string;
+            away: boolean;
+            /** Format: date-time */
+            away_since: string | null;
+            teams: {
+                key: string;
+                is_lead: boolean;
+            }[];
+        };
+        /**
+         * PlatformSupportMacro
+         * @description A canned reply with `{{variables}}`; `shared` ones belong to everyone (console owner edits).
+         */
+        PlatformSupportMacro: {
+            id: number;
+            key: string | null;
+            title: string;
+            body: string;
+            category_key: string | null;
+            owner_platform_user_id: number | null;
+            shared: boolean;
+            actions: components["schemas"]["PlatformSupportMacroActions"];
+            usage_count: number;
+            position: number;
+            active: boolean;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /**
+         * PlatformSupportFilters
+         * @description Inbox filters a saved view stores.
+         */
+        PlatformSupportFilters: {
+            status?: string[];
+            priority?: string[];
+            category?: string[];
+            team?: string[];
+            assignee?: number | ("me" | "none");
+            tenant_id?: number;
+            tier?: string;
+            tag?: string;
+            /** @enum {string} */
+            sla?: "breached" | "due_soon";
+            channel?: string;
+            q?: string;
+            spam?: boolean;
+        };
+        /**
+         * PlatformSupportSavedView
+         * @description A saved inbox view (personal, or shared by the console owner).
+         */
+        PlatformSupportSavedView: {
+            id: number;
+            name: string;
+            owner_platform_user_id: number | null;
+            shared: boolean;
+            filters: components["schemas"]["PlatformSupportFilters"];
+            position: number;
+        };
+        /**
+         * PlatformSupportCategory
+         * @description A topic: routing default team and priority, keywords and up to three questions.
+         */
+        PlatformSupportCategory: {
+            id: number;
+            key: string;
+            name: {
+                fa: string;
+                en: string;
+            };
+            icon: string;
+            keywords: string[];
+            route_prefixes: string[];
+            fields: {
+                [key: string]: unknown;
+            }[];
+            default_team: string | null;
+            /** @enum {string} */
+            default_priority: "low" | "normal" | "high" | "urgent";
+            position: number;
+            active: boolean;
+        };
+        /**
+         * PlatformSupportTeam
+         * @description A team and its members.
+         */
+        PlatformSupportTeam: {
+            id: number;
+            key: string;
+            name: {
+                fa: string;
+                en: string;
+            };
+            position: number;
+            active: boolean;
+            members: {
+                platform_user_id: number;
+                name: string;
+                is_lead: boolean;
+                away: boolean;
+            }[];
+        };
+        /**
+         * PlatformSupportSlaPolicy
+         * @description One cell of the SLA matrix (plan tier × priority), in minutes of its clock.
+         */
+        PlatformSupportSlaPolicy: {
+            id: number;
+            plan_tier: string;
+            /** @enum {string} */
+            priority: "low" | "normal" | "high" | "urgent";
+            first_response_min: number;
+            next_response_min: number;
+            resolution_min: number;
+            /** @enum {string} */
+            clock: "business" | "calendar";
+        };
+        /**
+         * PlatformSupportCalendar
+         * @description Support's business hours, Tehran wall time, Saturday first.
+         */
+        PlatformSupportCalendar: {
+            timezone: string;
+            utc_offset_minutes: number;
+            weekly: {
+                sat: {
+                    start: string;
+                    end: string;
+                }[];
+                sun: {
+                    start: string;
+                    end: string;
+                }[];
+                mon: {
+                    start: string;
+                    end: string;
+                }[];
+                tue: {
+                    start: string;
+                    end: string;
+                }[];
+                wed: {
+                    start: string;
+                    end: string;
+                }[];
+                thu: {
+                    start: string;
+                    end: string;
+                }[];
+                fri: {
+                    start: string;
+                    end: string;
+                }[];
+            };
+            half_day_end: string;
+        };
+        /**
+         * PlatformSupportHoliday
+         * @description A day off (`half_day` ends at the calendar's half-day hour).
+         */
+        PlatformSupportHoliday: {
+            id: number;
+            /** Format: date */
+            date: string;
+            title: string;
+            /** @enum {string} */
+            kind: "fixed" | "lunar" | "custom";
+            half_day: boolean;
+        };
+        /**
+         * PlatformSupportSnippet
+         * @description A help snippet shown before a ticket is sent.
+         */
+        PlatformSupportSnippet: {
+            id: number;
+            key: string | null;
+            category_key: string | null;
+            title: string;
+            body: string;
+            keywords: string[];
+            route_prefix: string | null;
+            position: number;
+            active: boolean;
+        };
+        /**
+         * PlatformSupportIncident
+         * @description An incident with its updates (newest first) and how many tickets and shops are linked.
+         */
+        PlatformSupportIncident: {
+            id: number;
+            title: string;
+            body: string;
+            /** @enum {string} */
+            status: "investigating" | "identified" | "monitoring" | "resolved";
+            affected_categories: string[];
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+            tickets: number;
+            open_tickets: number;
+            shops: number;
+            updates: {
+                id: number;
+                /** @enum {string} */
+                status: "investigating" | "identified" | "monitoring" | "resolved";
+                body: string;
+                posted_by: string | null;
+                /** Format: date-time */
+                created_at: string | null;
+            }[];
+        };
+        /**
+         * PlatformSupportFeatureRequest
+         * @description A feature request; `votes_count` is the number of shops with a linked ticket.
+         */
+        PlatformSupportFeatureRequest: {
+            id: number;
+            title: string;
+            body: string;
+            /** @enum {string} */
+            status: "open" | "planned" | "in_progress" | "shipped" | "declined";
+            category_key: string | null;
+            votes_count: number;
+            /** Format: date-time */
+            shipped_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /**
+         * PlatformSupportReport
+         * @description Support reports for a window. Minutes; medians and p90, never means.
+         */
+        PlatformSupportReport: {
+            range: {
+                /** Format: date-time */
+                from: string;
+                /** Format: date-time */
+                to: string;
+            };
+            truncated: boolean;
+            kpis: {
+                open_backlog: number;
+                breached_now: number;
+                first_response_today_p50: number | null;
+                csat_30d: number | null;
+            };
+            series: {
+                /** Format: date */
+                day: string;
+                created: number;
+                solved: number;
+                backlog: number;
+            }[];
+            first_response: {
+                business: {
+                    p50: number | null;
+                    p90: number | null;
+                    n: number;
+                };
+                calendar: {
+                    p50: number | null;
+                    p90: number | null;
+                    n: number;
+                };
+            };
+            resolution: {
+                business: {
+                    p50: number | null;
+                    p90: number | null;
+                    n: number;
+                };
+                calendar: {
+                    p50: number | null;
+                    p90: number | null;
+                    n: number;
+                };
+            };
+            sla_attainment: number | null;
+            replies_to_resolve: number | null;
+            reopen_rate: number | null;
+            csat: {
+                score: number | null;
+                count: number;
+                great: number;
+                okay: number;
+                unhappy: number;
+            };
+            deflection: {
+                deflected: number;
+                tickets: number;
+                rate: number | null;
+            };
+            by_topic: {
+                key: string;
+                created: number;
+                solved: number;
+                first_response_p50: number | null;
+                resolution_p50: number | null;
+                csat_score: number | null;
+                csat_count: number;
+                sla_attainment: number | null;
+            }[];
+            by_team: {
+                key: string;
+                created: number;
+                solved: number;
+                first_response_p50: number | null;
+                resolution_p50: number | null;
+                csat_score: number | null;
+                csat_count: number;
+                sla_attainment: number | null;
+            }[];
+            by_operator: {
+                key: string;
+                created: number;
+                solved: number;
+                first_response_p50: number | null;
+                resolution_p50: number | null;
+                csat_score: number | null;
+                csat_count: number;
+                sla_attainment: number | null;
+                name: string | null;
+            }[];
+            by_tier: {
+                key: string;
+                created: number;
+                solved: number;
+                first_response_p50: number | null;
+                resolution_p50: number | null;
+                csat_score: number | null;
+                csat_count: number;
+                sla_attainment: number | null;
+            }[];
+            heatmap: number[][];
         };
         /**
          * PlatformPlan
@@ -6606,6 +8530,2319 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportTicketsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                /** @description A system view. */
+                view?: "mine" | "unassigned" | "open" | "sla" | "urgent" | "waiting" | "on_hold" | "snoozed" | "mentions" | "solved" | "all";
+                /** @description A saved view. */
+                view_id?: number;
+                /** @description Text or `#number`. */
+                q?: string;
+                /** @description Comma list of statuses. */
+                status?: string;
+                /** @description Comma list. */
+                priority?: string;
+                /** @description Comma list of topics. */
+                category?: string;
+                /** @description Comma list of team keys. */
+                team?: string;
+                /** @description `me`, `none` or an operator id. */
+                assignee?: string;
+                /** @description A shop id (the shop page's Support tab). */
+                shop?: number;
+                /** @description Plan key. */
+                tier?: string;
+                /** @description One tag. */
+                tag?: string;
+                /** @description SLA state. */
+                sla?: "breached" | "due_soon";
+                /** @description `true` lists only spam. */
+                spam?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportTicketRow"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportTicketsCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportCounts"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformSupportTicketsBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                    /** @enum {string} */
+                    action: "assign" | "status" | "priority" | "team" | "tags" | "incident" | "macro";
+                    assignee_id?: number | null;
+                    /** @enum {string} */
+                    status?: "open" | "on_hold" | "awaiting_customer" | "solved";
+                    /** @enum {string} */
+                    priority?: "low" | "normal" | "high" | "urgent";
+                    team_key?: string;
+                    add_tags?: string[];
+                    remove_tags?: string[];
+                    incident_id?: number | null;
+                    macro_id?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportBulkResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportTicketsShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportTicket"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportTicketsUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version?: number;
+                    /** @enum {string} */
+                    status?: "open" | "on_hold" | "awaiting_customer" | "solved";
+                    /** @enum {string} */
+                    priority?: "low" | "normal" | "high" | "urgent";
+                    category_key?: string;
+                    team_key?: string | null;
+                    assignee_id?: number | null;
+                    tags?: string[];
+                    /** Format: date-time */
+                    snoozed_until?: string | null;
+                    spam?: boolean;
+                    incident_id?: number | null;
+                    feature_request_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportTicket"];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description Someone changed the ticket since you loaded it (`E_TICKET_VERSION`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_TICKET_VERSION";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportTicketsContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportTicketContext"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportTicketsReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                    /** @enum {string} */
+                    visibility: "public" | "internal";
+                    last_seen_message_id?: number | null;
+                    /** @enum {string|null} */
+                    then_status?: "open" | "on_hold" | "awaiting_customer" | "solved" | null;
+                    mentions?: number[];
+                    attachment_ids?: number[];
+                    macro_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportTicket"];
+                        message_id: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description A newer public message arrived (`E_TICKET_STALE`, with who wrote it), or the ticket is closed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            code: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportTicketsPresence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    state: "viewing" | "typing";
+                    /** @enum {string} */
+                    visibility?: "public" | "internal";
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportPresence"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportTicketsMerge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    target_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportTicket"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportTicketsMacroPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    macro_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportMacroPreview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportTakeNext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportTicket"] | null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformSupportOperators: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportOperator"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformSupportAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    away: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            away: boolean;
+                            released: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mentions?: boolean;
+                    tickets?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportBadge"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportAttachmentsUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    ticket_id: number;
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportAttachment"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportAttachmentsDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportMacrosIndex: {
+        parameters: {
+            query?: {
+                /** @description Folded title / body search. */
+                q?: string;
+                /** @description Topic key. */
+                category?: string;
+                /** @description Also inactive. */
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportMacro"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportMacrosStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    body: string;
+                    category_key?: string | null;
+                    shared?: boolean;
+                    actions?: components["schemas"]["PlatformSupportMacroActions"];
+                    position?: number;
+                    active?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportMacro"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportMacrosDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportMacrosUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    body?: string;
+                    category_key?: string | null;
+                    shared?: boolean;
+                    actions?: components["schemas"]["PlatformSupportMacroActions"];
+                    position?: number;
+                    active?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportMacro"];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportViewsIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportSavedView"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformSupportViewsStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    filters?: components["schemas"]["PlatformSupportFilters"];
+                    shared?: boolean;
+                    position?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportSavedView"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportViewsDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportViewsUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    filters?: components["schemas"]["PlatformSupportFilters"];
+                    shared?: boolean;
+                    position?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportSavedView"];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportCategoriesIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportCategory"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformSupportCategoriesStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    key: string;
+                    name: {
+                        fa: string;
+                        en?: string;
+                    };
+                    icon?: string;
+                    keywords?: string[];
+                    route_prefixes?: string[];
+                    fields?: {
+                        [key: string]: unknown;
+                    }[];
+                    default_team?: string | null;
+                    /** @enum {string} */
+                    default_priority?: "low" | "normal" | "high" | "urgent";
+                    active?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportCategory"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportCategoriesDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportCategoriesUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    key?: string;
+                    name?: {
+                        fa: string;
+                        en?: string;
+                    };
+                    icon?: string;
+                    keywords?: string[];
+                    route_prefixes?: string[];
+                    fields?: {
+                        [key: string]: unknown;
+                    }[];
+                    default_team?: string | null;
+                    /** @enum {string} */
+                    default_priority?: "low" | "normal" | "high" | "urgent";
+                    active?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportCategory"];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportCategoriesReorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportCategory"][];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportTeamsIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportTeam"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformSupportTeamsStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    key: string;
+                    name: {
+                        fa: string;
+                        en?: string;
+                    };
+                    active?: boolean;
+                    position?: number;
+                    members?: {
+                        platform_user_id: number;
+                        is_lead?: boolean;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportTeam"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportTeamsDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportTeamsUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    key?: string;
+                    name?: {
+                        fa: string;
+                        en?: string;
+                    };
+                    active?: boolean;
+                    position?: number;
+                    members?: {
+                        platform_user_id: number;
+                        is_lead?: boolean;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportTeam"];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportSlaPoliciesIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportSlaPolicy"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformSupportSlaPoliciesStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    plan_tier: string;
+                    /** @enum {string} */
+                    priority: "low" | "normal" | "high" | "urgent";
+                    first_response_min: number;
+                    next_response_min: number;
+                    resolution_min: number;
+                    /** @enum {string} */
+                    clock?: "business" | "calendar";
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportSlaPolicy"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportSlaPoliciesDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportSlaPoliciesUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    plan_tier?: string;
+                    /** @enum {string} */
+                    priority?: "low" | "normal" | "high" | "urgent";
+                    first_response_min?: number;
+                    next_response_min?: number;
+                    resolution_min?: number;
+                    /** @enum {string} */
+                    clock?: "business" | "calendar";
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportSlaPolicy"];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportCalendarShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportCalendar"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformSupportCalendarUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    weekly?: {
+                        sat?: {
+                            start: string;
+                            end: string;
+                        }[];
+                        sun?: {
+                            start: string;
+                            end: string;
+                        }[];
+                        mon?: {
+                            start: string;
+                            end: string;
+                        }[];
+                        tue?: {
+                            start: string;
+                            end: string;
+                        }[];
+                        wed?: {
+                            start: string;
+                            end: string;
+                        }[];
+                        thu?: {
+                            start: string;
+                            end: string;
+                        }[];
+                        fri?: {
+                            start: string;
+                            end: string;
+                        }[];
+                    };
+                    half_day_end?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportCalendar"];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportHolidaysIndex: {
+        parameters: {
+            query?: {
+                /** @description From (inclusive). */
+                from?: string;
+                /** @description To (inclusive). */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportHoliday"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportHolidaysStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    date: string;
+                    title: string;
+                    /** @enum {string} */
+                    kind?: "fixed" | "lunar" | "custom";
+                    half_day?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportHoliday"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportHolidaysDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportHolidaysUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    date?: string;
+                    title?: string;
+                    /** @enum {string} */
+                    kind?: "fixed" | "lunar" | "custom";
+                    half_day?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportHoliday"];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportSnippetsIndex: {
+        parameters: {
+            query?: {
+                /** @description Topic key. */
+                category?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportSnippet"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportSnippetsStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    category_key?: string | null;
+                    title: string;
+                    body: string;
+                    keywords?: string[];
+                    route_prefix?: string | null;
+                    position?: number;
+                    active?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportSnippet"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportSnippetsDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportSnippetsUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    category_key?: string | null;
+                    title?: string;
+                    body?: string;
+                    keywords?: string[];
+                    route_prefix?: string | null;
+                    position?: number;
+                    active?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportSnippet"];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The console owner's role is required (`E_PLATFORM_ROLE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: ({
+                            message: string;
+                            /** @enum {string} */
+                            code: "E_PLATFORM_ROLE";
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportIncidentsIndex: {
+        parameters: {
+            query?: {
+                /** @description Only active / resolved. */
+                active?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportIncident"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportIncidentsStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    body?: string;
+                    /** @enum {string} */
+                    status?: "investigating" | "identified" | "monitoring" | "resolved";
+                    affected_categories?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportIncident"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportIncidentsShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportIncident"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportIncidentsDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportIncidentsUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    body?: string;
+                    /** @enum {string} */
+                    status?: "investigating" | "identified" | "monitoring" | "resolved";
+                    affected_categories?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportIncident"];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportIncidentsPostUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "investigating" | "identified" | "monitoring" | "resolved";
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportIncident"];
+                        broadcast: number;
+                        solved: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportFeaturesIndex: {
+        parameters: {
+            query?: {
+                /** @description Status. */
+                status?: "open" | "planned" | "in_progress" | "shipped" | "declined";
+                /** @description Title search. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportFeatureRequest"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportFeaturesStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    body?: string;
+                    /** @enum {string} */
+                    status?: "open" | "planned" | "in_progress" | "shipped" | "declined";
+                    category_key?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportFeatureRequest"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportFeaturesDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSupportFeaturesUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    body?: string;
+                    /** @enum {string} */
+                    status?: "open" | "planned" | "in_progress" | "shipped" | "declined";
+                    category_key?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportFeatureRequest"];
+                        /** @description `false` when nothing changed (no write, no audit row). */
+                        changed: boolean;
+                        notified: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSupportReports: {
+        parameters: {
+            query?: {
+                /** @description First day. */
+                from?: string;
+                /** @description Last day. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSupportReport"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
         };
     };
