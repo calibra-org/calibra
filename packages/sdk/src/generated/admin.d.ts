@@ -8650,7 +8650,11 @@ export interface paths {
          * @description Get the incident's updates (in-app, email, one SMS) without opening a ticket. Idempotent.
          */
         post: operations["adminSupportIncidentSubscribe"];
-        delete?: never;
+        /**
+         * Unfollow an incident (admin)
+         * @description Stop getting the incident's updates. Idempotent: unfollowing an incident you don't follow is a 200.
+         */
+        delete: operations["adminSupportIncidentUnsubscribe"];
         options?: never;
         head?: never;
         patch?: never;
@@ -30346,6 +30350,39 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSupportIncidentUnsubscribe: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Not following. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            incident_id: number;
+                            subscribed: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
         };
     };
