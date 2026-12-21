@@ -151,8 +151,8 @@ function NewInvoiceForm({ settings }: { settings: SalesInvoiceSettings }) {
                     ),
                     primaryAction: <span className="hidden md:contents">{send}</span>,
                 }}
-                main={<InvoiceEditorMain editor={editor} taxRateBp={settings.tax_rate_bp} focusPhone />}
-                aside={<InvoiceEditorAside editor={editor} />}
+                main={<InvoiceEditorMain editor={editor} taxRateBp={settings.tax_rate_bp} focusPhone locked={busy !== null} />}
+                aside={<InvoiceEditorAside editor={editor} locked={busy !== null} />}
             >
                 <InvoicePhoneBar editor={editor}>{send}</InvoicePhoneBar>
             </RecordPage>

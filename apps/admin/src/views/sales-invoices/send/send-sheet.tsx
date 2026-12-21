@@ -34,6 +34,7 @@ import { SheetBackButton, SheetLoading, SheetNotFound, useCloseSheet } from "#/l
 import { normalizePhoneInput } from "../editor/customer-card";
 import { useBlockerText, WithReason } from "../editor/editor-parts";
 import { formFromInvoice, sendBlocker, warningsByLine } from "../editor/sales-invoice-form";
+import { InvoiceGatewayWarning } from "../shared/gateway-warning";
 import { invoiceNumber, invoiceTitle } from "../shared/invoice-display";
 import { useInvoicePdf } from "../shared/open-pdf";
 import { salesInvoiceSendSheet } from "../shared/sheets-definition";
@@ -133,6 +134,7 @@ function SendForm({ invoice, onSent }: { invoice: SalesInvoice; onSent: (result:
     return (
         <>
             <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
+                <InvoiceGatewayWarning invoice={invoice} />
                 <Field label={t("recipient")} htmlFor="invoice-send-phone" error={phoneError} hint={t("recipientHint")}>
                     <Input
                         id="invoice-send-phone"

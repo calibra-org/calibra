@@ -190,7 +190,7 @@ export function InvoiceShippingCard({ editor }: { editor: InvoiceEditor }) {
                                     onPick={(row) =>
                                         patch({
                                             address: row === null ? { ...EMPTY_INVOICE_ADDRESS } : addressFromCustomer(row),
-                                            addressStored: false,
+                                            addressEdited: true,
                                         })
                                     }
                                 />
@@ -206,7 +206,7 @@ export function InvoiceShippingCard({ editor }: { editor: InvoiceEditor }) {
                                     if (next.province !== address.province) wantsRate.current = true;
                                     patch({
                                         address: next.province === address.province ? next : { ...next, region_id: null },
-                                        addressStored: false,
+                                        addressEdited: true,
                                     });
                                 }}
                             />

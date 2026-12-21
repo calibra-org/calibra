@@ -33,6 +33,7 @@ import { routes } from "#/lib/routes";
 import { InvoiceEditorAside, InvoiceEditorMain, InvoicePhoneBar, useBlockerText, WithReason } from "../editor/editor-parts";
 import { type InvoiceEditor, useInvoiceEditor } from "../editor/use-invoice-editor";
 import { InvoiceBuyerView, InvoiceLinesView, InvoiceNotesView, InvoiceShippingView } from "../shared/document-view";
+import { InvoiceGatewayWarning } from "../shared/gateway-warning";
 import { invoiceNumber, invoiceTitle, remainingText } from "../shared/invoice-display";
 import { InvoiceStatusBadges } from "../shared/invoice-status";
 import { InvoiceTotals, storedTotals } from "../shared/invoice-totals";
@@ -161,8 +162,13 @@ function InvoiceFacts({ invoice }: { invoice: SalesInvoice }) {
 function InvoiceBanner({ invoice }: { invoice: SalesInvoice }) {
     const t = useTranslations("SalesInvoices.detail");
     if (invoice.state === "paying") return <RecordBanner tone="warning">{t("payingBanner")}</RecordBanner>;
-    if (invoice.state === "open") return <RecordBanner tone="info">{t("openBanner")}</RecordBanner>;
-    return null;
+    if (invoice.state === "paid" || invoice.state === "cancelled") return null;
+    return (
+        <>
+            <InvoiceGatewayWarning invoice={invoice} />
+            {invoice.state === "open" ? <RecordBanner tone="info">{t("openBanner")}</RecordBanner> : null}
+        </>
+    );
 }
 
 function StoredTotals({ invoice }: { invoice: SalesInvoice }) {

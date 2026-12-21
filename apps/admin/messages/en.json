@@ -11862,6 +11862,8 @@
             "draftSaved": "Draft saved",
             "saved": "Changes saved",
             "recovered": "Unsaved draft restored",
+            "startEmpty": "Start empty",
+            "closedUnsaved": "The invoice closed; your unsaved changes were not saved",
             "conflict": "A colleague changed this invoice",
             "conflictParts": "The new version is loaded. Your changes here were not saved: {parts}",
             "reapply": "Apply my changes again",
@@ -11872,6 +11874,7 @@
             "buyer": "Customer",
             "lines": "Items",
             "shipping": "Shipping",
+            "address": "Address",
             "discount": "Discount",
             "tax": "Tax",
             "terms": "Deadline and reminder",
@@ -12189,6 +12192,11 @@
             "payingBanner": "The customer is paying; the invoice cannot change until that settles.",
             "openBanner": "The customer has this invoice's link; changes show there at once",
             "payingReason": "The customer is paying; check the payment first"
+        },
+        "gateway": {
+            "title": "The shop has no active payment gateway",
+            "body": "Until you enable a gateway, the customer cannot pay this invoice.",
+            "action": "Set up a gateway"
         },
         "dialogs": {
             "cancel": "Cancel",

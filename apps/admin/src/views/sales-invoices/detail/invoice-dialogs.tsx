@@ -20,6 +20,7 @@ import {
 } from "#/lib/queries/sales-invoices";
 
 import { ValidityField } from "../editor/side-cards";
+import { InvoiceGatewayWarning } from "../shared/gateway-warning";
 
 /** `SalesInvoiceCancelRequest.reason`. */
 const CANCEL_REASON_MAX = 300;
@@ -123,6 +124,7 @@ function RenewDialog({ invoice, open, onOpenChange }: DialogProps) {
             }
         >
             <div className="flex flex-col gap-4">
+                <InvoiceGatewayWarning invoice={invoice} />
                 <Field label={t("renew.validity")} htmlFor="invoice-renew-validity">
                     <ValidityField id="invoice-renew-validity" value={hours} onChange={setHours} />
                 </Field>

@@ -55,6 +55,7 @@ export function storedInvoice(overrides: Partial<SalesInvoice> = {}): SalesInvoi
         status: "draft",
         state: "draft",
         version: 1,
+        updated_at: "2026-12-22T10:00:00.000+00:00",
         customer_id: 7,
         buyer: {
             kind: "person",

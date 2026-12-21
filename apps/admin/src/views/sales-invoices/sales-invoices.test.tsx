@@ -120,7 +120,7 @@ describe("the new invoice", () => {
 
     it("restores unsaved work under its own client reference", async () => {
         const form = { ...emptyInvoiceForm(SETTINGS), notesCustomer: "تحویل عصر" };
-        const entry: CrashBufferEntry = { v: 1, clientRef: "kept-ref", version: null, at: Date.now(), form };
+        const entry: CrashBufferEntry = { v: 2, clientRef: "kept-ref", revision: null, parts: ["notes"], at: Date.now(), form };
         const store: CrashBufferStore = { get: async () => entry, set: async () => {}, del: vi.fn(async () => {}) };
         api.mutate.mockImplementation(async () => ({ data: storedInvoice({ notes_customer: "تحویل عصر" }) }));
         function Probe() {

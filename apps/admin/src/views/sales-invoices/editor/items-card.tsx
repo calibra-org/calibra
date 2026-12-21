@@ -181,8 +181,11 @@ function LineRow({ line, imageUrl, handle, computed, issue, warnings, taxEnabled
     const id = (part: string) => `invoice-${line.key}-${part}`;
     const isProduct = line.kind === "product";
     const unavailable = isProduct && isUnavailable(warnings);
-    /** A row freshly picked while sold out can only come from a stale panel; the server's warning says the rest. */
-    const shown = warnings.filter((warning) => warning.code !== "price_changed");
+    /**
+     * A row freshly picked while sold out can only come from a stale panel; the server's warning says the
+     * rest. A row just turned into a custom one left the catalog, and its warnings with it.
+     */
+    const shown = isProduct ? warnings.filter((warning) => warning.code !== "price_changed") : [];
 
     /** Enter in the quantity goes back to the search, for the next product (§6.3). */
     const onQuantityKey = (event: KeyboardEvent) => {

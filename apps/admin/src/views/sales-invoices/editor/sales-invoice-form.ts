@@ -82,8 +82,10 @@ export interface InvoiceFormState {
     /** `customer`: the customer types the address on the payment page. */
     addressMode: "entered" | "customer";
     address: InvoiceFormAddress;
-    /** The address is the stored one, untouched: a save leaves it (and who entered it) alone. */
-    addressStored: boolean;
+    /** The stored document has an address (the member's or the customer's own). */
+    hasStoredAddress: boolean;
+    /** The member typed or picked `address`; an untouched one is left out of a save. */
+    addressEdited: boolean;
     shipping: { mode: "none" | "amount" | "method"; methodCode: string | null; title: string; amount: number };
     discount: InvoiceDiscount;
     taxEnabled: boolean;
@@ -129,7 +131,8 @@ export function emptyInvoiceForm(settings: SalesInvoiceSettings): InvoiceFormSta
         buyer: { ...EMPTY_BUYER },
         addressMode: "customer",
         address: { ...EMPTY_INVOICE_ADDRESS },
-        addressStored: false,
+        hasStoredAddress: false,
+        addressEdited: false,
         shipping: { mode: "none", methodCode: null, title: "", amount: 0 },
         discount: { ...NO_DISCOUNT },
         taxEnabled: settings.tax_enabled,
@@ -186,7 +189,8 @@ export function formFromInvoice(invoice: SalesInvoice): InvoiceFormState {
                       plaque: address.plaque ?? "",
                       unit: address.unit ?? "",
                   },
-        addressStored: address !== null,
+        hasStoredAddress: address !== null,
+        addressEdited: false,
         shipping: {
             mode: invoice.shipping.mode,
             methodCode: invoice.shipping.method_code,
@@ -464,7 +468,7 @@ function writeBuyer(buyer: InvoiceFormBuyer): SalesInvoiceWriteRequest["buyer"] 
 }
 
 function writeAddress(state: InvoiceFormState): SalesInvoiceWriteRequest["address"] {
-    if (state.shipping.mode === "none" || state.addressMode === "customer") return null;
+    if (state.addressMode === "customer") return null;
     const { address } = state;
     return {
         recipient_name: recipientName(state),
@@ -491,14 +495,24 @@ function writeShipping({ shipping }: InvoiceFormState): SalesInvoiceWriteRequest
     };
 }
 
+/**
+ * Whether a save says anything about the address. One the member did not touch stays out of the body:
+ * the customer may have typed theirs on the payment page since the document was loaded (§2.4), and a
+ * `null` would erase it. Without shipping the API drops the address by itself.
+ */
+function writesAddress(state: InvoiceFormState): boolean {
+    if (state.shipping.mode === "none") return false;
+    if (state.addressMode === "customer") return state.hasStoredAddress;
+    return state.addressEdited || !state.hasStoredAddress;
+}
+
 /** The whole document as a save sends it. The first save adds `client_ref`, an update `expected_version`. */
 export function writeBody(state: InvoiceFormState): SalesInvoiceWriteRequest {
-    const keepsAddress = state.addressStored && state.addressMode === "entered" && state.shipping.mode !== "none";
     return {
         kind: state.kind,
         ...(state.customerTouched ? { customer_id: state.customerId } : {}),
         buyer: writeBuyer(state.buyer),
-        ...(keepsAddress ? {} : { address: writeAddress(state) }),
+        ...(writesAddress(state) ? { address: writeAddress(state) } : {}),
         lines: state.lines.map((line) => ({
             ...(line.id === null ? {} : { id: line.id }),
             kind: line.kind,
@@ -529,12 +543,13 @@ export function isDirty(state: InvoiceFormState, saved: InvoiceFormState): boole
     return JSON.stringify(writeBody(state)) !== JSON.stringify(writeBody(saved));
 }
 
-/** The parts of the form a version conflict can differ in, as keys under `SalesInvoices.fields`. */
+/** The parts of the form a version conflict can differ in, as keys under `SalesInvoices.parts`. */
 export const FORM_PARTS = {
     kind: ["kind"],
     buyer: ["customerId", "customerTouched", "buyer"],
     lines: ["lines"],
-    shipping: ["shipping", "address", "addressMode", "addressStored"],
+    shipping: ["shipping"],
+    address: ["address", "addressMode", "addressEdited"],
     discount: ["discount"],
     tax: ["taxEnabled", "pricesIncludeTax"],
     terms: ["validityHours", "reminderEnabled"],
@@ -554,7 +569,26 @@ export function reapplyParts(latest: InvoiceFormState, mine: InvoiceFormState, p
     const next = { ...latest };
     const known = new Set(latest.lines.map((line) => line.id));
     for (const part of parts) for (const key of FORM_PARTS[part]) Object.assign(next, { [key]: mine[key] });
+    /** Only who types the address changed, not the address itself: the newer document's own one stands. */
+    if (!next.addressEdited) next.address = latest.address;
     /** A row the colleague removed comes back as a new one: its stored id is gone. */
     next.lines = next.lines.map((line) => (line.id !== null && !known.has(line.id) ? { ...line, id: null } : line));
     return next;
+}
+
+/** The form moved onto a newer document, with everything changed since `base` kept. */
+export function rebaseForm(latest: InvoiceFormState, mine: InvoiceFormState, base: InvoiceFormState): InvoiceFormState {
+    return reapplyParts(latest, mine, changedParts(mine, base));
+}
+
+/** A later write of the same document: a draft's version never moves, and a customer's address entry moves none. */
+export function isNewerInvoice(invoice: SalesInvoice, than: SalesInvoice): boolean {
+    if (invoice.version !== than.version) return invoice.version > than.version;
+    return Date.parse(invoice.updated_at ?? "") > Date.parse(than.updated_at ?? "");
+}
+
+/** What unsaved edits were typed over: a draft's last write, a sent document's version, `null` for a new one. */
+export function documentRevision(invoice: SalesInvoice | null): string | null {
+    if (invoice === null) return null;
+    return invoice.status === "draft" ? `draft:${invoice.updated_at}` : `v${invoice.version}`;
 }

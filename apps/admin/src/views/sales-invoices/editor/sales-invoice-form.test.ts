@@ -49,7 +49,8 @@ describe("the live totals", () => {
 describe("the write body", () => {
     it("starts from the shop's own defaults", () => {
         const body = writeBody(emptyInvoiceForm({ ...SETTINGS, validity_hours: 72, tax_enabled: false }));
-        expect(body).toMatchObject({ kind: "proforma", validity_hours: 72, tax_enabled: false, lines: [], address: null });
+        expect(body).toMatchObject({ kind: "proforma", validity_hours: 72, tax_enabled: false, lines: [] });
+        expect(body).not.toHaveProperty("address");
         expect(body).not.toHaveProperty("customer_id");
         expect(body.buyer?.phone).toBeNull();
     });
@@ -74,8 +75,11 @@ describe("the write body", () => {
         const typed = { ...form.address, address_line_1: "خیابان بهار", plaque: "۱۲" };
         const entered = writeBody({ ...form, addressMode: "entered", address: typed });
         expect(entered.address).toMatchObject({ recipient_name: "سارا محمدی", address_line_1: "خیابان بهار" });
-        expect(writeBody({ ...form, addressMode: "entered", address: typed, addressStored: true })).not.toHaveProperty("address");
-        expect(writeBody({ ...form, address: typed }).address).toBeNull();
+        const stored = { ...form, hasStoredAddress: true };
+        expect(writeBody({ ...stored, addressMode: "entered", address: typed })).not.toHaveProperty("address");
+        expect(writeBody({ ...stored, addressMode: "entered", address: typed, addressEdited: true })).toHaveProperty("address");
+        expect(writeBody({ ...stored, addressMode: "customer" }).address).toBeNull();
+        expect(writeBody({ ...form, address: typed })).not.toHaveProperty("address");
     });
 });
 

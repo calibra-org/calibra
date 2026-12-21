@@ -54,10 +54,16 @@ export function InvoiceCustomerCard({ editor, focusPhone }: { editor: InvoiceEdi
     /** The name a customer filled in, so changing the number does not leave it on someone else's document. */
     const filledName = useRef<string | null>(null);
 
+    /** The latest customer being read; a changed number or another pick makes an older answer void. */
+    const adoption = useRef(0);
+
     const adopt = useCallback(
         async (id: number) => {
+            adoption.current += 1;
+            const token = adoption.current;
             try {
                 const customer = await fetchCustomer(id, locale);
+                if (token !== adoption.current) return;
                 setForm((current) => {
                     const next = adoptCustomer(current, customer);
                     if (next.buyer.first_name !== current.buyer.first_name || next.buyer.last_name !== current.buyer.last_name) {
@@ -66,21 +72,28 @@ export function InvoiceCustomerCard({ editor, focusPhone }: { editor: InvoiceEdi
                     return next;
                 });
             } catch {
+                if (token !== adoption.current) return;
                 setForm((current) => ({ ...current, customerId: id, customerTouched: true }));
             }
         },
         [locale, setForm],
     );
 
+    /**
+     * Only a number typed here adopts its customer. A stored document with a phone and no customer (an AI
+     * app's draft) shows the match and stays unchanged: its save finds the customer by phone anyway.
+     */
     const foundId = found?.id ?? null;
+    const adoptable = form.customerId === null && form.customerTouched;
     useEffect(() => {
-        if (foundId !== null && form.customerId === null) void adopt(foundId);
-    }, [foundId, form.customerId, adopt]);
+        if (foundId !== null && adoptable) void adopt(foundId);
+    }, [foundId, adoptable, adopt]);
 
     const setBuyer = (next: Partial<InvoiceFormBuyer>) => patch({ buyer: { ...buyer, ...next } });
     const setPhone = (raw: string) => {
         const next = normalizePhoneInput(raw);
         if (next === buyer.phone) return;
+        adoption.current += 1;
         const wasFilled = filledName.current === `${buyer.first_name} ${buyer.last_name}`;
         if (wasFilled) filledName.current = null;
         patch({
@@ -90,6 +103,7 @@ export function InvoiceCustomerCard({ editor, focusPhone }: { editor: InvoiceEdi
         });
     };
     const clearCustomer = () => {
+        adoption.current += 1;
         filledName.current = null;
         patch({ customerId: null, customerTouched: true, buyer: { ...buyer, phone: "", first_name: "", last_name: "" } });
         requestAnimationFrame(() => phoneRef.current?.focus());
@@ -98,7 +112,9 @@ export function InvoiceCustomerCard({ editor, focusPhone }: { editor: InvoiceEdi
     const typedName = `${buyer.first_name} ${buyer.last_name}`.trim();
     const customer = found ?? (form.customerId === null ? null : { id: form.customerId, name: typedName });
     const customerName = (customer?.name ?? "").trim() || typedName;
-    const showNames = customer === null || (found !== null && (found.name ?? "").trim() === "");
+    /** The document's own name stays editable while the match is only shown, not adopted. */
+    const onlyShown = found !== null && form.customerId === null && !form.customerTouched;
+    const showNames = customer === null || onlyShown || (found !== null && (found.name ?? "").trim() === "");
     const errors = buyerErrors(buyer);
     const errorOf = (field: BuyerField) => (errors.includes(field) ? t(`errors.${field}`) : undefined);
     /** A half-typed number is not an error yet. */

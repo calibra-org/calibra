@@ -72,24 +72,26 @@ describe("the history", () => {
 
 describe("the crash buffer", () => {
     const now = Date.UTC(2026, 11, 22);
-    const entry = { v: 1, clientRef: "ref", version: null, at: now - 1000, form: emptyInvoiceForm(SETTINGS) };
+    const entry = { v: 2, clientRef: "ref", revision: null, parts: ["notes"], at: now - 1000, form: emptyInvoiceForm(SETTINGS) };
 
-    it("restores a recent entry of the same version", () => {
+    it("restores a recent entry of the same revision", () => {
         expect(readCrashBuffer(entry, null, now)).toBe(entry);
     });
 
     it.each([
-        ["another version", { ...entry, version: 2 }],
+        ["another revision", { ...entry, revision: "v2" }],
         ["an old entry", { ...entry, at: now - 8 * 24 * 60 * 60_000 }],
         ["a broken form", { ...entry, form: {} }],
-        ["another format", { ...entry, v: 2 }],
+        ["another format", { ...entry, v: 1 }],
+        ["an unknown part", { ...entry, parts: ["secret"] }],
         ["nothing", undefined],
     ])("ignores %s", (_label, value) => {
         expect(readCrashBuffer(value, null, now)).toBeNull();
     });
 
-    it("has one slot per shop and document", () => {
-        expect(new Set([crashBufferKey("a", null), crashBufferKey("b", null), crashBufferKey("a", 4)]).size).toBe(3);
+    it("has one slot per shop and document, and per customer a new one is opened for", () => {
+        const keys = [crashBufferKey("a", null), crashBufferKey("b", null), crashBufferKey("a", 4), crashBufferKey("a", null, 4)];
+        expect(new Set(keys).size).toBe(4);
     });
 });
 

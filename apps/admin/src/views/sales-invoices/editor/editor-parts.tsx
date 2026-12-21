@@ -14,32 +14,43 @@ import { InvoiceShippingCard } from "./shipping-card";
 import { InvoiceDocumentCard, InvoiceNotesCard, InvoiceTotalsCard } from "./side-cards";
 import type { InvoiceEditor } from "./use-invoice-editor";
 
+/** Holds the cards still while a save is in flight, so nothing typed then is lost to its answer. */
+function Locked({ locked, children }: { locked: boolean; children: ReactNode }) {
+    return (
+        <div className="contents" inert={locked}>
+            {children}
+        </div>
+    );
+}
+
 /** The main column, in the order the phone call goes: who, what, how it gets there, notes. */
 export function InvoiceEditorMain({
     editor,
     taxRateBp,
     focusPhone = false,
+    locked = editor.saving,
 }: {
     editor: InvoiceEditor;
     taxRateBp: number;
     focusPhone?: boolean;
+    locked?: boolean;
 }) {
     return (
-        <>
+        <Locked locked={locked}>
             <InvoiceCustomerCard editor={editor} focusPhone={focusPhone} />
             <InvoiceItemsCard editor={editor} taxRateBp={taxRateBp} />
             <InvoiceShippingCard editor={editor} />
             <InvoiceNotesCard editor={editor} />
-        </>
+        </Locked>
     );
 }
 
-export function InvoiceEditorAside({ editor }: { editor: InvoiceEditor }) {
+export function InvoiceEditorAside({ editor, locked = editor.saving }: { editor: InvoiceEditor; locked?: boolean }) {
     return (
-        <>
+        <Locked locked={locked}>
             <InvoiceDocumentCard editor={editor} />
             <InvoiceTotalsCard editor={editor} />
-        </>
+        </Locked>
     );
 }
 
