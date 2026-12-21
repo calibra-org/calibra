@@ -214,8 +214,9 @@ export interface AnalyticsReport {
     paletteLabelKey: NavLabelKey;
 }
 
-/** The ten reports, rendered as line tabs on every `/analytics` page (spec §6.11.5). */
+/** The reports, rendered as line tabs on every `/analytics` page (spec §6.11.5); the order map leads (owner, 2026-12-21). */
 export const ANALYTICS_REPORTS: readonly AnalyticsReport[] = [
+    { id: "map", href: routes.analytics.map.generate(), labelKey: "reportMap", paletteLabelKey: "analyticsMap" },
     {
         id: "overview",
         href: routes.analytics.overview.generate(),
@@ -256,7 +257,6 @@ export const ANALYTICS_REPORTS: readonly AnalyticsReport[] = [
         labelKey: "reportRecommendations",
         paletteLabelKey: "analyticsRecommendations",
     },
-    { id: "map", href: routes.analytics.map.generate(), labelKey: "reportMap", paletteLabelKey: "analyticsMap" },
 ];
 
 /** Every link the nav renders, top links first, then the group children in order, then the footer. */
