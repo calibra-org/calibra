@@ -45,6 +45,11 @@ export function createShopRoutes(options?: RouteOptions) {
             success: route("/checkout/success"),
             failed: route("/checkout/failed"),
         },
+        /**
+         * A sales invoice's payable link. The proxy renders it from the fixed `i` folder with the token in
+         * `?t=`, so a secret never becomes a route segment (a cached shell per link; docs/invoices.md §7.1).
+         */
+        invoice: route("/i/:token"),
         login: route("/login"),
         verifyEmail: route("/verify-email"),
         alertsUnsubscribe: route("/alerts/unsubscribe"),

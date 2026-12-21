@@ -43,4 +43,10 @@ describe("the storefront route table", () => {
         expect(findRoute(all, "/blog/tag/iphone")?.route.template).toBe("/blog/tag/:id");
         expect(findRoute(all, "/blog/tag/iphone/page/3")?.route.template).toBe("/blog/tag/:id/page/:page");
     });
+
+    it("declares a sales invoice's payable link", () => {
+        const token = "Ab3_x-9KqLmN0pRsTuVwYz";
+        expect(routes.invoice.generate({ token })).toBe(`/i/${token}`);
+        expect(findRoute(flattenRoutes(routes), `/i/${token}`)?.route.template).toBe("/i/:token");
+    });
 });
