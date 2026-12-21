@@ -1,0 +1,27 @@
+title: SalesInvoiceSummary
+description: A row of the «فاکتورها» list.
+type: object
+required: [id, kind, status, state, paying, proforma_number, invoice_number, version, customer_id, buyer, grand_total, currency, currency_display, expires_at, view, created_via, created_by, sent_at, paid_at, cancelled_at, created_at, updated_at]
+properties:
+    id: { type: integer }
+    kind: { $ref: "./SalesInvoiceKind.yaml" }
+    status: { type: string, enum: [draft, open, paid, cancelled] }
+    state: { $ref: "./SalesInvoiceState.yaml" }
+    paying: { type: boolean, description: A payment attempt is live; edits wait for it. }
+    proforma_number: { type: [integer, "null"] }
+    invoice_number: { type: [integer, "null"] }
+    version: { type: integer }
+    customer_id: { type: [integer, "null"] }
+    grand_total: { type: integer }
+    currency: { type: string }
+    currency_display: { type: string, enum: [IRR, IRT] }
+    expires_at: { type: [string, "null"], format: date-time }
+    view: { $ref: "./SalesInvoiceViewStats.yaml" }
+    created_via: { type: string, enum: [admin, mcp] }
+    created_by: { oneOf: [{ $ref: "./SalesInvoiceActor.yaml" }, { type: "null" }] }
+    sent_at: { type: [string, "null"], format: date-time }
+    paid_at: { type: [string, "null"], format: date-time }
+    cancelled_at: { type: [string, "null"], format: date-time }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }
+    buyer: { $ref: "./SalesInvoiceBuyerSummary.yaml" }

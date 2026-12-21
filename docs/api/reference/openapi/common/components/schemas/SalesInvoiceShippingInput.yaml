@@ -1,0 +1,10 @@
+title: SalesInvoiceShippingInput
+description: The shipping a write sets. `none` clears the method, title, amount and address.
+type: object
+additionalProperties: false
+required: [mode]
+properties:
+    mode: { type: string, enum: [none, amount, method] }
+    method_code: { type: [string, "null"], maxLength: 64 }
+    title: { type: [string, "null"], maxLength: 200 }
+    amount: { type: integer }

@@ -1,0 +1,20 @@
+title: SalesInvoiceEvent
+description: >
+    One history entry of a document. A version snapshot (`sent`, `updated`) is not inlined:
+    `has_snapshot` says it exists and `GET …/versions/{version}` reads it.
+type: object
+required: [id, type, version, actor, payload, has_snapshot, occurred_at]
+properties:
+    id: { type: integer }
+    type: { type: string, enum: [created, updated, kind_changed, sent, resent, viewed, address_added, pay_started, pay_failed, pay_blocked_stock, paid, converted, renewed, link_rotated, reminder_sent, cancelled, duplicated_from] }
+    version: { type: integer }
+    actor:
+        type: object
+        required: [kind, id, name]
+        properties:
+            kind: { type: string, enum: [member, customer, system, ai] }
+            id: { type: [integer, "null"] }
+            name: { type: [string, "null"] }
+    payload: { type: object, additionalProperties: true }
+    has_snapshot: { type: boolean }
+    occurred_at: { type: [string, "null"], format: date-time }

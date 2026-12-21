@@ -1,0 +1,25 @@
+title: SalesInvoiceVersionLine
+description: One row of a version snapshot.
+type: object
+required: [position, kind, product_id, variation_id, name, sku, unit, quantity_milli, unit_price, discount, tax_rate_bp, note, variant_terms, base, line_discount, net, invoice_discount_share, taxable, tax, total]
+properties:
+    position: { type: integer }
+    kind: { type: string, enum: [product, custom] }
+    product_id: { type: [integer, "null"] }
+    variation_id: { type: [integer, "null"] }
+    name: { type: string }
+    sku: { type: [string, "null"] }
+    unit: { type: [string, "null"] }
+    quantity_milli: { type: integer }
+    unit_price: { type: integer }
+    discount: { $ref: "./SalesInvoiceDiscount.yaml" }
+    tax_rate_bp: { type: integer }
+    note: { type: [string, "null"] }
+    variant_terms: { type: array, items: { $ref: "./SalesInvoiceVariantTerm.yaml" } }
+    base: { type: integer }
+    line_discount: { type: integer }
+    net: { type: integer }
+    invoice_discount_share: { type: integer }
+    taxable: { type: integer }
+    tax: { type: integer }
+    total: { type: integer }

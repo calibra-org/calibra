@@ -1,0 +1,8 @@
+title: SalesInvoiceOrderLink
+description: The order a document pays through, once the customer started paying.
+type: object
+required: [id, number, status]
+properties:
+    id: { type: integer }
+    number: { type: integer }
+    status: { type: string }

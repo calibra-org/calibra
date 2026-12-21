@@ -1,0 +1,6 @@
+title: SalesInvoiceState
+description: >
+    The state a person sees, derived from the stored status, the expiry and the payment: `paying` is an
+    open document whose order has a live payment attempt; `expired` an open one past `expires_at`.
+type: string
+enum: [draft, open, paying, expired, paid, cancelled]

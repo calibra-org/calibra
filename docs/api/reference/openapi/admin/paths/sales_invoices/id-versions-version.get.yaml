@@ -1,0 +1,21 @@
+operationId: adminSalesInvoicesVersionShow
+summary: One sent version of a document (admin)
+description: The document as the customer could see it at that version; 404 for a version never sent.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - { name: version, in: path, required: true, schema: { type: integer, minimum: 1 } }
+responses:
+    "200":
+        description: The version.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/SalesInvoiceVersion.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

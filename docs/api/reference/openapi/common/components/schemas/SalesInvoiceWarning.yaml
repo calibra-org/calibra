@@ -1,0 +1,11 @@
+title: SalesInvoiceWarning
+description: >
+    Something the member should know before sending. Per row (`line` = position): `out_of_stock`,
+    `insufficient_stock`, `product_deleted`, `variation_deleted`, `unpublished`, `price_changed` (with
+    `current_price`). For the document: `no_gateway` (no online payment gateway is enabled).
+type: object
+required: [code]
+properties:
+    code: { type: string, enum: [out_of_stock, insufficient_stock, product_deleted, variation_deleted, unpublished, price_changed, no_gateway, sms_unavailable] }
+    line: { type: integer }
+    current_price: { type: [integer, "null"] }

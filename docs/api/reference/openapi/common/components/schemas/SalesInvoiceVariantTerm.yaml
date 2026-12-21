@@ -1,0 +1,7 @@
+title: SalesInvoiceVariantTerm
+description: "One chosen value of a product row's variation, by name («رنگ: مشکی»), as it was when the row was added."
+type: object
+required: [attribute, term]
+properties:
+    attribute: { type: string }
+    term: { type: string }

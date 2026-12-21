@@ -18,6 +18,7 @@ import { messagingService } from "#services/messaging/messaging_service";
 import { normalizeIranianMobile, toLatinDigits, toE164 } from "#services/messaging/phone";
 import { shopIdentity, storefrontUrlFor } from "#services/messaging/shop_urls";
 import phoneService from "#services/phone_service";
+import { customerPhone, guestCustomerForPhone, lockCustomerPhone } from "#services/sales_invoices/customers";
 import { currentTenantId, withTenantTransaction } from "#services/tenant_context";
 
 /** Postgres `unique_violation`. */
@@ -90,8 +91,11 @@ export const phoneAccountService = {
 
     /**
      * The shopper's 1:1 `customers` row, created when missing (also repairs OTP users created before
-     * every sign-up got one). A new row takes the guest's typed name; an existing row only has
-     * **blank** name fields filled — a name the shopper already has is never overwritten.
+     * every sign-up got one). Before creating one, a live **guest** customer with the verified phone
+     * (oldest first: one a member made for a sales invoice or by hand) is adopted by linking it to
+     * the user, so the shopper's account shows what the shop already sold them (`docs/invoices.md`
+     * §5.1). A new row takes the guest's typed name; an existing or adopted row only has **blank**
+     * name fields filled — a name the shopper already has is never overwritten.
      */
     async ensureCustomer(
         user: User,
@@ -115,6 +119,8 @@ export const phoneAccountService = {
             if (dirty) await existing.save();
             return { customer: existing, created: false };
         }
+        const adopted = await adoptGuestCustomer(user, phone, profile);
+        if (adopted) return { customer: adopted, created: false };
         const customer = await Customer.create({
             userId: user.id,
             firstName: (blank(profile.firstName) ?? "").slice(0, 80),
@@ -263,6 +269,39 @@ export const phoneAccountService = {
         });
     },
 };
+
+/**
+ * Links the oldest live guest customer with the verified `phone` to `user` (no customer has that
+ * user yet), under the same per-phone lock a sales invoice takes to find or create the customer, and
+ * fills its blank names from `profile`. `null` when there is no such guest (or no mobile phone).
+ */
+async function adoptGuestCustomer(user: User, phone: string | null, profile: GuestProfile): Promise<Customer | null> {
+    const e164 = customerPhone(phone);
+    if (e164 === null) return null;
+    const guest = await withTenantTransaction(async (trx) => {
+        await lockCustomerPhone(e164, trx);
+        const found = await guestCustomerForPhone(e164, trx);
+        if (!found) return null;
+        found.useTransaction(trx);
+        found.userId = user.id;
+        const first = blank(profile.firstName);
+        const last = blank(profile.lastName);
+        if (first && blank(found.firstName) === null) found.firstName = first.slice(0, 80);
+        if (last && blank(found.lastName) === null) found.lastName = last.slice(0, 80);
+        await found.save();
+        await recordAudit({
+            actorUserId: Number(user.id),
+            action: "customer.guest_adopted",
+            entityKind: "customer",
+            entityId: found.id,
+            payload: { user_id: Number(user.id) },
+            trx,
+        });
+        return found;
+    });
+    if (guest) await CacheInvalidation.customerChanged(currentTenantId(), guest.id);
+    return guest;
+}
 
 /** A customer's stored phone: E.164 like every other customer row (`+98912…`), or `null`. */
 function storedPhone(phone: string | null): string | null {

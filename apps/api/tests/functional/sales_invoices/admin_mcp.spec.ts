@@ -1,0 +1,108 @@
+import db from "@adonisjs/lucid/services/db";
+import { test } from "@japa/runner";
+import { randomUUID } from "node:crypto";
+
+import Customer from "#models/customer";
+import { createGrant, grantRequest, resetMcp } from "#tests/helpers/mcp";
+import { createMember } from "#tests/helpers/members";
+import { createDraft, errorOf, markOpen, resetSalesInvoices, SALES_INVOICES } from "#tests/helpers/sales_invoices";
+
+/**
+ * A member's AI app on the sales-invoice routes (`docs/invoices.md` §5.5): drafts only, no type change,
+ * no buyer-phone change once a customer is linked, DLP on the shopper-visible text, never a customer
+ * lookup or creation, `created_via = mcp`, masked write answers and the dashboard-only routes.
+ */
+test.group("Admin sales invoices / AI apps", (group) => {
+    group.each.setup(async () => {
+        await resetMcp();
+        await resetSalesInvoices();
+    });
+
+    test("a grant writes drafts as typed, never resolves the buyer, and its answers are masked", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const grant = await createGrant(owner);
+        await Customer.create({
+            userId: null,
+            firstName: "علی",
+            lastName: "رضایی",
+            phone: "+989121234567",
+            countryDefault: "IR",
+            isPayingCustomer: false,
+            status: "active",
+        });
+
+        const res = await grantRequest(client, "post", SALES_INVOICES, grant).json({
+            client_ref: randomUUID(),
+            kind: "proforma",
+            buyer: { phone: "09121234567", first_name: "علی", national_code: "0013542419" },
+            lines: [{ kind: "custom", name: "مشاوره خرید", quantity_milli: 1000, unit_price: 1_000_000 }],
+        });
+        res.assertStatus(201);
+        const body = res.body().data;
+        assert.isNull(body.customer_id, "no identity oracle: the buyer is stored as typed");
+        assert.equal(body.created_via, "mcp");
+        assert.notProperty(body.buyer, "phone");
+        assert.notProperty(body.buyer, "national_code");
+        assert.equal(body.buyer.first_name, "علی");
+        const row = await db.from("sales_invoices").where("id", body.id).first();
+        assert.equal(row.buyer.phone, "+989121234567");
+        const event = await db.from("sales_invoice_events").where({ invoice_id: body.id, type: "created" }).first();
+        assert.equal(event.actor_kind, "ai");
+
+        const kind = await grantRequest(client, "put", `${SALES_INVOICES}/${body.id}`, grant).json({ kind: "invoice" });
+        kind.assertStatus(422);
+        assert.deepInclude(errorOf(kind.body()), { code: "E_MCP_FIELD_FORBIDDEN", field: "kind" });
+
+        const leak = await grantRequest(client, "put", `${SALES_INVOICES}/${body.id}`, grant).json({
+            notes_customer: "برای تخفیف بیشتر به 09123334455 پیام بدهید",
+        });
+        leak.assertStatus(422);
+        assert.deepInclude(errorOf(leak.body()), { code: "E_MCP_FIELD_FORBIDDEN", field: "notes_customer" });
+
+        const rowLeak = await grantRequest(client, "put", `${SALES_INVOICES}/${body.id}`, grant).json({
+            lines: [{ kind: "custom", name: "ارزان‌تر در digikala.com", quantity_milli: 1000, unit_price: 1_000_000 }],
+        });
+        rowLeak.assertStatus(422);
+        assert.equal(errorOf(rowLeak.body()).field, "lines.0.name");
+
+        const ok = await grantRequest(client, "put", `${SALES_INVOICES}/${body.id}`, grant).json({
+            notes_customer: "ارسال رایگان",
+        });
+        ok.assertStatus(200);
+        assert.isNull(ok.body().data.customer_id);
+    });
+
+    test("a grant changes drafts only and never the phone of a linked buyer; delete and duplicate stay in the dashboard", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const grant = await createGrant(owner);
+        const linked = await createDraft(client, owner, { buyer: { phone: "09121234567" } });
+        assert.isNumber(linked.customer_id);
+
+        const phone = await grantRequest(client, "put", `${SALES_INVOICES}/${linked.id}`, grant).json({
+            buyer: { phone: "09125556677" },
+        });
+        phone.assertStatus(422);
+        assert.equal(errorOf(phone.body()).field, "buyer.phone");
+
+        await markOpen(linked.id);
+        const open = await grantRequest(client, "put", `${SALES_INVOICES}/${linked.id}`, grant).json({ notes_customer: "x" });
+        open.assertStatus(403);
+        assert.equal(errorOf(open.body()).code, "E_MCP_DRAFT_ONLY");
+
+        const read = await grantRequest(client, "get", `${SALES_INVOICES}/${linked.id}`, grant);
+        read.assertStatus(200);
+        assert.equal(read.body().data.buyer.phone, "+989121234567", "a read is counted, not masked");
+
+        for (const [method, url] of [
+            ["delete", `${SALES_INVOICES}/${linked.id}`],
+            ["post", `${SALES_INVOICES}/${linked.id}/duplicate`],
+            ["get", `${SALES_INVOICES}/customer-match?phone=09121234567`],
+        ] as const) {
+            const res = await grantRequest(client, method, url, grant);
+            assert.equal(res.status(), 403, url);
+        }
+    });
+});

@@ -1,0 +1,18 @@
+title: SalesInvoiceVersion
+description: One version of a sent document as the customer could see it, recorded when it was sent or saved.
+type: object
+required: [version, recorded_at, customer_id, kind, buyer, address, lines, discount, shipping, tax_enabled, prices_include_tax, notes_customer, totals]
+properties:
+    version: { type: integer }
+    recorded_at: { type: [string, "null"], format: date-time }
+    customer_id: { type: [integer, "null"] }
+    kind: { $ref: "./SalesInvoiceKind.yaml" }
+    buyer: { $ref: "./SalesInvoiceBuyer.yaml" }
+    address: { oneOf: [{ $ref: "./SalesInvoiceAddress.yaml" }, { type: "null" }] }
+    lines: { type: array, items: { $ref: "./SalesInvoiceVersionLine.yaml" } }
+    discount: { $ref: "./SalesInvoiceDiscount.yaml" }
+    shipping: { $ref: "./SalesInvoiceShipping.yaml" }
+    tax_enabled: { type: boolean }
+    prices_include_tax: { type: boolean }
+    notes_customer: { type: [string, "null"] }
+    totals: { $ref: "./SalesInvoiceTotals.yaml" }

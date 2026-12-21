@@ -1,0 +1,15 @@
+title: SalesInvoiceCustomerMatch
+description: Who a typed mobile number belongs to (a customer linked to a shopper account first, then the oldest guest), or `null`.
+type: object
+required: [customer]
+properties:
+    customer:
+        oneOf:
+            - type: object
+              required: [id, name, orders_count, last_order_at]
+              properties:
+                  id: { type: integer }
+                  name: { type: [string, "null"] }
+                  orders_count: { type: integer }
+                  last_order_at: { type: [string, "null"], format: date-time }
+            - type: "null"

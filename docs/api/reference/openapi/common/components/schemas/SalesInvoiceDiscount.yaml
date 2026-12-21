@@ -1,0 +1,8 @@
+title: SalesInvoiceDiscount
+description: A discount on a row or on the whole document. `percent` is in basis points (1000 = 10%), `fixed` in Rial; `none` carries 0.
+type: object
+additionalProperties: false
+required: [kind, value]
+properties:
+    kind: { type: string, enum: [none, percent, fixed] }
+    value: { type: integer }

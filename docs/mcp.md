@@ -1233,12 +1233,26 @@ WP-1 writes the entries the wave-1 tools need (`shop_overview`, `search`, `send_
   - customer notes (`admin.customers.notes.index`, `.store`): `author.email`; `admin.customers.timeline`: `actor.email`;
   - `admin.payment_attempts.index`: `card_pan_masked`;
   - coupon writes (`admin.coupons.store`, `.patch`): `email_restrictions`; `admin.coupons.redemptions`: `email_snapshot`;
-  - `admin.reports.orders`: `customer`.
+  - `admin.reports.orders`: `customer`;
+  - sales-invoice draft writes (`admin.sales_invoices.store`, `.update`, `SALES_INVOICE_WRITE_MASK`): `buyer.phone`, the buyer's legal identity (`buyer.national_code`, `.company_national_id`, `.economic_code`, `.registration_number`, `.postal_code`), `address` and `sms_recipient`; the buyer keeps the names. The reads count instead (`admin.sales_invoices.index`, `.counts` rows `data`; `.show`, `.versions.show` `one`; `idField: customer_id`, `customer_id` `unfilterable`), and `.events` is `none`.
 - `mode: "none"` with a reason on the rest, including `admin.coupons.index` (its rows carry `email_restrictions_count`, never the addresses).
 - `limiter: "mcp_reports"` on every report and insight route.
 - `budgets` annotations name the budgets the controller enforces, e.g. `DEAL_BUDGETS` (coupon percent and Rial caps plus price drift) on the deal writes, `trash_per_day` on the destructive deletes.
 
+Sales invoices (§5.12): `admin.sales_invoices.destroy`, `.duplicate` and `.customer_match` are dashboard-only (a phone lookup is an identity oracle); the four tools' routes are also in `MCP_ROUTES_PLANNED` until the tools ship.
+
 Off the policy forever: `admin.exports.show`, `admin.orders.exports.*`, every `*.download`, `admin.customer-tags.store` (attaching a tag by name already creates it). They are listed with a reason in `MCP_ROUTES_DASHBOARD_ONLY`. `admin.reviews.reply.publish` exists and carries `mcp: "refuse"`, so it is refused by its own gate and listed in no map.
+
+### 5.12 sales invoices (4) — planned
+
+Sales invoices and proformas «فاکتور / پیش‌فاکتور» (`docs/invoices.md` §5.5). An AI app lists and reads documents and writes **drafts only**; a person sends, renews, cancels and copies them in the dashboard. The API enforces the rules for any grant, so they hold before the tools ship: a write to a document that is not a draft is 403 `E_MCP_DRAFT_ONLY`; `kind` never changes after create and the buyer phone never changes once the draft has a customer (`E_MCP_FIELD_FORBIDDEN`); `notes_customer` and each row's name, unit and note pass DLP; the buyer is stored as typed and never resolved to a customer (no identity oracle), so a draft takes a `customer_id` found through `customers_search` (a counted read) or stays without one until a member saves it; rows are written with `created_via = mcp` and events with actor `ai`. The routes sit in `MCP_ROUTES_PLANNED` (route → tool) and in `MCP_ROUTE_POLICY` until the tools land.
+
+| Tool | R/W | Ann | Inputs | Output | API | Tier | Cap |
+|---|---|---|---|---|---|---|---|
+| `sales_invoices_list` | R | R·-·I | `{ tab?: "all"\|"draft"\|"open"\|"expired"\|"paid"\|"cancelled", query?: string (number, buyer name, phone digits), kind?: "proforma"\|"invoice", limit?, cursor? }` | `{ items: [{id, kind, state, number, buyer: {first_name, last_name, phone}, grand_total: MoneyOut, expires_at, admin_url}], total, counts, next_cursor }` | `GET /sales-invoices` (PII `count`, rows `data`), `GET /sales-invoices/counts` | 0 | `sales_invoices.manage` |
+| `sales_invoice_get` | R | R·-·I | `{ id, include?: ("history"\|"version")[], version?: number }` | the document (counts 1 row): buyer, rows, totals (`MoneyOut` each), shipping, discount, state, warnings, link state (never the URL), order and payment, `history?`, `version?`, `admin_url` | `GET /sales-invoices/:id`, `/:id/events`, `/:id/versions/:version` | 0 | `sales_invoices.manage` |
+| `sales_invoice_create_draft` | W | -·-·- | `{ kind: "proforma"\|"invoice", customer_id?, buyer?: {first_name?, last_name?, phone?}, lines: [{product_id?, variation_id?, name?, quantity, unit_price?: Money, discount?}], discount?, shipping?, notes_customer?, request_id }` (`request_id` becomes `client_ref`) | `{ invoice: {id, kind, state, number, grand_total: MoneyOut}, warnings, admin_url, shop }` (masked: no buyer phone, no legal ids, no address) | `POST /sales-invoices` | 1 | `sales_invoices.manage` |
+| `sales_invoice_update_draft` | W | -·-·I | `{ id, buyer?, lines?, discount?, shipping?, notes_customer? }` (no `kind`, no phone change once a customer is linked) | same as create, plus `changed` | `PUT /sales-invoices/:id` | 1 | `sales_invoices.manage` |
 
 ---
 

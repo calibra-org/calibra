@@ -1,0 +1,25 @@
+title: SalesInvoiceWriteRequest
+description: >
+    The body of a document save. On create, `client_ref` and `kind` are required and fields left out
+    take the invoice settings' defaults; on update, a field left out keeps its stored value and
+    `lines`, when sent, is the whole row list. `customer_id` picks a customer (its name and phone fill a
+    blank buyer); otherwise a dashboard save with a valid buyer mobile finds or creates the customer by
+    phone. An AI app writes drafts only and its buyer is stored as typed (never resolved).
+type: object
+additionalProperties: false
+properties:
+    client_ref: { type: string, format: uuid, description: Makes the first save idempotent (a repeat answers the same row). }
+    kind: { $ref: "./SalesInvoiceKind.yaml" }
+    customer_id: { type: [integer, "null"], minimum: 1 }
+    buyer: { $ref: "./SalesInvoiceBuyerInput.yaml" }
+    address: { oneOf: [{ $ref: "./SalesInvoiceAddressInput.yaml" }, { type: "null" }] }
+    lines: { type: array, items: { $ref: "./SalesInvoiceLineInput.yaml" } }
+    discount: { $ref: "./SalesInvoiceDiscount.yaml" }
+    shipping: { $ref: "./SalesInvoiceShippingInput.yaml" }
+    tax_enabled: { type: boolean }
+    prices_include_tax: { type: boolean }
+    validity_hours: { type: integer, minimum: 1, maximum: 720 }
+    reminder_enabled: { type: boolean }
+    notes_customer: { type: [string, "null"], maxLength: 1000 }
+    notes_internal: { type: [string, "null"], maxLength: 2000 }
+    expected_version: { type: integer, minimum: 1, description: Update only. A sent document refuses a stale version (409 `E_SALES_INVOICE_VERSION_CONFLICT` + `version`). }

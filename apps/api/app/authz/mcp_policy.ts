@@ -125,6 +125,28 @@ const ORDER_WRITE_MASK: McpPii = {
 const CUSTOMER_WRITE_MASK: McpPii = { mode: "mask", fields: ["phone", "user.email"] };
 const CUSTOMER_CREATE_MASK: McpPii = { mode: "mask", fields: ["phone"] };
 /** Customer notes name their author by email, which may be a shopper's account. */
+/**
+ * The sales invoice a draft write answers (`docs/invoices.md` §5.5). `admin.sales_invoices.show`
+ * counts the read; a write answers the same document, so it is masked rather than counted, or a no-op
+ * save would read the buyer's contact and legal identity for free. The buyer keeps the names.
+ */
+export const SALES_INVOICE_WRITE_MASK: McpPii = {
+    mode: "mask",
+    fields: [
+        "buyer.phone",
+        "buyer.national_code",
+        "buyer.company_national_id",
+        "buyer.economic_code",
+        "buyer.registration_number",
+        "buyer.postal_code",
+        "address",
+        "sms_recipient",
+    ],
+};
+/** A sales-invoice read: each document names its buyer, counted by the customer it belongs to. */
+const SALES_INVOICE_ROWS: McpPii = { mode: "count", rows: "data", idField: "customer_id" };
+const SALES_INVOICE_ONE: McpPii = { mode: "count", rows: "one", idField: "customer_id" };
+
 const NOTE_AUTHOR_MASK: McpPii = { mode: "mask", fields: ["author.email"] };
 /** Timeline and status-history rows name their actor by email, which may be the shopper's own. */
 const ACTOR_EMAIL_MASK: McpPii = { mode: "mask", fields: ["actor.email"] };
@@ -298,6 +320,17 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.orders.address.update": { access: "write", pii: ORDER_WRITE_MASK },
     "admin.orders.notes.store": { access: "write", pii: none("answers the staff note just written") },
 
+    /** sales invoices (`docs/invoices.md` §5.5): sales_invoices_list, sales_invoice_get */
+    "admin.sales_invoices.index": { access: "read", pii: SALES_INVOICE_ROWS, unfilterable: ["customer_id"] },
+    "admin.sales_invoices.counts": { access: "read", pii: NO_IDENTITY_AGGREGATE, unfilterable: ["customer_id"] },
+    "admin.sales_invoices.show": { access: "read", pii: SALES_INVOICE_ONE },
+    "admin.sales_invoices.versions.show": { access: "read", pii: SALES_INVOICE_ONE },
+    "admin.sales_invoices.events": { access: "read", pii: none("history; actors by display name, no customer fields") },
+
+    /** sales invoices: sales_invoice_create_draft, sales_invoice_update_draft (drafts only) */
+    "admin.sales_invoices.store": { access: "write", pii: SALES_INVOICE_WRITE_MASK },
+    "admin.sales_invoices.update": { access: "write", pii: SALES_INVOICE_WRITE_MASK },
+
     /** orders: returns_search, return_update (refunds are phase 2) */
     "admin.returns.index": { access: "read", pii: RETURN_MASK },
     "admin.returns.counts": { access: "read", pii: none("counts by status only") },
@@ -431,12 +464,20 @@ function routeMap<V>(groups: ReadonlyArray<readonly [V, readonly string[]]>): Re
  * Raayti Support's v1.5 tools (`docs/support.md` §5): a shop's AI assistant lists, reads, opens and
  * answers tickets; a body written over MCP is stored with `channel` / `source` `mcp` and marked in
  * the thread.
+ *
+ * The sales-invoice tools (`docs/invoices.md` §5.5): an AI app lists and reads documents and writes
+ * drafts only; a person sends. The draft-only rule, the kind lock, the buyer-phone lock and the DLP
+ * checks are enforced by the sales-invoice service, so they hold before the tools ship.
  */
 export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap<string>([
     ["support_tickets_list", ["admin.support.index", "admin.support.counts"]],
     ["support_ticket_get", ["admin.support.show"]],
     ["support_ticket_create", ["admin.support.meta", "admin.support.store"]],
     ["support_ticket_reply", ["admin.support.reply"]],
+    ["sales_invoices_list", ["admin.sales_invoices.index", "admin.sales_invoices.counts"]],
+    ["sales_invoice_get", ["admin.sales_invoices.show", "admin.sales_invoices.versions.show", "admin.sales_invoices.events"]],
+    ["sales_invoice_create_draft", ["admin.sales_invoices.store"]],
+    ["sales_invoice_update_draft", ["admin.sales_invoices.update"]],
 ]);
 
 /** The PUT twin of a PATCH route; MCP writes only through the PATCH one. */
@@ -469,6 +510,10 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
             "admin.support.preferences",
             "admin.support.preferences_update",
         ],
+    ],
+    [
+        "deleting, copying and the buyer-phone lookup stay with a person (an identity oracle otherwise)",
+        ["admin.sales_invoices.destroy", "admin.sales_invoices.duplicate", "admin.sales_invoices.customer_match"],
     ],
     ["off the policy forever (§5.11): jobs_get reads export status", ["admin.exports.show"]],
     ["off the policy forever (§5.11): order exports", ["admin.orders.exports.start", "admin.orders.exports.show"]],

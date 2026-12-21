@@ -1,0 +1,18 @@
+title: SalesInvoiceBuyerInput
+description: >
+    The buyer a write sets, as a whole (fields left out are cleared). `phone` takes an Iranian mobile in
+    any form (`0912…`, `+98912…`, Persian digits) and is stored as E.164; anything else is 422
+    `E_SALES_INVOICE_PHONE_INVALID`.
+type: object
+additionalProperties: false
+properties:
+    kind: { type: string, enum: [person, company] }
+    first_name: { type: [string, "null"], maxLength: 80 }
+    last_name: { type: [string, "null"], maxLength: 80 }
+    phone: { type: [string, "null"], maxLength: 32 }
+    company_name: { type: [string, "null"], maxLength: 200 }
+    national_code: { type: [string, "null"], pattern: "^[0-9۰-۹]{10}$" }
+    company_national_id: { type: [string, "null"], pattern: "^[0-9۰-۹]{11}$" }
+    economic_code: { type: [string, "null"], pattern: "^[0-9۰-۹]{1,14}$" }
+    registration_number: { type: [string, "null"], maxLength: 20 }
+    postal_code: { type: [string, "null"], pattern: "^[0-9۰-۹]{10}$" }

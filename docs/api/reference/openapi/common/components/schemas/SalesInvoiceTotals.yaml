@@ -1,0 +1,11 @@
+title: SalesInvoiceTotals
+description: The document's money, computed by `@raayti/invoicing` and stored on every save. Integer Rial.
+type: object
+required: [subtotal, line_discount_total, discount_total, tax_total, shipping_total, grand_total]
+properties:
+    subtotal: { type: integer }
+    line_discount_total: { type: integer }
+    discount_total: { type: integer }
+    tax_total: { type: integer }
+    shipping_total: { type: integer }
+    grand_total: { type: integer }

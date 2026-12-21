@@ -1,0 +1,11 @@
+title: SalesInvoiceCounts
+description: One count per list tab.
+type: object
+required: [all, draft, open, expired, paid, cancelled]
+properties:
+    all: { type: integer }
+    draft: { type: integer }
+    open: { type: integer }
+    expired: { type: integer }
+    paid: { type: integer }
+    cancelled: { type: integer }

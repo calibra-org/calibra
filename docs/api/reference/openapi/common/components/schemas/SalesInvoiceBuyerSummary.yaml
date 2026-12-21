@@ -1,0 +1,8 @@
+title: SalesInvoiceBuyerSummary
+description: The buyer's name and phone as a list row shows them.
+type: object
+required: [first_name, last_name, phone]
+properties:
+    first_name: { type: [string, "null"] }
+    last_name: { type: [string, "null"] }
+    phone: { type: [string, "null"] }

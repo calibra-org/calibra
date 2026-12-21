@@ -1,0 +1,38 @@
+operationId: adminSalesInvoicesStore
+summary: Create a sales invoice or proforma draft (admin)
+description: >
+    A new draft. A proforma takes its number at once. A repeated `client_ref` answers 200 with the row
+    the first request made. A dashboard save with a valid buyer mobile finds or creates the customer by
+    phone; an AI app's draft stores the buyer as typed.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../../common/components/schemas/SalesInvoiceWriteRequest.yaml" }
+responses:
+    "201":
+        description: The new draft.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/SalesInvoice.yaml" }
+    "200":
+        description: The draft an earlier request with this `client_ref` made.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/SalesInvoice.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

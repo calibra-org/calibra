@@ -1,0 +1,36 @@
+operationId: adminSalesInvoicesUpdate
+summary: Save a sales invoice (admin)
+description: >
+    A draft is overwritten in place. A sent (open) document refuses while a payment is live
+    (`E_SALES_INVOICE_PAYMENT_IN_PROGRESS`), refuses a type change (`E_SALES_INVOICE_KIND_LOCKED`) and a
+    stale `expected_version` (`E_SALES_INVOICE_VERSION_CONFLICT` + `version`); a content change bumps
+    the version and records it in the history. A paid or cancelled document is `E_SALES_INVOICE_LOCKED`.
+    `changed` is `false` when nothing changed (nothing is written). An AI app changes drafts only
+    (403 `E_MCP_DRAFT_ONLY`).
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../../common/components/schemas/SalesInvoiceWriteRequest.yaml" }
+responses:
+    "200":
+        description: The document.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, changed]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/SalesInvoice.yaml" }
+                        changed: { type: boolean }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

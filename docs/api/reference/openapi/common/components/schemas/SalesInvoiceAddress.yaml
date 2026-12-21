@@ -1,0 +1,17 @@
+title: SalesInvoiceAddress
+description: The delivery address snapshot, in order-address shape. `source` says who entered it (a member, or the customer on the pay page).
+type: object
+required: [recipient_name, recipient_phone, country, region_id, region_text, city, address_line_1, address_line_2, postcode, plaque, unit, source]
+properties:
+    recipient_name: { type: string }
+    recipient_phone: { type: [string, "null"] }
+    country: { type: string, examples: ["IR"] }
+    region_id: { type: [integer, "null"] }
+    region_text: { type: [string, "null"] }
+    city: { type: [string, "null"] }
+    address_line_1: { type: string }
+    address_line_2: { type: [string, "null"] }
+    postcode: { type: [string, "null"] }
+    plaque: { type: [string, "null"] }
+    unit: { type: [string, "null"] }
+    source: { type: string, enum: [member, customer] }

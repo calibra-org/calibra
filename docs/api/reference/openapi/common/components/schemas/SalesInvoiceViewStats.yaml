@@ -1,0 +1,8 @@
+title: SalesInvoiceViewStats
+description: How often the customer opened the link.
+type: object
+required: [count, first_viewed_at, last_viewed_at]
+properties:
+    count: { type: integer }
+    first_viewed_at: { type: [string, "null"], format: date-time }
+    last_viewed_at: { type: [string, "null"], format: date-time }

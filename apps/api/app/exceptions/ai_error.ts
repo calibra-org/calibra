@@ -48,6 +48,7 @@ export const AI_ERROR_STATUS = {
     E_MCP_ROUTE_FORBIDDEN: 403,
     E_MCP_READ_ONLY: 403,
     E_MCP_FIELD_FORBIDDEN: 422,
+    E_MCP_DRAFT_ONLY: 403,
     E_MCP_PLAN_REQUIRED: 409,
     E_MCP_PLAN_STATE: 409,
     E_MCP_PLAN_EXPIRED: 410,
@@ -93,6 +94,8 @@ export const AiErrors = {
             "This field can only be set in the dashboard.",
             reason === undefined ? { field } : { field, reason },
         ),
+    /** A grant writes drafts only: the target is no longer a draft (sales invoices, `docs/invoices.md` §5.5). */
+    draftOnly: () => make("E_MCP_DRAFT_ONLY", "AI apps can only change drafts; a person sends and edits sent documents."),
     planRequired: (hint?: string) =>
         make("E_MCP_PLAN_REQUIRED", "This change needs a preview first.", hint === undefined ? {} : { hint }),
     planState: (status?: string, extra: Record<string, unknown> = {}) =>

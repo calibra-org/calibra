@@ -1,0 +1,32 @@
+title: SalesInvoiceLine
+description: >
+    One row of a document. A `product` row keeps its catalog snapshot (`variation_id_snapshot`,
+    `catalog_price`, `variant_terms`) even after the product or variation is deleted; a `custom` row is
+    free text. `quantity_milli` is thousandths (1000 = 1). Amounts are integer Rial; `discount` and
+    `tax_rate_bp` as typed, the rest computed. Row ids change on every save.
+type: object
+required: [id, position, kind, product_id, variation_id, variation_id_snapshot, name, sku, unit, quantity_milli, unit_price, discount, tax_rate_bp, catalog_price, note, variant_terms, base, line_discount, net, invoice_discount_share, taxable, tax, total]
+properties:
+    id: { type: integer }
+    position: { type: integer }
+    kind: { type: string, enum: [product, custom] }
+    product_id: { type: [integer, "null"] }
+    variation_id: { type: [integer, "null"] }
+    variation_id_snapshot: { type: [integer, "null"] }
+    name: { type: string }
+    sku: { type: [string, "null"] }
+    unit: { type: [string, "null"] }
+    quantity_milli: { type: integer }
+    unit_price: { type: integer }
+    discount: { $ref: "./SalesInvoiceDiscount.yaml" }
+    tax_rate_bp: { type: integer }
+    catalog_price: { type: [integer, "null"], description: The product's selling price when the row was added. }
+    note: { type: [string, "null"] }
+    variant_terms: { type: array, items: { $ref: "./SalesInvoiceVariantTerm.yaml" } }
+    base: { type: integer }
+    line_discount: { type: integer }
+    net: { type: integer }
+    invoice_discount_share: { type: integer }
+    taxable: { type: integer }
+    tax: { type: integer }
+    total: { type: integer }

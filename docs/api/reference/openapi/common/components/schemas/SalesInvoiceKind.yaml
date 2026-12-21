@@ -1,0 +1,4 @@
+title: SalesInvoiceKind
+description: «پیش‌فاکتور» (`proforma`, numbered at creation) or «فاکتور» (`invoice`, numbered when paid).
+type: string
+enum: [proforma, invoice]

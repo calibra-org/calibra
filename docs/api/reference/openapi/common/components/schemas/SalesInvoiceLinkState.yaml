@@ -1,0 +1,8 @@
+title: SalesInvoiceLinkState
+description: Whether the customer's link exists. The link itself is never in this payload.
+type: object
+required: [minted, expires_at, rotatable]
+properties:
+    minted: { type: boolean }
+    expires_at: { type: [string, "null"], format: date-time }
+    rotatable: { type: boolean }

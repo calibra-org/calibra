@@ -1,0 +1,11 @@
+title: SalesInvoiceShipping
+description: >
+    Shipping on the document: `none` (no delivery, no address), `amount` (a typed cost under a title)
+    or `method` (one of the shop's shipping methods, its cost typed). Amounts in Rial.
+type: object
+required: [mode, method_code, title, amount]
+properties:
+    mode: { type: string, enum: [none, amount, method] }
+    method_code: { type: [string, "null"] }
+    title: { type: [string, "null"] }
+    amount: { type: integer }

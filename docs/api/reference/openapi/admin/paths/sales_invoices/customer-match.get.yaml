@@ -1,0 +1,22 @@
+operationId: adminSalesInvoicesCustomerMatch
+summary: Find the customer a mobile number belongs to (admin)
+description: >
+    The editor's phone field asks this after the number is complete. Read only (nothing is created).
+    A number that is not an Iranian mobile is 422 `E_SALES_INVOICE_PHONE_INVALID`.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - { name: phone, in: query, required: true, schema: { type: string, maxLength: 32 } }
+responses:
+    "200":
+        description: "The match, or `customer: null`."
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/SalesInvoiceCustomerMatch.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

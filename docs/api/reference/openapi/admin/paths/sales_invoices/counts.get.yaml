@@ -1,0 +1,22 @@
+operationId: adminSalesInvoicesCounts
+summary: Count sales invoices per list tab (admin)
+description: One count per tab, with the list's filters and search.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - { name: q, in: query, required: false, schema: { type: string, maxLength: 120 } }
+responses:
+    "200":
+        description: The counts.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/SalesInvoiceCounts.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

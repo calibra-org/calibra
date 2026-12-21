@@ -1,0 +1,52 @@
+title: SalesInvoice
+description: >
+    A sales invoice or proforma as the dashboard edits it (`docs/invoices.md` §5.1). Money is integer
+    Rial; numbers are raw (the client formats «پیش‌فاکتور ۱۰۲۴»).
+type: object
+required: [id, kind, status, state, paying, proforma_number, invoice_number, version, customer_id, buyer, grand_total, currency, currency_display, expires_at, view, created_via, created_by, sent_at, paid_at, cancelled_at, created_at, updated_at, client_ref, customer_created_here, address, requires_address, tax_enabled, prices_include_tax, discount, shipping, totals, lines, notes_customer, notes_internal, validity_hours, window_started_at, reminder_enabled, reminder_sent_at, sms_recipient, link, warnings, order, payment, last_sent_at, cancel_reason]
+properties:
+    id: { type: integer }
+    kind: { $ref: "./SalesInvoiceKind.yaml" }
+    status: { type: string, enum: [draft, open, paid, cancelled] }
+    state: { $ref: "./SalesInvoiceState.yaml" }
+    paying: { type: boolean, description: A payment attempt is live; edits wait for it. }
+    proforma_number: { type: [integer, "null"] }
+    invoice_number: { type: [integer, "null"] }
+    version: { type: integer }
+    customer_id: { type: [integer, "null"] }
+    grand_total: { type: integer }
+    currency: { type: string }
+    currency_display: { type: string, enum: [IRR, IRT] }
+    expires_at: { type: [string, "null"], format: date-time }
+    view: { $ref: "./SalesInvoiceViewStats.yaml" }
+    created_via: { type: string, enum: [admin, mcp] }
+    created_by: { oneOf: [{ $ref: "./SalesInvoiceActor.yaml" }, { type: "null" }] }
+    sent_at: { type: [string, "null"], format: date-time }
+    paid_at: { type: [string, "null"], format: date-time }
+    cancelled_at: { type: [string, "null"], format: date-time }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }
+    buyer: { $ref: "./SalesInvoiceBuyer.yaml" }
+    client_ref: { type: string, format: uuid }
+    customer_created_here: { type: boolean, description: This document created the customer record (its name follows the buyer until the first send). }
+    address: { oneOf: [{ $ref: "./SalesInvoiceAddress.yaml" }, { type: "null" }] }
+    requires_address: { type: boolean }
+    tax_enabled: { type: boolean }
+    prices_include_tax: { type: boolean }
+    discount: { $ref: "./SalesInvoiceDiscount.yaml" }
+    shipping: { $ref: "./SalesInvoiceShipping.yaml" }
+    totals: { $ref: "./SalesInvoiceTotals.yaml" }
+    lines: { type: array, items: { $ref: "./SalesInvoiceLine.yaml" } }
+    notes_customer: { type: [string, "null"] }
+    notes_internal: { type: [string, "null"], description: Members only; never shown to the customer. }
+    validity_hours: { type: integer }
+    window_started_at: { type: [string, "null"], format: date-time }
+    reminder_enabled: { type: boolean }
+    reminder_sent_at: { type: [string, "null"], format: date-time }
+    sms_recipient: { type: [string, "null"] }
+    link: { $ref: "./SalesInvoiceLinkState.yaml" }
+    warnings: { type: array, items: { $ref: "./SalesInvoiceWarning.yaml" } }
+    order: { oneOf: [{ $ref: "./SalesInvoiceOrderLink.yaml" }, { type: "null" }] }
+    payment: { oneOf: [{ $ref: "./SalesInvoicePayment.yaml" }, { type: "null" }] }
+    last_sent_at: { type: [string, "null"], format: date-time }
+    cancel_reason: { type: [string, "null"] }

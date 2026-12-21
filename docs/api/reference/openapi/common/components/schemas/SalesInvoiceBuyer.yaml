@@ -1,0 +1,17 @@
+title: SalesInvoiceBuyer
+description: >
+    The buyer as written on the document (a snapshot; the customer record is linked by `customer_id`).
+    `phone` is E.164 (`+989…`). Legal fields print on the paper invoice.
+type: object
+required: [kind, first_name, last_name, phone, company_name, national_code, company_national_id, economic_code, registration_number, postal_code]
+properties:
+    kind: { type: string, enum: [person, company] }
+    first_name: { type: [string, "null"] }
+    last_name: { type: [string, "null"] }
+    phone: { type: [string, "null"], examples: ["+989121234567"] }
+    company_name: { type: [string, "null"] }
+    national_code: { type: [string, "null"] }
+    company_national_id: { type: [string, "null"] }
+    economic_code: { type: [string, "null"] }
+    registration_number: { type: [string, "null"] }
+    postal_code: { type: [string, "null"] }
