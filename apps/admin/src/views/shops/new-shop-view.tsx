@@ -40,7 +40,8 @@ const KNOWN_ERRORS = new Set([
 /**
  * Creating a shop from the account (`/shops/new`). Two steps: a verified mobile number (the API's
  * `E_PHONE_VERIFICATION_REQUIRED`, asked up front so nobody types a shop name for nothing), then the
- * name and the address. The account's cap shows as a meter; at the cap the form is off with the
+ * name and the address. The account's creation quota (shops it created against its cap, not the shops it
+ * belongs to) shows under the title; at the cap the form is off with the
  * reason. Success lands in the new shop's dashboard with a full load.
  */
 export function NewShopView({ locale, meter, phoneVerified, phone }: NewShopViewProps) {

@@ -2,20 +2,30 @@
 
 import type { AdminSchemas } from "@raayti/sdk";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 
+import { EmptyState } from "#/components/empty-state";
 import { PageHeader } from "#/components/PageHeader";
-import { ConfirmDialog } from "#/components/ui/alert-dialog";
-import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu";
+import { MenuTriggerChevron } from "#/components/ui/menu-item";
+import { SearchField } from "#/components/ui/search-field";
 import { toast } from "#/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
-import { Mail, Plus, Store } from "#/icons";
-import { acceptInviteByIdAction, declineInviteAction, leaveShopAction } from "#/lib/account-actions";
-import { chooseShopAction } from "#/lib/auth-actions";
-import { AccountLink, crossShopHref, useAccountRouter } from "#/lib/i18n/navigation";
-import { accountRoutes, routes } from "#/lib/routes";
-import { isAvailableShopStatus } from "#/lib/shop/shop-status";
+import { ArrowUpDown, Mail, Plus } from "#/icons";
+import { acceptInviteByIdAction, declineInviteAction } from "#/lib/account-actions";
+import { AccountLink } from "#/lib/i18n/navigation";
+import { useShopsSummary } from "#/lib/queries/shops-summary";
+import { accountRoutes } from "#/lib/routes";
+
+import { ShopCard } from "./shop-card";
+import { filterShops, SHOP_SORTS, type ShopEntry, type ShopSort, sortShops, TOOLBAR_FROM } from "./shop-summary";
 
 type Membership = AdminSchemas["schemas"]["StaffMembership"];
 type PendingInvitation = AdminSchemas["schemas"]["PendingInvitation"];
@@ -24,29 +34,61 @@ interface ShopsViewProps {
     memberships: Membership[];
     invitations: PendingInvitation[];
     emailUnverified: boolean;
+    /** The account's shop-CREATION quota: shops it created against its cap (not its memberships). */
     meter: { used: number; max: number };
+    /** The last shop this browser opened (a hint, never authority). */
+    lastShop: string | null;
 }
 
-/** Initials of a shop name for the logo fallback (first letters of the first two words). */
-function initials(name: string): string {
-    const words = name.trim().split(/\s+/).filter(Boolean);
-    return words
-        .slice(0, 2)
-        .map((word) => [...word][0] ?? "")
-        .join("");
-}
+const SORT_LABEL: Record<ShopSort, "sortRecent" | "sortName" | "sortSales" | "sortAttention"> = {
+    recent: "sortRecent",
+    name: "sortName",
+    sales: "sortSales",
+    attention: "sortAttention",
+};
 
 /**
- * The shop list (`/shops`): one row per membership with its role and status, then pending
- * invitations, and the one primary, "Create shop" (off at the cap, with the reason). Opening a shop
- * writes the last-shop hint first and then does a full navigation, so nothing of another shop's
- * tree, cache or stream survives (`docs/multi-workspace.md` §2.1.2).
+ * The shop list (`/shops`): one card per membership with the shop's brand, address, status, plan,
+ * 30-day sales, today's orders, the work waiting in it and the team's last activity (from
+ * `GET /staff/shops/summary`, streamed in after the cards paint from `/staff/me`), search and sort
+ * from {@link TOOLBAR_FROM} shops, pending invitations first (they wait on you), and the one primary, "Create shop", with the
+ * account's creation quota beside it (off at the cap, with the reason).
  */
-export function ShopsView({ memberships, invitations, emailUnverified, meter }: ShopsViewProps) {
+export function ShopsView({ memberships, invitations, emailUnverified, meter, lastShop }: ShopsViewProps) {
     const t = useTranslations("Shops");
+    const locale = useLocale();
+    const summary = useShopsSummary();
     const [left, setLeft] = useState<ReadonlySet<number>>(new Set());
-    const shown = memberships.filter((membership) => !left.has(membership.membership_id));
+    const [query, setQuery] = useState("");
+    const [sort, setSort] = useState<ShopSort>("recent");
+
+    const entries = useMemo<ShopEntry[]>(() => {
+        const byId = new Map((summary.data?.data ?? []).map((row) => [row.shop_id, row]));
+        return memberships
+            .filter((membership) => !left.has(membership.membership_id))
+            .map((membership) => ({ membership, summary: byId.get(membership.shop.id) }));
+    }, [memberships, left, summary.data]);
+    const shown = useMemo(
+        () => sortShops(filterShops(entries, query), sort, lastShop, locale),
+        [entries, query, sort, lastShop, locale],
+    );
+    const days = summary.data?.meta.days ?? 30;
+    const showToolbar = entries.length >= TOOLBAR_FROM;
+
     const atCap = meter.max > 0 && meter.used >= meter.max;
+    const quota = (
+        <Tooltip>
+            {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the quota line is plain text; focus lets keyboard users reach its explanation */}
+            <TooltipTrigger render={<span tabIndex={0} />}>
+                <span className="text-meta text-muted-foreground tabular-nums">
+                    {t("quota", { used: meter.used, max: meter.max })}
+                </span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-72">
+                {atCap ? t("capReached", { max: meter.max }) : t("quotaHint", { used: meter.used, max: meter.max })}
+            </TooltipContent>
+        </Tooltip>
+    );
     const createButton = atCap ? (
         <Tooltip>
             {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a disabled button takes no focus or hover, so the wrapper carries them and keyboard users still reach the cap reason */}
@@ -56,7 +98,7 @@ export function ShopsView({ memberships, invitations, emailUnverified, meter }: 
                     {t("create")}
                 </Button>
             </TooltipTrigger>
-            <TooltipContent>{t("capReached", { max: meter.max })}</TooltipContent>
+            <TooltipContent className="max-w-72">{t("capReached", { max: meter.max })}</TooltipContent>
         </Tooltip>
     ) : (
         // oxlint-disable-next-line raayti/single-primary-action -- the live twin of the disabled "Create shop" above; the two never render together
@@ -67,130 +109,95 @@ export function ShopsView({ memberships, invitations, emailUnverified, meter }: 
     );
 
     return (
-        <section className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+        <section className="mx-auto flex w-full max-w-6xl flex-col gap-4">
             <PageHeader
                 title={t("title")}
-                subtitle={t("meter", { used: meter.used, max: meter.max })}
+                subtitle={t("subtitle", { count: entries.length })}
+                actions={quota}
                 primaryAction={createButton}
             />
-            {shown.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-border border-dashed px-6 py-10 text-center">
-                    <Store className="size-6 text-muted-foreground" aria-hidden="true" />
-                    <p className="font-medium text-body">{t("empty.title")}</p>
-                    <p className="text-muted-foreground text-ui">{t("empty.description")}</p>
+            {(invitations.length > 0 || emailUnverified) && (
+                <Invitations invitations={invitations} emailUnverified={emailUnverified} />
+            )}
+            {showToolbar && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <SearchField
+                        value={query}
+                        onValueChange={setQuery}
+                        placeholder={t("toolbar.search")}
+                        clearLabel={t("toolbar.clear")}
+                        debounceMs={0}
+                        className="w-full sm:w-72"
+                    />
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={(props) => (
+                                <Button {...props} variant="outline" size="sm" className="ms-auto">
+                                    <ArrowUpDown aria-hidden="true" />
+                                    {t("toolbar.sort", { label: t(`toolbar.${SORT_LABEL[sort]}`) })}
+                                    <MenuTriggerChevron />
+                                </Button>
+                            )}
+                        />
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuRadioGroup value={sort} onValueChange={(next) => setSort(next as ShopSort)}>
+                                {SHOP_SORTS.map((key) => (
+                                    <DropdownMenuRadioItem key={key} value={key}>
+                                        {t(`toolbar.${SORT_LABEL[key]}`)}
+                                    </DropdownMenuRadioItem>
+                                ))}
+                            </DropdownMenuRadioGroup>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
-            ) : (
-                <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
-                    {shown.map((membership) => (
-                        <ShopRow
-                            key={membership.membership_id}
-                            membership={membership}
-                            onLeft={() => setLeft((current) => new Set(current).add(membership.membership_id))}
+            )}
+            {entries.length === 0 && (
+                <div className="rounded-lg border border-border bg-card">
+                    <EmptyState
+                        intent="first-use"
+                        size="page"
+                        illustration="generic"
+                        title={t("empty.title")}
+                        description={t("empty.description")}
+                        action={
+                            atCap ? undefined : (
+                                <Button render={<AccountLink href={accountRoutes.shopsNew.generate()} />}>
+                                    <Plus aria-hidden="true" />
+                                    {t("create")}
+                                </Button>
+                            )
+                        }
+                    />
+                </div>
+            )}
+            {entries.length > 0 && shown.length === 0 && (
+                <div className="rounded-lg border border-border bg-card">
+                    <EmptyState
+                        intent="no-results"
+                        size="card"
+                        title={t("noResults.title")}
+                        description={t("noResults.description", { query })}
+                        action={{ label: t("noResults.clear"), onClick: () => setQuery("") }}
+                    />
+                </div>
+            )}
+            {shown.length > 0 && (
+                <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    {shown.map((entry) => (
+                        <ShopCard
+                            key={entry.membership.membership_id}
+                            entry={entry}
+                            loading={summary.isPending}
+                            failed={summary.isError}
+                            onRetry={() => void summary.refetch()}
+                            days={days}
+                            lastUsed={entry.membership.shop.slug === lastShop && entries.length > 1}
+                            onLeft={() => setLeft((current) => new Set(current).add(entry.membership.membership_id))}
                         />
                     ))}
                 </ul>
             )}
-            {(invitations.length > 0 || emailUnverified) && (
-                <Invitations invitations={invitations} emailUnverified={emailUnverified} />
-            )}
         </section>
-    );
-}
-
-function ShopRow({ membership, onLeft }: { membership: Membership; onLeft: () => void }) {
-    const t = useTranslations("Shops");
-    const roles = useTranslations("Roles");
-    const locale = useLocale();
-    const [pending, startOpen] = useTransition();
-    const { shop } = membership;
-    const available = isAvailableShopStatus(shop.status);
-
-    const open = () =>
-        startOpen(async () => {
-            const { ok } = await chooseShopAction(shop.slug);
-            if (!ok) {
-                toast.add({ title: t("openFailed"), timeout: 4000, data: { tone: "error" } });
-                return;
-            }
-            window.location.assign(crossShopHref(shop.slug, routes.dashboard.generate(), locale));
-        });
-
-    return (
-        <li className="flex items-center gap-3 px-4 py-3">
-            {shop.logo ? (
-                // oxlint-disable-next-line nextjs/no-img-element -- the shop's own logo from the media bucket; next/image remote patterns differ per environment
-                <img src={shop.logo} alt="" className="size-10 shrink-0 rounded-md border border-border object-contain" />
-            ) : (
-                <span
-                    className="grid size-10 shrink-0 place-items-center rounded-md bg-muted font-semibold text-muted-foreground text-ui"
-                    aria-hidden="true"
-                >
-                    {initials(shop.name)}
-                </span>
-            )}
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate font-medium text-body text-foreground-heading">{shop.name}</span>
-                <span className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
-                    <bdi dir="ltr">{shop.slug}</bdi>
-                    <Badge variant="outline">{roles(membership.role)}</Badge>
-                    {!available && (
-                        <Badge variant="outline" tone="warning" dot>
-                            {t(`status.${shop.status === "archived" ? "archived" : "suspended"}`)}
-                        </Badge>
-                    )}
-                </span>
-            </div>
-            {available ? (
-                <div className="flex shrink-0 items-center gap-2">
-                    <LeaveShop slug={shop.slug} name={shop.name} onLeft={onLeft} />
-                    <Button size="sm" onClick={open} isLoading={pending} disabled={pending}>
-                        {t("open")}
-                    </Button>
-                </div>
-            ) : (
-                <span className="text-meta text-muted-foreground">{t("unavailable")}</span>
-            )}
-        </li>
-    );
-}
-
-/** Refusals of `POST team/leave` with their own sentence; anything else reads as "didn't work". */
-const LEAVE_ERRORS: ReadonlySet<string> = new Set(["E_LAST_OWNER", "E_TOO_MANY_REQUESTS"]);
-
-/**
- * "Leave" on a shop row (`docs/multi-workspace.md` §4.2: anyone may leave unless they are the last
- * owner). The shop list is the one place every member reaches, staff included: the team settings
- * page is admin-only. The API holds the last-owner rule; its refusal comes back as a toast.
- */
-function LeaveShop({ slug, name, onLeft }: { slug: string; name: string; onLeft: () => void }) {
-    const t = useTranslations("Shops.leave");
-    const locale = useLocale();
-    const router = useAccountRouter();
-    const leave = async () => {
-        const result = await leaveShopAction(slug, locale);
-        if (!result.ok) {
-            const code = result.error ?? "failed";
-            toast.add({ title: t(`errors.${LEAVE_ERRORS.has(code) ? code : "failed"}`), timeout: 4000, data: { tone: "error" } });
-            throw new Error(code);
-        }
-        onLeft();
-        toast.add({ title: t("done", { name }), timeout: 2500, data: { tone: "success" } });
-        router.refresh();
-    };
-    return (
-        <ConfirmDialog
-            trigger={
-                <Button size="sm" variant="ghost">
-                    {t("action")}
-                </Button>
-            }
-            title={t("confirmTitle", { name })}
-            description={t("confirmBody")}
-            confirmLabel={t("confirm")}
-            cancelLabel={t("cancel")}
-            tone="danger"
-            onConfirm={leave}
-        />
     );
 }
 

@@ -10079,15 +10079,66 @@
     },
     "Shops": {
         "title": "My shops",
-        "meter": "{used, number} of {max, number} shops",
+        "subtitle": "{count, plural, =0 {You're not in any shop yet} one {You're in # shop} other {You're in # shops}}",
+        "quota": "Created {used, number} of {max, number}",
+        "quotaHint": "Each account can create up to {max, number} shops, and you've created {used, number}. Shops you were invited to don't count.",
         "create": "Create shop",
-        "capReached": "You've reached the limit of {max, number} shops. Contact support for more.",
-        "open": "Open",
+        "capReached": "You've reached the shop creation limit: each account can create up to {max, number} shops. Contact support for more.",
+        "open": "Open dashboard",
         "openFailed": "Couldn't open that shop. Try again.",
         "unavailable": "Unavailable",
+        "viewStore": "View storefront",
+        "viewStoreLabel": "{address} (opens in a new tab)",
+        "moreActions": "More actions for {name}",
+        "copyAddress": "Copy shop address",
+        "copied": "Address copied",
+        "lastUsed": "Last opened",
+        "activity": "Team last active {time}",
+        "noActivity": "No dashboard activity yet",
+        "plan": "{name} plan",
         "status": {
+            "live": "Live",
+            "maintenance": "Maintenance",
             "suspended": "Suspended",
             "archived": "Closed"
+        },
+        "billing": {
+            "trial": "{days, plural, =0 {Trial ends today} one {Trial: # day left} other {Trial: # days left}}",
+            "trialEnded": "Trial ended",
+            "pastDue": "Payment overdue",
+            "canceled": "Subscription canceled"
+        },
+        "metrics": {
+            "sales": "Sales, last {days, number} days",
+            "orders": "Orders, last {days, number} days",
+            "today": "Today",
+            "todayValue": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
+            "salesTrend": "Daily sales over the last {days, number} days",
+            "hidden": "Not shown for your role",
+            "failed": "Couldn't load shop numbers.",
+            "retry": "Try again",
+            "suspended": "This shop is suspended and has no numbers until it's restored."
+        },
+        "attention": {
+            "awaiting": "{count, plural, one {# order to ship} other {# orders to ship}}",
+            "overdue": "{count, plural, one {# order waiting over 48 hours} other {# orders waiting over 48 hours}}",
+            "reviews": "{count, plural, one {# review to moderate} other {# reviews to moderate}}",
+            "returns": "{count, plural, one {# return request} other {# return requests}}",
+            "allClear": "Nothing waiting on you"
+        },
+        "toolbar": {
+            "search": "Search shop name or address",
+            "clear": "Clear",
+            "sort": "Sort: {label}",
+            "sortRecent": "Last used",
+            "sortName": "Name",
+            "sortSales": "Top sales",
+            "sortAttention": "Most open work"
+        },
+        "noResults": {
+            "title": "No shop found",
+            "description": "No shop matches “{query}”.",
+            "clear": "Clear search"
         },
         "empty": {
             "title": "You don't have a shop yet",
@@ -10104,7 +10155,6 @@
             "failed": "That didn't work. Try again."
         },
         "leave": {
-            "action": "Leave",
             "confirmTitle": "Leave {name}?",
             "confirmBody": "Your access to this shop ends, and you'll need a new invitation to come back. Your account and other shops stay.",
             "confirm": "Leave shop",
@@ -10119,9 +10169,9 @@
     },
     "NewShop": {
         "title": "Create shop",
-        "meter": "{used, number} of {max, number} shops",
+        "meter": "You've created {used, number} of the {max, number} shops you can create.",
         "back": "Back to shops",
-        "capReached": "You've reached the limit of {max, number} shops. Contact support for more.",
+        "capReached": "You've reached the shop creation limit: each account can create up to {max, number} shops. Contact support for more.",
         "phone": {
             "title": "Verify your mobile number",
             "description": "Creating a shop needs a verified mobile number on your account. We'll text you a code.",
@@ -10141,7 +10191,7 @@
             "E_SLUG_RESERVED": "That address is reserved. Pick another.",
             "E_SLUG_BLOCKED": "That address can't be used. Pick another.",
             "E_SLUG_INVALID": "That address isn't valid.",
-            "E_SHOP_LIMIT_REACHED": "You've reached the limit of {max, number} shops.",
+            "E_SHOP_LIMIT_REACHED": "You've reached the limit of {max, number} shops you can create.",
             "E_TOO_MANY_REQUESTS": "Too many requests. Try again shortly.",
             "failed": "Couldn't create the shop. Try again."
         }
