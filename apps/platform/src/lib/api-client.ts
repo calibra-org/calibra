@@ -41,12 +41,27 @@ export async function platformGet<T>(path: string, options: { locale?: string } 
     return body as T;
 }
 
-/** Send a mutating control-plane request (POST/PATCH/DELETE) with the double-submit CSRF header. */
-export async function platformSend<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+/** Send a mutating control-plane request (POST/PUT/PATCH/DELETE) with the double-submit CSRF header. */
+export async function platformSend<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
     const res = await fetch(`/api/platform/${path}`, {
         method,
         headers: { accept: "application/json", "content-type": "application/json", "x-csrf-token": readCsrf() },
         body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const parsed = await parse(res);
+    if (!res.ok) throw new ApiError(res.status, parsed);
+    return parsed as T;
+}
+
+/**
+ * POST a multipart form (a file upload) through the proxy with the CSRF header. The browser sets the
+ * multipart boundary, so no `content-type` is sent.
+ */
+export async function platformUpload<T>(path: string, form: FormData): Promise<T> {
+    const res = await fetch(`/api/platform/${path}`, {
+        method: "POST",
+        headers: { accept: "application/json", "x-csrf-token": readCsrf() },
+        body: form,
     });
     const parsed = await parse(res);
     if (!res.ok) throw new ApiError(res.status, parsed);

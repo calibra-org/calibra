@@ -79,6 +79,14 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
         status: upstream.status,
         headers: { "content-type": upstream.headers.get("content-type") ?? "application/json" },
     });
+    /**
+     * A streamed file (a Support attachment) keeps its download name and its safety headers: the API
+     * sends `attachment`, `nosniff`, a sandbox CSP and `no-store`, and the proxy must not drop them.
+     */
+    for (const name of ["content-disposition", "x-content-type-options", "content-security-policy", "cache-control"]) {
+        const value = upstream.headers.get(name);
+        if (value !== null) response.headers.set(name, value);
+    }
 
     /** Clear the stale session on an upstream auth failure so the next render bounces to /login. */
     if (upstream.status === 401) {
