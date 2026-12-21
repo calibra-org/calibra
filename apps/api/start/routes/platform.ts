@@ -30,6 +30,7 @@ const PlatformVitalsController = () => import("#controllers/platform/vitals_cont
 const TemplatesController = () => import("#controllers/platform/templates_controller");
 const LeadsController = () => import("#controllers/platform/leads_controller");
 const SignupSettingsController = () => import("#controllers/platform/signup_settings_controller");
+const PlatformMeController = () => import("#controllers/platform/me_controller");
 
 router
     .group(() => {
@@ -37,6 +38,9 @@ router
 
         router
             .group(() => {
+                router.get("/me", [PlatformMeController, "show"]).as("platform.me.show");
+                router.put("/me/avatar", [PlatformMeController, "putAvatar"]).as("platform.me.avatar.put");
+                router.delete("/me/avatar", [PlatformMeController, "deleteAvatar"]).as("platform.me.avatar.delete");
                 router.get("/overview", [OverviewController, "show"]).as("platform.overview");
                 router.get("/overview/attention", [OverviewController, "attention"]).as("platform.overview.attention");
 

@@ -5,6 +5,7 @@ required:
     - id
     - name
     - role
+    - avatar_url
     - away
     - away_since
     - teams
@@ -15,6 +16,11 @@ properties:
         type: string
     role:
         type: string
+    avatar_url:
+        description: The operator's profile photo (64px WebP), or `null` without one.
+        type:
+            - string
+            - 'null'
     away:
         type: boolean
     away_since:

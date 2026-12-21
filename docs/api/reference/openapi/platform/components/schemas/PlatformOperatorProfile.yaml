@@ -1,0 +1,23 @@
+title: PlatformOperatorProfile
+description: >
+    The signed-in console operator's own profile: identity, role and profile photo. The photo is what
+    shops see beside the operator's name on support tickets (never the email).
+type: object
+additionalProperties: false
+required: [id, email, name, role, avatar]
+properties:
+    id: { type: integer }
+    email: { type: string, format: email }
+    name: { type: string }
+    role: { type: string, description: "Operator role (owner or support)." }
+    avatar:
+        description: The photo's 64 / 128 / 256 px WebP renditions, or `null` without one.
+        oneOf:
+            - type: "null"
+            - type: object
+              additionalProperties: false
+              required: [small, medium, large]
+              properties:
+                  small: { type: string }
+                  medium: { type: string }
+                  large: { type: string }

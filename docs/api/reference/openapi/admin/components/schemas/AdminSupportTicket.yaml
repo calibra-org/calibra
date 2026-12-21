@@ -137,11 +137,19 @@ properties:
         items:
             type: object
             additionalProperties: false
-            required: [user_id, name, role, last_read_message_id]
+            required: [user_id, name, avatar_url, role, member_role, contact, last_read_message_id]
             properties:
                 user_id: { type: integer }
                 name: { type: [string, "null"] }
+                avatar_url: { type: [string, "null"] }
                 role: { type: string, enum: [requester, cc] }
+                member_role:
+                    description: The member's role in the shop, `null` once they left it.
+                    type: [string, "null"]
+                    enum: [owner, admin, staff, null]
+                contact:
+                    description: The member's account email, else phone (the quiet line under their name).
+                    type: [string, "null"]
                 last_read_message_id: { type: [integer, "null"] }
     messages:
         type: array

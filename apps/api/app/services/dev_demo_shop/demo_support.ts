@@ -5,6 +5,7 @@ import sharp from "sharp";
 
 import SupportTicket from "#models/support_ticket";
 import { voltaTickets } from "#services/dev_demo_shop/demo_support_volta";
+import { ensureOperatorPhoto } from "#services/dev_demo_shop/operator_photo";
 import {
     attachmentKey,
     deleteAttachmentObject,
@@ -471,6 +472,8 @@ function tickets(ids: Record<MemberKey, number>): DemoTicket[] {
 
 export interface DemoSupportResult {
     operator: "created" | "kept";
+    /** The authoring operator's demo headshot: already there, just set, or not downloadable. */
+    operatorPhoto: "kept" | "set" | "skipped";
     incident: number;
     features: number[];
     created: Record<string, number>;
@@ -903,19 +906,21 @@ const SHOP_SETS: Record<string, (slug: string, ids: { owner: number; member: num
  * creates the dev operator with its public password.
  */
 export async function seedDemoSupport(
-    options: { replace?: boolean; slug?: string; staging?: boolean } = {},
+    options: { replace?: boolean; slug?: string; staging?: boolean; log?: (message: string) => void } = {},
 ): Promise<DemoSupportResult> {
     const shopSet = options.slug === undefined ? undefined : SHOP_SETS[options.slug];
     if (options.slug !== undefined && !shopSet) {
         throw new Error(`No support demo set for "${options.slug}" (have: ${Object.keys(SHOP_SETS).join(", ")}).`);
     }
     const operators = await ensureOperator(!options.staging);
+    const photo = await ensureOperatorPhoto(operators.agent, options.log);
     const incidentId = shopSet ? 0 : await ensureIncident(operators.owner);
     const features = await ensureFeatures(operators.owner);
     const specs = shopSet ? shopSet(options.slug!, await shopMemberIds(options.slug!)) : tickets(await memberIds());
     const state: SeedState = { operators, incidentId, features, png: await screenshotPng(), attachments: 0 };
     const result: DemoSupportResult = {
         operator: operators.created ? "created" : "kept",
+        operatorPhoto: photo,
         incident: incidentId,
         features: Object.values(features),
         created: {},

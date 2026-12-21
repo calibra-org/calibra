@@ -3,6 +3,7 @@ import SupportTicketAttachment from "#models/support_ticket_attachment";
 import SupportTicketEvent from "#models/support_ticket_event";
 import SupportTicketMessage from "#models/support_ticket_message";
 import SupportTicketParticipant from "#models/support_ticket_participant";
+import { avatarUrls } from "#services/avatar_storage";
 import { ActorDirectory } from "#services/members/actor_directory";
 import { resolveRefs, storedRefs } from "#services/support/linked_refs";
 import { type SupportViewer, visibleTickets } from "#services/support/ticket_access";
@@ -32,32 +33,77 @@ import {
 
 const tenant = () => String(currentTenantId());
 
-/** Member display names by user id (the account's name when the membership has none). */
-async function memberNames(ids: Array<number | null | undefined>): Promise<Map<number, string | null>> {
-    const labels = await ActorDirectory.labels(
-        currentTenantId(),
-        ids.filter((id): id is number => id !== null && id !== undefined),
-    );
-    const out = new Map<number, string | null>();
-    for (const [id, label] of labels) out.set(id, label.name ?? label.label);
+/** How a support thread shows one shop member. */
+interface MemberInfo {
+    name: string | null;
+    avatarUrl: string | null;
+    role: "owner" | "admin" | "staff" | null;
+    contact: string | null;
+}
+
+/**
+ * Members by user id: the display name (the account's email when there is none, as before), the
+ * profile photo, the role in this shop and the account's email or phone. Removed members fall back to
+ * {@link ActorDirectory}'s `deleted_admins` label.
+ */
+async function memberInfo(ids: Array<number | null | undefined>): Promise<Map<number, MemberInfo>> {
+    const wanted = [...new Set(ids.filter((id): id is number => id !== null && id !== undefined))];
+    const out = new Map<number, MemberInfo>();
+    if (wanted.length === 0) return out;
+    const trx = currentTrx();
+    const rows = (await trx
+        .from("users as u")
+        .leftJoin("accounts as a", "a.id", "u.account_id")
+        .where("u.tenant_id", tenant())
+        .whereIn("u.id", wanted)
+        .select(
+            "u.id",
+            "u.role",
+            trx.raw("coalesce(u.avatar, a.avatar) as avatar"),
+            trx.raw("coalesce(a.email, u.email) as email"),
+            trx.raw("coalesce(a.phone, u.phone) as phone"),
+        )) as Array<{
+        id: number | string;
+        role: string | null;
+        avatar: unknown;
+        email: string | null;
+        phone: string | null;
+    }>;
+    const labels = await ActorDirectory.labels(currentTenantId(), wanted);
+    for (const id of wanted) {
+        const row = rows.find((item) => Number(item.id) === id);
+        const label = labels.get(id);
+        if (!row && !label) continue;
+        const role = row?.role === "owner" || row?.role === "admin" || row?.role === "staff" ? row.role : null;
+        out.set(id, {
+            name: label ? (label.name ?? label.label) : null,
+            avatarUrl: row ? (avatarUrls(row.avatar)?.small ?? null) : null,
+            role,
+            contact: row?.email ?? row?.phone ?? label?.email ?? null,
+        });
+    }
     return out;
 }
 
-/** Operator display names by platform user id. */
+/** Operators by platform user id: name and photo (never the email). */
 async function agentNames(ids: Array<number | null | undefined>): Promise<Map<number, SupportAgent | null>> {
     const wanted = [...new Set(ids.filter((id): id is number => id !== null && id !== undefined))];
     const out = new Map<number, SupportAgent | null>();
     if (wanted.length === 0) return out;
-    const rows = (await currentTrx().from("platform_users").whereIn("id", wanted).select("id", "name")) as Array<{
+    const rows = (await currentTrx().from("platform_users").whereIn("id", wanted).select("id", "name", "avatar")) as Array<{
         id: number | string;
         name: string;
+        avatar: unknown;
     }>;
-    for (const row of rows) out.set(Number(row.id), agentOf(row.name));
+    for (const row of rows) out.set(Number(row.id), agentOf(row.name, avatarUrls(row.avatar)?.small ?? null));
     return out;
 }
 
-const person = (id: number | null | undefined, names: Map<number, string | null>): SupportPerson | null =>
-    id === null || id === undefined ? null : { user_id: Number(id), name: names.get(Number(id)) ?? null };
+const person = (id: number | null | undefined, people: Map<number, MemberInfo>): SupportPerson | null => {
+    if (id === null || id === undefined) return null;
+    const info = people.get(Number(id));
+    return { user_id: Number(id), name: info?.name ?? null, avatar_url: info?.avatarUrl ?? null };
+};
 
 /** For each ticket: is there a public message newer than the viewer's read position that they did not write? */
 async function unreadOf(ticketIds: number[], viewerId: number): Promise<Set<number>> {
@@ -94,7 +140,7 @@ async function unreadOf(ticketIds: number[], viewerId: number): Promise<Set<numb
 /** List rows for tickets the viewer may see. */
 export async function ticketSummaries(tickets: SupportTicket[], viewer: SupportViewer): Promise<AdminSupportTicketSummary[]> {
     const ids = tickets.map((ticket) => Number(ticket.id));
-    const names = await memberNames(
+    const names = await memberInfo(
         tickets.map((ticket) => (ticket.requesterUserId === null ? null : Number(ticket.requesterUserId))),
     );
     const agents = await agentNames(
@@ -169,7 +215,7 @@ export async function ticketDetail(ticket: SupportTicket, viewer: SupportViewer)
         ...messages.map((m) => (m.authorPlatformUserId === null ? null : Number(m.authorPlatformUserId))),
         ...events.filter((e) => e.actorKind === "operator").map((e) => (e.actorId === null ? null : Number(e.actorId))),
     ];
-    const names = await memberNames(memberIds);
+    const names = await memberInfo(memberIds);
     const agents = await agentNames(agentIds);
     const unread = await unreadOf([ticketId], viewer.userId);
     const refs = await resolveRefs(trx, currentTenantId(), storedRefs(ticket.linkedRefs));
@@ -204,9 +250,10 @@ export async function ticketDetail(ticket: SupportTicket, viewer: SupportViewer)
     }
     const reads = participants.map((p) => ({ userId: Number(p.userId), lastRead: Number(p.lastReadMessageId ?? 0) }));
     const participantViews: AdminSupportParticipant[] = participants.map((p) => ({
-        user_id: Number(p.userId),
-        name: names.get(Number(p.userId)) ?? null,
+        ...person(Number(p.userId), names)!,
         role: p.role === "requester" ? "requester" : "cc",
+        member_role: names.get(Number(p.userId))?.role ?? null,
+        contact: names.get(Number(p.userId))?.contact ?? null,
         last_read_message_id: p.lastReadMessageId === null ? null : Number(p.lastReadMessageId),
     }));
     const mine = reads.find((r) => r.userId === viewer.userId) ?? null;
@@ -247,9 +294,7 @@ export async function ticketDetail(ticket: SupportTicket, viewer: SupportViewer)
                 viewerId: viewer.userId,
                 attachments: byMessage.get(id) ?? [],
                 mergedFromNumber: sourceNumber.get(Number(message.ticketId)) ?? null,
-                seenBy: reads
-                    .filter((r) => r.lastRead >= id && r.userId !== author)
-                    .map((r) => ({ user_id: r.userId, name: names.get(r.userId) ?? null })),
+                seenBy: reads.filter((r) => r.lastRead >= id && r.userId !== author).map((r) => person(r.userId, names)!),
             });
         }),
         events: events.filter(shopSeesEvent).map((event) =>

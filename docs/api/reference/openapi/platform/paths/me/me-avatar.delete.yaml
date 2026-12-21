@@ -1,0 +1,18 @@
+operationId: platformMeAvatarDelete
+summary: Remove the operator's profile photo
+description: Deletes the photo and its objects; shops then see the operator's initials. Removing no photo is a no-op.
+tags: [Platform Auth]
+security:
+    - PlatformAuth: []
+responses:
+    "200":
+        description: The profile without a photo.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformOperatorProfile.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"

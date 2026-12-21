@@ -5,7 +5,8 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
  * **LOCAL DEVELOPMENT ONLY** (same guard as every `dev:demo-*`). Fills Raayti Support for the demo
  * shops aurora / mehr / kasra: a dozen tickets in every status and priority with replies, internal
  * notes, an image attachment, a breached SLA, solved tickets with CSAT, an active incident, two
- * feature requests, and a second console operator `support@raayti.dev` / `Passw0rd1!`. Idempotent:
+ * feature requests, and a second console operator `support@raayti.dev` / `Passw0rd1!` with a stock
+ * headshot (downloaded into the demo cache, never committed; see `operator_photo.ts`). Idempotent:
  * existing rows are kept unless `--replace`, which rewrites the seeded tickets.
  *
  *   node ace dev:demo-support
@@ -41,9 +42,10 @@ export default class DevDemoSupport extends BaseCommand {
                 replace: this.replace,
                 slug: this.slug,
                 staging: guard.isStagingDemoOptIn(guard.demoGuardEnv(app.inProduction)),
+                log: (message) => this.logger.warning(message),
             });
             this.logger.info(
-                `operator ${result.operator}; incident ${result.incident ? `#${result.incident}` : "skipped"}; features ${result.features.join(", ")}`,
+                `operator ${result.operator} (photo ${result.operatorPhoto}); incident ${result.incident ? `#${result.incident}` : "skipped"}; features ${result.features.join(", ")}`,
             );
             for (const slug of Object.keys(result.created)) {
                 this.logger.success(`[${slug}] ${result.created[slug]} tickets created, ${result.skipped[slug]} kept.`);

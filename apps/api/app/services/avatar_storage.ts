@@ -71,6 +71,11 @@ export function accountAvatarPrefix(accountId: bigint | number | string): string
     return `accounts/${String(accountId)}/avatar`;
 }
 
+/** Key prefix holding one console operator's avatar objects (shown to shops beside their name on support tickets). */
+export function operatorAvatarPrefix(operatorId: bigint | number | string): string {
+    return `operators/${String(operatorId)}/avatar`;
+}
+
 /** Narrow the untyped jsonb column to a {@link StoredAvatar}, or `null` when unset / malformed. */
 export function readStoredAvatar(value: unknown): StoredAvatar | null {
     if (value === null || typeof value !== "object") return null;

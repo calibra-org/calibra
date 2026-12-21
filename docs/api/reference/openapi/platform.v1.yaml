@@ -77,6 +77,16 @@ paths:
     /api/v1/platform/auth/login:
         post:
             $ref: "./platform/paths/auth/login.post.yaml"
+    /api/v1/platform/me:
+        get:
+            $ref: "./platform/paths/me/me.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/me/avatar:
+        put:
+            $ref: "./platform/paths/me/me-avatar.put.yaml"
+        delete:
+            $ref: "./platform/paths/me/me-avatar.delete.yaml"
     /api/v1/platform/overview:
         get:
             $ref: "./platform/paths/overview/overview.get.yaml"

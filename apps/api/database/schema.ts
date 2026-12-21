@@ -2941,8 +2941,10 @@ export class PlatformOperatorAvailabilitySchema extends BaseModel {
 }
 
 export class PlatformUserSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'email', 'id', 'lastLoginAt', 'name', 'passwordHash', 'role', 'updatedAt'] as const
+  static $columns = ['avatar', 'createdAt', 'deletedAt', 'email', 'id', 'lastLoginAt', 'name', 'passwordHash', 'role', 'updatedAt'] as const
   $columns = PlatformUserSchema.$columns
+  @column()
+  declare avatar: any | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime()

@@ -1,0 +1,34 @@
+operationId: platformMeAvatarPut
+summary: Upload or replace the operator's profile photo
+description: >
+    Multipart field `avatar`: JPEG, PNG or WebP (by the decoded content) up to 5 MB. Auto-rotated,
+    stripped of metadata, center-cropped and stored as 64 / 128 / 256 px WebP renditions under
+    `operators/{id}/avatar/` in the media bucket; the previous photo is deleted. Shops see it beside the
+    operator's name on support tickets. A missing file, another format or a larger file is 422 with
+    `field: "avatar"`.
+tags: [Platform Auth]
+security:
+    - PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        multipart/form-data:
+            schema:
+                type: object
+                required: [avatar]
+                properties:
+                    avatar: { type: string, format: binary }
+responses:
+    "200":
+        description: The profile with its new photo.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformOperatorProfile.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

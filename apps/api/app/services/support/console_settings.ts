@@ -2,6 +2,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 
 import { PlatformError } from "#exceptions/platform_error";
+import { avatarUrls } from "#services/avatar_storage";
 import { PlatformAudit } from "#services/platform/platform_audit";
 import { macroActions, operatorOf } from "#services/support/console_ticket_service";
 import { savedFilters } from "#services/support/console_tickets";
@@ -849,7 +850,7 @@ export async function listOperators() {
         .leftJoin("platform_operator_availability as a", "a.platform_user_id", "p.id")
         .whereNull("p.deleted_at")
         .orderBy("p.name", "asc")
-        .select("p.id", "p.name", "p.role", "a.away", "a.away_since")) as Array<Record<string, unknown>>;
+        .select("p.id", "p.name", "p.role", "p.avatar", "a.away", "a.away_since")) as Array<Record<string, unknown>>;
     const teams = (await admin()
         .from("support_team_members as m")
         .join("support_teams as t", "t.id", "m.team_id")
@@ -862,6 +863,7 @@ export async function listOperators() {
         id: Number(row.id),
         name: String(row.name),
         role: String(row.role),
+        avatar_url: avatarUrls(row.avatar)?.small ?? null,
         away: row.away === true,
         away_since: iso(row.away_since),
         teams: teams

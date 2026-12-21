@@ -36,7 +36,14 @@ interface Ticket {
     reopened_count: number;
     access_granted_until: string | null;
     followup_of: { id: number; number: number } | null;
-    participants: Array<{ user_id: number; role: string; last_read_message_id: number | null }>;
+    participants: Array<{
+        user_id: number;
+        name: string | null;
+        role: string;
+        member_role: string | null;
+        contact: string | null;
+        last_read_message_id: number | null;
+    }>;
     messages: Array<{
         id: number;
         author_kind: string;
@@ -147,6 +154,9 @@ test.group("Admin support tickets", (group) => {
             ticket.participants.map((p) => [p.user_id, p.role]),
             [[Number(staff.id), "requester"]],
         );
+        assert.equal(ticket.participants[0]!.name, "علی");
+        assert.equal(ticket.participants[0]!.member_role, "staff", "the people card shows the member's role");
+        assert.isString(ticket.participants[0]!.contact);
         const row = await db.connection("postgres_admin").from("support_tickets").where("id", ticket.id).firstOrFail();
         assert.isNotNull(row.first_response_due_at);
         assert.notProperty(row.context, "secret");
@@ -216,7 +226,7 @@ test.group("Admin support tickets", (group) => {
         assert.notInclude(raw, "secret");
         const thread = dataOf<Ticket>(res.body());
         assert.lengthOf(thread.messages, 2);
-        assert.deepEqual(thread.messages[1]!.agent, { name: "مریم احمدی", first_name: "مریم" });
+        assert.deepEqual(thread.messages[1]!.agent, { name: "مریم احمدی", first_name: "مریم", avatar_url: null });
         assert.notInclude(
             thread.events.map((e) => e.kind),
             "assigned",

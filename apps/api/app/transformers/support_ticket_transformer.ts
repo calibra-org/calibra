@@ -28,18 +28,22 @@ const iso = (value: DateTime | null | undefined): string | null => (value ? valu
 export interface SupportPerson {
     user_id: number;
     name: string | null;
+    /** The member's profile photo (64px WebP), or `null` without one. */
+    avatar_url: string | null;
 }
 
 /** A Raayti operator as the shop sees them: a name, never an email or id. */
 export interface SupportAgent {
     name: string | null;
     first_name: string | null;
+    /** The operator's profile photo (64px WebP), or `null` without one. */
+    avatar_url: string | null;
 }
 
-export function agentOf(name: string | null | undefined): SupportAgent | null {
+export function agentOf(name: string | null | undefined, avatarUrl: string | null = null): SupportAgent | null {
     const full = name?.trim() || null;
     if (!full) return null;
-    return { name: full, first_name: full.split(/\s+/)[0] ?? full };
+    return { name: full, first_name: full.split(/\s+/)[0] ?? full, avatar_url: avatarUrl };
 }
 
 /** `AdminSupportAttachment`. */
@@ -246,6 +250,10 @@ export function toAdminEvent(
 /** A participant of the ticket (requester or CC) with their read position. */
 export interface AdminSupportParticipant extends SupportPerson {
     role: "requester" | "cc";
+    /** The member's role in the shop (`null` once they left it). */
+    member_role: "owner" | "admin" | "staff" | null;
+    /** The member's account email, else phone: the quiet second line under their name. */
+    contact: string | null;
     last_read_message_id: number | null;
 }
 

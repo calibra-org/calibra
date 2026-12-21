@@ -1,8 +1,11 @@
 title: AdminSupportPerson
 type: object
-description: A shop member as a support thread names them (display name, else `null`).
+description: A shop member as a support thread names them (display name, else their account email; `null` when unknown) and their profile photo.
 additionalProperties: false
-required: [user_id, name]
+required: [user_id, name, avatar_url]
 properties:
     user_id: { type: integer }
     name: { type: [string, "null"] }
+    avatar_url:
+        description: The member's profile photo (64px WebP), or `null` without one.
+        type: [string, "null"]
