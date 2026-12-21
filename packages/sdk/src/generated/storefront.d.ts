@@ -1888,6 +1888,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/sales-invoices/{token}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a sales invoice as a PDF by its link (public)
+         * @description The printed document behind a payable link, in every state the link shows. Offer it only while the document's `pdf_available` is true: 503 `E_PDF_UNAVAILABLE` otherwise, or when the PDF service is busy. Unlike the JSON document, buyer data is unmasked: this is the official document. The same 404 as the document for a link that opens nothing. At most 10 per 10 minutes per IP and 120 per hour per shop. Never cached.
+         */
+        get: operations["storefrontSalesInvoicesPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/checkout-settings": {
         parameters: {
             query?: never;
@@ -6061,6 +6099,7 @@ export interface components {
             };
             /** @description The order, once paid. */
             order_number: number | null;
+            /** @description Whether `GET …/pdf` can answer now. Hide the download when false. */
             pdf_available: boolean;
         };
         /**
@@ -10631,7 +10670,22 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            /** @description Not payable now. `E_SALES_INVOICE_CHANGED` carries the current `version`; `E_SALES_INVOICE_PAYMENT_PENDING` carries `retry_after` in seconds. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            message: string;
+                            code: string;
+                            version?: number;
+                            retry_after?: number;
+                        }[];
+                    };
+                };
+            };
             /** @description The document's payment window has ended (`E_SALES_INVOICE_EXPIRED`). */
             410: {
                 headers: {
@@ -10645,6 +10699,35 @@ export interface operations {
             };
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    storefrontSalesInvoicesPdf: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                /** @description The link's token. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF file, as an attachment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     storefrontCheckoutSettingsShow: {
