@@ -1,9 +1,12 @@
+import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
+import { randomUUID } from "node:crypto";
 
 import Customer from "#models/customer";
 import CustomerNote from "#models/customer_note";
 import { truncatePhase03Tables } from "#tests/helpers/db";
 import { makeUser } from "#tests/helpers/members";
+import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 async function createAdmin() {
     const user = await makeUser({
@@ -115,6 +118,35 @@ test.group("/api/v1/admin/customers actions", (group) => {
         const noteAfter = await CustomerNote.query().where("customer_id", Number(primary.id));
         assert.equal(noteAfter.length, 1);
         assert.equal(noteAfter[0].body, "merge me");
+    });
+
+    test("merge moves the duplicate's sales documents to the primary", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const primary = await Customer.create({ firstName: "Primary", lastName: "P", countryDefault: "IR", status: "active" });
+        const dup = await Customer.create({ firstName: "Dup", lastName: "D", countryDefault: "IR", status: "active" });
+        const [document] = await db
+            .table("sales_invoices")
+            .insert({
+                tenant_id: TEST_TENANT_ID,
+                kind: "invoice",
+                client_ref: randomUUID(),
+                customer_id: Number(dup.id),
+                currency_display: "IRT",
+                tax_enabled: true,
+                prices_include_tax: true,
+                validity_hours: 48,
+                reminder_enabled: true,
+            })
+            .returning("id");
+
+        const response = await client
+            .post("/api/v1/admin/customers/merge")
+            .loginAs(admin)
+            .json({ primary_id: Number(primary.id), duplicate_ids: [Number(dup.id)] });
+        response.assertStatus(200);
+
+        const after = await db.from("sales_invoices").where("id", Number(document.id)).first();
+        assert.equal(Number(after.customer_id), Number(primary.id));
     });
 
     test("timeline merges note + status sources", async ({ client, assert }) => {

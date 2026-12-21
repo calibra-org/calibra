@@ -226,9 +226,13 @@ export default class AdminCustomerActionsController {
 
             for (const dup of duplicates) {
                 const snapshot = new CustomerTransformer(dup).toObject();
-                /** Reassign orders + notes + downloads. */
+                /** Reassign orders + sales documents + notes + downloads. */
                 await trx
                     .from("orders")
+                    .where("customer_id", Number(dup.id))
+                    .update({ customer_id: Number(primary.id) });
+                await trx
+                    .from("sales_invoices")
                     .where("customer_id", Number(dup.id))
                     .update({ customer_id: Number(primary.id) });
                 await trx

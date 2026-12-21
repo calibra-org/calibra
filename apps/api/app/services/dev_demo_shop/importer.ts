@@ -454,6 +454,11 @@ async function deleteOrders(trx: TransactionClientContract, orderIds: number[]):
         const ids = orderIds.slice(i, i + 500);
         const lineIds = trx.from("order_line_items").whereIn("order_id", ids).select("id");
         const refundIds = trx.from("order_refunds").whereIn("order_id", ids).select("id");
+        /**
+         * A paid sales document pins its order (its lifecycle CHECK needs `order_id`), so the
+         * documents go first; their lines and events cascade.
+         */
+        await trx.from("sales_invoices").whereIn("order_id", ids).delete();
         await trx.from("order_line_item_taxes").whereIn("line_item_id", lineIds).delete();
         await trx.from("order_refund_line_items").whereIn("refund_id", refundIds).delete();
         await trx.from("order_refund_line_items").whereIn("order_line_item_id", lineIds).delete();

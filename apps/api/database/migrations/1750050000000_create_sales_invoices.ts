@@ -32,7 +32,9 @@ const ORDER_SOURCES_AFTER = "'checkout','admin','api','import','sales_invoice'";
  * - Nullable references use PostgreSQL 15+'s column-list `ON DELETE SET NULL (col)`, which leaves
  *   `tenant_id` alone. The customer reference is `NO ACTION` (not `RESTRICT`): it still refuses
  *   deleting a customer a document names, but is checked at the end of the statement, so a tenant
- *   delete that cascades to both tables in either order succeeds.
+ *   delete that cascades to both tables in either order succeeds. The order reference's SET NULL
+ *   applies only to unpaid documents: a paid one must keep its `order_id` (lifecycle CHECK), so it
+ *   pins its order and an order hard-delete has to remove the document first.
  * - `orders.created_via` accepts `sales_invoice`; `order_coupon_lines` gains `kind` (`coupon` |
  *   `manual`, a document discount is a manual line with no coupon) and `label`.
  *
