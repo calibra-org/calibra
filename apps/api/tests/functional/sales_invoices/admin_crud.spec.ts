@@ -229,6 +229,27 @@ test.group("Admin sales invoices / writes", (group) => {
         assert.equal(errorOf(locked.body()).code, "E_SALES_INVOICE_LOCKED");
     });
 
+    test("a draft written since the editor loaded it refuses the stale save", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const doc = await createDraft(client, owner);
+        const loaded = (await client.get(`${SALES_INVOICES}/${doc.id}`).loginAs(owner)).body().data.updated_at as string;
+        const put = (body: Record<string, unknown>) => client.put(`${SALES_INVOICES}/${doc.id}`).loginAs(owner).json(body);
+
+        const first = await put({ notes_customer: "تحویل عصر", expected_updated_at: loaded });
+        first.assertStatus(200);
+        first.assertAgainstApiSpec();
+
+        const stale = await put({ notes_customer: "تحویل صبح", expected_updated_at: loaded });
+        stale.assertStatus(409);
+        assert.equal(errorOf(stale.body()).code, "E_SALES_INVOICE_VERSION_CONFLICT");
+
+        const fresh = await put({ notes_customer: "تحویل صبح", expected_updated_at: first.body().data.updated_at });
+        fresh.assertStatus(200);
+        assert.equal(fresh.body().data.notes_customer, "تحویل صبح");
+        (await put({ notes_customer: "بدون بررسی" })).assertStatus(200);
+        (await put({ expected_updated_at: "yesterday" })).assertStatus(422);
+    });
+
     test("delete removes drafts only; duplicate copies any document into a new draft", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@invoices.test" });
         const draft = await createDraft(client, owner);

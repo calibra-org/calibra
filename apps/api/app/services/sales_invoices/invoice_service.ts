@@ -667,9 +667,16 @@ export async function createSalesInvoice(
     return { invoice, created: true };
 }
 
+/** Whether the document was written after the `updated_at` a save started from (compared as an instant). */
+function isStaleWrite(invoice: SalesInvoice, expected: string | undefined): boolean {
+    return expected !== undefined && Date.parse(expected) !== invoice.updatedAt?.toMillis();
+}
+
 /**
  * `PUT /admin/sales-invoices/{id}` (§2.2 save rows, §2.4). A draft is overwritten in place with no
  * version and no event (a kind change writes `kind_changed`, and a switch to proforma takes a number).
+ * A draft's version never moves, so an editor that started from one sends `expected_updated_at`, and any
+ * write since then (a colleague's, an AI app's, a send) refuses the save like a stale version does.
  * An open document refuses while a payment is live, refuses a kind change and a stale
  * `expected_version`, and a content change bumps the version with an `updated` event that carries the
  * full snapshot and a change summary. A same-content save writes nothing and answers `changed: false`
@@ -693,6 +700,9 @@ export async function updateSalesInvoice(
     const { paying, settled } = (await paymentStates([invoice])).get(Number(invoice.id))!;
     /** Locked before the content is read, so a paid document answers 409 and never a 422 about its rows. */
     if (settled || invoice.status === "paid" || invoice.status === "cancelled") throw salesInvoiceError("E_SALES_INVOICE_LOCKED");
+    if (isStaleWrite(invoice, payload.expected_updated_at)) {
+        throw salesInvoiceError("E_SALES_INVOICE_VERSION_CONFLICT", { version: invoice.version });
+    }
     const lines = await salesInvoiceLines(Number(invoice.id));
     const settings = await readSalesInvoiceSettings();
     const before = storedContent(invoice, lines);

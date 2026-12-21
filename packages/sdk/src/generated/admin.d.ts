@@ -8720,7 +8720,7 @@ export interface paths {
         get: operations["adminSalesInvoicesShow"];
         /**
          * Save a sales invoice (admin)
-         * @description A draft is overwritten in place. A sent (open) document refuses while a payment is live (`E_SALES_INVOICE_PAYMENT_IN_PROGRESS`), refuses a type change (`E_SALES_INVOICE_KIND_LOCKED`) and a stale `expected_version` (`E_SALES_INVOICE_VERSION_CONFLICT` + `version`); a content change bumps the version and records it in the history. A paid or cancelled document is `E_SALES_INVOICE_LOCKED`. `changed` is `false` when nothing changed (nothing is written). An AI app changes drafts only (403 `E_MCP_DRAFT_ONLY`).
+         * @description A draft is overwritten in place; with `expected_updated_at`, a draft written since then answers `E_SALES_INVOICE_VERSION_CONFLICT`. A sent (open) document refuses while a payment is live (`E_SALES_INVOICE_PAYMENT_IN_PROGRESS`), refuses a type change (`E_SALES_INVOICE_KIND_LOCKED`) and a stale `expected_version` (`E_SALES_INVOICE_VERSION_CONFLICT` + `version`); a content change bumps the version and records it in the history. A paid or cancelled document is `E_SALES_INVOICE_LOCKED`. `changed` is `false` when nothing changed (nothing is written). An AI app changes drafts only (403 `E_MCP_DRAFT_ONLY`).
          */
         put: operations["adminSalesInvoicesUpdate"];
         post?: never;
@@ -16519,6 +16519,11 @@ export interface components {
             notes_internal?: string | null;
             /** @description Update only. A sent document refuses a stale version (409 `E_SALES_INVOICE_VERSION_CONFLICT` + `version`). */
             expected_version?: number;
+            /**
+             * Format: date-time
+             * @description Update only. The `updated_at` the edits started from. A draft keeps version 1, so its editor sends this; a document written since then answers 409 `E_SALES_INVOICE_VERSION_CONFLICT`.
+             */
+            expected_updated_at?: string;
         };
         /**
          * SalesInvoiceBuyer

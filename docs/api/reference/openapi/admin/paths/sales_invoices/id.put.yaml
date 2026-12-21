@@ -1,7 +1,8 @@
 operationId: adminSalesInvoicesUpdate
 summary: Save a sales invoice (admin)
 description: >
-    A draft is overwritten in place. A sent (open) document refuses while a payment is live
+    A draft is overwritten in place; with `expected_updated_at`, a draft written since then answers
+    `E_SALES_INVOICE_VERSION_CONFLICT`. A sent (open) document refuses while a payment is live
     (`E_SALES_INVOICE_PAYMENT_IN_PROGRESS`), refuses a type change (`E_SALES_INVOICE_KIND_LOCKED`) and a
     stale `expected_version` (`E_SALES_INVOICE_VERSION_CONFLICT` + `version`); a content change bumps
     the version and records it in the history. A paid or cancelled document is `E_SALES_INVOICE_LOCKED`.

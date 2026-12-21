@@ -23,3 +23,9 @@ properties:
     notes_customer: { type: [string, "null"], maxLength: 1000 }
     notes_internal: { type: [string, "null"], maxLength: 2000 }
     expected_version: { type: integer, minimum: 1, description: Update only. A sent document refuses a stale version (409 `E_SALES_INVOICE_VERSION_CONFLICT` + `version`). }
+    expected_updated_at:
+        type: string
+        format: date-time
+        description: >
+            Update only. The `updated_at` the edits started from. A draft keeps version 1, so its editor
+            sends this; a document written since then answers 409 `E_SALES_INVOICE_VERSION_CONFLICT`.

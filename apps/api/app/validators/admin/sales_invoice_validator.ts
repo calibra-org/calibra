@@ -139,7 +139,7 @@ export const salesInvoiceCreateValidator = vine.compile(
 );
 
 /**
- * `PUT /admin/sales-invoices/{id}` (`SalesInvoiceWriteRequest` + `expected_version`). A field left
+ * `PUT /admin/sales-invoices/{id}` (`SalesInvoiceWriteRequest` + `expected_version`, `expected_updated_at`). A field left
  * out keeps its stored value; `lines`, when sent, is the whole row list.
  */
 export const salesInvoiceUpdateValidator = vine.compile(
@@ -149,6 +149,11 @@ export const salesInvoiceUpdateValidator = vine.compile(
         ...writeFields(),
         lines: writeFields().lines.optional(),
         expected_version: id().optional(),
+        expected_updated_at: vine
+            .string()
+            .maxLength(40)
+            .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/)
+            .optional(),
     }),
 );
 
