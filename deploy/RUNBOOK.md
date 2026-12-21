@@ -27,6 +27,7 @@ All commands run on the VPS from `/srv/raayti/deploy` (a checkout of this direct
 10. [Rollback](#rollback)
 11. [Backups and restore](#backups-and-restore)
     - [Media object storage](#media-object-storage)
+    - [PDF service](#pdf-service)
     - [Email](#email)
 12. [Secrets rotation](#secrets-rotation)
 13. [Observability and alerting](#observability-and-alerting)
@@ -355,6 +356,9 @@ shop in the path).
 Mail: `mail` is the stack's own send-only MTA (Postfix + OpenDKIM, built on the server from
 `deploy/mail/`). The api, the workers and GlitchTip hand it mail on the internal `mail` network; it
 signs with DKIM and delivers to the recipients' MX servers. See [Email](#email).
+
+PDFs: `gotenberg` (headless Chromium) prints sales invoices for the api, alone with it on the internal
+`pdf` network. See [PDF service](#pdf-service).
 
 Background processes (same image as `api`):
 
@@ -861,6 +865,48 @@ box's RAM. The first release with search on runs `node ace search:reindex` for e
 (state `search.built`); later, `node ace search:reindex --tenant=<slug> [--drop]` rebuilds one shop.
 A shop whose index is missing or incomplete searches Postgres and queues its own rebuild, so a lost
 volume degrades search speed, not results. The index is derived data: it is not backed up.
+
+## PDF service
+
+`gotenberg` turns a sales invoice's HTML into a PDF when somebody opens or downloads one
+(`docs/invoices.md` §8). Only the api calls it, over the internal `pdf` network that holds just the two
+of them: no egress, no published port, not behind Caddy. It stores nothing, so it needs no backup and
+can be restarted at any time.
+
+It is optional by design. Without it invoices, links, payments and SMS work as usual; only the PDF
+answers 503 (`E_PDF_UNAVAILABLE`). `deploy.sh` starts it after the release is live and recorded, so its
+pull (about 700 MB, the first time only) can fail or time out (`PDF_PULL_TIMEOUT`, 600 s) with nothing
+but a warning; the next deploy, or the first command below, tries again.
+
+```sh
+docker compose up -d --wait gotenberg      # start it, or apply a changed config
+docker compose restart gotenberg           # stuck or failing renders
+docker compose logs --since 30m gotenberg  # each line carries the api's request id as the trace
+# the api's view of it (200 = reachable; a green health check does not prove that rendering works)
+docker compose exec api node -e "fetch('http://gotenberg:3000/health').then(r=>console.log(r.status))"
+```
+
+**When PDFs fail.** `raayti_pdf_render_total{result}` on the api's `/metrics` says why: `timeout` (20 s,
+`GOTENBERG_TIMEOUT_MS`), `error` (the service is down or crashed), `busy` (more waiting than the api
+queues), `rejected` (it refused one document: a bug, open the logs), `breaker_open`. After 3 failures in
+a row an api process stops asking for 60 s, so allow a minute after a restart. The Prometheus rule
+`PdfRendersFailing` fires on sustained failures.
+
+**Memory.** The container is capped at 512 MB: a few MB idle, 150 to 450 MB once Chromium has started
+with the first render. Chromium restarts itself every 50 renders. Watch it in the console
+(Infrastructure → Containers) or with `docker stats --no-stream`. Staying near the cap, or a growing
+restart count (`docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' $(docker compose ps -q gotenberg)`),
+means it runs out of memory: restart it, and if it comes back raise `mem_limit` in `compose.yaml` only
+when the box has the RAM.
+
+**Turning it off.** `GOTENBERG_URL=` (empty) in `.env`, then `docker compose up -d api` and
+`docker compose rm -sf gotenberg`. The storefront hides its PDF button.
+
+**Updating the image.** It is pinned by digest in `deploy/compose.yaml` and
+`docker/pdf/docker-compose.gotenberg.yml`; change both, then run the live render test
+(`GOTENBERG_LIVE_URL=… node ace test unit --files tests/unit/sales_invoices/pdf_live.spec.ts`) against
+it. It comes from Docker Hub, through the mirrors bootstrap chose; `GOTENBERG_IMAGE` names a copy in
+an in-country registry.
 
 ## Email
 

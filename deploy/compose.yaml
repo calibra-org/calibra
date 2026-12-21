@@ -21,7 +21,8 @@
 # `mail-egress` is the MTA's own way out (outbound SMTP), shared with nobody. `mcp_internal` is
 # internal-only and holds exactly `api` (alias `api-mcp`) and `mcp`: the MCP server's calls to the api
 # come from its fixed subnet (MCP_SUBNET), which the api checks for grant requests (docs/mcp.md §2.7).
-# Caddy is not on it.
+# Caddy is not on it. `pdf` is internal-only and holds exactly `api` and `gotenberg`: the invoice
+# renderer has no egress and nothing else can ask it for a PDF (docs/invoices.md §8.5).
 
 name: raayti
 
@@ -234,12 +235,17 @@ services:
             # (RUNBOOK.md §MCP server).
             MCP_SERVICE_SECRET: ${MCP_SERVICE_SECRET:-}
             MCP_ASSERTION_KEY: ${MCP_ASSERTION_KEY:-}
+            # Sales-invoice PDFs, rendered on request only, so no background process gets this. Set it
+            # empty in .env to turn PDFs off (RUNBOOK.md §PDF service).
+            GOTENBERG_URL: ${GOTENBERG_URL-http://gotenberg:3000}
+            GOTENBERG_TIMEOUT_MS: ${GOTENBERG_TIMEOUT_MS:-20000}
         # `mcp_internal` under the alias `api-mcp`: the only address the MCP server calls, so its
         # requests arrive from MCP_SUBNET (a grant request from anywhere else is refused).
         networks:
             edge: {}
             data: {}
             mail: {}
+            pdf: {}
             mcp_internal:
                 aliases:
                     - api-mcp
@@ -633,6 +639,45 @@ services:
             - /var/run/docker.sock:/var/run/docker.sock:ro
         networks: [data]
 
+    # Prints sales invoices as PDFs for the api (docs/invoices.md §8): Gotenberg, a headless Chromium
+    # behind HTTP. It only ever sees the files the api uploads: no egress, no JavaScript, nothing but
+    # /tmp loadable. Chromium starts with the first render, so an idle one costs a few MB. Optional: the
+    # api answers 503 E_PDF_UNAVAILABLE without it, so nothing depends on it and deploy.sh starts it
+    # last. Same image and flags as docker/pdf/docker-compose.gotenberg.yml; keep the two in step.
+    gotenberg:
+        image: ${GOTENBERG_IMAGE:-gotenberg/gotenberg:8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996}
+        restart: unless-stopped
+        logging: *logging
+        command:
+            - gotenberg
+            - --api-timeout=30s
+            - --api-disable-health-check-logging=true
+            - --api-disable-download-from=true
+            - --log-format=json
+            - --chromium-restart-after=50
+            - --chromium-max-queue-size=4
+            - --chromium-auto-start=false
+            - --chromium-allow-list=^file:///tmp/.*
+            - --chromium-disable-javascript=true
+            - --libreoffice-disable-routes=true
+            - --webhook-disable=true
+        environment:
+            # The root is read-only: without these Chromium cannot create its crash database and every
+            # render is a 500, while /health stays green.
+            XDG_CONFIG_HOME: /tmp/.config
+            XDG_CACHE_HOME: /tmp/.cache
+        mem_limit: 512m
+        read_only: true
+        tmpfs: ["/tmp:size=256m"]
+        cap_drop: [ALL]
+        security_opt: ["no-new-privileges:true"]
+        networks: [pdf]
+        healthcheck:
+            test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/health"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+
     meilisearch:
         image: ${MEILISEARCH_IMAGE:-getmeili/meilisearch:v1.11}
         profiles: ["search"]
@@ -777,6 +822,9 @@ networks:
         ipam:
             config:
                 - subnet: ${MCP_SUBNET:-10.203.2.0/24}
+    # The api's way to the PDF service: `api` and `gotenberg` only, never Caddy, no egress.
+    pdf:
+        internal: true
 
 volumes:
     postgres_data:

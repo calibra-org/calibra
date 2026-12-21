@@ -43,6 +43,7 @@ image_of() {
         platform | admin | web) echo "$reg/raayti-$1:$tag" ;;
         marketing) t="$(envv RAAYTI_MARKETING_TAG)"; echo "$reg/raayti-marketing:${t:-$tag}" ;;
         mcp) echo "$reg/raayti-mcp:$tag" ;;
+        gotenberg) echo "gotenberg:pinned" ;;
         *) echo "" ;;
     esac
 }
@@ -252,6 +253,21 @@ publish v3
 break_image mcp v3
 deploy v3
 check "a broken MCP server only warns: the release stands" '[ "$RC" = 0 ] && [ "$(runs api)" = "$REG/raayti-api:v3" ] && grep -q "oauth-protected-resource/mcp did not answer" <<<"$OUT"'
+
+say "the PDF service starts after the release and never decides it"
+box pdf
+publish v1
+deploy v1
+check "an image that cannot be pulled only warns: the release stands" '[ "$RC" = 0 ] && [ "$(cat "$BOX/deploy/.release")" = v1 ] && grep -q "the PDF service is not running" <<<"$OUT"'
+echo "gotenberg:pinned" >>"$BOX/state/registry"
+publish v2
+deploy v2
+check "the next release starts it" '[ "$RC" = 0 ] && [ "$(runs gotenberg)" = "gotenberg:pinned" ] && ! grep -q "the PDF service is not running" <<<"$OUT"'
+box pdf-off
+publish v1
+echo "GOTENBERG_URL=" >>"$BOX/deploy/.env"
+deploy v1
+check "GOTENBERG_URL= in .env leaves it out" '[ "$RC" = 0 ] && [ -z "$(runs gotenberg)" ] && ! grep -q "the PDF service is not running" <<<"$OUT"'
 
 say "a failed migration switches nothing"
 box migrate

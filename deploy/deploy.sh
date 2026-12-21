@@ -133,6 +133,15 @@ mail_up() {
     docker compose up -d --wait --wait-timeout 90 mail || log "WARNING: the mail service is not healthy — docker compose logs mail"
 }
 
+# The PDF service (RUNBOOK.md §PDF service) prints invoices and nothing else, and its image is large, so
+# it starts once the release is live and recorded: a slow or failed pull only leaves a warning. Skipped
+# when .env points GOTENBERG_URL elsewhere (or sets it empty: PDFs off).
+pdf_up() {
+    grep -q '^GOTENBERG_URL=' .env && return 0
+    timeout "${PDF_PULL_TIMEOUT:-600}" docker compose up -d --no-deps --wait --wait-timeout 60 gotenberg ||
+        log "WARNING: the PDF service is not running: invoices answer without a PDF (RUNBOOK.md §PDF service)"
+}
+
 # The web-facing services, in rolling order: api first (the others call it), then the panels and
 # shops. Each is stateless behind Caddy's `app-upstream` (dynamic per-container DNS + retries).
 ROLLING_SERVICES="api mcp admin platform web marketing"
@@ -386,6 +395,7 @@ if [ "${1:-}" = "--rollback" ]; then
     echo "$current" >.release.previous
     log "rolled back to $previous (landing: raayti-marketing:$(marketing_tag))"
     mcp_check
+    pdf_up
     landing_gate "$landing_before" "$previous"
     exit 0
 fi
@@ -417,6 +427,7 @@ if [ "$ROLL_FAILED" = 0 ] && health; then
     log "deployed $tag"
     warm
     mcp_check
+    pdf_up
     landing_gate "$landing_before" "$tag"
     [ "$landing_missing" = 0 ] || die "deployed $tag without its landing: the registry has no $(marketing_image "$tag"), so the apex stays on raayti-marketing:$(marketing_tag)"
     docker image prune -f >/dev/null

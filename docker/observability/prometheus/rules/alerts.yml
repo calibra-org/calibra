@@ -83,6 +83,16 @@ groups:
         annotations:
           summary: "Limiter {{ $labels.limiter }} throttling > 10/s"
 
+      # What to do: deploy/RUNBOOK.md §PDF service.
+      - alert: PdfRendersFailing
+        expr: sum(increase(raayti_pdf_render_total{result=~"timeout|error|breaker_open"}[10m])) > 5
+        for: 5m
+        labels:
+          severity: warn
+        annotations:
+          summary: "Sales-invoice PDFs are failing — is the gotenberg container up and within its memory cap?"
+          description: "Failed renders (10m): {{ $value | humanize }}."
+
   # The MCP server and its OAuth authorization server (docs/mcp.md §4.9.6). Counters on the api's
   # /metrics: raayti_mcp_assertion_failures_total{reason}, raayti_mcp_introspection_total{result,reason}
   # (result is "active" or "inactive") and raayti_mcp_grant_revocations_total{reason}, whose reasons
