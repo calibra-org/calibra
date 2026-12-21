@@ -184,3 +184,17 @@ export class StaffRuleException extends DomainException {
         this.meta = meta;
     }
 }
+
+/**
+ * A Raayti Support refusal (`E_TICKET_*`, `E_SUPPORT_*`: ticket closed, stale reply, version
+ * mismatch, attachment type or size, daily ticket limit, …). Same envelope as
+ * {@link CartRuleException}; the factories in `#services/support/ticket_rules` localize the message
+ * from `messages.support.errors.*` and put what the UI needs (`limit`, `latest_message_id`, …) in
+ * `meta`.
+ */
+export class SupportRuleException extends DomainException {
+    constructor(code: string, message: string, status = 422, meta?: Record<string, unknown>) {
+        super(message, { status, code });
+        this.meta = meta;
+    }
+}

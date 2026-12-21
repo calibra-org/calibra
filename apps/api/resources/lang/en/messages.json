@@ -634,5 +634,31 @@
             "simple_layout": "Fixed, uncluttered layout",
             "lightweight": "Light, fast pages"
         }
+    },
+    "support": {
+        "errors": {
+            "not_found": "Ticket not found.",
+            "closed": "This ticket is closed. Start a follow-up instead.",
+            "transition": "This status change isn't allowed.",
+            "stale": "Someone replied while you were writing. Read it before sending.",
+            "version": "This ticket was changed by someone else. Refresh the page.",
+            "limit_member": "You've opened many tickets today. Add to an open ticket instead.",
+            "limit_shop": "This shop has reached today's ticket limit. Add to an open ticket instead.",
+            "body_empty": "Write a message.",
+            "body_too_short": "Describe the problem a little more.",
+            "body_too_long": "The message is too long.",
+            "body_too_many_lines": "The message has too many lines.",
+            "merge_same": "A ticket can't be merged into itself.",
+            "merge_other_shop": "Only tickets of the same shop can be merged.",
+            "merge_closed": "A closed ticket can't be merged.",
+            "csat_not_solved": "Only a solved ticket can be rated.",
+            "csat_window": "The time to rate this ticket has passed.",
+            "impersonated": "Support tickets can't be written while signed in as a shop member.",
+            "attachment_type": "This file type can't be attached.",
+            "attachment_size": "This file is too large.",
+            "attachment_count": "Too many attachments.",
+            "attachment_unknown": "This attachment is no longer available. Upload it again.",
+            "storage_unavailable": "Attachments are unavailable right now."
+        }
     }
 }
