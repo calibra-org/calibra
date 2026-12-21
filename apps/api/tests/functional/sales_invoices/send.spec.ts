@@ -1,7 +1,13 @@
+import limiter from "@adonisjs/limiter/services/main";
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 import { createHash } from "node:crypto";
 
+import { OrderStatus } from "#enums/order_status";
+import { PaymentAttemptStatus } from "#enums/payment_attempt_status";
+import Order from "#models/order";
+import PaymentAttempt from "#models/payment_attempt";
+import PaymentGateway from "#models/payment_gateway";
 import { mockSmsGateway } from "#services/mock_sms/mock_sms_gateway";
 import env from "#start/env";
 import { createShopper } from "#tests/helpers/account";
@@ -44,10 +50,41 @@ async function stored(id: number) {
     return db.from("sales_invoices").where("id", id).firstOrFail();
 }
 
+/** Links an open document to a pending order whose payment attempt still waits for the gateway. */
+async function startPaying(id: number): Promise<PaymentAttempt> {
+    const gateway = await PaymentGateway.findByOrFail("code", "zarinpal");
+    const order = await Order.create({
+        orderNumber: Date.now() % 1_000_000_000,
+        orderKey: `si_${id}_${Date.now()}`,
+        status: OrderStatus.Pending,
+        currency: "IRR",
+        currencyDisplay: "IRT",
+        pricesIncludeTax: true,
+        createdVia: "sales_invoice",
+        paymentGatewayIdSnapshot: gateway.id,
+        paymentMethodCodeSnapshot: gateway.code,
+        paymentMethodTitleSnapshot: gateway.code,
+        itemsTotal: 2_500_000,
+        grandTotal: 2_500_000,
+    });
+    const attempt = new PaymentAttempt();
+    attempt.orderId = order.id;
+    attempt.gatewayId = gateway.id;
+    attempt.gatewayCodeSnapshot = gateway.code;
+    attempt.amountMinor = 2_500_000;
+    attempt.currency = "IRR";
+    attempt.status = PaymentAttemptStatus.AwaitingCallback;
+    attempt.gatewayPayload = {};
+    await attempt.save();
+    await db.from("sales_invoices").where("id", id).update({ order_id: order.id });
+    return attempt;
+}
+
 test.group("Admin sales invoices / send", (group) => {
     group.each.setup(async () => {
         await resetSalesInvoices();
         await resetMessaging();
+        await limiter.clear(["memory"]);
         return () => restoreMessagingDefaults();
     });
 
@@ -156,6 +193,22 @@ test.group("Admin sales invoices / send", (group) => {
         assert.equal(errorOf(late.body()).code, "E_SALES_INVOICE_NOT_SENDABLE");
     });
 
+    test("five sends an hour per document, renew included, then 429", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const doc = await createDraft(client, owner, { buyer: { phone: PHONE } });
+        for (let i = 0; i < 4; i++) {
+            (await client.post(send(doc.id)).loginAs(owner).json({ sms: false })).assertStatus(200);
+        }
+        const renew = () => client.post(`${SALES_INVOICES}/${doc.id}/renew`).loginAs(owner).json({ validity_hours: 24 });
+        (await renew()).assertStatus(200);
+        (await client.post(send(doc.id)).loginAs(owner).json({ sms: true })).assertStatus(429);
+        (await renew()).assertStatus(429);
+        assert.lengthOf(await deliveries({ type: "sales_invoice_sent" }), 0);
+
+        const other = await createDraft(client, owner, { buyer: { phone: PHONE } });
+        (await client.post(send(other.id)).loginAs(owner).json({ sms: false })).assertStatus(200);
+    });
+
     test("no SMS route: the send still opens the document, the SMS is unavailable and the detail warns", async ({
         client,
         assert,
@@ -214,6 +267,7 @@ test.group("Admin sales invoices / renew, rotate, cancel", (group) => {
     group.each.setup(async () => {
         await resetSalesInvoices();
         await resetMessaging();
+        await limiter.clear(["memory"]);
         return () => restoreMessagingDefaults();
     });
 
@@ -281,6 +335,35 @@ test.group("Admin sales invoices / renew, rotate, cancel", (group) => {
         const again = await client.post(`${SALES_INVOICES}/${doc.id}/cancel`).loginAs(owner).json({});
         again.assertStatus(409);
         assert.equal(errorOf(again.body()).code, "E_SALES_INVOICE_LOCKED");
+    });
+
+    test("a live payment refuses resend, renew, rotate and cancel until the attempt ends", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const doc = await createDraft(client, owner, { buyer: { phone: PHONE } });
+        await client.post(send(doc.id)).loginAs(owner).json({ sms: false });
+        const before = await stored(doc.id);
+        const attempt = await startPaying(doc.id);
+
+        const writes = [
+            { path: "send", body: { sms: true } },
+            { path: "renew", body: { validity_hours: 24 } },
+            { path: "rotate-link", body: {} },
+            { path: "cancel", body: {} },
+        ];
+        for (const { path, body } of writes) {
+            const res = await client.post(`${SALES_INVOICES}/${doc.id}/${path}`).loginAs(owner).json(body);
+            res.assertStatus(409);
+            assert.equal(errorOf(res.body()).code, "E_SALES_INVOICE_PAYMENT_IN_PROGRESS", path);
+        }
+        const after = await stored(doc.id);
+        assert.equal(after.status, "open");
+        assert.deepEqual(after.token_hash, before.token_hash);
+        assert.deepEqual(after.expires_at, before.expires_at);
+        assert.lengthOf(await deliveries({ type: "sales_invoice_sent" }), 0);
+
+        attempt.status = PaymentAttemptStatus.Failed;
+        await attempt.save();
+        (await client.post(`${SALES_INVOICES}/${doc.id}/cancel`).loginAs(owner).json({})).assertStatus(200);
     });
 
     test("401 on every write without a session", async ({ client }) => {
