@@ -66,7 +66,6 @@
         "@playwright/test": "catalog:",
         "@raayti/typescript-config": "workspace:*",
         "@tailwindcss/postcss": "catalog:",
-        "@tanstack/react-query-devtools": "catalog:",
         "@types/d3-scale": "catalog:",
         "@types/d3-scale-chromatic": "catalog:",
         "@types/node": "catalog:",

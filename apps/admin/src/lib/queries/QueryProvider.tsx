@@ -9,17 +9,10 @@ import {
     removeOldestQuery,
 } from "@tanstack/react-query-persist-client";
 import { createStore, del, get, set } from "idb-keyval";
-import { lazy, Suspense, useEffect, useState } from "react";
-
-import { useHydrated } from "#/lib/hooks/use-hydrated";
+import { useEffect, useState } from "react";
 
 import { skipUnchangedWrites } from "./persist";
 import { ACCESS_RELOAD_MARKER, queryErrorAction, queryStoreName } from "./query-errors";
-
-const ReactQueryDevtools =
-    process.env.NODE_ENV === "development"
-        ? lazy(() => import("@tanstack/react-query-devtools").then((m) => ({ default: m.ReactQueryDevtools })))
-        : null;
 
 /**
  * 24-hour budget. Anything older than this is discarded on rehydrate, so a tab left open for days
@@ -218,20 +211,7 @@ export function QueryProvider({
     const [client] = useState(buildClient);
     const [persister] = useState(() => buildPersister(accountId, shop));
 
-    const hydrated = useHydrated();
     usePersistedCache(client, persister);
 
-    const devtools =
-        ReactQueryDevtools !== null && hydrated ? (
-            <Suspense fallback={null}>
-                <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
-            </Suspense>
-        ) : null;
-
-    return (
-        <QueryClientProvider client={client}>
-            {children}
-            {devtools}
-        </QueryClientProvider>
-    );
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
