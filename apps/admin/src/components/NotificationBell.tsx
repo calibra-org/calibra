@@ -52,6 +52,11 @@ const ICONS: Record<string, ReactNode> = {
     "ai.connection_revoked": <XCircle />,
     "ai.personal_token_created": <KeyRound />,
     "ai.budget_hit": <AlertTriangle />,
+    "support.replied": <MessageSquare />,
+    "support.awaiting_you": <AlertTriangle />,
+    "support.solved": <CheckCheck />,
+    "support.incident_update": <AlertTriangle />,
+    "support.feature_shipped": <Sparkles />,
 };
 
 /** The glyph for a notification type (a parcel for a type this build does not know yet). */
