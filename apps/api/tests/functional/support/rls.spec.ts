@@ -362,9 +362,13 @@ test.group("Support control-plane seed", () => {
         /** A re-run adds nothing back after an operator deletes a starter macro. */
         const macro = await admin.from("support_macros").where("key", "ask-details").firstOrFail();
         await admin.from("support_macros").where("id", macro.id).delete();
-        const { default: SupportSeeder } = await import("#database/seed_modules/system/support_seeder");
-        await new SupportSeeder(admin).run();
-        assert.isNull(await admin.from("support_macros").where("key", "ask-details").first());
-        await admin.table("support_macros").insert({ ...macro, id: undefined });
+        try {
+            const { default: SupportSeeder } = await import("#database/seed_modules/system/support_seeder");
+            await new SupportSeeder(admin).run();
+            assert.isNull(await admin.from("support_macros").where("key", "ask-details").first());
+        } finally {
+            /** `actions` is a jsonb array: node-pg would send a bare JS array as a Postgres array. */
+            await admin.table("support_macros").insert({ ...macro, id: undefined, actions: JSON.stringify(macro.actions) });
+        }
     });
 });

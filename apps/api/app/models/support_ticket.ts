@@ -1,4 +1,4 @@
-import { hasMany } from "@adonisjs/lucid/orm";
+import { column, hasMany } from "@adonisjs/lucid/orm";
 import type { HasMany } from "@adonisjs/lucid/types/relations";
 
 import { SupportTicketSchema } from "#database/schema";
@@ -23,6 +23,16 @@ export default class SupportTicket extends SupportTicketSchema {
     declare impact: TicketImpact | null;
     declare channel: TicketChannel;
     declare tags: string[];
+
+    /** jsonb: stringified on write (node-pg would send a JS array as a Postgres array literal). */
+    @column({ prepare: (value: unknown) => JSON.stringify(value ?? []) })
+    declare linkedRefs: Array<{ kind: string; id: number }>;
+
+    @column({ prepare: (value: unknown) => JSON.stringify(value ?? {}) })
+    declare context: Record<string, unknown>;
+
+    @column({ prepare: (value: unknown) => JSON.stringify(value ?? {}) })
+    declare fields: Record<string, string>;
 
     @hasMany(() => SupportTicketMessage, { foreignKey: "ticketId" })
     declare messages: HasMany<typeof SupportTicketMessage>;

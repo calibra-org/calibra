@@ -62,6 +62,13 @@ export const CAPABILITY_MIN_ROLE = {
     "ai.manage": "admin",
     /** The AI policy: the kill switch, staff mode, budgets, self-approval, unverified apps, media hosts. */
     "ai.policy": "owner",
+    /**
+     * Raayti Support (`docs/support.md` §2): open tickets, reply, solve, rate, follow incidents, and see
+     * one's own tickets, the ones shared with the shop and the ones one is CC'd on.
+     */
+    "support.use": "staff",
+    /** See and act on every support ticket of the shop, shared or not (owner decision §7.1). */
+    "support.view_all": "admin",
 } as const satisfies Record<string, MemberRole>;
 
 export type Capability = keyof typeof CAPABILITY_MIN_ROLE;

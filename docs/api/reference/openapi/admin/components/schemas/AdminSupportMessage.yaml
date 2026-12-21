@@ -1,0 +1,24 @@
+title: AdminSupportMessage
+type: object
+description: >
+    A public message of a support thread (internal notes are never sent). `body` is light markdown.
+    `via_ai` marks a message written through an AI assistant (MCP). `seen_by` lists the shop members
+    (other than the author) whose read position reached it.
+additionalProperties: false
+required: [id, author_kind, member, agent, mine, body, source, via_ai, attachments, seen_by, created_at]
+properties:
+    id: { type: integer }
+    author_kind: { type: string, enum: [member, operator, system] }
+    member: { anyOf: [{ $ref: "./AdminSupportPerson.yaml" }, { type: "null" }] }
+    agent: { anyOf: [{ $ref: "./AdminSupportAgent.yaml" }, { type: "null" }] }
+    mine: { type: boolean }
+    body: { type: string }
+    source: { type: string }
+    via_ai: { type: boolean }
+    attachments:
+        type: array
+        items: { $ref: "./AdminSupportAttachment.yaml" }
+    seen_by:
+        type: array
+        items: { $ref: "./AdminSupportPerson.yaml" }
+    created_at: { type: [string, "null"], format: date-time }

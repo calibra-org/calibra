@@ -1,0 +1,14 @@
+operationId: adminSupportTicketsTyping
+summary: Typing heartbeat on a support thread (admin)
+description: >
+    Tells the agent the member is typing (lasts 8 seconds).
+tags: [Admin / Support]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+responses:
+    "204": { description: Noted }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

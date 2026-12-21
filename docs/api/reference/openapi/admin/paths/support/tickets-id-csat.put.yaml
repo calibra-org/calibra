@@ -1,0 +1,37 @@
+operationId: adminSupportTicketsCsat
+summary: Rate a solved support ticket (admin)
+description: >
+    «عالی / معمولی / ناراضی» on a solved or closed ticket, changeable for 10 days. The same rating again
+    writes nothing (`meta.changed: false`); `meta.offer_reopen` suggests reopening after «ناراضی».
+tags: [Admin / Support]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                additionalProperties: false
+                required: [score]
+                properties:
+                    score: { type: string, enum: [great, okay, unhappy] }
+                    comment: { type: [string, "null"], maxLength: 2000 }
+responses:
+    "200":
+        description: The ticket.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSupportTicket.yaml" }
+                        meta: { type: object, required: [changed, offer_reopen], properties: { changed: { type: boolean }, offer_reopen: { type: boolean } } }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

@@ -48,6 +48,8 @@ tags:
       description: Merchant content pages (About, Contact, FAQ, policies, landing pages); bodies are designed in the Composer.
     - name: Admin / Posts
       description: Blog posts «نوشته‌ها» — list, create, meta, trash and references, plus the category tree and tags; bodies and titles are written by the draft save.
+    - name: Admin / Support
+      description: Raayti Support «پشتیبانی» — the shop's tickets to Raayti, the start flow (topics, live help, incidents), attachments, ratings, sharing and temporary access.
     - name: Admin / Marketing
       description: Curated deals (deal price, window, cap, per-order limit) and collections (manual or rule product sets).
     - name: Admin / Customers
@@ -1466,6 +1468,73 @@ paths:
             $ref: "./admin/paths/pages/pages-id-references.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/support/meta:
+        get:
+            $ref: "./admin/paths/support/meta.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/support/suggest:
+        get:
+            $ref: "./admin/paths/support/suggest.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/support/deflections:
+        post:
+            $ref: "./admin/paths/support/deflections.post.yaml"
+    /api/v1/admin/support/incidents/{id}/subscribe:
+        post:
+            $ref: "./admin/paths/support/incidents-id-subscribe.post.yaml"
+    /api/v1/admin/support/attachments:
+        post:
+            $ref: "./admin/paths/support/attachments.post.yaml"
+    /api/v1/admin/support/attachments/{attId}:
+        get:
+            $ref: "./admin/paths/support/attachments-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/support/tickets:
+        get:
+            $ref: "./admin/paths/support/tickets.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/support/tickets.post.yaml"
+    /api/v1/admin/support/tickets/counts:
+        get:
+            $ref: "./admin/paths/support/tickets-counts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/support/tickets/{id}:
+        get:
+            $ref: "./admin/paths/support/tickets-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/support/tickets-id.patch.yaml"
+    /api/v1/admin/support/tickets/{id}/messages:
+        post:
+            $ref: "./admin/paths/support/tickets-id-messages.post.yaml"
+    /api/v1/admin/support/tickets/{id}/solve:
+        post:
+            $ref: "./admin/paths/support/tickets-id-solve.post.yaml"
+    /api/v1/admin/support/tickets/{id}/followup:
+        post:
+            $ref: "./admin/paths/support/tickets-id-followup.post.yaml"
+    /api/v1/admin/support/tickets/{id}/escalate:
+        post:
+            $ref: "./admin/paths/support/tickets-id-escalate.post.yaml"
+    /api/v1/admin/support/tickets/{id}/csat:
+        put:
+            $ref: "./admin/paths/support/tickets-id-csat.put.yaml"
+    /api/v1/admin/support/tickets/{id}/read:
+        post:
+            $ref: "./admin/paths/support/tickets-id-read.post.yaml"
+    /api/v1/admin/support/tickets/{id}/typing:
+        post:
+            $ref: "./admin/paths/support/tickets-id-typing.post.yaml"
+    /api/v1/admin/support/tickets/{id}/pending:
+        delete:
+            $ref: "./admin/paths/support/tickets-id-pending.delete.yaml"
     /api/v1/admin/post-comments:
         get:
             $ref: "./admin/paths/posts/post-comments.get.yaml"

@@ -1,0 +1,24 @@
+title: AdminSupportIncident
+type: object
+description: An active platform incident shown as a banner, and whether the caller follows it.
+additionalProperties: false
+required: [id, title, body, status, affected_categories, started_at, updated_at, latest_update, subscribed]
+properties:
+    id: { type: integer }
+    title: { type: string }
+    body: { type: string }
+    status: { type: string }
+    affected_categories: { type: array, items: { type: string } }
+    started_at: { type: string, format: date-time }
+    updated_at: { type: string, format: date-time }
+    latest_update:
+        anyOf:
+            - type: object
+              additionalProperties: false
+              required: [status, body, created_at]
+              properties:
+                  status: { type: string }
+                  body: { type: string }
+                  created_at: { type: string, format: date-time }
+            - { type: "null" }
+    subscribed: { type: boolean }

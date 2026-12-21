@@ -1,0 +1,11 @@
+title: AdminSupportCounts
+type: object
+description: One count per list tab, plus tickets with a reply the caller has not read.
+additionalProperties: false
+required: [open, awaiting_you, solved, all, unread]
+properties:
+    open: { type: integer }
+    awaiting_you: { type: integer }
+    solved: { type: integer }
+    all: { type: integer }
+    unread: { type: integer }

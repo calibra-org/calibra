@@ -1,0 +1,167 @@
+title: AdminSupportTicket
+type: object
+description: >
+    A support thread as the shop sees it: the summary fields plus the topic's answers, the captured
+    context, linked records, the expected reply time, rating, related tickets, participants, public
+    messages and events, the agent typing right now, and what the caller may do (`can`).
+additionalProperties: false
+required:
+    - id
+    - number
+    - subject
+    - status
+    - our_turn
+    - category_key
+    - priority
+    - impact
+    - channel
+    - shared_with_shop
+    - unread
+    - requester
+    - assignee
+    - linked_refs
+    - escalated
+    - last_message_at
+    - awaiting_since
+    - solved_at
+    - created_at
+    - fields
+    - context
+    - refs
+    - expected_reply_at
+    - escalated_at
+    - access_granted_until
+    - closed_at
+    - reopened_count
+    - csat
+    - followup_of
+    - merged_into
+    - followups
+    - incident
+    - participants
+    - messages
+    - events
+    - agent_typing
+    - my_last_read_message_id
+    - can
+properties:
+    id: { type: integer }
+    number: { type: integer, description: "The global ticket number shown as #1234." }
+    subject: { type: string }
+    status:
+        type: string
+        enum: [awaiting_support, in_progress, awaiting_you, solved, closed]
+        description: The shop's label for the ticket's state (the internal status stays in the console).
+    our_turn: { type: boolean, description: "`true` while Raayti owes the next answer." }
+    category_key: { type: string }
+    priority: { type: string, enum: [low, normal, high, urgent] }
+    impact: { type: [string, "null"], enum: [shop_down, feature_broken, workaround, question, null] }
+    channel: { type: string, enum: [dashboard, mcp, console, email] }
+    shared_with_shop: { type: boolean }
+    unread: { type: boolean, description: A public message the caller has not read (participants only). }
+    requester: { anyOf: [{ $ref: "./AdminSupportPerson.yaml" }, { type: "null" }] }
+    assignee: { anyOf: [{ $ref: "./AdminSupportAgent.yaml" }, { type: "null" }] }
+    linked_refs:
+        type: array
+        items:
+            type: object
+            additionalProperties: false
+            required: [kind, id]
+            properties:
+                kind: { type: string, enum: [order, product, customer, payment, domain, page, return] }
+                id: { type: integer }
+    escalated: { type: boolean }
+    last_message_at: { type: [string, "null"], format: date-time }
+    awaiting_since: { type: [string, "null"], format: date-time }
+    solved_at: { type: [string, "null"], format: date-time }
+    created_at: { type: [string, "null"], format: date-time }
+    fields: { type: object, additionalProperties: { type: string } }
+    context: { type: object, additionalProperties: true }
+    refs:
+        type: array
+        items: { $ref: "./AdminSupportResolvedRef.yaml" }
+    expected_reply_at: { type: [string, "null"], format: date-time, description: "When the team's next answer is due, while it is the team's turn." }
+    escalated_at: { type: [string, "null"], format: date-time }
+    access_granted_until: { type: [string, "null"], format: date-time, description: "Temporary panel access for support, while active." }
+    closed_at: { type: [string, "null"], format: date-time }
+    reopened_count: { type: integer }
+    csat:
+        type: object
+        additionalProperties: false
+        required: [face, comment, rated_at, changeable_until]
+        properties:
+            face: { type: [string, "null"], enum: [great, okay, unhappy, null] }
+            comment: { type: [string, "null"] }
+            rated_at: { type: [string, "null"], format: date-time }
+            changeable_until: { type: [string, "null"], format: date-time }
+    followup_of:
+        anyOf:
+            - type: object
+              additionalProperties: false
+              required: [id, number]
+              properties:
+                  id: { type: integer }
+                  number: { type: integer }
+            - { type: "null" }
+    merged_into:
+        anyOf:
+            - type: object
+              additionalProperties: false
+              required: [id, number]
+              properties:
+                  id: { type: integer }
+                  number: { type: integer }
+            - { type: "null" }
+    followups:
+        type: array
+        items:
+            type: object
+            additionalProperties: false
+            required: [id, number]
+            properties:
+                id: { type: integer }
+                number: { type: integer }
+    incident:
+        anyOf:
+            - type: object
+              additionalProperties: false
+              required: [id, title, status]
+              properties:
+                  id: { type: integer }
+                  title: { type: string }
+                  status: { type: string }
+            - { type: "null" }
+    participants:
+        type: array
+        items:
+            type: object
+            additionalProperties: false
+            required: [user_id, name, role, last_read_message_id]
+            properties:
+                user_id: { type: integer }
+                name: { type: [string, "null"] }
+                role: { type: string, enum: [requester, cc] }
+                last_read_message_id: { type: [integer, "null"] }
+    messages:
+        type: array
+        items: { $ref: "./AdminSupportMessage.yaml" }
+    events:
+        type: array
+        items: { $ref: "./AdminSupportEvent.yaml" }
+    agent_typing: { anyOf: [{ $ref: "./AdminSupportAgent.yaml" }, { type: "null" }] }
+    my_last_read_message_id: { type: [integer, "null"] }
+    can:
+        type: object
+        additionalProperties: false
+        required: [reply, solve, escalate, rate, followup, share, cc, grant_access, revoke_access, cancel_until]
+        properties:
+            reply: { type: boolean }
+            solve: { type: boolean }
+            escalate: { type: boolean }
+            rate: { type: boolean }
+            followup: { type: boolean }
+            share: { type: boolean }
+            cc: { type: boolean }
+            grant_access: { type: boolean }
+            revoke_access: { type: boolean }
+            cancel_until: { type: [string, "null"], format: date-time, description: "Until when «لغو ارسال» works." }

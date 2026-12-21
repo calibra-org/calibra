@@ -2,6 +2,7 @@ import logger from "@adonisjs/core/services/logger";
 import mail from "@adonisjs/mail/services/main";
 
 import { ShopCreatedMail, StaffCodeMail, StaffContactNoticeMail, StaffInvitationMail, StaffResetMail } from "#mails/staff_mails";
+import { type SupportMailPayload, SupportTicketMail } from "#mails/support_mails";
 import type { SmsProvider } from "#services/messaging/contracts";
 import { smsProvider } from "#services/messaging/sms_registry";
 import { adminOrigin } from "#services/platform/admin_url";
@@ -11,7 +12,8 @@ import env from "#start/env";
  * One message to a staff account's own address. Staff messages are platform messages: they have no
  * tenant, so they never go through the tenant-scoped messaging outbox (`message_deliveries` is FORCE
  * RLS). SMS goes synchronously through the platform SMS account, mail through the queued mailer.
- * Team invitations and the shop-created notice are mail only.
+ * Team invitations and the shop-created notice are mail only. Raayti Support notices to a member
+ * (`docs/support.md` §5 "Notifications") ride the same two transports.
  */
 export type StaffMessage =
     | { kind: "code"; channel: "sms" | "email"; to: string; code: string; ttlMinutes: number; locale: string }
@@ -37,7 +39,11 @@ export type StaffMessage =
           trialDays: number;
           pendingReview: boolean;
           locale: string;
-      };
+      }
+    /** A Raayti Support text to a member's verified phone (`#services/support/ticket_notifier`). */
+    | { kind: "support_sms"; to: string; text: string }
+    /** A Raayti Support mail to a member (`SupportTicketMail`). */
+    | { kind: "support_mail"; to: string; mail: SupportMailPayload };
 
 type Sink = (message: StaffMessage) => void | Promise<void>;
 
@@ -96,6 +102,11 @@ async function sendSms(to: string, text: string, code?: string): Promise<void> {
 async function sendMail(message: StaffMessage): Promise<void> {
     if (!env.get("MAIL_NOTIFICATIONS_ENABLED")) {
         logger.warn({ kind: message.kind }, "staff mail skipped: MAIL_NOTIFICATIONS_ENABLED is false");
+        return;
+    }
+    if (message.kind === "support_sms") return;
+    if (message.kind === "support_mail") {
+        await mail.sendLater(new SupportTicketMail(message.mail));
         return;
     }
     if (message.kind === "reset") {
@@ -172,6 +183,10 @@ export async function deliverStaffMessage(message: StaffMessage): Promise<void> 
                 ? `شمارهٔ موبایل حساب رایتی شما به ${message.masked} تغییر کرد. اگر کار شما نبوده، با پشتیبانی تماس بگیرید.`
                 : `ایمیل حساب رایتی شما به ${message.masked} تغییر کرد. اگر کار شما نبوده، با پشتیبانی تماس بگیرید.`;
         await sendSms(message.to, text);
+        return;
+    }
+    if (message.kind === "support_sms") {
+        await sendSms(message.to, message.text);
         return;
     }
     await sendMail(message);

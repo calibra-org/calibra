@@ -428,9 +428,16 @@ function routeMap<V>(groups: ReadonlyArray<readonly [V, readonly string[]]>): Re
  * `apps/mcp/tools.manifest.json`), its entries here are stale and `mcp_coverage.spec.ts` fails until
  * they are removed. Each route names the first tool that calls it.
  *
- * Empty since the blog's posts tools shipped (blog WP6): every §5 tool exists.
+ * Raayti Support's v1.5 tools (`docs/support.md` §5): a shop's AI assistant lists, reads, opens and
+ * answers tickets; a body written over MCP is stored with `channel` / `source` `mcp` and marked in
+ * the thread.
  */
-export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap<string>([]);
+export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap<string>([
+    ["support_tickets_list", ["admin.support.index", "admin.support.counts"]],
+    ["support_ticket_get", ["admin.support.show"]],
+    ["support_ticket_create", ["admin.support.meta", "admin.support.store"]],
+    ["support_ticket_reply", ["admin.support.reply"]],
+]);
 
 /** The PUT twin of a PATCH route; MCP writes only through the PATCH one. */
 const PUT_TWIN = "PUT twin of the PATCH route MCP uses";
@@ -442,6 +449,24 @@ const PUT_TWIN = "PUT twin of the PATCH route MCP uses";
  * grants (never-list capability or `mcp: "refuse"`) is never listed (`mcp_coverage.spec.ts`).
  */
 export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = routeMap([
+    [
+        "پیوست، رضایت، دسترسی موقت و حضور ابزار انسانی داشبورد هستند",
+        [
+            "admin.support.upload",
+            "admin.support.download",
+            "admin.support.csat",
+            "admin.support.update",
+            "admin.support.read",
+            "admin.support.cancel",
+            "admin.support.solve",
+            "admin.support.escalate",
+            "admin.support.followup",
+            "admin.support.deflect",
+            "admin.support.suggest",
+            "admin.support.incident_subscribe",
+            "admin.support.typing",
+        ],
+    ],
     ["off the policy forever (§5.11): jobs_get reads export status", ["admin.exports.show"]],
     ["off the policy forever (§5.11): order exports", ["admin.orders.exports.start", "admin.orders.exports.show"]],
     [

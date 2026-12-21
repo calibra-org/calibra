@@ -1,0 +1,8 @@
+title: AdminSupportPerson
+type: object
+description: A shop member as a support thread names them (display name, else `null`).
+additionalProperties: false
+required: [user_id, name]
+properties:
+    user_id: { type: integer }
+    name: { type: [string, "null"] }

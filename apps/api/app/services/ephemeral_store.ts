@@ -77,6 +77,14 @@ export const ephemeralStore = {
         return entry?.value ?? null;
     },
 
+    /** Reads `key` without consuming it (presence heartbeats), or `null` when absent or expired. */
+    async peek(key: string): Promise<string | null> {
+        if (redisBacked()) {
+            return (await redis()).get(key);
+        }
+        return liveEntry(key)?.value ?? null;
+    },
+
     /** Deletes `key`. */
     async forget(key: string): Promise<void> {
         if (redisBacked()) {

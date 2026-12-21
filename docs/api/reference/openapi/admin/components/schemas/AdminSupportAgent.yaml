@@ -1,0 +1,8 @@
+title: AdminSupportAgent
+type: object
+description: A Raayti support agent as the shop sees them, by name only (never an email or id).
+additionalProperties: false
+required: [name, first_name]
+properties:
+    name: { type: [string, "null"] }
+    first_name: { type: [string, "null"] }

@@ -1,3 +1,5 @@
+import { column } from "@adonisjs/lucid/orm";
+
 import { SupportTicketEventSchema } from "#database/schema";
 
 /**
@@ -7,4 +9,14 @@ import { SupportTicketEventSchema } from "#database/schema";
  */
 export default class SupportTicketEvent extends SupportTicketEventSchema {
     static table = "support_ticket_events";
+
+    /** jsonb columns: stringified on write so a scalar or array value round-trips as JSON. */
+    @column({ prepare: (value: unknown) => (value === null || value === undefined ? null : JSON.stringify(value)) })
+    declare fromValue: unknown;
+
+    @column({ prepare: (value: unknown) => (value === null || value === undefined ? null : JSON.stringify(value)) })
+    declare toValue: unknown;
+
+    @column({ prepare: (value: unknown) => JSON.stringify(value ?? {}) })
+    declare payload: Record<string, unknown>;
 }

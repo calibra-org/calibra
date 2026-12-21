@@ -1,0 +1,8 @@
+title: AdminSupportLocalizedName
+type: object
+description: A label in Persian and English.
+additionalProperties: false
+required: [fa, en]
+properties:
+    fa: { type: string }
+    en: { type: string }

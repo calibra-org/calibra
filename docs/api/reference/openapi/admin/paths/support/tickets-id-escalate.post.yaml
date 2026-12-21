@@ -1,0 +1,33 @@
+operationId: adminSupportTicketsEscalate
+summary: Ask for a lead on a support ticket (admin)
+description: >
+    «درخواست سرپرست»: flags the ticket for a lead and raises its priority one step (once per ticket).
+tags: [Admin / Support]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: false
+    content:
+        application/json:
+            schema:
+                type: object
+                additionalProperties: false
+                properties:
+                    reason: { type: string, maxLength: 1000 }
+responses:
+    "200":
+        description: The ticket.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSupportTicket.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

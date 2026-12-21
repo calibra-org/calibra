@@ -469,6 +469,32 @@
         "ai_budget_hit": {
             "title": "AI limit reached",
             "body": "{member} reached today's {metric} limit."
+        },
+        "support": {
+            "replied": {
+                "title": "Support replied to ticket #{number}",
+                "body": "{agent} replied to \"{subject}\"."
+            },
+            "awaiting_you": {
+                "title": "Ticket #{number} is waiting for you",
+                "body": "Support needs your input on \"{subject}\"."
+            },
+            "reminder": {
+                "title": "Reminder: ticket #{number} is waiting for you",
+                "body": "If there's no reply within {days} business days, \"{subject}\" will be marked solved."
+            },
+            "solved": {
+                "title": "Ticket #{number} was solved",
+                "body": "\"{subject}\" was solved. How did we do?"
+            },
+            "incident_update": {
+                "title": "Incident update: {title}",
+                "body": "{status}: {body}"
+            },
+            "feature_shipped": {
+                "title": "A feature you asked for is here",
+                "body": "\"{title}\" is now available in Raayti."
+            }
         }
     },
     "validator": {
@@ -658,7 +684,12 @@
             "attachment_size": "This file is too large.",
             "attachment_count": "Too many attachments.",
             "attachment_unknown": "This attachment is no longer available. Upload it again.",
-            "storage_unavailable": "Attachments are unavailable right now."
+            "storage_unavailable": "Attachments are unavailable right now.",
+            "ref_unknown": "This record wasn't found in the shop.",
+            "cc_invalid": "Only members of this shop can be added.",
+            "not_requester": "Only the person who opened this ticket can change this.",
+            "undo_expired": "It's too late to cancel this ticket.",
+            "incident_not_found": "This incident is over or does not exist."
         }
     }
 }

@@ -61,6 +61,7 @@ await import("./routes/composer.js");
 await import("./routes/storefront_posts.js");
 await import("./routes/admin_pages.js");
 await import("./routes/admin_posts.js");
+await import("./routes/admin_support.js");
 await import("./routes/admin_catalog.js");
 await import("./routes/admin_customers.js");
 await import("./routes/admin_customer_notes.js");

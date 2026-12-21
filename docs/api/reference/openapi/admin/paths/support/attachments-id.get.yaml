@@ -1,0 +1,18 @@
+operationId: adminSupportDownload
+summary: Download a support attachment (admin)
+description: >
+    Streamed through the API with `nosniff` and a sandbox CSP. A pending upload is its uploader's only; a sent one follows its ticket's visibility.
+tags: [Admin / Support]
+
+parameters:
+    - { name: attId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+responses:
+    "200":
+        description: The file.
+        content:
+            application/octet-stream:
+                schema: { type: string, format: binary }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "503": { $ref: "../../../common/components/responses/ServiceUnavailable.yaml" }

@@ -1,0 +1,10 @@
+title: AdminSupportResolvedRef
+type: object
+description: A record linked to a ticket, with its current label (`exists` is `false` once it is gone).
+additionalProperties: false
+required: [kind, id, label, exists]
+properties:
+    kind: { type: string, enum: [order, product, customer, payment, domain, page, return] }
+    id: { type: integer }
+    label: { type: [string, "null"] }
+    exists: { type: boolean }
