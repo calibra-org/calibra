@@ -8848,6 +8848,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sales-invoices/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send or resend a sales invoice (admin)
+         * @description The first send of a draft needs a buyer mobile, rows, a total above zero and no unavailable product row (`E_SALES_INVOICE_PHONE_REQUIRED`, `_EMPTY`, `_TOTAL_ZERO`, `_LINE_UNAVAILABLE` + `lines`). It finds or creates the customer by phone, mints the link, starts the validity window and numbers a direct invoice. An open document is resent (refused once expired with `E_SALES_INVOICE_NOT_SENDABLE`: renew it; refused while a payment is live). With `sms` the link is texted through the shop's SMS route; the link itself and the share texts are in the answer. Limited to 5 an hour per document and 60 an hour per member. Dashboard only.
+         */
+        post: operations["adminSalesInvoicesSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales-invoices/{id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew a sales invoice's validity (admin)
+         * @description A new validity window from now, for an open or expired document; the reminder may come again. The link does not change, so the SMS the customer holds works again; `sms` texts it once more. Refused for a draft (`E_SALES_INVOICE_NOT_OPEN`), a paid or cancelled document (`_LOCKED`) and while a payment is live (`_PAYMENT_IN_PROGRESS`). Shares the send limits. Dashboard only.
+         */
+        post: operations["adminSalesInvoicesRenew"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales-invoices/{id}/rotate-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new link for a sales invoice (admin)
+         * @description For a link that went to the wrong person: a new link replaces it and the old one answers 404 from now on. Nothing is texted. Refused for a draft (`E_SALES_INVOICE_NOT_OPEN`), a paid or cancelled document (`_LOCKED`) and while a payment is live. Dashboard only.
+         */
+        post: operations["adminSalesInvoicesRotateLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales-invoices/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a sales invoice (admin)
+         * @description Withdraws an open document; its link stays and tells the customer «لغو شد». A draft is deleted instead (`E_SALES_INVOICE_NOT_OPEN`); a paid or cancelled document is `_LOCKED`; refused while a payment is live. Dashboard only.
+         */
+        post: operations["adminSalesInvoicesCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales-invoices/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A sales invoice's link and share texts (admin)
+         * @description The payable link again, for «کپی لینک» and the share row. 404 before the first send (a draft has no link); 409 `E_SALES_INVOICE_LINK_UNAVAILABLE` when the stored link can no longer be shown (make a new link; the customer's link keeps working). Never cached. Dashboard only.
+         */
+        get: operations["adminSalesInvoicesLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/sales-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The shop's invoice settings (admin)
+         * @description The editor's defaults, the seller block printed on documents, and whether the shop can text. Every member who sells reads it (`sales_invoices.manage`); owners and admins change it.
+         */
+        get: operations["adminSalesInvoiceSettingsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Change the shop's invoice settings (admin)
+         * @description Partial. Owners and admins only (`settings.manage`). Values equal to the stored ones write nothing, and a PATCH that changes nothing answers `changed: false` with no audit row.
+         */
+        patch: operations["adminSalesInvoiceSettingsUpdate"];
+        trace?: never;
+    };
     "/api/v1/admin/support/meta": {
         parameters: {
             query?: never;
@@ -12511,7 +12671,7 @@ export interface components {
             /** @enum {string} */
             channel: "sms" | "email";
             /** @enum {string} */
-            type: "otp" | "order_placed" | "order_paid" | "order_shipped" | "order_cancelled" | "order_refunded" | "password_reset" | "account_invite" | "owner_new_order" | "email_verification" | "return_requested" | "return_approved" | "return_rejected" | "product_back_in_stock" | "product_price_drop" | "account_welcome";
+            type: "otp" | "order_placed" | "order_paid" | "order_shipped" | "order_cancelled" | "order_refunded" | "password_reset" | "account_invite" | "owner_new_order" | "email_verification" | "return_requested" | "return_approved" | "return_rejected" | "product_back_in_stock" | "product_price_drop" | "account_welcome" | "sales_invoice_sent" | "sales_invoice_reminder";
             /**
              * @description `queued` (waiting or retrying), `sent` (accepted by the provider/SMTP), `delivered` (provider delivery report), `failed` (permanent error or retries exhausted), `suppressed` (deliberately not sent — rate limit, mail disabled).
              * @enum {string}
@@ -14680,10 +14840,10 @@ export interface components {
             /** @enum {string} */
             kind: "product" | "category" | "brand" | "collection" | "banner" | "page" | "post" | "post_category" | "design" | "branding" | "order";
             /**
-             * @description `featured` / `gallery` / `variation` / `download` / `description` for products; `image` for categories, brands and collections; `og_image` or `content_*` for pages; `cover`, `og_image` or `content_*` for blog posts; `cover` for blog categories; `design_draft` / `design_published` for the design and its banners; `logo` / `favicon`; `document`.
+             * @description `featured` / `gallery` / `variation` / `download` / `description` for products; `image` for categories, brands and collections; `og_image` or `content_*` for pages; `cover`, `og_image` or `content_*` for blog posts; `cover` for blog categories; `design_draft` / `design_published` for the design and its banners; `logo` / `favicon`, and `invoice_stamp` / `invoice_signature` (the sales invoices' stamp and signature), for branding; `document`.
              * @enum {string}
              */
-            role: "featured" | "gallery" | "variation" | "download" | "description" | "image" | "cover" | "og_image" | "content_draft" | "content_published" | "content_scheduled" | "design_draft" | "design_published" | "logo" | "favicon" | "document";
+            role: "featured" | "gallery" | "variation" | "download" | "description" | "image" | "cover" | "og_image" | "content_draft" | "content_published" | "content_scheduled" | "design_draft" | "design_published" | "logo" | "favicon" | "invoice_stamp" | "invoice_signature" | "document";
             id: number | null;
             /** @description The record's name (the order number for orders); `null` when it has none. */
             label: string | null;
@@ -16403,7 +16563,7 @@ export interface components {
         };
         /**
          * SalesInvoiceWarning
-         * @description Something the member should know before sending. Per row (`line` = position): `out_of_stock`, `insufficient_stock`, `product_deleted`, `variation_deleted`, `unpublished`, `price_changed` (with `current_price`). For the document: `no_gateway` (no online payment gateway is enabled).
+         * @description Something the member should know before sending. Per row (`line` = position): `out_of_stock`, `insufficient_stock`, `product_deleted`, `variation_deleted`, `unpublished`, `price_changed` (with `current_price`). For the document: `no_gateway` (no online payment gateway is enabled) and `sms_unavailable` (the shop cannot text: no SMS account of its own and none on the platform; only on a draft or open document).
          */
         SalesInvoiceWarning: {
             /** @enum {string} */
@@ -16428,6 +16588,42 @@ export interface components {
             status: string;
             reason: string | null;
             gateway_code: string | null;
+        };
+        /**
+         * SalesInvoiceLastSms
+         * @description The document's latest SMS (the link or the reminder) from the messaging ledger, for the delivery status «در صف → ارسال شد → تحویل شد / ناموفق». The recipient is masked.
+         */
+        SalesInvoiceLastSms: {
+            id: number;
+            /** @enum {string} */
+            type: "sales_invoice_sent" | "sales_invoice_reminder";
+            /** @enum {string} */
+            status: "queued" | "sent" | "delivered" | "failed" | "suppressed";
+            /** @example 0912****567 */
+            recipient: string;
+            error_code: string | null;
+            /** Format: date-time */
+            scheduled_for: string | null;
+            /** Format: date-time */
+            sent_at: string | null;
+            /** Format: date-time */
+            delivered_at: string | null;
+            /** Format: date-time */
+            failed_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /**
+         * SalesInvoiceSmsPreview
+         * @description The link SMS as it would go out now (`docs/invoices.md` §6.4), for the send sheet's preview and part count. The link is a placeholder of the real length (the real link is never part of a document read); `exact` is false when the number is a stand-in too (a direct invoice is numbered at its first send). The deadline is the current window's end, or for a draft now plus `validity_hours`.
+         */
+        SalesInvoiceSmsPreview: {
+            text: string;
+            exact: boolean;
+            /** @enum {string} */
+            encoding: "gsm7" | "ucs2";
+            characters: number;
+            parts: number;
         };
         /**
          * SalesInvoice
@@ -16495,6 +16691,8 @@ export interface components {
             /** Format: date-time */
             last_sent_at: string | null;
             cancel_reason: string | null;
+            last_sms: components["schemas"]["SalesInvoiceLastSms"] | null;
+            sms_preview: components["schemas"]["SalesInvoiceSmsPreview"] | null;
         };
         /**
          * SalesInvoiceCounts
@@ -16589,6 +16787,153 @@ export interface components {
             prices_include_tax: boolean;
             notes_customer: string | null;
             totals: components["schemas"]["SalesInvoiceTotals"];
+        };
+        /**
+         * SalesInvoiceSendRequest
+         * @description Send (or resend) a document. `sms` texts the link; `phone` replaces the recipient (any Iranian mobile form, Persian digits too; default the buyer's mobile) and becomes the document's SMS recipient, which the reminder uses as well. `validity_hours` counts on a first send only. `save_buyer_profile` (default true) writes the buyer's legal ids onto the customer on a first send.
+         */
+        SalesInvoiceSendRequest: {
+            sms: boolean;
+            phone?: string | null;
+            validity_hours?: number;
+            save_buyer_profile?: boolean;
+        };
+        /**
+         * SalesInvoiceSmsText
+         * @description An SMS exactly as it goes out, with what it costs. Persian text is UCS-2: one part holds 70 characters and each part of a joined message 67; plain ASCII is GSM-7 (160 and 153).
+         */
+        SalesInvoiceSmsText: {
+            text: string;
+            /** @enum {string} */
+            encoding: "gsm7" | "ucs2";
+            /** @description Characters as the gateway counts them (UTF-16 code units for UCS-2). */
+            characters: number;
+            parts: number;
+        };
+        /**
+         * SalesInvoiceShareTexts
+         * @description What the share row sends (`docs/invoices.md` §9.2), built by the API so every client says the same: `message` (greeting, document, amount, deadline and link) for copy and the system share sheet, the link SMS with its part count, and deep links. `whatsapp_url` targets the buyer's mobile; `telegram_url` is Telegram's share page. Bale publishes no web share URL: its button copies `message` and opens Bale.
+         */
+        SalesInvoiceShareTexts: {
+            message: string;
+            sms: components["schemas"]["SalesInvoiceSmsText"];
+            /** Format: uri */
+            whatsapp_url: string;
+            /** Format: uri */
+            telegram_url: string;
+        };
+        /**
+         * SalesInvoiceLink
+         * @description The document's payable link `<storefront origin>/i/<token>` (`docs/invoices.md` §2.5) with its share texts. A credential: it is answered only by the dashboard-only send, renew, rotate and link routes, never by a document read.
+         */
+        SalesInvoiceLink: {
+            /** Format: uri */
+            url: string;
+            /** Format: date-time */
+            expires_at: string | null;
+            share: components["schemas"]["SalesInvoiceShareTexts"];
+        };
+        /**
+         * SalesInvoiceSmsResult
+         * @description What happened to the link SMS of a send or renew: the queued delivery (`status` is its ledger status, `suppressed` when the recipient's hourly cap was hit), or why none went out: `skipped` (`not_requested`, `duplicate`, `no_recipient`) or `unavailable` (`no_sms_route`: the shop has no SMS account and the platform has none either).
+         */
+        SalesInvoiceSmsResult: {
+            /** @enum {string} */
+            status: "queued" | "sent" | "delivered" | "failed" | "suppressed";
+            delivery_id: number;
+        } | {
+            /** @enum {string} */
+            status: "skipped";
+            /** @enum {string} */
+            reason: "not_requested" | "duplicate" | "no_recipient";
+        } | {
+            /** @enum {string} */
+            status: "unavailable";
+            /** @enum {string} */
+            reason: "no_sms_route";
+        };
+        /**
+         * SalesInvoiceSendResult
+         * @description The answer of send, renew and rotate-link: the document, its link (`null` when the stored link no longer decrypts and no SMS was asked for; make a new link), and the SMS outcome.
+         */
+        SalesInvoiceSendResult: {
+            data: components["schemas"]["SalesInvoice"];
+            link: components["schemas"]["SalesInvoiceLink"] | null;
+            sms: components["schemas"]["SalesInvoiceSmsResult"];
+        };
+        /**
+         * SalesInvoiceRenewRequest
+         * @description A new validity window from now (an expired document included). The link stays the same; `sms` texts it again to the document's SMS recipient (else the buyer's mobile).
+         */
+        SalesInvoiceRenewRequest: {
+            validity_hours: number;
+            sms?: boolean;
+        };
+        /**
+         * SalesInvoiceCancelRequest
+         * @description Withdraw an open document. The reason is kept for the team; the customer's link says «لغو شد».
+         */
+        SalesInvoiceCancelRequest: {
+            reason?: string | null;
+        };
+        /**
+         * SalesInvoiceSeller
+         * @description The seller block of the invoice settings (`docs/invoices.md` §6.6), printed on every document; every field optional. Codes are stored with Latin digits. `stamp` and `signature` are media library images.
+         */
+        SalesInvoiceSeller: {
+            name: string | null;
+            /** @description شناسهٔ ملی (11 digits). */
+            national_id: string | null;
+            /** @description کد اقتصادی. */
+            economic_code: string | null;
+            /** @description شمارهٔ ثبت. */
+            registration_number: string | null;
+            /** @description کد پستی (10 digits). */
+            postal_code: string | null;
+            address: string | null;
+            phone: string | null;
+            /** @description The document footer (terms, warranty, returns). */
+            footer_note: string | null;
+            show_logo: boolean;
+            stamp: components["schemas"]["AdminBrandingMedia"] | null;
+            signature: components["schemas"]["AdminBrandingMedia"] | null;
+        };
+        /**
+         * SalesInvoiceSettings
+         * @description The shop's invoice settings «فاکتور»: the editor's defaults (validity in hours, the VAT rate in basis points, whether VAT is on and prices include it, the SMS reminder), the seller block, and whether the shop can text at all (`sms_available`; the send sheet disables «ارسال پیامک» otherwise).
+         */
+        SalesInvoiceSettings: {
+            validity_hours: number;
+            tax_rate_bp: number;
+            tax_enabled: boolean;
+            prices_include_tax: boolean;
+            reminder_enabled: boolean;
+            seller: components["schemas"]["SalesInvoiceSeller"];
+            sms_available: boolean;
+        };
+        /**
+         * SalesInvoiceSettingsUpdate
+         * @description A partial update of the invoice settings: a field left out keeps its value; `null` or an empty string clears a seller field. Digit fields accept Persian digits; a value of the wrong shape is `E_SALES_INVOICE_SETTINGS_INVALID` with `field`, and a stamp or signature that is not an image of the shop's media library is `E_MEDIA_NOT_FOUND`.
+         */
+        SalesInvoiceSettingsUpdate: {
+            validity_hours?: number;
+            tax_rate_bp?: number;
+            tax_enabled?: boolean;
+            prices_include_tax?: boolean;
+            reminder_enabled?: boolean;
+            seller?: {
+                name?: string | null;
+                national_id?: string | null;
+                economic_code?: string | null;
+                registration_number?: string | null;
+                postal_code?: string | null;
+                address?: string | null;
+                phone?: string | null;
+                footer_note?: string | null;
+                show_logo?: boolean;
+                stamp_media_id?: number | null;
+                signature_media_id?: number | null;
+            };
         };
         /**
          * AdminSupportLocalizedName
@@ -31320,6 +31665,235 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    adminSalesInvoicesSend: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesInvoiceSendRequest"];
+            };
+        };
+        responses: {
+            /** @description The sent document, its link and the SMS outcome. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesInvoiceSendResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSalesInvoicesRenew: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesInvoiceRenewRequest"];
+            };
+        };
+        responses: {
+            /** @description The renewed document, its link and the SMS outcome. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesInvoiceSendResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSalesInvoicesRotateLink: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document and its new link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesInvoiceSendResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSalesInvoicesCancel: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SalesInvoiceCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description The cancelled document. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSalesInvoicesLink: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoiceLink"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    adminSalesInvoiceSettingsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoiceSettings"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminSalesInvoiceSettingsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesInvoiceSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description The settings after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesInvoiceSettings"];
+                        changed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     adminSupportMeta: {
