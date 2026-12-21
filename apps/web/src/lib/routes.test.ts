@@ -12,9 +12,11 @@ const APP = fileURLToPath(new URL("../app/", import.meta.url));
 
 /**
  * Folders the proxy serves under another public path: the post preview's public `/blog/_preview/{id}`
- * renders from `/blog/preview/[id]` (`BLOG_PREVIEW_FOLDER`; a `%5Fpreview/[id]` folder breaks the build).
+ * renders from `/blog/preview/[id]` (`BLOG_PREVIEW_FOLDER`; a `%5Fpreview/[id]` folder breaks the build),
+ * and a sales invoice's `/i/{token}` from the fixed `/i` with the token in the query
+ * (`lib/sales-invoice/request.ts`).
  */
-const PROXY_ALIASES: Record<string, string> = { "/blog/preview/[id]": "/blog/_preview/[id]" };
+const PROXY_ALIASES: Record<string, string> = { "/blog/preview/[id]": "/blog/_preview/[id]", "/i": "/i/[token]" };
 
 /**
  * A tree's pages, as public URL templates: route groups dropped, catch-alls (`[...rest]`, the 404s)

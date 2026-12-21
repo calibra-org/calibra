@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { saveAddress } from "#/actions/account";
+import type { ActionResult } from "#/actions/result";
 import {
     ADDRESS_FIELD_ORDER,
     type AddressDraft,
@@ -12,22 +12,22 @@ import {
     validateAddressDraft,
     validateAddressField,
 } from "#/lib/address";
-import type { CustomerAddress } from "#/lib/data";
 import { useActionRunner } from "#/lib/use-action";
 
 /**
- * Add / edit one address-book entry, template-agnostic (the presentation is each template's
+ * Add / edit one address, template-agnostic (the presentation is each template's
  * sheet): the draft, validation on blur and on save (the first problem is focused through
  * `${idPrefix}-${field}`), the API's own field errors mapped back onto the fields (already in the
- * shopper's language), and anything else as `problem`. `save()` resolves to the saved address, or
- * `null` when nothing was saved.
+ * shopper's language), and anything else as `problem`. `persist` is
+ * where the draft goes (the address book, a sales invoice). `save()` resolves to what it answered, as
+ * `{ saved }`, or `null` when nothing was saved.
  */
-export function useAddressForm({
-    addressId,
+export function useAddressForm<T>({
+    persist,
     initial,
     idPrefix,
 }: {
-    addressId: string | null;
+    persist: (draft: AddressDraft) => Promise<ActionResult<T>>;
     initial: AddressDraft;
     idPrefix: string;
 }) {
@@ -49,7 +49,7 @@ export function useAddressForm({
     };
 
     const save = () =>
-        new Promise<CustomerAddress | null>((resolve) => {
+        new Promise<{ saved: T } | null>((resolve) => {
             setProblem(null);
             const found = validateAddressDraft(draft);
             setErrors(found);
@@ -61,9 +61,9 @@ export function useAddressForm({
                 return;
             }
             startTransition(async () => {
-                const result = await run(() => saveAddress({ id: addressId, draft }));
+                const result = await run(() => persist(draft));
                 if (result.ok) {
-                    resolve(result.data);
+                    resolve({ saved: result.data });
                     return;
                 }
                 const field = addressFieldFor(result.field);

@@ -717,19 +717,19 @@ Built for a person holding a phone. Focus order follows the conversation: who �
 - The bazaar page is a cached `(focus)` frame with a **`LiveHole`** (`lib/live-hole.tsx`) whose fallback has the page's final geometry. `searchParams.t` is read only inside the hole, and nothing is `'use cache'`. The default template renders it dynamically.
 - English UI lives at `/en/i/<token>`; the document itself is always Persian (an English document is a later item).
 - Response headers come from `proxy.ts` for `/i` and `/i/*`: `Cache-Control: private, no-store`, `X-Robots-Tag: noindex, nofollow`, **`Referrer-Policy: no-referrer`** (the redirect to the PSP must not carry the token in `Referer`).
-- **Neutral metadata.** Messengers fetch the link to build a preview, and `noindex` does not stop previews. The page title and OG tags carry no buyer name and no amount: title «{shop} · پیش‌فاکتور» (or «فاکتور»), description «برای مشاهده و پرداخت باز کنید», and the shop logo as the OG image.
-- `robots.txt` (`app/internal/seo/[tenant]/robots`) adds `Disallow: /i`. The path is never in the sitemap.
+- **Neutral metadata.** Messengers fetch the link to build a preview, and `noindex` does not stop previews. The page title and OG tags carry no buyer name, number or amount: title «{shop} · فاکتور» for every link, description «برای مشاهده و پرداخت باز کنید», and the shop logo as the OG image. The title does not name the kind, because that would need a read by token and the head belongs to the cached shell.
+- `robots.txt` (`app/internal/seo/[tenant]/robots`) adds `Disallow: /i/` (robots rules are prefixes, so `/i` would also block every path that starts with an i). The path is never in the sitemap.
 - **No analytics on `/i`:** the audience beacon skips it, and `/api/visit` drops it, so the token never reaches `analytics_events`. The document's own view beacon (§5.3) is separate.
 
 ### 7.2 What it shows (mobile first, shop branding, light only)
 
 - Shop logo and name, and «پیش‌فاکتور شمارهٔ ۱۰۲۴» with a state chip. The issue date and «معتبر تا ۲۵ آذر، ساعت ۱۸:۰۰» with a client-side countdown started from the API's `server_time` (the server never reads the clock).
 - **Buyer:** name, masked mobile, address when there is one.
-- **Items:** cards on phones (name, «۲ × ۱۵۰٬۰۰۰ تومان», discount, tax, total) and a table from `md`. A custom row looks identical to a product row; a product row links to its product page (`ShopLink`) only while the product is published.
+- **Items:** cards on phones (name, «۲ × ۱۵۰٬۰۰۰ تومان», discount, tax, and «مبلغ»: the row's `net`, since the public line has no total and the page adds nothing up) and a table from `md`. A custom row looks identical to a product row; a product row links to its product page (`ShopLink`) only while the product is published.
 - **Totals** (the API's rows, never re-added): جمع، تخفیف، مالیات، هزینهٔ ارسال، **مبلغ قابل پرداخت**.
 - The shop's note, then the seller block (legal fields, address, phone).
 - **Payment:** the gateways as radio cards with `ProviderLogo` (one gateway is preselected and shown as a line). A sticky bottom bar «پرداخت ۵۴۹٬۱۶۷ تومان».
-- «دانلود PDF» (hidden when `pdf_available` is false). «تماس با فروشگاه» is a `tel:` link.
+- «دانلود PDF» (hidden when `pdf_available` is false) goes through `/api/invoice/<token>/pdf`, which streams the API's file; a failed render returns to the page with `?pdf=failed` and a notice. «تماس با فروشگاه» is a `tel:` link.
 
 ### 7.3 States
 
@@ -737,7 +737,7 @@ Built for a person holding a phone. Focus order follows the conversation: who �
 | --- | --- |
 | Open | Everything above; pay enabled. |
 | Address needed | An «نشانی تحویل» step above the gateways using the template's `AddressEditor` / `address-form`. Pay stays disabled with «ابتدا نشانی را وارد کنید» until it is saved (`POST /address`, which returns the same version, so the pay click that follows is not refused as changed). |
-| Paying elsewhere (`E_SALES_INVOICE_PAYMENT_PENDING`) | `Notice` «پرداخت قبلی شما در حال بررسی است؛ چند دقیقه دیگر دوباره سر بزنید». The page polls every 10 s for 2 minutes. |
+| Paying elsewhere (`E_SALES_INVOICE_PAYMENT_PENDING`) | `Notice` «پرداخت قبلی شما در حال بررسی است؛ چند دقیقه دیگر دوباره سر بزنید». The page polls every 10 s for 2 minutes. The tab that started the payment (remembered in `sessionStorage`) gets «ادامهٔ پرداخت» instead of a dead end: it sends the same idempotency key, and the API answers the same redirect. |
 | Expired | Items and totals stay readable. Pay is replaced by «مهلت پرداخت این پیش‌فاکتور به پایان رسیده است. برای تمدید با فروشگاه تماس بگیرید.» with the shop phone (`tel:`). |
 | Changed (`E_SALES_INVOICE_CHANGED`) | Reload with `Notice` «فروشگاه این فاکتور را به‌روز کرد. لطفاً مبلغ جدید را بررسی کنید.» |
 | Unavailable (`line.issue = unavailable`, or a `stock_blocked` pay outcome) | The row gets a «ناموجود» tag. Pay is disabled with ««{name}» در حال حاضر موجود نیست. با فروشگاه تماس بگیرید تا فاکتور را به‌روز کند.» No stock numbers, ever. The same text covers a sold-out product and a product the shop removed. |

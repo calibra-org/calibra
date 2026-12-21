@@ -205,6 +205,23 @@ export function clientIpOf(headers: { get(name: string): string | null }): strin
 }
 
 /**
+ * What an API call made for a shopper says about them, so the API's per-IP limits count the person and
+ * not this server: {@link clientIpOf} as `X-Forwarded-For`, and, when asked, the browser's own
+ * `User-Agent` (the sales-invoice view beacon, which the API ignores for link-preview fetchers).
+ */
+export function clientHeaders(
+    headers: { get(name: string): string | null },
+    options: { userAgent?: boolean } = {},
+): Record<string, string> {
+    const out: Record<string, string> = {};
+    const ip = clientIpOf(headers);
+    if (ip) out["x-forwarded-for"] = ip;
+    const agent = options.userAgent ? headers.get("user-agent")?.slice(0, 1024) : null;
+    if (agent) out["user-agent"] = agent;
+    return out;
+}
+
+/**
  * Reads a request body up to `limit` bytes, giving up (and cancelling the stream) the moment it
  * goes past: a chunked upload with no `content-length` is never buffered whole. `null` = too large.
  */

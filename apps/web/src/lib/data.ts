@@ -104,6 +104,7 @@ export type Wishlist = Schemas["Wishlist"];
 export type WishlistItem = Schemas["WishlistItem"];
 export type RecentlyViewedProduct = Schemas["RecentlyViewedProduct"];
 export type ProductAlert = Schemas["ProductAlert"];
+export type PublicSalesInvoice = Schemas["PublicSalesInvoice"];
 export type { ProductListPage, ProductListQuery };
 
 /**
@@ -690,6 +691,24 @@ export const getPageVersion = cache(async (id: number, versionId: number): Promi
 export const getPublishedPage = cache(async (id: number): Promise<StorefrontPagePayload | null> => {
     const { tenant, locale } = await requireScope();
     return publishedPage(tenant, locale, id);
+});
+
+/**
+ * A sales invoice by the token of its payable link, or `null` when the link is unknown, replaced or
+ * malformed (one 404 for all, so a guess learns nothing). Read at request time and never cached: it is
+ * personal, addressed by a secret, and its state changes under the customer. Forwards the shopper's IP,
+ * which the API's guess limit counts. An outage or a spent limit throws (the route's error boundary).
+ */
+export const getSalesInvoice = cache(async (token: string | null): Promise<PublicSalesInvoice | null> => {
+    if (!token) return null;
+    try {
+        const api = await apiServer({ client: "ip" });
+        const { data } = await api.storefront.GET("/api/v1/storefront/sales-invoices/{token}", { params: { path: { token } } });
+        return data?.data ?? null;
+    } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+    }
 });
 
 /** The shop's primary origin for absolute canonical URLs, or `null` when unreadable (canonicals are then left out). */

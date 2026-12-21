@@ -37,6 +37,7 @@ import {
 } from "#/lib/content-page/proxy-pages";
 import { seoRoute } from "#/lib/content-page/seo-paths";
 import { routing } from "#/lib/i18n/routing";
+import { SALES_INVOICE_HEADERS, salesInvoiceRequest } from "#/lib/sales-invoice/request";
 import {
     allowedTemplates,
     previewRequest,
@@ -280,6 +281,10 @@ export default async function proxy(request: NextRequest) {
     const allowed = scoped && draftRenders.allow(token!, Date.now());
     if (draft && !allowed) request.cookies.delete(DRAFT_MODE_COOKIE);
     const response = withComposerHeaders(await route(request, editor), editor);
+    /** A payable link is a secret: every answer on it, redirects and state pages included, says so. */
+    if (salesInvoiceRequest(request.url, routing) !== null) {
+        for (const [name, value] of Object.entries(SALES_INVOICE_HEADERS)) response.headers.set(name, value);
+    }
     if (draft && !scoped) response.cookies.delete(DRAFT_MODE_COOKIE);
     return response;
 }
@@ -376,7 +381,9 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
      */
     const contentPath =
         post === null ? internalPagePath(page, RESERVED_NOT_FOUND_SEGMENT) : internalPostPath(post, RESERVED_NOT_FOUND_SEGMENT);
-    const pageTarget = contentPath === null ? null : withPathname(request.url, contentPath);
+    /** A payable link `/i/<token>` renders the fixed `/{locale}/i` with the token in the query, never as a segment. */
+    const invoice = salesInvoiceRequest(request.url, routing);
+    const pageTarget = invoice?.target ?? (contentPath === null ? null : withPathname(request.url, contentPath));
     /** A draft preview is never cached nor indexed, whoever opens it. */
     const preview = post?.kind === "rewrite" && post.preview;
 
@@ -419,9 +426,9 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
          * next-intl's hreflang `Link` header always offers every locale. A content page or blog URL
          * leaves it out: its metadata alternates name `en` only when that language exists (a
          * Persian-only post's English URL is canonical to the Persian one), and the header must not
-         * contradict them.
+         * contradict them. A payable link is never offered to a crawler at all.
          */
-        const link = contentPath === null ? intl.headers.get("link") : null;
+        const link = contentPath === null && invoice === null ? intl.headers.get("link") : null;
         if (link !== null) response.headers.set("link", link);
         for (const cookie of intl.cookies.getAll()) response.cookies.set(cookie);
         if (preview) {
@@ -478,5 +485,8 @@ export const config = {
         "/:locale/blog/:path*",
         "/pages/:path*",
         "/:locale/pages/:path*",
+        /** Payable links, malformed ones that look like a file included: each must resolve a shop and answer its 404. */
+        "/i/:path*",
+        "/:locale/i/:path*",
     ],
 };

@@ -48,6 +48,25 @@ describe("apiError", () => {
 describe("errorMessageFor", () => {
     const info = (over: Partial<ReturnType<typeof apiError>>) => ({ ...apiError(null), ...over });
 
+    it("maps every refusal of a sales invoice's link to its own sentence, in both languages", () => {
+        const codes = [
+            "NOT_FOUND",
+            "PAID",
+            "NOT_PAYABLE",
+            "EXPIRED",
+            "CHANGED",
+            "ADDRESS_REQUIRED",
+            "ADDRESS_LOCKED",
+            "PAYMENT_PENDING",
+        ];
+        const keys = codes.map((code) => errorMessageFor(info({ status: 409, code: `E_SALES_INVOICE_${code}` }), "payment").key);
+        assert.equal(new Set(keys).size, codes.length);
+        for (const key of keys) {
+            assert.match(key, /^salesInvoice/);
+            assert.ok(MESSAGES.fa.errors[key] && MESSAGES.en.errors[key], key);
+        }
+    });
+
     it("maps stock refusals, with the available count", () => {
         assert.deepEqual(errorMessageFor(info({ status: 422, code: "E_INSUFFICIENT_STOCK", meta: { available: 2 } }), "cart"), {
             key: "insufficientStock",

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
 import { saveAddress } from "#/actions/account";
+import type { ActionResult } from "#/actions/result";
 import { AddressFields } from "#/components/address/address-fields";
 import { Button } from "#/components/ui/button";
 import { Notice } from "#/components/ui/misc";
@@ -20,30 +21,58 @@ import {
 import type { CustomerAddress, Region } from "#/lib/data";
 import { useActionRunner } from "#/lib/use-action";
 
-/**
- * Add / edit an address in a sheet (bottom sheet on phones, centered dialog on desktop). Validates
- * in place (10-digit postal code, mobile number, required fields), focuses the first problem, maps
- * the API's own field errors (already in the shopper's language) back onto the fields, and hands
- * the saved address to `onSaved` — checkout selects it straight away.
- */
+interface AddressSheetProps {
+    open: boolean;
+    onClose: () => void;
+    initial: AddressDraft;
+    regions: Region[];
+    owner?: { firstName: string; lastName: string; phone: string } | null;
+    showDefault?: boolean;
+}
+
+/** Add / edit an address-book entry in {@link AddressSheet}; checkout selects the saved one straight away. */
 export function AddressEditor({
+    addressId,
+    onSaved,
+    ...sheet
+}: AddressSheetProps & { addressId: string | null; onSaved?: (address: CustomerAddress) => void }) {
+    const t = useTranslations("addresses");
+    return (
+        <AddressSheet
+            {...sheet}
+            idPrefix={`address-${addressId ?? "new"}`}
+            title={addressId ? t("editTitle") : t("addTitle")}
+            persist={(draft) => saveAddress({ id: addressId, draft })}
+            onSaved={onSaved}
+        />
+    );
+}
+
+/**
+ * The address form in a sheet (bottom sheet on phones, centered dialog on desktop). Validates in place
+ * (10-digit postal code, mobile number, required fields), focuses the first problem, maps the API's own
+ * field errors (already in the shopper's language) back onto the fields, and hands what `persist`
+ * answered to `onSaved`. `persist` says where the address goes: the address book, or a sales invoice
+ * (which has no use for a label: `showLabel={false}`).
+ */
+export function AddressSheet<T>({
     open,
     onClose,
-    addressId,
+    title,
+    idPrefix,
+    persist,
     initial,
     regions,
     owner,
     onSaved,
     showDefault = true,
-}: {
-    open: boolean;
-    onClose: () => void;
-    addressId: string | null;
-    initial: AddressDraft;
-    regions: Region[];
-    owner?: { firstName: string; lastName: string; phone: string } | null;
-    onSaved?: (address: CustomerAddress) => void;
-    showDefault?: boolean;
+    showLabel = true,
+}: AddressSheetProps & {
+    title: string;
+    idPrefix: string;
+    persist: (draft: AddressDraft) => Promise<ActionResult<T>>;
+    onSaved?: (saved: T) => void;
+    showLabel?: boolean;
 }) {
     const t = useTranslations("addresses");
     const tc = useTranslations("common");
@@ -53,7 +82,6 @@ export function AddressEditor({
     const [apiErrors, setApiErrors] = useState<Partial<Record<AddressField, string>>>({});
     const [problem, setProblem] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
-    const idPrefix = `address-${addressId ?? "new"}`;
 
     const blur = (field: AddressField) => {
         const error = validateAddressField(field, draft);
@@ -71,7 +99,7 @@ export function AddressEditor({
             return;
         }
         startTransition(async () => {
-            const result = await run(() => saveAddress({ id: addressId, draft }));
+            const result = await run(() => persist(draft));
             if (result.ok) {
                 onSaved?.(result.data);
                 onClose();
@@ -92,7 +120,7 @@ export function AddressEditor({
             open={open}
             onClose={onClose}
             desktop="dialog"
-            title={addressId ? t("editTitle") : t("addTitle")}
+            title={title}
             footer={
                 <div className="flex gap-2">
                     <Button className="flex-1" loading={pending} onClick={submit}>
@@ -125,6 +153,7 @@ export function AddressEditor({
                     regions={regions}
                     owner={owner}
                     showDefault={showDefault}
+                    showLabel={showLabel}
                 />
                 {problem ? <Notice tone="danger">{problem}</Notice> : null}
             </form>

@@ -1,5 +1,6 @@
 import { classifyTrafficSource } from "#/lib/audience/traffic-source";
 import { classifyVisitor, isBotUserAgent, isPrefetchRequest } from "#/lib/audience/user-agent";
+import { isSalesInvoicePath } from "#/lib/sales-invoice/request";
 
 /**
  * Turn one beacon from the shop's pages into the API's visit payload (`POST /storefront/visits`),
@@ -70,7 +71,8 @@ const finiteNumber = (value: unknown): number | null => (typeof value === "numbe
 
 /**
  * Decide what to do with a beacon. Drops: speculative loads (prefetch / prerender), bots and
- * automation (UA, `navigator.webdriver`), and malformed bodies. Records: the classified visit with
+ * automation (UA, `navigator.webdriver`), malformed bodies, and a sales invoice's payable link (its
+ * path holds a secret). Records: the classified visit with
  * the query string split off — UTM tags feed the source, `order_key` on the success page links the
  * order — and nothing else from the URL.
  */
@@ -90,6 +92,7 @@ export function buildVisit(input: {
     }
 
     const [pathname = "/", search = ""] = body.p.split("?", 2);
+    if (isSalesInvoicePath(pathname)) return { kind: "drop", reason: "private" };
     const params = new URLSearchParams(search.split("#")[0]);
     const referrer = typeof body.r === "string" ? body.r.slice(0, 2048) : "";
     const traffic = classifyTrafficSource({ referrer, search, shopHost: input.shopHost });
@@ -194,12 +197,9 @@ export function buildVitals(input: {
         if (typeof v !== "number" || !Number.isFinite(v) || v < 0) continue;
         if (typeof id !== "string" || !/^[A-Za-z0-9._-]{1,64}$/.test(id)) continue;
         if (typeof p !== "string" || !p.startsWith("/") || p.length > 2048) continue;
-        const metric: VitalsPayload["metrics"][number] = {
-            name: n as VitalName,
-            value: v,
-            id,
-            path: p.split(/[?#]/)[0] || "/",
-        };
+        const path = p.split(/[?#]/)[0] || "/";
+        if (isSalesInvoicePath(path)) continue;
+        const metric: VitalsPayload["metrics"][number] = { name: n as VitalName, value: v, id, path };
         if (typeof nav === "string" && VITAL_NAVS.has(nav)) metric.nav = nav as VitalNav;
         if (typeof t === "string" && t.trim()) metric.target = t.trim().slice(0, 160);
         metrics.push(metric);

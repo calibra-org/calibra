@@ -51,6 +51,7 @@ export function AddressFields({
     regions,
     owner,
     showDefault,
+    showLabel = true,
     locationSlot,
 }: {
     idPrefix: string;
@@ -63,6 +64,8 @@ export function AddressFields({
     regions: Region[];
     owner?: AddressOwner | null;
     showDefault?: boolean;
+    /** The home / work / other chips; off for an address nobody keeps in a book. */
+    showLabel?: boolean;
     locationSlot?: ReactNode;
 }) {
     const t = useTranslations("addresses");
@@ -87,51 +90,53 @@ export function AddressFields({
 
     return (
         <div className="space-y-4">
-            <fieldset>
-                <legend className="mb-2 text-sm font-medium text-foreground">{t("labelTitle")}</legend>
-                <div className="flex flex-wrap gap-2">
-                    {(["home", "work", "other"] as const).map((kind) => {
-                        const Icon = LABEL_ICONS[kind];
-                        const active = value.labelKind === kind;
-                        return (
-                            <label
-                                key={kind}
-                                className={cn(
-                                    "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition has-focus-visible:ring-4 has-focus-visible:ring-ring",
-                                    active
-                                        ? "border-accent-ink bg-accent-soft text-accent-ink"
-                                        : "border-border-strong text-foreground hover:bg-muted",
-                                )}
-                            >
-                                <input
-                                    type="radio"
-                                    name={id("label-kind")}
-                                    value={kind}
-                                    checked={active}
-                                    onChange={() => set("labelKind", kind)}
-                                    className="sr-only"
-                                />
-                                <Icon aria-hidden="true" className="size-4" />
-                                {t(`labels.${kind}`)}
-                            </label>
-                        );
-                    })}
-                </div>
-                {value.labelKind === "other" ? (
-                    <Field label={t("labelName")} htmlFor={id("label")} error={error("label")} className="mt-3">
-                        <Input
-                            id={id("label")}
-                            maxLength={60}
-                            value={value.label}
-                            placeholder={t("labelPlaceholder")}
-                            onChange={(event) => set("label", event.target.value)}
-                            onBlur={() => onBlurField?.("label")}
-                            aria-invalid={invalid("label")}
-                            aria-describedby={describedBy("label")}
-                        />
-                    </Field>
-                ) : null}
-            </fieldset>
+            {showLabel ? (
+                <fieldset>
+                    <legend className="mb-2 text-sm font-medium text-foreground">{t("labelTitle")}</legend>
+                    <div className="flex flex-wrap gap-2">
+                        {(["home", "work", "other"] as const).map((kind) => {
+                            const Icon = LABEL_ICONS[kind];
+                            const active = value.labelKind === kind;
+                            return (
+                                <label
+                                    key={kind}
+                                    className={cn(
+                                        "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition has-focus-visible:ring-4 has-focus-visible:ring-ring",
+                                        active
+                                            ? "border-accent-ink bg-accent-soft text-accent-ink"
+                                            : "border-border-strong text-foreground hover:bg-muted",
+                                    )}
+                                >
+                                    <input
+                                        type="radio"
+                                        name={id("label-kind")}
+                                        value={kind}
+                                        checked={active}
+                                        onChange={() => set("labelKind", kind)}
+                                        className="sr-only"
+                                    />
+                                    <Icon aria-hidden="true" className="size-4" />
+                                    {t(`labels.${kind}`)}
+                                </label>
+                            );
+                        })}
+                    </div>
+                    {value.labelKind === "other" ? (
+                        <Field label={t("labelName")} htmlFor={id("label")} error={error("label")} className="mt-3">
+                            <Input
+                                id={id("label")}
+                                maxLength={60}
+                                value={value.label}
+                                placeholder={t("labelPlaceholder")}
+                                onChange={(event) => set("label", event.target.value)}
+                                onBlur={() => onBlurField?.("label")}
+                                aria-invalid={invalid("label")}
+                                aria-describedby={describedBy("label")}
+                            />
+                        </Field>
+                    ) : null}
+                </fieldset>
+            ) : null}
 
             {locationSlot}
 

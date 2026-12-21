@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildVisit, isVisitorId, newVisitorId, prefersNoTracking } from "#/lib/audience/visit";
+import { buildVisit, buildVitals, isVisitorId, newVisitorId, prefersNoTracking } from "#/lib/audience/visit";
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36";
 const VISITOR = "AAAAAAAAAAAAAAAAAAAAAA";
@@ -59,6 +59,19 @@ describe("buildVisit", () => {
         assert.deepEqual(build({ p: "/", wd: true }), { kind: "drop", reason: "automation" });
         assert.deepEqual(build({ p: "https://evil.example/" }), { kind: "drop", reason: "invalid" });
         assert.deepEqual(build({}), { kind: "drop", reason: "invalid" });
+    });
+
+    it("drops a sales invoice's payable link: its path is a secret", () => {
+        for (const p of ["/i/Ab3_x-9KqLmN0pRsTuVwYz", "/en/i/Ab3_x-9KqLmN0pRsTuVwYz?payment=success", "/i?t=x"]) {
+            assert.deepEqual(build({ p }), { kind: "drop", reason: "private" }, p);
+        }
+        assert.equal(build({ p: "/iphone" }).kind, "record");
+        const vitals = buildVitals({
+            body: { k: "v", m: [{ n: "LCP", v: 900, id: "v5-1", p: "/i/Ab3_x-9KqLmN0pRsTuVwYz" }] },
+            get: headers({ "user-agent": ANDROID }),
+            visitorId: VISITOR,
+        });
+        assert.deepEqual(vitals, { kind: "drop", reason: "invalid" });
     });
 
     it("reads Client Hints and ignores a nonsense screen width", () => {

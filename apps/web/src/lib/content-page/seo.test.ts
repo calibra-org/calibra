@@ -132,6 +132,8 @@ describe("sitemap and robots", () => {
             "/en/login",
             "/search",
             "/en/search",
+            "/i/",
+            "/en/i/",
             "/__editor",
             "/api",
         ]) {

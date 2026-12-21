@@ -80,6 +80,7 @@ export function AddressFields({
     regions,
     owner,
     showDefault,
+    showLabel = true,
     sectioned = false,
     locationSlot,
 }: {
@@ -92,6 +93,8 @@ export function AddressFields({
     regions: Region[];
     owner?: AddressOwner | null;
     showDefault?: boolean;
+    /** The home / work / other chips; off for an address nobody keeps in a book. */
+    showLabel?: boolean;
     sectioned?: boolean;
     locationSlot?: ReactNode;
 }) {
@@ -122,51 +125,53 @@ export function AddressFields({
 
     const addressFields = (
         <>
-            <fieldset>
-                <legend className="float-start mb-2 w-full text-body-sm font-bold text-foreground">{t("labelTitle")}</legend>
-                <div className="clear-both flex flex-wrap gap-2">
-                    {(["home", "work", "other"] as const).map((kind) => {
-                        const Icon = LABEL_ICONS[kind];
-                        const active = value.labelKind === kind;
-                        return (
-                            <label
-                                key={kind}
-                                className={chipClasses({
-                                    active,
-                                    className:
-                                        "relative h-10 cursor-pointer px-4 text-body has-focus-visible:ring-2 has-focus-visible:ring-ring",
-                                })}
-                            >
-                                <input
-                                    type="radio"
-                                    name={id("label-kind")}
-                                    value={kind}
-                                    checked={active}
-                                    onChange={() => set("labelKind", kind)}
-                                    className="sr-only"
-                                />
-                                <Icon aria-hidden="true" className="size-4" />
-                                {t(`labels.${kind}`)}
-                            </label>
-                        );
-                    })}
-                </div>
-                {value.labelKind === "other" ? (
-                    <Field label={t("labelName")} htmlFor={id("label")} error={error("label")} className="mt-4">
-                        <Input
-                            id={id("label")}
-                            enterKeyHint="next"
-                            maxLength={60}
-                            value={value.label}
-                            placeholder={t("labelPlaceholder")}
-                            onChange={(event) => set("label", event.target.value)}
-                            {...aria("label")}
-                        />
-                    </Field>
-                ) : null}
-            </fieldset>
+            {showLabel ? (
+                <fieldset>
+                    <legend className="float-start mb-2 w-full text-body-sm font-bold text-foreground">{t("labelTitle")}</legend>
+                    <div className="clear-both flex flex-wrap gap-2">
+                        {(["home", "work", "other"] as const).map((kind) => {
+                            const Icon = LABEL_ICONS[kind];
+                            const active = value.labelKind === kind;
+                            return (
+                                <label
+                                    key={kind}
+                                    className={chipClasses({
+                                        active,
+                                        className:
+                                            "relative h-10 cursor-pointer px-4 text-body has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                                    })}
+                                >
+                                    <input
+                                        type="radio"
+                                        name={id("label-kind")}
+                                        value={kind}
+                                        checked={active}
+                                        onChange={() => set("labelKind", kind)}
+                                        className="sr-only"
+                                    />
+                                    <Icon aria-hidden="true" className="size-4" />
+                                    {t(`labels.${kind}`)}
+                                </label>
+                            );
+                        })}
+                    </div>
+                    {value.labelKind === "other" ? (
+                        <Field label={t("labelName")} htmlFor={id("label")} error={error("label")} className="mt-4">
+                            <Input
+                                id={id("label")}
+                                enterKeyHint="next"
+                                maxLength={60}
+                                value={value.label}
+                                placeholder={t("labelPlaceholder")}
+                                onChange={(event) => set("label", event.target.value)}
+                                {...aria("label")}
+                            />
+                        </Field>
+                    ) : null}
+                </fieldset>
+            ) : null}
 
-            <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 sm:gap-x-4">
+            <div className={cn("grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 sm:gap-x-4", showLabel && "mt-5")}>
                 <Field label={t("province")} htmlFor={id("regionId")} error={error("regionId")} className="col-span-2">
                     <NativeSelect
                         id={id("regionId")}

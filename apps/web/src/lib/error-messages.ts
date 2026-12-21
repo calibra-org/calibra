@@ -71,6 +71,14 @@ const CODE_KEYS: Record<string, string> = {
     E_SHIPPING_RATE_REQUIRED: "shippingRateRequired",
     E_ADDRESS_LIMIT_REACHED: "addressLimitReached",
     E_ADDRESS_NOT_FOUND: "addressNotFound",
+    E_SALES_INVOICE_NOT_FOUND: "salesInvoiceNotFound",
+    E_SALES_INVOICE_PAID: "salesInvoicePaid",
+    E_SALES_INVOICE_NOT_PAYABLE: "salesInvoiceNotPayable",
+    E_SALES_INVOICE_EXPIRED: "salesInvoiceExpired",
+    E_SALES_INVOICE_CHANGED: "salesInvoiceChanged",
+    E_SALES_INVOICE_ADDRESS_REQUIRED: "salesInvoiceAddressRequired",
+    E_SALES_INVOICE_ADDRESS_LOCKED: "salesInvoiceAddressLocked",
+    E_SALES_INVOICE_PAYMENT_PENDING: "salesInvoicePaymentPending",
 };
 
 /** Every reason `POST /cart/coupons` / `DELETE /cart/coupons/{code}` can answer with. */

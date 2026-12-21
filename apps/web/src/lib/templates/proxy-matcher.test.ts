@@ -32,6 +32,11 @@ describe("proxy matcher", () => {
         }
     });
 
+    it("runs the proxy for every payable-link path, malformed tokens that look like a file included", () => {
+        for (const entry of ["/i/:path*", "/:locale/i/:path*"])
+            assert.ok(matcherBlock.includes(`"${entry}"`), `missing "${entry}"`);
+    });
+
     it("still lets real static files skip the proxy", () => {
         assert.match(matcherBlock, /png\|jpe\?g/);
     });

@@ -43,6 +43,8 @@ export const BAZAAR_CLIENT_MESSAGES = {
         "delivery",
         "result",
     ],
+    /** A sales invoice's payable link: its own copy, the gateway's failure reasons and the address sheet. */
+    invoice: ["salesInvoice", "reasons", "addresses", "auth", "common"],
     /** The signed-in account area (orders, returns, reviews, lists, addresses, profile, alerts). */
     account: [
         "bazaar.account",

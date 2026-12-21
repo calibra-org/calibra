@@ -2,6 +2,7 @@ import { pageSlugPath } from "@raayti/links";
 import type { StorefrontSchemas } from "@raayti/sdk";
 
 import { routes } from "#/lib/routes";
+import { SALES_INVOICE_PATH } from "#/lib/sales-invoice/request";
 
 type Schemas = StorefrontSchemas["schemas"];
 
@@ -218,10 +219,17 @@ export function sitemapXml(sitemap: Schemas["StorefrontPageSitemap"], extra: rea
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
 
-/** The shop paths search engines should skip (personal, transactional or editor), in both locales where localized. */
-export const ROBOTS_DISALLOW = [routes.cart, routes.checkout.start, routes.account.overview, routes.login, routes.search].map(
-    (route) => route.generate(),
-);
+/**
+ * The shop paths search engines should skip (personal, transactional or editor), in both locales where
+ * localized. Payable sales-invoice links are named by their folder with the slash: a robots rule is a
+ * prefix, and a bare `/i` would also cover every other path that starts with an i.
+ */
+export const ROBOTS_DISALLOW = [
+    ...[routes.cart, routes.checkout.start, routes.account.overview, routes.login, routes.search].map((route) =>
+        route.generate(),
+    ),
+    `${SALES_INVOICE_PATH}/`,
+];
 
 /** The shop's `/robots.txt`. */
 export function robotsTxt(baseUrl: string): string {

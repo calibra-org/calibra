@@ -4,6 +4,7 @@ import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 
+import { clientHeaders } from "#/composer/runtime/bff";
 import { API_CART_COOKIE, cartToken, persistCartToken, sessionToken } from "#/lib/session";
 import { SHOPS_ROOT, TENANT_HEADER } from "#/lib/tenant/constants";
 import { isProxyMarked, PROXY_MARK_HEADER } from "#/lib/tenant/proxy-mark";
@@ -51,11 +52,14 @@ async function tenantRef(fromHost: boolean): Promise<string | null> {
  * shopper's bearer token, and the anonymous `cart_token` cookie. Any `cart_token` the API sets or
  * clears is mirrored onto the shop's domain (effective in server actions and route handlers).
  *
- * Route handlers (`app/api/*`) pass `tenantFromHost: true`.
+ * Route handlers (`app/api/*`) pass `tenantFromHost: true`. `client` forwards the shopper's IP (and,
+ * with `"ip+agent"`, their browser) for endpoints the API limits per person; see `clientHeaders`.
  *
  * This is the only place the storefront constructs an SDK client.
  */
-export async function apiServer(options: { locale?: string; tenantFromHost?: boolean } = {}): Promise<ApiClient> {
+export async function apiServer(
+    options: { locale?: string; tenantFromHost?: boolean; client?: "ip" | "ip+agent" } = {},
+): Promise<ApiClient> {
     /**
      * This client is per request (session, cart, no-store fetches), so it always runs at request
      * time. Saying so here keeps a caller that reaches it during prerender (the product page's
@@ -70,7 +74,9 @@ export async function apiServer(options: { locale?: string; tenantFromHost?: boo
         cartToken(),
     ]);
     const locale = options.locale ?? activeLocale;
-    const forwarded: Record<string, string> = {};
+    const forwarded: Record<string, string> = options.client
+        ? clientHeaders(await headers(), { userAgent: options.client === "ip+agent" })
+        : {};
     if (tenant) forwarded[TENANT_HEADER] = tenant;
     if (cart) forwarded.cookie = `${API_CART_COOKIE}=${cart}`;
 
