@@ -8729,7 +8729,7 @@ export interface paths {
         put?: never;
         /**
          * Open a support ticket (admin)
-         * @description Opens a ticket for the caller: body, topic (inferred from the text and page when left out), impact, the topic's fields, linked records, captured context (allowlisted keys only), pending attachments, sharing, CC and temporary access. Operators are told after a 5-second undo window (`can.cancel_until`). At most 10 tickets per member and 30 per shop a day (429 `E_TICKET_LIMIT`).
+         * @description Opens a ticket for the caller: body, topic (inferred from the text and page when left out), the emergency flag, the topic's fields, linked records, captured context (allowlisted keys only), pending attachments, sharing, CC and temporary access. Operators are told after a 5-second undo window (`can.cancel_until`). At most 10 tickets per member and 30 per shop a day (429 `E_TICKET_LIMIT`).
          */
         post: operations["adminSupportTicketsStore"];
         delete?: never;
@@ -30471,8 +30471,11 @@ export interface operations {
                     body: string;
                     subject?: string;
                     category_key?: string;
-                    /** @enum {string} */
-                    impact?: "shop_down" | "feature_broken" | "workaround" | "question";
+                    /**
+                     * @description The emergency flag («the shop is down and customers cannot buy»): starts the ticket urgent and alerts the on-call operator. The only impact a member may send; any other priority comes from the topic and operators change it in the console.
+                     * @enum {string}
+                     */
+                    impact?: "shop_down";
                     fields?: {
                         [key: string]: unknown;
                     };

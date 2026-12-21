@@ -8603,6 +8603,8 @@ export interface operations {
                 sla?: "breached" | "due_soon";
                 /** @description `true` lists only spam. */
                 spam?: boolean;
+                /** @description `true` lists only tickets the shop flagged as an emergency (impact `shop_down`). */
+                emergency?: boolean;
             };
             header?: never;
             path?: never;
