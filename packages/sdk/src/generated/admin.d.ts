@@ -15952,19 +15952,23 @@ export interface components {
         };
         /**
          * AdminSupportPerson
-         * @description A shop member as a support thread names them (display name, else `null`).
+         * @description A shop member as a support thread names them (display name, else their account email; `null` when unknown) and their profile photo.
          */
         AdminSupportPerson: {
             user_id: number;
             name: string | null;
+            /** @description The member's profile photo (64px WebP), or `null` without one. */
+            avatar_url: string | null;
         };
         /**
          * AdminSupportAgent
-         * @description A Raayti support agent as the shop sees them, by name only (never an email or id).
+         * @description A Raayti support agent as the shop sees them, by name and photo only (never an email or id).
          */
         AdminSupportAgent: {
             name: string | null;
             first_name: string | null;
+            /** @description The agent's profile photo (64px WebP), or `null` without one. */
+            avatar_url: string | null;
         };
         /**
          * AdminSupportTicketSummary
@@ -16185,8 +16189,16 @@ export interface components {
             participants: {
                 user_id: number;
                 name: string | null;
+                avatar_url: string | null;
                 /** @enum {string} */
                 role: "requester" | "cc";
+                /**
+                 * @description The member's role in the shop, `null` once they left it.
+                 * @enum {string|null}
+                 */
+                member_role: "owner" | "admin" | "staff" | null;
+                /** @description The member's account email, else phone (the quiet line under their name). */
+                contact: string | null;
                 last_read_message_id: number | null;
             }[];
             messages: components["schemas"]["AdminSupportMessage"][];

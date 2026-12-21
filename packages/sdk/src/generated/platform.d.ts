@@ -24,6 +24,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in operator's profile
+         * @description Identity, role and profile photo of the operator the token belongs to.
+         */
+        get: operations["platformMeShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload or replace the operator's profile photo
+         * @description Multipart field `avatar`: JPEG, PNG or WebP (by the decoded content) up to 5 MB. Auto-rotated, stripped of metadata, center-cropped and stored as 64 / 128 / 256 px WebP renditions under `operators/{id}/avatar/` in the media bucket; the previous photo is deleted. Shops see it beside the operator's name on support tickets. A missing file, another format or a larger file is 422 with `field: "avatar"`.
+         */
+        put: operations["platformMeAvatarPut"];
+        post?: never;
+        /**
+         * Remove the operator's profile photo
+         * @description Deletes the photo and its objects; shops then see the operator's initials. Removing no photo is a no-op.
+         */
+        delete: operations["platformMeAvatarDelete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/overview": {
         parameters: {
             query?: never;
@@ -3248,6 +3310,24 @@ export interface components {
             };
         };
         /**
+         * PlatformOperatorProfile
+         * @description The signed-in console operator's own profile: identity, role and profile photo. The photo is what shops see beside the operator's name on support tickets (never the email).
+         */
+        PlatformOperatorProfile: {
+            id: number;
+            /** Format: email */
+            email: string;
+            name: string;
+            /** @description Operator role (owner or support). */
+            role: string;
+            /** @description The photo's 64 / 128 / 256 px WebP renditions, or `null` without one. */
+            avatar: null | {
+                small: string;
+                medium: string;
+                large: string;
+            };
+        };
+        /**
          * Money
          * Format: int64
          * @description Monetary amount in Rial minor units. Raayti stores every price column as a `BIGINT` so rounding and tax math stay integer-safe. Display currency is reported separately (`IRR` or `IRT`) and is locked on creation for orders.
@@ -5729,6 +5809,8 @@ export interface components {
             id: number;
             name: string;
             role: string;
+            /** @description The operator's profile photo (64px WebP), or `null` without one. */
+            avatar_url: string | null;
             away: boolean;
             /** Format: date-time */
             away_since: string | null;
@@ -6239,6 +6321,83 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    platformMeShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The operator's profile. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformOperatorProfile"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformMeAvatarPut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    avatar: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The profile with its new photo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformOperatorProfile"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformMeAvatarDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The profile without a photo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformOperatorProfile"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     platformOverview: {
