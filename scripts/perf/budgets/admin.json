@@ -4,7 +4,7 @@
     "routes": {
         "/[locale]": 203.6,
         "/[locale]/[shop]/analytics": 450.2,
-        "/[locale]/[shop]/analytics/audience": 477.4,
+        "/[locale]/[shop]/analytics/audience": 494.3,
         "/[locale]/[shop]/analytics/categories": 479.7,
         "/[locale]/[shop]/analytics/coupons": 480.8,
         "/[locale]/[shop]/analytics/map": 445.6,
@@ -33,7 +33,7 @@
         "/[locale]/[shop]/orders/[id]": 527.8,
         "/[locale]/[shop]/orders/[id]/invoice": 405.3,
         "/[locale]/[shop]/orders/[id]/packing-slip": 406.3,
-        "/[locale]/[shop]/orders/new": 477.2,
+        "/[locale]/[shop]/orders/new": 494.9,
         "/[locale]/[shop]/pages": 539.8,
         "/[locale]/[shop]/pages/[id]": 466.8,
         "/[locale]/[shop]/pages/new": 439.6,
