@@ -1,0 +1,10 @@
+title: SalesInvoiceOrderRef
+description: >
+    The sales invoice an order was made from: its id, its type, and the number that type prints
+    (`null` never happens once the document was sent).
+type: object
+required: [id, kind, number]
+properties:
+    id: { type: integer }
+    kind: { $ref: "./SalesInvoiceKind.yaml" }
+    number: { type: [integer, "null"] }

@@ -1,12 +1,15 @@
 import emitter from "@adonisjs/core/services/emitter";
 import { DateTime } from "luxon";
 
+import { OrderStatus } from "#enums/order_status";
 import AdminActionPerformed from "#events/admin_action_performed";
 import AdminAuditLog from "#models/admin_audit_log";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { orderNotifications } from "#services/messaging/order_notifications";
 import { notifyAdmins } from "#services/notifications/admin_notifier";
 import { orderCustomerLabels } from "#services/notifications/order_customer_label";
+import { SALES_INVOICE_ORDER_SOURCE } from "#services/sales_invoices/invoice_rules";
+import { settleSalesInvoice } from "#services/sales_invoices/mark_paid";
 
 /**
  * Wire domain events to their listeners. Each listener does exactly one thing — keeping
@@ -51,9 +54,11 @@ emitter.on("order:placed", async ({ order }) => {
 /**
  * A new order lands in every admin's notification bell (deep-links to the order preview). The
  * "placed by" label is the customer's name, else their masked phone or email; it stays blank for
- * a guest with none of them and renders as "Guest" in the reader's locale.
+ * a guest with none of them and renders as "Guest" in the reader's locale. An order placed by a sales
+ * invoice's pay click is not a sale yet; its bell is `sales_invoice.paid`.
  */
 emitter.on("order:placed", async ({ order }) => {
+    if (order.createdVia === SALES_INVOICE_ORDER_SOURCE) return;
     const labels = await orderCustomerLabels([Number(order.id)]).catch(() => new Map<number, string>());
     await notifyAdmins({
         type: "order.placed",
@@ -75,9 +80,11 @@ emitter.on("order:refunded", async ({ tenantId, customerId }) => {
  * Shopper + merchant notifications (SMS / email through the messaging engine). Each handler is
  * guarded — a failed notification never breaks the order flow — and idempotent per order, so a
  * replayed event never messages the shopper twice. Payment code is untouched: "payment received"
- * rides the `pending|on_hold → processing` transition the payment service already drives.
+ * rides the `pending|on_hold → processing` transition the payment service already drives. A sales
+ * invoice's order is silent when placed: the customer already holds the document's SMS.
  */
 emitter.on("order:placed", async ({ order }) => {
+    if (order.createdVia === SALES_INVOICE_ORDER_SOURCE) return;
     await orderNotifications.placed(order);
 });
 emitter.on("order:status_changed", async ({ order, from, to }) => {
@@ -88,4 +95,9 @@ emitter.on("order:shipped", async ({ order, shipment }) => {
 });
 emitter.on("order:refunded", async ({ orderId, refundId, amountMinor }) => {
     await orderNotifications.refunded(orderId, refundId, amountMinor);
+});
+
+/** A paid order settles the sales invoice it was made from (`docs/invoices.md` §4.6). */
+emitter.on("order:status_changed", async ({ order, to }) => {
+    if (to === OrderStatus.Processing) await settleSalesInvoice(order);
 });

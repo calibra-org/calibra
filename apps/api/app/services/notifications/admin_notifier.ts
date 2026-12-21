@@ -27,7 +27,10 @@ export type AdminNotificationType =
     | "support.awaiting_you"
     | "support.solved"
     | "support.incident_update"
-    | "support.feature_shipped";
+    | "support.feature_shipped"
+    /** Sales invoices (`docs/invoices.md` §10): paid by the customer, or blocked by a product that ran out. */
+    | "sales_invoice.paid"
+    | "sales_invoice.stock_blocked";
 
 export interface NotifyInput {
     type: AdminNotificationType;
@@ -47,6 +50,7 @@ export interface NotifyInput {
         | "ai_plan"
         | "support_ticket"
         | "support_incident"
+        | "sales_invoice"
         | null;
     entityId?: bigint | number | null;
     /** Skips recipients who still have an unread notification with this key. */

@@ -1,6 +1,8 @@
 import encryption from "@adonisjs/core/services/encryption";
 import { createHash, randomBytes } from "node:crypto";
 
+import { salesInvoiceError } from "#exceptions/sales_invoice_error";
+import SalesInvoice from "#models/sales_invoice";
 import { shopIdentity, storefrontUrlFor } from "#services/messaging/shop_urls";
 import { currentTenantId } from "#services/tenant_context";
 
@@ -28,6 +30,22 @@ export interface MintedLinkToken {
 /** sha256 of a token, the lookup key (`token_hash`). */
 export function hashLinkToken(token: string): Buffer {
     return createHash("sha256").update(token, "utf8").digest();
+}
+
+/**
+ * The document a link opens. An unknown token, a rotated one and a malformed one (refused before SQL)
+ * are the same 404; a draft has no token at all.
+ */
+export async function salesInvoiceByToken(token: string, opts: { forUpdate?: boolean } = {}): Promise<SalesInvoice> {
+    if (!SALES_INVOICE_TOKEN_PATTERN.test(token)) throw salesInvoiceError("E_SALES_INVOICE_NOT_FOUND");
+    const query = SalesInvoice.query()
+        .where("tenant_id", String(currentTenantId()))
+        .whereNot("status", "draft")
+        .whereRaw("token_hash = ?", [hashLinkToken(token)]);
+    if (opts.forUpdate) query.forUpdate();
+    const invoice = await query.first();
+    if (!invoice) throw salesInvoiceError("E_SALES_INVOICE_NOT_FOUND");
+    return invoice;
 }
 
 /** A new random token with its hash and ciphertext. */

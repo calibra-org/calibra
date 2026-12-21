@@ -1,0 +1,6 @@
+title: PublicSalesInvoicePayResult
+description: What the pay click did. Outcomes the shop must keep (a stock block, a failed start) are answers, not errors.
+oneOf:
+    - $ref: "./PublicSalesInvoicePayRedirect.yaml"
+    - $ref: "./PublicSalesInvoicePayStockBlocked.yaml"
+    - $ref: "./PublicSalesInvoicePayInitFailed.yaml"

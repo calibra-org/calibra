@@ -36,6 +36,8 @@ export const SALES_INVOICE_ERROR_STATUS = {
     E_SALES_INVOICE_SETTINGS_INVALID: 422,
     /** A stamp or signature that is not an image of this shop's media library. */
     E_MEDIA_NOT_FOUND: 422,
+    /** The pay page's gateway is unknown, off, or cannot take an online payment (cash, bank transfer). */
+    E_PAYMENT_GATEWAY_INVALID: 422,
 } as const satisfies Record<string, number> & Record<InvoiceIssueCode, number>;
 
 export type SalesInvoiceErrorCode = keyof typeof SALES_INVOICE_ERROR_STATUS;

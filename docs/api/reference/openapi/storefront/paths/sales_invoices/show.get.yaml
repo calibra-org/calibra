@@ -1,0 +1,26 @@
+operationId: storefrontSalesInvoicesShow
+summary: Read a sales invoice by its link (public)
+description: >
+    The document behind a payable link. Reading it writes nothing, so a messenger's link preview never
+    counts as a view. An unknown, replaced or malformed token and a draft are one identical 404
+    `E_SALES_INVOICE_NOT_FOUND`. Reached only through the shop's web server; the public `api.` host answers
+    404. Never cached.
+tags: [Sales Invoices]
+security: []
+
+parameters:
+    - { name: token, in: path, required: true, schema: { type: string }, description: The link's token. }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The document.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/PublicSalesInvoice.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

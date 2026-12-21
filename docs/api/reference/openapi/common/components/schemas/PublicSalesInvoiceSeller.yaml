@@ -1,0 +1,14 @@
+title: PublicSalesInvoiceSeller
+description: The shop's legal details as printed on the document when it was last sent or changed.
+type: object
+required: [name, national_id, economic_code, registration_number, postal_code, address, phone, footer_note, show_logo]
+properties:
+    name: { type: [string, "null"] }
+    national_id: { type: [string, "null"] }
+    economic_code: { type: [string, "null"] }
+    registration_number: { type: [string, "null"] }
+    postal_code: { type: [string, "null"] }
+    address: { type: [string, "null"] }
+    phone: { type: [string, "null"] }
+    footer_note: { type: [string, "null"] }
+    show_logo: { type: boolean }

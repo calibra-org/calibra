@@ -85,6 +85,33 @@ async function notifyShopper(
 }
 
 /**
+ * «سفارش جدید» to every live owner and admin whose account has an email, in their account's language.
+ * The key carries the membership id, so each recipient gets exactly one email per order. Sent when an
+ * order is placed; a sales invoice's order is only a sale once paid, so `sales_invoices/mark_paid`
+ * sends it then (`docs/invoices.md` §4.2), naming the buyer.
+ */
+export async function notifyOwnersNewOrder(order: Order, opts: { customer?: string } = {}): Promise<void> {
+    const recipients = (await ShopMembers.members(order.tenantId, { min: "admin" })).filter((member) => member.email);
+    if (recipients.length === 0) return;
+    const shop = await shopIdentity(order.tenantId);
+    const total = await money(order.grandTotal);
+    for (const member of recipients) {
+        await messagingService.enqueue({
+            type: "owner_new_order",
+            to: { email: member.email as string, locale: member.locale },
+            params: {
+                order_number: String(order.orderNumber),
+                total,
+                customer: opts.customer ?? order.billingEmail ?? "",
+                admin_url: adminPageFor(shop, `/orders/${order.id}`),
+            },
+            idempotencyKey: `owner_new_order:${order.id}:${member.userId}`,
+            entity: { kind: "order", id: order.id },
+        });
+    }
+}
+
+/**
  * Shopper + merchant notifications for the order lifecycle, wired from `start/events.ts`. Every
  * message carries a deterministic idempotency key, so a replayed event or a double transition never
  * texts the shopper twice; "resend" flows pass a fresh suffix on purpose.
@@ -97,28 +124,7 @@ export const orderNotifications = {
             await notifyShopper(order, "order_placed", { total }, `order_placed:${order.id}${suffix}`);
             if (opts.resendKey) return;
 
-            /**
-             * Every live owner and admin whose account has an email, in their account's language. The
-             * key carries the membership id, so each recipient gets exactly one email per order.
-             */
-            const recipients = (await ShopMembers.members(order.tenantId, { min: "admin" })).filter((member) => member.email);
-            if (recipients.length > 0) {
-                const shop = await shopIdentity(order.tenantId);
-                for (const member of recipients) {
-                    await messagingService.enqueue({
-                        type: "owner_new_order",
-                        to: { email: member.email as string, locale: member.locale },
-                        params: {
-                            order_number: String(order.orderNumber),
-                            total,
-                            customer: order.billingEmail ?? "",
-                            admin_url: adminPageFor(shop, `/orders/${order.id}`),
-                        },
-                        idempotencyKey: `owner_new_order:${order.id}:${member.userId}`,
-                        entity: { kind: "order", id: order.id },
-                    });
-                }
-            }
+            await notifyOwnersNewOrder(order);
         });
     },
 

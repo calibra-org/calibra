@@ -377,7 +377,7 @@ It must apply to every query that lists, counts or summarises orders. The surfac
 **A checklist will rot, so a lint rule enforces it.** New rule `raayti/orders-listed-scope` in `toolings/lint`, scoped to `apps/api/app/{controllers,services}/**`: any file that builds an `Order.query()` or SQL text containing `FROM orders` / `JOIN orders` must also reference `listedOrders` or `ORDER_LISTED_SQL`, or carry a suppression with a reason (for example the payment engine, the state machine, the paid listener, single-order lookups by id or key). The rule ships at `error` with the existing call sites either fixed or suppressed with reasons in the same slice. A Japa `visibility.spec.ts` backs it with behaviour: one unpaid document order exists, and every surface above returns the same rows and counts as without it.
 
 Also:
-- `PayLinkController.pay` refuses `created_via = 'sales_invoice'` with 409 `E_ORDER_NOT_PAYABLE`. The document link is the only way to pay it.
+- `PayLinkController.pay` and `POST /payment/init` refuse `created_via = 'sales_invoice'` with 409 `E_ORDER_NOT_PAYABLE`. The document link is the only way to pay it.
 - `order:placed` listeners in `start/events.ts` (the bell `order.placed`, `orderNotifications.placed`) return early for `created_via = 'sales_invoice'`. Placing it is not a sale yet, and the shopper's `order_placed` SMS would duplicate the document SMS.
 - **The owners' «سفارش جدید» email (`owner_new_order`) is intended, but at payment, not at placement.** `orderNotifications.placed` sends it today; that part moves into a helper `notifyOwnersNewOrder(order)` that `placed` keeps calling, and the paid listener (§4.6) calls for document orders. A paid document is a new order for the owner.
 - `order:status_changed` to `processing` (paid) keeps the standard «پرداخت شما دریافت شد» SMS. The bell gets `sales_invoice.paid` instead of `order.placed` (§10).
@@ -436,7 +436,7 @@ Minimal changes to existing code: the `created_via` CHECK, the `order_coupon_lin
 
 Steps, all on the request transaction:
 
-1. Validate the gateway: enabled, **redirect-capable** (`adapter.capabilities.redirect`; COD and bank transfer are refused with 422 `E_PAYMENT_GATEWAY_INVALID`).
+1. Validate the gateway: enabled, live, **redirect-capable** (`adapter.capabilities.redirect`; COD and bank transfer are refused with 422 `E_PAYMENT_GATEWAY_INVALID`). It runs after steps 2 to 4, so a paid, expired or changed document says so whatever gateway the page sent.
 2. `SELECT … FROM sales_invoices WHERE token_hash = … FOR UPDATE`.
 3. Checks, in order (nothing has been written yet, so the refusals may be 4xx):
    - `status = 'paid'` → 409 `E_SALES_INVOICE_PAID`
@@ -447,14 +447,15 @@ Steps, all on the request transaction:
    - `grand_total = 0` → 422
    - an unavailable product row (§2.1) → 200 `stock_blocked` (with the event and bell of step 6)
 4. **Paying check** (§2.2): if paying, and the live attempt's `idempotency_key` equals this request's key, replay its redirect (`outcome: "redirect"`). With another key → 409 `E_SALES_INVOICE_PAYMENT_PENDING` + `retry_after` (seconds). `invoice_rules.transition` runs this check right after the status checks and before expiry, version, address and total: an attempt that went live in time keeps answering as paying after `expires_at`, and edits are refused while paying, so the version cannot have moved.
-5. **Savepoint** (`trx.transaction(async (sp) => …)`, a nested Knex transaction): everything in this step rolls back as a unit on a stock failure, while the outer transaction survives.
+5. **Savepoint** (`withSavepoint` in `#services/savepoint`: `SAVEPOINT` / `ROLLBACK TO` on the request transaction itself. A nested Lucid transaction would move the models onto a second transaction object and fire their after-commit hooks at `RELEASE`, before anything is committed): everything in this step rolls back as a unit on a stock failure, while the outer transaction survives.
    - No order → build (§4.3) as `draft`, then `draft → pending`.
    - Order exists with `order_version ≠ version`: if it is `pending` (no live attempt, since step 4 passed), first `pending → failed` through the state machine so its reservation is released (reserve and release are keyed on the line quantities, so deleting the lines of a pending order would leak stock). Then delete its line, coupon, shipping and tax rows, rebuild in place, reset `order.created_at = now()` (reports window on `created_at`, so the sale must not be dated to an earlier failed attempt), and `failed → pending`.
    - Order exists with the current version: `failed → pending` (or keep `pending`).
-   - Order status `processing` or later → leave the savepoint and answer 409 `E_SALES_INVOICE_PAID`. The listener lagged; the view already shows paid.
-   - The `→ pending` transition runs `reserve_stock` and locks the `inventory_items` rows `FOR UPDATE`. `InventoryInsufficientError` **and** `InventoryItemMissingError` both roll the savepoint back and become `stock_blocked`: on the outer transaction write a `pay_blocked_stock` event and the `sales_invoice.stock_blocked` bell (§10), then answer 200.
+   - Order already paid → leave the savepoint and answer 409 `E_SALES_INVOICE_PAID`. The listener lagged; the view already shows paid.
+   - A member cancelled or deleted the hidden order → a new order is built. A member moved it on unpaid (`on_hold`, or fulfilled by hand) → 409 `E_SALES_INVOICE_NOT_PAYABLE`.
+   - The `→ pending` transition runs `reserve_stock` and locks the `inventory_items` rows `FOR UPDATE`. `InsufficientStockError` **and** `InventoryItemMissingError` both roll the savepoint back and become `stock_blocked`: on the outer transaction write a `pay_blocked_stock` event and the `sales_invoice.stock_blocked` bell (§10), then answer 200.
 6. Set `pay_lock_until = now() + 20 min` (hint only). Event `pay_started`.
-7. `paymentService.init(order, gatewayId, key)`, still on the request transaction, as checkout and `PayLinkController` do. **The PSP HTTP call runs while this request holds the document row lock and the `inventory_items` locks**, exactly as checkout submit already does; the PSP client's timeouts bound it.
+7. `paymentService.init(order, gatewayId, key)` (the attempt key is a hash of the document id and the page's `Idempotency-Key`, plus a try number: the page keeps its key after a failed payment, and the engine would otherwise replay the dead attempt), still on the request transaction, as checkout and `PayLinkController` do. **The PSP HTTP call runs while this request holds the document row lock and the `inventory_items` locks**, exactly as checkout submit already does; the PSP client's timeouts bound it.
    - Success → 200 `{ outcome: "redirect", redirect_url }`.
    - Init error (the engine has already marked the attempt `failed`; it never fails the order itself) → `pending → failed` (releases stock), clear `pay_lock_until`, event `pay_failed` with the reason, then 200 `{ outcome: "init_failed", reason }`. Answering 502 here would roll back the failed attempt, the event and the stock release.
 

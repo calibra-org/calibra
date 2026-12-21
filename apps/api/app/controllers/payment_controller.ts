@@ -4,6 +4,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import { GatewayNotConfiguredException, GatewayNotImplementedException } from "#exceptions/payment_exceptions";
 import Order from "#models/order";
 import { paymentService } from "#services/payment_service";
+import { SALES_INVOICE_ORDER_SOURCE } from "#services/sales_invoices/invoice_rules";
 import { paymentInitValidator } from "#validators/payments/init_validator";
 
 /**
@@ -19,9 +20,14 @@ export default class PaymentController {
      */
     async init(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(paymentInitValidator);
+        // oxlint-disable-next-line raayti/orders-listed-scope -- single order by its key; a document order is refused below
         const order = await Order.query().where("order_key", payload.order_key).first();
         if (!order) {
             throw new Exception("Order not found", { status: 404, code: "E_ORDER_NOT_FOUND" });
+        }
+        /** A sales invoice is paid only through its own link, which checks its deadline and version. */
+        if (order.createdVia === SALES_INVOICE_ORDER_SOURCE) {
+            throw new Exception("Order is no longer payable", { status: 409, code: "E_ORDER_NOT_PAYABLE" });
         }
         if (!order.paymentGatewayIdSnapshot) {
             throw new Exception("Order has no payment method", { status: 422, code: "E_PAYMENT_REQUIRED" });

@@ -1,0 +1,14 @@
+title: PublicSalesInvoicePayStockBlocked
+description: A product ran out or is no longer sold. Nothing was reserved, and the shop was told.
+type: object
+required: [outcome, lines]
+properties:
+    outcome: { type: string, enum: [stock_blocked] }
+    lines:
+        type: array
+        items:
+            type: object
+            required: [line_id, name]
+            properties:
+                line_id: { type: integer }
+                name: { type: string }

@@ -111,7 +111,7 @@ export async function salesInvoiceSmsAvailable(): Promise<boolean> {
 }
 
 /** The document number its kind prints: the invoice number of an invoice, else the proforma number. */
-function documentNumber(invoice: SalesInvoice): number | null {
+export function documentNumber(invoice: SalesInvoice): number | null {
     const number = invoice.kind === "invoice" ? invoice.invoiceNumber : invoice.proformaNumber;
     return number === null ? null : Number(number);
 }
@@ -122,7 +122,7 @@ function shopLocale(primaryLocale: string): ShareLocale {
 }
 
 /** The grand total with the shop's currency label, as order SMS print it. */
-async function formattedTotal(invoice: SalesInvoice): Promise<string> {
+export async function formattedTotal(invoice: SalesInvoice): Promise<string> {
     return formatMoney(Number(invoice.grandTotal), toMoneyFormatConfig(await resolveCurrencyConfig()));
 }
 
@@ -247,7 +247,7 @@ function smsOutcome(sms: SalesInvoiceSmsResult): string {
 }
 
 /** The outcome plus the number the SMS went to (masked), `null` when none went out. */
-function smsNote(sms: SalesInvoiceSmsResult, to: string | null) {
+export function smsNote(sms: SalesInvoiceSmsResult, to: string | null) {
     const outcome = smsOutcome(sms);
     return {
         sms: outcome,
@@ -256,10 +256,10 @@ function smsNote(sms: SalesInvoiceSmsResult, to: string | null) {
 }
 
 /**
- * Queues the link SMS (`sales_invoice_sent`) to `to` (E.164) on the request transaction. Called
+ * Queues a link SMS (`sales_invoice_sent`, or the sweep's `sales_invoice_reminder`) to `to` (E.164) on the request transaction. Called
  * before the document, its event and the audit are written, so they record what really happened.
  */
-async function queueLinkSms(
+export async function queueLinkSms(
     invoice: SalesInvoice,
     to: string,
     link: string,

@@ -4,6 +4,7 @@ import type { NextFn } from "@adonisjs/core/types/http";
 import { createWriteStream, type WriteStream } from "node:fs";
 import { performance } from "node:perf_hooks";
 
+import { withoutLinkTokens } from "#lib/secret_paths";
 import { cacheOutcome, newRequestStats, runWithRequestStats } from "#services/request_stats";
 import env from "#start/env";
 
@@ -61,7 +62,7 @@ export default class AccessLogMiddleware {
                 const line = {
                     t: Date.now(),
                     ms,
-                    url: path,
+                    url: withoutLinkTokens(path),
                     method: ctx.request.method(),
                     route: routePattern(ctx),
                     status: ctx.response.getStatus(),

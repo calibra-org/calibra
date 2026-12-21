@@ -136,7 +136,7 @@ export default class SalesInvoiceTransformer extends BaseTransformer<SalesInvoic
 
     toObject() {
         return this.head({
-            payment: { paying: false, settled: false, order: null, payment: null },
+            payment: { paying: false, settled: false, order: null, payment: null, attempt: null },
             createdBy: null,
             now: new Date(),
         });

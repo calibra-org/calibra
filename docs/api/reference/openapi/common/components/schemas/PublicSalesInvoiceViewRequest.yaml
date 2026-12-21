@@ -1,0 +1,6 @@
+title: PublicSalesInvoiceViewRequest
+description: The page's view beacon.
+type: object
+required: [version]
+properties:
+    version: { type: integer, minimum: 1, description: The version on screen. }

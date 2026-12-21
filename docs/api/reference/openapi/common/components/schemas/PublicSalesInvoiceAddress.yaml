@@ -1,0 +1,15 @@
+title: PublicSalesInvoiceAddress
+description: The delivery address, for the customer to check. The recipient's phone is masked.
+type: object
+required: [recipient_name, recipient_phone_masked, country, region, city, address_line_1, address_line_2, postcode, plaque, unit]
+properties:
+    recipient_name: { type: string }
+    recipient_phone_masked: { type: [string, "null"] }
+    country: { type: string }
+    region: { type: [string, "null"], description: The province's name in the request language. }
+    city: { type: [string, "null"] }
+    address_line_1: { type: string }
+    address_line_2: { type: [string, "null"] }
+    postcode: { type: [string, "null"] }
+    plaque: { type: [string, "null"] }
+    unit: { type: [string, "null"] }

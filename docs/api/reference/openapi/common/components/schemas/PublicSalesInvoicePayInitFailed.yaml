@@ -1,0 +1,7 @@
+title: PublicSalesInvoicePayInitFailed
+description: The gateway refused or could not be reached. The customer may try again, or another gateway.
+type: object
+required: [outcome, reason]
+properties:
+    outcome: { type: string, enum: [init_failed] }
+    reason: { type: string, description: "A `payments.reasons.*` code." }

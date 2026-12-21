@@ -23,9 +23,11 @@ export interface SalesInvoicePaymentState {
     order: { id: number; number: number; status: string } | null;
     /** The order's latest payment attempt. */
     payment: { status: string; reason: string | null; gateway_code: string | null } | null;
+    /** That attempt as the pay click and «بررسی پرداخت» address it. Internal, never in an answer. */
+    attempt: { id: number; idempotencyKey: string | null } | null;
 }
 
-const NONE: SalesInvoicePaymentState = { paying: false, settled: false, order: null, payment: null };
+const NONE: SalesInvoicePaymentState = { paying: false, settled: false, order: null, payment: null, attempt: null };
 
 /** The payment state of each document, keyed by document id: one query for the documents that have an order. */
 export async function paymentStates(invoices: readonly SalesInvoice[]): Promise<Map<number, SalesInvoicePaymentState>> {
@@ -41,16 +43,19 @@ export async function paymentStates(invoices: readonly SalesInvoice[]): Promise<
             order_number: string | number;
             status: string;
             date_paid_at: Date | string | null;
+            attempt_id: string | number | null;
+            idempotency_key: string | null;
             attempt_status: string | null;
             error_code: string | null;
             gateway_code: string | null;
         }>;
     }>(
+        // oxlint-disable-next-line raayti/orders-listed-scope -- the document reads its own order, paid or not
         `SELECT o.id, o.order_number, o.status, o.date_paid_at,
-                pa.status AS attempt_status, pa.error_code, pa.gateway_code_snapshot AS gateway_code
+                pa.id AS attempt_id, pa.idempotency_key, pa.status AS attempt_status, pa.error_code, pa.gateway_code_snapshot AS gateway_code
            FROM orders o
            LEFT JOIN LATERAL (
-                SELECT status, error_code, gateway_code_snapshot
+                SELECT id, idempotency_key, status, error_code, gateway_code_snapshot
                   FROM payment_attempts
                  WHERE payment_attempts.order_id = o.id
                  ORDER BY payment_attempts.id DESC
@@ -72,6 +77,7 @@ export async function paymentStates(invoices: readonly SalesInvoice[]): Promise<
                 row.attempt_status === null
                     ? null
                     : { status: row.attempt_status, reason: row.error_code, gateway_code: row.gateway_code },
+            attempt: row.attempt_id === null ? null : { id: Number(row.attempt_id), idempotencyKey: row.idempotency_key },
         });
     }
     return out;

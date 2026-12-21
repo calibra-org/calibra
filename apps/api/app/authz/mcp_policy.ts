@@ -532,6 +532,7 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
             "admin.sales_invoices.renew",
             "admin.sales_invoices.rotate_link",
             "admin.sales_invoices.cancel",
+            "admin.sales_invoices.check_payment",
             "admin.sales_invoices.link",
         ],
     ],

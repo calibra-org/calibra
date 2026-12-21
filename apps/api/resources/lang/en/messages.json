@@ -451,7 +451,8 @@
             "E_SALES_INVOICE_CUSTOMER_NOT_FOUND": "Customer not found.",
             "E_SALES_INVOICE_LINK_UNAVAILABLE": "This document's link can no longer be shown. Make a new link.",
             "E_SALES_INVOICE_SETTINGS_INVALID": "This setting's value is not valid.",
-            "E_MEDIA_NOT_FOUND": "The image was not found in the shop's media library."
+            "E_MEDIA_NOT_FOUND": "The image was not found in the shop's media library.",
+            "E_PAYMENT_GATEWAY_INVALID": "This payment method is not available. Choose another one."
         }
     },
     "order": {
@@ -575,6 +576,16 @@
                 "title": "A feature you asked for is here",
                 "body": "\"{title}\" is now available in Raayti."
             }
+        },
+        "sales_invoice_paid": {
+            "title_proforma": "Proforma {number, number, ::group-off} was paid",
+            "title_invoice": "Invoice {number, number, ::group-off} was paid",
+            "body": "{total} · {customer}"
+        },
+        "sales_invoice_stock_blocked": {
+            "title_proforma": "The customer could not pay proforma {number, number, ::group-off}",
+            "title_invoice": "The customer could not pay invoice {number, number, ::group-off}",
+            "body": "“{product}” is not available."
         }
     },
     "validator": {

@@ -6,6 +6,7 @@ import Order from "#models/order";
 import PaymentGateway from "#models/payment_gateway";
 import { orderStateMachine } from "#services/order_state_machine";
 import { paymentService } from "#services/payment_service";
+import { SALES_INVOICE_ORDER_SOURCE } from "#services/sales_invoices/invoice_rules";
 import OrderTransformer from "#transformers/order_transformer";
 import { payLinkValidator } from "#validators/checkout/draft_validator";
 
@@ -25,9 +26,14 @@ export default class PayLinkController {
         if (!orderKey) {
             throw new Exception("Order not found", { status: 404, code: "E_NOT_FOUND" });
         }
+        // oxlint-disable-next-line raayti/orders-listed-scope -- single order by its key; a document order is refused below
         const order = await Order.query().where("order_key", orderKey).first();
         if (!order) {
             throw new Exception("Order not found", { status: 404, code: "E_NOT_FOUND" });
+        }
+        /** A sales invoice is paid only through its own link, which checks its deadline and version. */
+        if (order.createdVia === SALES_INVOICE_ORDER_SOURCE) {
+            throw new Exception("Order is no longer payable", { status: 409, code: "E_ORDER_NOT_PAYABLE" });
         }
 
         if (order.status === OrderStatus.Completed || order.status === OrderStatus.Refunded) {

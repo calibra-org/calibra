@@ -1,0 +1,7 @@
+title: PublicSalesInvoicePayRedirect
+description: The payment started; send the customer to the gateway's page.
+type: object
+required: [outcome, redirect_url]
+properties:
+    outcome: { type: string, enum: [redirect] }
+    redirect_url: { type: string }

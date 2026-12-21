@@ -1,7 +1,10 @@
 import type Order from "#models/order";
+import SalesInvoice from "#models/sales_invoice";
 import { withDeletedActors } from "#services/deleted_admins";
 import { loadRefundedTotal } from "#services/order_refunded_total";
 import { resolveVariantTerms, snapshotVariantTerms } from "#services/order_variant_terms";
+import { type SalesInvoiceKind, SALES_INVOICE_ORDER_SOURCE } from "#services/sales_invoices/invoice_rules";
+import { documentNumber } from "#services/sales_invoices/sending";
 
 /**
  * Loads every relation `OrderTransformer.forAdmin()` reads: the line items (with the product's
@@ -31,6 +34,27 @@ export async function loadAdminOrder(order: Order): Promise<void> {
     await order.load("customer", (customer) => customer.preload("user"));
     await loadRefundedTotal(order);
     await loadVariantTerms(order);
+    await loadSalesInvoice(order);
+}
+
+/** The sales invoice an order was made from, as the order names it. */
+export interface SalesInvoiceOrderRef {
+    id: number;
+    kind: SalesInvoiceKind;
+    /** The number its kind prints. */
+    number: number | null;
+}
+
+/** Links a sales invoice's order back to the document (`$extras.salesInvoice`). */
+async function loadSalesInvoice(order: Order): Promise<void> {
+    if (order.createdVia !== SALES_INVOICE_ORDER_SOURCE) return;
+    const invoice = await SalesInvoice.query().where("order_id", Number(order.id)).first();
+    if (!invoice) return;
+    order.$extras.salesInvoice = {
+        id: Number(invoice.id),
+        kind: invoice.kind,
+        number: documentNumber(invoice),
+    } satisfies SalesInvoiceOrderRef;
 }
 
 /**

@@ -1,0 +1,24 @@
+operationId: storefrontSalesInvoicesView
+summary: Record that the customer opened the document (public)
+description: >
+    The page's beacon after it loads in a browser. One `viewed` history event per version; the view
+    counters move at most once in five minutes. Bots and link-preview fetchers are ignored and still
+    answered 204.
+tags: [Sales Invoices]
+security: []
+
+parameters:
+    - { name: token, in: path, required: true, schema: { type: string }, description: The link's token. }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../../common/components/schemas/PublicSalesInvoiceViewRequest.yaml" }
+
+responses:
+    "204":
+        description: Recorded, or ignored.
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

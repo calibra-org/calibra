@@ -75,6 +75,11 @@ router
             .as("admin.sales_invoices.cancel")
             .where("id", ID)
             .use(adminWriteLimiter);
+        router
+            .post("/sales-invoices/:id/check-payment", [SalesInvoicesController, "checkPayment"])
+            .as("admin.sales_invoices.check_payment")
+            .where("id", ID)
+            .use(adminWriteLimiter);
         router.get("/sales-invoices/:id/link", [SalesInvoicesController, "link"]).as("admin.sales_invoices.link").where("id", ID);
         router.get("/settings/sales-invoices", [SalesInvoiceSettingsController, "show"]).as("admin.settings.sales_invoices.show");
     })

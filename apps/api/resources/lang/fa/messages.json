@@ -451,7 +451,8 @@
             "E_SALES_INVOICE_CUSTOMER_NOT_FOUND": "مشتری پیدا نشد.",
             "E_SALES_INVOICE_LINK_UNAVAILABLE": "لینک این سند دیگر قابل نمایش نیست؛ لینک جدید بسازید.",
             "E_SALES_INVOICE_SETTINGS_INVALID": "مقدار واردشده برای این تنظیم معتبر نیست.",
-            "E_MEDIA_NOT_FOUND": "تصویر در کتابخانهٔ رسانهٔ فروشگاه پیدا نشد."
+            "E_MEDIA_NOT_FOUND": "تصویر در کتابخانهٔ رسانهٔ فروشگاه پیدا نشد.",
+            "E_PAYMENT_GATEWAY_INVALID": "این روش پرداخت در دسترس نیست. روش دیگری را انتخاب کنید."
         }
     },
     "order": {
@@ -575,6 +576,16 @@
                 "title": "قابلیت درخواستی شما آماده است",
                 "body": "«{title}» اکنون در رایتی در دسترس است."
             }
+        },
+        "sales_invoice_paid": {
+            "title_proforma": "پیش‌فاکتور {number, number, ::group-off} پرداخت شد",
+            "title_invoice": "فاکتور {number, number, ::group-off} پرداخت شد",
+            "body": "{total} · {customer}"
+        },
+        "sales_invoice_stock_blocked": {
+            "title_proforma": "مشتری نتوانست پیش‌فاکتور {number, number, ::group-off} را بپردازد",
+            "title_invoice": "مشتری نتوانست فاکتور {number, number, ::group-off} را بپردازد",
+            "body": "«{product}» در دسترس نیست."
         }
     },
     "validator": {

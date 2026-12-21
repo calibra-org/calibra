@@ -8,7 +8,7 @@ description: >
 allOf:
     - $ref: "../../../storefront/components/schemas/OrderDetail.yaml"
     - type: object
-      required: [cart_hash, is_guest, customer]
+      required: [cart_hash, is_guest, customer, sales_invoice]
       properties:
           is_guest:
               type: boolean
@@ -21,7 +21,12 @@ allOf:
               description: Always null — the column is reserved for a future cart-anti-tamper check.
           source:
               type: [string, "null"]
-              description: Resolved channel that placed the order (`web`, `admin`, `api`, `import`, `checkout-block`, `checkout`).
+              description: Resolved channel that placed the order (`web`, `admin`, `api`, `import`, `checkout-block`, `checkout`, `sales_invoice`).
+          sales_invoice:
+              description: The document this order was made from and paid through; `null` for every other order.
+              oneOf:
+                  - type: "null"
+                  - $ref: "../../../common/components/schemas/SalesInvoiceOrderRef.yaml"
           referrer: { type: [string, "null"] }
           is_locked:
               type: boolean

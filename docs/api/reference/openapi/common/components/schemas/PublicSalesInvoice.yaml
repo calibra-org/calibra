@@ -1,0 +1,84 @@
+title: PublicSalesInvoice
+description: >
+    A sales invoice or proforma as its payable link shows it: what the customer needs to check and pay.
+    Never in it: the customer id, member names, internal notes, stock numbers or order internals. Money is
+    integer Rial; the totals are the API's and never re-added by a client.
+type: object
+required:
+    - kind
+    - proforma_number
+    - invoice_number
+    - state
+    - version
+    - issued_at
+    - expires_at
+    - paid_at
+    - cancelled_at
+    - server_time
+    - currency
+    - currency_display
+    - buyer
+    - requires_address
+    - address
+    - tax_enabled
+    - prices_include_tax
+    - lines
+    - shipping_title
+    - totals
+    - notes_customer
+    - seller
+    - shop_contact
+    - payment_methods
+    - last_payment
+    - order_number
+    - pdf_available
+properties:
+    kind: { $ref: "./SalesInvoiceKind.yaml" }
+    proforma_number: { type: [integer, "null"] }
+    invoice_number: { type: [integer, "null"], description: "Set for a direct invoice, and for a proforma once it is paid." }
+    state: { $ref: "./SalesInvoiceState.yaml" }
+    version: { type: integer, description: "Send it as `expected_version` when paying." }
+    issued_at: { type: [string, "null"], format: date-time }
+    expires_at: { type: [string, "null"], format: date-time }
+    paid_at: { type: [string, "null"], format: date-time }
+    cancelled_at: { type: [string, "null"], format: date-time }
+    server_time:
+        type: string
+        format: date-time
+        description: The API's clock, for the page's countdown.
+    currency: { type: string }
+    currency_display: { type: string, enum: [IRT, IRR] }
+    buyer: { $ref: "./PublicSalesInvoiceBuyer.yaml" }
+    requires_address: { type: boolean }
+    address:
+        description: "`null` with `requires_address` means the customer still has to give one."
+        oneOf:
+            - type: "null"
+            - $ref: "./PublicSalesInvoiceAddress.yaml"
+    tax_enabled: { type: boolean }
+    prices_include_tax: { type: boolean }
+    lines: { type: array, items: { $ref: "./PublicSalesInvoiceLine.yaml" } }
+    shipping_title: { type: [string, "null"] }
+    totals: { $ref: "./SalesInvoiceTotals.yaml" }
+    notes_customer: { type: [string, "null"] }
+    seller: { $ref: "./PublicSalesInvoiceSeller.yaml" }
+    shop_contact:
+        type: object
+        required: [phone]
+        properties:
+            phone: { type: [string, "null"], description: "The shop's support phone, from its storefront footer, else the document." }
+    payment_methods:
+        type: array
+        description: The shop's enabled online gateways, in its order. Empty when the document can no longer be paid.
+        items: { $ref: "../../../storefront/components/schemas/PaymentMethod.yaml" }
+    last_payment:
+        description: The latest payment attempt, for the banner after returning from the gateway.
+        oneOf:
+            - type: "null"
+            - type: object
+              required: [status, reason]
+              properties:
+                  status: { type: string }
+                  reason: { type: [string, "null"], description: "A `payments.reasons.*` code." }
+    order_number: { type: [integer, "null"], description: "The order, once paid." }
+    pdf_available: { type: boolean }

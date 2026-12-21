@@ -54,6 +54,10 @@ tags:
       description: Authenticated customer profile, addresses, downloads, and order history.
     - name: Payment
       description: PSP init + gateway callback endpoints (storefront-facing).
+    - name: Sales Invoices
+      description: >
+          A sales invoice or proforma through its payable link: read, add a missing address, pay. Reached
+          only through the shop's web server; the public `api.` host refuses it.
     - name: Currency
       description: Public display-currency configuration for the money formatter.
     - name: Webhooks
@@ -352,6 +356,20 @@ paths:
             $ref: "./storefront/paths/tenant/payment-methods.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/sales-invoices/{token}:
+        get:
+            $ref: "./storefront/paths/sales_invoices/show.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/sales-invoices/{token}/view:
+        post:
+            $ref: "./storefront/paths/sales_invoices/view.post.yaml"
+    /api/v1/storefront/sales-invoices/{token}/address:
+        post:
+            $ref: "./storefront/paths/sales_invoices/address.post.yaml"
+    /api/v1/storefront/sales-invoices/{token}/pay:
+        post:
+            $ref: "./storefront/paths/sales_invoices/pay.post.yaml"
     /api/v1/storefront/checkout-settings:
         get:
             $ref: "./storefront/paths/tenant/checkout-settings.get.yaml"

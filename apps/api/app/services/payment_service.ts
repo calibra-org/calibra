@@ -20,6 +20,11 @@ import type { ParsedCallback, PaymentAdapter, VerifyResult } from "#services/ada
 import { recordPaymentAttempt, recordPaymentPhase } from "#services/metrics/domain_metrics";
 import { orderStateMachine } from "#services/order_state_machine";
 import { paymentAdapterRegistry } from "#services/payment_adapter_registry";
+import {
+    type PaymentReturn,
+    type PaymentReturnResolver,
+    paymentReturnResolvers,
+} from "#services/payments/payment_return_resolvers";
 import { PaymentUrls } from "#services/payments/payment_urls";
 import { AmountNotRepresentableError } from "#services/payments/psp_amount";
 import { PspTransportError } from "#services/payments/psp_http";
@@ -257,6 +262,7 @@ export class PaymentService {
             }
             const { adapter, gateway } = resolved;
             if (!adapter.verify) return { outcome: "skipped" as const };
+            // oxlint-disable-next-line raayti/orders-listed-scope -- the payment engine settles every order, a document order included
             const order = await Order.query({ client: trx }).where("id", Number(attempt.orderId)).forUpdate().firstOrFail();
             const settings = await this.adapterSettings(gateway);
             const ageMinutes = DateTime.utc().diff(attempt.initiatedAt, "minutes").minutes;
@@ -430,6 +436,7 @@ export class PaymentService {
                     code: "E_PAYMENT_ATTEMPT_NOT_FOUND",
                 });
             }
+            // oxlint-disable-next-line raayti/orders-listed-scope -- the payment engine settles every order, a document order included
             const order = await Order.query({ client: trx }).where("id", Number(attempt.orderId)).forUpdate().firstOrFail();
 
             /**
@@ -501,7 +508,7 @@ export class PaymentService {
             order: result.order,
             attempt: result.attempt,
             outcome: result.outcome,
-            redirect: this.shopperRedirect(result.order, result.attempt, returnUrls),
+            redirect: await this.shopperRedirect(result.order, result.attempt, returnUrls),
         };
     }
 
@@ -625,16 +632,39 @@ export class PaymentService {
         }
     }
 
-    /** Where the shopper lands, from the attempt's current state. */
-    private shopperRedirect(order: Order, attempt: PaymentAttempt, urls: { success: string; failed: string }): string {
+    /**
+     * Where the shopper lands, from the attempt's current state: the page of the order's own flow when
+     * it has one ({@link paymentReturnResolvers}), else the shop's return pages.
+     */
+    private async shopperRedirect(
+        order: Order,
+        attempt: PaymentAttempt,
+        urls: { success: string; failed: string },
+    ): Promise<string> {
+        const result = paymentReturn(attempt);
+        const resolver = paymentReturnResolvers.get(order.createdVia);
+        if (resolver) {
+            const own = await this.ownReturnUrl(resolver, order, attempt, result);
+            if (own !== null) return own;
+        }
         const orderParams = { order_key: order.orderKey ?? undefined, order_number: String(order.orderNumber) };
-        if (attempt.status === PaymentAttemptStatus.Verified || attempt.status === PaymentAttemptStatus.Refunded) {
-            return attachParams(urls.success, orderParams);
+        if (result.outcome === "success") return attachParams(urls.success, orderParams);
+        return attachParams(urls.failed, { ...orderParams, reason: result.reason ?? undefined });
+    }
+
+    /** A resolver that fails must not fail a settled payment: the shopper gets the normal page. */
+    private async ownReturnUrl(
+        resolver: PaymentReturnResolver,
+        order: Order,
+        attempt: PaymentAttempt,
+        result: PaymentReturn,
+    ): Promise<string | null> {
+        try {
+            return await resolver(order, attempt, result);
+        } catch (error) {
+            logger.error({ err: error, order_id: Number(order.id) }, "payment_return_resolver_failed");
+            return null;
         }
-        if (attempt.status === PaymentAttemptStatus.AwaitingCallback) {
-            return attachParams(urls.failed, { ...orderParams, reason: "verify_pending" });
-        }
-        return attachParams(urls.failed, { ...orderParams, reason: attempt.errorCode ?? "verify_failed" });
     }
 
     /** Row settings plus the engine-injected `__app_base_url` (see `PspSettings`). */
@@ -659,6 +689,15 @@ export class PaymentService {
         order.lastPaymentAttemptId = attempt.id;
         await order.save();
     }
+}
+
+/** What the attempt's current state means for the shopper coming back from the PSP. */
+function paymentReturn(attempt: PaymentAttempt): PaymentReturn {
+    if (attempt.status === PaymentAttemptStatus.Verified || attempt.status === PaymentAttemptStatus.Refunded) {
+        return { outcome: "success", reason: null };
+    }
+    if (attempt.status === PaymentAttemptStatus.AwaitingCallback) return { outcome: "pending", reason: "verify_pending" };
+    return { outcome: "failed", reason: attempt.errorCode ?? "verify_failed" };
 }
 
 /** Stable `reason` for an `init` failure — also the `payments.reasons.*` i18n key. */

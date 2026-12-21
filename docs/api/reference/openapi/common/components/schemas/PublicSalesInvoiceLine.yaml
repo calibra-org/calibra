@@ -1,0 +1,28 @@
+title: PublicSalesInvoiceLine
+description: >
+    One row of a document as its customer sees it. `quantity_milli` is thousandths (1000 = 1); amounts
+    are integer Rial: `net` is the row after its own discount, `tax` its VAT (inside `net` when
+    `prices_include_tax`, on top of it otherwise). `issue: unavailable` marks a product the shop no longer
+    sells, which blocks the payment; it never says anything about stock.
+type: object
+required: [id, kind, name, sku, variant_terms, unit, quantity_milli, unit_price, line_discount, tax_rate_bp, net, tax, note, product_slug, issue]
+properties:
+    id: { type: integer }
+    kind: { type: string, enum: [product, custom] }
+    name: { type: string }
+    sku: { type: [string, "null"] }
+    variant_terms: { type: array, items: { $ref: "./SalesInvoiceVariantTerm.yaml" } }
+    unit: { type: [string, "null"] }
+    quantity_milli: { type: integer }
+    unit_price: { type: integer }
+    line_discount: { type: integer }
+    tax_rate_bp: { type: integer }
+    net: { type: integer }
+    tax: { type: integer }
+    note: { type: [string, "null"] }
+    product_slug:
+        type: [string, "null"]
+        description: The product page of the row, only while the product is published.
+    issue:
+        type: [string, "null"]
+        enum: [unavailable, null]

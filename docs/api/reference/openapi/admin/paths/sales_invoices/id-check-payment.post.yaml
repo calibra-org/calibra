@@ -1,0 +1,26 @@
+operationId: adminSalesInvoicesCheckPayment
+summary: Check a sales invoice's payment now (admin)
+description: >
+    Asks the gateway about the payment in progress instead of waiting for the reconcile job, and answers
+    the document as it stands afterwards: paid, open again, or still paying when the gateway has no answer
+    yet. 409 `E_SALES_INVOICE_NOT_PAYING` when no payment is in progress. Dashboard only.
+tags: [Admin / Sales Invoices]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The document after the check.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/SalesInvoice.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

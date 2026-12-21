@@ -273,7 +273,7 @@ export default class InventoryService {
 
 /** Thrown by every mutation when no row matches the target. Lives here so tests can `instanceof`. */
 export class InventoryItemMissingError extends Error {
-    constructor(target: InventoryTarget) {
+    constructor(readonly target: InventoryTarget) {
         super(`No inventory_items row for product=${target.productId} variation=${target.variationId ?? "null"}`);
         this.name = "InventoryItemMissingError";
     }
@@ -281,7 +281,11 @@ export class InventoryItemMissingError extends Error {
 
 /** Thrown when a decrement would drive stock below zero while `backorders='no'`. */
 export class InsufficientStockError extends Error {
-    constructor(target: InventoryTarget, available: number, requested: number) {
+    constructor(
+        readonly target: InventoryTarget,
+        available: number,
+        requested: number,
+    ) {
         super(
             `Insufficient stock for product=${target.productId} variation=${target.variationId ?? "null"}: available=${available}, requested=${requested}`,
         );

@@ -1,0 +1,19 @@
+title: PublicSalesInvoiceAddressRequest
+description: >
+    The delivery address, in the checkout's address shape. For Iran (the default) the name, province, city,
+    street, 10-digit postcode and phone are required; Persian digits are accepted.
+type: object
+required: [address_line_1, city]
+properties:
+    first_name: { type: [string, "null"], maxLength: 80 }
+    last_name: { type: [string, "null"], maxLength: 80 }
+    address_line_1: { type: string, minLength: 1, maxLength: 255 }
+    address_line_2: { type: [string, "null"], maxLength: 255 }
+    city: { type: string, minLength: 1, maxLength: 120 }
+    region_id: { type: [integer, "null"] }
+    region_text: { type: [string, "null"], maxLength: 200 }
+    postcode: { type: [string, "null"], maxLength: 20 }
+    plaque: { type: [string, "null"], maxLength: 20 }
+    unit: { type: [string, "null"], maxLength: 20 }
+    country: { type: string, minLength: 2, maxLength: 2, default: IR }
+    phone: { type: [string, "null"], maxLength: 32 }

@@ -1,4 +1,6 @@
+import type { HttpContext } from "@adonisjs/core/http";
 import limiter from "@adonisjs/limiter/services/main";
+import { createHash } from "node:crypto";
 
 import { recordRateLimitThrottled } from "#services/metrics/domain_metrics";
 import { ipBucket } from "#services/net/ip_bucket";
@@ -591,4 +593,69 @@ export const supportUploadLimiter = limiter.define("support_upload", (ctx) => {
         .every("1 hour")
         .usingKey(`support_upload:tenant:${tenantId}:member:${String(member)}`)
         .limitExceeded(() => recordRateLimitThrottled("support_upload"));
+});
+
+/**
+ * The public sales-invoice link (`docs/invoices.md` §5.2). Reads are keyed on the shopper's address
+ * (the shop's web server forwards the edge's), where a guessed link costs double; writes on the link,
+ * hashed, so a payable token never sits in the limiter store. Pay is capped on both.
+ */
+const SALES_INVOICE_READS = { requests: 60, duration: "1 minute" } as const;
+
+function salesInvoiceIpKey(ctx: HttpContext): string {
+    return `ip:${ipBucket(ctx.request.ip())}`;
+}
+
+function salesInvoiceLinkKey(ctx: HttpContext): string {
+    return `link:${createHash("sha256")
+        .update(String(ctx.params.token ?? ""))
+        .digest("hex")}`;
+}
+
+/** 60/min per IP. */
+export const salesInvoicePublicLimiter = limiter.define("sales_invoice_public", (ctx) => {
+    return limiter
+        .allowRequests(SALES_INVOICE_READS.requests)
+        .every(SALES_INVOICE_READS.duration)
+        .usingKey(salesInvoiceIpKey(ctx))
+        .limitExceeded(() => recordRateLimitThrottled("sales_invoice_public"));
+});
+
+/** The second unit an unknown link costs, on the bucket of {@link salesInvoicePublicLimiter}. */
+export async function chargeUnknownSalesInvoice(ctx: HttpContext): Promise<void> {
+    await limiter.use({ ...SALES_INVOICE_READS }).attempt(`sales_invoice_public_${salesInvoiceIpKey(ctx)}`, () => undefined);
+}
+
+/** 30 per 10 minutes per link. */
+export const salesInvoiceViewLimiter = limiter.define("sales_invoice_view", (ctx) => {
+    return limiter
+        .allowRequests(30)
+        .every("10 minutes")
+        .usingKey(salesInvoiceLinkKey(ctx))
+        .limitExceeded(() => recordRateLimitThrottled("sales_invoice_view"));
+});
+
+/** 10 per 10 minutes per link. */
+export const salesInvoiceAddressLimiter = limiter.define("sales_invoice_address", (ctx) => {
+    return limiter
+        .allowRequests(10)
+        .every("10 minutes")
+        .usingKey(salesInvoiceLinkKey(ctx))
+        .limitExceeded(() => recordRateLimitThrottled("sales_invoice_address"));
+});
+
+/** 10 per 10 minutes per link, and 20 per 10 minutes per IP across links. */
+export const salesInvoicePayLimiter = limiter.define("sales_invoice_pay", (ctx) => {
+    return limiter
+        .allowRequests(10)
+        .every("10 minutes")
+        .usingKey(salesInvoiceLinkKey(ctx))
+        .limitExceeded(() => recordRateLimitThrottled("sales_invoice_pay"));
+});
+export const salesInvoicePayIpLimiter = limiter.define("sales_invoice_pay_ip", (ctx) => {
+    return limiter
+        .allowRequests(20)
+        .every("10 minutes")
+        .usingKey(salesInvoiceIpKey(ctx))
+        .limitExceeded(() => recordRateLimitThrottled("sales_invoice_pay_ip"));
 });

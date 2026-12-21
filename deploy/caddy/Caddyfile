@@ -295,6 +295,11 @@ api.{$RAAYTI_DOMAIN} {
 	@beacons path /api/v1/storefront/visits /api/v1/storefront/visits/* /api/v1/storefront/vitals /api/v1/storefront/vitals/* /api/v1/storefront/recs/* /api/v1/storefront/rec-events /api/v1/storefront/rec-events/*
 	respond @beacons 404
 
+	# A sales invoice's payable link is read and paid through the shop's own web server; the public api
+	# host never answers it, so nobody guesses links here (docs/invoices.md §5.2).
+	@sales_invoice_links path /api/v1/storefront/sales-invoices /api/v1/storefront/sales-invoices/*
+	respond @sales_invoice_links 404
+
 	# The raayti.com lead form (and, from P9, signup) posts through the marketing server (api:3333 on
 	# the edge network, with the browser's IP); the public api host never takes either, so nobody
 	# scripts around that page's honeypot and minimum-fill gates.

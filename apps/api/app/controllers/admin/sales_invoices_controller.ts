@@ -8,6 +8,7 @@ import type SalesInvoiceLine from "#models/sales_invoice_line";
 import { refuseForGrant } from "#services/ai/field_refusals";
 import { ActorDirectory } from "#services/members/actor_directory";
 import { toLatinDigits } from "#services/messaging/phone";
+import { checkSalesInvoicePayment } from "#services/sales_invoices/check_payment";
 import { customerMatch, customerPhone } from "#services/sales_invoices/customers";
 import { storedContent } from "#services/sales_invoices/document_view";
 import {
@@ -315,6 +316,14 @@ export default class SalesInvoicesController {
         const { reason } = await ctx.request.validateUsing(salesInvoiceCancelValidator);
         const invoice = await cancelSalesInvoice(ctx, Number(ctx.params.id), reason?.trim() ? reason.trim() : null);
         return { data: await this.detail(invoice) };
+    }
+
+    /**
+     * `POST /api/v1/admin/sales-invoices/{id}/check-payment` — «بررسی پرداخت»: asks the gateway now
+     * about the payment in progress instead of waiting for the reconcile job.
+     */
+    async checkPayment(ctx: HttpContext) {
+        return { data: await this.detail(await checkSalesInvoicePayment(ctx, Number(ctx.params.id))) };
     }
 
     /** `GET /api/v1/admin/sales-invoices/{id}/link` — the link and share texts again. Never cached. */

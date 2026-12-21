@@ -15,6 +15,7 @@ import type OrderTaxLine from "#models/order_tax_line";
 import type ProductImage from "#models/product_image";
 import type Region from "#models/region";
 import type User from "#models/user";
+import type { SalesInvoiceOrderRef } from "#services/admin_order_loader";
 import { pickVariantUrl } from "#services/media_variants";
 import { snapshotVariantTerms, type VariantTerm, variantLabel } from "#services/order_variant_terms";
 import { actorPayload } from "#transformers/actor";
@@ -256,6 +257,8 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             user_agent: order.userAgent,
             cart_hash: null,
             source: this.resolveSource(order.createdVia),
+            /** The document this order was paid through (`docs/invoices.md` §5.1), set by `loadAdminOrder`. */
+            sales_invoice: (order.$extras.salesInvoice as SalesInvoiceOrderRef | null | undefined) ?? null,
             referrer: (order.attributes as Record<string, unknown>)?.referrer ?? null,
             is_locked: this.computeLocked(order),
             unlock_override: Boolean((order.attributes as Record<string, unknown>)?.unlock_override),
@@ -272,7 +275,7 @@ export default class OrderTransformer extends BaseTransformer<Order> {
      */
     private resolveSource(createdVia: string | null | undefined): string | null {
         if (typeof createdVia !== "string" || createdVia.length === 0) return null;
-        const KNOWN = ["web", "admin", "api", "import", "checkout-block", "checkout"];
+        const KNOWN = ["web", "admin", "api", "import", "checkout-block", "checkout", "sales_invoice"];
         return KNOWN.includes(createdVia) ? createdVia : null;
     }
 

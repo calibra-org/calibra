@@ -1,0 +1,66 @@
+operationId: storefrontSalesInvoicesPay
+summary: Pay a sales invoice (public)
+description: >
+    Reserves the stock and starts the payment, answering an `outcome`: `redirect`, `stock_blocked` or
+    `init_failed`. Refusals: 409 `E_SALES_INVOICE_PAID`, `E_SALES_INVOICE_NOT_PAYABLE`,
+    `E_SALES_INVOICE_CHANGED` (with the current `version`) and `E_SALES_INVOICE_PAYMENT_PENDING` (another
+    device is paying; `retry_after` seconds); 410 `E_SALES_INVOICE_EXPIRED`; 422
+    `E_SALES_INVOICE_ADDRESS_REQUIRED`, `E_SALES_INVOICE_TOTAL_ZERO` and `E_PAYMENT_GATEWAY_INVALID` (unknown,
+    off, or not an online gateway).
+tags: [Sales Invoices]
+security: []
+
+parameters:
+    - { name: token, in: path, required: true, schema: { type: string }, description: The link's token. }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - $ref: "../../../common/components/parameters/IdempotencyKeyHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../../common/components/schemas/PublicSalesInvoicePayRequest.yaml" }
+
+responses:
+    "200":
+        description: What the click did.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/PublicSalesInvoicePayResult.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409":
+        description: >
+            Not payable now. `E_SALES_INVOICE_CHANGED` carries the current `version`;
+            `E_SALES_INVOICE_PAYMENT_PENDING` carries `retry_after` in seconds.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items:
+                                type: object
+                                required: [message, code]
+                                properties:
+                                    message: { type: string }
+                                    code: { type: string }
+                                    version: { type: integer }
+                                    retry_after: { type: integer }
+    "410":
+        description: The document's payment window has ended (`E_SALES_INVOICE_EXPIRED`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../../common/components/schemas/BasicMessage.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

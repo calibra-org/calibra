@@ -58,6 +58,7 @@ await import("./routes/account_orders.js");
 await import("./routes/account_area.js");
 await import("./routes/currency.js");
 await import("./routes/storefront.js");
+await import("./routes/storefront_sales_invoices.js");
 await import("./routes/composer.js");
 await import("./routes/storefront_posts.js");
 await import("./routes/admin_pages.js");

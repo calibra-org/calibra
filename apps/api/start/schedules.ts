@@ -39,6 +39,8 @@ import logger from "@adonisjs/core/services/logger";
  *                                  solved, snoozes waking, temporary access expiring)
  *   support-stats    0 3 * * *     SupportStatsJob (median first response per priority over 14 days)
  *   support-attachments-prune 30 4 * * * SupportAttachmentsPruneJob (Support uploads never sent after 24 hours)
+ *   sales-invoices-sweep every 5 min SalesInvoicesSweepJob (the halfway payment reminder SMS, and paid sales
+ *                                  invoices whose listener failed; `docs/invoices.md` §9.3)
  *
  * The `recs-*` jobs (and the per-shop `RecsStatsJob` runs they enqueue, and the on-save
  * `RecsContentJob`) ride the `recs` queue, which
@@ -107,6 +109,8 @@ if (isWorker && !app.inTest) {
             .cron("30 4 * * *")
             .timezone("Asia/Tehran")
             .run();
+        const { default: SalesInvoicesSweepJob } = await import("#jobs/sales_invoices_sweep_job");
+        await SalesInvoicesSweepJob.schedule({}).id("sales-invoices-sweep").cron("*/5 * * * *").timezone("Asia/Tehran").run();
     };
 
     /**
