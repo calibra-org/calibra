@@ -377,7 +377,8 @@ export function plainTextOf(body: string): string {
             .replace(/\r\n?/g, "\n")
             .replace(/^\s{0,3}```.*$/gm, "")
             .replace(/^\s{0,3}(?:>\s?)+/gm, "")
-            .replace(/^\s{0,3}(?:[-*•]|[0-9۰-۹٠-٩]{1,3}[.)])\s+/gm, "")
+            .replace(/^[ \t]*(?:[-*•]|[0-9۰-۹٠-٩]{1,3}[.)])\s+/gm, "")
+            .replace(/[\u200b\u200e\u200f]/g, "")
             .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1")
             .replace(/`([^`]+)`/g, "$1")
             // oxlint-disable-next-line no-control-regex -- removing stray control characters from message text is the point

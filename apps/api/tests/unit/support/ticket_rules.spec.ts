@@ -220,6 +220,7 @@ test.group("Support rules | text", () => {
     test("plainTextOf strips light-markdown markers", ({ assert }) => {
         assert.equal(plainTextOf("**مهم** `code`\n- یک\n2. دو\n```\nx\n```"), "مهم code\nیک\nدو\n\nx");
         assert.equal(plainTextOf("> نقل **قول**\n>> دوم"), "نقل قول\nدوم");
+        assert.equal(plainTextOf("- \u200eone\n    - two\n\u200fسه"), "one\ntwo\nسه");
     });
 
     test("deriveSubject takes the first sentence, capped at 80 characters on a word", ({ assert }) => {
