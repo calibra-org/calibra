@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { lightMarkdownLinks, lightMarkdownToText, parseInline, parseLightMarkdown, safeHref } from "./light-markdown";
+import {
+    blockDirection,
+    inlineDirection,
+    lightMarkdownLinks,
+    lightMarkdownToText,
+    parseInline,
+    parseLightMarkdown,
+    safeHref,
+    textDirection,
+} from "./light-markdown";
 
 describe("parseLightMarkdown: blocks", () => {
     it("returns nothing for blank input", () => {
@@ -22,7 +31,7 @@ describe("parseLightMarkdown: blocks", () => {
                     type: "list",
                     ordered: false,
                     start: 1,
-                    items: [[{ type: "text", text: "یک" }], [{ type: "text", text: "دو" }]],
+                    items: [{ children: [{ type: "text", text: "یک" }] }, { children: [{ type: "text", text: "دو" }] }],
                 },
             ]);
         }
@@ -34,7 +43,7 @@ describe("parseLightMarkdown: blocks", () => {
                 type: "list",
                 ordered: true,
                 start: 3,
-                items: [[{ type: "text", text: "سوم" }], [{ type: "text", text: "چهارم" }]],
+                items: [{ children: [{ type: "text", text: "سوم" }] }, { children: [{ type: "text", text: "چهارم" }] }],
             },
         ]);
     });
@@ -50,9 +59,54 @@ describe("parseLightMarkdown: blocks", () => {
                 type: "list",
                 ordered: false,
                 start: 1,
-                items: [[{ type: "text", text: "first" }, { type: "break" }, { type: "text", text: "more" }]],
+                items: [{ children: [{ type: "text", text: "first" }, { type: "break" }, { type: "text", text: "more" }] }],
             },
         ]);
+    });
+
+    it("nests a marker indented two or more spaces past its parent's, three levels at most", () => {
+        const text = (value: string) => [{ type: "text", text: value }];
+        expect(parseLightMarkdown("- a\n  - b\n    1. c\n      - d\n  - e\n- f")).toEqual([
+            {
+                type: "list",
+                ordered: false,
+                start: 1,
+                items: [
+                    {
+                        children: text("a"),
+                        list: {
+                            ordered: false,
+                            start: 1,
+                            items: [
+                                {
+                                    children: text("b"),
+                                    list: { ordered: true, start: 1, items: [{ children: text("c") }, { children: text("d") }] },
+                                },
+                                { children: text("e") },
+                            ],
+                        },
+                    },
+                    { children: text("f") },
+                ],
+            },
+        ]);
+        expect(lightMarkdownToText("1. a\n    - b\n2. c")).toBe("1. a\n  - b\n2. c");
+        expect(lightMarkdownLinks("- x\n  - https://n.example")).toEqual(["https://n.example/"]);
+    });
+
+    it("keeps a deeply indented marker with no list open as a paragraph line", () => {
+        expect(parseLightMarkdown("    - not a list")).toEqual([
+            { type: "paragraph", children: [{ type: "text", text: "- not a list" }] },
+        ]);
+    });
+
+    it("reads a leading LRM / RLM as the block's chosen direction", () => {
+        expect(parseLightMarkdown("\u200eسلام\n\n> \u200fhello\n\n- \u200eیک")).toEqual([
+            { type: "paragraph", dir: "ltr", children: [{ type: "text", text: "سلام" }] },
+            { type: "quote", dir: "rtl", children: [{ type: "text", text: "hello" }] },
+            { type: "list", ordered: false, start: 1, items: [{ dir: "ltr", children: [{ type: "text", text: "یک" }] }] },
+        ]);
+        expect(lightMarkdownToText("\u200fhello")).toBe("hello");
     });
 
     it("reads fenced code literally, with its language", () => {
@@ -147,6 +201,17 @@ describe("parseInline", () => {
             { type: "text", text: "javascript:alert(1) data:text/html,x ftp://a.ir xhttps://a.ir" },
         ]);
         expect(parseInline("https://")).toEqual([{ type: "text", text: "https://" }]);
+    });
+});
+
+describe("direction", () => {
+    it("takes the first strong letter, skipping code and links", () => {
+        expect(textDirection("123 سلام abc")).toBe("rtl");
+        expect(textDirection("— Hello دنیا")).toBe("ltr");
+        expect(textDirection("123 !?")).toBeNull();
+        expect(inlineDirection(parseInline("`npm run` https://a.ir را اجرا کنید"))).toBe("rtl");
+        expect(inlineDirection(parseInline("**Error:** پرداخت"))).toBe("ltr");
+        expect(blockDirection({ dir: "rtl", children: parseInline("hello") })).toBe("rtl");
     });
 });
 
