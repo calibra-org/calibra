@@ -678,6 +678,12 @@ export class PaymentService {
         return devOnly && webhook.devFallbackSecret ? webhook.devFallbackSecret : null;
     }
 
+    /** The PSP page a stored attempt sent the shopper to, read without a lock; `null` when it has none. */
+    async attemptRedirectUrl(attemptId: number): Promise<string | null> {
+        const attempt = await PaymentAttempt.query().where("id", attemptId).first();
+        return attempt === null ? null : this.redirectUrlFromAttemptPayload(attempt);
+    }
+
     private redirectUrlFromAttemptPayload(attempt: PaymentAttempt): string | null {
         const payload = attempt.gatewayPayload as Record<string, unknown> | null;
         const value = payload?.redirect_url ?? null;

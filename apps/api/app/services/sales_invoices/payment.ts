@@ -73,24 +73,25 @@ async function onlineGateway(id: number): Promise<PaymentGateway> {
 
 /**
  * The attempt key of one page key: scoped to the document (attempt keys are unique across the
- * platform) and short enough for its column, with room for the retry number.
+ * shop) and short enough for its column, with room for the order id and the retry number.
  */
 function attemptKeyBase(invoiceId: number, key: string): string {
-    return createHash("sha256").update(`sales-invoice:${invoiceId}:${key}`).digest("hex").slice(0, 48);
+    return createHash("sha256").update(`sales-invoice:${invoiceId}:${key}`).digest("hex").slice(0, 40);
 }
 
 /**
  * The key a new attempt is stored under. The page keeps its key after a failed payment, and the engine
- * replays a known key whatever became of its attempt, so a retry gets the next number.
+ * replays a known key whatever became of its attempt, so a retry gets the next number. The order id is
+ * part of it because a document gets a new order once a member cancels or deletes the old one.
  */
 async function nextAttemptKey(orderId: number, base: string): Promise<string> {
     const used = await currentTrx()
         .from("payment_attempts")
         .where("order_id", orderId)
-        .whereLike("idempotency_key", `${base}-%`)
+        .whereLike("idempotency_key", `${base}-${orderId}-%`)
         .count("* as total")
         .first();
-    return `${base}-${Number(used?.total ?? 0) + 1}`;
+    return `${base}-${orderId}-${Number(used?.total ?? 0) + 1}`;
 }
 
 /** `POST /storefront/sales-invoices/{token}/pay`. */
@@ -115,12 +116,15 @@ export async function paySalesInvoice(input: SalesInvoicePayInput): Promise<Sale
 
     const gateway = await onlineGateway(input.gatewayId);
     if (result.effects.replayAttempt) {
-        const order = await linkedOrder(invoice);
-        const replay = await paymentService.init(order!, gateway.id, state.attempt!.idempotencyKey);
-        if (replay.redirect_url === null) {
+        /**
+         * Read without a lock: a PSP callback holds the attempt and the order while it waits for this
+         * document, so locking either one here would deadlock with it.
+         */
+        const redirectUrl = await paymentService.attemptRedirectUrl(state.attempt!.id);
+        if (redirectUrl === null) {
             throw salesInvoiceError("E_SALES_INVOICE_PAYMENT_PENDING", { retry_after: retryAfter(invoice, now) });
         }
-        return { outcome: "redirect", redirect_url: replay.redirect_url };
+        return { outcome: "redirect", redirect_url: redirectUrl };
     }
 
     const lines = await salesInvoiceLines(Number(invoice.id));

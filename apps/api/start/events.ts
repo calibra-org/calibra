@@ -87,17 +87,19 @@ emitter.on("order:placed", async ({ order }) => {
     if (order.createdVia === SALES_INVOICE_ORDER_SOURCE) return;
     await orderNotifications.placed(order);
 });
+/**
+ * One listener for both, in this order. Listeners of an event run at the same time on the request's
+ * transaction, and settling works in a savepoint: a message queued by another listener meanwhile would
+ * be undone with it when settling fails. A paid order settles the sales invoice it was made from
+ * (`docs/invoices.md` §4.6).
+ */
 emitter.on("order:status_changed", async ({ order, from, to }) => {
     await orderNotifications.statusChanged(order, from, to);
+    if (to === OrderStatus.Processing) await settleSalesInvoice(order);
 });
 emitter.on("order:shipped", async ({ order, shipment }) => {
     await orderNotifications.shipped(order, shipment);
 });
 emitter.on("order:refunded", async ({ orderId, refundId, amountMinor }) => {
     await orderNotifications.refunded(orderId, refundId, amountMinor);
-});
-
-/** A paid order settles the sales invoice it was made from (`docs/invoices.md` §4.6). */
-emitter.on("order:status_changed", async ({ order, to }) => {
-    if (to === OrderStatus.Processing) await settleSalesInvoice(order);
 });

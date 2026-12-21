@@ -137,6 +137,31 @@ test.group("Sales invoice payment", (group) => {
         assert.equal(await stockOf(productId), before - 2);
     });
 
+    test("a member cancelled or deleted the order: the same page pays through a new one", async ({ client, assert }) => {
+        const { owner, gateway, doc, token } = await offer(client);
+        const click = async () => redirectOf((await pay(client, token, Number(gateway.id), { key: "tab-1" })).body());
+        const first = await click();
+        const cancelled = await orderOf(doc.id);
+        const moved = await client
+            .post(`/api/v1/admin/orders/${cancelled.id}/status`)
+            .loginAs(owner)
+            .json({ to_status: "cancelled" });
+        moved.assertStatus(200);
+
+        const second = await click();
+        assert.notEqual(second, first);
+        const deleted = await orderOf(doc.id);
+        assert.notEqual(Number(deleted.id), Number(cancelled.id));
+        await followCallback(client, (await clickOutcome(client, second, "cancel")).location!);
+        (await client.delete(`/api/v1/admin/orders/${deleted.id}`).loginAs(owner)).assertStatus(204);
+
+        const third = await click();
+        const last = await orderOf(doc.id);
+        assert.notInclude([Number(cancelled.id), Number(deleted.id)], Number(last.id));
+        await followCallback(client, (await clickOutcome(client, third, "success")).location!);
+        assert.equal((await storedInvoice(doc.id)).status, "paid");
+    });
+
     test("a double click replays the payment; a second device waits", async ({ client, assert }) => {
         const { gateway, doc, token } = await offer(client);
         const first = redirectOf((await pay(client, token, Number(gateway.id), { key: "tab-1" })).body());
