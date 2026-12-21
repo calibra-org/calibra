@@ -105,13 +105,18 @@ const TEST_VOLUMES: Record<string, BulkSeederOptions> = {
 const DEV_PASSWORD = "Passw0rd1!";
 
 /** The cross-shop dev account and its role per demo shop. */
-const TEAM_EMAIL = "team@raayti.dev";
+export const TEAM_EMAIL = "team@raayti.dev";
 /** A verified dev phone, so `team@raayti.dev` can create shops from the switcher (`POST /staff/shops`). */
-const TEAM_PHONE = "09120000700";
-const TEAM_ROLES: ReadonlyArray<readonly [string, MemberRole]> = [
+export const TEAM_PHONE = "09120000700";
+/**
+ * `electro` (Volta) is built by `dev:demo-shop`, not this seeder: it is joined when it exists, so one
+ * sign-in opens every demo shop.
+ */
+export const TEAM_ROLES: ReadonlyArray<readonly [string, MemberRole]> = [
     ["aurora", "owner"],
     ["mehr", "admin"],
     ["kasra", "staff"],
+    ["electro", "owner"],
 ];
 
 export default class DemoTenantsSeeder extends DevOnlySeeder {

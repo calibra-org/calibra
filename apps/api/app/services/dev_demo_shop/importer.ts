@@ -234,7 +234,35 @@ export async function ensureTenant(preset: DemoShopPreset): Promise<number> {
         templateKey: "bazaar",
         branding: { name: preset.name.fa, tagline: preset.tagline.fa, palette: preset.palette },
     });
+    await joinDevTeamAccount(result.id);
     return result.id;
+}
+
+/**
+ * Local dev only: the shared `team@raayti.dev` sign-in joins a shop this command just created, as
+ * owner, so one sign-in opens every demo shop (the dev seeder keeps it on later spins). Never on
+ * staging or production: that account's password is the public dev one.
+ */
+async function joinDevTeamAccount(tenantId: number): Promise<void> {
+    const app = (await import("@adonisjs/core/services/app")).default;
+    if (app.inProduction || process.env.RAAYTI_ENV === "staging") return;
+    const { AccountService } = await import("#services/accounts/account_service");
+    const { TEAM_EMAIL, TEAM_PHONE } = await import("#database/seed_modules/dev/demo_tenants_seeder");
+    const account = await AccountService.upsertForSeed({ email: TEAM_EMAIL, phone: TEAM_PHONE, password: DEMO_SHOP_PASSWORD });
+    const now = new Date();
+    await db
+        .connection("postgres_admin")
+        .table("users")
+        .insert({
+            tenant_id: tenantId,
+            account_id: account.accountId,
+            role: "owner",
+            locale: "fa",
+            created_at: now,
+            updated_at: now,
+        })
+        .onConflict(["tenant_id", "account_id"])
+        .ignore();
 }
 
 /**
