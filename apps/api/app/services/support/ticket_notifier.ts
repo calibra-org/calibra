@@ -326,12 +326,34 @@ async function runMembers(
     await smsOrHold({ tenantId: payload.tenantId, ticketId: ticket.id, moment: payload.moment }, members, ticket, shop);
 }
 
+/**
+ * The «still unread after 10 minutes» SMS for one operator reply. Skipped when a newer reply exists
+ * (its own wait decides), and claimed through `support_tickets.unread_sms_message_id` so the delayed
+ * job and the SLA sweep's catch-up never text twice for one reply.
+ */
 async function runUnreadSms(
     client: QueryClientContract,
     payload: Extract<SupportNotifyPayload, { kind: "unread_sms" }>,
 ): Promise<void> {
     const ticket = await loadTicket(client, payload.tenantId, payload.ticketId);
     if (!ticket || ticket.spam) return;
+    const newer = await client
+        .from("support_ticket_messages")
+        .where("tenant_id", payload.tenantId)
+        .where("ticket_id", ticket.id)
+        .where("author_kind", "operator")
+        .where("visibility", "public")
+        .where("id", ">", payload.messageId)
+        .select("id")
+        .first();
+    if (newer) return;
+    const claimed = await client
+        .from("support_tickets")
+        .where("tenant_id", payload.tenantId)
+        .where("id", ticket.id)
+        .where((scope) => scope.whereNull("unread_sms_message_id").orWhere("unread_sms_message_id", "<", payload.messageId))
+        .update({ unread_sms_message_id: payload.messageId });
+    if (Number(Array.isArray(claimed) ? claimed.length : claimed) === 0) return;
     const unread = (await client
         .from("support_ticket_participants")
         .where("tenant_id", payload.tenantId)

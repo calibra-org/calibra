@@ -2924,14 +2924,18 @@ export class PlatformLeadSchema extends BaseModel {
 }
 
 export class PlatformOperatorAvailabilitySchema extends BaseModel {
-  static $columns = ['away', 'awaySince', 'platformUserId', 'updatedAt'] as const
+  static $columns = ['away', 'awaySince', 'mentionsReadAt', 'platformUserId', 'ticketsSeenAt', 'updatedAt'] as const
   $columns = PlatformOperatorAvailabilitySchema.$columns
   @column()
   declare away: boolean
   @column.dateTime()
   declare awaySince: DateTime | null
+  @column.dateTime()
+  declare mentionsReadAt: DateTime | null
   @column({ isPrimary: true })
   declare platformUserId: bigint | number
+  @column.dateTime()
+  declare ticketsSeenAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }
@@ -5637,7 +5641,7 @@ export class SupportTicketParticipantSchema extends BaseModel {
 }
 
 export class SupportTicketSchema extends BaseModel {
-  static $columns = ['accessGrantedUntil', 'assigneePlatformUserId', 'awaitingSince', 'categoryKey', 'channel', 'closedAt', 'context', 'createdAt', 'csatAt', 'csatComment', 'csatFirstAt', 'csatOperatorId', 'csatScore', 'escalatedAt', 'featureRequestId', 'fields', 'firstRespondedAt', 'firstResponseDueAt', 'followupOfId', 'id', 'impact', 'incidentId', 'lastAssigneePlatformUserId', 'lastCustomerMessageAt', 'lastMessageAt', 'lastOperatorMessageAt', 'linkedRefs', 'mergedIntoId', 'nextResponseDueAt', 'notifyOperatorsAt', 'number', 'priority', 'remindedAt', 'reopenedCount', 'requesterAccountId', 'requesterUserId', 'resolutionDueAt', 'searchText', 'sharedWithShop', 'slaFirstBreachedAt', 'slaNextBreachedAt', 'slaPausedMinutes', 'slaPausedSince', 'slaPolicyId', 'slaResolutionBreachedAt', 'slaWarnedAt', 'snoozedUntil', 'solvedAt', 'spam', 'status', 'subject', 'tags', 'teamKey', 'tenantId', 'updatedAt', 'version'] as const
+  static $columns = ['accessGrantedUntil', 'assigneePlatformUserId', 'awaitingSince', 'categoryKey', 'channel', 'closedAt', 'context', 'createdAt', 'csatAt', 'csatComment', 'csatFirstAt', 'csatOperatorId', 'csatScore', 'escalatedAt', 'featureRequestId', 'fields', 'firstRespondedAt', 'firstResponseDueAt', 'followupOfId', 'id', 'impact', 'incidentId', 'lastAssigneePlatformUserId', 'lastCustomerMessageAt', 'lastMessageAt', 'lastOperatorMessageAt', 'linkedRefs', 'mergedIntoId', 'nextResponseDueAt', 'notifyOperatorsAt', 'number', 'priority', 'remindedAt', 'reopenedCount', 'requesterAccountId', 'requesterUserId', 'resolutionDueAt', 'searchText', 'sharedWithShop', 'slaFirstBreachedAt', 'slaNextBreachedAt', 'slaPausedMinutes', 'slaPausedSince', 'slaPolicyId', 'slaResolutionBreachedAt', 'slaWarnedAt', 'snoozedUntil', 'solvedAt', 'spam', 'status', 'subject', 'tags', 'teamKey', 'tenantId', 'unreadSmsMessageId', 'updatedAt', 'version'] as const
   $columns = SupportTicketSchema.$columns
   @column.dateTime()
   declare accessGrantedUntil: DateTime | null
@@ -5747,6 +5751,8 @@ export class SupportTicketSchema extends BaseModel {
   declare teamKey: string | null
   @column()
   declare tenantId: bigint | number
+  @column()
+  declare unreadSmsMessageId: bigint | number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
   @column()

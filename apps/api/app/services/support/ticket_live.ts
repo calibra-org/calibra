@@ -110,3 +110,66 @@ export async function operatorPresence(tenantId: bigint | number, ticketId: numb
         return null;
     }
 }
+
+function consolePresenceKey(tenantId: bigint | number, ticketId: number): string {
+    return `support:presence:${tenantId}:${ticketId}:console`;
+}
+
+/** One operator on one ticket, as the console shows it (a viewer dot, «مریم در حال نوشتن…»). */
+export interface ConsolePresence extends OperatorPresence {
+    at: string;
+}
+
+function liveEntries(raw: string | null, now: number): ConsolePresence[] {
+    if (!raw) return [];
+    try {
+        const parsed = JSON.parse(raw) as ConsolePresence[];
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(
+            (entry) =>
+                entry &&
+                (entry.state === "viewing" || entry.state === "typing") &&
+                now - Date.parse(entry.at) < OPERATOR_PRESENCE_TTL_SECONDS * 1000,
+        );
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * The console's presence heartbeat (`docs/support.md` §3 "Collision handling", every 15 s): keeps
+ * every operator on the ticket in one short-lived entry (each beat refreshes its own row and drops
+ * rows older than the TTL), and mirrors the newest typist into the single key the shop reads as
+ * «کارشناس در حال نوشتن…». A lost race between two beats drops one row for one beat, which the next
+ * beat restores. Returns everyone on the ticket after this beat.
+ */
+export async function beatConsolePresence(
+    tenantId: bigint | number,
+    ticketId: number,
+    presence: OperatorPresence,
+): Promise<ConsolePresence[]> {
+    const now = Date.now();
+    const key = consolePresenceKey(tenantId, ticketId);
+    const others = liveEntries(await ephemeralStore.peek(key), now).filter(
+        (entry) => entry.platform_user_id !== presence.platform_user_id,
+    );
+    const entries = [...others, { ...presence, at: new Date(now).toISOString() }];
+    await ephemeralStore.put(key, JSON.stringify(entries), OPERATOR_PRESENCE_TTL_SECONDS);
+    const typist = entries.find((entry) => entry.state === "typing");
+    if (typist) {
+        await setOperatorPresence(tenantId, ticketId, {
+            platform_user_id: typist.platform_user_id,
+            first_name: typist.first_name,
+            state: "typing",
+        });
+        if (presence.state === "typing") nudgeTicket(ticketId, "typing", tenantId);
+    } else {
+        await setOperatorPresence(tenantId, ticketId, { ...presence, state: "viewing" });
+    }
+    return entries;
+}
+
+/** Operators on a ticket right now. */
+export async function consolePresence(tenantId: bigint | number, ticketId: number): Promise<ConsolePresence[]> {
+    return liveEntries(await ephemeralStore.peek(consolePresenceKey(tenantId, ticketId)), Date.now());
+}

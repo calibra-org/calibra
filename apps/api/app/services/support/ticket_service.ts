@@ -94,7 +94,7 @@ export async function writeEvent(
 }
 
 /** Re-folds the ticket's search text from its subject and every public message. */
-async function refreshSearchText(ticket: SupportTicket): Promise<void> {
+export async function refreshSearchText(ticket: SupportTicket): Promise<void> {
     const bodies = await SupportTicketMessage.query()
         .where("tenant_id", tenant())
         .where("ticket_id", Number(ticket.id))
