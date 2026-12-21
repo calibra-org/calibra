@@ -1090,15 +1090,19 @@ step_registry() {
     return 0
 }
 
+# Everything the enabled profiles run except the PDF service: its image is large, comes from Docker Hub
+# and is optional, so deploy.sh fetches it after the release is live, where a failure only warns.
 step_pull() {
-    if [ "$DRY_RUN" = 1 ]; then plan "docker compose pull (tag $TAG)"; return 0; fi
-    local prev_tag
+    if [ "$DRY_RUN" = 1 ]; then plan "docker compose pull (tag $TAG; the PDF service's image comes after the release)"; return 0; fi
+    local prev_tag out services svcs=()
+    services="$(docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/compose.yaml" config --services)" ||
+        fail "$EXIT_CONFIG" "docker compose config failed: check $ENV_FILE and compose.yaml"
+    mapfile -t svcs < <(grep -vx gotenberg <<<"$services")
     prev_tag="$(env_get "$ENV_FILE" RAAYTI_TAG)"
     env_set "$ENV_FILE" RAAYTI_TAG "$TAG"
-    local out
     out="$(mktemp)"
-    printf '%s $ docker compose pull --quiet (timeout %ss, 3 attempts)\n' "$(ts)" "${PULL_TIMEOUT:-1200}"
-    if ! retry 3 15 timeout "${PULL_TIMEOUT:-1200}" docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/compose.yaml" pull --quiet >"$out" 2>&1; then
+    printf '%s $ docker compose pull --quiet, without gotenberg (timeout %ss, 3 attempts)\n' "$(ts)" "${PULL_TIMEOUT:-1200}"
+    if ! retry 3 15 timeout "${PULL_TIMEOUT:-1200}" docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/compose.yaml" pull --quiet "${svcs[@]}" >"$out" 2>&1; then
         cat "$out"
         local why
         if grep -qiE 'manifest unknown|not found|manifest for .* not found' "$out"; then

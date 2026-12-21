@@ -88,7 +88,7 @@ The steps, each recorded in `/var/lib/raayti/bootstrap.state`:
 | `layout` | copies `deploy/` to `/srv/raayti/deploy` (or `--repo URL --ref REF`) | 13 |
 | `env` | writes `.env` (0600) from the example: your values, generated secrets (never overwritten later), object storage | 13 |
 | `registry` | registry reachable (with timeouts), `docker login` with a read-only token | 14 |
-| `pull` | `docker compose pull`, 3 attempts with a timeout, explains missing tags / auth / stalls | 14 |
+| `pull` | `docker compose pull` of everything but the [PDF service](#pdf-service), 3 attempts with a timeout, explains missing tags / auth / stalls | 14 |
 | `datastores` → `roles` → `migrate` → `seed` | [Bootstrap sequence](#bootstrap-sequence) steps 1–4 | 15 |
 | `operator` | first console operator, only if none exists; password → `/root/raayti-credentials/console-operator.txt` | 15 |
 | `demo` | staging only by default: shop `demo-shop` with its owner login in `/root/raayti-credentials/demo-shop-owner.txt` | 15 |
@@ -876,7 +876,8 @@ can be restarted at any time.
 It is optional by design. Without it invoices, links, payments and SMS work as usual; only the PDF
 answers 503 (`E_PDF_UNAVAILABLE`). `deploy.sh` starts it after the release is live and recorded, so its
 pull (about 700 MB, the first time only) can fail or time out (`PDF_PULL_TIMEOUT`, 600 s) with nothing
-but a warning; the next deploy, or the first command below, tries again.
+but a warning; the next deploy, or the first command below, tries again. Bootstrap leaves the image out of
+its `pull` step for the same reason, so a first install gets it from `deploy.sh` too.
 
 ```sh
 docker compose up -d --wait gotenberg      # start it, or apply a changed config
