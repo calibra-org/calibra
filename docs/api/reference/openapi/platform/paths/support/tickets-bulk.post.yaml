@@ -1,0 +1,82 @@
+operationId: platformSupportTicketsBulk
+summary: Apply one action to many tickets
+description: 'Assign, status, priority, team, tags (add / remove), incident or macro (sends it as a public reply)
+    over up to 100 tickets, each in its own transaction: one refusal never undoes the others.'
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required:
+                    - ids
+                    - action
+                properties:
+                    ids:
+                        type: array
+                        items:
+                            type: integer
+                    action:
+                        type: string
+                        enum:
+                            - assign
+                            - status
+                            - priority
+                            - team
+                            - tags
+                            - incident
+                            - macro
+                    assignee_id:
+                        type:
+                            - integer
+                            - 'null'
+                    status:
+                        type: string
+                        enum:
+                            - open
+                            - on_hold
+                            - awaiting_customer
+                            - solved
+                    priority:
+                        type: string
+                        enum:
+                            - low
+                            - normal
+                            - high
+                            - urgent
+                    team_key:
+                        type: string
+                    add_tags:
+                        type: array
+                        items:
+                            type: string
+                    remove_tags:
+                        type: array
+                        items:
+                            type: string
+                    incident_id:
+                        type:
+                            - integer
+                            - 'null'
+                    macro_id:
+                        type: integer
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportBulkResult.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

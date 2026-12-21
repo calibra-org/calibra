@@ -31,6 +31,8 @@ export interface ShopContextValue {
     shopsMeter: { used: number; max: number };
     /** The console operator behind an impersonation, else `null`. */
     impersonatedBy: number | null;
+    /** The shop's plan name, attached to a support ticket's context (`docs/support.md` §2 step 8). */
+    planName?: string | null;
 }
 
 const ShopContext = createContext<ShopContextValue | null>(null);

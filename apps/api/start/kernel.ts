@@ -41,6 +41,8 @@ router.use([
 export const middleware = router.named({
     auth: () => import("#middleware/auth_middleware"),
     platformAuth: () => import("#middleware/platform_auth_middleware"),
+    /** Console role gate after `platformAuth` (`platformRole("owner")`). */
+    platformRole: () => import("#middleware/platform_role_middleware"),
     /** Account-level staff routes (`/api/v1/staff/*`): a global `act_` token, no tenant. */
     accountAuth: () => import("#middleware/account_auth_middleware"),
     composerSession: () => import("#middleware/composer_session_middleware"),

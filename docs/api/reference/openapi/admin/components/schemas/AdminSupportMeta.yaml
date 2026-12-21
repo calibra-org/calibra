@@ -1,0 +1,82 @@
+title: AdminSupportMeta
+type: object
+description: >
+    What the start flow needs: topics with their fields, the impact cards with this plan's
+    first-reply target and a concrete expected time, the published hours, active incidents, limits.
+additionalProperties: false
+required: [topics, impacts, hours, incidents, limits, view_all]
+properties:
+    topics:
+        type: array
+        items:
+            type: object
+            additionalProperties: false
+            required: [key, name, icon, default_priority, fields]
+            properties:
+                key: { type: string }
+                name: { $ref: "./AdminSupportLocalizedName.yaml" }
+                icon: { type: string }
+                default_priority: { type: string, enum: [low, normal, high, urgent] }
+                fields:
+                    type: array
+                    items:
+                        type: object
+                        additionalProperties: false
+                        required: [key, kind, label, required]
+                        properties:
+                            key: { type: string }
+                            kind: { type: string }
+                            label: { $ref: "./AdminSupportLocalizedName.yaml" }
+                            required: { type: boolean }
+    impacts:
+        type: array
+        items:
+            type: object
+            additionalProperties: false
+            required: [impact, priority, first_response_minutes, clock, expected_first_reply_at, typical_first_response_minutes]
+            properties:
+                impact: { type: string, enum: [shop_down, feature_broken, workaround, question] }
+                priority: { type: string, enum: [low, normal, high, urgent] }
+                first_response_minutes: { type: [integer, "null"] }
+                clock: { type: [string, "null"], enum: [business, calendar, null] }
+                expected_first_reply_at: { type: [string, "null"], format: date-time }
+                typical_first_response_minutes: { type: [number, "null"], description: "The recent median, only with enough samples." }
+    hours:
+        type: object
+        additionalProperties: false
+        required: [timezone, weekly, half_day_end, open_now, next_open_at, upcoming_holidays]
+        properties:
+            timezone: { type: string }
+            weekly:
+                type: object
+                additionalProperties:
+                    type: array
+                    items:
+                        type: object
+                        additionalProperties: false
+                        required: [start, end]
+                        properties:
+                            start: { type: string }
+                            end: { type: string }
+            half_day_end: { type: string }
+            open_now: { type: boolean }
+            next_open_at: { type: [string, "null"], format: date-time }
+            upcoming_holidays:
+                type: array
+                items:
+                    type: object
+                    additionalProperties: false
+                    required: [date, title, half_day]
+                    properties:
+                        date: { type: string, format: date }
+                        title: { type: string }
+                        half_day: { type: boolean }
+    incidents:
+        type: array
+        items: { $ref: "./AdminSupportIncident.yaml" }
+    limits:
+        type: object
+        additionalProperties: { type: integer }
+        properties:
+            attachment_types: { type: array, items: { type: string } }
+    view_all: { type: boolean, description: The caller sees every ticket of the shop. }

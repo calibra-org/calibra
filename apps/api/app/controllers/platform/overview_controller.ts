@@ -4,6 +4,7 @@ import { BillingOverviewService } from "#services/platform/billing_overview_serv
 import FleetMetricsService from "#services/platform/fleet_metrics_service";
 import { HealthOverviewService } from "#services/platform/health_overview_service";
 import { SignupConsoleService } from "#services/platform/signup_console_service";
+import { supportAttention } from "#services/support/console_tickets";
 import { toOverview } from "#transformers/platform/metrics_transformer";
 
 /**
@@ -32,6 +33,7 @@ export default class PlatformOverviewController {
                 ...billing,
                 certs: await HealthOverviewService.certs(),
                 going_quiet: await HealthOverviewService.goingQuiet(),
+                support: await supportAttention(),
             },
         };
     }

@@ -1,0 +1,20 @@
+operationId: adminSupportMeta
+summary: Support start-flow data (admin)
+description: >
+    Topics, impact cards with this plan's reply targets and expected first-reply time, published hours, active incidents and limits.
+tags: [Admin / Support]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: Meta.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSupportMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

@@ -1,0 +1,40 @@
+operationId: adminSupportTicketsUpdate
+summary: Change sharing, CC, temporary access or the caller's mute (admin)
+description: >
+    Sharing with the shop, the CC list and the temporary panel access. Only the requester grants
+    access; the requester or an owner / admin changes sharing and CC or revokes access. A field equal to
+    the stored value is skipped; `meta.changed` is `false` when nothing changed (nothing is written).
+    `muted` is the caller's own mute of this ticket's notices (a participant only; personal, not audited).
+tags: [Admin / Support]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                additionalProperties: false
+                properties:
+                    shared_with_shop: { type: boolean }
+                    cc_user_ids: { type: array, items: { type: integer, minimum: 1 } }
+                    access_grant: { type: boolean }
+                    muted: { type: boolean }
+responses:
+    "200":
+        description: The ticket.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSupportTicket.yaml" }
+                        meta: { type: object, required: [changed], properties: { changed: { type: boolean } } }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

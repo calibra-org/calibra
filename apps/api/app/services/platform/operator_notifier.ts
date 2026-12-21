@@ -204,3 +204,30 @@ export function notifyNewSignupLater(signup: NewSignupAlert): Promise<void> {
         });
     });
 }
+
+/**
+ * A free-form operator alert (Raayti Support: an urgent ticket, an escalation, an unhappy rating;
+ * `docs/support.md` §5 "Operators") on Bale and the ops SMS line. Best-effort like the lead alert;
+ * the ops SMS spends the same global hourly slot. `ref` only labels the log lines.
+ */
+export async function notifyOperatorText(
+    text: string,
+    ref: string,
+    channels: OperatorChannels = operatorChannels(),
+): Promise<void> {
+    const jobs: Array<{ channel: string; run: () => Promise<void> }> = [];
+    if (channels.bale) {
+        const bale = channels.bale;
+        jobs.push({ channel: "bale", run: () => sendBale(bale, text) });
+    }
+    if (channels.smsTo && (await takeSmsSlot(0, `ops_sms_${ref}`))) {
+        const to = channels.smsTo;
+        jobs.push({ channel: "ops_sms", run: () => sendSms(to, text) });
+    }
+    const results = await Promise.allSettled(jobs.map((job) => job.run()));
+    results.forEach((result, index) => {
+        if (result.status === "rejected") {
+            logger.warn({ ref, channel: jobs[index].channel, err: String(result.reason) }, "operator alert failed");
+        }
+    });
+}

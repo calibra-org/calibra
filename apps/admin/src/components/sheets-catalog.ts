@@ -14,6 +14,7 @@ import { quickEditSheet } from "#/views/products/list/quick-edit/quick-edit-shee
 import { reviewDetailSheet } from "#/views/products/reviews/review-detail-sheet-definition";
 import { recsExplainSheet, recsHeadlineSheet } from "#/views/settings/recommendations/recs-sheets-definition";
 import { shippingMethodSheet } from "#/views/store-config/shipping/shipping-method-sheet-definition";
+import { newTicketSheet } from "#/views/support/new/new-ticket-sheet-definition";
 
 /** Any defined sheet, whatever its params and host props. */
 // oxlint-disable-next-line typescript/no-explicit-any -- a heterogeneous registry: each entry keeps its own params and host props
@@ -45,4 +46,5 @@ export const SHEETS: Record<SheetId, AnySheet> = {
     "posts.category": postCategorySheet,
     "posts.tag": postTagSheet,
     "posts.comment": postCommentSheet,
+    "support.new": newTicketSheet,
 };

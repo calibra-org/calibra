@@ -232,6 +232,7 @@ jobs:
                   MEDIA_S3_ACCESS_KEY_ID: ci
                   MEDIA_S3_SECRET_ACCESS_KEY: ci-secret
                   MEDIA_PUBLIC_URL: http://media.ci/raayti-media-ci
+                  SUPPORT_S3_BUCKET: raayti-support-ci
               run: node ace check:api-docs
 
     sdk-codegen-sync:

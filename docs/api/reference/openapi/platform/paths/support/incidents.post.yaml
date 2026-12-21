@@ -1,0 +1,47 @@
+operationId: platformSupportIncidentsStore
+summary: Declare an incident
+description: Creates the incident with its first update.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required:
+                    - title
+                properties:
+                    title:
+                        type: string
+                    body:
+                        type: string
+                    status:
+                        type: string
+                        enum:
+                            - investigating
+                            - identified
+                            - monitoring
+                            - resolved
+                    affected_categories:
+                        type: array
+                        items:
+                            type: string
+responses:
+    '201':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportIncident.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

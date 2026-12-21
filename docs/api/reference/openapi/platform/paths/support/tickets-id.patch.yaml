@@ -1,0 +1,113 @@
+operationId: platformSupportTicketsUpdate
+summary: Change header fields
+description: 'Each select sends one field with the `version` it saw. Values equal to the stored ones are a no-op
+    (200, `changed: false`, whatever the version); otherwise a stale `version` is 409 `E_TICKET_VERSION` with the
+    current one.'
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    version:
+                        type: integer
+                    status:
+                        type: string
+                        enum:
+                            - open
+                            - on_hold
+                            - awaiting_customer
+                            - solved
+                    priority:
+                        type: string
+                        enum:
+                            - low
+                            - normal
+                            - high
+                            - urgent
+                    category_key:
+                        type: string
+                    team_key:
+                        type:
+                            - string
+                            - 'null'
+                    assignee_id:
+                        type:
+                            - integer
+                            - 'null'
+                    tags:
+                        type: array
+                        items:
+                            type: string
+                    snoozed_until:
+                        type:
+                            - string
+                            - 'null'
+                        format: date-time
+                    spam:
+                        type: boolean
+                    incident_id:
+                        type:
+                            - integer
+                            - 'null'
+                    feature_request_id:
+                        type:
+                            - integer
+                            - 'null'
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                        - changed
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportTicket.yaml
+                        changed:
+                            type: boolean
+                            description: '`false` when nothing changed (no write, no audit row).'
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml
+    '409':
+        description: Someone changed the ticket since you loaded it (`E_TICKET_VERSION`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - errors
+                    properties:
+                        errors:
+                            type: array
+                            items:
+                                type: object
+                                additionalProperties: true
+                                required:
+                                    - message
+                                    - code
+                                properties:
+                                    message:
+                                        type: string
+                                    code:
+                                        type: string
+                                        enum:
+                                            - E_TICKET_VERSION
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

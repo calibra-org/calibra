@@ -1,0 +1,28 @@
+operationId: adminSupportTicketsCounts
+summary: Support ticket counts per tab (admin)
+description: >
+    One count per tab with the list's filters and search, plus `unread`.
+tags: [Admin / Support]
+
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: tab, in: query, required: false, schema: { type: string, enum: [open, awaiting_you, solved, all] } }
+    - { name: q, in: query, required: false, schema: { type: string, maxLength: 120 }, description: "Folded search over the subject and messages, or a ticket number (#1234)." }
+    - { name: linked, in: query, required: false, schema: { type: string, pattern: "^[a-z]+:[1-9][0-9]{0,17}$" }, description: "Tickets linked to one record, `order:123`." }
+responses:
+    "200":
+        description: Counts.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSupportCounts.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

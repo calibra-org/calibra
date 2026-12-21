@@ -2923,6 +2923,23 @@ export class PlatformLeadSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class PlatformOperatorAvailabilitySchema extends BaseModel {
+  static $columns = ['away', 'awaySince', 'mentionsReadAt', 'platformUserId', 'ticketsSeenAt', 'updatedAt'] as const
+  $columns = PlatformOperatorAvailabilitySchema.$columns
+  @column()
+  declare away: boolean
+  @column.dateTime()
+  declare awaySince: DateTime | null
+  @column.dateTime()
+  declare mentionsReadAt: DateTime | null
+  @column({ isPrimary: true })
+  declare platformUserId: bigint | number
+  @column.dateTime()
+  declare ticketsSeenAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class PlatformUserSchema extends BaseModel {
   static $columns = ['createdAt', 'deletedAt', 'email', 'id', 'lastLoginAt', 'name', 'passwordHash', 'role', 'updatedAt'] as const
   $columns = PlatformUserSchema.$columns
@@ -5184,6 +5201,583 @@ export class SubscriptionSchema extends BaseModel {
   declare trialEndsAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class SupportBusinessCalendarSchema extends BaseModel {
+  static $columns = ['createdAt', 'halfDayEnd', 'holidaysSeededThrough', 'id', 'starterSeedVersion', 'timezone', 'updatedAt', 'utcOffsetMinutes', 'weekly'] as const
+  $columns = SupportBusinessCalendarSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare halfDayEnd: string
+  @column()
+  declare holidaysSeededThrough: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare starterSeedVersion: number
+  @column()
+  declare timezone: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare utcOffsetMinutes: number
+  @column()
+  declare weekly: any
+}
+
+export class SupportCategorySchema extends BaseModel {
+  static $columns = ['active', 'createdAt', 'defaultPriority', 'defaultTeam', 'fields', 'icon', 'id', 'key', 'keywords', 'name', 'position', 'routePrefixes', 'updatedAt'] as const
+  $columns = SupportCategorySchema.$columns
+  @column()
+  declare active: boolean
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare defaultPriority: string
+  @column()
+  declare defaultTeam: string | null
+  @column()
+  declare fields: any
+  @column()
+  declare icon: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare key: string
+  @column()
+  declare keywords: any
+  @column()
+  declare name: any
+  @column()
+  declare position: number
+  @column()
+  declare routePrefixes: any
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SupportDeflectionSchema extends BaseModel {
+  static $columns = ['categoryKey', 'createdAt', 'id', 'incidentId', 'queryText', 'snippetId', 'tenantId', 'userId'] as const
+  $columns = SupportDeflectionSchema.$columns
+  @column()
+  declare categoryKey: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare incidentId: bigint | number | null
+  @column()
+  declare queryText: string
+  @column()
+  declare snippetId: bigint | number | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare userId: bigint | number
+}
+
+export class SupportFeatureRequestSchema extends BaseModel {
+  static $columns = ['body', 'categoryKey', 'createdAt', 'createdByPlatformUserId', 'id', 'shippedAt', 'status', 'title', 'updatedAt', 'votesCount'] as const
+  $columns = SupportFeatureRequestSchema.$columns
+  @column()
+  declare body: string
+  @column()
+  declare categoryKey: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByPlatformUserId: bigint | number | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column.dateTime()
+  declare shippedAt: DateTime | null
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare votesCount: number
+}
+
+export class SupportHelpSnippetSchema extends BaseModel {
+  static $columns = ['active', 'body', 'categoryKey', 'createdAt', 'id', 'key', 'keywords', 'position', 'routePrefix', 'title', 'updatedAt'] as const
+  $columns = SupportHelpSnippetSchema.$columns
+  @column()
+  declare active: boolean
+  @column()
+  declare body: string
+  @column()
+  declare categoryKey: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare key: string | null
+  @column()
+  declare keywords: any
+  @column()
+  declare position: number
+  @column()
+  declare routePrefix: string | null
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SupportHolidaySchema extends BaseModel {
+  static $columns = ['createdAt', 'date', 'halfDay', 'id', 'kind', 'title', 'updatedAt'] as const
+  $columns = SupportHolidaySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.date()
+  declare date: DateTime
+  @column()
+  declare halfDay: boolean
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare kind: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SupportIncidentSubscriptionSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'incidentId', 'tenantId', 'userId'] as const
+  $columns = SupportIncidentSubscriptionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare incidentId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare userId: bigint | number
+}
+
+export class SupportIncidentUpdateSchema extends BaseModel {
+  static $columns = ['body', 'createdAt', 'id', 'incidentId', 'postedByPlatformUserId', 'status'] as const
+  $columns = SupportIncidentUpdateSchema.$columns
+  @column()
+  declare body: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare incidentId: bigint | number
+  @column()
+  declare postedByPlatformUserId: bigint | number | null
+  @column()
+  declare status: string
+}
+
+export class SupportIncidentSchema extends BaseModel {
+  static $columns = ['affectedCategories', 'body', 'createdAt', 'createdByPlatformUserId', 'id', 'resolvedAt', 'startedAt', 'status', 'title', 'updatedAt'] as const
+  $columns = SupportIncidentSchema.$columns
+  @column()
+  declare affectedCategories: any
+  @column()
+  declare body: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByPlatformUserId: bigint | number | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column.dateTime()
+  declare resolvedAt: DateTime | null
+  @column.dateTime()
+  declare startedAt: DateTime
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SupportMacroSchema extends BaseModel {
+  static $columns = ['actions', 'active', 'body', 'categoryKey', 'createdAt', 'id', 'key', 'ownerPlatformUserId', 'position', 'title', 'updatedAt', 'usageCount'] as const
+  $columns = SupportMacroSchema.$columns
+  @column()
+  declare actions: any
+  @column()
+  declare active: boolean
+  @column()
+  declare body: string
+  @column()
+  declare categoryKey: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare key: string | null
+  @column()
+  declare ownerPlatformUserId: bigint | number | null
+  @column()
+  declare position: number
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare usageCount: number
+}
+
+export class SupportNotificationPrefSchema extends BaseModel {
+  static $columns = ['createdAt', 'email', 'inApp', 'sms', 'tenantId', 'updatedAt', 'userId'] as const
+  $columns = SupportNotificationPrefSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: boolean
+  @column()
+  declare inApp: boolean
+  @column()
+  declare sms: boolean
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: bigint | number
+}
+
+export class SupportSavedViewSchema extends BaseModel {
+  static $columns = ['createdAt', 'filters', 'id', 'name', 'ownerPlatformUserId', 'position', 'updatedAt'] as const
+  $columns = SupportSavedViewSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare filters: any
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare name: string
+  @column()
+  declare ownerPlatformUserId: bigint | number | null
+  @column()
+  declare position: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SupportSlaPolicySchema extends BaseModel {
+  static $columns = ['clock', 'createdAt', 'firstResponseMin', 'id', 'nextResponseMin', 'planTier', 'priority', 'resolutionMin', 'updatedAt'] as const
+  $columns = SupportSlaPolicySchema.$columns
+  @column()
+  declare clock: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare firstResponseMin: number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare nextResponseMin: number
+  @column()
+  declare planTier: string
+  @column()
+  declare priority: string
+  @column()
+  declare resolutionMin: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SupportStatSchema extends BaseModel {
+  static $columns = ['computedAt', 'medianFirstResponseMin', 'priority', 'sampleSize', 'windowDays'] as const
+  $columns = SupportStatSchema.$columns
+  @column.dateTime()
+  declare computedAt: DateTime
+  @column()
+  declare medianFirstResponseMin: number | null
+  @column({ isPrimary: true })
+  declare priority: string
+  @column()
+  declare sampleSize: number
+  @column()
+  declare windowDays: number
+}
+
+export class SupportTeamMemberSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'isLead', 'platformUserId', 'teamId'] as const
+  $columns = SupportTeamMemberSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare isLead: boolean
+  @column()
+  declare platformUserId: bigint | number
+  @column()
+  declare teamId: bigint | number
+}
+
+export class SupportTeamSchema extends BaseModel {
+  static $columns = ['active', 'createdAt', 'id', 'key', 'name', 'position', 'updatedAt'] as const
+  $columns = SupportTeamSchema.$columns
+  @column()
+  declare active: boolean
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare key: string
+  @column()
+  declare name: any
+  @column()
+  declare position: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SupportTicketAttachmentSchema extends BaseModel {
+  static $columns = ['createdAt', 'diskKey', 'filename', 'height', 'id', 'messageId', 'mime', 'sha256', 'size', 'tenantId', 'ticketId', 'uploadedById', 'uploadedByKind', 'width'] as const
+  $columns = SupportTicketAttachmentSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare diskKey: string
+  @column()
+  declare filename: string
+  @column()
+  declare height: number | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare messageId: bigint | number | null
+  @column()
+  declare mime: string
+  @column({ columnName: 'sha256' })
+  declare sha256: string
+  @column()
+  declare size: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare ticketId: bigint | number | null
+  @column()
+  declare uploadedById: bigint | number
+  @column()
+  declare uploadedByKind: string
+  @column()
+  declare width: number | null
+}
+
+export class SupportTicketEventSchema extends BaseModel {
+  static $columns = ['actorId', 'actorKind', 'createdAt', 'fromValue', 'id', 'internal', 'kind', 'payload', 'tenantId', 'ticketId', 'toValue'] as const
+  $columns = SupportTicketEventSchema.$columns
+  @column()
+  declare actorId: bigint | number | null
+  @column()
+  declare actorKind: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare fromValue: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare internal: boolean
+  @column()
+  declare kind: string
+  @column()
+  declare payload: any
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare ticketId: bigint | number
+  @column()
+  declare toValue: any | null
+}
+
+export class SupportTicketMessageSchema extends BaseModel {
+  static $columns = ['authorKind', 'authorPlatformUserId', 'authorUserId', 'body', 'bodyText', 'createdAt', 'id', 'mentions', 'source', 'tenantId', 'ticketId', 'viaMacroId', 'visibility'] as const
+  $columns = SupportTicketMessageSchema.$columns
+  @column()
+  declare authorKind: string
+  @column()
+  declare authorPlatformUserId: bigint | number | null
+  @column()
+  declare authorUserId: bigint | number | null
+  @column()
+  declare body: string
+  @column()
+  declare bodyText: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare mentions: any
+  @column()
+  declare source: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare ticketId: bigint | number
+  @column()
+  declare viaMacroId: bigint | number | null
+  @column()
+  declare visibility: string
+}
+
+export class SupportTicketParticipantSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'lastReadMessageId', 'notifyMuted', 'role', 'tenantId', 'ticketId', 'updatedAt', 'userId'] as const
+  $columns = SupportTicketParticipantSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare lastReadMessageId: bigint | number | null
+  @column()
+  declare notifyMuted: boolean
+  @column()
+  declare role: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare ticketId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: bigint | number
+}
+
+export class SupportTicketSchema extends BaseModel {
+  static $columns = ['accessGrantedUntil', 'assigneePlatformUserId', 'awaitingSince', 'categoryKey', 'channel', 'closedAt', 'context', 'createdAt', 'csatAt', 'csatComment', 'csatFirstAt', 'csatOperatorId', 'csatScore', 'escalatedAt', 'featureRequestId', 'fields', 'firstRespondedAt', 'firstResponseDueAt', 'followupOfId', 'id', 'impact', 'incidentId', 'lastAssigneePlatformUserId', 'lastCustomerMessageAt', 'lastMessageAt', 'lastOperatorMessageAt', 'linkedRefs', 'mergedIntoId', 'nextResponseDueAt', 'notifyOperatorsAt', 'number', 'priority', 'remindedAt', 'reopenedCount', 'requesterAccountId', 'requesterUserId', 'resolutionDueAt', 'searchText', 'sharedWithShop', 'slaFirstBreachedAt', 'slaNextBreachedAt', 'slaPausedCalendarMinutes', 'slaPausedMinutes', 'slaPausedSince', 'slaPolicyId', 'slaResolutionBreachedAt', 'slaWarnedAt', 'snoozedUntil', 'solvedAt', 'spam', 'status', 'subject', 'tags', 'teamKey', 'tenantId', 'unreadSmsMessageId', 'updatedAt', 'version'] as const
+  $columns = SupportTicketSchema.$columns
+  @column.dateTime()
+  declare accessGrantedUntil: DateTime | null
+  @column()
+  declare assigneePlatformUserId: bigint | number | null
+  @column.dateTime()
+  declare awaitingSince: DateTime | null
+  @column()
+  declare categoryKey: string
+  @column()
+  declare channel: string
+  @column.dateTime()
+  declare closedAt: DateTime | null
+  @column()
+  declare context: any
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare csatAt: DateTime | null
+  @column()
+  declare csatComment: string | null
+  @column.dateTime()
+  declare csatFirstAt: DateTime | null
+  @column()
+  declare csatOperatorId: bigint | number | null
+  @column()
+  declare csatScore: number | null
+  @column.dateTime()
+  declare escalatedAt: DateTime | null
+  @column()
+  declare featureRequestId: bigint | number | null
+  @column()
+  declare fields: any
+  @column.dateTime()
+  declare firstRespondedAt: DateTime | null
+  @column.dateTime()
+  declare firstResponseDueAt: DateTime | null
+  @column()
+  declare followupOfId: bigint | number | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare impact: string | null
+  @column()
+  declare incidentId: bigint | number | null
+  @column()
+  declare lastAssigneePlatformUserId: bigint | number | null
+  @column.dateTime()
+  declare lastCustomerMessageAt: DateTime | null
+  @column.dateTime()
+  declare lastMessageAt: DateTime
+  @column.dateTime()
+  declare lastOperatorMessageAt: DateTime | null
+  @column()
+  declare linkedRefs: any
+  @column()
+  declare mergedIntoId: bigint | number | null
+  @column.dateTime()
+  declare nextResponseDueAt: DateTime | null
+  @column.dateTime()
+  declare notifyOperatorsAt: DateTime | null
+  @column()
+  declare number: bigint | number
+  @column()
+  declare priority: string
+  @column.dateTime()
+  declare remindedAt: DateTime | null
+  @column()
+  declare reopenedCount: number
+  @column()
+  declare requesterAccountId: bigint | number | null
+  @column()
+  declare requesterUserId: bigint | number | null
+  @column.dateTime()
+  declare resolutionDueAt: DateTime | null
+  @column()
+  declare searchText: string
+  @column()
+  declare sharedWithShop: boolean
+  @column.dateTime()
+  declare slaFirstBreachedAt: DateTime | null
+  @column.dateTime()
+  declare slaNextBreachedAt: DateTime | null
+  @column()
+  declare slaPausedCalendarMinutes: number
+  @column()
+  declare slaPausedMinutes: number
+  @column.dateTime()
+  declare slaPausedSince: DateTime | null
+  @column()
+  declare slaPolicyId: bigint | number | null
+  @column.dateTime()
+  declare slaResolutionBreachedAt: DateTime | null
+  @column.dateTime()
+  declare slaWarnedAt: DateTime | null
+  @column.dateTime()
+  declare snoozedUntil: DateTime | null
+  @column.dateTime()
+  declare solvedAt: DateTime | null
+  @column()
+  declare spam: boolean
+  @column()
+  declare status: string
+  @column()
+  declare subject: string
+  @column()
+  declare tags: any
+  @column()
+  declare teamKey: string | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare unreadSmsMessageId: bigint | number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
 }
 
 export class TaxClassSchema extends BaseModel {

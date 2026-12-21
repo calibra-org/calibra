@@ -1,0 +1,57 @@
+operationId: platformSupportIncidentsPostUpdate
+summary: Post an update
+description: Writes one public message into every linked open ticket and notifies each affected shop once (SMS once
+    per member and incident). `resolved` also solves the linked tickets, without the rating request.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required:
+                    - status
+                    - body
+                properties:
+                    status:
+                        type: string
+                        enum:
+                            - investigating
+                            - identified
+                            - monitoring
+                            - resolved
+                    body:
+                        type: string
+responses:
+    '201':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                        - broadcast
+                        - solved
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportIncident.yaml
+                        broadcast:
+                            type: integer
+                        solved:
+                            type: integer
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

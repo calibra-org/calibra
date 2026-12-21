@@ -81,9 +81,20 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     /**
      * The headers downstream needs to render binary blobs (file downloads): `content-disposition`
      * names the file, `content-length` drives the progress bar, `x-export-total` reports the matched
-     * rows.
+     * rows. `x-request-id` names the call, so a failure can be reported to Raayti Support. A streamed
+     * Support attachment keeps its safety headers too (`nosniff`, the sandbox CSP, `private, no-store`):
+     * member-uploaded bytes are served from this origin and must never be sniffed, run or cached.
      */
-    for (const key of ["content-type", "content-disposition", "content-length", "x-export-total"]) {
+    for (const key of [
+        "content-type",
+        "content-disposition",
+        "content-length",
+        "x-export-total",
+        "x-request-id",
+        "x-content-type-options",
+        "content-security-policy",
+        "cache-control",
+    ]) {
         const value = upstream.headers.get(key);
         if (value !== null) responseHeaders.set(key, value);
     }

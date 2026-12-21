@@ -1,0 +1,32 @@
+operationId: adminSupportDeflect
+summary: Record a problem solved without a ticket (admin)
+description: >
+    «مشکلم حل شد» on a help snippet or an incident notice.
+tags: [Admin / Support]
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                additionalProperties: false
+                properties:
+                    snippet_id: { type: integer, minimum: 1 }
+                    incident_id: { type: integer, minimum: 1 }
+                    category_key: { type: string, maxLength: 32 }
+                    query: { type: string, maxLength: 2000 }
+responses:
+    "201":
+        description: Recorded.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { type: object, additionalProperties: false, required: [id], properties: { id: { type: integer } } }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

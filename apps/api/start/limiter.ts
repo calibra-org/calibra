@@ -556,3 +556,39 @@ export const mediaImportLimiter = limiter.define("media_import", (ctx) => {
         .usingKey(`media_import:tenant:${tenantId}`)
         .limitExceeded(() => recordRateLimitThrottled("media_import"));
 });
+
+/**
+ * Raayti Support (`docs/support.md` §5): a burst guard on opening tickets per member (the daily
+ * budgets, 10 per member and 30 per shop, are counted in the database and answer 429
+ * `E_TICKET_LIMIT` with a pointer to the open tickets), on replies and typing per member, and on
+ * attachment uploads per member.
+ */
+export const supportTicketCreateLimiter = limiter.define("support_ticket_create", (ctx) => {
+    const tenantId = maybeTenantId() ?? "none";
+    const member = ctx.auth.user?.id ?? `ip:${ctx.request.ip()}`;
+    return limiter
+        .allowRequests(10)
+        .every("10 minutes")
+        .usingKey(`support_ticket_create:tenant:${tenantId}:member:${String(member)}`)
+        .limitExceeded(() => recordRateLimitThrottled("support_ticket_create"));
+});
+
+export const supportMessageLimiter = limiter.define("support_message", (ctx) => {
+    const tenantId = maybeTenantId() ?? "none";
+    const member = ctx.auth.user?.id ?? `ip:${ctx.request.ip()}`;
+    return limiter
+        .allowRequests(30)
+        .every("1 minute")
+        .usingKey(`support_message:tenant:${tenantId}:member:${String(member)}`)
+        .limitExceeded(() => recordRateLimitThrottled("support_message"));
+});
+
+export const supportUploadLimiter = limiter.define("support_upload", (ctx) => {
+    const tenantId = maybeTenantId() ?? "none";
+    const member = ctx.auth.user?.id ?? `ip:${ctx.request.ip()}`;
+    return limiter
+        .allowRequests(40)
+        .every("1 hour")
+        .usingKey(`support_upload:tenant:${tenantId}:member:${String(member)}`)
+        .limitExceeded(() => recordRateLimitThrottled("support_upload"));
+});

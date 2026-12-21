@@ -1,0 +1,23 @@
+operationId: adminSupportIncidentSubscribe
+summary: Follow an incident (admin)
+description: >
+    Get the incident's updates (in-app, email, one SMS) without opening a ticket. Idempotent.
+tags: [Admin / Support]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: Following.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { type: object, additionalProperties: false, required: [incident_id, subscribed], properties: { incident_id: { type: integer }, subscribed: { type: boolean } } }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

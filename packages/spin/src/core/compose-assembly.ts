@@ -52,6 +52,7 @@ export function composeEnv(meta: SpinMeta): NodeJS.ProcessEnv {
         MINIO_ROOT_USER: MINIO.user,
         MINIO_ROOT_PASSWORD: MINIO.password,
         MEDIA_BUCKET: MINIO.bucket,
+        SUPPORT_BUCKET: MINIO.supportBucket,
         TEMPO_OTLP_PORT: optionalPort(meta, "tempo"),
         GLITCHTIP_SECRET_KEY: meta.glitchtipSecretKey ?? "",
         GLITCHTIP_DEFAULT_FROM_EMAIL: "ops@raayti.local",

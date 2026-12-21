@@ -17,7 +17,9 @@ import {
     Eye,
     History,
     Languages,
+    LifeBuoy,
     Mail,
+    MessageCirclePlus,
     Package,
     PackagePlus,
     PenLine,
@@ -46,9 +48,11 @@ import { useResendConfirmation } from "#/lib/queries/orders";
 import { accountRoutes, routes } from "#/lib/routes";
 import { type Capability, isAllowed } from "#/lib/shop/capabilities";
 import { useShop } from "#/lib/shop/shop-context";
+import { refFromPath, type SupportEntry } from "#/lib/support/entry";
 import type { AdminCustomer, AdminOrder, AdminProduct } from "#/lib/types";
 import { newCustomerSheet } from "#/views/customers/list/new-customer-sheet-definition";
 import { orderPreviewSheet } from "#/views/orders/list/order-preview-sheet-definition";
+import { newTicketSheet } from "#/views/support/new/new-ticket-sheet-definition";
 
 import type { PaletteMemory, Remembered } from "./memory";
 import type { Command, CommandPage, PageRows } from "./types";
@@ -68,6 +72,10 @@ export interface Tools {
     otherLocaleHref: () => string;
     openOrderSheet: (id: number) => void;
     openCustomerCreateSheet: () => void;
+    /** Opens the global «تیکت جدید» sheet (`docs/support.md` §2). */
+    openNewTicket: (entry: SupportEntry) => void;
+    /** The record the current page shows, for «گزارش مشکل در این صفحه». */
+    currentRecord: () => SupportEntry["ref"];
     resendConfirmation: (orderId: number) => Promise<unknown>;
     duplicateProduct: (productId: number) => Promise<number>;
     formatMoney: (minor: number) => string;
@@ -96,6 +104,7 @@ export function useMakeTools(): Tools {
     const money = useMoney();
     const openOrderSheet = orderPreviewSheet.useSheet().open;
     const openCustomerCreateSheet = newCustomerSheet.useSheet().open;
+    const openNewTicket = newTicketSheet.useOpen();
     const resendAsync = useResendConfirmation().mutateAsync;
     const duplicateAsync = useDuplicateProduct().mutateAsync;
     return useMemo<Tools>(
@@ -106,6 +115,8 @@ export function useMakeTools(): Tools {
             otherLocaleHref: () => getPathname({ href: pathnameRef.current, locale: locale === "fa" ? "en" : "fa", shop }),
             openOrderSheet: (id) => openOrderSheet({ id }),
             openCustomerCreateSheet: () => openCustomerCreateSheet({}),
+            openNewTicket: (entry) => openNewTicket(entry),
+            currentRecord: () => refFromPath(pathnameRef.current),
             resendConfirmation: (id) => resendAsync({ id }),
             duplicateProduct: async (id) => (await duplicateAsync({ id })).data.id,
             formatMoney: (minor) => money.format(minor),
@@ -126,6 +137,7 @@ export function useMakeTools(): Tools {
             capabilities,
             openOrderSheet,
             openCustomerCreateSheet,
+            openNewTicket,
             resendAsync,
             duplicateAsync,
             money,
@@ -205,6 +217,29 @@ function actionCommands(tools: Tools): Command[] {
             "مقاله",
             "مجله",
         ]),
+        {
+            id: "action:new-ticket",
+            title: t("actions.newTicket"),
+            alt: ["support", "ticket", "help", "پشتیبانی", "تیکت", "کمک", "مشکل"],
+            group: "actions",
+            icon: <MessageCirclePlus />,
+            remember: { kind: "action", id: "action:new-ticket", title: t("actions.newTicket") },
+            perform: () => tools.openNewTicket({}),
+        },
+        make("my-tickets", t("actions.myTickets"), <LifeBuoy />, routes.support.list.generate(), [
+            "support",
+            "tickets",
+            "پشتیبانی",
+            "تیکت",
+        ]),
+        {
+            id: "action:report-page",
+            title: t("actions.reportPage"),
+            alt: ["report", "bug", "problem", "گزارش", "خطا", "مشکل"],
+            group: "actions",
+            icon: <LifeBuoy />,
+            perform: () => tools.openNewTicket({ ref: tools.currentRecord() }),
+        },
         make("profile", t("actions.profile"), <User />, accountRoutes.account.generate(), ["profile", "account", "password"]),
         make("import-products", t("actions.importProducts"), <Upload />, routes.products.import.generate(), ["import", "csv"]),
         make("export-products", t("actions.exportProducts"), <Download />, routes.products.export.generate(), ["export", "csv"]),

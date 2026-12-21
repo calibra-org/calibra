@@ -10,6 +10,7 @@ import {
     Inbox,
     Layers,
     LayoutDashboard,
+    LifeBuoy,
     Plus,
     Power,
     Receipt,
@@ -101,6 +102,13 @@ export function actionCommands({ labels, navigate, openShortcuts }: CommandTools
             ["overdue invoices", "unpaid"],
         ),
         go("leads", t("goLeads"), Inbox, routes.leads.generate(), ["leads", "sign ups", "phone numbers", "marketing"]),
+        go("support", t("goSupport"), LifeBuoy, routes.support.inbox.generate(), [
+            "support",
+            "tickets",
+            "inbox",
+            "پشتیبانی",
+            "تیکت",
+        ]),
         go("accounts", t("goAccounts"), Users, routes.accounts.generate(), ["accounts", "members", "staff", "users", "people"]),
         go("plans", t("goPlans"), Layers, routes.plans.generate(), ["plans", "pricing"]),
         go("infrastructure", t("goInfrastructure"), Server, routes.infrastructure.generate(), [

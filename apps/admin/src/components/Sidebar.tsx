@@ -99,17 +99,23 @@ export function SidebarNav({ onNavigate, revealActive = false }: SidebarNavProps
     );
 }
 
-/** The pinned footer: AI and Settings in level-1 anatomy, under the shell line. */
+/** The pinned footer: AI, Support (with its «منتظر پاسخ شما» chip) and Settings in level-1 anatomy, under the shell line. */
 export function SidebarFooterNav({ onNavigate }: Pick<SidebarNavProps, "onNavigate">) {
     const pathname = usePathname();
     const { footer } = useGatedNav();
     const activeId = activeNavId(pathname);
+    const counts = useNavCounts();
     return (
         <div className="shrink-0 border-sidebar-border border-t px-2 py-2">
             <ul className="flex flex-col gap-px">
                 {footer.map((link) => (
                     <li key={link.id}>
-                        <TopLinkRow link={link} active={link.id === activeId} onNavigate={onNavigate} />
+                        <TopLinkRow
+                            link={link}
+                            active={link.id === activeId}
+                            onNavigate={onNavigate}
+                            count={link.count === undefined ? undefined : counts[link.count]}
+                        />
                     </li>
                 ))}
             </ul>
@@ -117,9 +123,21 @@ export function SidebarFooterNav({ onNavigate }: Pick<SidebarNavProps, "onNaviga
     );
 }
 
-function TopLinkRow({ link, active, onNavigate }: { link: NavTopLink; active: boolean; onNavigate?: () => void }) {
+function TopLinkRow({
+    link,
+    active,
+    onNavigate,
+    count,
+}: {
+    link: NavTopLink;
+    active: boolean;
+    onNavigate?: () => void;
+    count?: number;
+}) {
     const navT = useNavT();
+    const locale = useLocale() as Locale;
     const Icon = link.icon;
+    const chip = navCountLabel(count, (value) => formatNumber(value, locale));
     return (
         <IntentLink
             href={link.href as never}
@@ -129,7 +147,10 @@ function TopLinkRow({ link, active, onNavigate }: { link: NavTopLink; active: bo
         >
             {!active && <PendingHighlight />}
             <Icon className={cn(ICON_BASE, active ? "text-sidebar-accent-icon" : ICON_IDLE)} aria-hidden="true" />
-            <span className="truncate">{label(navT, link.labelKey)}</span>
+            <span className="min-w-0 flex-1 truncate">{label(navT, link.labelKey)}</span>
+            {chip !== null && link.count !== undefined ? (
+                <CountChip text={chip} srText={navT(`counts.${link.count}`, { count: chip })} />
+            ) : null}
         </IntentLink>
     );
 }

@@ -21,7 +21,13 @@ export type AdminNotificationType =
     | "ai.approval_decided"
     | "ai.connection_revoked"
     | "ai.personal_token_created"
-    | "ai.budget_hit";
+    | "ai.budget_hit"
+    /** Raayti Support (`docs/support.md` §2 "Notifications for the requester"); the dashboard maps them to the ticket. */
+    | "support.replied"
+    | "support.awaiting_you"
+    | "support.solved"
+    | "support.incident_update"
+    | "support.feature_shipped";
 
 export interface NotifyInput {
     type: AdminNotificationType;
@@ -39,6 +45,8 @@ export interface NotifyInput {
         | "order_export"
         | "ai_grant"
         | "ai_plan"
+        | "support_ticket"
+        | "support_incident"
         | null;
     entityId?: bigint | number | null;
     /** Skips recipients who still have an unread notification with this key. */

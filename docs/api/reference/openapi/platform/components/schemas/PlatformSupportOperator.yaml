@@ -1,0 +1,36 @@
+title: PlatformSupportOperator
+description: A console operator with teams and the «غایب» flag.
+type: object
+required:
+    - id
+    - name
+    - role
+    - away
+    - away_since
+    - teams
+properties:
+    id:
+        type: integer
+    name:
+        type: string
+    role:
+        type: string
+    away:
+        type: boolean
+    away_since:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    teams:
+        type: array
+        items:
+            type: object
+            required:
+                - key
+                - is_lead
+            properties:
+                key:
+                    type: string
+                is_lead:
+                    type: boolean

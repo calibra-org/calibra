@@ -8,7 +8,7 @@ import { InlineEmpty, Panel } from "#/components/Panel";
 import { StatTile } from "#/components/StatTile";
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Calendar, CheckCircle2, Power, Receipt, TriangleAlert, Wallet, Wrench } from "#/icons";
+import { Calendar, CheckCircle2, LifeBuoy, Power, Receipt, TriangleAlert, Wallet, Wrench } from "#/icons";
 import {
     formatCalendarDate,
     formatCount,
@@ -21,7 +21,7 @@ import {
 import { Link } from "#/lib/i18n/navigation";
 import { useOverviewAttention } from "#/lib/queries";
 import { routes } from "#/lib/routes";
-import type { AttentionShop, Overview } from "#/lib/types";
+import type { AttentionShop, Overview, SupportAttention } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 /**
@@ -151,13 +151,50 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                   data.trials_ending.length === 0 &&
                   data.maintenance.length === 0 &&
                   data.certs.length === 0 &&
-                  data.going_quiet.length === 0) ? (
+                  data.going_quiet.length === 0 &&
+                  supportQuiet(data.support)) ? (
                 <InlineEmpty icon={CheckCircle2} tone="success" className="flex-1">
                     <span className="block text-foreground">{t("allClear")}</span>
                     <span className="block text-xs">{t("allClearHint")}</span>
                 </InlineEmpty>
             ) : (
                 <>
+                    {supportQuiet(data.support) ? null : (
+                        <Section title={t("support")} tone={data.support.breached > 0 ? "danger" : "warning"}>
+                            <li className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm">
+                                <LifeBuoy className="size-4 text-muted-foreground" aria-hidden="true" />
+                                <span className="flex flex-1 flex-wrap items-center gap-x-3 text-xs">
+                                    <Link
+                                        href={routes.support.inbox.generate(undefined, { view: "sla" })}
+                                        className={cn(
+                                            "hover:underline",
+                                            data.support.breached > 0 ? "text-danger" : "text-muted-foreground",
+                                        )}
+                                    >
+                                        {t("supportBreached", { n: formatNumber(data.support.breached, locale) })}
+                                    </Link>
+                                    <Link
+                                        href={routes.support.inbox.generate(undefined, { view: "urgent" })}
+                                        className={cn(
+                                            "hover:underline",
+                                            data.support.urgent > 0 ? "text-warning" : "text-muted-foreground",
+                                        )}
+                                    >
+                                        {t("supportUrgent", { n: formatNumber(data.support.urgent, locale) })}
+                                    </Link>
+                                    <Link
+                                        href={routes.support.inbox.generate(undefined, { view: "unassigned" })}
+                                        className="text-muted-foreground hover:underline"
+                                    >
+                                        {t("supportUnassigned", { n: formatNumber(data.support.unassigned, locale) })}
+                                    </Link>
+                                </span>
+                                <Button size="sm" variant="ghost" render={<Link href={routes.support.inbox.generate()} />}>
+                                    {t("open")}
+                                </Button>
+                            </li>
+                        </Section>
+                    )}
                     {data.flagged.length > 0 ? (
                         <Section title={t("flagged")} tone="danger">
                             {data.flagged.map((shop) => (
@@ -309,4 +346,9 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
             )}
         </Panel>
     );
+}
+
+/** True when Support needs nothing from the overview: no breached, urgent or unassigned open tickets. */
+function supportQuiet(support: SupportAttention | undefined): boolean {
+    return !support || (support.breached === 0 && support.urgent === 0 && support.unassigned === 0);
 }

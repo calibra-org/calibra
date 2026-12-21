@@ -21,6 +21,11 @@ properties:
             - ai.connection_revoked
             - ai.personal_token_created
             - ai.budget_hit
+            - support.replied
+            - support.awaiting_you
+            - support.solved
+            - support.incident_update
+            - support.feature_shipped
     title_key: { type: string }
     body_key: { type: [string, "null"] }
     params:
@@ -34,7 +39,7 @@ properties:
     body: { type: [string, "null"] }
     entity_kind:
         type: [string, "null"]
-        description: "What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export`, `order_export`, `ai_grant` or `ai_plan`."
+        description: "What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export`, `order_export`, `ai_grant`, `ai_plan`, `support_ticket` or `support_incident`."
     entity_id: { type: [integer, "null"] }
     read_at: { type: [string, "null"], format: date-time }
     created_at: { type: [string, "null"], format: date-time }

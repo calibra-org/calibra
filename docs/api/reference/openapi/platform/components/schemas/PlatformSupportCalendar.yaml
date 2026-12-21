@@ -1,0 +1,58 @@
+title: PlatformSupportCalendar
+description: Support's business hours, Tehran wall time, Saturday first.
+type: object
+required:
+    - timezone
+    - utc_offset_minutes
+    - weekly
+    - half_day_end
+properties:
+    timezone:
+        type: string
+    utc_offset_minutes:
+        type: integer
+    weekly:
+        type: object
+        required:
+            - sat
+            - sun
+            - mon
+            - tue
+            - wed
+            - thu
+            - fri
+        properties:
+            sat:
+                type: array
+                items: &id001
+                    type: object
+                    required:
+                        - start
+                        - end
+                    properties:
+                        start:
+                            type: string
+                            pattern: ^\d{2}:\d{2}$
+                        end:
+                            type: string
+                            pattern: ^\d{2}:\d{2}$
+            sun:
+                type: array
+                items: *id001
+            mon:
+                type: array
+                items: *id001
+            tue:
+                type: array
+                items: *id001
+            wed:
+                type: array
+                items: *id001
+            thu:
+                type: array
+                items: *id001
+            fri:
+                type: array
+                items: *id001
+    half_day_end:
+        type: string

@@ -41,6 +41,8 @@ const ALL_CAPABILITIES: readonly Capability[] = [
     "ai.connect",
     "ai.manage",
     "ai.policy",
+    "support.use",
+    "support.view_all",
 ];
 
 /** A shop context for component tests: `aurora`, the given role (owner by default), one membership. */

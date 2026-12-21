@@ -1,0 +1,25 @@
+title: PlatformSupportHoliday
+description: A day off (`half_day` ends at the calendar's half-day hour).
+type: object
+required:
+    - id
+    - date
+    - title
+    - kind
+    - half_day
+properties:
+    id:
+        type: integer
+    date:
+        type: string
+        format: date
+    title:
+        type: string
+    kind:
+        type: string
+        enum:
+            - fixed
+            - lunar
+            - custom
+    half_day:
+        type: boolean

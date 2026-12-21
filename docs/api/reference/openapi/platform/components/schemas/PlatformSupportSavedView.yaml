@@ -1,0 +1,25 @@
+title: PlatformSupportSavedView
+description: A saved inbox view (personal, or shared by the console owner).
+type: object
+required:
+    - id
+    - name
+    - owner_platform_user_id
+    - shared
+    - filters
+    - position
+properties:
+    id:
+        type: integer
+    name:
+        type: string
+    owner_platform_user_id:
+        type:
+            - integer
+            - 'null'
+    shared:
+        type: boolean
+    filters:
+        $ref: ./PlatformSupportFilters.yaml
+    position:
+        type: integer

@@ -1,0 +1,40 @@
+title: PlatformSupportSnippet
+description: A help snippet shown before a ticket is sent.
+type: object
+required:
+    - id
+    - key
+    - category_key
+    - title
+    - body
+    - keywords
+    - route_prefix
+    - position
+    - active
+properties:
+    id:
+        type: integer
+    key:
+        type:
+            - string
+            - 'null'
+    category_key:
+        type:
+            - string
+            - 'null'
+    title:
+        type: string
+    body:
+        type: string
+    keywords:
+        type: array
+        items:
+            type: string
+    route_prefix:
+        type:
+            - string
+            - 'null'
+    position:
+        type: integer
+    active:
+        type: boolean

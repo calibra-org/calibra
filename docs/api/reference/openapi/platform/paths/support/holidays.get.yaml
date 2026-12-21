@@ -1,0 +1,40 @@
+operationId: platformSupportHolidaysIndex
+summary: List holidays
+description: Days off by date.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: from
+        in: query
+        required: false
+        schema:
+            type: string
+            format: date
+        description: From (inclusive).
+    -   name: to
+        in: query
+        required: false
+        schema:
+            type: string
+            format: date
+        description: To (inclusive).
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: ../../components/schemas/PlatformSupportHoliday.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

@@ -1,0 +1,8 @@
+title: PlatformSupportAttention
+description: The console overview's Support line. Open (not solved or closed), non-spam tickets.
+type: object
+properties:
+    breached: { type: integer, description: Tickets whose active SLA target has passed. }
+    urgent: { type: integer, description: Open urgent tickets. }
+    unassigned: { type: integer, description: Open tickets nobody owns. }
+required: [breached, urgent, unassigned]

@@ -1,0 +1,32 @@
+operationId: platformSupportIncidentsIndex
+summary: List incidents
+description: Active first, then the most recent.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: active
+        in: query
+        required: false
+        schema:
+            type: boolean
+        description: Only active / resolved.
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: ../../components/schemas/PlatformSupportIncident.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

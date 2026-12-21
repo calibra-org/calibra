@@ -1,0 +1,85 @@
+operationId: platformSupportTeamsStore
+summary: Create a team
+description: Console owner only. `members`, when sent, replaces the team's members; the fallback team `general`
+    can't be deleted.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required:
+                    - key
+                    - name
+                properties:
+                    key:
+                        type: string
+                        pattern: ^[a-z][a-z0-9_]{1,31}$
+                    name:
+                        type: object
+                        required:
+                            - fa
+                        properties:
+                            fa:
+                                type: string
+                            en:
+                                type: string
+                    active:
+                        type: boolean
+                    position:
+                        type: integer
+                    members:
+                        type: array
+                        items:
+                            type: object
+                            required:
+                                - platform_user_id
+                            properties:
+                                platform_user_id:
+                                    type: integer
+                                is_lead:
+                                    type: boolean
+responses:
+    '201':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportTeam.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '403':
+        description: The console owner's role is required (`E_PLATFORM_ROLE`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - errors
+                    properties:
+                        errors:
+                            type: array
+                            items:
+                                type: object
+                                additionalProperties: true
+                                required:
+                                    - message
+                                    - code
+                                properties:
+                                    message:
+                                        type: string
+                                    code:
+                                        type: string
+                                        enum:
+                                            - E_PLATFORM_ROLE
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

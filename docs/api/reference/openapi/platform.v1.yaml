@@ -53,6 +53,10 @@ tags:
       description: Per-shop health score (domains & SSL, activity, errors & jobs, plan limits).
     - name: Platform Leads
       description: Marketing leads from raayti.com's "leave your number" form, with status and notes.
+    - name: Platform Support
+      description: >
+          Raayti Support's operator side: the inbox, ticket page, replies and notes, bulk actions, incidents,
+          feature requests, reports and the desk's settings (`docs/support.md` §3).
     - name: Platform Signup
       description: >
           Self-serve signup as the operator sees it: a shop's signup card, the settings in effect (env-only,
@@ -339,6 +343,198 @@ paths:
     /api/v1/platform/leads/{id}:
         patch:
             $ref: "./platform/paths/leads/leads-id.patch.yaml"
+    /api/v1/platform/support/tickets:
+        get:
+            $ref: "./platform/paths/support/tickets.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/support/tickets/counts:
+        get:
+            $ref: "./platform/paths/support/tickets-counts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/support/tickets/bulk:
+        post:
+            $ref: "./platform/paths/support/tickets-bulk.post.yaml"
+    /api/v1/platform/support/tickets/{id}:
+        get:
+            $ref: "./platform/paths/support/tickets-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./platform/paths/support/tickets-id.patch.yaml"
+    /api/v1/platform/support/tickets/{id}/context:
+        get:
+            $ref: "./platform/paths/support/tickets-id-context.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/support/tickets/{id}/messages:
+        post:
+            $ref: "./platform/paths/support/tickets-id-messages.post.yaml"
+    /api/v1/platform/support/tickets/{id}/presence:
+        post:
+            $ref: "./platform/paths/support/tickets-id-presence.post.yaml"
+    /api/v1/platform/support/tickets/{id}/impersonate:
+        post:
+            $ref: "./platform/paths/support/tickets-id-impersonate.post.yaml"
+    /api/v1/platform/support/tickets/{id}/merge:
+        post:
+            $ref: "./platform/paths/support/tickets-id-merge.post.yaml"
+    /api/v1/platform/support/tickets/{id}/macro-preview:
+        post:
+            $ref: "./platform/paths/support/tickets-id-macro-preview.post.yaml"
+    /api/v1/platform/support/take-next:
+        post:
+            $ref: "./platform/paths/support/take-next.post.yaml"
+    /api/v1/platform/support/operators:
+        get:
+            $ref: "./platform/paths/support/operators.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/support/availability:
+        post:
+            $ref: "./platform/paths/support/availability.post.yaml"
+    /api/v1/platform/support/seen:
+        post:
+            $ref: "./platform/paths/support/seen.post.yaml"
+    /api/v1/platform/support/attachments:
+        post:
+            $ref: "./platform/paths/support/attachments.post.yaml"
+    /api/v1/platform/support/attachments/{attId}:
+        get:
+            $ref: "./platform/paths/support/attachments-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/support/macros:
+        get:
+            $ref: "./platform/paths/support/macros.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/support/macros.post.yaml"
+    /api/v1/platform/support/macros/{id}:
+        patch:
+            $ref: "./platform/paths/support/macros-id.patch.yaml"
+        delete:
+            $ref: "./platform/paths/support/macros-id.delete.yaml"
+    /api/v1/platform/support/views:
+        get:
+            $ref: "./platform/paths/support/views.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/support/views.post.yaml"
+    /api/v1/platform/support/views/{id}:
+        patch:
+            $ref: "./platform/paths/support/views-id.patch.yaml"
+        delete:
+            $ref: "./platform/paths/support/views-id.delete.yaml"
+    /api/v1/platform/support/categories:
+        get:
+            $ref: "./platform/paths/support/categories.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/support/categories.post.yaml"
+    /api/v1/platform/support/categories/{id}:
+        patch:
+            $ref: "./platform/paths/support/categories-id.patch.yaml"
+        delete:
+            $ref: "./platform/paths/support/categories-id.delete.yaml"
+    /api/v1/platform/support/categories/reorder:
+        post:
+            $ref: "./platform/paths/support/categories-reorder.post.yaml"
+    /api/v1/platform/support/teams:
+        get:
+            $ref: "./platform/paths/support/teams.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/support/teams.post.yaml"
+    /api/v1/platform/support/teams/{id}:
+        patch:
+            $ref: "./platform/paths/support/teams-id.patch.yaml"
+        delete:
+            $ref: "./platform/paths/support/teams-id.delete.yaml"
+    /api/v1/platform/support/sla-policies:
+        get:
+            $ref: "./platform/paths/support/sla-policies.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/support/sla-policies.post.yaml"
+    /api/v1/platform/support/sla-policies/{id}:
+        patch:
+            $ref: "./platform/paths/support/sla-policies-id.patch.yaml"
+        delete:
+            $ref: "./platform/paths/support/sla-policies-id.delete.yaml"
+    /api/v1/platform/support/calendar:
+        get:
+            $ref: "./platform/paths/support/calendar.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        put:
+            $ref: "./platform/paths/support/calendar.put.yaml"
+    /api/v1/platform/support/holidays:
+        get:
+            $ref: "./platform/paths/support/holidays.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/support/holidays.post.yaml"
+    /api/v1/platform/support/holidays/{id}:
+        patch:
+            $ref: "./platform/paths/support/holidays-id.patch.yaml"
+        delete:
+            $ref: "./platform/paths/support/holidays-id.delete.yaml"
+    /api/v1/platform/support/snippets:
+        get:
+            $ref: "./platform/paths/support/snippets.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/support/snippets.post.yaml"
+    /api/v1/platform/support/snippets/{id}:
+        patch:
+            $ref: "./platform/paths/support/snippets-id.patch.yaml"
+        delete:
+            $ref: "./platform/paths/support/snippets-id.delete.yaml"
+    /api/v1/platform/support/incidents:
+        get:
+            $ref: "./platform/paths/support/incidents.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/support/incidents.post.yaml"
+    /api/v1/platform/support/incidents/{id}:
+        get:
+            $ref: "./platform/paths/support/incidents-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./platform/paths/support/incidents-id.patch.yaml"
+        delete:
+            $ref: "./platform/paths/support/incidents-id.delete.yaml"
+    /api/v1/platform/support/incidents/{id}/updates:
+        post:
+            $ref: "./platform/paths/support/incidents-id-updates.post.yaml"
+    /api/v1/platform/support/feature-requests:
+        get:
+            $ref: "./platform/paths/support/feature-requests.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/support/feature-requests.post.yaml"
+    /api/v1/platform/support/feature-requests/{id}:
+        patch:
+            $ref: "./platform/paths/support/feature-requests-id.patch.yaml"
+        delete:
+            $ref: "./platform/paths/support/feature-requests-id.delete.yaml"
+    /api/v1/platform/support/reports:
+        get:
+            $ref: "./platform/paths/support/reports.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/plans:
         get:
             $ref: "./platform/paths/plans/plans.get.yaml"

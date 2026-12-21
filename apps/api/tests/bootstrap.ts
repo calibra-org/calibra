@@ -21,7 +21,8 @@ import { bootstrapTestRoles, ensureTestTenant, seedTestTenant, TEST_TENANT_SLUG 
 
 /**
  * Control-plane + reference tables that must SURVIVE `testUtils.db().truncate()`. These hold
- * cross-tenant reference data (the reserved test tenant, plans, currencies, regions) — truncating
+ * cross-tenant reference data (the reserved test tenant, plans, currencies, regions, the support
+ * calendar / SLA matrix / topics the system seed writes once) — truncating
  * them between tests is wrong regardless: it deletes the fixed-id test tenant, leaving the
  * database-level `app.current_tenant` GUC pointing at a missing row, which fails every subsequent
  * per-tenant insert on `tenant_id_fkey`. Adonis' `db:truncate` only excludes the migration tables,
@@ -36,6 +37,13 @@ const RESERVED_TRUNCATE_TABLES = [
     "currencies",
     "regions",
     "region_translations",
+    "support_business_calendar",
+    "support_holidays",
+    "support_sla_policies",
+    "support_teams",
+    "support_categories",
+    "support_help_snippets",
+    "support_macros",
 ];
 
 const TRUNCATE_PATCH_FLAG = Symbol.for("raayti.test.truncatePatched");
@@ -160,6 +168,8 @@ export const runnerHooks: Required<Pick<Config, "setup" | "teardown">> = {
              * Specs assert on objects via `drive.use("media")` (the fake while it is active).
              */
             drive.fake("media");
+            /** The private support-attachment bucket, faked the same way (`#services/support/attachment_storage`). */
+            drive.fake("support");
             /**
              * Quiet hours default ON (22:00–08:00 Tehran), so a suite started late at night would
              * hold every order SMS. Pin the quiet-hours clock to noon Tehran; quiet-hours specs

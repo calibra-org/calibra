@@ -101,6 +101,7 @@ export default async function ShopShellLayout({ children, params }: LayoutProps)
                         pendingInvitations: impersonatedBy === null ? (me?.pending_invitations ?? 0) : 0,
                         shopsMeter: impersonatedBy === null ? (me?.shops ?? { used: 0, max: 0 }) : { used: 0, max: 0 },
                         impersonatedBy: impersonation !== null ? impersonatedBy : null,
+                        planName: subscription?.plan_name ?? null,
                     }}
                 >
                     <QueryProvider key={shopSlug} accountId={accountId} shop={shopSlug}>

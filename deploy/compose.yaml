@@ -116,6 +116,14 @@ x-api-env: &api-env
     MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL is required}
     MEDIA_S3_FORCE_PATH_STYLE: ${MEDIA_S3_FORCE_PATH_STYLE:-}
     MEDIA_S3_SUPPORTS_ACL: ${MEDIA_S3_SUPPORTS_ACL:-}
+    # Support attachments: a PRIVATE bucket (no public policy). Unset bucket = attachments off; the
+    # rest falls back to MEDIA_S3_* in the api.
+    SUPPORT_S3_BUCKET: ${SUPPORT_S3_BUCKET:-}
+    SUPPORT_S3_ENDPOINT: ${SUPPORT_S3_ENDPOINT:-}
+    SUPPORT_S3_REGION: ${SUPPORT_S3_REGION:-}
+    SUPPORT_S3_ACCESS_KEY_ID: ${SUPPORT_S3_ACCESS_KEY_ID:-}
+    SUPPORT_S3_SECRET_ACCESS_KEY: ${SUPPORT_S3_SECRET_ACCESS_KEY:-}
+    SUPPORT_S3_FORCE_PATH_STYLE: ${SUPPORT_S3_FORCE_PATH_STYLE:-}
     MEILISEARCH_HOST: ${MEILISEARCH_HOST:-}
     MEILISEARCH_API_KEY: ${MEILI_MASTER_KEY:-}
     MEILISEARCH_INDEX_PREFIX: ${MEILISEARCH_INDEX_PREFIX:-}
@@ -669,7 +677,8 @@ services:
             timeout: 5s
             retries: 10
 
-    # One-shot: the media bucket with anonymous GetObject only (no listing). Idempotent.
+    # One-shot: the media bucket with anonymous GetObject only (no listing), plus the private support
+    # bucket when SUPPORT_S3_BUCKET is set (no anonymous access). Idempotent.
     minio-init:
         image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z}
         profiles: ["objectstore"]
@@ -681,13 +690,15 @@ services:
             MINIO_ROOT_USER: ${MEDIA_S3_ACCESS_KEY_ID:-raayti}
             MINIO_ROOT_PASSWORD: ${MEDIA_S3_SECRET_ACCESS_KEY:-}
             MEDIA_BUCKET: ${MEDIA_S3_BUCKET:-raayti-media}
+            SUPPORT_BUCKET: ${SUPPORT_S3_BUCKET:-}
         entrypoint: ["/bin/sh", "-c"]
         command:
             - >-
                 mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
                 mc mb --ignore-existing "local/$$MEDIA_BUCKET" &&
                 printf '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::%s/*"]}]}' "$$MEDIA_BUCKET" > /tmp/public-read.json &&
-                mc anonymous set-json /tmp/public-read.json "local/$$MEDIA_BUCKET"
+                mc anonymous set-json /tmp/public-read.json "local/$$MEDIA_BUCKET" &&
+                if [ -n "$$SUPPORT_BUCKET" ]; then mc mb --ignore-existing "local/$$SUPPORT_BUCKET" && mc anonymous set none "local/$$SUPPORT_BUCKET"; fi
         networks: [edge]
 
     # ------------------------------------------------------------------------ observability (opt-in)

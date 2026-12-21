@@ -1,0 +1,131 @@
+operationId: platformSupportTicketsIndex
+summary: List tickets (the inbox)
+description: Every shop's tickets. With no `sort[]`, the nearest SLA due first, then priority. `view` is a system
+    view, `view_id` a saved one (its filters, then the query's); `q` is folded text or `#1234`. Spam is left out
+    unless `spam=true`.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   $ref: ../../../common/components/parameters/table-view/Page.yaml
+    -   $ref: ../../../common/components/parameters/table-view/Limit.yaml
+    -   $ref: ../../../common/components/parameters/table-view/Filter.yaml
+    -   $ref: ../../../common/components/parameters/table-view/FilterOr.yaml
+    -   $ref: ../../../common/components/parameters/table-view/Sort.yaml
+    -   name: view
+        in: query
+        required: false
+        schema:
+            type: string
+            enum:
+                - mine
+                - unassigned
+                - open
+                - sla
+                - urgent
+                - waiting
+                - on_hold
+                - snoozed
+                - mentions
+                - solved
+                - all
+        description: A system view.
+    -   name: view_id
+        in: query
+        required: false
+        schema:
+            type: integer
+        description: A saved view.
+    -   name: q
+        in: query
+        required: false
+        schema:
+            type: string
+        description: Text or `#number`.
+    -   name: status
+        in: query
+        required: false
+        schema:
+            type: string
+        description: Comma list of statuses.
+    -   name: priority
+        in: query
+        required: false
+        schema:
+            type: string
+        description: Comma list.
+    -   name: category
+        in: query
+        required: false
+        schema:
+            type: string
+        description: Comma list of topics.
+    -   name: team
+        in: query
+        required: false
+        schema:
+            type: string
+        description: Comma list of team keys.
+    -   name: assignee
+        in: query
+        required: false
+        schema:
+            type: string
+        description: '`me`, `none` or an operator id.'
+    -   name: shop
+        in: query
+        required: false
+        schema:
+            type: integer
+        description: A shop id (the shop page's Support tab).
+    -   name: tier
+        in: query
+        required: false
+        schema:
+            type: string
+        description: Plan key.
+    -   name: tag
+        in: query
+        required: false
+        schema:
+            type: string
+        description: One tag.
+    -   name: sla
+        in: query
+        required: false
+        schema:
+            type: string
+            enum:
+                - breached
+                - due_soon
+        description: SLA state.
+    -   name: spam
+        in: query
+        required: false
+        schema:
+            type: boolean
+        description: '`true` lists only spam.'
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                        - meta
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: ../../components/schemas/PlatformSupportTicketRow.yaml
+                        meta:
+                            $ref: ../../../common/components/schemas/PaginationMeta.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

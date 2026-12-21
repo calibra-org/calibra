@@ -1,0 +1,16 @@
+title: AdminSupportAttachment
+type: object
+description: >
+    A file attached to a support message (or a pending upload not sent yet). Downloaded only through
+    `download_path` (streamed by the API with `nosniff`), never from a bucket URL.
+additionalProperties: false
+required: [id, filename, mime, size, width, height, created_at, download_path]
+properties:
+    id: { type: integer }
+    filename: { type: string }
+    mime: { type: string }
+    size: { type: integer, description: Bytes. }
+    width: { type: [integer, "null"] }
+    height: { type: [integer, "null"] }
+    created_at: { type: [string, "null"], format: date-time }
+    download_path: { type: string }

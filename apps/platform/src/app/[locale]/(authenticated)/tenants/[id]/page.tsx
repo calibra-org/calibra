@@ -26,6 +26,7 @@ export default async function ShopDetailPage({ params }: { params: Promise<{ loc
                 "Signup",
                 "Speed",
                 "Subscriptions",
+                "Support",
                 "Tenants",
                 "Usage",
             ]}

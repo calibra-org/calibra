@@ -1,0 +1,14 @@
+title: PlatformSupportMacroPreview
+description: A macro rendered for one ticket.
+type: object
+required:
+    - macro_id
+    - body
+    - actions
+properties:
+    macro_id:
+        type: integer
+    body:
+        type: string
+    actions:
+        $ref: ./PlatformSupportMacroActions.yaml

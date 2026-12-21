@@ -1,0 +1,25 @@
+operationId: adminSupportSuggest
+summary: Live help while describing a problem (admin)
+description: >
+    The topic the text or page points at, help snippets, matching incidents and open tickets that look like the same problem.
+tags: [Admin / Support]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: q, in: query, required: false, schema: { type: string } }
+    - { name: category, in: query, required: false, schema: { type: string, maxLength: 32 } }
+    - { name: ref, in: query, required: false, schema: { type: string, pattern: "^[a-z]+:[1-9][0-9]{0,17}$" } }
+    - { name: route, in: query, required: false, schema: { type: string, maxLength: 300 } }
+responses:
+    "200":
+        description: Suggestions.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSupportSuggest.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

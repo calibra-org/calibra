@@ -33,6 +33,12 @@ import logger from "@adonisjs/core/services/logger";
  *   ai-sweep         15 * * * *    AiSweepJob (idle grants, expired tokens and plans, used OAuth rows, DCR clients;
  *                                  `docs/mcp.md` §3.6)
  *   mcp-log-prune    40 3 * * *    McpLogPruneJob (MCP request log > 90 days, budgets > 35 days, security events > 180 days)
+ *   support-sla-sweep every 2 min SupportSlaSweepJob (Support SLA breach stamps, 75 % warnings, operator alerts,
+ *                                  the «still unread» SMS catch-up)
+ *   support-lifecycle 5 * * * *   SupportLifecycleJob (day-3 reminder, day-7 auto-solve, auto-close 5 days after
+ *                                  solved, snoozes waking, temporary access expiring)
+ *   support-stats    0 3 * * *     SupportStatsJob (median first response per priority over 14 days)
+ *   support-attachments-prune 30 4 * * * SupportAttachmentsPruneJob (Support uploads never sent after 24 hours)
  *
  * The `recs-*` jobs (and the per-shop `RecsStatsJob` runs they enqueue, and the on-save
  * `RecsContentJob`) ride the `recs` queue, which
@@ -89,6 +95,18 @@ if (isWorker && !app.inTest) {
         const { default: McpLogPruneJob } = await import("#jobs/mcp_log_prune_job");
         await AiSweepJob.schedule({}).id("ai-sweep").cron("15 * * * *").timezone("Asia/Tehran").run();
         await McpLogPruneJob.schedule({}).id("mcp-log-prune").cron("40 3 * * *").timezone("Asia/Tehran").run();
+        const { default: SupportSlaSweepJob } = await import("#jobs/support_sla_sweep_job");
+        const { default: SupportLifecycleJob } = await import("#jobs/support_lifecycle_job");
+        const { default: SupportStatsJob } = await import("#jobs/support_stats_job");
+        const { default: SupportAttachmentsPruneJob } = await import("#jobs/support_attachments_prune_job");
+        await SupportSlaSweepJob.schedule({}).id("support-sla-sweep").cron("*/2 * * * *").timezone("Asia/Tehran").run();
+        await SupportLifecycleJob.schedule({}).id("support-lifecycle").cron("5 * * * *").timezone("Asia/Tehran").run();
+        await SupportStatsJob.schedule({}).id("support-stats").cron("0 3 * * *").timezone("Asia/Tehran").run();
+        await SupportAttachmentsPruneJob.schedule({})
+            .id("support-attachments-prune")
+            .cron("30 4 * * *")
+            .timezone("Asia/Tehran")
+            .run();
     };
 
     /**

@@ -1,0 +1,54 @@
+operationId: adminSupportTicketsStore
+summary: Open a support ticket (admin)
+description: >
+    Opens a ticket for the caller: body, topic (inferred from the text and page when left out), impact,
+    the topic's fields, linked records, captured context (allowlisted keys only), pending attachments,
+    sharing, CC and temporary access. Operators are told after a 5-second undo window
+    (`can.cancel_until`). At most 10 tickets per member and 30 per shop a day (429 `E_TICKET_LIMIT`).
+tags: [Admin / Support]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                additionalProperties: false
+                required: [body]
+                properties:
+                    body: { type: string, description: Light markdown. }
+                    subject: { type: string, maxLength: 200 }
+                    category_key: { type: string, maxLength: 32 }
+                    impact: { type: string, enum: [shop_down, feature_broken, workaround, question] }
+                    fields: { type: object, additionalProperties: true }
+                    linked_refs:
+                        type: array
+                        maxItems: 5
+                        items:
+                            type: object
+                            additionalProperties: false
+                            required: [kind, id]
+                            properties:
+                                kind: { type: string, enum: [order, product, customer, payment, domain, page, return] }
+                                id: { type: integer, minimum: 1 }
+                    context: { type: object, additionalProperties: true }
+                    attachment_ids: { type: array, maxItems: 5, items: { type: integer, minimum: 1 } }
+                    shared_with_shop: { type: boolean }
+                    cc_user_ids: { type: array, items: { type: integer, minimum: 1 } }
+                    access_grant: { type: boolean, description: Grant support temporary panel access (72 hours). }
+responses:
+    "201":
+        description: The new ticket.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSupportTicket.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

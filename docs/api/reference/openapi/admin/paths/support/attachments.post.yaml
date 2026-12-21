@@ -1,0 +1,33 @@
+operationId: adminSupportUpload
+summary: Upload a support attachment (admin)
+description: >
+    One multipart `file` (images, PDF, text, CSV, logs, zip; never SVG), held pending for 24 hours until
+    a ticket or reply claims it. Images are re-encoded and stripped of metadata.
+tags: [Admin / Support]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        multipart/form-data:
+            schema:
+                type: object
+                required: [file]
+                properties:
+                    file: { type: string, format: binary }
+responses:
+    "201":
+        description: The pending attachment.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSupportAttachment.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "503": { $ref: "../../../common/components/responses/ServiceUnavailable.yaml" }

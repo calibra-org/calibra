@@ -52,6 +52,16 @@ It renders nothing before the first open, keeps the overlay mounted with the las
 
 The console uses the admin's sheet system from the shared place (`@raayti/panel-kit/sheets`, bound in `#/lib/sheets`): a record or sub-task sheet (the plan editor, «ویرایش فروشگاه», record a payment, the invoice editor, the subscription editor, the account sheet) is a `?sheets=` layer declared with `defineSheet`, so Back closes it and a reload restores it; confirms stay local dialogs. All six are page-scoped: the page that opens one mounts its host (the account sheet is mounted by both the shop page and the accounts list). Rules, steps and API: `apps/admin/AGENTS.md` → Sheets and [`packages/panel-kit/src/sheets/README.md`](../../packages/panel-kit/src/sheets/README.md). The console has no record-page leave guard, so a sheet's unsaved-changes question is its own (`useSheetGuard` with the plan editor's discard dialog); Back from a dirty console sheet is not intercepted.
 
+## Support
+
+Raayti Support's operator side (`docs/support.md`) lives under `/support` (`views/support/`, `components/support/`, `lib/queries/support.ts`, pure helpers in `lib/support.ts`): the inbox (system views with counts, saved views, filters, bulk actions, Take next, the away switch), the three-column ticket page (fields, thread + composer, shop context), incidents, feature requests, reports and settings (hours and holidays, SLA targets, topics, macros, help snippets, teams). The shop page has a **Tickets** tab, the overview's attention card counts breached / urgent / unassigned tickets, and `G T` opens the inbox (`G S` stays Shops).
+
+- **Persian-first, not an ops page.** Ticket text is the shop's own words: render it `dir="auto"` inside `<bdi>`. Ticket numbers go through `ticketNumber` (locale digits, never grouped).
+- **Shortcuts read `event.code`**, so `R N A E S L P` and `J K X` work on the Persian layout too.
+- **Field edits settle, the composer commits.** Ticket fields use `useSettleMutation` and send the ticket's `version`; a reply or note is a discrete send. A 409 `E_TICKET_STALE` on send shows who answered first, with send anyway / keep editing / discard. The draft lives in `sessionStorage` per ticket.
+- **Topics are ordered by drag and drop** like every other order setting.
+- **Attachments need the private support bucket.** Without it uploads answer 503 and the composer says storage is not set up; the API proxy passes `content-disposition` and the security headers through for downloads.
+
 ## Ordering is drag and drop
 
 Any setting that controls display order is set by dragging rows via `<SortableList>` (`#/components/ui/sortable-list`, a console-local mirror of the admin primitive — never import admin components), persisted with `useSortableOrder` (`#/lib/queries/use-sortable-order`: optimistic, settle-then-persist, rollback) feeding a `POST …/reorder` mutation. **Never** a numeric "order" / «ترتیب» field. Keep the DB column; drop the field from forms.

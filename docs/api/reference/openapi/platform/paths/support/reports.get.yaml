@@ -1,0 +1,38 @@
+operationId: platformSupportReports
+summary: Support reports
+description: '`from` / `to` are Tehran days (inclusive), default the last 30 days, at most a year.'
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: from
+        in: query
+        required: false
+        schema:
+            type: string
+            format: date
+        description: First day.
+    -   name: to
+        in: query
+        required: false
+        schema:
+            type: string
+            format: date
+        description: Last day.
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportReport.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

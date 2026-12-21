@@ -269,6 +269,16 @@ The AI section (`docs/mcp.md` §2.4) is four routes under one link strip (`AiSec
 - **Policy**: switches and segments settle-then-persist (one PATCH per control, `flushOnUnmount` so leaving right after turning AI off still saves it, a toast on refusal); the host list and the budget table save from the header primary behind a leave guard. `policy-model.ts` mirrors the API's checks (hostnames, ceilings, staff ≤ admin ≤ owner) so the page refuses before sending.
 - **Review replies written by an AI app are drafts** (`AdminReview.replyDraft`): the review sheet shows a draft pill and «انتشار پاسخ» (`usePublishReviewReply`, `POST reviews/:id/reply/publish`).
 
+## Support (`/support`, the «تیکت جدید» sheet)
+
+Raayti Support in the shop dashboard (spec [`docs/support.md`](../../docs/support.md)). Every member may use it; there is no capability gate.
+
+- **One start flow, opened from anywhere.** `support.new` is a global URL sheet (`views/support/new`); its handle (`lib/support/entry.ts`) carries the topic, a linked record and a failed call's request id. Record pages add «گزارش مشکل» with `useReportMenuItem` (`views/support/report-problem.tsx`); it and the error toasts' «گزارش به پشتیبانی» (`runWithToast`) open the sheet through the opener the shell registers (`SupportReporterBridge` → `lib/support/report.ts`), so record views never need the sheet stack to render.
+- **Failed calls are remembered** (`recordFailedRequest` in `lib/queries/query-errors.ts`, last five per tab, request id from the BFF's `x-request-id`) and ride along in the ticket's context, which the member sees as removable chips.
+- **Entry points**: the sidebar footer link with the `supportAwaiting` count, the top bar's lifebuoy popover (`components/SupportMenu.tsx`), three command-palette actions, the account menu's «تیکت‌های پشتیبانی», and the bell (`support_ticket` → the thread).
+- **The thread** (`views/support/thread`) refetches on every Transmit nudge (`useSupportTicketStream`) and polls slowly as a fallback; sharing, access and the CSAT faces settle before they write.
+- Pure rules (entry handle, context, reply-by time on Tehran's clock, hours, attachments, subject) live in `lib/support/` with tests.
+
 ## Deployment
 
 ```sh

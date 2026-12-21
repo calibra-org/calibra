@@ -142,14 +142,16 @@
             "ordersProcessing": "{count} orders processing",
             "returnsRequested": "{count} return requests",
             "reviewsPending": "{count} reviews awaiting moderation",
-            "postCommentsPending": "{count} comments awaiting review"
+            "postCommentsPending": "{count} comments awaiting review",
+            "supportAwaiting": "{count} tickets waiting on you"
         },
         "analyticsMap": "Orders map",
         "reportMap": "Orders map",
         "templates": "Shop template",
         "analyticsRecommendations": "Recommendations report",
         "reportRecommendations": "Recommendations",
-        "ai": "AI"
+        "ai": "AI",
+        "support": "Support"
     },
     "Topbar": {
         "search": "Search…",
@@ -164,7 +166,8 @@
         "viewShop": "View shop",
         "viewShopLabel": "View shop (opens in a new tab)",
         "viewShopHint": "Opens your live shop, as customers see it, in a new tab",
-        "allShops": "All shops"
+        "allShops": "All shops",
+        "supportTickets": "Support tickets"
     },
     "Theme": {
         "toggle": "Toggle theme",
@@ -7529,7 +7532,10 @@
             "importProducts": "Import products",
             "exportProducts": "Export products",
             "switchLocale": "Switch to Persian",
-            "profile": "My profile"
+            "profile": "My profile",
+            "newTicket": "New support ticket",
+            "myTickets": "My support tickets",
+            "reportPage": "Report a problem on this page"
         },
         "entities": {
             "order": "Order #{number}"
@@ -7708,6 +7714,7 @@
             "returns": "Returns",
             "files": "Imports and exports",
             "ai": "AI",
+            "support": "Support",
             "other": "Other"
         },
         "unreadMarker": "Unread",
@@ -11112,6 +11119,458 @@
                     "aboveRole": "Can't exceed the {role} limit.",
                     "negative": "No negative numbers."
                 }
+            }
+        }
+    },
+    "Support": {
+        "common": {
+            "newTicket": "New ticket",
+            "agentFromTeam": "{name} from the Raayti team",
+            "status": {
+                "awaiting_support": "In the queue",
+                "in_progress": "In progress",
+                "awaiting_you": "Waiting on you",
+                "solved": "Solved",
+                "closed": "Closed"
+            },
+            "attachments": {
+                "problem": {
+                    "type": "“{name}” isn't a supported file type. Send an image, PDF, text, CSV, JSON or HAR file.",
+                    "size": "“{name}” is larger than {max}.",
+                    "count": "You can attach up to {count, number} files per message."
+                },
+                "pastedName": "Pasted image",
+                "uploadFailed": "Upload failed",
+                "dropHere": "Drop files here",
+                "trayLabel": "Attachments",
+                "uploading": "Uploading {name}",
+                "remove": "Remove {name}",
+                "privacyNote": "HAR and log files can contain sign-in details or cookies. Only the support team sees them."
+            },
+            "refs": {
+                "chip": {
+                    "order": "Order {label}",
+                    "product": "Product {label}",
+                    "customer": "Customer {label}",
+                    "page": "Page {label}",
+                    "return": "Return {label}",
+                    "payment": "Gateway {label}",
+                    "domain": "Domain {label}"
+                },
+                "remove": "Remove {label}",
+                "add": "Link a record",
+                "kindLabel": "Record type",
+                "kinds": {
+                    "order": "Order",
+                    "product": "Product",
+                    "customer": "Customer",
+                    "return": "Return",
+                    "page": "Page"
+                },
+                "search": {
+                    "order": "Order number or customer name…",
+                    "product": "Product name…",
+                    "customer": "Name, phone or email…",
+                    "return": "Return number or customer name…",
+                    "page": "Page title…"
+                },
+                "noMatches": "Nothing found."
+            },
+            "moment": {
+                "today": "today at {time}",
+                "tomorrow": "tomorrow at {time}",
+                "weekday": "{day} at {time}",
+                "date": "{date} at {time}"
+            },
+            "duration": {
+                "minutes": "{count, number} min",
+                "hours": "{count, number} h",
+                "days": "{count, number} days",
+                "minutesBusiness": "{count, number} business minutes",
+                "hoursBusiness": "{count, number} business hours",
+                "daysBusiness": "{count, number} business days"
+            },
+            "hours": {
+                "title": "Support hours",
+                "openNow": "Answering now",
+                "closedNow": "Outside business hours",
+                "oneDay": "{from}: {windows}",
+                "dayRange": "{from} to {to}: {windows}",
+                "window": "{start}–{end}",
+                "windowJoin": " and ",
+                "urgent": "“Shop is down” is handled around the clock.",
+                "backAt": "Back {when}",
+                "holiday": "Upcoming holiday: {title}"
+            },
+            "days": {
+                "sat": "Saturday",
+                "sun": "Sunday",
+                "mon": "Monday",
+                "tue": "Tuesday",
+                "wed": "Wednesday",
+                "thu": "Thursday",
+                "fri": "Friday"
+            }
+        },
+        "shell": {
+            "label": "Support",
+            "labelWaiting": "Support: {count} tickets waiting on you",
+            "title": "Raayti support",
+            "myTickets": "My tickets",
+            "myTicketsWaiting": "My tickets ({count} waiting)",
+            "newTicket": "New ticket",
+            "yourTurn": "Your turn",
+            "reportToast": "Report to support",
+            "report": {
+                "order": "Report a problem with this order",
+                "product": "Report a problem with this product",
+                "customer": "Report a problem with this customer",
+                "return": "Report a problem with this return",
+                "page": "Report a problem with this page",
+                "payment": "Report a problem with this gateway",
+                "billing": "Report a billing problem",
+                "import": "Report a problem with this import"
+            }
+        },
+        "new": {
+            "title": "New ticket",
+            "subtitle": "Describe the problem; we'll sort out the rest.",
+            "close": "Close",
+            "loadFailed": "The support form didn't load.",
+            "retry": "Try again",
+            "attach": "Attach file",
+            "camera": "Take photo",
+            "cancel": "Cancel",
+            "send": "Send",
+            "deflected": "Glad that solved it.",
+            "body": {
+                "label": "What's going wrong?",
+                "placeholder": "For example: since this morning, Zarinpal payments fail and customers end up back at the shop.",
+                "hint": "You can paste or drop a screenshot right here.",
+                "templateChip": "Bug report template",
+                "template": "What I was doing:\nWhat I expected:\nWhat happened:\nWhen it started:"
+            },
+            "subject": {
+                "label": "Subject",
+                "edit": "Edit"
+            },
+            "topic": {
+                "label": "What is it about?",
+                "suggested": "Suggested",
+                "source": {
+                    "route": "Guessed from the page you were on.",
+                    "keywords": "Guessed from your description.",
+                    "both": "Guessed from your description and page.",
+                    "entry": "From where you started the report."
+                }
+            },
+            "impact": {
+                "label": "How much does it affect you?",
+                "typical": "Usually answered within {duration}",
+                "target": "Answered within {duration}",
+                "options": {
+                    "shop_down": "My shop is down",
+                    "feature_broken": "Something doesn't work",
+                    "workaround": "I have a workaround",
+                    "question": "Question or request"
+                }
+            },
+            "fields": {
+                "gatewayPlaceholder": "Choose a gateway",
+                "domainPlaceholder": "shop.example.com",
+                "orderPlaceholder": "Order number"
+            },
+            "refs": {
+                "label": "Related records"
+            },
+            "context": {
+                "title": "Details sent with the ticket",
+                "summary": "{count} items",
+                "explain": "These help the agent see the problem without extra questions. Remove any you'd rather not send.",
+                "failedCount": "{count} recent failed requests",
+                "remove": "Remove {name}",
+                "keys": {
+                    "page": "Page",
+                    "role": "Your role",
+                    "plan": "Plan",
+                    "browser": "Browser",
+                    "screen": "Screen",
+                    "app_build": "Panel version",
+                    "failed_requests": "Recent errors"
+                }
+            },
+            "shared": {
+                "label": "Share with shop members",
+                "description": "The shop's owner and admins can see and answer this ticket."
+            },
+            "access": {
+                "label": "Let support access the panel temporarily",
+                "description": "An agent can view your shop panel for up to {hours, number} hours. Turn it off any time."
+            },
+            "incident": {
+                "follow": "Notify me",
+                "subscribed": "We'll notify you",
+                "following": "We'll let you know when the status changes.",
+                "somethingElse": "My problem is something else",
+                "status": {
+                    "investigating": "Investigating",
+                    "identified": "Cause identified",
+                    "monitoring": "Monitoring",
+                    "resolved": "Resolved"
+                }
+            },
+            "rail": {
+                "label": "Quick help",
+                "title": "This might help",
+                "idle": "As you type, help articles and similar tickets show up here.",
+                "nothingMatched": "No related help found. Go ahead and send the ticket.",
+                "duplicate": "You have a similar open ticket: #{number}",
+                "addToIt": "Add to that ticket",
+                "newAnyway": "No, new ticket",
+                "solved": "That solved it",
+                "notSolved": "No, continue"
+            },
+            "footer": {
+                "replyBy": "We'll reply by {when}",
+                "offHours": "We're outside business hours; back {when}.",
+                "soon": "We'll reply soon.",
+                "draftSaved": "Draft saved.",
+                "shortcut": "Ctrl+Enter also sends."
+            },
+            "errors": {
+                "tooShort": "Please add a little more detail (at least {count, number} characters).",
+                "uploading": "Wait for the files to finish uploading.",
+                "limit": "You have many open tickets. Reply to one of them or try again later.",
+                "generic": "Couldn't send. Try again."
+            },
+            "success": {
+                "title": "Ticket #{number} created",
+                "addedTitle": "Your message was added to ticket #{number}",
+                "promise": "We'll reply by {when}.",
+                "promiseSoon": "We'll reply soon.",
+                "next": {
+                    "read": "An agent reads the ticket and answers right here.",
+                    "notify": "You'll get a notification and an SMS when we reply.",
+                    "add": "Remembered something? Add it to the same ticket."
+                },
+                "view": "View ticket",
+                "close": "Close",
+                "undo": "Undo send ({seconds})",
+                "undone": "Sending cancelled.",
+                "undoTooLate": "Too late to cancel; the team already has it."
+            }
+        },
+        "list": {
+            "title": "Support",
+            "subtitle": "Your shop's tickets and conversations with the Raayti team",
+            "searchPlaceholder": "Search number, subject or text…",
+            "unread": "unread reply",
+            "previous": "Previous",
+            "next": "Next",
+            "tabs": {
+                "open": "Open",
+                "awaiting_you": "Waiting on you",
+                "solved": "Solved",
+                "all": "All"
+            },
+            "facets": {
+                "topic": "Topic",
+                "creator": "Created by",
+                "linked": "Linked to",
+                "clear": "Clear"
+            },
+            "columns": {
+                "subject": "Ticket",
+                "status": "Status",
+                "topic": "Topic",
+                "assignee": "Agent",
+                "activity": "Last activity"
+            },
+            "empty": {
+                "none": {
+                    "title": "No tickets yet",
+                    "description": "Whenever you're stuck, describe the problem and a real person answers right here.",
+                    "action": "New ticket"
+                },
+                "open": {
+                    "title": "No open tickets",
+                    "description": "All quiet. If something comes up, send a new ticket."
+                },
+                "solved": {
+                    "title": "No solved tickets",
+                    "description": "Solved tickets show up here."
+                },
+                "waiting": {
+                    "title": "Nothing is waiting on you",
+                    "description": "When an agent asks you something, the ticket shows up here."
+                },
+                "filtered": {
+                    "title": "No tickets match these filters",
+                    "description": "Nothing in “{tab}” matches this search or filter.",
+                    "reset": "Show all open tickets"
+                }
+            }
+        },
+        "thread": {
+            "pageTitle": "Support ticket",
+            "resource": "ticket",
+            "backToList": "Tickets",
+            "opened": "opened {when}",
+            "escalatedBadge": "Escalated",
+            "conversation": "Conversation",
+            "actions": {
+                "solve": "Mark as solved",
+                "escalate": "Ask for escalation"
+            },
+            "feedback": {
+                "solved": "Ticket marked as solved.",
+                "escalated": "Escalation requested.",
+                "failed": "That didn't work. Try again."
+            },
+            "banner": {
+                "merged": "This ticket was merged into #{number}; the conversation continues there.",
+                "openMerged": "Go to ticket",
+                "incident": "This is linked to a known incident: {title}. We'll update you when it's fixed.",
+                "followupOf": "Follow-up of ticket #{number}",
+                "openEarlier": "Earlier ticket"
+            },
+            "state": {
+                "meaning": {
+                    "awaiting_support": "It's in the queue; an agent will pick it up shortly.",
+                    "in_progress": "An agent is working on it.",
+                    "awaiting_you": "The agent is waiting for your reply.",
+                    "solved": "It's solved. If the problem is still there, reply to reopen it.",
+                    "closed": "It's closed. Send a follow-up to continue."
+                },
+                "replyBy": "We'll reply by {when}",
+                "queued": "In the reply queue",
+                "typing": "{name} is typing…"
+            },
+            "message": {
+                "you": "You",
+                "teammate": "Your teammate",
+                "raayti": "Raayti support",
+                "viaAi": "via an AI assistant",
+                "seenBy": "Seen by {names}",
+                "namesJoin": ", ",
+                "openImage": "Enlarge {name}",
+                "mergedFrom": "From ticket {number}"
+            },
+            "events": {
+                "someone": "A member",
+                "raayti": "Raayti support",
+                "status": "{actor} set the status to “{status}”",
+                "statusChanged": "{actor} changed the status",
+                "category": "{actor} set the topic to “{topic}”",
+                "updated": "{actor} updated the ticket",
+                "kinds": {
+                    "escalated": "{actor} asked for escalation",
+                    "reopened": "{actor} reopened the ticket",
+                    "merged": "{actor} merged this ticket into another",
+                    "merged_from": "{actor} merged another ticket into this one",
+                    "followup": "{actor} opened a follow-up",
+                    "incident_linked": "{actor} linked this to a known incident",
+                    "incident_unlinked": "{actor} unlinked the incident",
+                    "feature_linked": "{actor} added the request to the feature list",
+                    "access_granted": "{actor} turned on temporary panel access",
+                    "access_revoked": "{actor} turned off temporary panel access",
+                    "shared": "{actor} changed who can see the ticket",
+                    "cc": "{actor} changed the teammates on the ticket",
+                    "csat": "{actor} rated the support"
+                }
+            },
+            "composer": {
+                "label": "Reply",
+                "placeholder": "Write your reply…",
+                "attach": "Attach file",
+                "camera": "Take photo",
+                "send": "Send",
+                "reopenHint": "This ticket is solved; replying reopens it.",
+                "followupLabel": "New follow-up",
+                "followupHint": "This ticket is closed. A follow-up creates a new ticket linked to this one.",
+                "followupPlaceholder": "What's still not solved?",
+                "sendFollowup": "Send follow-up",
+                "followupCreated": "Follow-up created.",
+                "closedNoFollowup": "This ticket is closed.",
+                "closedNow": "This ticket was just closed. Send a follow-up instead.",
+                "tooShort": "Please add a little more detail (at least {count, number} characters).",
+                "uploading": "Wait for the files to finish uploading.",
+                "failed": "Couldn't send. Try again."
+            },
+            "csat": {
+                "title": "How was our support?",
+                "changeUntil": "You can change it until {date}",
+                "faces": {
+                    "great": "Great",
+                    "okay": "Okay",
+                    "unhappy": "Not happy"
+                },
+                "comment": "Comment",
+                "commentPlaceholder": "Tell us more if you like (optional)",
+                "saveComment": "Save comment",
+                "thanks": "Thanks for the feedback.",
+                "failed": "Couldn't save. Try again.",
+                "offerReopen": "Sorry about that. If the problem is still there, reply and the ticket reopens.",
+                "replyToReopen": "Reply and reopen"
+            },
+            "about": {
+                "title": "About this ticket",
+                "topic": "Topic",
+                "impact": "Impact",
+                "opened": "Opened",
+                "followups": "Follow-ups",
+                "refs": "Related records",
+                "context": "Attached details",
+                "contextSummary": "{count, number} items",
+                "failedCount": "{count, number} requests",
+                "contextKeys": {
+                    "page": "Page",
+                    "role": "Role",
+                    "plan": "Plan",
+                    "browser": "Browser",
+                    "screen": "Screen",
+                    "app_build": "Panel version",
+                    "failed_requests": "Recent errors"
+                }
+            },
+            "people": {
+                "title": "People",
+                "creator": "Created by",
+                "cc": "Teammates",
+                "noCc": "None",
+                "unknown": "Unknown",
+                "namesJoin": ", ",
+                "share": "Share with shop members",
+                "shareHint": "The shop's owner and admins can see this ticket.",
+                "addCc": "Add teammate",
+                "ccHint": "Teammates see replies and get notified (up to {max, number}).",
+                "ccSave": "Save",
+                "ccFailed": "Couldn't save teammates."
+            },
+            "access": {
+                "title": "Support access",
+                "label": "Temporary panel access",
+                "hint": "An agent can view the panel for up to {hours, number} hours. Turn it off any time.",
+                "until": "Open until {when}"
+            },
+            "escalate": {
+                "title": "Ask for escalation",
+                "description": "If the answers haven't helped or it has become more urgent, a lead will review the ticket.",
+                "reason": "Reason",
+                "placeholder": "Why does it need escalation? (optional)",
+                "cancel": "Cancel",
+                "confirm": "Send request"
+            },
+            "notify": {
+                "title": "Notifications",
+                "mute": "Mute this ticket",
+                "muteHint": "While on, you get no notifications about this ticket.",
+                "channels": "Your Support notifications",
+                "channelsHint": "For every ticket in this shop.",
+                "in_app": "In the panel",
+                "email": "Email",
+                "sms": "SMS",
+                "failed": "Couldn't save the notification setting."
             }
         }
     }

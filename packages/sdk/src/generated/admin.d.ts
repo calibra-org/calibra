@@ -8498,6 +8498,504 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/support/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support start-flow data (admin)
+         * @description Topics, impact cards with this plan's reply targets and expected first-reply time, published hours, active incidents and limits.
+         */
+        get: operations["adminSupportMeta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's Support notification switches (admin)
+         * @description Per-channel switches (in-app, email, SMS) for Raayti Support notices, for the signed-in member in this shop.
+         */
+        get: operations["adminSupportPreferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Change the caller's Support notification switches (admin)
+         * @description Sets any of the per-channel switches. A value equal to the stored one writes nothing and `meta.changed` is `false` (the dashboard settles toggles before it saves). Refused under a console impersonation (403 `E_SUPPORT_IMPERSONATED`).
+         */
+        patch: operations["adminSupportPreferencesUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/support/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live help while describing a problem (admin)
+         * @description The topic the text or page points at, help snippets, matching incidents and open tickets that look like the same problem.
+         */
+        get: operations["adminSupportSuggest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/deflections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a problem solved without a ticket (admin)
+         * @description «مشکلم حل شد» on a help snippet or an incident notice.
+         */
+        post: operations["adminSupportDeflect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/incidents/{id}/subscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Follow an incident (admin)
+         * @description Get the incident's updates (in-app, email, one SMS) without opening a ticket. Idempotent.
+         */
+        post: operations["adminSupportIncidentSubscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a support attachment (admin)
+         * @description One multipart `file` (images, PDF, text, CSV, logs, zip; never SVG), held pending for 24 hours until a ticket or reply claims it. Images are re-encoded and stripped of metadata.
+         */
+        post: operations["adminSupportUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/attachments/{attId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a support attachment (admin)
+         * @description Streamed through the API with `nosniff` and a sandbox CSP. A pending upload is its uploader's only; a sent one follows its ticket's visibility.
+         */
+        get: operations["adminSupportDownload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List support tickets (admin)
+         * @description The shop's tickets the caller may see (owner / admin every ticket; staff their own, CC'd and shared ones). TableView grammar plus `tab`, `q` and `linked`. **Filterable**: `id`, `number`, `category_key`, `requester_user_id`, `priority`, `shared_with_shop`, `created_at`, `last_message_at`. **Orderable**: `id`, `number`, `created_at`, `last_message_at` (default latest activity first).
+         */
+        get: operations["adminSupportTicketsIndex"];
+        put?: never;
+        /**
+         * Open a support ticket (admin)
+         * @description Opens a ticket for the caller: body, topic (inferred from the text and page when left out), impact, the topic's fields, linked records, captured context (allowlisted keys only), pending attachments, sharing, CC and temporary access. Operators are told after a 5-second undo window (`can.cancel_until`). At most 10 tickets per member and 30 per shop a day (429 `E_TICKET_LIMIT`).
+         */
+        post: operations["adminSupportTicketsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support ticket counts per tab (admin)
+         * @description One count per tab with the list's filters and search, plus `unread`.
+         */
+        get: operations["adminSupportTicketsCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show a support ticket (admin)
+         * @description The thread: public messages, attachments, public events, read receipts, linked records and what the caller may do. Internal notes are never sent.
+         */
+        get: operations["adminSupportTicketsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Change sharing, CC, temporary access or the caller's mute (admin)
+         * @description Sharing with the shop, the CC list and the temporary panel access. Only the requester grants access; the requester or an owner / admin changes sharing and CC or revokes access. A field equal to the stored value is skipped; `meta.changed` is `false` when nothing changed (nothing is written). `muted` is the caller's own mute of this ticket's notices (a participant only; personal, not audited).
+         */
+        patch: operations["adminSupportTicketsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply on a support ticket (admin)
+         * @description A public reply. A solved ticket reopens; a closed one answers 409 `E_TICKET_CLOSED` (start a follow-up). A member who was not on the ticket becomes a CC.
+         */
+        post: operations["adminSupportTicketsReply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/solve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a support ticket solved (admin)
+         * @description «مشکلم حل شد». No-op on a ticket already solved.
+         */
+        post: operations["adminSupportTicketsSolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/followup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a follow-up of a closed ticket (admin)
+         * @description A new ticket linked to the closed one, with its topic, fields, records, context, sharing and CC.
+         */
+        post: operations["adminSupportTicketsFollowup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a lead on a support ticket (admin)
+         * @description «درخواست سرپرست»: flags the ticket for a lead and raises its priority one step (once per ticket).
+         */
+        post: operations["adminSupportTicketsEscalate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/csat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rate a solved support ticket (admin)
+         * @description «عالی / معمولی / ناراضی» on a solved or closed ticket, changeable for 10 days. The same rating again writes nothing (`meta.changed: false`); `meta.offer_reopen` suggests reopening after «ناراضی».
+         */
+        put: operations["adminSupportTicketsCsat"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a support thread read (admin)
+         * @description Moves the caller's read position forward (read receipts, the unread dot). `null` for a member who only views a shared ticket.
+         */
+        post: operations["adminSupportTicketsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/typing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Typing heartbeat on a support thread (admin)
+         * @description Tells the agent the member is typing (lasts 8 seconds).
+         */
+        post: operations["adminSupportTicketsTyping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a ticket just sent (admin)
+         * @description «لغو ارسال»: deletes the requester's new ticket inside its 5-second undo window (409 `E_TICKET_UNDO_EXPIRED` after).
+         */
+        delete: operations["adminSupportTicketsCancel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/post-comments": {
         parameters: {
             query?: never;
@@ -14986,7 +15484,7 @@ export interface components {
         AdminNotification: {
             id: number;
             /** @enum {string} */
-            type: "order.placed" | "product.low_stock" | "import.finished" | "export.finished" | "review.pending" | "return.requested" | "ai.connected" | "ai.approval_requested" | "ai.approval_decided" | "ai.connection_revoked" | "ai.personal_token_created" | "ai.budget_hit";
+            type: "order.placed" | "product.low_stock" | "import.finished" | "export.finished" | "review.pending" | "return.requested" | "ai.connected" | "ai.approval_requested" | "ai.approval_decided" | "ai.connection_revoked" | "ai.personal_token_created" | "ai.budget_hit" | "support.replied" | "support.awaiting_you" | "support.solved" | "support.incident_update" | "support.feature_shipped";
             title_key: string;
             body_key: string | null;
             /** @description Interpolation values for the title / body keys. */
@@ -14995,7 +15493,7 @@ export interface components {
             };
             title: string;
             body: string | null;
-            /** @description What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export`, `order_export`, `ai_grant` or `ai_plan`. */
+            /** @description What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export`, `order_export`, `ai_grant`, `ai_plan`, `support_ticket` or `support_incident`. */
             entity_kind: string | null;
             entity_id: number | null;
             /** Format: date-time */
@@ -15259,6 +15757,377 @@ export interface components {
         /** AdminPageVisibility */
         AdminPageVisibility: {
             visible: boolean;
+        };
+        /**
+         * AdminSupportLocalizedName
+         * @description A label in Persian and English.
+         */
+        AdminSupportLocalizedName: {
+            fa: string;
+            en: string;
+        };
+        /**
+         * AdminSupportIncident
+         * @description An active platform incident shown as a banner, and whether the caller follows it.
+         */
+        AdminSupportIncident: {
+            id: number;
+            title: string;
+            body: string;
+            status: string;
+            affected_categories: string[];
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            latest_update: {
+                status: string;
+                body: string;
+                /** Format: date-time */
+                created_at: string;
+            } | null;
+            subscribed: boolean;
+        };
+        /**
+         * AdminSupportMeta
+         * @description What the start flow needs: topics with their fields, the impact cards with this plan's first-reply target and a concrete expected time, the published hours, active incidents, limits.
+         */
+        AdminSupportMeta: {
+            topics: {
+                key: string;
+                name: components["schemas"]["AdminSupportLocalizedName"];
+                icon: string;
+                /** @enum {string} */
+                default_priority: "low" | "normal" | "high" | "urgent";
+                fields: {
+                    key: string;
+                    kind: string;
+                    label: components["schemas"]["AdminSupportLocalizedName"];
+                    required: boolean;
+                }[];
+            }[];
+            impacts: {
+                /** @enum {string} */
+                impact: "shop_down" | "feature_broken" | "workaround" | "question";
+                /** @enum {string} */
+                priority: "low" | "normal" | "high" | "urgent";
+                first_response_minutes: number | null;
+                /** @enum {string|null} */
+                clock: "business" | "calendar" | null;
+                /** Format: date-time */
+                expected_first_reply_at: string | null;
+                /** @description The recent median, only with enough samples. */
+                typical_first_response_minutes: number | null;
+            }[];
+            hours: {
+                timezone: string;
+                weekly: {
+                    [key: string]: {
+                        start: string;
+                        end: string;
+                    }[];
+                };
+                half_day_end: string;
+                open_now: boolean;
+                /** Format: date-time */
+                next_open_at: string | null;
+                upcoming_holidays: {
+                    /** Format: date */
+                    date: string;
+                    title: string;
+                    half_day: boolean;
+                }[];
+            };
+            incidents: components["schemas"]["AdminSupportIncident"][];
+            limits: {
+                attachment_types?: string[];
+            } & {
+                [key: string]: number;
+            };
+            /** @description The caller sees every ticket of the shop. */
+            view_all: boolean;
+        };
+        /**
+         * AdminSupportNotificationPrefs
+         * @description The caller's Raayti Support notification switches in this shop, one per channel (all on until the member changes them). A muted ticket stays silent on every channel regardless.
+         */
+        AdminSupportNotificationPrefs: {
+            in_app: boolean;
+            email: boolean;
+            sms: boolean;
+        };
+        /**
+         * AdminSupportPerson
+         * @description A shop member as a support thread names them (display name, else `null`).
+         */
+        AdminSupportPerson: {
+            user_id: number;
+            name: string | null;
+        };
+        /**
+         * AdminSupportAgent
+         * @description A Raayti support agent as the shop sees them, by name only (never an email or id).
+         */
+        AdminSupportAgent: {
+            name: string | null;
+            first_name: string | null;
+        };
+        /**
+         * AdminSupportTicketSummary
+         * @description One row of the shop's support list «پشتیبانی».
+         */
+        AdminSupportTicketSummary: {
+            id: number;
+            /** @description The global ticket number shown as #1234. */
+            number: number;
+            subject: string;
+            /**
+             * @description The shop's label for the ticket's state (the internal status stays in the console).
+             * @enum {string}
+             */
+            status: "awaiting_support" | "in_progress" | "awaiting_you" | "solved" | "closed";
+            /** @description `true` while Raayti owes the next answer. */
+            our_turn: boolean;
+            category_key: string;
+            /** @enum {string} */
+            priority: "low" | "normal" | "high" | "urgent";
+            /** @enum {string|null} */
+            impact: "shop_down" | "feature_broken" | "workaround" | "question" | null;
+            /** @enum {string} */
+            channel: "dashboard" | "mcp" | "console" | "email";
+            shared_with_shop: boolean;
+            /** @description A public message the caller has not read (participants only). */
+            unread: boolean;
+            requester: components["schemas"]["AdminSupportPerson"] | null;
+            assignee: components["schemas"]["AdminSupportAgent"] | null;
+            linked_refs: {
+                /** @enum {string} */
+                kind: "order" | "product" | "customer" | "payment" | "domain" | "page" | "return";
+                id: number;
+            }[];
+            escalated: boolean;
+            /** Format: date-time */
+            last_message_at: string | null;
+            /** Format: date-time */
+            awaiting_since: string | null;
+            /** Format: date-time */
+            solved_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /**
+         * AdminSupportSuggest
+         * @description Live help while a member describes a problem: the topic the text or page points at, help snippets, matching incidents and open tickets that look like the same problem.
+         */
+        AdminSupportSuggest: {
+            inferred_category: string | null;
+            /** @enum {string|null} */
+            inferred_from: "route" | "keywords" | "both" | null;
+            snippets: {
+                id: number;
+                title: string;
+                body: string;
+                category_key: string | null;
+            }[];
+            incidents: components["schemas"]["AdminSupportIncident"][];
+            duplicates: components["schemas"]["AdminSupportTicketSummary"][];
+        };
+        /**
+         * AdminSupportAttachment
+         * @description A file attached to a support message (or a pending upload not sent yet). Downloaded only through `download_path` (streamed by the API with `nosniff`), never from a bucket URL.
+         */
+        AdminSupportAttachment: {
+            id: number;
+            filename: string;
+            mime: string;
+            /** @description Bytes. */
+            size: number;
+            width: number | null;
+            height: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            download_path: string;
+        };
+        /**
+         * AdminSupportResolvedRef
+         * @description A record linked to a ticket, with its current label (`exists` is `false` once it is gone).
+         */
+        AdminSupportResolvedRef: {
+            /** @enum {string} */
+            kind: "order" | "product" | "customer" | "payment" | "domain" | "page" | "return";
+            id: number;
+            label: string | null;
+            exists: boolean;
+        };
+        /**
+         * AdminSupportMessage
+         * @description A public message of a support thread (internal notes are never sent). `body` is light markdown. `via_ai` marks a message written through an AI assistant (MCP). `seen_by` lists the shop members (other than the author) whose read position reached it. `merged_from_number` is the source ticket's number when the message came in by a merge (shown inline in the target thread).
+         */
+        AdminSupportMessage: {
+            id: number;
+            /** @enum {string} */
+            author_kind: "member" | "operator" | "system";
+            member: components["schemas"]["AdminSupportPerson"] | null;
+            agent: components["schemas"]["AdminSupportAgent"] | null;
+            mine: boolean;
+            body: string;
+            source: string;
+            via_ai: boolean;
+            attachments: components["schemas"]["AdminSupportAttachment"][];
+            seen_by: components["schemas"]["AdminSupportPerson"][];
+            merged_from_number: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /**
+         * AdminSupportEvent
+         * @description A public timeline event of a ticket (status, priority, sharing, CC, access, rating, …). Internal events are never sent.
+         */
+        AdminSupportEvent: {
+            id: number;
+            kind: string;
+            from: unknown;
+            to: unknown;
+            /** @enum {string} */
+            actor_kind: "member" | "operator" | "system";
+            member: components["schemas"]["AdminSupportPerson"] | null;
+            agent: components["schemas"]["AdminSupportAgent"] | null;
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /**
+         * AdminSupportTicket
+         * @description A support thread as the shop sees it: the summary fields plus the topic's answers, the captured context, linked records, the expected reply time, rating, related tickets, participants, public messages and events, the agent typing right now, and what the caller may do (`can`).
+         */
+        AdminSupportTicket: {
+            id: number;
+            /** @description The global ticket number shown as #1234. */
+            number: number;
+            subject: string;
+            /**
+             * @description The shop's label for the ticket's state (the internal status stays in the console).
+             * @enum {string}
+             */
+            status: "awaiting_support" | "in_progress" | "awaiting_you" | "solved" | "closed";
+            /** @description `true` while Raayti owes the next answer. */
+            our_turn: boolean;
+            category_key: string;
+            /** @enum {string} */
+            priority: "low" | "normal" | "high" | "urgent";
+            /** @enum {string|null} */
+            impact: "shop_down" | "feature_broken" | "workaround" | "question" | null;
+            /** @enum {string} */
+            channel: "dashboard" | "mcp" | "console" | "email";
+            shared_with_shop: boolean;
+            /** @description A public message the caller has not read (participants only). */
+            unread: boolean;
+            requester: components["schemas"]["AdminSupportPerson"] | null;
+            assignee: components["schemas"]["AdminSupportAgent"] | null;
+            linked_refs: {
+                /** @enum {string} */
+                kind: "order" | "product" | "customer" | "payment" | "domain" | "page" | "return";
+                id: number;
+            }[];
+            escalated: boolean;
+            /** Format: date-time */
+            last_message_at: string | null;
+            /** Format: date-time */
+            awaiting_since: string | null;
+            /** Format: date-time */
+            solved_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            fields: {
+                [key: string]: string;
+            };
+            context: {
+                [key: string]: unknown;
+            };
+            refs: components["schemas"]["AdminSupportResolvedRef"][];
+            /**
+             * Format: date-time
+             * @description When the team's next answer is due, while it is the team's turn.
+             */
+            expected_reply_at: string | null;
+            /** Format: date-time */
+            escalated_at: string | null;
+            /**
+             * Format: date-time
+             * @description Temporary panel access for support, while active.
+             */
+            access_granted_until: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            reopened_count: number;
+            csat: {
+                /** @enum {string|null} */
+                face: "great" | "okay" | "unhappy" | null;
+                comment: string | null;
+                /** Format: date-time */
+                rated_at: string | null;
+                /** Format: date-time */
+                changeable_until: string | null;
+            };
+            followup_of: {
+                id: number;
+                number: number;
+            } | null;
+            merged_into: {
+                id: number;
+                number: number;
+            } | null;
+            followups: {
+                id: number;
+                number: number;
+            }[];
+            incident: {
+                id: number;
+                title: string;
+                status: string;
+            } | null;
+            participants: {
+                user_id: number;
+                name: string | null;
+                /** @enum {string} */
+                role: "requester" | "cc";
+                last_read_message_id: number | null;
+            }[];
+            messages: components["schemas"]["AdminSupportMessage"][];
+            events: components["schemas"]["AdminSupportEvent"][];
+            agent_typing: components["schemas"]["AdminSupportAgent"] | null;
+            my_last_read_message_id: number | null;
+            /** @description Whether the caller muted this ticket's notifications; `null` when they are not a participant. */
+            my_muted: boolean | null;
+            can: {
+                reply: boolean;
+                solve: boolean;
+                escalate: boolean;
+                rate: boolean;
+                followup: boolean;
+                share: boolean;
+                cc: boolean;
+                grant_access: boolean;
+                revoke_access: boolean;
+                /**
+                 * Format: date-time
+                 * @description Until when «لغو ارسال» works.
+                 */
+                cancel_until: string | null;
+            };
+        };
+        /**
+         * AdminSupportCounts
+         * @description One count per list tab, plus tickets with a reply the caller has not read.
+         */
+        AdminSupportCounts: {
+            open: number;
+            awaiting_you: number;
+            solved: number;
+            all: number;
+            unread: number;
         };
         /** AdminPostCommentPost */
         AdminPostCommentPost: {
@@ -29281,6 +30150,760 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    adminSupportMeta: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Meta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminSupportPreferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The switches. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportNotificationPrefs"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminSupportPreferencesUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    in_app?: boolean;
+                    email?: boolean;
+                    sms?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The switches. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportNotificationPrefs"];
+                        meta: {
+                            changed: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSupportSuggest: {
+        parameters: {
+            query?: {
+                q?: string;
+                category?: string;
+                ref?: string;
+                route?: string;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suggestions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportSuggest"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSupportDeflect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    snippet_id?: number;
+                    incident_id?: number;
+                    category_key?: string;
+                    query?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSupportIncidentSubscribe: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Following. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            incident_id: number;
+                            subscribed: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSupportUpload: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The pending attachment. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportAttachment"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminSupportDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminSupportTicketsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                tab?: "open" | "awaiting_you" | "solved" | "all";
+                /** @description Folded search over the subject and messages, or a ticket number (#1234). */
+                q?: string;
+                /** @description Tickets linked to one record, `order:123`. */
+                linked?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated tickets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportTicketSummary"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSupportTicketsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Light markdown. */
+                    body: string;
+                    subject?: string;
+                    category_key?: string;
+                    /** @enum {string} */
+                    impact?: "shop_down" | "feature_broken" | "workaround" | "question";
+                    fields?: {
+                        [key: string]: unknown;
+                    };
+                    linked_refs?: {
+                        /** @enum {string} */
+                        kind: "order" | "product" | "customer" | "payment" | "domain" | "page" | "return";
+                        id: number;
+                    }[];
+                    context?: {
+                        [key: string]: unknown;
+                    };
+                    attachment_ids?: number[];
+                    shared_with_shop?: boolean;
+                    cc_user_ids?: number[];
+                    /** @description Grant support temporary panel access (72 hours). */
+                    access_grant?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The new ticket. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportTicket"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSupportTicketsCounts: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                tab?: "open" | "awaiting_you" | "solved" | "all";
+                /** @description Folded search over the subject and messages, or a ticket number (#1234). */
+                q?: string;
+                /** @description Tickets linked to one record, `order:123`. */
+                linked?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportCounts"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSupportTicketsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ticket. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportTicket"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminSupportTicketsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    shared_with_shop?: boolean;
+                    cc_user_ids?: number[];
+                    access_grant?: boolean;
+                    muted?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The ticket. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportTicket"];
+                        meta: {
+                            changed: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSupportTicketsReply: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Light markdown. */
+                    body: string;
+                    /** @description Pending uploads of the caller. */
+                    attachment_ids?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description The ticket. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportTicket"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSupportTicketsSolve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ticket. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportTicket"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    adminSupportTicketsFollowup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Light markdown. */
+                    body: string;
+                    /** @description Pending uploads of the caller. */
+                    attachment_ids?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description The follow-up ticket. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportTicket"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSupportTicketsEscalate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The ticket. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportTicket"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSupportTicketsCsat: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    score: "great" | "okay" | "unhappy";
+                    comment?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The ticket. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSupportTicket"];
+                        meta: {
+                            changed: boolean;
+                            offer_reopen: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSupportTicketsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    message_id?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The read position. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            last_read_message_id: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSupportTicketsTyping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Noted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminSupportTicketsCancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adminPostCommentsIndex: {

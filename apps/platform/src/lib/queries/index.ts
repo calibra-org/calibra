@@ -13,3 +13,4 @@ export * from "./tenants";
 export * from "./infrastructure";
 export * from "./signup";
 export * from "./accounts";
+export * from "./support";

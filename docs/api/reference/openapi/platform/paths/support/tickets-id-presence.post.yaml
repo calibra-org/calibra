@@ -1,0 +1,53 @@
+operationId: platformSupportTicketsPresence
+summary: Presence heartbeat
+description: Viewing / typing, every few seconds while the ticket is open (45-second TTL). Answers who is on the
+    ticket.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required:
+                    - state
+                properties:
+                    state:
+                        type: string
+                        enum:
+                            - viewing
+                            - typing
+                    visibility:
+                        type: string
+                        enum:
+                            - public
+                            - internal
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: ../../components/schemas/PlatformSupportPresence.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

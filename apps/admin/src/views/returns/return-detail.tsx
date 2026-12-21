@@ -12,6 +12,7 @@ import { Field } from "#/components/record/field";
 import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
 import { NextStepCallout } from "#/components/record/next-step";
 import { RecordCard } from "#/components/record/record-card";
+import { RecordOverflowMenu } from "#/components/record/record-header";
 import { RecordPage } from "#/components/record/record-page";
 import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 import { RecordLoadError, RecordNotFound } from "#/components/record/record-states";
@@ -31,6 +32,7 @@ import { type AdminReturnRequest, type ReturnAction, useReturn, useReturnAction 
 import { returnNextStep, returnRefundTotal, returnStatusTone } from "#/lib/returns";
 import { routes } from "#/lib/routes";
 import type { MoneyMinor, OrderStatus } from "#/lib/types";
+import { useReportMenuItem } from "#/views/support/report-problem";
 
 /**
  * `/returns/[id]` (`docs/detail-pages.md` §4.B): archetype A, an action record. Resolves which record
@@ -155,6 +157,7 @@ function ReturnRecord({ row }: { row: AdminReturnRequest }) {
     const locale = useLocale() as Locale;
     const [pending, setPending] = useState<Pending | null>(null);
     const step = returnNextStep(row.status);
+    const reportItem = useReportMenuItem("return", { topic: "orders", ref: { kind: "return", id: row.id } });
     const estimate = returnRefundTotal(row.items);
     const amount = row.refund_amount ?? estimate;
     const orderNumber = formatOrderNumber(row.order_number ?? row.order_id, locale);
@@ -184,6 +187,7 @@ function ReturnRecord({ row }: { row: AdminReturnRequest }) {
                 back: { href: routes.returns.list.generate(), label: t("backToList") },
                 badges: <StatusBadge tone={returnStatusTone(row.status)}>{t(`status.${row.status}`)}</StatusBadge>,
                 subtitle: meta,
+                overflow: <RecordOverflowMenu items={[{ ...reportItem, separatorBefore: false }]} />,
                 actions:
                     step.secondary === null ? undefined : (
                         <Button type="button" variant="outline" size="sm" onClick={() => setPending({ kind: "reject", row })}>

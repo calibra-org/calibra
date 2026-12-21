@@ -1,0 +1,18 @@
+title: PlatformSupportMember
+description: A shop member by name and role (no contact details).
+type: object
+required:
+    - user_id
+    - name
+    - role
+properties:
+    user_id:
+        type: integer
+    name:
+        type:
+            - string
+            - 'null'
+    role:
+        type:
+            - string
+            - 'null'

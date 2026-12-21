@@ -90,6 +90,11 @@ export const routes = {
         collection: defineRoute("/marketing/collections/:id"),
     },
     notifications: defineListRoute("/notifications"),
+    /** Raayti Support «پشتیبانی» (`docs/support.md` §2): the shop's tickets and one thread. */
+    support: {
+        list: defineListRoute("/support"),
+        detail: defineRoute("/support/:id"),
+    },
     pages: {
         list: defineListRoute("/pages"),
         create: defineRoute("/pages/new"),

@@ -5,6 +5,7 @@ import OrderExport from "#models/order_export";
 import ProductExport from "#models/product_export";
 import ProductImport from "#models/product_import";
 import { setSseClients } from "#services/metrics/domain_metrics";
+import { canSeeTicket, viewerOf } from "#services/support/ticket_access";
 import { staffGate } from "#start/staff_routes";
 
 /**
@@ -64,12 +65,28 @@ transmit.authorize<{ tenantId: string; userId: string }>("notifications/:tenantI
 });
 
 /**
+ * `support-tickets/:tenantId/:ticketId` — one Raayti Support thread (new message, status, read
+ * receipt, typing). A member of that shop who may see the ticket: the same rule as the thread page
+ * (owner / admin all; staff their own, CC'd and shared tickets). The payload is only `{ type }`; the
+ * client refetches the thread, so nothing a member may not read travels over the stream.
+ */
+transmit.authorize<{ tenantId: string; ticketId: string }>(
+    "support-tickets/:tenantId/:ticketId",
+    async (ctx, { tenantId, ticketId }) => {
+        const user = ctx.auth.user;
+        if (user === undefined || user === null || !isMemberRole(user.role) || user.deletedAt) return false;
+        if (String(user.tenantId) !== tenantId || !/^[1-9]\d{0,17}$/.test(ticketId)) return false;
+        return canSeeTicket(viewerOf(user), Number(ticketId));
+    },
+);
+
+/**
  * Track active subscribers per channel root. We collapse `imports/123` and `imports/456` to the
  * `imports` channel root so the gauge stays bounded (one series per known root, not one per id).
  * Cardinality is the same handful of roots over the process's lifetime.
  */
 const sseSubscriberCounts = new Map<string, number>();
-const KNOWN_CHANNEL_ROOTS = ["imports", "exports", "order-exports", "notifications"] as const;
+const KNOWN_CHANNEL_ROOTS = ["imports", "exports", "order-exports", "notifications", "support-tickets"] as const;
 for (const root of KNOWN_CHANNEL_ROOTS) {
     sseSubscriberCounts.set(root, 0);
     setSseClients(root, 0);

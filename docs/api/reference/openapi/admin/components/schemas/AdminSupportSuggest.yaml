@@ -1,0 +1,27 @@
+title: AdminSupportSuggest
+type: object
+description: >
+    Live help while a member describes a problem: the topic the text or page points at, help snippets,
+    matching incidents and open tickets that look like the same problem.
+additionalProperties: false
+required: [inferred_category, inferred_from, snippets, incidents, duplicates]
+properties:
+    inferred_category: { type: [string, "null"] }
+    inferred_from: { type: [string, "null"], enum: [route, keywords, both, null] }
+    snippets:
+        type: array
+        items:
+            type: object
+            additionalProperties: false
+            required: [id, title, body, category_key]
+            properties:
+                id: { type: integer }
+                title: { type: string }
+                body: { type: string }
+                category_key: { type: [string, "null"] }
+    incidents:
+        type: array
+        items: { $ref: "./AdminSupportIncident.yaml" }
+    duplicates:
+        type: array
+        items: { $ref: "./AdminSupportTicketSummary.yaml" }

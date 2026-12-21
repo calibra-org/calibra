@@ -1,0 +1,15 @@
+title: AdminSupportEvent
+type: object
+description: A public timeline event of a ticket (status, priority, sharing, CC, access, rating, …). Internal events are never sent.
+additionalProperties: false
+required: [id, kind, from, to, actor_kind, member, agent, payload, created_at]
+properties:
+    id: { type: integer }
+    kind: { type: string }
+    from: {}
+    to: {}
+    actor_kind: { type: string, enum: [member, operator, system] }
+    member: { anyOf: [{ $ref: "./AdminSupportPerson.yaml" }, { type: "null" }] }
+    agent: { anyOf: [{ $ref: "./AdminSupportAgent.yaml" }, { type: "null" }] }
+    payload: { type: object, additionalProperties: true }
+    created_at: { type: [string, "null"], format: date-time }

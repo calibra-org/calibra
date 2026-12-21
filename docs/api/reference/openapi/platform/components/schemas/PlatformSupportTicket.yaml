@@ -1,0 +1,339 @@
+title: PlatformSupportTicket
+description: 'The console ticket page: the row plus the thread with internal notes, the timeline, links and SLA
+    stamps.'
+type: object
+required:
+    - id
+    - number
+    - subject
+    - status
+    - shop_status
+    - priority
+    - impact
+    - category_key
+    - team_key
+    - channel
+    - tags
+    - spam
+    - snoozed_until
+    - escalated
+    - version
+    - shop
+    - requester
+    - assignee
+    - sla
+    - presence
+    - last_message_at
+    - last_customer_message_at
+    - created_at
+    - fields
+    - context
+    - refs
+    - shared_with_shop
+    - access_granted_until
+    - escalated_at
+    - first_response_due_at
+    - next_response_due_at
+    - resolution_due_at
+    - first_responded_at
+    - sla_paused_minutes
+    - sla_first_breached_at
+    - sla_next_breached_at
+    - sla_resolution_breached_at
+    - solved_at
+    - closed_at
+    - reopened_count
+    - csat
+    - followup_of
+    - merged_into
+    - merged_from
+    - followups
+    - incident
+    - feature_request
+    - participants
+    - messages
+    - events
+    - member_typing
+    - latest_public_message_id
+properties:
+    id:
+        type: integer
+    number:
+        type: integer
+    subject:
+        type: string
+    status:
+        type: string
+        enum:
+            - new
+            - open
+            - on_hold
+            - awaiting_customer
+            - solved
+            - closed
+    shop_status:
+        type: string
+        description: 'What the shop sees: `in_progress`, `awaiting_you` or `solved`.'
+    priority:
+        type: string
+        enum:
+            - low
+            - normal
+            - high
+            - urgent
+    impact:
+        type:
+            - string
+            - 'null'
+    category_key:
+        type: string
+    team_key:
+        type:
+            - string
+            - 'null'
+    channel:
+        type: string
+    tags:
+        type: array
+        items:
+            type: string
+    spam:
+        type: boolean
+    snoozed_until:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    escalated:
+        type: boolean
+    version:
+        type: integer
+    shop:
+        $ref: ./PlatformSupportShopRef.yaml
+    requester:
+        oneOf:
+            -   $ref: ./PlatformSupportMember.yaml
+            -   type: 'null'
+    assignee:
+        oneOf:
+            -   $ref: ./PlatformSupportOperatorRef.yaml
+            -   type: 'null'
+    sla:
+        $ref: ./PlatformSupportSla.yaml
+    presence:
+        type: array
+        items:
+            $ref: ./PlatformSupportPresence.yaml
+    last_message_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    last_customer_message_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    created_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    fields:
+        type: object
+        additionalProperties:
+            type: string
+    context:
+        type: object
+        additionalProperties: true
+    refs:
+        type: array
+        items:
+            $ref: ./PlatformSupportResolvedRef.yaml
+    shared_with_shop:
+        type: boolean
+    access_granted_until:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    escalated_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    first_response_due_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    next_response_due_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    resolution_due_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    first_responded_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    sla_paused_minutes:
+        type: integer
+    sla_first_breached_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    sla_next_breached_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    sla_resolution_breached_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    solved_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    closed_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    reopened_count:
+        type: integer
+    csat:
+        type: object
+        required:
+            - score
+            - comment
+            - rated_at
+            - operator_id
+        properties:
+            score:
+                type:
+                    - integer
+                    - 'null'
+            comment:
+                type:
+                    - string
+                    - 'null'
+            rated_at:
+                type:
+                    - string
+                    - 'null'
+                format: date-time
+            operator_id:
+                type:
+                    - integer
+                    - 'null'
+    followup_of:
+        oneOf:
+            -   $ref: ./PlatformSupportTicketLink.yaml
+            -   type: 'null'
+    merged_into:
+        oneOf:
+            -   $ref: ./PlatformSupportTicketLink.yaml
+            -   type: 'null'
+    merged_from:
+        type: array
+        items:
+            $ref: ./PlatformSupportTicketLink.yaml
+    followups:
+        type: array
+        items:
+            $ref: ./PlatformSupportTicketLink.yaml
+    incident:
+        oneOf:
+            -   type: object
+                required:
+                    - id
+                    - title
+                    - status
+                properties:
+                    id:
+                        type: integer
+                    title:
+                        type: string
+                    status:
+                        type: string
+            -   type: 'null'
+    feature_request:
+        oneOf:
+            -   type: object
+                required:
+                    - id
+                    - title
+                    - status
+                    - votes_count
+                properties:
+                    id:
+                        type: integer
+                    title:
+                        type: string
+                    status:
+                        type: string
+                    votes_count:
+                        type: integer
+            -   type: 'null'
+    participants:
+        type: array
+        items:
+            type: object
+            required:
+                - user_id
+                - name
+                - role
+                - participant_role
+                - last_read_message_id
+            properties:
+                user_id:
+                    type: integer
+                name:
+                    type:
+                        - string
+                        - 'null'
+                role:
+                    type:
+                        - string
+                        - 'null'
+                participant_role:
+                    type: string
+                last_read_message_id:
+                    type:
+                        - integer
+                        - 'null'
+    messages:
+        type: array
+        items:
+            $ref: ./PlatformSupportMessage.yaml
+    events:
+        type: array
+        items:
+            $ref: ./PlatformSupportEvent.yaml
+    member_typing:
+        oneOf:
+            -   type: object
+                required:
+                    - user_id
+                    - name
+                properties:
+                    user_id:
+                        type: integer
+                    name:
+                        type:
+                            - string
+                            - 'null'
+            -   type: 'null'
+    latest_public_message_id:
+        type: integer
+        description: The newest public message; send it back as `last_seen_message_id`.

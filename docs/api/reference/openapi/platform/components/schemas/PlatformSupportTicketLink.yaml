@@ -1,0 +1,11 @@
+title: PlatformSupportTicketLink
+description: Another ticket by id and number.
+type: object
+required:
+    - id
+    - number
+properties:
+    id:
+        type: integer
+    number:
+        type: integer

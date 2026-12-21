@@ -1,0 +1,33 @@
+title: PlatformSupportSla
+description: The target a ticket is racing now (`none` when it is not our turn, `paused` while waiting on the shop).
+type: object
+required:
+    - state
+    - target
+    - due_at
+    - ever_breached
+properties:
+    state:
+        type: string
+        enum:
+            - none
+            - ok
+            - due_soon
+            - breached
+            - paused
+    target:
+        type:
+            - string
+            - 'null'
+        enum:
+            - first_response
+            - next_response
+            - resolution
+            - null
+    due_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    ever_breached:
+        type: boolean

@@ -1,0 +1,42 @@
+operationId: platformSupportAvailability
+summary: Set away
+description: Going away returns the caller's open tickets to their team queues.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required:
+                    - away
+                properties:
+                    away:
+                        type: boolean
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            type: object
+                            required:
+                                - away
+                                - released
+                            properties:
+                                away:
+                                    type: boolean
+                                released:
+                                    type: integer
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

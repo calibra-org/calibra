@@ -1,0 +1,48 @@
+operationId: platformSupportFeaturesStore
+summary: Log a feature request
+description: Link tickets to it from the ticket header.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required:
+                    - title
+                properties:
+                    title:
+                        type: string
+                    body:
+                        type: string
+                    status:
+                        type: string
+                        enum:
+                            - open
+                            - planned
+                            - in_progress
+                            - shipped
+                            - declined
+                    category_key:
+                        type:
+                            - string
+                            - 'null'
+responses:
+    '201':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportFeatureRequest.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

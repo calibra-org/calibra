@@ -1,0 +1,55 @@
+title: AdminSupportTicketSummary
+type: object
+description: One row of the shop's support list «پشتیبانی».
+additionalProperties: false
+required:
+    - id
+    - number
+    - subject
+    - status
+    - our_turn
+    - category_key
+    - priority
+    - impact
+    - channel
+    - shared_with_shop
+    - unread
+    - requester
+    - assignee
+    - linked_refs
+    - escalated
+    - last_message_at
+    - awaiting_since
+    - solved_at
+    - created_at
+properties:
+    id: { type: integer }
+    number: { type: integer, description: "The global ticket number shown as #1234." }
+    subject: { type: string }
+    status:
+        type: string
+        enum: [awaiting_support, in_progress, awaiting_you, solved, closed]
+        description: The shop's label for the ticket's state (the internal status stays in the console).
+    our_turn: { type: boolean, description: "`true` while Raayti owes the next answer." }
+    category_key: { type: string }
+    priority: { type: string, enum: [low, normal, high, urgent] }
+    impact: { type: [string, "null"], enum: [shop_down, feature_broken, workaround, question, null] }
+    channel: { type: string, enum: [dashboard, mcp, console, email] }
+    shared_with_shop: { type: boolean }
+    unread: { type: boolean, description: A public message the caller has not read (participants only). }
+    requester: { anyOf: [{ $ref: "./AdminSupportPerson.yaml" }, { type: "null" }] }
+    assignee: { anyOf: [{ $ref: "./AdminSupportAgent.yaml" }, { type: "null" }] }
+    linked_refs:
+        type: array
+        items:
+            type: object
+            additionalProperties: false
+            required: [kind, id]
+            properties:
+                kind: { type: string, enum: [order, product, customer, payment, domain, page, return] }
+                id: { type: integer }
+    escalated: { type: boolean }
+    last_message_at: { type: [string, "null"], format: date-time }
+    awaiting_since: { type: [string, "null"], format: date-time }
+    solved_at: { type: [string, "null"], format: date-time }
+    created_at: { type: [string, "null"], format: date-time }

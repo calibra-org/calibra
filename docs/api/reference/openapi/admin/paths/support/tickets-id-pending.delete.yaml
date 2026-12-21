@@ -1,0 +1,14 @@
+operationId: adminSupportTicketsCancel
+summary: Cancel a ticket just sent (admin)
+description: >
+    «لغو ارسال»: deletes the requester's new ticket inside its 5-second undo window (409 `E_TICKET_UNDO_EXPIRED` after).
+tags: [Admin / Support]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+responses:
+    "204": { description: Cancelled }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }

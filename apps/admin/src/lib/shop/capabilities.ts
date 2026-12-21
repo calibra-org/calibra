@@ -31,7 +31,9 @@ export type Capability =
     | "profile.self"
     | "ai.connect"
     | "ai.manage"
-    | "ai.policy";
+    | "ai.policy"
+    | "support.use"
+    | "support.view_all";
 
 /** One entry of the membership's `capabilities`. */
 export interface CapabilityGrant {

@@ -1,0 +1,31 @@
+operationId: adminSupportTicketsRead
+summary: Mark a support thread read (admin)
+description: >
+    Moves the caller's read position forward (read receipts, the unread dot). `null` for a member who only views a shared ticket.
+tags: [Admin / Support]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+requestBody:
+    required: false
+    content:
+        application/json:
+            schema:
+                type: object
+                additionalProperties: false
+                properties:
+                    message_id: { type: integer, minimum: 1 }
+responses:
+    "200":
+        description: The read position.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { type: object, additionalProperties: false, required: [last_read_message_id], properties: { last_read_message_id: { type: [integer, "null"] } } }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

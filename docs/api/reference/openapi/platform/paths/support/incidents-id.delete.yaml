@@ -1,0 +1,20 @@
+operationId: platformSupportIncidentsDestroy
+summary: Delete an incident
+description: Only while no ticket is linked (409 `E_INCIDENT_IN_USE`).
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+responses:
+    '204':
+        description: Done.
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml

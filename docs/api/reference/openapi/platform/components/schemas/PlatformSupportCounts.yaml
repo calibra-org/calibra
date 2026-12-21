@@ -1,0 +1,46 @@
+title: PlatformSupportCounts
+description: Every system view's live count (spam left out) and the caller's badge.
+type: object
+required:
+    - views
+    - badge
+properties:
+    views:
+        type: object
+        required:
+            - mine
+            - unassigned
+            - open
+            - sla
+            - urgent
+            - waiting
+            - on_hold
+            - snoozed
+            - mentions
+            - solved
+            - all
+        properties:
+            mine:
+                type: integer
+            unassigned:
+                type: integer
+            open:
+                type: integer
+            sla:
+                type: integer
+            urgent:
+                type: integer
+            waiting:
+                type: integer
+            on_hold:
+                type: integer
+            snoozed:
+                type: integer
+            mentions:
+                type: integer
+            solved:
+                type: integer
+            all:
+                type: integer
+    badge:
+        $ref: ./PlatformSupportBadge.yaml

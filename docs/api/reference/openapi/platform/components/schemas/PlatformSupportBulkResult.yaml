@@ -1,0 +1,28 @@
+title: PlatformSupportBulkResult
+description: What a bulk action did, per ticket.
+type: object
+required:
+    - changed
+    - unchanged
+    - failed
+properties:
+    changed:
+        type: array
+        items:
+            type: integer
+    unchanged:
+        type: array
+        items:
+            type: integer
+    failed:
+        type: array
+        items:
+            type: object
+            required:
+                - id
+                - code
+            properties:
+                id:
+                    type: integer
+                code:
+                    type: string

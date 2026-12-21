@@ -38,6 +38,7 @@ import type { ProductImportErrorRow, ProductImportRow } from "#/lib/imports/type
 import { routes } from "#/lib/routes";
 import { useShopSlug } from "#/lib/shop/shop-context";
 import { cn } from "#/lib/utils";
+import { ReportProblemButton } from "#/views/support/report-problem-button";
 
 import { OutcomeMeta, OutcomeRow } from "./outcome-row";
 
@@ -215,7 +216,8 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                 <section className="rounded-lg border bg-card text-card-foreground">
                     <header className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:p-5">
                         <h3 className="font-semibold text-heading">{t("errors.title")}</h3>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <ReportProblemButton subject="import" entry={{ topic: "catalog" }} />
                             <Button size="sm" variant="outline" render={<Anchor href={importErrorReportUrl(row.id)} download />}>
                                 <Download className="size-4" aria-hidden />
                                 {t("errors.download")}

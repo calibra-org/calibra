@@ -52,6 +52,11 @@ const ICONS: Record<string, ReactNode> = {
     "ai.connection_revoked": <XCircle />,
     "ai.personal_token_created": <KeyRound />,
     "ai.budget_hit": <AlertTriangle />,
+    "support.replied": <MessageSquare />,
+    "support.awaiting_you": <AlertTriangle />,
+    "support.solved": <CheckCheck />,
+    "support.incident_update": <AlertTriangle />,
+    "support.feature_shipped": <Sparkles />,
 };
 
 /** The glyph for a notification type (a parcel for a type this build does not know yet). */
@@ -130,6 +135,11 @@ export function entityHref(item: AdminNotification): string | null {
             return routes.products.importHistory.generate();
         case "product_export":
             return routes.products.exportHistory.generate();
+        /** Raayti Support (`docs/support.md` §5): a ticket opens its thread; an incident the tickets list. */
+        case "support_ticket":
+            return id === null ? routes.support.list.generate() : routes.support.detail.generate({ id });
+        case "support_incident":
+            return routes.support.list.generate();
         default:
             return null;
     }

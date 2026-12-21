@@ -1,0 +1,36 @@
+title: PlatformSupportEvent
+description: A timeline event, internal ones included.
+type: object
+required:
+    - id
+    - kind
+    - from
+    - to
+    - actor_kind
+    - actor_name
+    - payload
+    - internal
+    - created_at
+properties:
+    id:
+        type: integer
+    kind:
+        type: string
+    from: {}
+    to: {}
+    actor_kind:
+        type: string
+    actor_name:
+        type:
+            - string
+            - 'null'
+    payload:
+        type: object
+        additionalProperties: true
+    internal:
+        type: boolean
+    created_at:
+        type:
+            - string
+            - 'null'
+        format: date-time

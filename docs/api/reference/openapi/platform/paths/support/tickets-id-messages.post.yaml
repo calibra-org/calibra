@@ -1,0 +1,101 @@
+operationId: platformSupportTicketsReply
+summary: Reply or add a note
+description: '`public` replies (send-with-status, `awaiting_customer` by default) or `internal` notes with `mentions`.
+    A public send whose `last_seen_message_id` is older than the newest public message is 409 `E_TICKET_STALE` (resend
+    with the newer id to send anyway).'
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: id
+        in: path
+        required: true
+        schema:
+            type: integer
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required:
+                    - body
+                    - visibility
+                properties:
+                    body:
+                        type: string
+                    visibility:
+                        type: string
+                        enum:
+                            - public
+                            - internal
+                    last_seen_message_id:
+                        type:
+                            - integer
+                            - 'null'
+                    then_status:
+                        type:
+                            - string
+                            - 'null'
+                        enum:
+                            - open
+                            - on_hold
+                            - awaiting_customer
+                            - solved
+                            - null
+                    mentions:
+                        type: array
+                        items:
+                            type: integer
+                    attachment_ids:
+                        type: array
+                        items:
+                            type: integer
+                    macro_id:
+                        type:
+                            - integer
+                            - 'null'
+responses:
+    '201':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                        - message_id
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformSupportTicket.yaml
+                        message_id:
+                            type: integer
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '404':
+        $ref: ../../../common/components/responses/NotFound.yaml
+    '409':
+        description: A newer public message arrived (`E_TICKET_STALE`, with who wrote it), or the ticket is closed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - errors
+                    properties:
+                        errors:
+                            type: array
+                            items:
+                                type: object
+                                additionalProperties: true
+                                required:
+                                    - message
+                                    - code
+                                properties:
+                                    message:
+                                        type: string
+                                    code:
+                                        type: string
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

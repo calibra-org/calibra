@@ -1,0 +1,23 @@
+operationId: platformSupportSlaPoliciesIndex
+summary: List SLA policys
+description: The SLA matrix.
+tags:
+    - Platform Support
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: OK.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: ../../components/schemas/PlatformSupportSlaPolicy.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
