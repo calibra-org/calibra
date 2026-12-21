@@ -1,4 +1,5 @@
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import { MAX_SESSION_PRODUCT_VIEWS, SALE_STATUSES } from "#services/recs/popularity";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
@@ -178,7 +179,7 @@ export async function hadRecentActivity(now: Date = new Date()): Promise<boolean
         `SELECT EXISTS (SELECT 1 FROM analytics_events WHERE tenant_id = ? AND product_id IS NOT NULL
                           AND occurred_at >= ?::timestamptz - interval '1 hour')
              OR EXISTS (SELECT 1 FROM cart_items WHERE tenant_id = ? AND created_at >= ?::timestamptz - interval '1 hour')
-             OR EXISTS (SELECT 1 FROM orders WHERE tenant_id = ? AND created_at >= ?::timestamptz - interval '1 hour') AS active`,
+             OR EXISTS (SELECT 1 FROM orders WHERE tenant_id = ? AND ${ORDER_LISTED_SQL} AND created_at >= ?::timestamptz - interval '1 hour') AS active`,
         [tenant, now, tenant, now, tenant, now],
     );
     return result.rows[0]?.active === true;

@@ -486,6 +486,7 @@ async function deleteOrders(trx: TransactionClientContract, orderIds: number[]):
         ]) {
             await trx.from(table).whereIn("order_id", ids).delete();
         }
+        // oxlint-disable-next-line raayti/orders-listed-scope -- dev demo data, by the ids it made itself
         await trx.from("orders").whereIn("id", ids).delete();
     }
 }
@@ -1666,6 +1667,7 @@ async function seedOrders(tenantId: number, prefix: string, orders: number, log:
 async function countBulkOrders(tenantId: number): Promise<number> {
     const row = await db
         .connection("postgres_admin")
+        // oxlint-disable-next-line raayti/orders-listed-scope -- dev demo data, by the ids it made itself
         .from("orders")
         .where("tenant_id", tenantId)
         .whereRaw("attributes->>'bulk_seed' = 'true'")

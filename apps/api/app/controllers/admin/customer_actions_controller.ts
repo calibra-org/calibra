@@ -228,6 +228,7 @@ export default class AdminCustomerActionsController {
                 const snapshot = new CustomerTransformer(dup).toObject();
                 /** Reassign orders + sales documents + notes + downloads. */
                 await trx
+                    // oxlint-disable-next-line raayti/orders-listed-scope -- a customer merge moves every order, the unpaid order of a document included
                     .from("orders")
                     .where("customer_id", Number(dup.id))
                     .update({ customer_id: Number(primary.id) });

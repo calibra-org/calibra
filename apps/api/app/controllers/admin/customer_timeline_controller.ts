@@ -4,6 +4,7 @@ import db from "@adonisjs/lucid/services/db";
 import vine, { errors as vineErrors } from "@vinejs/vine";
 
 import Customer from "#models/customer";
+import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import { currentTrx } from "#services/tenant_context";
 
 interface TimelineRow {
@@ -68,6 +69,7 @@ export default class AdminCustomerTimelineController {
                 .from("orders")
                 .select("id", "order_number", "status", "grand_total", "currency", "created_at")
                 .where("customer_id", customerId)
+                .whereRaw(ORDER_LISTED_SQL)
                 .orderBy("created_at", "desc")
                 .orderBy("id", "desc")
                 .limit(limit);

@@ -1,6 +1,8 @@
 import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
+import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
+
 /**
  * Cross-tenant business metrics for the control plane. These run on the `postgres_admin`
  * (BYPASSRLS) connection and aggregate across every tenant — the platform deliberately reads the
@@ -117,7 +119,7 @@ export class FleetMetricsService {
             await admin().rawQuery(
                 `SELECT currency, COALESCE(SUM(grand_total), 0)::bigint AS amount, COUNT(*)::bigint AS orders
                  FROM orders
-                 WHERE deleted_at IS NULL AND status IN ${COUNTED_SQL} AND created_at >= :from
+                 WHERE deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND status IN ${COUNTED_SQL} AND created_at >= :from
                  GROUP BY currency
                  ORDER BY amount DESC`,
                 { from },
@@ -151,7 +153,7 @@ export class FleetMetricsService {
             await admin().rawQuery(
                 `SELECT currency, (created_at AT TIME ZONE '${OPS_TZ}')::date AS day, COALESCE(SUM(grand_total), 0)::bigint AS amount
                  FROM orders
-                 WHERE deleted_at IS NULL AND status IN ${COUNTED_SQL} AND created_at >= :from
+                 WHERE deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND status IN ${COUNTED_SQL} AND created_at >= :from
                  GROUP BY 1, 2`,
                 { from: start.toUTC().toISO()! },
             )
@@ -189,7 +191,7 @@ export class FleetMetricsService {
             await admin().rawQuery(
                 `SELECT tenant_id, COUNT(*)::bigint AS orders, COALESCE(SUM(grand_total), 0)::bigint AS revenue
                  FROM orders
-                 WHERE deleted_at IS NULL AND status IN ${COUNTED_SQL} AND created_at >= :from AND tenant_id = ANY(:ids)
+                 WHERE deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND status IN ${COUNTED_SQL} AND created_at >= :from AND tenant_id = ANY(:ids)
                  GROUP BY tenant_id`,
                 { from, ids: tenantIds },
             )
@@ -227,7 +229,7 @@ export class FleetMetricsService {
             await admin().rawQuery(
                 `SELECT tenant_id, date_trunc('day', created_at)::date AS day, COALESCE(SUM(grand_total), 0)::bigint AS rev
                  FROM orders
-                 WHERE deleted_at IS NULL AND status IN ${COUNTED_SQL}
+                 WHERE deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND status IN ${COUNTED_SQL}
                    AND created_at >= now() - interval '${SPARK_DAYS} days' AND tenant_id = ANY(:ids)
                  GROUP BY 1, 2`,
                 { ids: tenantIds },
@@ -252,7 +254,9 @@ export class FleetMetricsService {
     async tenantUsageCounters(tenantId: number): Promise<TenantUsage> {
         const count = async (sql: string) => Number((await admin().rawQuery(sql, { id: tenantId })).rows[0].n);
         const products = await count(`SELECT COUNT(*)::bigint AS n FROM products WHERE tenant_id = :id AND deleted_at IS NULL`);
-        const ordersTotal = await count(`SELECT COUNT(*)::bigint AS n FROM orders WHERE tenant_id = :id AND deleted_at IS NULL`);
+        const ordersTotal = await count(
+            `SELECT COUNT(*)::bigint AS n FROM orders WHERE tenant_id = :id AND deleted_at IS NULL AND ${ORDER_LISTED_SQL}`,
+        );
         const customersTotal = await count(
             `SELECT COUNT(*)::bigint AS n FROM customers WHERE tenant_id = :id AND deleted_at IS NULL`,
         );
@@ -261,7 +265,7 @@ export class FleetMetricsService {
         const ordersThisMonth = Number(
             (
                 await admin().rawQuery(
-                    `SELECT COUNT(*)::bigint AS n FROM orders WHERE tenant_id = :id AND deleted_at IS NULL AND created_at >= :from`,
+                    `SELECT COUNT(*)::bigint AS n FROM orders WHERE tenant_id = :id AND deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND created_at >= :from`,
                     { id: tenantId, from: monthStart },
                 )
             ).rows[0].n,
@@ -295,7 +299,7 @@ export class FleetMetricsService {
             await admin().rawQuery(
                 `SELECT COUNT(*)::bigint AS orders, COALESCE(SUM(grand_total), 0)::bigint AS revenue
                  FROM orders
-                 WHERE deleted_at IS NULL AND status IN ${COUNTED_SQL}
+                 WHERE deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND status IN ${COUNTED_SQL}
                    AND tenant_id = :tenantId AND created_at >= :from AND created_at <= :to`,
                 { tenantId, from: fromIso, to: toIso },
             )
@@ -344,7 +348,7 @@ export class FleetMetricsService {
                             COUNT(*)::bigint AS orders,
                             COALESCE(SUM(grand_total), 0)::bigint AS revenue
                      FROM orders
-                     WHERE deleted_at IS NULL AND status IN ${COUNTED_SQL}
+                     WHERE deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND status IN ${COUNTED_SQL}
                        AND tenant_id = :tenantId AND created_at >= :from AND created_at <= :to
                      GROUP BY 1
                  ),

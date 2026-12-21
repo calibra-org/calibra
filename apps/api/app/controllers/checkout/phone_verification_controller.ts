@@ -139,6 +139,7 @@ export default class CheckoutPhoneVerificationController {
 
     /** This guest cart's open checkout draft (with its addresses), or `null` before checkout opened. */
     private async guestDraft(ctx: HttpContext): Promise<Order | null> {
+        // oxlint-disable-next-line raayti/orders-listed-scope -- the open checkout draft of this cart; a document order never carries a cart
         const draft = await Order.query()
             .where("cart_hash", String(ctx.cart.id))
             .where("status", OrderStatus.Draft)

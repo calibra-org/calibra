@@ -98,6 +98,7 @@ type Trx = ReturnType<typeof currentTrx>;
 
 async function orderDrafts(trx: Trx, limit: number): Promise<Draft[]> {
     const orders = await trx
+        // oxlint-disable-next-line raayti/orders-listed-scope -- dev demo data; the importer makes no document orders
         .from("orders")
         .whereNull("deleted_at")
         .orderBy("created_at", "desc")
@@ -180,6 +181,7 @@ async function reviewDrafts(trx: Trx): Promise<Draft[]> {
 async function returnDrafts(trx: Trx): Promise<Draft[]> {
     const returns = await trx
         .from("return_requests as r")
+        // oxlint-disable-next-line raayti/orders-listed-scope -- dev demo data; the importer makes no document orders
         .join("orders as o", "o.id", "r.order_id")
         .orderBy("r.created_at", "desc")
         .limit(15)

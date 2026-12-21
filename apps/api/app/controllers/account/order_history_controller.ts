@@ -5,6 +5,7 @@ import { viewOrder } from "#abilities/main";
 import { OrderStatus } from "#enums/order_status";
 import Order from "#models/order";
 import OrderStatusHistory from "#models/order_status_history";
+import { listedOrders } from "#services/orders/listed_orders";
 import { accountOrderHistoryView } from "#table_views/account/order_history";
 import OrderStatusHistoryTransformer from "#transformers/order_status_history_transformer";
 
@@ -34,6 +35,7 @@ export default class AccountOrderHistoryController {
             throw new Exception("Order not found", { status: 404, code: "E_NOT_FOUND" });
         }
         const order = await Order.query()
+            .apply(listedOrders)
             .where("id", numericId)
             .whereNot("status", OrderStatus.Draft)
             .whereNull("deleted_at")

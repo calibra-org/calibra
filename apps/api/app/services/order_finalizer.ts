@@ -104,6 +104,7 @@ export class OrderFinalizer {
             draft.useTransaction(trx);
 
             /** Lock the order row so a parallel finalize on the same draft serializes here. */
+            // oxlint-disable-next-line raayti/orders-listed-scope -- locks the draft being placed, by id
             await trx.from("orders").where("id", Number(draft.id)).forUpdate().first();
 
             const { previous, current } = await this.factory.snapshotForFinalize(draft, trx, opts.locale ?? "fa");

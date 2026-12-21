@@ -1,3 +1,4 @@
+/* oxlint-disable raayti/orders-listed-scope -- every report counts processing, completed and refunded orders only, which are always paid */
 import { defaultLowStockThreshold, lowStockRowSql } from "#services/catalog/stock_availability";
 import {
     fallbackLocale,

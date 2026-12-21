@@ -60,6 +60,7 @@ export default class CheckoutSubmitController {
 
     private async findDraft(cart: Cart): Promise<Order> {
         if (cart.customerId !== null) {
+            // oxlint-disable-next-line raayti/orders-listed-scope -- checkout drafts only; a document order leaves draft in the transaction that makes it
             const own = await Order.query()
                 .where("customer_id", Number(cart.customerId))
                 .where("status", OrderStatus.Draft)
@@ -67,6 +68,7 @@ export default class CheckoutSubmitController {
                 .first();
             if (own) return own;
         }
+        // oxlint-disable-next-line raayti/orders-listed-scope -- checkout drafts only; a document order leaves draft in the transaction that makes it
         const byCart = await Order.query()
             .where("cart_hash", String(cart.id))
             .where("status", OrderStatus.Draft)

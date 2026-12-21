@@ -10,6 +10,7 @@ import Order from "#models/order";
 import ReturnRequest from "#models/return_request";
 import { numericParam, requireShopper } from "#services/account/shopper";
 import { processMedia, storeProcessed } from "#services/media_storage";
+import { listedOrders } from "#services/orders/listed_orders";
 import { returnService } from "#services/return_service";
 import { currentTenantId } from "#services/tenant_context";
 import { accountReturnsView, type AccountReturnsViewQuery } from "#table_views/account/returns";
@@ -62,6 +63,7 @@ export default class AccountReturnsController {
         });
         const orderId = numericParam(ctx.params.id, "Order not found");
         const order = await Order.query()
+            .apply(listedOrders)
             .where("id", orderId)
             .whereNot("status", OrderStatus.Draft)
             .whereNull("deleted_at")

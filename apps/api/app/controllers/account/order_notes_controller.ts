@@ -5,6 +5,7 @@ import { viewOrder } from "#abilities/main";
 import { OrderStatus } from "#enums/order_status";
 import Order from "#models/order";
 import OrderNote from "#models/order_note";
+import { listedOrders } from "#services/orders/listed_orders";
 import { accountOrderNotesView } from "#table_views/account/order_notes";
 import OrderNoteTransformer from "#transformers/order_note_transformer";
 
@@ -36,6 +37,7 @@ export default class AccountOrderNotesController {
             throw new Exception("Order not found", { status: 404, code: "E_NOT_FOUND" });
         }
         const order = await Order.query()
+            .apply(listedOrders)
             .where("id", numericId)
             .whereNot("status", OrderStatus.Draft)
             .whereNull("deleted_at")

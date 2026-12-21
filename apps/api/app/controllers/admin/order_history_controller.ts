@@ -30,6 +30,7 @@ export default class AdminOrderHistoryController {
         if (!Number.isFinite(numericId)) {
             throw new Exception("Order not found", { status: 404, code: "E_NOT_FOUND" });
         }
+        // oxlint-disable-next-line raayti/orders-listed-scope -- single order by id
         const order = await Order.query().where("id", numericId).whereNull("deleted_at").first();
         if (!order) {
             throw new Exception("Order not found", { status: 404, code: "E_NOT_FOUND" });

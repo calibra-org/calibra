@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 
 import type { TableViewFilter, TableViewSort } from "#lib/table_view/types";
 import Order from "#models/order";
+import { listedOrders } from "#services/orders/listed_orders";
 import { type AdminOrdersViewQuery, adminOrdersView } from "#table_views/admin/orders";
 
 /** The validated `GET /admin/orders` payload (TableView grammar + the list's extras). */
@@ -92,7 +93,7 @@ export function exportFingerprint(stored: StoredOrdersExportQuery, locale: strin
  * CSV row needs.
  */
 function baseQuery(payload: OrdersExportQuery): ModelQueryBuilderContract<typeof Order> {
-    const builder = Order.query();
+    const builder = Order.query().apply(listedOrders);
     if (payload.trashed === true) builder.whereNotNull("orders.deleted_at");
     else builder.whereNull("orders.deleted_at");
     if (payload.q !== undefined) {

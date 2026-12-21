@@ -13,6 +13,7 @@ import { ACCOUNT_ORDER_TABS, type AccountOrderTab, applyOrderTab, countOrderTabs
 import { numericParam, requireShopper } from "#services/account/shopper";
 import { loadRefundedTotal, withRefundedTotal } from "#services/order_refunded_total";
 import { orderStateMachine } from "#services/order_state_machine";
+import { listedOrders } from "#services/orders/listed_orders";
 import { returnService } from "#services/return_service";
 import { accountOrdersView, type AccountOrdersViewQuery } from "#table_views/account/orders";
 import OrderInvoiceTransformer from "#transformers/order_invoice_transformer";
@@ -53,6 +54,7 @@ export default class AccountOrdersController {
         };
 
         const builder = Order.query()
+            .apply(listedOrders)
             .where("customer_id", Number(customer.id))
             .whereNot("status", OrderStatus.Draft)
             .whereNull("deleted_at")
@@ -160,7 +162,11 @@ export default class AccountOrdersController {
         preload?: (query: ModelQueryBuilderContract<typeof Order, Order>) => void,
     ): Promise<Order> {
         const id = numericParam(ctx.params.id, "Order not found");
-        const query = Order.query().where("id", id).whereNot("status", OrderStatus.Draft).whereNull("deleted_at");
+        const query = Order.query()
+            .apply(listedOrders)
+            .where("id", id)
+            .whereNot("status", OrderStatus.Draft)
+            .whereNull("deleted_at");
         preload?.(query);
         const order = await query.first();
         if (!order) throw new AccountRuleException("E_NOT_FOUND", "Order not found", 404);

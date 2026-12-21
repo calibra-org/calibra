@@ -202,6 +202,7 @@ export const phoneAccountService = {
         const tenantId = Number(currentTenantId());
         const tail = verified.slice(1);
         const claimed = await withTenantTransaction(async (trx) => {
+            // oxlint-disable-next-line raayti/orders-listed-scope -- claims orders without a customer; a document order always has one
             const candidates = await Order.query({ client: trx })
                 .where("tenant_id", tenantId)
                 .whereNull("customer_id")
@@ -216,6 +217,7 @@ export const phoneAccountService = {
                 .map((order) => Number(order.id));
             if (ids.length === 0) return [];
             const updated = await trx
+                // oxlint-disable-next-line raayti/orders-listed-scope -- claims orders without a customer; a document order always has one
                 .from("orders")
                 .whereIn("id", ids)
                 .where("tenant_id", tenantId)

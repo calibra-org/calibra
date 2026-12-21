@@ -10,6 +10,7 @@ import ProductVariation from "#models/product_variation";
 import { numericParam } from "#services/account/shopper";
 import { availabilityFor } from "#services/cart_line_availability";
 import { buildCartView, resolveCustomerContext } from "#services/cart_view_builder";
+import { listedOrders } from "#services/orders/listed_orders";
 import { withTenantTransaction } from "#services/tenant_context";
 import CartTransformer from "#transformers/cart_transformer";
 
@@ -27,6 +28,7 @@ export default class ReorderController {
         const payload = await ctx.request.validateUsing(reorderValidator);
         const orderId = numericParam(payload.order_id, "Order not found");
         const order = await Order.query()
+            .apply(listedOrders)
             .where("id", orderId)
             .whereNot("status", OrderStatus.Draft)
             .whereNull("deleted_at")

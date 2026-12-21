@@ -18,6 +18,7 @@ import noRenderClock from "./rules/no-render-clock.js";
 import noRequestApiInCache from "./rules/no-request-api-in-cache.js";
 import noTokenAlpha from "./rules/no-token-alpha.js";
 import oneLanguageFields from "./rules/one-language-fields.js";
+import ordersListedScope from "./rules/orders-listed-scope.js";
 import overlayOpenState from "./rules/overlay-open-state.js";
 import panelHeavyLazyBoundary from "./rules/panel-heavy-lazy-boundary.js";
 import personalReadInHole from "./rules/personal-read-in-hole.js";
@@ -88,6 +89,7 @@ import starColour from "./rules/star-colour.js";
  * - `no-fa-tracking` — Persian text never takes letter-spacing, case transforms or justification.
  * - `marketing-violet-scope` — on raayti.com violet means action: violet classes only in the CTA,
  *   text-link, logo, mock and hero modules.
+ * - `orders-listed-scope` — API queries over `orders` hide the unpaid order of a sales invoice.
  */
 const plugin = {
     meta: { name: "raayti" },
@@ -120,6 +122,7 @@ const plugin = {
         "sheets-through-registry": sheetsThroughRegistry,
         "no-fa-tracking": noFaTracking,
         "marketing-violet-scope": marketingVioletScope,
+        "orders-listed-scope": ordersListedScope,
     },
 };
 

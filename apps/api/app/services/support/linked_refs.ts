@@ -2,6 +2,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import type { QueryClientContract } from "@adonisjs/lucid/types/database";
 
 import { SupportRuleException } from "#exceptions/domain_exceptions";
+import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import { SUPPORT_LIMITS } from "#services/support/ticket_rules";
 
 /**
@@ -70,6 +71,7 @@ async function labelsOf(
         case "order":
             rows = await client
                 .from("orders")
+                .whereRaw(ORDER_LISTED_SQL)
                 .where("tenant_id", tenantId)
                 .whereIn("id", ids)
                 .whereNull("deleted_at")

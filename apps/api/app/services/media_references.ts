@@ -592,6 +592,7 @@ async function loadNames(
     }
     if (ids.order.length > 0) {
         const rows = (await trx
+            // oxlint-disable-next-line raayti/orders-listed-scope -- labels orders by id for the files they hold
             .from("orders")
             .where("tenant_id", tenant)
             .whereIn("id", ids.order)

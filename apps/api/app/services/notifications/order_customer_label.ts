@@ -64,6 +64,7 @@ export async function orderCustomerLabels(orderIds: readonly number[]): Promise<
     const ids = [...new Set(orderIds)];
     if (ids.length === 0) return labels;
 
+    // oxlint-disable-next-line raayti/orders-listed-scope -- labels orders the caller already picked by id
     const orders = await Order.query().whereIn("id", ids).select("id", "billing_email", "customer_id");
     if (orders.length === 0) return labels;
     const addresses = await OrderAddress.query().whereIn(

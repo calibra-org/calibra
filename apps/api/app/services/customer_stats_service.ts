@@ -2,6 +2,7 @@ import cache from "@adonisjs/cache/services/main";
 import { DateTime } from "luxon";
 
 import { CacheKeys, CacheTags } from "#services/cache_keys";
+import { ORDER_LISTED_O_SQL, ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import type { AdminStatsRow } from "#transformers/customer_transformer";
 
@@ -91,7 +92,7 @@ async function fetchAggregateRows(customerIds: ReadonlyArray<number>): Promise<M
              MAX(created_at) FILTER (WHERE status IN (${countedPlaceholders})) AS last_order_at,
              MIN(created_at) FILTER (WHERE status IN (${countedPlaceholders})) AS first_order_at
          FROM orders
-         WHERE customer_id IN (${idPlaceholders})
+         WHERE customer_id IN (${idPlaceholders}) AND ${ORDER_LISTED_SQL}
          GROUP BY customer_id`,
         [...ORDER_COUNTED_STATUSES, ...ORDER_PAID_STATUSES, ...ORDER_COUNTED_STATUSES, ...ORDER_COUNTED_STATUSES, ...customerIds],
     );
@@ -160,6 +161,7 @@ async function computeSingleCustomerBundle(customerId: number): Promise<Customer
                 COALESCE(SUM(grand_total), 0) AS amount_minor
          FROM orders
          WHERE customer_id = ?
+           AND ${ORDER_LISTED_SQL}
            AND status IN (${paidPlaceholders})
            AND created_at >= date_trunc('month', now() - interval '11 months')
          GROUP BY date_trunc('month', created_at)
@@ -172,6 +174,7 @@ async function computeSingleCustomerBundle(customerId: number): Promise<Customer
          FROM order_line_items oli
          JOIN orders o ON o.id = oli.order_id
          WHERE o.customer_id = ?
+           AND ${ORDER_LISTED_O_SQL}
            AND o.status IN (${countedPlaceholders})
            AND oli.product_id IS NOT NULL
          GROUP BY oli.product_id
@@ -274,6 +277,7 @@ async function computeCounts(): Promise<CustomerCounts> {
                             COUNT(*) FILTER (WHERE status IN (${countedPlaceholders})) AS order_count,
                             COALESCE(SUM(grand_total) FILTER (WHERE status IN (${paidPlaceholders})), 0) AS spend_minor
                      FROM orders
+                     WHERE ${ORDER_LISTED_SQL}
                      GROUP BY customer_id
                  ) o ON o.customer_id = c.id
                  WHERE c.deleted_at IS NULL
@@ -295,7 +299,7 @@ async function computeCounts(): Promise<CustomerCounts> {
              FROM (
                  SELECT COALESCE(SUM(grand_total), 0) AS spend
                  FROM orders
-                 WHERE status IN (${paidPlaceholders})
+                 WHERE status IN (${paidPlaceholders}) AND ${ORDER_LISTED_SQL}
                  GROUP BY customer_id
              ) spend_per_customer`,
             [...ORDER_PAID_STATUSES],
@@ -306,7 +310,7 @@ async function computeCounts(): Promise<CustomerCounts> {
              LEFT JOIN (
                  SELECT customer_id, MAX(created_at) AS last_order_at
                  FROM orders
-                 WHERE status IN (${countedPlaceholders})
+                 WHERE status IN (${countedPlaceholders}) AND ${ORDER_LISTED_SQL}
                  GROUP BY customer_id
              ) o ON o.customer_id = c.id
              WHERE c.deleted_at IS NULL
@@ -329,7 +333,7 @@ async function computeCounts(): Promise<CustomerCounts> {
                    FROM (
                        SELECT customer_id, COALESCE(SUM(grand_total), 0) AS spend
                        FROM orders
-                       WHERE status IN (${paidPlaceholders})
+                       WHERE status IN (${paidPlaceholders}) AND ${ORDER_LISTED_SQL}
                        GROUP BY customer_id
                    ) spend_per_customer
                    JOIN customers c ON c.id = spend_per_customer.customer_id
@@ -421,6 +425,7 @@ async function computeCustomerInsights(): Promise<CustomerInsights> {
                             COUNT(*) FILTER (WHERE status IN (${countedPlaceholders})) AS order_count,
                             COALESCE(SUM(grand_total) FILTER (WHERE status IN (${paidPlaceholders})), 0) AS spend_minor
                      FROM orders
+                     WHERE ${ORDER_LISTED_SQL}
                      GROUP BY customer_id
                  ) o ON o.customer_id = c.id
                  WHERE c.deleted_at IS NULL
@@ -448,6 +453,7 @@ async function computeCustomerInsights(): Promise<CustomerInsights> {
                             COUNT(*) FILTER (WHERE status IN (${countedPlaceholders}) AND created_at < now() - interval '30 days') AS order_count,
                             COALESCE(SUM(grand_total) FILTER (WHERE status IN (${paidPlaceholders}) AND created_at < now() - interval '30 days'), 0) AS spend_minor
                      FROM orders
+                     WHERE ${ORDER_LISTED_SQL}
                      GROUP BY customer_id
                  ) o ON o.customer_id = c.id
                  WHERE c.deleted_at IS NULL AND c.created_at < now() - interval '30 days'
@@ -474,7 +480,7 @@ async function computeCustomerInsights(): Promise<CustomerInsights> {
             `SELECT day::date AS bucket,
                     COALESCE(SUM(o.grand_total), 0) AS value
              FROM generate_series(now() - interval '29 days', now(), interval '1 day') day
-             LEFT JOIN orders o ON o.status IN (${paidPlaceholders})
+             LEFT JOIN orders o ON o.status IN (${paidPlaceholders}) AND ${ORDER_LISTED_O_SQL}
                                 AND date_trunc('day', o.created_at) = date_trunc('day', day)
              GROUP BY day
              ORDER BY day`,

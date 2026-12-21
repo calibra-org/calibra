@@ -266,6 +266,7 @@ export async function recordVisit(input: VisitInput): Promise<VisitOutcome> {
  */
 async function linkOrder(sessionId: number, orderKey: string): Promise<void> {
     await currentTrx().rawQuery(
+        // oxlint-disable-next-line raayti/orders-listed-scope -- single order by its key, from the checkout success page
         `UPDATE analytics_sessions s
          SET order_id = o.id, order_total = o.grand_total, reached_checkout = true
          FROM orders o

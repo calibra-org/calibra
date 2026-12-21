@@ -1,6 +1,8 @@
 import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
+import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
+
 /** Ops calendar zone — usage days are Tehran days. */
 const OPS_TZ = "Asia/Tehran";
 
@@ -40,7 +42,7 @@ export class UsageRollupService {
              LEFT JOIN (
                  SELECT tenant_id, COUNT(*)::bigint AS n, COALESCE(SUM(grand_total), 0)::bigint AS gmv
                  FROM orders
-                 WHERE deleted_at IS NULL AND status IN ${COUNTED_SQL} AND created_at >= :from AND created_at < :to
+                 WHERE deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND status IN ${COUNTED_SQL} AND created_at >= :from AND created_at < :to
                  GROUP BY tenant_id
              ) o ON o.tenant_id = t.id
              WHERE t.deleted_at IS NULL

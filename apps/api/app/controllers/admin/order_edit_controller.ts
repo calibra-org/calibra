@@ -20,6 +20,7 @@ import { loadAdminOrder } from "#services/admin_order_loader";
 import { grantOf, refuseChangeForGrant } from "#services/ai/field_refusals";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { resolveVariantTerms, withVariantTerms } from "#services/order_variant_terms";
+import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
 import OrderTransformer from "#transformers/order_transformer";
 import {
@@ -468,7 +469,7 @@ export default class AdminOrderEditController {
                 COALESCE(SUM(grand_total) FILTER (WHERE status::text IN ('processing', 'completed', 'refunded')), 0) AS lifetime_revenue,
                 MIN(created_at) FILTER (WHERE status::text NOT IN ('draft', 'cancelled')) AS first_order_at
              FROM orders
-             WHERE deleted_at IS NULL AND customer_id = ?`,
+             WHERE deleted_at IS NULL AND customer_id = ? AND ${ORDER_LISTED_SQL}`,
             [Number(order.customerId)],
         );
         const row = result.rows[0];

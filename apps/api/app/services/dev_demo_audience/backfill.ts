@@ -405,6 +405,7 @@ export async function backfillShop(
 
     const orders = (
         await admin
+            // oxlint-disable-next-line raayti/orders-listed-scope -- dev demo data; links sessions to seeded orders
             .from("orders as o")
             .leftJoin("customers as c", "c.id", "o.customer_id")
             .where("o.tenant_id", tenantId)

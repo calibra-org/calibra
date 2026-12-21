@@ -1,5 +1,6 @@
 import type SupportTicket from "#models/support_ticket";
 import { ActorDirectory } from "#services/members/actor_directory";
+import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import { adminShopUrl } from "#services/platform/admin_url";
 import { shopUrlFor } from "#services/platform/shop_url";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
@@ -84,6 +85,7 @@ export async function ticketContext(ticket: SupportTicket, operator: { role: str
     const failureOf = new Map(failures.map((row) => [row.gateway_code, row]));
     const orders = (await trx
         .from("orders")
+        .whereRaw(ORDER_LISTED_SQL)
         .where("tenant_id", tenantId)
         .whereNull("deleted_at")
         .whereIn("status", ["processing", "completed", "on_hold"])

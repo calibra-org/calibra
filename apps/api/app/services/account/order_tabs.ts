@@ -4,6 +4,7 @@ import type { ModelQueryBuilderContract } from "@adonisjs/lucid/types/model";
 import { OrderStatus } from "#enums/order_status";
 import { ACTIVE_RETURN_STATUSES } from "#enums/return_status";
 import Order from "#models/order";
+import { listedOrders } from "#services/orders/listed_orders";
 
 /**
  * The shopper's order tabs, Digikala-style:
@@ -70,6 +71,7 @@ export function tabForOrder(status: string, hasLiveReturn: boolean): AccountOrde
  */
 export async function countOrderTabs(customerId: number): Promise<Record<AccountOrderTab, number>> {
     const rows = (await Order.query()
+        .apply(listedOrders)
         .where("customer_id", customerId)
         .whereNot("status", OrderStatus.Draft)
         .whereNull("deleted_at")

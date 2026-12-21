@@ -22,6 +22,7 @@ import { orderNotifications } from "#services/messaging/order_notifications";
 import { withRefundedTotal } from "#services/order_refunded_total";
 import { orderStateMachine } from "#services/order_state_machine";
 import { resolveVariantTerms, withVariantTerms } from "#services/order_variant_terms";
+import { listedOrders } from "#services/orders/listed_orders";
 import { resolveProvinceIds, whereShipToProvince } from "#services/orders/province_filter";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
 import { nextNumber } from "#services/tenant_numbering_service";
@@ -56,7 +57,7 @@ export default class AdminOrdersController {
             province?: string;
         };
 
-        const builder = Order.query();
+        const builder = Order.query().apply(listedOrders);
         if (payload.trashed === true) builder.whereNotNull("orders.deleted_at");
         else builder.whereNull("orders.deleted_at");
 
@@ -119,13 +120,13 @@ export default class AdminOrdersController {
         const parsed = await adminOrderCountsValidator.validate(ctx.request.qs());
         const filters = withoutField(parsed, "status");
         const liveRows = (await adminOrdersView
-            .applyFilters(Order.query().whereNull("orders.deleted_at"), filters)
+            .applyFilters(Order.query().apply(listedOrders).whereNull("orders.deleted_at"), filters)
             .groupBy("orders.status")
             .select("orders.status")
             .count("* as count")
             .pojo()) as { status: string; count: string | number }[];
         const trashedRows = (await adminOrdersView
-            .applyFilters(Order.query().whereNotNull("orders.deleted_at"), filters)
+            .applyFilters(Order.query().apply(listedOrders).whereNotNull("orders.deleted_at"), filters)
             .count("* as count")
             .pojo()) as { count: string | number }[];
         const trashedRow = trashedRows[0];
@@ -465,7 +466,7 @@ export default class AdminOrdersController {
             const updated: Order[] = [];
             const deletedIds: Array<bigint | number> = [];
             for (const patch of payload.update ?? []) {
-                const order = await Order.find(patch.id, { client: trx });
+                const order = await Order.query({ client: trx }).apply(listedOrders).where("id", patch.id).first();
                 if (!order) {
                     throw new Exception(`Order ${patch.id} not found`, { status: 404, code: "E_NOT_FOUND" });
                 }
@@ -476,7 +477,7 @@ export default class AdminOrdersController {
             }
             const now = DateTime.utc();
             for (const id of payload.delete ?? []) {
-                const order = await Order.find(id, { client: trx });
+                const order = await Order.query({ client: trx }).apply(listedOrders).where("id", id).first();
                 if (!order) {
                     throw new Exception(`Order ${id} not found`, { status: 404, code: "E_NOT_FOUND" });
                 }

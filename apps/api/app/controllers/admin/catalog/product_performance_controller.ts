@@ -30,6 +30,7 @@ export default class AdminProductPerformanceController {
         const result = await currentTrx().rawQuery<{
             rows: { units: string | number | null; revenue: string | number | null; orders: string | number | null }[];
         }>(
+            // oxlint-disable-next-line raayti/orders-listed-scope -- counts processing, completed and refunded orders only, which are always paid
             `SELECT
                 COALESCE(SUM(li.quantity), 0) AS units,
                 COALESCE(SUM(li.total), 0) AS revenue,

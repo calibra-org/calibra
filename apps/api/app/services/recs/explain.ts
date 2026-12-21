@@ -164,6 +164,7 @@ export async function pairEvidence(
     for (const row of carts.rows) out.get(Number(row.product_id))!.co_cart = Number(row.people);
 
     const buys = await trx.rawQuery<{ rows: Array<{ product_id: string | number; people: string | number }> }>(
+        // oxlint-disable-next-line raayti/orders-listed-scope -- sold statuses only (on hold, processing, completed); an unpaid document order is never in one
         `WITH qualifying AS (
             SELECT o.id,
                    COALESCE('c:' || o.customer_id::text,

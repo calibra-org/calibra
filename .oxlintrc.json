@@ -370,6 +370,12 @@
             }
         },
         {
+            "files": ["apps/api/app/controllers/**", "apps/api/app/services/**"],
+            "rules": {
+                "raayti/orders-listed-scope": "error"
+            }
+        },
+        {
             "files": ["apps/api/**", "packages/sdk/**", "packages/spin/**"],
             "rules": {
                 "nextjs/no-img-element": "off",

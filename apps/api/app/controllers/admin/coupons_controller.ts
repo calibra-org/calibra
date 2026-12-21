@@ -662,6 +662,7 @@ async function fetchCouponPerformance(couponId: number): Promise<CouponPerforman
             revenue: string | number | null;
         }[];
     }>(
+        // oxlint-disable-next-line raayti/orders-listed-scope -- orders that redeemed a coupon; a document order never does
         `SELECT
             COUNT(*) AS redemptions_count,
             COUNT(*) FILTER (WHERE r.redeemed_at >= now() - interval '7 days') AS recent_redemptions_7d,
@@ -703,6 +704,7 @@ async function fetchRedemptionDetails(couponId: number, orderIds: number[]): Pro
             last_name: string | null;
         }[];
     }>(
+        // oxlint-disable-next-line raayti/orders-listed-scope -- orders that redeemed a coupon; a document order never does
         `SELECT
             o.id AS order_id,
             o.order_number,

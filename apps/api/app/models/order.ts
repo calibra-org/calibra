@@ -16,6 +16,7 @@ import OrderStatusHistory from "#models/order_status_history";
 import OrderTaxLine from "#models/order_tax_line";
 import PaymentAttempt from "#models/payment_attempt";
 import PaymentGateway from "#models/payment_gateway";
+import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 
 /**
  * Order aggregate root. The `status` column is governed by `OrderStateMachine` — controllers
@@ -97,6 +98,12 @@ export default class Order extends OrderSchema {
 
     /** Mirror — returns only soft-deleted rows. Useful for admin "trash bin" views. */
     static onlyTrashed = scope((query) => query.whereNotNull("deleted_at"));
+
+    /**
+     * Hides the order of a sales invoice that is not paid yet: an offer, not a sale. Every surface that
+     * lists, counts or summarises orders applies it through `#services/orders/listed_orders`.
+     */
+    static listed = scope((query) => query.whereRaw(ORDER_LISTED_SQL));
 
     /** Drops draft orders (carts in flight). Storefront + customer-facing surfaces always want this. */
     static notDraft = scope((query) => query.whereNot("status", OrderStatusEnum.Draft));

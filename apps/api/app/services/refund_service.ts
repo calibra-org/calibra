@@ -106,6 +106,7 @@ export class RefundService {
     ): Promise<{ refund: OrderRefund; customerId: number | null }> {
         return withTenantTransaction(async (trx) => {
             /** Row-lock the order — concurrent refunds on the same order serialize here. */
+            // oxlint-disable-next-line raayti/orders-listed-scope -- locks the order being refunded, by id
             const orderRow = await trx.from("orders").where("id", numericOrderId).forUpdate().first();
             if (!orderRow) {
                 throw new Exception("Order not found", { status: 404, code: "E_NOT_FOUND" });

@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { AiErrors } from "#exceptions/ai_error";
 import { canonicalJson } from "#services/ai/plan_hash";
 import { type CustomerExportQuery, EXPORT_FIELDS, type ExportField } from "#services/ai/plan_types";
+import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import { foldSearchText } from "#services/search/text";
 
 /**
@@ -112,6 +113,7 @@ function matching(trx: TransactionClientContract, query: CustomerExportQuery): D
             sub
                 .from("orders")
                 .whereRaw("orders.customer_id = customers.id")
+                .whereRaw(ORDER_LISTED_SQL)
                 .whereIn("orders.status", [...COUNTED_STATUSES]);
         if (query.has_orders) builder.whereExists(orders);
         else builder.whereNotExists(orders);
@@ -174,6 +176,7 @@ async function extras(
     if (fields.includes("orders_count") || fields.includes("total_spent")) {
         const rows = (await trx
             .from("orders")
+            .whereRaw(ORDER_LISTED_SQL)
             .whereIn("customer_id", ids)
             .groupBy("customer_id")
             .select("customer_id")

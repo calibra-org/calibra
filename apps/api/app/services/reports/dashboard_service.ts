@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 
 import { AUDIENCE_TZ } from "#services/audience/rollup";
 import { defaultLowStockThreshold, lowStockRowSql } from "#services/catalog/stock_availability";
+import { ORDER_LISTED_O_SQL, ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import {
     fallbackLocale,
     LATEST_NAME_SNAPSHOT_SQL,
@@ -189,13 +190,13 @@ export async function computeDashboardSummary(
                    COALESCE(SUM(grand_total) FILTER (WHERE status IN ${PAID_SQL}), 0) AS revenue,
                    COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled
             FROM orders
-            WHERE tenant_id = :tenant AND deleted_at IS NULL AND NOT placed_by_staff AND created_at >= :from AND created_at < :to
+            WHERE tenant_id = :tenant AND deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND NOT placed_by_staff AND created_at >= :from AND created_at < :to
             GROUP BY 1
         ),
         p AS (
             SELECT (date_paid_at AT TIME ZONE :tz)::date AS day, COUNT(*) AS paid
             FROM orders
-            WHERE tenant_id = :tenant AND deleted_at IS NULL AND NOT placed_by_staff AND date_paid_at >= :from AND date_paid_at < :to
+            WHERE tenant_id = :tenant AND deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND NOT placed_by_staff AND date_paid_at >= :from AND date_paid_at < :to
             GROUP BY 1
         ),
         c AS (
@@ -235,13 +236,13 @@ export async function computeDashboardSummary(
         `
         SELECT
             (SELECT COUNT(*) FROM orders
-              WHERE tenant_id = :tenant AND deleted_at IS NULL AND status = 'processing') AS awaiting,
+              WHERE tenant_id = :tenant AND deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND status = 'processing') AS awaiting,
             (SELECT COUNT(*) FROM orders
-              WHERE tenant_id = :tenant AND deleted_at IS NULL AND status = 'processing'
+              WHERE tenant_id = :tenant AND deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND status = 'processing'
                 AND COALESCE(date_paid_at, created_at) < now() - make_interval(hours => :overdueHours)) AS overdue,
             (SELECT AVG(EXTRACT(EPOCH FROM (date_completed_at - COALESCE(date_paid_at, created_at))))
                FROM orders
-              WHERE tenant_id = :tenant AND deleted_at IS NULL AND date_completed_at IS NOT NULL
+              WHERE tenant_id = :tenant AND deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND date_completed_at IS NOT NULL
                 AND date_completed_at >= :start AND date_completed_at < :to
                 AND date_completed_at >= COALESCE(date_paid_at, created_at)) AS avg_processing_seconds
         `,
@@ -252,7 +253,7 @@ export async function computeDashboardSummary(
         `
         SELECT status::text AS status, COUNT(*) AS count
         FROM orders
-        WHERE tenant_id = :tenant AND deleted_at IS NULL AND NOT placed_by_staff AND status <> 'draft'
+        WHERE tenant_id = :tenant AND deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND NOT placed_by_staff AND status <> 'draft'
           AND created_at >= :start AND created_at < :to
         GROUP BY status
         ORDER BY COUNT(*) DESC, status
@@ -271,7 +272,7 @@ export async function computeDashboardSummary(
                    ${LATEST_SKU_SNAPSHOT_SQL} AS snapshot_sku
             FROM order_line_items li
             INNER JOIN orders o ON o.id = li.order_id
-            WHERE o.tenant_id = :tenant AND o.deleted_at IS NULL AND NOT o.placed_by_staff
+            WHERE o.tenant_id = :tenant AND o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL} AND NOT o.placed_by_staff
               AND o.status IN ('processing', 'completed')
               AND o.created_at >= :start AND o.created_at < :to
               AND li.product_id IS NOT NULL

@@ -197,6 +197,7 @@ export async function loadOrders(window: Window): Promise<OrderRecord[]> {
     const result = await currentTrx().rawQuery<{
         rows: Array<{ order_id: string | number; buyer: string; created_at: Date; product_id: string | number }>;
     }>(
+        // oxlint-disable-next-line raayti/orders-listed-scope -- sold statuses only (on hold, processing, completed); an unpaid document order is never in one
         `SELECT o.id AS order_id, o.created_at,
                 COALESCE('c:' || o.customer_id::text,
                          'p:' || NULLIF(right(regexp_replace(COALESCE(a.phone, ''), '\\D', '', 'g'), 10), ''),

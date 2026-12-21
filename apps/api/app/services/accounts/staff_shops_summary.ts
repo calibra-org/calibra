@@ -7,6 +7,7 @@ import type { MemberRole } from "#authz/roles";
 import { AccountDirectory } from "#services/accounts/account_directory";
 import type { Impersonation } from "#services/auth/impersonation";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
+import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import { resolveStorefrontUrl } from "#services/platform/storefront_url";
 import { DASHBOARD_TZ, dashboardWindow, OVERDUE_HOURS } from "#services/reports/dashboard_service";
 import { BRANDING_GROUP } from "#services/storefront_branding_service";
@@ -129,7 +130,7 @@ async function rawMetrics(tenantIds: Id[], now: DateTime): Promise<Map<Id, RawMe
                     COUNT(*) FILTER (WHERE status NOT IN ${NOT_PLACED_SQL}) AS placed,
                     COALESCE(SUM(grand_total) FILTER (WHERE status IN ${PAID_SQL}), 0) AS revenue
              FROM orders
-             WHERE tenant_id = ANY(CAST(:ids AS bigint[])) AND deleted_at IS NULL AND NOT placed_by_staff
+             WHERE tenant_id = ANY(CAST(:ids AS bigint[])) AND deleted_at IS NULL AND NOT placed_by_staff AND ${ORDER_LISTED_SQL}
                AND created_at >= :from AND created_at < :to
              GROUP BY 1, 2`,
             { tz: DASHBOARD_TZ, ids, from: win.start.toJSDate(), to: win.endExclusive.toJSDate() },
@@ -139,7 +140,7 @@ async function rawMetrics(tenantIds: Id[], now: DateTime): Promise<Map<Id, RawMe
                     COUNT(*) AS awaiting,
                     COUNT(*) FILTER (WHERE COALESCE(date_paid_at, created_at) < now() - make_interval(hours => :hours)) AS overdue
              FROM orders
-             WHERE tenant_id = ANY(CAST(:ids AS bigint[])) AND deleted_at IS NULL AND status = 'processing'
+             WHERE tenant_id = ANY(CAST(:ids AS bigint[])) AND deleted_at IS NULL AND status = 'processing' AND ${ORDER_LISTED_SQL}
              GROUP BY 1`,
             { ids, hours: OVERDUE_HOURS },
         ),

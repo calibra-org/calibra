@@ -795,6 +795,7 @@ export default class AdminProductsController {
     private async assertNotInActiveOrders(productId: number): Promise<string | null> {
         const count = await currentTrx()
             .from("order_line_items")
+            // oxlint-disable-next-line raayti/orders-listed-scope -- a deletion guard: a product someone is paying for right now must stay
             .innerJoin("orders", "orders.id", "order_line_items.order_id")
             .where("order_line_items.product_id", productId)
             .whereIn("orders.status", ACTIVE_ORDER_STATUSES as unknown as string[])

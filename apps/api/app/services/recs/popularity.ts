@@ -108,6 +108,7 @@ interface StatsRow {
  * qualifying order lines). Every table carries the explicit tenant predicate (defence in depth on
  * top of RLS).
  */
+// oxlint-disable-next-line raayti/orders-listed-scope -- sold statuses only (on hold, processing, completed); an unpaid document order is never in one
 const STATS_SQL = `
 WITH params AS (SELECT ?::bigint AS tenant_id, ?::timestamptz AS now),
 orders_q AS (
@@ -209,6 +210,7 @@ export async function computeShopStats(now: Date = new Date()): Promise<ShopStat
     const rows = result.rows;
 
     const orderCount = await trx.rawQuery<{ rows: Array<{ n: string | number }> }>(
+        // oxlint-disable-next-line raayti/orders-listed-scope -- sold statuses only (on hold, processing, completed); an unpaid document order is never in one
         `SELECT count(*) AS n FROM orders o
           WHERE o.tenant_id = ? AND o.status::text IN (${SALE_STATUSES.map(() => "?").join(", ")})
             AND NOT o.placed_by_staff AND o.deleted_at IS NULL

@@ -672,6 +672,7 @@ async function insertTicket(tenantId: bigint, spec: DemoTicket, state: SeedState
 
     let orderRef: Array<{ kind: string; id: number }> = [];
     if (spec.order) {
+        // oxlint-disable-next-line raayti/orders-listed-scope -- dev demo data; the importer makes no document orders
         const order = (await trx.from("orders").orderBy("id", "desc").select("id").first()) as
             | { id: number | string }
             | undefined;

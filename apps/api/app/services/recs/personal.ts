@@ -443,6 +443,7 @@ interface MemberHistory {
 async function loadMemberHistory(customerId: number, now: Date): Promise<MemberHistory> {
     const tenant = String(currentTenantId());
     const rows = await currentTrx().rawQuery<{ rows: Array<{ kind: string; product_id: string | number; at: Date | string }> }>(
+        // oxlint-disable-next-line raayti/orders-listed-scope -- sold statuses only (on hold, processing, completed); an unpaid document order is never in one
         `(SELECT 'view' AS kind, product_id, viewed_at AS at FROM recently_viewed_products
            WHERE tenant_id = ? AND customer_id = ? ORDER BY viewed_at DESC LIMIT 50)
          UNION ALL

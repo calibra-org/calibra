@@ -5,6 +5,7 @@ import { ResourceNotFoundException } from "#exceptions/domain_exceptions";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
 import { listCountiesForProvince, resolveCounty } from "#services/iran_county_resolver";
 import { normalizeIranText } from "#services/iran_text_normalize";
+import { ORDER_LISTED_O_SQL } from "#services/orders/listed_orders";
 import { getOrSetReport } from "#services/reports/report_cache";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import {
@@ -145,15 +146,15 @@ export default class AdminInsightsRegionalController {
                 t_en.name AS en_name,
                 COALESCE(SUM(CASE WHEN o.status IN ('processing','completed')
                                   AND o.created_at >= :from AND o.created_at < :to
-                                  AND o.deleted_at IS NULL
+                                  AND o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL}
                                   THEN 1 ELSE 0 END), 0)::bigint AS orders_count,
                 COALESCE(SUM(CASE WHEN o.status IN ('processing','completed')
                                   AND o.created_at >= :from AND o.created_at < :to
-                                  AND o.deleted_at IS NULL
+                                  AND o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL}
                                   THEN o.grand_total ELSE 0 END), 0)::bigint AS revenue_minor,
                 COUNT(DISTINCT CASE WHEN o.status IN ('processing','completed')
                                     AND o.created_at >= :from AND o.created_at < :to
-                                    AND o.deleted_at IS NULL
+                                    AND o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL}
                                     THEN o.customer_id END)::bigint AS customers_count
             FROM regions r
             LEFT JOIN region_translations t_fa ON t_fa.region_id = r.id AND t_fa.locale = 'fa'
@@ -215,7 +216,7 @@ export default class AdminInsightsRegionalController {
             INNER JOIN regions r ON r.id = oa.region_id AND r.country_code = 'IR' AND r.parent_id IS NULL
             WHERE o.status IN ('processing','completed')
                 AND o.created_at >= :from AND o.created_at < :to
-                AND o.deleted_at IS NULL
+                AND o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL}
                 AND o.customer_id IS NOT NULL
             `,
             { from: range.from, to: range.to },
@@ -264,15 +265,15 @@ export default class AdminInsightsRegionalController {
                 t_en.name AS en_name,
                 COALESCE(SUM(CASE WHEN o.status IN ('processing','completed')
                                   AND o.created_at >= :from AND o.created_at < :to
-                                  AND o.deleted_at IS NULL
+                                  AND o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL}
                                   THEN 1 ELSE 0 END), 0)::bigint AS orders_count,
                 COALESCE(SUM(CASE WHEN o.status IN ('processing','completed')
                                   AND o.created_at >= :from AND o.created_at < :to
-                                  AND o.deleted_at IS NULL
+                                  AND o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL}
                                   THEN o.grand_total ELSE 0 END), 0)::bigint AS revenue_minor,
                 COUNT(DISTINCT CASE WHEN o.status IN ('processing','completed')
                                     AND o.created_at >= :from AND o.created_at < :to
-                                    AND o.deleted_at IS NULL
+                                    AND o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL}
                                     THEN o.customer_id END)::bigint AS customers_count
             FROM regions r
             LEFT JOIN region_translations t_fa ON t_fa.region_id = r.id AND t_fa.locale = 'fa'
@@ -319,7 +320,7 @@ export default class AdminInsightsRegionalController {
                 FROM order_line_items li
                 INNER JOIN orders o ON o.id = li.order_id
                 INNER JOIN order_addresses oa ON oa.order_id = o.id AND oa.kind = 'shipping'
-                WHERE o.deleted_at IS NULL
+                WHERE o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL}
                     AND o.status IN ('processing','completed')
                     AND o.created_at >= :from AND o.created_at < :to
                     AND oa.region_id = :provinceId
@@ -484,7 +485,7 @@ export default class AdminInsightsRegionalController {
                 AND oa.region_id = :provinceId
                 AND o.status IN ('processing','completed')
                 AND o.created_at >= :from AND o.created_at < :to
-                AND o.deleted_at IS NULL
+                AND o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL}
                 AND length(trim(coalesce(oa.city, ''))) > 0
             GROUP BY lower(trim(oa.city))
             ORDER BY orders_count DESC

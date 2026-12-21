@@ -142,6 +142,7 @@ export const deliverySlotService = {
         const usage: SlotUsage = new Map();
         if (windowIds.length === 0) return usage;
         const rows = (await currentTrx()
+            // oxlint-disable-next-line raayti/orders-listed-scope -- counts booked delivery slots; a document order never has one
             .from("orders")
             .whereIn("delivery_slot_window_id", windowIds)
             .whereBetween("delivery_slot_date", [from, to])

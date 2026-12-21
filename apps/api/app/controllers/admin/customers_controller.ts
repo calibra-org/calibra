@@ -12,6 +12,7 @@ import { refuseBodyFields, refuseChangeForGrant } from "#services/ai/field_refus
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { aggregateForCustomerIds, fetchCounts, forSingleCustomer } from "#services/customer_stats_service";
 import { ACCOUNT_INVITE_TTL_MINUTES, devEchoToken, sendAccountLink, unusablePassword } from "#services/messaging/account_emails";
+import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import phoneService from "#services/phone_service";
 import { currentTenantId, withTenantTransaction } from "#services/tenant_context";
 import { type AdminCustomersViewQuery, adminCustomersView } from "#table_views/admin/customers";
@@ -86,6 +87,7 @@ export default class AdminCustomersController {
                 sub
                     .from("orders")
                     .whereRaw("orders.customer_id = customers.id")
+                    .whereRaw(ORDER_LISTED_SQL)
                     .whereIn("status", ORDER_COUNTED_STATUSES)
                     .where("orders.created_at", ">=", db.raw(`now() - interval '180 days'`)),
             );
@@ -222,7 +224,10 @@ export default class AdminCustomersController {
             lastOrderBefore !== undefined;
         if (wantOrderFilter) {
             query.whereExists((sub) => {
-                sub.from("orders").whereRaw("orders.customer_id = customers.id").whereIn("status", ORDER_COUNTED_STATUSES);
+                sub.from("orders")
+                    .whereRaw("orders.customer_id = customers.id")
+                    .whereRaw(ORDER_LISTED_SQL)
+                    .whereIn("status", ORDER_COUNTED_STATUSES);
                 if (lastOrderAfter !== undefined) {
                     sub.where("orders.created_at", ">=", lastOrderAfter);
                 }
@@ -233,7 +238,11 @@ export default class AdminCustomersController {
         }
         if (payload.no_orders === true) {
             query.whereNotExists((sub) =>
-                sub.from("orders").whereRaw("orders.customer_id = customers.id").whereIn("status", ORDER_COUNTED_STATUSES),
+                sub
+                    .from("orders")
+                    .whereRaw("orders.customer_id = customers.id")
+                    .whereRaw(ORDER_LISTED_SQL)
+                    .whereIn("status", ORDER_COUNTED_STATUSES),
             );
         }
 

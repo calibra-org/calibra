@@ -209,6 +209,7 @@ export async function rollupShopAttribution(fromDay: string, toDay: string): Pro
         [tenant, fromDay, toDay],
     );
     const result = await trx.rawQuery<{ rowCount: number }>(
+        // oxlint-disable-next-line raayti/orders-listed-scope -- sold statuses only (on hold, processing, completed); an unpaid document order is never in one
         `WITH clicks AS (
              SELECT (e.occurred_at AT TIME ZONE '${AUDIENCE_TZ}')::date AS day, e.widget, e.source, e.variant,
                     e.product_id, e.occurred_at, s.order_id
