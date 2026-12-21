@@ -8995,7 +8995,7 @@ export interface paths {
         };
         /**
          * A sales invoice as a PDF (admin)
-         * @description The printed document (A4, Persian), made on request and never stored. A draft carries a «پیش‌نویس» watermark and no QR code. `version` prints an earlier version as the customer saw it (404 when there was none). 503 `E_PDF_UNAVAILABLE` while the PDF service is off, busy or down: try again in a few minutes. At most 10 per 10 minutes per IP and 120 per hour per shop, the pay page's downloads included. Dashboard only.
+         * @description The printed document (A4, Persian), made on request and never stored. A draft carries a «پیش‌نویس» watermark and no QR code. `version` prints an earlier version as the customer saw it (404 when there was none). 503 `E_PDF_UNAVAILABLE` while the PDF service is off, busy or down: try again in a few minutes. At most 10 per 10 minutes per IP and 120 renders per hour per shop; downloads through links have a budget of their own. Dashboard only.
          */
         get: operations["adminSalesInvoicesPdf"];
         put?: never;
