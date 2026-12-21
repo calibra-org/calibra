@@ -17,14 +17,13 @@ export default function devLoopConfig(phase) {
         experimental: {
             instantInsights: { validationLevel: instantValidationLevel() },
             /**
-             * Compile a dynamic `import()` (client and SSR) when it is first reached, not with the page:
-             * the storefront's below-the-fold islands and sheets. First compiles of five of the six
-             * measured routes got 20–40% faster and the first-hit TTFB of the home page dropped from
-             * about 7 s to 1.8 s; the home page's `load` event lands later because its islands now
-             * compile when the browser asks for them.
+             * Lazy compilation of dynamic `import()`s (`turbopackLazyDynamicImports` + `…SSR`) stays OFF.
+             * It made first compiles 20–40% faster, but it breaks the cached page shells: a shell
+             * rendered before an island compiled points at the island's placeholder chunk, the
+             * compile replaces that chunk, and Turbopack's HMR orders every page that loads the old
+             * shell to restart, which reloads the same shell: an endless reload loop on every bazaar
+             * page (and `ChunkLoadError`s on lazily loaded sheets).
              */
-            turbopackLazyDynamicImports: true,
-            turbopackLazyDynamicImportsSSR: true,
             /**
              * Run `generateStaticParams` in a worker thread, not a forked process: `next dev` builds a
              * fresh static-paths worker for every request to a dynamic route, and forking a multi-GB
