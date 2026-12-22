@@ -506,9 +506,8 @@ The admin derives what it offers from one pure function, `orderActions(order)` (
    - **Ship dialog** (`ShipOrderDialog`, `md`), opened from the header primary:
      - «شرکت حمل» (a select with `ProviderLogo`, from `GET shipping-carriers`, defaulting to the order's method carrier);
      - «کد رهگیری»;
-     - «نشانی پیگیری» (optional);
      - `SettingRow` «اطلاع‌رسانی به مشتری (پیامک / ایمیل)», on by default;
-     - a packing checklist of items (variant values and quantities);
+     - no item checklist (it saved nothing and read as choosing what to ship; the packing slip PDF is the checklist) and no tracking link field;
      - the primary «ثبت ارسال».
    - The always-open inputs of today are removed.
 5. **«پرداخت».**

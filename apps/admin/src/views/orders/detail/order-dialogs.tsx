@@ -8,7 +8,6 @@ import { Field } from "#/components/record/field";
 import { SettingRow } from "#/components/record/setting-row";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
-import { Checkbox } from "#/components/ui/checkbox";
 import {
     DialogBody,
     DialogContent,
@@ -23,7 +22,7 @@ import { ProviderLogo } from "#/components/ui/provider-logo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
-import { formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
+import { formatMoney, formatOrderNumber } from "#/lib/format";
 import { runWithToast } from "#/lib/mutation-toast";
 import { useMarkPaid, useMarkShipped, useUpdateOrderHeader, useUpdateOrderStatus } from "#/lib/queries/orders";
 import { type AdminShippingCarrier, useShippingCarriers, useShippingMethods } from "#/lib/queries/shipping";
@@ -70,7 +69,7 @@ interface ShipOrderDialogProps {
 
 /**
  * «ثبت ارسال» (`docs/detail-pages.md` §3.3 (4)): the carrier (with its logo, defaulting to the order's
- * method), the tracking code and URL, whether to tell the customer, and a packing checklist. Cash on
+ * method), the tracking code, and whether to tell the customer. Cash on
  * delivery ships before it is paid: the order keeps its status until the cash is confirmed.
  */
 export function ShipOrderDialog({ order, open, onOpenChange, mode }: ShipOrderDialogProps) {
@@ -79,15 +78,14 @@ export function ShipOrderDialog({ order, open, onOpenChange, mode }: ShipOrderDi
     const { data: carriers = [] } = useShippingCarriers();
     const { data: methods = [] } = useShippingMethods();
     const markShipped = useMarkShipped();
-    const ids = { carrier: useId(), other: useId(), tracking: useId(), url: useId(), notify: useId() };
+    const ids = { carrier: useId(), other: useId(), tracking: useId(), notify: useId() };
 
     const initialCarrier = useMemo(() => defaultCarrier(order, methods), [order, methods]);
     const [carrierChoice, setCarrierChoice] = useState<string | null>(null);
     const [otherName, setOtherName] = useState("");
+    const recorded = order.shippingInfo;
     const [tracking, setTracking] = useState(order.shippingInfo?.trackingNumber ?? "");
-    const [trackingUrl, setTrackingUrl] = useState(order.shippingInfo?.trackingUrl ?? "");
     const [notify, setNotify] = useState(true);
-    const [packed, setPacked] = useState<Record<number, boolean>>({});
 
     const known = (code: string | null) => code !== null && carriers.some((carrier) => carrier.code === code);
     const fallbackChoice = initialCarrier === null ? NO_CARRIER : known(initialCarrier) ? initialCarrier : OTHER_CARRIER;
@@ -103,7 +101,8 @@ export function ShipOrderDialog({ order, open, onOpenChange, mode }: ShipOrderDi
                     id: order.id,
                     carrier,
                     tracking_number: tracking.trim() || null,
-                    tracking_url: trackingUrl.trim() || null,
+                    /** A link an integration recorded belongs to its code: a new code drops it. */
+                    tracking_url: (tracking.trim() === recorded?.trackingNumber && recorded.trackingUrl) || null,
                     notify_customer: mode === "ship" ? notify : false,
                 }),
             { success: mode === "ship" ? t("done") : t("trackingSaved"), error: t("failed") },
@@ -187,55 +186,12 @@ export function ShipOrderDialog({ order, open, onOpenChange, mode }: ShipOrderDi
                                 onChange={(event) => setTracking(event.target.value)}
                             />
                         </Field>
-                        <Field label={t("trackingUrl")} htmlFor={ids.url} hint={t("optional")}>
-                            <Input
-                                id={ids.url}
-                                dir="ltr"
-                                type="url"
-                                inputMode="url"
-                                placeholder="https://"
-                                value={trackingUrl}
-                                onChange={(event) => setTrackingUrl(event.target.value)}
-                            />
-                        </Field>
                         {mode === "ship" && (
                             <SettingRow
                                 htmlFor={ids.notify}
                                 label={t("notify")}
                                 control={<Switch id={ids.notify} checked={notify} onCheckedChange={(next) => setNotify(next)} />}
                             />
-                        )}
-                        {mode === "ship" && order.lineItems.length > 0 && (
-                            <fieldset className="flex min-w-0 flex-col gap-2">
-                                <legend className="mb-1.5 font-medium text-foreground text-ui">{t("checklist")}</legend>
-                                <ul className="flex flex-col divide-y divide-border-subtle rounded-md bg-inset px-3">
-                                    {order.lineItems.map((line) => {
-                                        const id = `${ids.carrier}-line-${line.id}`;
-                                        return (
-                                            <li key={line.id} className="flex items-center gap-3 py-2">
-                                                <Checkbox
-                                                    id={id}
-                                                    checked={packed[line.id] === true}
-                                                    onCheckedChange={(next) =>
-                                                        setPacked((current) => ({ ...current, [line.id]: next === true }))
-                                                    }
-                                                />
-                                                <label htmlFor={id} className="flex min-w-0 flex-1 flex-col text-ui">
-                                                    <span className="truncate">{line.name[locale] || line.name.fa}</span>
-                                                    {line.variantLabel !== null && (
-                                                        <span className="text-meta text-muted-foreground">
-                                                            {line.variantLabel}
-                                                        </span>
-                                                    )}
-                                                </label>
-                                                <span className="shrink-0 font-medium text-ui tabular-nums">
-                                                    × {formatNumber(line.quantity, locale)}
-                                                </span>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </fieldset>
                         )}
                     </form>
                 </DialogBody>
