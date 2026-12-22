@@ -6,6 +6,7 @@ import { type ProductRecList, productRecLists } from "#services/recs/product_lis
 import { loadProductPicks } from "#services/recs/related";
 import { loadCandidateFacts, loadCategoryParents, loadMerchantExclusions, merchantExclusionReason } from "#services/recs/rerank";
 import { loadCatalog } from "#services/recs/signals";
+import { notSampleOrderSql } from "#services/samples/sample_kinds";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
@@ -173,7 +174,7 @@ export async function pairEvidence(
               FROM orders o
               LEFT JOIN order_addresses a ON a.order_id = o.id AND a.kind = 'billing' AND a.tenant_id = o.tenant_id
              WHERE o.tenant_id = ? AND o.status::text IN (${SALE_STATUSES.map(() => "?").join(", ")})
-               AND NOT o.placed_by_staff AND o.deleted_at IS NULL AND o.created_at >= ?::timestamptz
+               AND NOT o.placed_by_staff AND o.deleted_at IS NULL AND ${notSampleOrderSql("o")} AND o.created_at >= ?::timestamptz
          ),
          lines AS (
             SELECT q.buyer, li.product_id FROM qualifying q

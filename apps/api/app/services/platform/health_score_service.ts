@@ -14,6 +14,7 @@ import {
     scoreErrors,
     scoreLimits,
 } from "#services/platform/health_score";
+import { notSampleOrderSql, notSampleRecordSql } from "#services/samples/sample_kinds";
 
 /** Ops calendar zone — snapshot days and "this month" are Tehran days. */
 const OPS_TZ = "Asia/Tehran";
@@ -123,9 +124,9 @@ export class HealthScoreService {
         const used = byTenant(
             await this.query(
                 `SELECT ids.id AS tenant_id,
-                        (SELECT COUNT(*) FROM products p WHERE p.tenant_id = ids.id AND p.deleted_at IS NULL) AS products,
-                        (SELECT COUNT(*) FROM orders o WHERE o.tenant_id = ids.id AND o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL} AND o.created_at >= :monthStart) AS orders_month,
-                        (SELECT COALESCE(SUM(m.size_bytes), 0) FROM media m WHERE m.tenant_id = ids.id) AS storage
+                        (SELECT COUNT(*) FROM products p WHERE p.tenant_id = ids.id AND p.deleted_at IS NULL AND ${notSampleRecordSql("product", "p")}) AS products,
+                        (SELECT COUNT(*) FROM orders o WHERE o.tenant_id = ids.id AND o.deleted_at IS NULL AND ${ORDER_LISTED_O_SQL} AND ${notSampleOrderSql("o")} AND o.created_at >= :monthStart) AS orders_month,
+                        (SELECT COALESCE(SUM(m.size_bytes), 0) FROM media m WHERE m.tenant_id = ids.id AND ${notSampleRecordSql("media", "m")}) AS storage
                  FROM unnest(CAST(:ids AS bigint[])) AS ids(id)`,
                 { ids, monthStart },
             ),

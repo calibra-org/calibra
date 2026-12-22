@@ -6,6 +6,7 @@ import { activeSmsDriver } from "#services/messaging/sms_registry";
 import { toIsoDate } from "#services/platform/billing_dates";
 import { raaytiEnvironment, signupConfig } from "#services/platform/signup_config";
 import { pauseOf } from "#services/platform/tenant_lifecycle_service";
+import { notSampleRecordSql } from "#services/samples/sample_kinds";
 
 function admin() {
     return db.connection("postgres_admin");
@@ -109,7 +110,7 @@ export const SignupConsoleService = {
                     ),
                     admin().raw(
                         `COUNT(DISTINCT s.tenant_id) FILTER (WHERE EXISTS (
-                            SELECT 1 FROM products p WHERE p.tenant_id = s.tenant_id
+                            SELECT 1 FROM products p WHERE p.tenant_id = s.tenant_id AND ${notSampleRecordSql("product", "p")}
                         ))::int AS first_product`,
                     ),
                 )
@@ -156,7 +157,12 @@ export const SignupConsoleService = {
                 .select("phone", "email", "ip_hash", "created_at")
                 .first(),
             admin().from("subscriptions").where("tenant_id", tenantId).select("status", "trial_ends_at").first(),
-            admin().from("products").where("tenant_id", tenantId).count("* as n").first(),
+            admin()
+                .from("products")
+                .where("tenant_id", tenantId)
+                .whereRaw(notSampleRecordSql("product", "products"))
+                .count("* as n")
+                .first(),
             admin()
                 .from("platform_audit_log")
                 .where("tenant_id", tenantId)

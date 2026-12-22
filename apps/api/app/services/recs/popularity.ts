@@ -1,6 +1,7 @@
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { loadHonestDiscounts } from "#services/recs/reference_price";
 import { loadTrendScores, topTrending } from "#services/recs/trending";
+import { notSampleOrderSql } from "#services/samples/sample_kinds";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
@@ -122,6 +123,7 @@ orders_q AS (
      WHERE o.tenant_id = params.tenant_id
        AND o.status::text IN (${SALE_STATUSES.map((s) => `'${s}'`).join(", ")})
        AND NOT o.placed_by_staff
+       AND ${notSampleOrderSql("o")}
        AND o.deleted_at IS NULL
        AND o.created_at >= params.now - interval '${WINDOW_DAYS} days'
        AND o.created_at <= params.now
@@ -213,7 +215,7 @@ export async function computeShopStats(now: Date = new Date()): Promise<ShopStat
         // oxlint-disable-next-line raayti/orders-listed-scope -- sold statuses only (on hold, processing, completed); an unpaid document order is never in one
         `SELECT count(*) AS n FROM orders o
           WHERE o.tenant_id = ? AND o.status::text IN (${SALE_STATUSES.map(() => "?").join(", ")})
-            AND NOT o.placed_by_staff AND o.deleted_at IS NULL
+            AND NOT o.placed_by_staff AND o.deleted_at IS NULL AND ${notSampleOrderSql("o")}
             AND o.created_at >= ?::timestamptz - interval '${WINDOW_DAYS} days' AND o.created_at <= ?::timestamptz`,
         [tenant, ...SALE_STATUSES, now, now],
     );

@@ -10,6 +10,7 @@ import {
 } from "#services/recs/cooccurrence";
 import { MAX_SESSION_PRODUCT_VIEWS, SALE_STATUSES } from "#services/recs/popularity";
 import { SELLABLE_STOCK, SHOWABLE_VISIBILITY } from "#services/recs/rerank";
+import { notSampleOrderSql } from "#services/samples/sample_kinds";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
@@ -208,7 +209,7 @@ export async function loadOrders(window: Window): Promise<OrderRecord[]> {
            LEFT JOIN order_addresses a ON a.order_id = o.id AND a.kind = 'billing' AND a.tenant_id = o.tenant_id
           WHERE o.tenant_id = ?
             AND o.status::text IN (${SALE_STATUSES.map(() => "?").join(", ")})
-            AND NOT o.placed_by_staff AND o.deleted_at IS NULL
+            AND NOT o.placed_by_staff AND o.deleted_at IS NULL AND ${notSampleOrderSql("o")}
             AND o.created_at >= ?::timestamptz AND o.created_at <= ?::timestamptz
           ORDER BY o.created_at, o.id`,
         [tenant, ...SALE_STATUSES, window.from, window.to],

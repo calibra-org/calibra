@@ -2,6 +2,7 @@ import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
 import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
+import { notSampleOrderSql, notSampleRecordSql } from "#services/samples/sample_kinds";
 
 /** Ops calendar zone — usage days are Tehran days. */
 const OPS_TZ = "Asia/Tehran";
@@ -24,6 +25,7 @@ export const ROLLUP_METRICS = ["orders", "gmv", "products", "owners", "members",
  *
  * Every row is an overwrite (`ON CONFLICT … DO UPDATE SET value = EXCLUDED.value`), and tenants
  * with no activity get explicit zeros, so re-running a day is idempotent and self-correcting.
+ * Sample data (`docs/samples.md`) never counts: it is not the shop's own activity.
  * One grouped statement per metric family — no per-tenant queries.
  */
 export class UsageRollupService {
@@ -42,7 +44,7 @@ export class UsageRollupService {
              LEFT JOIN (
                  SELECT tenant_id, COUNT(*)::bigint AS n, COALESCE(SUM(grand_total), 0)::bigint AS gmv
                  FROM orders
-                 WHERE deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND status IN ${COUNTED_SQL} AND created_at >= :from AND created_at < :to
+                 WHERE deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND ${notSampleOrderSql()} AND status IN ${COUNTED_SQL} AND created_at >= :from AND created_at < :to
                  GROUP BY tenant_id
              ) o ON o.tenant_id = t.id
              WHERE t.deleted_at IS NULL
@@ -64,7 +66,7 @@ export class UsageRollupService {
                     now(), now()
              FROM tenants t
              CROSS JOIN (VALUES ('products'), ('owners'), ('members'), ('storage_bytes')) AS m(metric)
-             LEFT JOIN (SELECT tenant_id, COUNT(*)::bigint AS n FROM products WHERE deleted_at IS NULL GROUP BY tenant_id) p
+             LEFT JOIN (SELECT tenant_id, COUNT(*)::bigint AS n FROM products WHERE deleted_at IS NULL AND ${notSampleRecordSql("product", "products")} GROUP BY tenant_id) p
                     ON p.tenant_id = t.id
              LEFT JOIN (
                  SELECT tenant_id,
@@ -73,7 +75,7 @@ export class UsageRollupService {
                  FROM users WHERE role <> 'customer' AND deleted_at IS NULL GROUP BY tenant_id
              ) u
                     ON u.tenant_id = t.id
-             LEFT JOIN (SELECT tenant_id, COALESCE(SUM(size_bytes), 0)::bigint AS bytes FROM media GROUP BY tenant_id) md
+             LEFT JOIN (SELECT tenant_id, COALESCE(SUM(size_bytes), 0)::bigint AS bytes FROM media WHERE ${notSampleRecordSql("media", "media")} GROUP BY tenant_id) md
                     ON md.tenant_id = t.id
              WHERE t.deleted_at IS NULL
              ON CONFLICT (tenant_id, day, metric) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,

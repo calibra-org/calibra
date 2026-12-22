@@ -1,6 +1,7 @@
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import { MAX_SESSION_PRODUCT_VIEWS, SALE_STATUSES } from "#services/recs/popularity";
+import { notSampleOrderSql } from "#services/samples/sample_kinds";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
@@ -89,7 +90,7 @@ buys AS (
       CROSS JOIN params
      WHERE li.tenant_id = params.tenant_id AND o.tenant_id = params.tenant_id AND li.product_id IS NOT NULL
        AND o.status::text IN (${SALE_STATUSES.map((s) => `'${s}'`).join(", ")})
-       AND NOT o.placed_by_staff AND o.deleted_at IS NULL
+       AND NOT o.placed_by_staff AND o.deleted_at IS NULL AND ${notSampleOrderSql("o")}
        AND o.created_at >= params.long_from AND o.created_at <= params.now
      GROUP BY li.product_id
 )
@@ -179,7 +180,7 @@ export async function hadRecentActivity(now: Date = new Date()): Promise<boolean
         `SELECT EXISTS (SELECT 1 FROM analytics_events WHERE tenant_id = ? AND product_id IS NOT NULL
                           AND occurred_at >= ?::timestamptz - interval '1 hour')
              OR EXISTS (SELECT 1 FROM cart_items WHERE tenant_id = ? AND created_at >= ?::timestamptz - interval '1 hour')
-             OR EXISTS (SELECT 1 FROM orders WHERE tenant_id = ? AND ${ORDER_LISTED_SQL} AND created_at >= ?::timestamptz - interval '1 hour') AS active`,
+             OR EXISTS (SELECT 1 FROM orders WHERE tenant_id = ? AND ${ORDER_LISTED_SQL} AND ${notSampleOrderSql()} AND created_at >= ?::timestamptz - interval '1 hour') AS active`,
         [tenant, now, tenant, now, tenant, now],
     );
     return result.rows[0]?.active === true;

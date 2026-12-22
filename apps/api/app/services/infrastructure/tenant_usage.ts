@@ -6,6 +6,7 @@ import { RANGES, type InfraRange, type Series } from "#services/infrastructure/s
 import { readMediaTotals } from "#services/infrastructure/storage_probe";
 import { band, type InfraLevel, levelFor, seriesBands, type SeriesBand, worstLevel } from "#services/infrastructure/thresholds";
 import { ORDER_LISTED_SQL } from "#services/orders/listed_orders";
+import { notSampleOrderSql, notSampleRecordSql } from "#services/samples/sample_kinds";
 
 /**
  * Per-shop resource attribution for the console ("Shops by resource usage" on Infrastructure, and
@@ -145,14 +146,14 @@ export async function readTenantUsage(): Promise<UsageSnapshot> {
         await attempt(async () => {
             for (const r of await grouped(
                 trx,
-                `SELECT tenant_id, count(*)::bigint AS a FROM orders WHERE deleted_at IS NULL AND ${ORDER_LISTED_SQL} GROUP BY tenant_id`,
+                `SELECT tenant_id, count(*)::bigint AS a FROM orders WHERE deleted_at IS NULL AND ${ORDER_LISTED_SQL} AND ${notSampleOrderSql()} GROUP BY tenant_id`,
             ))
                 of(r.tenant_id).orders = r.a;
         });
         await attempt(async () => {
             for (const r of await grouped(
                 trx,
-                `SELECT tenant_id, count(*)::bigint AS a FROM products WHERE deleted_at IS NULL GROUP BY tenant_id`,
+                `SELECT tenant_id, count(*)::bigint AS a FROM products WHERE deleted_at IS NULL AND ${notSampleRecordSql("product", "products")} GROUP BY tenant_id`,
             ))
                 of(r.tenant_id).products = r.a;
         });
