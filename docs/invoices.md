@@ -523,7 +523,7 @@ Route files: `start/routes/admin_sales_invoices.ts` (admin) and `start/routes/st
 | `GET /:id/link` | same | | `SalesInvoiceLink` `{ url, expires_at, share: SalesInvoiceShareTexts }` | 409 `_LINK_UNAVAILABLE`; 404 before first send |
 | `GET /:id/events` | same | `page`, `limit` | `SalesInvoiceEventList` (`data: SalesInvoiceEvent[]`, actor names through `ActorDirectory`) | |
 | `GET /:id/versions/:version` | same | | `SalesInvoiceVersionResponse` | 404 |
-| `GET /:id/pdf` | same + `salesInvoicePdfIpLimiter` and 120 renders/h per shop, counted apart from the link's (§5.2) | `?version=` optional | `application/pdf` (drafts watermarked «پیش‌نویس») | 503 `E_PDF_UNAVAILABLE` |
+| `GET /:id/pdf` | same + `salesInvoicePdfDashboardLimiter` (80/10 min per IP) and 400 renders/h per shop, because the export sheet previews; counted apart from the link's (§5.2) | `?version=` optional | `application/pdf` (drafts watermarked «پیش‌نویس») | 503 `E_PDF_UNAVAILABLE` |
 | `GET /api/v1/admin/settings/sales-invoices` | `sales_invoices.manage` (the editor needs the defaults) | | `SalesInvoiceSettingsResponse` (plus `sms_available`, which the send sheet's «ارسال پیامک» switch reads) | |
 | `PATCH /api/v1/admin/settings/sales-invoices` | `settings.manage` | `SalesInvoiceSettingsUpdate` (partial; media ids must belong to the shop; same value → `changed: false`) | `SalesInvoiceSettingsResponse` | 422 `E_SALES_INVOICE_SETTINGS_INVALID` (+`field`), `E_MEDIA_NOT_FOUND` |
 
@@ -841,7 +841,7 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
 
 **Decided (owner, 2026-12-22):** two layouts, picked at export. «مدرن» (`modern`) is the shop's own document. «رسمی» (`official`) is the standard form.
 
-- **`modern`**: A4 portrait in the shop's accent (`branding.palette.accent` / `accentForeground`, through `safeColor`, which only lets hex and colour functions through; anything else falls back to violet). It has an accent bar, the logo, name and tagline, a big title with a state pill, a facts strip with the amount due as a solid accent cell, tinted seller and buyer cards, a hairline zebra table (no tax column when tax is off), the amount in words, a totals box ending in a solid accent block, the QR in a dashed box, and a thanks line with the storefront host.
+- **`modern`**: A4 portrait in the shop's accent (`branding.palette.accent` / `accentForeground`, through `safeColor`, which only lets hex and colour functions through; anything else falls back to violet). It has an accent bar, the logo, name and tagline, a big title with a state pill, a facts strip with the amount due as a solid accent cell, tinted seller and buyer cards, a hairline zebra table (no tax column when tax is off; each product row carries a small photo: the version's own, else the product's first, as it is today, read by `line_images.ts`; rows without one keep the indent, and a document with none has no photo column), the amount in words, a totals box ending in a solid accent block, the QR in a dashed box, and a thanks line with the storefront host.
 - **`official`**: A4 landscape, black on white, in the shape of the standard «صورتحساب فروش کالا و خدمات» form (proforma: «پیش‌فاکتور فروش کالا و خدمات»).
   - A facts box: serial, date, deadline.
   - «مشخصات فروشنده» and «مشخصات خریدار» bands, each with a grid of labelled cells that print even when blank, so the form keeps its shape.
@@ -852,9 +852,9 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
 - **Choosing.** `GET /admin/sales-invoices/:id/pdf?template=modern|official` (422 for anything else). Without the parameter it uses the shop's default, `pdf_template` in the invoice settings (default `modern`). The customer's link always prints the default. Code: `templates/{parts,modern,official}.ts` behind `renderSalesInvoiceHtml(view, assets, template)`.
 - **Export sheet** `?sheets=sales-invoices.pdf~<id>`. One «خروجی PDF» item replaces the old preview and download items on the detail page; the new-invoice editor saves the draft first and opens the sheet over the saved document's page, and the send sheet stacks it.
   - **Picker:** layout cards with a token-drawn miniature, the shop default marked.
-  - **Preview:** the real PDF of the chosen layout in an iframe of a `blob:` URL (the admin CSP allows it), fetched once per layout and document revision and revoked when the sheet closes.
-  - **Footer:** «دانلود PDF» (primary), «چاپ» (the frame's viewer prints) and «باز کردن در زبانهٔ تازه».
-  - **No inline viewer** (`navigator.pdfViewerEnabled === false`, most phones): a button opens the file instead.
+  - **Preview:** the real PDF of the chosen layout, fetched once per layout and document revision and drawn on canvas by `PdfViewer` (`components/pdf-viewer`, pdf.js). It opens at the pane's width and zooms from 25% to 400%: buttons, Ctrl / ⌘ + wheel, pinch, double-click, `+` `-` `0`; drag pans; fit width, whole page, actual size, full screen. pdf.js and its worker download when the sheet opens, never with a page.
+  - **Footer:** «دانلود PDF» (primary), «چاپ» (the browser's own viewer in a hidden frame; hidden where it has none, as on most phones) and «باز کردن در زبانهٔ تازه».
+  - **The viewer cannot start:** a button opens the file instead.
   - **Default:** settings → «فاکتور» → «قالب PDF» sets it.
 
 ---

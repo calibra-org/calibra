@@ -93,6 +93,10 @@
         {
             "name": "recharts",
             "marker": "recharts-wrapper"
+        },
+        {
+            "name": "pdf.js",
+            "marker": "pdfjs_internal_id_"
         }
     ]
 }

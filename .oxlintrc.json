@@ -222,6 +222,7 @@
         {
             "files": [
                 "apps/admin/src/components/charts/**",
+                "apps/admin/src/components/pdf-viewer/pdf-document.ts",
                 "apps/admin/src/components/ui/rich-text-editor.tsx",
                 "apps/admin/src/components/ui/rich-text/**",
                 "apps/admin/src/views/analytics/components/report-series-plot.tsx",

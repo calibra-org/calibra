@@ -52,6 +52,7 @@
         "next": "catalog:",
         "next-intl": "catalog:",
         "nuqs": "catalog:",
+        "pdfjs-dist": "catalog:",
         "react": "catalog:",
         "react-day-picker": "catalog:",
         "react-dom": "catalog:",

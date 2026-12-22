@@ -17,6 +17,7 @@ ruleTester.run("panel-heavy-lazy-boundary", rule, {
         { code: 'import * as R from "recharts/es6";', errors: [{ messageId: "forbidden" }] },
         { code: 'import { useEditor } from "@tiptap/react";', errors: [{ messageId: "forbidden" }] },
         { code: 'import StarterKit from "@tiptap/starter-kit";', errors: [{ messageId: "forbidden" }] },
+        { code: 'import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";', errors: [{ messageId: "forbidden" }] },
         { code: 'export { Bar } from "recharts";', errors: [{ messageId: "forbidden" }] },
         { code: 'export * from "@tiptap/pm/state";', errors: [{ messageId: "forbidden" }] },
     ],

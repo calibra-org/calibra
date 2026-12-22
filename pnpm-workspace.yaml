@@ -4,6 +4,10 @@ packages:
     - packages/*
     - toolings/*
 
+# pdfjs-dist draws in the browser only; its Node canvas is a native binary nothing here runs.
+ignoredOptionalDependencies:
+    - "@napi-rs/canvas"
+
 catalogs:
     default:
         "@typescript-eslint/parser": 8.74.0
@@ -59,6 +63,7 @@ catalogs:
         nuqs: ^2.10.3
         "openapi-fetch": ^0.17.0
         "openapi-typescript": ^7.13.0
+        pdfjs-dist: 6.5.438
         react: 19.3.1
         react-dom: 19.3.1
         react-day-picker: ^10.0.2

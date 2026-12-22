@@ -2,8 +2,9 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 
+import { PdfViewer, preloadPdfViewer } from "#/components/pdf-viewer";
 import { Button } from "#/components/ui/button";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
@@ -28,7 +29,11 @@ import { invoiceNumber, invoiceTitle } from "../shared/invoice-display";
 import { salesInvoicePdfSheet } from "../shared/sheets-definition";
 import { TemplateThumb } from "../shared/template-thumb";
 
+import { printPdf } from "./print-pdf";
 import { type PdfPreview, usePdfPreviews } from "./use-pdf-previews";
+
+/** This module loads when the sheet opens: the viewer then downloads beside the PDF, not after it. */
+preloadPdfViewer();
 
 /** Content of `?sheets=sales-invoices.pdf~<id>`: pick a layout, see the real PDF, then download or print it (§8.7). */
 export function ExportSheet(): ReactNode {
@@ -47,8 +52,7 @@ function ExportView({ invoice, shopDefault }: { invoice: SalesInvoice; shopDefau
     const shop = useShopSlug();
     const [template, setTemplate] = useState<SalesInvoicePdfTemplate>(shopDefault);
     const preview = usePdfPreviews(invoice.id, shop, template, invoice.updated_at ?? String(invoice.version));
-    const frame = useRef<HTMLIFrameElement>(null);
-    const inline = useInlinePdf();
+    const canPrint = useCanPrintPdf();
     const url = preview.state === "ready" ? preview.url : null;
     const filename = `${invoice.kind}-${invoiceNumber(invoice) ?? invoice.id}${template === "official" ? "-official" : ""}.pdf`;
 
@@ -62,14 +66,8 @@ function ExportView({ invoice, shopDefault }: { invoice: SalesInvoice; shopDefau
     const openTab = () => {
         if (url !== null) window.open(url, "_blank", "noopener");
     };
-    /** The browser's own PDF viewer prints the frame; where it cannot, the file opens in a tab to print from. */
     const print = () => {
-        try {
-            frame.current?.contentWindow?.focus();
-            frame.current?.contentWindow?.print();
-        } catch {
-            openTab();
-        }
+        if (url !== null) printPdf(url, openTab);
     };
 
     return (
@@ -85,12 +83,10 @@ function ExportView({ invoice, shopDefault }: { invoice: SalesInvoice; shopDefau
             </SheetHeader>
             <div className="flex min-h-0 flex-1 flex-col md:flex-row">
                 <TemplatePicker value={template} shopDefault={shopDefault} onChange={setTemplate} />
-                <div className="relative flex min-h-80 flex-1 flex-col bg-inset p-3 md:p-4" data-testid="invoice-pdf-preview">
+                <div className="flex min-h-80 min-w-0 flex-1 flex-col bg-inset" data-testid="invoice-pdf-preview">
                     <PreviewPane
                         preview={preview}
-                        inline={inline}
                         template={template}
-                        frame={frame}
                         title={t("previewTitle", { template: t(`templates.${template}.name`) })}
                         onOpen={openTab}
                     />
@@ -101,7 +97,7 @@ function ExportView({ invoice, shopDefault }: { invoice: SalesInvoice; shopDefau
                     <ExternalLink aria-hidden="true" />
                     {t("openTab")}
                 </Button>
-                {inline ? (
+                {canPrint ? (
                     <Button disabled={url === null} onClick={print}>
                         <Printer aria-hidden="true" />
                         {t("print")}
@@ -128,8 +124,8 @@ function TemplatePicker({
     const t = useTranslations("SalesInvoices.export");
     const canEditDefault = useRefusal("settings.manage") === null;
     return (
-        <div className="flex shrink-0 flex-col gap-3 border-border border-b p-4 md:w-72 md:border-e md:border-b-0">
-            <span id="invoice-pdf-template" className="font-medium text-foreground text-ui">
+        <div className="flex shrink-0 flex-col gap-3 border-border border-b p-3 md:w-60 md:overflow-y-auto md:border-e md:border-b-0 md:p-4">
+            <span id="invoice-pdf-template" className="hidden font-medium text-foreground text-ui md:block">
                 {t("template")}
             </span>
             <RadioGroup
@@ -145,7 +141,9 @@ function TemplatePicker({
                         className="flex-col items-stretch gap-2.5 p-2.5 [&>span:first-child]:hidden"
                         data-testid={`invoice-pdf-template-${key}`}
                     >
-                        <TemplateThumb template={key} />
+                        <span className="hidden md:block">
+                            <TemplateThumb template={key} />
+                        </span>
                         <span className="flex flex-col gap-0.5 px-0.5">
                             <span className="flex items-center gap-1.5 font-medium text-foreground text-ui">
                                 {t(`templates.${key}.name`)}
@@ -177,16 +175,12 @@ function TemplatePicker({
 
 function PreviewPane({
     preview,
-    inline,
     template,
-    frame,
     title,
     onOpen,
 }: {
     preview: PdfPreview;
-    inline: boolean;
     template: SalesInvoicePdfTemplate;
-    frame: React.RefObject<HTMLIFrameElement | null>;
     title: string;
     onOpen: () => void;
 }) {
@@ -194,62 +188,55 @@ function PreviewPane({
     const pdfT = useTranslations("SalesInvoices.pdf");
     if (preview.state === "failed") {
         return (
-            <div className="m-auto flex max-w-80 flex-col items-center gap-3 text-center" role="alert">
-                <FileText aria-hidden="true" className="size-8 text-muted-foreground" />
-                <div className="flex flex-col gap-1">
-                    <span className="font-medium text-body text-foreground">{pdfT("failed")}</span>
-                    <span className="text-muted-foreground text-ui">{preview.message || pdfT("failedHint")}</span>
-                </div>
+            <PreviewNote title={pdfT("failed")} hint={preview.message || pdfT("failedHint")}>
                 <Button size="sm" onClick={preview.retry}>
                     <RefreshCw aria-hidden="true" />
                     {t("retry")}
                 </Button>
-            </div>
+            </PreviewNote>
         );
     }
-    if (!inline) {
-        return (
-            <div className="m-auto flex max-w-80 flex-col items-center gap-3 text-center">
-                <TemplateThumb template={template} />
-                <span className="text-muted-foreground text-ui">{t("noViewer")}</span>
-                <Button size="sm" disabled={preview.state !== "ready"} isLoading={preview.state === "loading"} onClick={onOpen}>
-                    <ExternalLink aria-hidden="true" />
-                    {t("openFile")}
-                </Button>
-            </div>
-        );
-    }
+    const placeholder = (
+        <div className="flex min-h-0 flex-1 justify-center overflow-hidden p-4" aria-busy="true">
+            <Skeleton
+                className={cn("w-full max-w-200 self-start", template === "official" ? "aspect-[297/210]" : "aspect-[210/297]")}
+            />
+            <span className="sr-only">{t("loading")}</span>
+        </div>
+    );
+    if (preview.state === "loading") return placeholder;
     return (
-        <>
-            {preview.state === "loading" ? (
-                <div
-                    className={cn(
-                        "absolute inset-3 flex items-center justify-center md:inset-4",
-                        "rounded-md border border-border bg-card",
-                    )}
-                    aria-busy="true"
-                >
-                    <Skeleton
-                        className={cn("shadow-xs", template === "official" ? "aspect-[297/210] w-4/5" : "aspect-[210/297] h-4/5")}
-                    />
-                    <span className="sr-only">{t("loading")}</span>
-                </div>
-            ) : null}
-            {preview.state === "ready" ? (
-                <iframe
-                    key={preview.url}
-                    ref={frame}
-                    src={`${preview.url}#toolbar=0&navpanes=0&view=Fit`}
-                    title={title}
-                    className="min-h-0 w-full flex-1 rounded-md border border-border bg-card"
-                />
-            ) : null}
-        </>
+        <PdfViewer
+            url={preview.url}
+            title={title}
+            placeholder={placeholder}
+            fallback={
+                <PreviewNote title={t("noViewer")}>
+                    <Button size="sm" onClick={onOpen}>
+                        <ExternalLink aria-hidden="true" />
+                        {t("openFile")}
+                    </Button>
+                </PreviewNote>
+            }
+        />
     );
 }
 
-/** Whether the browser draws a PDF inside the page; phones mostly do not, and get a button to open it instead. */
-function useInlinePdf(): boolean {
+function PreviewNote({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+    return (
+        <div className="m-auto flex max-w-80 flex-col items-center gap-3 p-4 text-center" role="alert">
+            <FileText aria-hidden="true" className="size-8 text-muted-foreground" />
+            <div className="flex flex-col gap-1">
+                <span className="font-medium text-body text-foreground">{title}</span>
+                {hint ? <span className="text-muted-foreground text-ui">{hint}</span> : null}
+            </div>
+            {children}
+        </div>
+    );
+}
+
+/** Whether the browser can print a PDF from inside the page; phones mostly cannot, and share or print the downloaded file. */
+function useCanPrintPdf(): boolean {
     return useSyncExternalStore(
         noSubscription,
         () => navigator.pdfViewerEnabled !== false,

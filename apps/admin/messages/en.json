@@ -12289,11 +12289,22 @@
             "previewTitle": "{template} layout preview",
             "loading": "Making the PDF…",
             "retry": "Try again",
-            "noViewer": "This browser cannot show a PDF inside the page.",
+            "noViewer": "The preview could not open in this browser.",
             "openFile": "Open the file",
             "openTab": "Open in a new tab",
             "print": "Print",
-            "download": "Download PDF"
+            "download": "Download PDF",
+            "viewer": {
+                "toolbar": "Preview tools",
+                "page": "Page {page} of {pages}",
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out",
+                "actualSize": "Actual size",
+                "fitWidth": "Fit width",
+                "fitPage": "Whole page",
+                "fullscreen": "Full screen",
+                "exitFullscreen": "Exit full screen"
+            }
         }
     }
 }

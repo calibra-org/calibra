@@ -19,7 +19,7 @@ export const salesInvoicePdfSheet = defineSheet({
     scope: "page",
     load: () => import("../export/export-sheet"),
     exportName: "ExportSheet",
-    shell: { width: "72rem" },
+    shell: { width: "88rem" },
 });
 
 const VERSION_HANDLE = /^([1-9]\d{0,17}):([1-9]\d{0,8})$/;

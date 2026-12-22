@@ -12289,11 +12289,22 @@
             "previewTitle": "پیش‌نمایش قالب {template}",
             "loading": "در حال ساختن PDF…",
             "retry": "تلاش دوباره",
-            "noViewer": "این مرورگر PDF را داخل صفحه نشان نمی‌دهد.",
+            "noViewer": "پیش‌نمایش در این مرورگر باز نشد.",
             "openFile": "باز کردن فایل",
             "openTab": "باز کردن در زبانهٔ تازه",
             "print": "چاپ",
-            "download": "دانلود PDF"
+            "download": "دانلود PDF",
+            "viewer": {
+                "toolbar": "ابزار پیش‌نمایش",
+                "page": "صفحهٔ {page} از {pages}",
+                "zoomIn": "بزرگ‌تر",
+                "zoomOut": "کوچک‌تر",
+                "actualSize": "اندازهٔ واقعی",
+                "fitWidth": "هم‌عرض صفحه",
+                "fitPage": "کل صفحه",
+                "fullscreen": "تمام‌صفحه",
+                "exitFullscreen": "خروج از تمام‌صفحه"
+            }
         }
     }
 }
