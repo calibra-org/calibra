@@ -57,6 +57,7 @@ Committed visual baselines (`tests/visual.spec.ts` and the hero timeline in `tes
 
 ## Look
 
+- **The brand page** (`/brand`) is the owner's brand sheet as a live board. Every drawing on it is a file in `public/brand`, written by `scripts/render-brand.mjs` from `scripts/brand-shapes.mjs` (the one source of the mark, both names and the palette): change a shape there and rerun it, never edit a file by hand (`src/content/brand-files.test.ts`). Its dark tiles are the brand's Ink, not a dark mode.
 - **Light only.** No dark mode, no `dark:` variant, `color-scheme: only light`.
 - **Tokens are copied, not imported.** `src/styles/tokens.css` copies the admin's Calm Neutral light palette, semantic layer, elevation, easing, admin type scale and fa line heights from `apps/admin/src/styles/globals.css` and names the line ranges it came from; `globals.css` copies the admin's `@theme inline` map. `src/styles/tokens-sync.test.ts` fails when either copy drifts (change the admin first, then copy). Marketing-only tokens sit below the `marketing-only` marker with the `--mk-` prefix. `contrast.test.ts` keeps the landing's text pairs at AA.
 - **Type:** page sizes are `text-mk-*` (fluid between the 390 and 1440 values, PLAN §3.4); display lines add `font-display` (Estedad 800, extra bold). The admin scale (`text-ui`, `text-kpi`, …) is for `[data-admin-mock]` only. Compose classes with `cn` from `#/lib/cn` (it knows the `mk-` sizes) in server components; client islands write class strings by hand so `tailwind-merge` never ships.

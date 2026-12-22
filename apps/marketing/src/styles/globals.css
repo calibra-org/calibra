@@ -209,6 +209,8 @@
     --color-mk-preset-terracotta-beauty: hsl(var(--mk-preset-terracotta-beauty));
     --color-mk-preset-forest-organic: hsl(var(--mk-preset-forest-organic));
     --color-mk-preset-mono-minimal: hsl(var(--mk-preset-mono-minimal));
+    --color-mk-brand-ink: hsl(var(--mk-brand-ink));
+    --color-mk-brand-cloud: hsl(var(--mk-brand-cloud));
     /** The logo tile (never a CTA: white on it is 4.37:1) and the text link's hover ink (§3.3c). */
     --color-brand-purple: hsl(var(--brand-purple));
     --color-link-hover: hsl(var(--violet-12));

@@ -19,15 +19,17 @@ describe("robots.txt (PLAN P6.2)", () => {
 });
 
 describe("the sitemap (PLAN P6.2)", () => {
-    it("lists only the home page while every legal page is a draft", () => {
+    it("lists only the home and brand pages while every legal page is a draft", () => {
         expect(sitemapEntries(BASE, { terms: "draft", privacy: "draft", contact: "draft" })).toEqual([
             { url: "https://raayti.com/" },
+            { url: "https://raayti.com/brand" },
         ]);
     });
 
     it("adds a legal page once its text is final", () => {
         expect(sitemapEntries(BASE, { terms: "final", privacy: "draft", contact: "final" }).map((entry) => entry.url)).toEqual([
             "https://raayti.com/",
+            "https://raayti.com/brand",
             "https://raayti.com/terms",
             "https://raayti.com/contact",
         ]);

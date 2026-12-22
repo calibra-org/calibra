@@ -60,6 +60,7 @@ test.describe("accessibility (axe)", () => {
         "/start?s=ok",
         "/start?s=invalid",
         "/start?s=down",
+        "/brand",
         "/contact",
         "/privacy",
         "/terms",

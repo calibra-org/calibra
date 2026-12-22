@@ -151,7 +151,7 @@ describe("no third-party origins in src", () => {
  * falls through to Vazirmatn mid-line, so display copy must stay inside the face's `unicode-range`.
  */
 const DISPLAY_PATH =
-    /^(?:brand\.name|hero\.title|manifesto\.(?:lead|rest)|dm\.title|ch\.[^.]+\.title|faq\.title|final\.title|continuity\.title|support\.title|lead\.title|notFound\.title|error\.title|legal\.[^.]+\.title|signup\.[^.]+\.title)$/;
+    /^(?:brand\.name|hero\.title|manifesto\.(?:lead|rest)|dm\.title|ch\.[^.]+\.title|faq\.title|final\.title|continuity\.title|support\.title|lead\.title|notFound\.title|error\.title|legal\.[^.]+\.title|signup\.[^.]+\.title|brandPage\.(?:title|[^.]+\.title|type\.displaySample))$/;
 
 /** Whether `cp` is inside a CSS `unicode-range` list. */
 function inUnicodeRange(range: string, cp: number): boolean {

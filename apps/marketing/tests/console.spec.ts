@@ -7,7 +7,7 @@ import { openReady, walkPage } from "./ready";
  * island, script chunk and the map's fetch has run), logs no error and throws nothing. The 404 page's
  * own document status is the one expected "failed to load" line.
  */
-const PAGES = ["/", "/start", "/start?s=ok", "/contact", "/privacy", "/terms", "/no-such-page"];
+const PAGES = ["/", "/start", "/start?s=ok", "/brand", "/contact", "/privacy", "/terms", "/no-such-page"];
 
 test.describe("console", () => {
     for (const path of PAGES) {

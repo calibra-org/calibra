@@ -19,14 +19,14 @@ export function robotsFile(base: URL, indexable: boolean): MetadataRoute.Robots 
 }
 
 /**
- * The sitemap (PLAN P6.2): `/`, plus each legal page once its text is final (a draft is `noindex`,
+ * The sitemap (PLAN P6.2): `/` and `/brand`, plus each legal page once its text is final (a draft is `noindex`,
  * and a sitemap must list only pages that may be indexed). No `lastModified`: the site has no
  * honest per-page date (the build time would change on every deploy), and search engines ignore a
  * date they find unreliable. `/start`, the 404 and the dev-only OG preview are never listed.
  */
 export function sitemapEntries(base: URL, status: Record<LegalPage, LegalStatus> = legal): MetadataRoute.Sitemap {
     const finals = (Object.keys(status) as LegalPage[]).filter((page) => status[page] === "final");
-    return [routes.home.generate(), ...finals.map((page) => routes[page].generate())].map((path) => ({
+    return [routes.home.generate(), routes.brand.generate(), ...finals.map((page) => routes[page].generate())].map((path) => ({
         url: new URL(path, base).href,
     }));
 }

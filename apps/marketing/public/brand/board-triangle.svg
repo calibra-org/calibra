@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 80" width="96" height="80" role="img"><title>triangle</title><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#D6D2E4"/><stop offset="1" stop-color="#9A94B4"/></linearGradient></defs><path fill="url(#g)" d="M39 6 A10 10 0 0 1 56 6 L88 58 C93 66 88 74 79 74 L16 74 C7 74 2 66 7 58 Z"/></svg>

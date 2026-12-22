@@ -29,7 +29,7 @@ const LINK =
  *
  * Columns, each only with real targets (a footer link that goes nowhere is worse than none):
  * - «محصول»: the home page's sections (`/#features`, …), so they work from every page.
- * - «رایتی»: «تماس» and «شروع رایگان». «درباره ما» waits for an about page.
+ * - «رایتی»: «تماس», «برند» and «شروع رایگان». «درباره ما» waits for an about page.
  * - «حقوقی»: «قوانین و مقررات» and «حریم خصوصی» (drafts, `noindex`, until the owner's lawyer signs off).
  * - «پشتیبانی»: only the owner's real channels (`src/content/support.ts`); absent until then.
  *
@@ -55,6 +55,7 @@ export async function Footer() {
             title: t("company"),
             links: [
                 { href: routes.contact.generate(), label: t("contact") },
+                { href: routes.brand.generate(), label: t("brand") },
                 {
                     href: signupOpen ? routes.signup.generate(undefined, { ref: "footer" }) : homeAnchorHref("start"),
                     label: nav("start"),

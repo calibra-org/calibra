@@ -617,6 +617,11 @@ html[lang="fa"] {
     --mk-preset-terracotta-beauty: 6 73.1% 52.3%;
     --mk-preset-forest-organic: 158 100% 26.6%;
     --mk-preset-mono-minimal: 217 13.7% 23.9%;
+
+    /** The brand page's stages: the palette's Ink, Cloud and the sheet's faint violet wash (`src/content/brand.ts`). */
+    --mk-brand-ink: 246 33% 6%;
+    --mk-brand-cloud: 250 38% 97%;
+    --mk-brand-wash: linear-gradient(135deg, hsl(var(--mk-brand-cloud)), hsl(254 48% 95%));
 }
 
 /**

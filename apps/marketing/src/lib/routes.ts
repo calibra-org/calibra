@@ -18,6 +18,8 @@ export const routes = {
     terms: defineRoute("/terms"),
     privacy: defineRoute("/privacy"),
     contact: defineRoute("/contact"),
+    /** The logo files, colours and usage rules, for the press, partners and the team. */
+    brand: defineRoute("/brand"),
     /** The share card's layout, for `scripts/render-og.mjs` to screenshot. Development only: 404 in production. */
     ogPreview: defineRoute("/og-preview"),
 } as const;
