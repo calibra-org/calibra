@@ -1,6 +1,7 @@
 import type { ApiClient } from "@japa/api-client";
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
+import { randomUUID } from "node:crypto";
 
 import { MCP_ROUTE_POLICY, type McpRoutePolicy } from "#authz/mcp_policy";
 import { OrderStatus } from "#enums/order_status";
@@ -163,6 +164,52 @@ async function paymentAttempt(): Promise<void> {
     await attempt.save();
 }
 
+/** A sales-invoice draft of `buyer`, with version 1's snapshot and a cancel event that names a person. */
+async function salesInvoice(buyer: Customer): Promise<number> {
+    const person = { kind: "person", first_name: "سارا", last_name: "کریمی", phone: "+989121112233" };
+    const [row] = await admin()
+        .table("sales_invoices")
+        .insert({
+            tenant_id: TEST_TENANT_ID,
+            kind: "proforma",
+            status: "draft",
+            proforma_number: await nextTestNumber("proforma"),
+            client_ref: randomUUID(),
+            customer_id: buyer.id,
+            buyer: JSON.stringify(person),
+            currency_display: "IRT",
+            validity_hours: 48,
+            tax_enabled: false,
+            prices_include_tax: false,
+            reminder_enabled: false,
+        })
+        .returning("id");
+    const id = Number(row.id);
+    const event = { tenant_id: TEST_TENANT_ID, invoice_id: id, version: 1, actor_kind: "system" };
+    const content = {
+        kind: "proforma",
+        buyer: person,
+        address: null,
+        lines: [],
+        totals: { grand_total: 0 },
+        customer_id: Number(buyer.id),
+    };
+    await admin()
+        .table("sales_invoice_events")
+        .multiInsert([
+            { ...event, type: "sent", payload: JSON.stringify({ snapshot: content, recipient: "0912***2233" }) },
+            { ...event, type: "cancelled", payload: JSON.stringify({ reason: "به درخواست خانم کریمی" }) },
+        ]);
+    return id;
+}
+
+/** What a draft write sends: an address and a buyer with a phone, which its answer must not repeat. */
+const SALES_INVOICE_BODY = {
+    buyer: { first_name: "سارا", phone: "09121112233" },
+    address: { recipient_name: "سارا کریمی", address_line_1: "خیابان یک" },
+    lines: [{ kind: "custom", name: "نصب", quantity_milli: 1000, unit_price: 1_000_000 }],
+};
+
 /**
  * Every `mask` route of the policy, keyed by route name. A new mask route needs a case here (the first
  * test fails otherwise), so its field paths are proved to exist in the answer and to be stripped.
@@ -269,6 +316,20 @@ const MASK_CASES: Record<string, CaseSetup> = {
         url: `${BASE}/coupons/${(await CouponFactory.merge({ code: `PATCH${next()}` }).create()).id}`,
         body: { usage_limit_global: 5 },
     }),
+    "admin.sales_invoices.events": async () => ({
+        method: "get",
+        url: `${BASE}/sales-invoices/${await salesInvoice(await customer())}/events`,
+    }),
+    "admin.sales_invoices.store": async () => ({
+        method: "post",
+        url: `${BASE}/sales-invoices`,
+        body: { ...SALES_INVOICE_BODY, client_ref: randomUUID(), kind: "proforma" },
+    }),
+    "admin.sales_invoices.update": async () => ({
+        method: "put",
+        url: `${BASE}/sales-invoices/${await salesInvoice(await customer())}`,
+        body: SALES_INVOICE_BODY,
+    }),
 };
 
 /** Every `count` route, keyed by route name: the request and the ids it serves. */
@@ -284,6 +345,20 @@ const COUNT_CASES: Record<string, (fixture: Fixture) => Promise<{ call: Call; id
     "admin.orders.show": async () => {
         const row = await order(await customer());
         return { call: { method: "get", url: `${BASE}/orders/${row.id}` }, ids: [Number(row.id)] };
+    },
+    "admin.sales_invoices.index": async () => {
+        const buyer = await customer();
+        await salesInvoice(buyer);
+        return { call: { method: "get", url: `${BASE}/sales-invoices` }, ids: [Number(buyer.id)] };
+    },
+    "admin.sales_invoices.show": async () => {
+        const buyer = await customer();
+        return { call: { method: "get", url: `${BASE}/sales-invoices/${await salesInvoice(buyer)}` }, ids: [Number(buyer.id)] };
+    },
+    "admin.sales_invoices.versions.show": async () => {
+        const buyer = await customer();
+        const url = `${BASE}/sales-invoices/${await salesInvoice(buyer)}/versions/1`;
+        return { call: { method: "get", url }, ids: [Number(buyer.id)] };
     },
 };
 
@@ -353,6 +428,7 @@ test.group("mcp / policy pii", (group) => {
         await admin().from("product_reviews").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("products").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("coupons").where("tenant_id", TEST_TENANT_ID).delete();
+        await admin().from("sales_invoices").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("customer_notes").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("customer_status_history").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("customers").where("tenant_id", TEST_TENANT_ID).delete();
@@ -402,8 +478,11 @@ test.group("mcp / policy pii", (group) => {
 
     test("each mask route answers its masked fields to nobody but the dashboard", async ({ client, assert }) => {
         const owner = await createMember({ email: "owner@pii.test", role: "owner" });
-        const grant = await createGrant(owner);
+        const grantIds: number[] = [];
         for (const [route, setup] of Object.entries(MASK_CASES)) {
+            /** One grant per route: together the write cases exceed `mcp_grant_writes` (30 a minute). */
+            const grant = await createGrant(owner);
+            grantIds.push(grant.id);
             const real = MCP_ROUTE_POLICY[route]!;
             if (real.pii.mode !== "mask") throw new Error(`${route} is not a mask route`);
             const fields = real.pii.fields;
@@ -432,7 +511,7 @@ test.group("mcp / policy pii", (group) => {
             }
         }
 
-        const audit = await admin().from("admin_audit_log").where("oauth_grant_id", grant.id);
+        const audit = await admin().from("admin_audit_log").whereIn("oauth_grant_id", grantIds);
         assert.isAbove(audit.length, 5, "the grant writes above are audited");
         assert.deepEqual(
             audit.filter((row) => row.via !== "mcp").map((row) => row.action),

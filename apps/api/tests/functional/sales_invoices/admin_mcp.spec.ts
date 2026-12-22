@@ -3,7 +3,7 @@ import { test } from "@japa/runner";
 import { randomUUID } from "node:crypto";
 
 import Customer from "#models/customer";
-import { createGrant, grantRequest, resetMcp } from "#tests/helpers/mcp";
+import { createGrant, grantRequest, requestLog, resetMcp } from "#tests/helpers/mcp";
 import { createMember } from "#tests/helpers/members";
 import { createDraft, errorOf, markOpen, resetSalesInvoices, SALES_INVOICES } from "#tests/helpers/sales_invoices";
 
@@ -191,5 +191,74 @@ test.group("Admin sales invoices / AI apps", (group) => {
         plain.assertStatus(200);
         const dashboard = await client.get(`${SALES_INVOICES}/counts?q=09128889900`).loginAs(owner);
         dashboard.assertStatus(200);
+    });
+
+    test("a draft with no customer is counted when read, and logs no customer id", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const grant = await createGrant(owner);
+        const created = await grantRequest(client, "post", SALES_INVOICES, grant).json({
+            client_ref: randomUUID(),
+            kind: "invoice",
+            buyer: { first_name: "علی", phone: "09121234567" },
+            lines: [{ kind: "custom", name: "نصب", quantity_milli: 1500, unit_price: 200_000 }],
+        });
+        created.assertStatus(201);
+        const linked = await createDraft(client, owner, { buyer: { phone: "09127654321" } });
+
+        const list = await grantRequest(client, "get", `${SALES_INVOICES}?tab=draft&filter[]=kind:eq:invoice`, grant);
+        list.assertStatus(200);
+        assert.deepEqual(
+            list.body().data.map((row: { id: number }) => row.id),
+            [created.body().data.id],
+        );
+        const all = await grantRequest(client, "get", SALES_INVOICES, grant);
+        all.assertStatus(200);
+
+        const reads = (await requestLog(grant.id)).filter((row) => row.route_name === "admin.sales_invoices.index");
+        assert.deepEqual(
+            reads.map((row) => [Number(row.pii_rows), (row.pii_entity_ids as string[]).map(Number)]),
+            [
+                [1, []],
+                [2, [linked.customer_id]],
+            ],
+        );
+    });
+
+    test("a grant's save against an old updated_at is refused, and one against the current keeps a row's snapshot", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const grant = await createGrant(owner);
+        const draft = await createDraft(client, owner);
+        const url = `${SALES_INVOICES}/${draft.id}`;
+        const read = (await grantRequest(client, "get", url, grant)).body().data;
+        const line = read.lines[0];
+        const lines = [
+            {
+                id: line.id,
+                kind: line.kind,
+                name: line.name,
+                sku: line.sku,
+                unit: line.unit,
+                quantity_milli: 2000,
+                unit_price: line.unit_price,
+                discount: line.discount,
+                tax_rate_bp: line.tax_rate_bp,
+                note: line.note,
+            },
+        ];
+        const saved = await grantRequest(client, "put", url, grant).json({ expected_updated_at: read.updated_at, lines });
+        saved.assertStatus(200);
+        assert.isTrue(saved.body().changed);
+        assert.equal(saved.body().data.lines[0].quantity_milli, 2000);
+        assert.equal(saved.body().data.lines[0].tax_rate_bp, line.tax_rate_bp);
+
+        const stale = await grantRequest(client, "put", url, grant).json({
+            expected_updated_at: "2020-01-01T00:00:00.000Z",
+            notes_customer: "ارسال رایگان",
+        });
+        stale.assertStatus(409);
+        assert.equal(errorOf(stale.body()).code, "E_SALES_INVOICE_VERSION_CONFLICT");
     });
 });

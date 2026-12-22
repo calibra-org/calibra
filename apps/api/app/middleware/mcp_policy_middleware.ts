@@ -305,7 +305,8 @@ async function settlePii(
         return;
     }
     const rows = body === null ? [] : rowsAt(body, pii.rows);
-    const ids = rows.map((item) => Number(item[pii.idField])).filter((id) => Number.isSafeInteger(id));
+    /** A row may have no customer (a sales-invoice draft's `customer_id` is `null`): counted, but no id to log. */
+    const ids = rows.map((item) => Number(item[pii.idField] ?? 0)).filter((id) => Number.isSafeInteger(id) && id > 0);
     state.piiRows = rows.length;
     state.piiIds = ids;
     if (pii.mode === "count") await addToCounter(trx, budgetSubjectOf(mcp), CUSTOMER_ROWS, rows.length);
