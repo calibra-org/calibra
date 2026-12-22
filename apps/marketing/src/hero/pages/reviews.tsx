@@ -21,7 +21,7 @@ import {
 } from "./kit";
 
 /**
- * «نقد و بررسی‌ها» (`views/products/reviews/reviews-list.tsx`): the overflow only, the five tabs, the
+ * «دیدگاه‌ها» (`views/products/reviews/reviews-list.tsx`): the overflow only, the five tabs, the
  * toolbar, then the reviews: reviewer, product, stars, title over excerpt, status, votes, date. The
  * four waiting are the sidebar chip's.
  */
@@ -217,7 +217,7 @@ export default function ReviewsPage() {
     ]);
     return (
         <Page>
-            <PageHeader title="نقد و بررسی‌ها" subtitle={`${num(186)} دیدگاه`}>
+            <PageHeader title="دیدگاه‌ها" subtitle={`${num(186)} دیدگاه`}>
                 <Overflow />
             </PageHeader>
             <CountTabs
@@ -238,7 +238,7 @@ export default function ReviewsPage() {
                         { label: "بازنگر", width: 176 },
                         { label: "محصول", width: 200 },
                         { label: "امتیاز", width: 96 },
-                        { label: "نقد و پاسخ" },
+                        { label: "دیدگاه و پاسخ" },
                         { label: "وضعیت", width: 116 },
                         { label: "رأی‌ها", width: 104 },
                         { label: "تاریخ ثبت", width: 110, sort: "down" },

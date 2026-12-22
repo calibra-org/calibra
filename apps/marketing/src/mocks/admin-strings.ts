@@ -23,7 +23,7 @@ export const ADMIN_STRINGS = {
     "Nav.tags": "برچسب‌ها",
     "Nav.brands": "برندها",
     "Nav.attributes": "ویژگی‌ها",
-    "Nav.reviews": "نقد و بررسی‌ها",
+    "Nav.reviews": "دیدگاه‌ها",
     "Nav.media": "رسانه‌ها",
     "Nav.coupons": "کدهای تخفیف",
     "Nav.deals": "پیشنهادهای شگفت‌انگیز",

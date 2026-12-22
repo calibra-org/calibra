@@ -750,7 +750,7 @@ v2 replaces the sidebar with the contract below. It is spec-only for the platfor
 | ↳ | برچسب‌ها | `tags` | `/products/tags` | — | — |
 | ↳ | برندها | `brands` | `/products/brands` | — | — |
 | ↳ | ویژگی‌ها | `attributes` | `/products/attributes` | — | — |
-| ↳ | نقد و بررسی‌ها | `reviews` | `/products/reviews` | — | pending |
+| ↳ | دیدگاه‌ها | `reviews` | `/products/reviews` | — | pending |
 | ↳ | رسانه‌ها | `media` | `/media` | — | — |
 | **group** `marketing` | بازاریابی | `marketing` | — | `BadgePercent` | — |
 | ↳ | کدهای تخفیف | `coupons` | `/coupons` | — | — |
@@ -779,7 +779,7 @@ What moved, and why:
 |---|---|---|
 | سفارش‌ها | `processing`: paid and waiting for the shop | `useOrderCounts()` → `GET orders/counts` |
 | مرجوعی‌ها | `requested` | `useReturnCounts()` → `GET returns/counts` |
-| نقد و بررسی‌ها | `pending` | `reviews?limit=1&filter[]=status:pending`, read from `meta.total` |
+| دیدگاه‌ها | `pending` | `reviews?limit=1&filter[]=status:pending`, read from `meta.total` |
 
 - **Format.** Persian digits through `formatNumber`, capped at «۹۹+», and hidden at 0.
 - **Accessible name.** The link gets visually hidden text: «{count} سفارش در حال پردازش», «{count} درخواست مرجوعی», «{count} نظر در انتظار بررسی».

@@ -312,7 +312,7 @@ export const processingChip = {
 /** Open return requests: the sidebar's «مرجوعی‌ها» chip. */
 export const returnsRequested = 2;
 
-/** Reviews waiting for moderation: the sidebar's «نقد و بررسی‌ها» chip. */
+/** Reviews waiting for moderation: the sidebar's «دیدگاه‌ها» chip. */
 export const reviewsPending = 4;
 
 /**
