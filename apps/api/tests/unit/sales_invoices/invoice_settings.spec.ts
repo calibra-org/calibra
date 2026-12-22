@@ -25,6 +25,8 @@ test.group("sales invoice settings: normalisation", () => {
             show_logo: true,
         });
         assert.isTrue(normalizeSalesInvoiceSettings({}, true).pricesIncludeTax);
+        assert.equal(normalizeSalesInvoiceSettings({}, true).pdfTemplate, "modern");
+        assert.equal(normalizeSalesInvoiceSettings({ pdf_template: "fancy" }, true).pdfTemplate, "modern");
     });
 
     test("stored values win, trimmed", ({ assert }) => {
@@ -35,6 +37,7 @@ test.group("sales invoice settings: normalisation", () => {
                 tax_enabled: false,
                 prices_include_tax: false,
                 reminder_enabled: false,
+                pdf_template: "official",
                 seller_name: "  فروشگاه ولتا ",
                 seller_national_id: "10101010101",
                 seller_postal_code: "1234567890",
@@ -47,6 +50,7 @@ test.group("sales invoice settings: normalisation", () => {
         );
         assert.equal(settings.validityHours, 72);
         assert.equal(settings.taxRateBp, 900);
+        assert.equal(settings.pdfTemplate, "official");
         assert.isFalse(settings.taxEnabled);
         assert.isFalse(settings.pricesIncludeTax);
         assert.isFalse(settings.reminderEnabled);

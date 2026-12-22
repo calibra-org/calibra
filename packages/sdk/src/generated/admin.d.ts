@@ -8995,7 +8995,7 @@ export interface paths {
         };
         /**
          * A sales invoice as a PDF (admin)
-         * @description The printed document (A4, Persian), made on request and never stored. A draft carries a «پیش‌نویس» watermark and no QR code. `version` prints an earlier version as the customer saw it (404 when there was none). 503 `E_PDF_UNAVAILABLE` while the PDF service is off, busy or down: try again in a few minutes. At most 10 per 10 minutes per IP and 120 renders per hour per shop; downloads through links have a budget of their own. Dashboard only.
+         * @description The printed document (A4, Persian), made on request and never stored. A draft carries a «پیش‌نویس» watermark and no QR code. `version` prints an earlier version as the customer saw it (404 when there was none). `template` picks the layout («مدرن» `modern`, branded; «رسمی» `official`, the standard landscape form); without it the shop's default (`pdf_template` in the invoice settings). 503 `E_PDF_UNAVAILABLE` while the PDF service is off, busy or down: try again in a few minutes. At most 10 per 10 minutes per IP and 120 renders per hour per shop; downloads through links have a budget of their own. Dashboard only.
          */
         get: operations["adminSalesInvoicesPdf"];
         put?: never;
@@ -16960,6 +16960,11 @@ export interface components {
             reason?: string | null;
         };
         /**
+         * @description A printed layout of a sales invoice. `modern`: the shop's own branded document, A4 portrait in its accent colour. `official`: the standard Iranian «صورتحساب فروش کالا و خدمات» form, A4 landscape, black on white.
+         * @enum {string}
+         */
+        SalesInvoicePdfTemplate: "modern" | "official";
+        /**
          * SalesInvoiceSeller
          * @description The seller block of the invoice settings (`docs/invoices.md` §6.6), printed on every document; every field optional. Codes are stored with Latin digits. `stamp` and `signature` are media library images.
          */
@@ -16991,6 +16996,8 @@ export interface components {
             tax_enabled: boolean;
             prices_include_tax: boolean;
             reminder_enabled: boolean;
+            /** @description The layout the customer's download uses, and the one the dashboard's export opens on. */
+            pdf_template: components["schemas"]["SalesInvoicePdfTemplate"];
             seller: components["schemas"]["SalesInvoiceSeller"];
             sms_available: boolean;
         };
@@ -17004,6 +17011,7 @@ export interface components {
             tax_enabled?: boolean;
             prices_include_tax?: boolean;
             reminder_enabled?: boolean;
+            pdf_template?: components["schemas"]["SalesInvoicePdfTemplate"];
             seller?: {
                 name?: string | null;
                 national_id?: string | null;
@@ -31955,6 +31963,7 @@ export interface operations {
             query?: {
                 /** @description An earlier version. */
                 version?: number;
+                template?: components["schemas"]["SalesInvoicePdfTemplate"];
             };
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */

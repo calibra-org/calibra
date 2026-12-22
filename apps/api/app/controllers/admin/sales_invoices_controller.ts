@@ -341,9 +341,14 @@ export default class SalesInvoicesController {
      * `?version=` prints an earlier version as the customer saw it. Dashboard only.
      */
     async pdf(ctx: HttpContext) {
-        const { version } = await salesInvoicePdfValidator.validate(ctx.request.qs());
+        const { version, template } = await salesInvoicePdfValidator.validate(ctx.request.qs());
         const invoice = await findSalesInvoice(Number(ctx.params.id));
-        const pdf = await salesInvoicePdf(invoice, { audience: "dashboard", requestId: ctx.request.id() ?? "", version });
+        const pdf = await salesInvoicePdf(invoice, {
+            audience: "dashboard",
+            requestId: ctx.request.id() ?? "",
+            version,
+            template,
+        });
         ctx.response.header("Content-Disposition", `inline; filename="${pdf.filename}"`);
         return sendPdf(ctx, pdf.body);
     }

@@ -29,6 +29,7 @@ async function settingsView(settings: SalesInvoiceSettings) {
         tax_enabled: settings.taxEnabled,
         prices_include_tax: settings.pricesIncludeTax,
         reminder_enabled: settings.reminderEnabled,
+        pdf_template: settings.pdfTemplate,
         seller: { ...seller, stamp, signature },
         sms_available: smsAvailable,
     };

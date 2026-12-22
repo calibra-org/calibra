@@ -11,6 +11,7 @@ properties:
     tax_enabled: { type: boolean }
     prices_include_tax: { type: boolean }
     reminder_enabled: { type: boolean }
+    pdf_template: { $ref: "./SalesInvoicePdfTemplate.yaml" }
     seller:
         type: object
         properties:

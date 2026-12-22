@@ -14,7 +14,7 @@ import { shopIdentity, storefrontUrlFor } from "#services/messaging/shop_urls";
 import { type PdfFile, PdfRenderError } from "#services/pdf/gotenberg_client";
 import { pdfRenderer } from "#services/pdf/renderer";
 import { addressRegionName } from "#services/sales_invoices/address_region";
-import { renderSalesInvoiceHtml } from "#services/sales_invoices/document_html";
+import { renderSalesInvoiceHtml, type SalesInvoicePdfTemplate } from "#services/sales_invoices/document_html";
 import {
     type ContentSnapshot,
     contentSnapshot,
@@ -28,6 +28,7 @@ import { readSalesInvoiceSettings } from "#services/sales_invoices/invoice_setti
 import { revealLinkToken, salesInvoiceLinkUrl } from "#services/sales_invoices/links";
 import { paymentStates } from "#services/sales_invoices/payment_state";
 import { consumePdfBudget, type PdfAudience } from "#services/sales_invoices/pdf_limits";
+import { safeColor } from "#services/sales_invoices/templates/parts";
 import { versionEvent } from "#services/sales_invoices/versions";
 import { loadTenantBranding } from "#services/storefront_branding_service";
 import { currentTenantId } from "#services/tenant_context";
@@ -117,13 +118,14 @@ export interface SalesInvoicePdf {
 }
 
 /**
- * Prints a document. `version` prints what the customer saw at an earlier version. Throws 503
+ * Prints a document in `template` (else the shop's default). `version` prints what the customer saw at
+ * an earlier version. Throws 503
  * `E_PDF_UNAVAILABLE` when the PDF service is off, busy or down, and 429 when the shop has used up the
  * hourly budget of this `audience`.
  */
 export async function salesInvoicePdf(
     invoice: SalesInvoice,
-    options: { audience: PdfAudience; requestId: string; version?: number },
+    options: { audience: PdfAudience; requestId: string; version?: number; template?: SalesInvoicePdfTemplate },
 ): Promise<SalesInvoicePdf> {
     const { snapshot, superseded } = await printedContent(invoice, options.version);
     /** Before the images are read, so an outage answers at once. */
@@ -138,7 +140,9 @@ export async function salesInvoicePdf(
         payment.paying,
         payment.settled,
     );
-    const seller = invoice.seller ?? (await readSalesInvoiceSettings()).seller;
+    const settings = await readSalesInvoiceSettings();
+    const seller = invoice.seller ?? settings.seller;
+    const template = options.template ?? settings.pdfTemplate;
     const shop = await shopIdentity(currentTenantId());
     const branding = await loadTenantBranding(shop.name);
     const token = invoice.status === "draft" || superseded ? null : revealLinkToken(invoice.tokenCiphertext);
@@ -149,10 +153,9 @@ export async function salesInvoicePdf(
         imageFile("signature", signatureUrl),
         loadFonts(),
     ]);
+    const origin = await storefrontUrlFor(shop);
     const qr: PdfFile | null =
-        token === null
-            ? null
-            : { name: "qr.svg", content: qrSvg(salesInvoiceLinkUrl(await storefrontUrlFor(shop), token)), mime: "image/svg+xml" };
+        token === null ? null : { name: "qr.svg", content: qrSvg(salesInvoiceLinkUrl(origin, token)), mime: "image/svg+xml" };
     const files: PdfFile[] = [regular!, bold!, ...[logo, stamp, signature, qr].filter((file): file is PdfFile => file !== null)];
 
     const view = salesInvoiceDocumentView({
@@ -164,14 +167,24 @@ export async function salesInvoicePdf(
         region: await addressRegionName(snapshot.address, "fa"),
         superseded,
     });
-    const index = renderSalesInvoiceHtml(view, {
-        logo: logo?.name ?? null,
-        stamp: stamp?.name ?? null,
-        signature: signature?.name ?? null,
-        qr: qr?.name ?? null,
-        fontRegular: regular!.name,
-        fontBold: bold!.name,
-    });
+    const index = renderSalesInvoiceHtml(
+        view,
+        {
+            logo: logo?.name ?? null,
+            stamp: stamp?.name ?? null,
+            signature: signature?.name ?? null,
+            qr: qr?.name ?? null,
+            fontRegular: regular!.name,
+            fontBold: bold!.name,
+            brand: {
+                accent: safeColor(branding.palette.accent, "oklch(55% 0.17 265)"),
+                accentInk: safeColor(branding.palette.accentForeground, "#ffffff"),
+                tagline: branding.tagline.trim() || null,
+                website: hostOf(origin),
+            },
+        },
+        template,
+    );
     try {
         const body = await pdfRenderer().render({ index, files }, { traceId: options.requestId });
         return { filename: `${view.kind}-${view.number ?? "draft"}.pdf`, body };
@@ -179,6 +192,15 @@ export async function salesInvoicePdf(
         if (!(error instanceof PdfRenderError)) throw error;
         logger.error({ err: error, result: error.result, invoice_id: id }, "sales invoice PDF failed");
         throw salesInvoiceError("E_PDF_UNAVAILABLE");
+    }
+}
+
+/** `https://volta.raayti.com` → `volta.raayti.com`; `null` for anything unparsable. */
+function hostOf(origin: string): string | null {
+    try {
+        return new URL(origin).host;
+    } catch {
+        return null;
     }
 }
 

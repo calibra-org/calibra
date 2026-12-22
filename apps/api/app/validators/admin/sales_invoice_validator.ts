@@ -1,6 +1,7 @@
 import { INVOICE_LIMITS } from "@raayti/invoicing";
 import vine from "@vinejs/vine";
 
+import { SALES_INVOICE_PDF_TEMPLATES } from "#services/sales_invoices/document_html";
 import {
     SALES_INVOICE_BUYER_KINDS,
     SALES_INVOICE_DISCOUNT_KINDS,
@@ -174,10 +175,11 @@ export const salesInvoiceEventsValidator = vine.compile(
     }),
 );
 
-/** `GET /admin/sales-invoices/{id}/pdf`: an earlier version when `version` is given. */
+/** `GET /admin/sales-invoices/{id}/pdf`: an earlier version when `version` is given, in `template` (else the shop's default). */
 export const salesInvoicePdfValidator = vine.compile(
     vine.object({
         version: vine.number().withoutDecimals().range([1, 999_999_999]).optional(),
+        template: vine.enum(SALES_INVOICE_PDF_TEMPLATES).optional(),
     }),
 );
 
@@ -234,6 +236,7 @@ export const salesInvoiceSettingsUpdateValidator = vine.compile(
         tax_enabled: vine.boolean().optional(),
         prices_include_tax: vine.boolean().optional(),
         reminder_enabled: vine.boolean().optional(),
+        pdf_template: vine.enum(SALES_INVOICE_PDF_TEMPLATES).optional(),
         seller: vine
             .object({
                 name: sellerText(200),

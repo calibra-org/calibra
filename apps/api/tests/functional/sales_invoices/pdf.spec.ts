@@ -107,6 +107,29 @@ test.group("Sales invoice PDF", (group) => {
         assert.deepEqual(renderer.files, FONTS);
     });
 
+    test("a member picks the layout; without one, and on the customer's link, the shop's default prints", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createMember({ email: "layout-owner@invoices.test" });
+        const draft = await createDraft(client, owner);
+        (await client.get(pdfPath(draft.id, "?template=official")).loginAs(owner)).assertStatus(200);
+        assert.include(renderer.html, "A4 landscape");
+        assert.include(renderer.html, "مشخصات کالا یا خدمات مورد معامله");
+        (await client.get(pdfPath(draft.id)).loginAs(owner)).assertStatus(200);
+        assert.include(renderer.html, "--accent:");
+        (await client.get(pdfPath(draft.id, "?template=fancy")).loginAs(owner)).assertStatus(422);
+
+        (
+            await client.patch("/api/v1/admin/settings/sales-invoices").loginAs(owner).json({ pdf_template: "official" })
+        ).assertStatus(200);
+        (await client.get(pdfPath(draft.id)).loginAs(owner)).assertStatus(200);
+        assert.include(renderer.html, "A4 landscape");
+        const { token } = await offer(client);
+        (await client.get(publicPath(token, "pdf"))).assertStatus(200);
+        assert.include(renderer.html, "A4 landscape");
+    });
+
     test("a paid proforma prints as the invoice it became", async ({ client, assert }) => {
         const offered = await offer(client);
         await payThrough(client, offered);

@@ -770,6 +770,8 @@ The query string after a return is cleaned with `history.replaceState`, so a ref
 
 ### 8.2 Layout (A4, RTL, Persian-perfect)
 
+What follows is the content every layout carries; §8.7 is how the two layouts lay it out.
+
 - **Header:** shop logo (optional) and seller name on the start side; on the end side «پیش‌فاکتور» / «فاکتور فروش», the number, the issue date in Jalali (`Intl.DateTimeFormat('fa-IR-u-ca-persian')`), and «معتبر تا» for open proformas.
 - **Two boxes:** «مشخصات فروشنده» and «مشخصات خریدار» (legal fields only when filled; addresses wrap).
 - **Items table:** ردیف، شرح کالا/خدمت (name + variation terms + note, `overflow-wrap: anywhere`), تعداد/مقدار + واحد، مبلغ واحد، تخفیف، مبلغ پس از تخفیف، مالیات، جمع.
@@ -834,6 +836,26 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
   - the admin shows a toast «ساخت PDF فعلاً ممکن نیست؛ چند دقیقه دیگر دوباره امتحان کنید»
   - the public page hides the PDF button (`pdf_available = false` while the breaker is open or `GOTENBERG_URL` is unset)
 - Tests use `setPdfRenderer(fake)`. A live check runs only with `GOTENBERG_LIVE_URL`.
+
+### 8.7 Layouts «قالب» and the export sheet
+
+**Decided (owner, 2026-12-22):** two layouts, picked at export. «مدرن» (`modern`) is the shop's own document. «رسمی» (`official`) is the standard form.
+
+- **`modern`**: A4 portrait in the shop's accent (`branding.palette.accent` / `accentForeground`, through `safeColor`, which only lets hex and colour functions through; anything else falls back to violet). It has an accent bar, the logo, name and tagline, a big title with a state pill, a facts strip with the amount due as a solid accent cell, tinted seller and buyer cards, a hairline zebra table (no tax column when tax is off), the amount in words, a totals box ending in a solid accent block, the QR in a dashed box, and a thanks line with the storefront host.
+- **`official`**: A4 landscape, black on white, in the shape of the standard «صورتحساب فروش کالا و خدمات» form (proforma: «پیش‌فاکتور فروش کالا و خدمات»).
+  - A facts box: serial, date, deadline.
+  - «مشخصات فروشنده» and «مشخصات خریدار» bands, each with a grid of labelled cells that print even when blank, so the form keeps its shape.
+  - The eleven-column «مشخصات کالا یا خدمات مورد معامله» table: gross = `base`, discount = `base − taxable`, after discount = `taxable`, tax, total.
+  - Sums, shipping and payable rows, the payable one with the amount in words.
+  - Terms «نقدی، پرداخت آنلاین», then the notes.
+  - Seller stamp and signature, a buyer box, and the QR.
+- **Choosing.** `GET /admin/sales-invoices/:id/pdf?template=modern|official` (422 for anything else). Without the parameter it uses the shop's default, `pdf_template` in the invoice settings (default `modern`). The customer's link always prints the default. Code: `templates/{parts,modern,official}.ts` behind `renderSalesInvoiceHtml(view, assets, template)`.
+- **Export sheet** `?sheets=sales-invoices.pdf~<id>`. One «خروجی PDF» item replaces the old preview and download items on the detail page; the new-invoice editor saves the draft first and opens the sheet over the saved document's page, and the send sheet stacks it.
+  - **Picker:** layout cards with a token-drawn miniature, the shop default marked.
+  - **Preview:** the real PDF of the chosen layout in an iframe of a `blob:` URL (the admin CSP allows it), fetched once per layout and document revision and revoked when the sheet closes.
+  - **Footer:** «دانلود PDF» (primary), «چاپ» (the frame's viewer prints) and «باز کردن در زبانهٔ تازه».
+  - **No inline viewer** (`navigator.pdfViewerEnabled === false`, most phones): a button opens the file instead.
+  - **Default:** settings → «فاکتور» → «قالب PDF» sets it.
 
 ---
 

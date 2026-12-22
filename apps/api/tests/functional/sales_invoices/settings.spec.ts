@@ -21,6 +21,7 @@ interface SettingsBody {
     tax_rate_bp: number;
     tax_enabled: boolean;
     reminder_enabled: boolean;
+    pdf_template: "modern" | "official";
     sms_available: boolean;
     seller: {
         name: string | null;
@@ -102,6 +103,7 @@ test.group("Admin sales invoice settings", (group) => {
         const body = {
             validity_hours: 72,
             reminder_enabled: false,
+            pdf_template: "official",
             seller: {
                 name: "فروشگاه نمونه",
                 national_id: "۱۰۱۰۱۲۳۴۵۶۷",
@@ -117,6 +119,7 @@ test.group("Admin sales invoice settings", (group) => {
         const saved = dataOf<SettingsBody>(res.body());
         assert.equal(saved.validity_hours, 72);
         assert.isFalse(saved.reminder_enabled);
+        assert.equal(saved.pdf_template, "official");
         assert.equal(saved.seller.national_id, "10101234567");
         assert.equal(saved.seller.footer_note, "ضمانت بازگشت ۷ روزه");
         assert.deepEqual(saved.seller.stamp, { id: stamp, url: "https://media.test/stamp.webp" });

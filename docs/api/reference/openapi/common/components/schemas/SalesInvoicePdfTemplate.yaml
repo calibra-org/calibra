@@ -1,0 +1,6 @@
+description: >
+    A printed layout of a sales invoice. `modern`: the shop's own branded document, A4 portrait in its
+    accent colour. `official`: the standard Iranian «صورتحساب فروش کالا و خدمات» form, A4 landscape,
+    black on white.
+type: string
+enum: [modern, official]

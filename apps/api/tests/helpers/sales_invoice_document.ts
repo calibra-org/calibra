@@ -97,6 +97,12 @@ export function documentAssets(overrides: Partial<SalesInvoiceDocumentAssets> = 
         qr: "qr.svg",
         fontRegular: "vazirmatn-regular.ttf",
         fontBold: "vazirmatn-bold.ttf",
+        brand: {
+            accent: "oklch(60% 0.15 190)",
+            accentInk: "#ffffff",
+            tagline: "فروشگاه لوازم الکترونیکی",
+            website: "electro.raayti.com",
+        },
         ...overrides,
     };
 }

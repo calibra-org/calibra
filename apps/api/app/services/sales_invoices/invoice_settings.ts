@@ -1,5 +1,6 @@
 import { INVOICE_LIMITS } from "@raayti/invoicing";
 
+import { isSalesInvoicePdfTemplate, type SalesInvoicePdfTemplate } from "#services/sales_invoices/document_html";
 import SettingsService from "#services/settings_service";
 
 /**
@@ -52,6 +53,8 @@ export interface SalesInvoiceSettings {
     taxEnabled: boolean;
     pricesIncludeTax: boolean;
     reminderEnabled: boolean;
+    /** The printed layout a PDF uses unless the member picks another when exporting; the customer's download always uses it. */
+    pdfTemplate: SalesInvoicePdfTemplate;
     seller: SalesInvoiceSeller;
 }
 
@@ -62,6 +65,7 @@ export const SALES_INVOICE_SETTINGS_DEFAULTS = {
     taxEnabled: true,
     reminderEnabled: true,
     showLogo: true,
+    pdfTemplate: "modern",
 } as const;
 
 /** Storage keys inside {@link SALES_INVOICE_SETTINGS_GROUP}. */
@@ -71,6 +75,7 @@ export const SALES_INVOICE_SETTINGS_KEYS = {
     taxEnabled: "tax_enabled",
     pricesIncludeTax: "prices_include_tax",
     reminderEnabled: "reminder_enabled",
+    pdfTemplate: "pdf_template",
     sellerName: "seller_name",
     sellerNationalId: "seller_national_id",
     sellerEconomicCode: "seller_economic_code",
@@ -101,6 +106,7 @@ export function normalizeSalesInvoiceSettings(
         taxEnabled: bool(values[K.taxEnabled], SALES_INVOICE_SETTINGS_DEFAULTS.taxEnabled),
         pricesIncludeTax: bool(values[K.pricesIncludeTax], shopPricesIncludeTax),
         reminderEnabled: bool(values[K.reminderEnabled], SALES_INVOICE_SETTINGS_DEFAULTS.reminderEnabled),
+        pdfTemplate: pdfTemplate(values[K.pdfTemplate]),
         seller: {
             name: text(values[K.sellerName], limits.sellerName.max),
             national_id: text(values[K.sellerNationalId], limits.nationalId.length),
@@ -125,6 +131,10 @@ export async function readSalesInvoiceSettings(): Promise<SalesInvoiceSettings> 
         settings.get<boolean>("tax", "prices_include_tax", true),
     ]);
     return normalizeSalesInvoiceSettings(values, shopPricesIncludeTax !== false);
+}
+
+function pdfTemplate(value: unknown): SalesInvoicePdfTemplate {
+    return isSalesInvoicePdfTemplate(value) ? value : SALES_INVOICE_SETTINGS_DEFAULTS.pdfTemplate;
 }
 
 function intIn(value: unknown, range: { min: number; max: number }, fallback: number): number {

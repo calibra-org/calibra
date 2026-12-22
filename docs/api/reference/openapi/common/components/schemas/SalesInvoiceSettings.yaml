@@ -4,12 +4,15 @@ description: >
     points, whether VAT is on and prices include it, the SMS reminder), the seller block, and whether
     the shop can text at all (`sms_available`; the send sheet disables «ارسال پیامک» otherwise).
 type: object
-required: [validity_hours, tax_rate_bp, tax_enabled, prices_include_tax, reminder_enabled, seller, sms_available]
+required: [validity_hours, tax_rate_bp, tax_enabled, prices_include_tax, reminder_enabled, pdf_template, seller, sms_available]
 properties:
     validity_hours: { type: integer, minimum: 1, maximum: 720 }
     tax_rate_bp: { type: integer, minimum: 0, maximum: 10000 }
     tax_enabled: { type: boolean }
     prices_include_tax: { type: boolean }
     reminder_enabled: { type: boolean }
+    pdf_template:
+        $ref: "./SalesInvoicePdfTemplate.yaml"
+        description: The layout the customer's download uses, and the one the dashboard's export opens on.
     seller: { $ref: "./SalesInvoiceSeller.yaml" }
     sms_available: { type: boolean }

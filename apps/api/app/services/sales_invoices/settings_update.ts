@@ -82,6 +82,7 @@ async function plannedChanges(payload: SalesInvoiceSettingsUpdatePayload, curren
     want(K.taxEnabled, "boolean", current.taxEnabled, payload.tax_enabled);
     want(K.pricesIncludeTax, "boolean", current.pricesIncludeTax, payload.prices_include_tax);
     want(K.reminderEnabled, "boolean", current.reminderEnabled, payload.reminder_enabled);
+    want(K.pdfTemplate, "string", current.pdfTemplate, payload.pdf_template);
 
     const seller = payload.seller;
     if (seller) {
