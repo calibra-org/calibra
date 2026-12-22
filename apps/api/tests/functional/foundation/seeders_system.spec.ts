@@ -54,8 +54,13 @@ test.group("Seeders — system vs dev split", (group) => {
         return cleanup;
     });
 
-    /** Reference tables survive truncation for every other spec — leave them fully seeded. */
+    /**
+     * Reference tables survive truncation for every other spec — leave them fully seeded. The setup's
+     * CASCADE from `platform_users` also empties the support starter rows, which the seed writes once per
+     * `starter_seed_version`; back to 0, the seed adds them again.
+     */
     group.teardown(async () => {
+        await db.from("support_business_calendar").where("id", 1).update({ starter_seed_version: 0 });
         await runProductionSeed();
     });
 

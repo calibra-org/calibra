@@ -4,6 +4,7 @@ import { test } from "@japa/runner";
 import { buildEvalShop, deleteEvalShop } from "#database/seed_modules/eval/eval_shop";
 import { evaluateExpectations } from "#database/seed_modules/eval/expectations";
 import { PLANTED } from "#database/seed_modules/eval/fixtures";
+import { bootstrapRoles } from "#services/db_roles";
 
 const SLUG = "eval-write-9";
 
@@ -13,6 +14,16 @@ const SLUG = "eval-write-9";
  * other check that the seed still fits the tables).
  */
 test.group("mcp eval seed / sales invoices", (group) => {
+    /** The expectations read as `raayti_app`; the role exists only once some spec has created it. */
+    group.setup(async () => {
+        await bootstrapRoles(db.connection(), {
+            appUser: "raayti_app",
+            appPassword: "raayti_app",
+            adminUser: "raayti_admin",
+            adminPassword: "raayti_admin",
+        });
+    });
+
     group.each.teardown(async () => {
         await db.connection("postgres_admin").transaction(async (trx) => {
             await deleteEvalShop(trx, SLUG);
