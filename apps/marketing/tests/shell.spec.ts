@@ -64,7 +64,7 @@ test.describe("shell", () => {
         expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThanOrEqual(84 * 1024);
     });
 
-    test("Tab walks skip link → logo → nav → CTA → menu, with a visible ring", async ({ page }) => {
+    test("Tab walks skip link → logo → nav → sign in → CTA → menu, with a visible ring", async ({ page }) => {
         await openReady(page);
         const focused = async () =>
             page.evaluate(() => {
@@ -90,6 +90,8 @@ test.describe("shell", () => {
                 await page.keyboard.press("Tab");
                 expect((await focused()).href).toBe(href);
             }
+            await page.keyboard.press("Tab");
+            expect((await focused()).text).toBe("ورود");
         }
 
         await page.keyboard.press("Tab");
@@ -110,7 +112,8 @@ test.describe("shell", () => {
         await trigger.click();
         const sheet = page.locator("#mk-menu");
         await expect(sheet).toBeVisible();
-        await expect(sheet.locator("a")).toHaveCount(3);
+        await expect(sheet.locator("a")).toHaveCount(4);
+        await expect(sheet.locator("a").last()).toHaveText("ورود");
         await sheet.locator("a").first().focus();
         await page.keyboard.press("Escape");
         await expect(sheet).toBeHidden();

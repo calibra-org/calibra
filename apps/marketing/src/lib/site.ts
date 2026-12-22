@@ -35,6 +35,12 @@ export const signupOpen = process.env.NEXT_PUBLIC_SIGNUP_OPEN === "true";
 export const adminUrlTemplateFor = (host: string) => `https://dashboard.${host}/{slug}`;
 
 /**
+ * The dashboard's origin, where every «ورود» goes. Build-time, because the pages that carry the link
+ * are static; `NEXT_PUBLIC_ADMIN_ORIGIN` is only for a spin or a local admin, whose host differs.
+ */
+export const dashboardOrigin = (process.env.NEXT_PUBLIC_ADMIN_ORIGIN || `https://dashboard.${siteUrl.host}`).replace(/\/+$/, "");
+
+/**
  * The messengers' public link bases for the support channels (`src/content/support.ts`), kept here
  * because this is the one file that may spell an absolute URL. Links to them are plain navigations
  * the visitor chooses; the page itself never requests either origin.

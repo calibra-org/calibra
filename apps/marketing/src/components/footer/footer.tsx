@@ -9,7 +9,7 @@ import { enamad } from "#/content/legal";
 import { supportChannels } from "#/content/support";
 import { homeAnchorHref } from "#/lib/anchors";
 import { routes } from "#/lib/routes";
-import { signupOpen } from "#/lib/site";
+import { dashboardOrigin, signupOpen } from "#/lib/site";
 
 interface FooterLink {
     href: string;
@@ -29,7 +29,7 @@ const LINK =
  *
  * Columns, each only with real targets (a footer link that goes nowhere is worse than none):
  * - «محصول»: the home page's sections (`/#features`, …), so they work from every page.
- * - «رایتی»: «تماس», «برند» and «شروع رایگان». «درباره ما» waits for an about page.
+ * - «رایتی»: «تماس», «برند», «شروع رایگان» and «ورود». «درباره ما» waits for an about page.
  * - «حقوقی»: «قوانین و مقررات» and «حریم خصوصی» (drafts, `noindex`, until the owner's lawyer signs off).
  * - «پشتیبانی»: only the owner's real channels (`src/content/support.ts`); absent until then.
  *
@@ -61,6 +61,7 @@ export async function Footer() {
                     label: nav("start"),
                     lead: true,
                 },
+                { href: `${dashboardOrigin}/`, label: nav("login") },
             ],
         },
         {
